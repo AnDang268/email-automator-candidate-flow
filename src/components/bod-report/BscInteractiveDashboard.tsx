@@ -321,6 +321,93 @@ export const BscInteractiveDashboard = ({
   // State local lists & settings
   const [expandedKpi, setExpandedKpi] = useState<string | null>(null);
   const [localTasks, setLocalTasks] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!reports) return;
+    
+    // Map current period tasks
+    let dbTasks: any[] = [];
+    const qNum = parseInt(selectedPeriod.replace("Q", ""));
+    
+    if (selectedPeriod === "YEAR") {
+      reports.forEach(r => {
+        if (r.department_id === selectedDept && r.tasks) {
+          dbTasks.push(...r.tasks);
+        }
+      });
+    } else if (selectedPeriod === "H1") {
+      reports.forEach(r => {
+        if (r.department_id === selectedDept && (r.quarter === 1 || r.quarter === 2) && r.tasks) {
+          dbTasks.push(...r.tasks);
+        }
+      });
+    } else if (selectedPeriod === "H2") {
+      reports.forEach(r => {
+        if (r.department_id === selectedDept && (r.quarter === 3 || r.quarter === 4) && r.tasks) {
+          dbTasks.push(...r.tasks);
+        }
+      });
+    } else {
+      const activeReport = reports.find(r => r.department_id === selectedDept && r.quarter === qNum);
+      dbTasks = activeReport?.tasks || [];
+    }
+
+    const mappedTasks = dbTasks.map(t => {
+      const match = t.title.match(/^(\d+\.\d+)/);
+      const code = match ? match[1] : "";
+      let taskKpiId = t.kpiId || "";
+      if (!taskKpiId && code) {
+        if (selectedDept === "IT") {
+          if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
+          else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
+          else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
+          else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+          else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+        } else {
+          if (code.startsWith("1.")) taskKpiId = "cty-kpi-1";
+          else if (code.startsWith("2.")) taskKpiId = "cty-kpi-2";
+          else if (code.startsWith("3.")) taskKpiId = "cty-kpi-3";
+          else if (code.startsWith("4.")) taskKpiId = "cty-kpi-4";
+          else if (code.startsWith("5.")) taskKpiId = "cty-kpi-5";
+          else if (code.startsWith("6.")) taskKpiId = "cty-kpi-6";
+          else if (code.startsWith("7.")) taskKpiId = "cty-kpi-7";
+          else if (code.startsWith("8.")) taskKpiId = "cty-kpi-8";
+          else if (code.startsWith("9.")) taskKpiId = "cty-kpi-9";
+          else if (code.startsWith("10.")) taskKpiId = "cty-kpi-10";
+          else if (code.startsWith("11.")) taskKpiId = "cty-kpi-11";
+          else if (code.startsWith("12.")) taskKpiId = "cty-kpi-12";
+        }
+      }
+      return { ...t, kpiId: taskKpiId };
+    });
+
+    // If there are no tasks in database for this period, load fallback mock tasks
+    if (mappedTasks.length === 0 && selectedDept === "IT") {
+      const mockPeriodTasks = MOCK_TASKS.IT[selectedPeriod] || [];
+      const mockMapped = mockPeriodTasks.map((t: any) => {
+        const match = t.title.match(/^(\d+\.\d+)/);
+        const code = match ? match[1] : "";
+        let taskKpiId = "";
+        if (code) {
+          if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
+          else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
+          else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
+          else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+          else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+        }
+        return {
+          id: t.id,
+          title: t.title,
+          description: t.deliverable,
+          progress: t.progress,
+          kpiId: taskKpiId
+        };
+      });
+      setLocalTasks(mockMapped);
+    } else {
+      setLocalTasks(mappedTasks);
+    }
+  }, [reports, selectedDept, selectedPeriod, selectedYear]);
   const [manualScores, setManualScores] = useState<Record<string, { actual: number | null; comment: string }>>({
     "it-kpi-5": { actual: null, comment: "" }
   });
@@ -1871,7 +1958,7 @@ export const BscInteractiveDashboard = ({
                           <div className="text-right w-24">
                             <span className="block text-[10px] text-slate-400 font-bold uppercase">Tiến độ</span>
                             <span className={`text-3xl font-black ${kpi.pct >= 95 ? "text-emerald-400" : kpi.pct >= 80 ? "text-amber-400" : "text-rose-400"}`}>
-                              {kpi.pct !== null ? `${Math.round(kpi.pct)}%` : "N/A"}
+                              {kpi.pct !== null ? `${kpi.pct !== null && kpi.pct !== undefined ? `${Math.round(kpi.pct)}%` : "0%"}` : "N/A"}
                             </span>
                           </div>
                         </div>
@@ -2328,13 +2415,13 @@ export const BscInteractiveDashboard = ({
                                 <div className="flex items-center flex-wrap gap-2">
                                   {/* Code badge */}
                                   <span 
-                                    className="bg-slate-900 text-slate-100 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider font-heading shrink-0 text-white-force"
+                                    className="bg-slate-900 text-slate-100 font-extrabold text-xs px-2.5 py-1 rounded-full uppercase tracking-wider font-heading shrink-0 text-white-force"
                                   >
                                     {kpi.code || kpi.id.replace("it-kpi-", "IT-").toUpperCase()}
                                   </span>
                                   
                                   {/* Title */}
-                                  <h4 className="font-extrabold text-sm text-primary font-heading truncate">
+                                  <h4 className="font-extrabold text-base text-primary font-heading truncate">
                                     {kpi.objective}
                                   </h4>
 
@@ -2368,15 +2455,15 @@ export const BscInteractiveDashboard = ({
                               
                               {/* Chỉ tiêu */}
                               <div className="text-center min-w-20">
-                                <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider">Chỉ tiêu</span>
+                                <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Chỉ tiêu</span>
                                 <span className="font-extrabold text-slate-700 mt-1 block">{kpi.targetText}</span>
                               </div>
 
                               {/* Tiến độ thực tế & bar */}
                               <div className="text-left w-48 font-sans">
-                                <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider font-heading">Tiến độ</span>
+                                <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider font-heading">Tiến độ</span>
                                 <div className="mt-1.5 space-y-1">
-                                  <div className="text-[10px] font-bold text-slate-700 truncate">
+                                  <div className="text-xs font-bold text-slate-700 truncate">
                                     {kpi.id === "it-kpi-1" && selectedDept === "IT" ? (
                                       (() => {
                                         const planned = budgetData?.totalPlanned || 1;
@@ -2394,7 +2481,7 @@ export const BscInteractiveDashboard = ({
                                     ) : kpiTasks.length > 0 ? (
                                       `${kpiTasks.filter((t: any) => t.progress === 100).length}/${kpiTasks.length} nhiệm vụ hoàn thành`
                                     ) : (
-                                      `Đạt ${kpi.pct?.toFixed(0)}%`
+                                      kpi.pct !== null && kpi.pct !== undefined ? `Đạt ${kpi.pct.toFixed(0)}%` : "Chưa bắt đầu"
                                     )}
                                   </div>
                                   <Progress 
@@ -2409,19 +2496,19 @@ export const BscInteractiveDashboard = ({
 
                               {/* % Đạt */}
                               <div className="text-center min-w-16">
-                                <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider">% Đạt</span>
-                                <span className={`font-black mt-1 block ${
+                                <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">% Đạt</span>
+                                <span className={`font-black mt-1 block text-2xl ${
                                   kpi.pct >= 95 ? "text-emerald-600" :
                                   kpi.pct >= 80 ? "text-amber-500" : "text-rose-500"
                                 }`}>
-                                  {Math.round(kpi.pct)}%
+                                  {kpi.pct !== null && kpi.pct !== undefined ? `${Math.round(kpi.pct)}%` : "0%"}
                                 </span>
                               </div>
 
                               {/* Kết quả */}
                               {selectedDept === "IT" && (
                                 <div className="text-left w-72 lg:w-96 font-sans">
-                                  <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider font-heading">Kết quả</span>
+                                  <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider font-heading">Kết quả</span>
                                   <div className="mt-1.5 space-y-1 max-h-[85px] overflow-y-auto pr-1">
                                     {(() => {
                                       const results = getKpiQuarterlyResults(kpi.id, selectedPeriod);
@@ -2460,7 +2547,7 @@ export const BscInteractiveDashboard = ({
 
                               {/* Actions */}
                               <div className="text-center min-w-10">
-                                <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider">Thao tác</span>
+                                <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Thao tác</span>
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteKpi(kpi.id)}
@@ -2567,7 +2654,7 @@ export const BscInteractiveDashboard = ({
                               {kpi.id === "it-kpi-1" && selectedDept === "IT" && (
                                 <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">
                                   <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                                    <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 font-sans">
+                                    <span className="text-xs font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 font-sans">
                                       <DollarSign className="h-4 w-4 text-accent" />
                                       Cập nhật Ngân sách & Thực chi (IT Cost Control)
                                     </span>
@@ -2623,11 +2710,11 @@ export const BscInteractiveDashboard = ({
                               {hasTasks && (
                                 <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">
                                   <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                                    <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 font-sans">
+                                    <span className="text-xs font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 font-sans">
                                       <ClipboardCheck className="h-4 w-4 text-accent" />
                                       Bảng phân rã công việc WBS ({kpiTasks.length} nhiệm vụ)
                                     </span>
-                                    <Badge variant="outline" className="text-[9px] bg-background font-bold border-border text-muted-foreground px-2 py-0.5 font-heading">
+                                    <Badge variant="outline" className="text-[10px] bg-background font-bold border-border text-muted-foreground px-2 py-0.5 font-heading">
                                       Kỳ {selectedPeriod}
                                     </Badge>
                                   </div>
@@ -2642,18 +2729,18 @@ export const BscInteractiveDashboard = ({
                                           <div className="flex items-start justify-between gap-4">
                                             <div className="text-left font-sans">
                                               <div className="flex items-center gap-2">
-                                                <span className="bg-slate-100 text-slate-700 font-extrabold text-[9px] px-1.5 py-0.5 rounded-md font-heading">
+                                                <span className="bg-slate-100 text-slate-700 font-extrabold text-[10px] px-1.5 py-0.5 rounded-md font-heading">
                                                   {task.code}
                                                 </span>
                                                 {quarterText && (
-                                                  <span className="bg-accent-soft text-accent font-extrabold text-[9px] px-1.5 py-0.5 rounded-md font-heading">
+                                                  <span className="bg-accent-soft text-accent font-extrabold text-[10px] px-1.5 py-0.5 rounded-md font-heading">
                                                     {quarterText}
                                                   </span>
                                                 )}
-                                                <span className="text-xs font-bold text-primary">{task.title}</span>
+                                                <span className="text-sm font-bold text-primary">{task.title}</span>
                                               </div>
-                                            <p className="text-[10px] text-muted-foreground mt-1.5 font-semibold">Sản phẩm bàn giao: {task.deliverable}</p>
-                                            <p className="text-[9px] text-muted-foreground/80 mt-0.5">Phụ trách: {task.owner}</p>
+                                            <p className="text-xs text-muted-foreground mt-1.5 font-semibold">Sản phẩm bàn giao: {task.deliverable}</p>
+                                            <p className="text-[10px] text-muted-foreground/80 mt-0.5">Phụ trách: {task.owner}</p>
                                           </div>
                                         </div>
                                         

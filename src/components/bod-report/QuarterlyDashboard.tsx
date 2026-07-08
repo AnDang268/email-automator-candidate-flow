@@ -1718,7 +1718,7 @@ const QuarterlyDashboardContent = ({
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                 <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-600" style={{ width: `${totalBscWeighted}%` }}></div>
               </div>
-              <p className="mt-2 text-[10px] text-muted-foreground font-sans font-semibold">
+              <p className="mt-2 text-xs text-muted-foreground font-sans font-semibold">
                 Còn {(100 - totalBscWeighted).toFixed(1)}% để về đích · Đạt {kpiChartData.filter((k: any) => k.progress >= 95).length}/6 KPI
               </p>
             </div>
@@ -1754,7 +1754,7 @@ const QuarterlyDashboardContent = ({
             <div className="min-w-0 text-left">
               <p className="eyebrow">Giải ngân ngân sách IT</p>
               <p className="mt-2 font-display text-3xl font-bold tracking-tight text-primary num">{disbursementRate}%</p>
-              <p className="mt-2 text-[10px] text-muted-foreground font-sans font-semibold">
+              <p className="mt-2 text-xs text-muted-foreground font-sans font-semibold">
                 Thực chi: {(budgetData ? budgetData.actualSpent / 1000000 : 0).toFixed(1)}M/{(budgetData ? budgetData.totalPlanned / 1000000 : 0).toFixed(1)}M · <span className="text-emerald-600 dark:text-emerald-450 font-bold">Còn dư {(budgetData ? (budgetData.totalPlanned - budgetData.actualSpent) / 1000000 : 0).toFixed(1)}M</span>
               </p>
             </div>
