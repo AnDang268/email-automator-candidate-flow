@@ -314,100 +314,99 @@ export default function BODReport() {
         expandedMode ? "fixed inset-0 z-50 h-screen w-screen bg-slate-950 dark:bg-[#060D17] text-slate-100 dark" : "h-screen"
       }`}
     >
-      {/* Floating Presentation Dock (Visible only in expanded mode) */}
-      {expandedMode && (
-        <>
-          {/* 1. When the dock is collapsed/hidden: show a small floating trigger pill in the top-center */}
-          {!showMenu && (
-            <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-4 duration-300">
-              <div className="flex items-center gap-2 bg-slate-900/90 dark:bg-slate-900/90 text-white border border-slate-700/50 px-3.5 py-2 rounded-full shadow-2xl backdrop-blur-md">
-                <button
-                  type="button"
-                  onClick={() => setShowMenu(true)}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800/85 hover:bg-slate-700 border-none text-xs font-bold text-blue-400 cursor-pointer transition-all active:scale-95"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  Hiện Menu
-                </button>
-                <div className="w-px h-3.5 bg-slate-700/60" />
-                <button
-                  type="button"
-                  onClick={() => setExpandedMode(false)}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-650/90 hover:bg-red-700 border-none text-xs font-bold text-white cursor-pointer transition-all active:scale-95"
-                >
-                  <Minimize2 className="h-3.5 w-3.5" />
-                  Thu nhỏ
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* 2. When the dock is expanded: show the full macOS-style floating pill in the top-center */}
-          {showMenu && (
-            <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-6 duration-300 w-fit max-w-[90vw]">
-              <div className="flex items-center gap-4 bg-slate-900/95 dark:bg-slate-900/95 text-white border border-slate-700/60 px-5 py-2.5 rounded-full shadow-2xl backdrop-blur-md">
-                
-                {/* Logo & Title */}
-                <div className="flex items-center gap-2 shrink-0">
-                  <img 
-                    src="https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png" 
-                    alt="Logo" 
-                    className="h-6 w-6 object-contain rounded-md border border-slate-700 bg-white p-0.5"
-                  />
-                  <span className="text-[10px] font-black tracking-widest text-slate-300 uppercase shrink-0 font-heading">
-                    Báo cáo IT
-                  </span>
-                </div>
-
-                <div className="w-px h-4 bg-slate-700/60 shrink-0" />
-
-                {/* Pill Tab Switcher */}
-                <TabsList className="flex gap-1 p-0.5 bg-slate-800/80 rounded-full border border-slate-700/30 w-fit h-auto shadow-inner shrink-0">
-                  <TabsTrigger 
-                    value="dashboard" 
-                    className="inline-flex items-center gap-1.5 px-4.5 py-1.5 text-xs font-extrabold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 text-slate-400 hover:text-slate-200 font-heading border-none shadow-none cursor-pointer"
-                  >
-                    <LayoutDashboard className="h-3.5 w-3.5" />
-                    {i18n.language === 'vi' ? 'Tổng quan' : 'Overview'}
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="bsc" 
-                    className="inline-flex items-center gap-1.5 px-4.5 py-1.5 text-xs font-extrabold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 text-slate-400 hover:text-slate-200 font-heading border-none shadow-none cursor-pointer"
-                  >
-                    <TrendingUp className="h-3.5 w-3.5" />
-                    BSC & KPI
-                  </TabsTrigger>
-                </TabsList>
-
-                <div className="w-px h-4 bg-slate-700/60 shrink-0" />
-
-                {/* Dock Actions */}
-                <div className="flex items-center gap-2 shrink-0">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full overflow-hidden">
+        {/* Floating Presentation Dock (Visible only in expanded mode) */}
+        {expandedMode && (
+          <>
+            {/* 1. When the dock is collapsed/hidden: show a small floating trigger pill in the top-center */}
+            {!showMenu && (
+              <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-4 duration-300">
+                <div className="flex items-center gap-2 bg-slate-900/90 dark:bg-slate-900/90 text-white border border-slate-700/50 px-3.5 py-2 rounded-full shadow-2xl backdrop-blur-md">
                   <button
                     type="button"
-                    onClick={() => setShowMenu(false)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border-none text-xs font-bold cursor-pointer transition-all active:scale-95"
+                    onClick={() => setShowMenu(true)}
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800/85 hover:bg-slate-700 border-none text-xs font-bold text-blue-400 cursor-pointer transition-all active:scale-95"
                   >
-                    <EyeOff className="h-3.5 w-3.5 text-slate-400" />
-                    Ẩn Menu
+                    <Eye className="h-3.5 w-3.5" />
+                    Hiện Menu
                   </button>
+                  <div className="w-px h-3.5 bg-slate-700/60" />
                   <button
                     type="button"
                     onClick={() => setExpandedMode(false)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-650 hover:bg-red-700 text-white border-none text-xs font-bold cursor-pointer transition-all active:scale-95 shadow-md"
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-650/90 hover:bg-red-700 border-none text-xs font-bold text-white cursor-pointer transition-all active:scale-95"
                   >
                     <Minimize2 className="h-3.5 w-3.5" />
                     Thu nhỏ
                   </button>
                 </div>
-
               </div>
-            </div>
-          )}
-        </>
-      )}
+            )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full overflow-hidden">
+            {/* 2. When the dock is expanded: show the full macOS-style floating pill in the top-center */}
+            {showMenu && (
+              <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-6 duration-300 w-fit max-w-[90vw]">
+                <div className="flex items-center gap-4 bg-slate-900/95 dark:bg-slate-900/95 text-white border border-slate-700/60 px-5 py-2.5 rounded-full shadow-2xl backdrop-blur-md">
+                  
+                  {/* Logo & Title */}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <img 
+                      src="https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png" 
+                      alt="Logo" 
+                      className="h-6 w-6 object-contain rounded-md border border-slate-700 bg-white p-0.5"
+                    />
+                    <span className="text-[10px] font-black tracking-widest text-slate-300 uppercase shrink-0 font-heading">
+                      Báo cáo IT
+                    </span>
+                  </div>
+
+                  <div className="w-px h-4 bg-slate-700/60 shrink-0" />
+
+                  {/* Pill Tab Switcher */}
+                  <TabsList className="flex gap-1 p-0.5 bg-slate-800/80 rounded-full border border-slate-700/30 w-fit h-auto shadow-inner shrink-0">
+                    <TabsTrigger 
+                      value="dashboard" 
+                      className="inline-flex items-center gap-1.5 px-4.5 py-1.5 text-xs font-extrabold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 text-slate-400 hover:text-slate-200 font-heading border-none shadow-none cursor-pointer"
+                    >
+                      <LayoutDashboard className="h-3.5 w-3.5" />
+                      {i18n.language === 'vi' ? 'Tổng quan' : 'Overview'}
+                    </TabsTrigger>
+                    <TabsTrigger 
+                      value="bsc" 
+                      className="inline-flex items-center gap-1.5 px-4.5 py-1.5 text-xs font-extrabold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 text-slate-400 hover:text-slate-200 font-heading border-none shadow-none cursor-pointer"
+                    >
+                      <TrendingUp className="h-3.5 w-3.5" />
+                      BSC & KPI
+                    </TabsTrigger>
+                  </TabsList>
+
+                  <div className="w-px h-4 bg-slate-700/60 shrink-0" />
+
+                  {/* Dock Actions */}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowMenu(false)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border-none text-xs font-bold cursor-pointer transition-all active:scale-95"
+                    >
+                      <EyeOff className="h-3.5 w-3.5 text-slate-400" />
+                      Ẩn Menu
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedMode(false)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-650 hover:bg-red-700 text-white border-none text-xs font-bold cursor-pointer transition-all active:scale-95 shadow-md"
+                    >
+                      <Minimize2 className="h-3.5 w-3.5" />
+                      Thu nhỏ
+                    </button>
+                  </div>
+
+                </div>
+              </div>
+            )}
+          </>
+        )}
         
         {/* Fixed Header & Tabs Container (Hides in full-screen expanded mode) */}
         {!expandedMode && (
