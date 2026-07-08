@@ -178,14 +178,20 @@ export async function exportToPdf(
       const yOffset = headerHeight - (i * contentHeight);
       
       let drawY = yOffset;
+      let drawX = margin;
       if (forceSinglePage && !autoHeight) {
+        const drawWidth = canvas.width * scaleRatio;
+        const extraWidth = contentWidth - drawWidth;
+        if (extraWidth > 0) {
+          drawX = margin + (extraWidth / 2);
+        }
         const extraSpace = contentHeight - totalScaledHeight;
         if (extraSpace > 0) {
           drawY = headerHeight + (extraSpace / 2);
         }
       }
 
-      pdf.addImage(imgData, "JPEG", margin, drawY, canvas.width * scaleRatio, totalScaledHeight);
+      pdf.addImage(imgData, "JPEG", drawX, drawY, canvas.width * scaleRatio, totalScaledHeight);
 
       // 2. Draw Left/Right margin cover masks to hide image horizontal overflow
       pdf.setFillColor(255, 255, 255);
@@ -205,10 +211,10 @@ export async function exportToPdf(
 
       pdf.setTextColor(255, 255, 255);
       pdf.setFont("Helvetica", "bold");
-      pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 14 : pageSize === "A3_PORTRAIT" ? 12 : 10);
+      pdf.setFontSize(pageSize.startsWith("A2") ? 14 : pageSize.startsWith("A3") ? 12 : 10);
       pdf.text("KIEN THANH TIN - HE THONG QUAN TRI DOANH NGHIEP", margin + 17, 7);
       pdf.setFont("Helvetica", "normal");
-      pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 10 : pageSize === "A3_PORTRAIT" ? 9 : 8);
+      pdf.setFontSize(pageSize.startsWith("A2") ? 10 : pageSize.startsWith("A3") ? 9 : 8);
       pdf.setTextColor(201, 168, 76); // Gold text
       pdf.text(
         removeAccents(`BAO CAO CAP LANH DAO (BOD QUARTERLY BSC & KPI REPORT${periodText.toUpperCase()})`), 
@@ -414,14 +420,20 @@ export async function exportMergedToPdf(
 
         const yOffset = headerHeight - (i * contentHeight);
         let drawY = yOffset;
+        let drawX = margin;
         if (forceSinglePage && !autoHeight) {
+          const drawWidth = canvas.width * scaleRatio;
+          const extraWidth = contentWidth - drawWidth;
+          if (extraWidth > 0) {
+            drawX = margin + (extraWidth / 2);
+          }
           const extraSpace = contentHeight - totalScaledHeight;
           if (extraSpace > 0) {
             drawY = headerHeight + (extraSpace / 2);
           }
         }
 
-        pdf.addImage(imgData, "JPEG", margin, drawY, canvas.width * scaleRatio, totalScaledHeight);
+        pdf.addImage(imgData, "JPEG", drawX, drawY, canvas.width * scaleRatio, totalScaledHeight);
 
         // Draw Margin covers
         pdf.setFillColor(255, 255, 255);
@@ -440,10 +452,10 @@ export async function exportMergedToPdf(
 
         pdf.setTextColor(255, 255, 255);
         pdf.setFont("Helvetica", "bold");
-        pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 14 : pageSize === "A3_PORTRAIT" ? 12 : 10);
+        pdf.setFontSize(pageSize.startsWith("A2") ? 14 : pageSize.startsWith("A3") ? 12 : 10);
         pdf.text("KIEN THANH TIN - HE THONG QUAN TRI DOANH NGHIEP", margin + 17, 7);
         pdf.setFont("Helvetica", "normal");
-        pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 10 : pageSize === "A3_PORTRAIT" ? 9 : 8);
+        pdf.setFontSize(pageSize.startsWith("A2") ? 10 : pageSize.startsWith("A3") ? 9 : 8);
         pdf.setTextColor(201, 168, 76);
 
         // Section header
