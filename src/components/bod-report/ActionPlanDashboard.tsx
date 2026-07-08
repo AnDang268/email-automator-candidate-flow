@@ -27,6 +27,19 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
     "it-kpi-4": ""
   });
 
+  // Default values for Root Cause & Recovery Plans
+  const defaultIt6RootCause = "Chậm trễ khởi động Q2 do chưa phân bổ đủ thời gian cho đội ngũ tự học và chuẩn bị giáo trình n8n. Quá trình thu thập luồng automation từ các phòng ban gặp rào cản về mô tả nghiệp vụ.";
+  const defaultIt6Recovery = "- Tổ chức 3 buổi workshop đào tạo n8n tập trung cho IT và Key Users phòng ban trong Q3.\n- Thuê ngoài vendor thiết kế 2 luồng quy trình phức tạp để rút ngắn thời gian golive.";
+
+  const defaultIt5RootCause = "Tập trung quá nhiều nhân lực vào dự án App Kho và cải tiến CRM khiến thời gian nghiên cứu các giải pháp dự báo hàng tồn kho bằng AI bị co hẹp. Hình thức tự nghiên cứu cá nhân chưa đạt hiệu quả cao.";
+  const defaultIt5Recovery = "- Liên kết với trung tâm đào tạo bên ngoài để cấp chứng chỉ AI cơ bản cho 2 kỹ sư chính.\n- Lồng ghép mô hình ML thử nghiệm trực tiếp vào Forecast App trong bản cập nhật Q4.";
+
+  // Dynamic user-editable states for Root Cause & Recovery Plans
+  const [it6RootCause, setIt6RootCause] = useState<string>("");
+  const [it6Recovery, setIt6Recovery] = useState<string>("");
+  const [it5RootCause, setIt5RootCause] = useState<string>("");
+  const [it5Recovery, setIt5Recovery] = useState<string>("");
+
   // 1. QUERY: Fetch IT quarterly reports & tasks
   const { data: reports } = useQuery({
     queryKey: ["bod-quarterly-dashboard-reports", selectedYear],
@@ -75,6 +88,10 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
             ...prev,
             ...(periodData.kpi_notes || {})
           }));
+          setIt6RootCause(periodData.kpi_details?.["it-kpi-6"]?.root_cause || defaultIt6RootCause);
+          setIt6Recovery(periodData.kpi_details?.["it-kpi-6"]?.recovery_plan || defaultIt6Recovery);
+          setIt5RootCause(periodData.kpi_details?.["it-kpi-5"]?.root_cause || defaultIt5RootCause);
+          setIt5Recovery(periodData.kpi_details?.["it-kpi-5"]?.recovery_plan || defaultIt5Recovery);
         } else {
           setImprovementNotes("");
           setKpiRescueNotes({
@@ -83,6 +100,10 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
             "it-kpi-2": "",
             "it-kpi-4": ""
           });
+          setIt6RootCause(defaultIt6RootCause);
+          setIt6Recovery(defaultIt6Recovery);
+          setIt5RootCause(defaultIt5RootCause);
+          setIt5Recovery(defaultIt5Recovery);
         }
       } catch (e) {
         console.error("Error parsing action plan config JSON:", e);
@@ -95,6 +116,10 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
         "it-kpi-2": "",
         "it-kpi-4": ""
       });
+      setIt6RootCause(defaultIt6RootCause);
+      setIt6Recovery(defaultIt6Recovery);
+      setIt5RootCause(defaultIt5RootCause);
+      setIt5Recovery(defaultIt5Recovery);
     }
   }, [actionPlanConfig, selectedYear, selectedPeriod]);
 
@@ -116,7 +141,17 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
       if (!val[selectedYear]) val[selectedYear] = {};
       val[selectedYear][selectedPeriod] = {
         improvement_notes: improvementNotes,
-        kpi_notes: kpiRescueNotes
+        kpi_notes: kpiRescueNotes,
+        kpi_details: {
+          "it-kpi-6": {
+            root_cause: it6RootCause,
+            recovery_plan: it6Recovery
+          },
+          "it-kpi-5": {
+            root_cause: it5RootCause,
+            recovery_plan: it5Recovery
+          }
+        }
       };
 
       const { error } = await supabase
@@ -210,29 +245,29 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
       <div className="card-executive p-6 bg-surface border border-border rounded-xl">
         <div className="flex items-start justify-between border-b border-border pb-3">
           <div className="text-left font-sans">
-            <span className="eyebrow uppercase tracking-widest text-slate-500">Phân tích khoảng lệch</span>
-            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mt-1 font-heading">
+            <span className="eyebrow uppercase tracking-widest text-slate-500 text-xs">Phân tích khoảng lệch</span>
+            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mt-1 font-heading">
               Đánh giá điểm yếu & Giải pháp cứu vãn (Lagging KPIs)
             </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Phân tích các chỉ số chưa đạt mục tiêu tính đến hết kỳ **{selectedPeriod}** và giải pháp phục hồi.
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Phân tích nguyên nhân & giải pháp khôi phục các chỉ số chưa đạt mục tiêu tính đến hết kỳ **{selectedPeriod}** (Bạn có thể soạn thảo, chỉnh sửa trực tiếp nguyên nhân và giải pháp bên dưới).
             </p>
           </div>
-          <span className="flex items-center gap-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-extrabold text-[10px] px-2 py-0.5 rounded-full font-heading">
-            <AlertTriangle className="h-3 w-3" />
+          <span className="flex items-center gap-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-extrabold text-xs px-2.5 py-1 rounded-full font-heading">
+            <AlertTriangle className="h-3.5 w-3.5" />
             2 LAGGING KPIS
           </span>
         </div>
 
-        <div className="mt-5 space-y-4 font-sans">
+        <div className="mt-5 space-y-5 font-sans">
           {/* Card 1: IT-6 Automation */}
-          <div className="border border-border rounded-xl p-4.5 bg-slate-50/50 dark:bg-slate-900/30 flex flex-col gap-3">
+          <div className="border border-border rounded-xl p-5 bg-slate-50/50 dark:bg-slate-900/30 flex flex-col gap-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="bg-rose-500/10 border border-rose-500/20 text-rose-500 font-extrabold text-[10px] px-2 py-0.5 rounded-md font-heading uppercase shrink-0">
+                <span className="bg-rose-500/10 border border-rose-500/20 text-rose-500 font-extrabold text-xs px-2.5 py-0.5 rounded-md font-heading uppercase shrink-0">
                   IT-6 (20% Tiến độ)
                 </span>
-                <h4 className="text-xs font-extrabold text-slate-800 dark:text-slate-200 font-heading">
+                <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 font-heading">
                   Cải tiến & Triển khai luồng tự động hoá quy trình (Automation)
                 </h4>
               </div>
@@ -241,47 +276,54 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
               </span>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-sans mt-1">
-              <div className="space-y-1.5 border-r border-border pr-2">
-                <p className="font-extrabold text-slate-500 uppercase tracking-widest text-[10px]">Nguyên nhân chính:</p>
-                <p className="text-slate-650 dark:text-slate-350 leading-relaxed font-semibold">
-                  Chậm trễ khởi động Q2 do chưa phân bổ đủ thời gian cho đội ngũ tự học và chuẩn bị giáo trình n8n. Quá trình thu thập luồng automation từ các phòng ban gặp rào cản về mô tả nghiệp vụ.
-                </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm font-sans mt-1">
+              <div className="space-y-1.5 border-r border-border pr-2 text-left">
+                <label className="block font-extrabold text-slate-500 uppercase tracking-widest text-[11px]">
+                  Nguyên nhân chính (Nhấp để sửa):
+                </label>
+                <textarea
+                  value={it6RootCause}
+                  onChange={(e) => setIt6RootCause(e.target.value)}
+                  placeholder="Nhập nguyên nhân chính tại đây..."
+                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
+                />
               </div>
-              <div className="space-y-1.5 pl-0 md:pl-2">
-                <p className="font-extrabold text-accent uppercase tracking-widest text-[10px] flex items-center gap-1">
+              <div className="space-y-1.5 pl-0 md:pl-2 text-left">
+                <label className="block font-extrabold text-accent uppercase tracking-widest text-[11px] flex items-center gap-1">
                   <Zap className="h-3.5 w-3.5 text-accent animate-pulse" />
-                  Kế hoạch khôi phục hành động (Q3 & Q4):
-                </p>
-                <ul className="list-disc list-inside space-y-1 text-slate-650 dark:text-slate-350 leading-relaxed font-semibold">
-                  <li>Tổ chức 3 buổi workshop đào tạo n8n tập trung cho IT và Key Users phòng ban trong Q3.</li>
-                  <li>Thuê ngoài vendor thiết kế 2 luồng quy trình phức tạp để rút ngắn thời gian golive.</li>
-                </ul>
+                  Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):
+                </label>
+                <textarea
+                  value={it6Recovery}
+                  onChange={(e) => setIt6Recovery(e.target.value)}
+                  placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
+                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
+                />
               </div>
             </div>
 
             {/* Interactive Note Area */}
-            <div className="mt-3.5 border-t border-border pt-3">
-              <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">
+            <div className="mt-2 border-t border-border pt-3.5">
+              <label className="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-1">
                 Ghi chú chỉ đạo của Ban điều hành / Action Notes:
               </label>
               <textarea
                 value={kpiRescueNotes["it-kpi-6"] || ""}
                 onChange={(e) => handleRescueNoteChange("it-kpi-6", e.target.value)}
                 placeholder="Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI IT-6 tại đây..."
-                className="w-full text-xs font-semibold text-slate-700 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
+                className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
               />
             </div>
           </div>
 
           {/* Card 2: IT-5 Machine Learning */}
-          <div className="border border-border rounded-xl p-4.5 bg-slate-50/50 dark:bg-slate-900/30 flex flex-col gap-3">
+          <div className="border border-border rounded-xl p-5 bg-slate-50/50 dark:bg-slate-900/30 flex flex-col gap-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="bg-amber-500/10 border border-amber-500/20 text-amber-500 font-extrabold text-[10px] px-2 py-0.5 rounded-md font-heading uppercase shrink-0">
+                <span className="bg-amber-500/10 border border-amber-500/20 text-amber-500 font-extrabold text-xs px-2.5 py-0.5 rounded-md font-heading uppercase shrink-0">
                   IT-5 (50% Tiến độ)
                 </span>
-                <h4 className="text-xs font-extrabold text-slate-800 dark:text-slate-200 font-heading">
+                <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 font-heading">
                   Nâng cao kỹ năng nghiên cứu Machine Learning & AI
                 </h4>
               </div>
@@ -290,35 +332,42 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
               </span>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-sans mt-1">
-              <div className="space-y-1.5 border-r border-border pr-2">
-                <p className="font-extrabold text-slate-500 uppercase tracking-widest text-[10px]">Nguyên nhân chính:</p>
-                <p className="text-slate-650 dark:text-slate-350 leading-relaxed font-semibold">
-                  Tập trung quá nhiều nhân lực vào dự án App Kho và cải tiến CRM khiến thời gian nghiên cứu các giải pháp dự báo hàng tồn kho bằng AI bị co hẹp. Hình thức tự nghiên cứu cá nhân chưa đạt hiệu quả cao.
-                </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm font-sans mt-1">
+              <div className="space-y-1.5 border-r border-border pr-2 text-left">
+                <label className="block font-extrabold text-slate-500 uppercase tracking-widest text-[11px]">
+                  Nguyên nhân chính (Nhấp để sửa):
+                </label>
+                <textarea
+                  value={it5RootCause}
+                  onChange={(e) => setIt5RootCause(e.target.value)}
+                  placeholder="Nhập nguyên nhân chính tại đây..."
+                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
+                />
               </div>
-              <div className="space-y-1.5 pl-0 md:pl-2">
-                <p className="font-extrabold text-accent uppercase tracking-widest text-[10px] flex items-center gap-1">
+              <div className="space-y-1.5 pl-0 md:pl-2 text-left">
+                <label className="block font-extrabold text-accent uppercase tracking-widest text-[11px] flex items-center gap-1">
                   <Zap className="h-3.5 w-3.5 text-accent animate-pulse" />
-                  Kế hoạch khôi phục hành động (Q3 & Q4):
-                </p>
-                <ul className="list-disc list-inside space-y-1 text-slate-650 dark:text-slate-350 leading-relaxed font-semibold">
-                  <li>Liên kết với trung tâm đào tạo bên ngoài để cấp chứng chỉ AI cơ bản cho 2 kỹ sư chính.</li>
-                  <li>Lồng ghép mô hình ML thử nghiệm trực tiếp vào Forecast App trong bản cập nhật Q4.</li>
-                </ul>
+                  Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):
+                </label>
+                <textarea
+                  value={it5Recovery}
+                  onChange={(e) => setIt5Recovery(e.target.value)}
+                  placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
+                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
+                />
               </div>
             </div>
 
             {/* Interactive Note Area */}
-            <div className="mt-3.5 border-t border-border pt-3">
-              <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">
+            <div className="mt-2 border-t border-border pt-3.5">
+              <label className="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-1">
                 Ghi chú chỉ đạo của Ban điều hành / Action Notes:
               </label>
               <textarea
                 value={kpiRescueNotes["it-kpi-5"] || ""}
                 onChange={(e) => handleRescueNoteChange("it-kpi-5", e.target.value)}
                 placeholder="Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI IT-5 tại đây..."
-                className="w-full text-xs font-semibold text-slate-700 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
+                className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
               />
             </div>
           </div>
@@ -329,11 +378,11 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
       <div className="card-executive p-6 bg-surface border border-border rounded-xl">
         <div className="flex flex-wrap items-center justify-between border-b border-border pb-3 gap-3">
           <div className="text-left font-sans">
-            <span className="eyebrow uppercase tracking-widest text-slate-500">Kế hoạch tương lai</span>
-            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mt-1 font-heading">
+            <span className="eyebrow uppercase tracking-widest text-slate-500 text-xs">Kế hoạch tương lai</span>
+            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mt-1 font-heading">
               Lộ trình nhiệm vụ WBS còn lại (Quý 3 & Quý 4)
             </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-sm text-muted-foreground mt-0.5">
               Danh sách chi tiết các công việc tương lai được đồng bộ trực tiếp từ cơ sở dữ liệu WBS phòng IT.
             </p>
           </div>
@@ -431,15 +480,15 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
                           {kpiLabel}
                         </span>
                       </div>
-                      <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-snug line-clamp-2" title={t.title}>
+                      <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug line-clamp-2" title={t.title}>
                         {t.title}
                       </h4>
-                      <p className="text-[11px] text-muted-foreground leading-normal font-semibold">
+                      <p className="text-xs text-muted-foreground leading-normal font-semibold">
                         Sản phẩm bàn giao: {t.description || t.deliverable || "N/A"}
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium border-t border-slate-100 pt-2 font-sans mt-auto">
+                    <div className="flex items-center justify-between text-xs text-slate-500 font-medium border-t border-slate-100 pt-2 font-sans mt-auto">
                       <span>Phụ trách: <strong className="text-slate-700 dark:text-slate-300">{t.owner || "IT & Vendor"}</strong></span>
                       <span className="flex items-center gap-1 font-extrabold text-[10px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-heading uppercase">
                         Kế hoạch
@@ -457,11 +506,11 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
       <div className="card-executive p-6 bg-surface border border-border rounded-xl space-y-4">
         <div className="flex items-start justify-between border-b border-border pb-3">
           <div className="text-left font-sans">
-            <span className="eyebrow uppercase tracking-widest text-slate-500">Chỉ đạo chiến lược</span>
-            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 mt-1 font-heading">
+            <span className="eyebrow uppercase tracking-widest text-slate-500 text-xs">Chỉ đạo chiến lược</span>
+            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mt-1 font-heading">
               Ghi chú Kế hoạch Hành động Tổng thể (Kỳ {selectedPeriod} {selectedYear})
             </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-sm text-muted-foreground mt-0.5">
               Ghi lại kết luận, chỉ đạo cải thiện chung của Ban điều hành và Kế hoạch cho các quý tiếp theo.
             </p>
           </div>
@@ -469,7 +518,7 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
             type="button"
             disabled={saveNotesMutation.isPending}
             onClick={() => saveNotesMutation.mutate()}
-            className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-heading text-xs font-bold px-4 py-2 rounded-lg cursor-pointer transition-all border-none disabled:opacity-50"
+            className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-heading text-sm font-bold px-4.5 py-2.5 rounded-lg cursor-pointer transition-all border-none disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             {saveNotesMutation.isPending ? "Đang lưu..." : "Lưu kế hoạch"}
@@ -477,14 +526,14 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
         </div>
 
         <div className="font-sans text-left space-y-2">
-          <label className="block text-xs font-extrabold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+          <label className="block text-sm font-extrabold text-slate-650 dark:text-slate-300 uppercase tracking-wider">
             Kết luận Điểm cần cải thiện & Phân công trách nhiệm:
           </label>
           <textarea
             value={improvementNotes}
             onChange={(e) => setImprovementNotes(e.target.value)}
             placeholder="Ví dụ: Tập trung hoàn thành 100% App Kho trong Q3. Điều phối 1 nhân sự ML hỗ trợ team Automation lập trình n8n..."
-            className="w-full text-xs font-semibold text-slate-700 dark:text-slate-300 p-3 rounded-xl border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent min-h-[120px] leading-relaxed"
+            className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent min-h-[120px] leading-relaxed"
           />
         </div>
       </div>
