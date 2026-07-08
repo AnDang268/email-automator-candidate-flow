@@ -2271,7 +2271,11 @@ export const BscInteractiveDashboard = ({
                     }`} />
                     {scorecardResult.ragLabel}
                   </h3>
-                  <p className="text-xs text-muted-foreground mt-2 font-medium">Đánh giá theo điểm chiến lược BSC</p>
+                  <p className="text-xs text-muted-foreground mt-2 font-medium">
+                    {scorecardResult.ragLabel === "Đạt yêu cầu" ? "Điểm tích lũy ≥ 75% (Đạt mục tiêu đề ra)" : 
+                     scorecardResult.ragLabel === "Cảnh báo" ? "Điểm tích lũy 50% - 74% (Cần đẩy nhanh tiến độ)" : 
+                     "Điểm tích lũy < 50% (Chưa đạt kỳ vọng tối thiểu)"}
+                  </p>
                 </div>
                 <div className={`px-2.5 py-1 rounded-md text-xs font-bold border shadow-sm ${
                   scorecardResult.ragLabel === "Đạt yêu cầu" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : 

@@ -1750,7 +1750,11 @@ const QuarterlyDashboardContent = ({
                 ragLabel === "Đạt yêu cầu" ? "text-success" : 
                 ragLabel === "Cảnh báo" ? "text-warning" : "text-danger"
               }`}>{ragLabel}</p>
-              <p className="mt-2 text-xs text-muted-foreground font-sans">Đánh giá theo điểm chiến lược BSC</p>
+              <p className="mt-2 text-xs text-muted-foreground font-sans">
+                {ragLabel === "Đạt yêu cầu" ? "Điểm tích lũy ≥ 75% (Đạt mục tiêu đề ra)" : 
+                 ragLabel === "Cảnh báo" ? "Điểm tích lũy 50% - 74% (Cần đẩy nhanh tiến độ)" : 
+                 "Điểm tích lũy < 50% (Chưa đạt kỳ vọng tối thiểu)"}
+              </p>
             </div>
             <div className={`flex h-10 w-10 items-center justify-center rounded-xl font-bold text-xs shadow-sm ${
               ragLabel === "Đạt yêu cầu" ? "bg-success-soft text-success" : 
