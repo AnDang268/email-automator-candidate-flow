@@ -48,52 +48,48 @@ const COMPANY_MAP_NODES = [
 ];
 // KPI_RESULTS_BY_QUARTER imported from kpiConstants.ts
 
+const getQuarterRange = (p: string) => {
+  if (p === "H1" || p === "Q1_Q2") return { start: 1, end: 2 };
+  if (p === "H2" || p === "Q3_Q4") return { start: 3, end: 4 };
+  if (p === "YEAR" || p === "ALL" || p === "Q1_Q4") return { start: 1, end: 4 };
+  if (p.includes("_")) {
+    const parts = p.split("_");
+    const start = parseInt(parts[0].replace("Q", "")) || 1;
+    const end = parseInt(parts[1].replace("Q", "")) || 1;
+    return { start, end };
+  }
+  const q = parseInt(p.replace("Q", ""));
+  return { start: q || 1, end: q || 1 };
+};
+
+const getPeriodDisplayName = (p: string) => {
+  if (p === "H1" || p === "Q1_Q2") return "6 tháng đầu năm (H1)";
+  if (p === "H2" || p === "Q3_Q4") return "6 tháng cuối năm (H2)";
+  if (p === "YEAR" || p === "ALL" || p === "Q1_Q4") return "Cả năm";
+  if (p.includes("_")) {
+    const parts = p.split("_");
+    return `Quý ${parts[0].replace("Q", "")} ➔ Quý ${parts[1].replace("Q", "")}`;
+  }
+  return `Quý ${p.replace("Q", "")}`;
+};
+
 const getKpiQuarterlyResults = (kpiId: string, period: string) => {
   const qMap = KPI_RESULTS_BY_QUARTER[kpiId] || {};
-  if (period === "Q1" || period === "Q2" || period === "Q3" || period === "Q4") {
-    return qMap[period] || [];
+  const { start, end } = getQuarterRange(period);
+  
+  if (start === end) {
+    return qMap[`Q${start}`] || [];
   }
-  if (period === "H1") {
-    const q1Res = qMap["Q1"] || [];
-    const q2Res = qMap["Q2"] || [];
-    const combined: string[] = [];
-    if (q1Res.length > 0) {
-      combined.push("Quý 1:");
-      combined.push(...q1Res.map(r => `  ${r}`));
+  
+  const combined: string[] = [];
+  for (let q = start; q <= end; q++) {
+    const res = qMap[`Q${q}`] || [];
+    if (res.length > 0) {
+      combined.push(`Quý ${q}:`);
+      combined.push(...res.map(r => `  ${r}`));
     }
-    if (q2Res.length > 0) {
-      combined.push("Quý 2:");
-      combined.push(...q2Res.map(r => `  ${r}`));
-    }
-    return combined;
   }
-  if (period === "H2") {
-    const q3Res = qMap["Q3"] || [];
-    const q4Res = qMap["Q4"] || [];
-    const combined: string[] = [];
-    if (q3Res.length > 0) {
-      combined.push("Quý 3:");
-      combined.push(...q3Res.map(r => `  ${r}`));
-    }
-    if (q4Res.length > 0) {
-      combined.push("Quý 4:");
-      combined.push(...q4Res.map(r => `  ${r}`));
-    }
-    return combined;
-  }
-  if (period === "YEAR" || period === "ALL") {
-    const combined: string[] = [];
-    ["Q1", "Q2", "Q3", "Q4"].forEach(q => {
-      const res = qMap[q] || [];
-      if (res.length > 0) {
-        const qName = q === "Q1" ? "Quý 1:" : q === "Q2" ? "Quý 2:" : q === "Q3" ? "Quý 3:" : "Quý 4:";
-        combined.push(qName);
-        combined.push(...res.map(r => `  ${r}`));
-      }
-    });
-    return combined;
-  }
-  return [];
+  return combined;
 };
 // KPI_NOTES and FALLBACK_KPI_DEFINITIONS imported from kpiConstants.ts
 
@@ -255,7 +251,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   const selectedYear = props.selectedYear ?? localYear;
   const setSelectedYear = props.setSelectedYear ?? setLocalYear;
 
-  const [localPeriod, setLocalPeriod] = useState<string>("Q2");
+  const [localPeriod, setLocalPeriod] = useState<string>("Q1_Q2");
   const selectedPeriod = props.selectedPeriod ?? localPeriod;
   const setSelectedPeriod = props.setSelectedPeriod ?? setLocalPeriod;
 
@@ -386,30 +382,26 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       }
 
       // Default period budget values
-      let totalPlanned = 683605598;
-      let actualSpent = 211300000;
-
-      if (selectedPeriod === "Q1") {
-        totalPlanned = 150000000;
-        actualSpent = 95500000;
-      } else if (selectedPeriod === "Q2") {
-        totalPlanned = 150000000;
-        actualSpent = 115800000;
-      } else if (selectedPeriod === "H1") {
-        totalPlanned = 300000000;
-        actualSpent = 211300000;
-      } else if (selectedPeriod === "Q3") {
-        totalPlanned = 183600000;
-        actualSpent = 0;
-      } else if (selectedPeriod === "Q4") {
-        totalPlanned = 200000000;
-        actualSpent = 0;
-      } else if (selectedPeriod === "H2") {
-        totalPlanned = 383600000;
-        actualSpent = 0;
-      } else {
-        if (dbPlanned > 0) totalPlanned = dbPlanned;
-        if (dbSpent > 0) actualSpent = dbSpent;
+      const { start, end } = getQuarterRange(selectedPeriod);
+      
+      let totalPlanned = 0;
+      let actualSpent = 0;
+      
+      const quarterBudgets: Record<number, { planned: number; spent: number }> = {
+        1: { planned: 150000000, spent: 95500000 },
+        2: { planned: 150000000, spent: 115800000 },
+        3: { planned: 183600000, spent: 0 },
+        4: { planned: 200000000, spent: 0 }
+      };
+      
+      for (let q = start; q <= end; q++) {
+        totalPlanned += quarterBudgets[q].planned;
+        actualSpent += quarterBudgets[q].spent;
+      }
+      
+      if (start === 1 && end === 4 && dbPlanned > 0) {
+        totalPlanned = dbPlanned;
+        actualSpent = dbSpent;
       }
 
       // Apply overrides if any
@@ -437,28 +429,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     let dbTasks: any[] = [];
     const qNum = parseInt(selectedPeriod.replace("Q", ""));
     
-    if (selectedPeriod === "YEAR") {
-      reports.forEach(r => {
-        if (r.department_id === selectedDept && r.tasks) {
-          dbTasks.push(...r.tasks);
-        }
-      });
-    } else if (selectedPeriod === "H1") {
-      reports.forEach(r => {
-        if (r.department_id === selectedDept && (r.quarter === 1 || r.quarter === 2) && r.tasks) {
-          dbTasks.push(...r.tasks);
-        }
-      });
-    } else if (selectedPeriod === "H2") {
-      reports.forEach(r => {
-        if (r.department_id === selectedDept && (r.quarter === 3 || r.quarter === 4) && r.tasks) {
-          dbTasks.push(...r.tasks);
-        }
-      });
-    } else {
-      const activeReport = reports.find(r => r.department_id === selectedDept && r.quarter === qNum);
-      dbTasks = activeReport?.tasks || [];
-    }
+    const { start, end } = getQuarterRange(selectedPeriod);
+    reports.forEach(r => {
+      if (r.department_id === selectedDept && r.quarter >= start && r.quarter <= end && r.tasks) {
+        dbTasks.push(...r.tasks);
+      }
+    });
 
     const mappedTasks = dbTasks.map(t => {
       const match = t.title.match(/^(\d+\.\d+)/);
@@ -582,7 +558,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       exportToPdf(
         dashboardRef.current, 
         `ban-do-bsc-kpi-${selectedDept.toLowerCase()}-${selectedYear}-${selectedPeriod}.pdf`, 
-        `${selectedDept === "CTY" ? "Cong ty" : selectedDept} - ${selectedPeriod} ${selectedYear}`,
+        `${selectedDept === "CTY" ? "Cong ty" : selectedDept} - ${getPeriodDisplayName(selectedPeriod)} ${selectedYear}`,
         pageSize as any
       );
     }
@@ -611,7 +587,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           subtitle: `Bản đồ & Bảng điểm BSC mục tiêu ${selectedDept === "CTY" ? "toàn Công ty" : "phòng IT"}`,
           department: selectedDept === "CTY" ? "Công ty" : "Phòng IT",
           year: parseInt(selectedYear),
-          period: selectedPeriod,
+          period: getPeriodDisplayName(selectedPeriod),
           metrics: {
             totalWeight: 100,
             ragLabel: scorecardResult.ragLabel,
@@ -1102,10 +1078,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
             const isOk = overspentRate <= 0.05;
             if (!isOk) return 0;
+            const { end } = getQuarterRange(selectedPeriod);
             let calculatedPct = 50; // Q2 default
-            if (selectedPeriod === "Q1") calculatedPct = 25;
-            else if (selectedPeriod === "Q3") calculatedPct = 75;
-            else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") calculatedPct = 100;
+            if (end === 1) calculatedPct = 25;
+            else if (end === 2) calculatedPct = 50;
+            else if (end === 3) calculatedPct = 75;
+            else if (end === 4) calculatedPct = 100;
             return calculatedPct;
           }
           if (itKpiTasks.length > 0) {
@@ -1170,10 +1148,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         if (!isOk) {
           pct = 0;
         } else {
+          const { end } = getQuarterRange(selectedPeriod);
           let calculatedPct = 50; // Q2 default
-          if (selectedPeriod === "Q1") calculatedPct = 25;
-          else if (selectedPeriod === "Q3") calculatedPct = 75;
-          else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") calculatedPct = 100;
+          if (end === 1) calculatedPct = 25;
+          else if (end === 2) calculatedPct = 50;
+          else if (end === 3) calculatedPct = 75;
+          else if (end === 4) calculatedPct = 100;
           pct = calculatedPct;
         }
       } else if (kpiTasks.length > 0) {
@@ -1270,33 +1250,13 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     let dbTasks: any[] = [];
     const qNum = parseInt(selectedPeriod.replace("Q", ""));
     
-    if (selectedPeriod === "YEAR") {
-      if (reports && reports.length > 0) {
-        reports.forEach(r => {
-          if (r.department_id === dept && r.tasks && r.tasks.length > 0) {
-            dbTasks.push(...r.tasks);
-          }
-        });
-      }
-    } else if (selectedPeriod === "H1") {
-      if (reports && reports.length > 0) {
-        reports.forEach(r => {
-          if (r.department_id === dept && (r.quarter === 1 || r.quarter === 2) && r.tasks && r.tasks.length > 0) {
-            dbTasks.push(...r.tasks);
-          }
-        });
-      }
-    } else if (selectedPeriod === "H2") {
-      if (reports && reports.length > 0) {
-        reports.forEach(r => {
-          if (r.department_id === dept && (r.quarter === 3 || r.quarter === 4) && r.tasks && r.tasks.length > 0) {
-            dbTasks.push(...r.tasks);
-          }
-        });
-      }
-    } else {
-      const activeReport = reports?.find(r => r.department_id === dept && r.quarter === qNum);
-      dbTasks = activeReport?.tasks || [];
+    const { start, end } = getQuarterRange(selectedPeriod);
+    if (reports && reports.length > 0) {
+      reports.forEach(r => {
+        if (r.department_id === dept && r.quarter >= start && r.quarter <= end && r.tasks) {
+          dbTasks.push(...r.tasks);
+        }
+      });
     }
 
     const mappedTasks = dbTasks.map(t => {
@@ -1347,10 +1307,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     const kpiTasks = mappedTasks.filter(t => t.kpiId === kpiId);
     
     if (kpiId === "it-kpi-1" && dept === "IT") {
+      const { end } = getQuarterRange(selectedPeriod);
       let periodRatio = 1.0;
-      if (selectedPeriod === "Q1") periodRatio = 0.25;
-      else if (selectedPeriod === "Q2" || selectedPeriod === "H1") periodRatio = 0.50;
-      else if (selectedPeriod === "Q3") periodRatio = 0.75;
+      if (end === 1) periodRatio = 0.25;
+      else if (end === 2) periodRatio = 0.50;
+      else if (end === 3) periodRatio = 0.75;
+      else if (end === 4) periodRatio = 1.0;
       
       const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
       return overspentRate <= 0.05 ? (periodRatio * 100) : 0;
@@ -1361,7 +1323,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       return sum / kpiTasks.length;
     }
 
-    if (selectedPeriod === "Q1" || selectedPeriod === "Q2" || selectedPeriod === "H1") {
+    if (end === 1 || end === 2) {
       const defaultPcts: Record<string, number> = {
         "cty-kpi-1": 92,
         "cty-kpi-2": 100,
@@ -1883,13 +1845,15 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
               onChange={(e) => setSelectedPeriod(e.target.value)} 
               className="bg-surface text-foreground border border-input rounded-lg h-9 px-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent font-semibold cursor-pointer shadow-sm"
             >
-              <option value="Q1">Quý 1</option>
-              <option value="Q2">Quý 2</option>
-              <option value="H1">6 tháng đầu năm (H1)</option>
-              <option value="Q3">Quý 3</option>
-              <option value="Q4">Quý 4</option>
-              <option value="H2">6 tháng cuối năm (H2)</option>
-              <option value="YEAR">Cả năm</option>
+              <option value="Q1">Quý 1 (Q1)</option>
+              <option value="Q2">Quý 2 (Q2)</option>
+              <option value="Q1_Q2">Quý 1 ➔ Quý 2 (H1)</option>
+              <option value="Q1_Q3">Quý 1 ➔ Quý 3 (9 tháng)</option>
+              <option value="Q1_Q4">Quý 1 ➔ Quý 4 (Cả năm)</option>
+              <option value="Q2_Q3">Quý 2 ➔ Quý 3</option>
+              <option value="Q3">Quý 3 (Q3)</option>
+              <option value="Q3_Q4">Quý 3 ➔ Quý 4 (H2)</option>
+              <option value="Q4">Quý 4 (Q4)</option>
             </select>
           </div>
         </div>

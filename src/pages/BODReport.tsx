@@ -729,6 +729,7 @@ export default function BODReport() {
               selectedYear={selectedYear}
               selectedPeriod={selectedPeriod}
               expandedMode={true}
+              showAllSectionsForPrint={true}
             />
           </div>
         </div>

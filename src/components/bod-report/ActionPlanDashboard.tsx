@@ -13,13 +13,20 @@ interface ActionPlanDashboardProps {
   selectedYear: string;
   selectedPeriod: string;
   expandedMode?: boolean;
+  showAllSectionsForPrint?: boolean;
 }
 
-export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode = false }: ActionPlanDashboardProps) => {
+export const ActionPlanDashboard = ({ 
+  selectedYear, 
+  selectedPeriod, 
+  expandedMode = false,
+  showAllSectionsForPrint = false 
+}: ActionPlanDashboardProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedQuarterFilter, setSelectedQuarterFilter] = useState<string>("3");
   const [selectedKpiFilter, setSelectedKpiFilter] = useState<string>("ALL");
+  const [activeSubTab, setActiveSubTab] = useState<"gaps" | "roadmap">("gaps");
   
   // Automatically select the nearest upcoming quarter when period changes
   useEffect(() => {
@@ -624,8 +631,39 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode
   return (
     <div className="space-y-6 text-left">
       
-      {/* SECTION 1: LAGGING KPIS & GAPS ACCORDION */}
-      <div className="card-executive p-6 bg-surface border border-border rounded-xl">
+      {/* Sub tabs switcher - Hidden during PDF export */}
+      {!showAllSectionsForPrint && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3 print-hidden">
+          <button
+            type="button"
+            onClick={() => setActiveSubTab("gaps")}
+            className={`flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-wider font-extrabold rounded-lg transition-all border border-solid cursor-pointer font-sans ${
+              activeSubTab === "gaps"
+                ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900 shadow-sm"
+                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900"
+            }`}
+          >
+            <AlertTriangle className="h-4 w-4 text-amber-500 animate-pulse" />
+            Phân tích khoảng lệch (Lagging KPIs)
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSubTab("roadmap")}
+            className={`flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-wider font-extrabold rounded-lg transition-all border border-solid cursor-pointer font-sans ${
+              activeSubTab === "roadmap"
+                ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-900 shadow-sm"
+                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900"
+            }`}
+          >
+            <TrendingUp className="h-4 w-4 text-blue-500" />
+            Kế hoạch tương lai (WBS Roadmap)
+          </button>
+        </div>
+      )}
+
+      {(showAllSectionsForPrint || activeSubTab === "gaps") && (
+        /* SECTION 1: LAGGING KPIS & GAPS ACCORDION */
+        <div className="card-executive p-6 bg-surface border border-border rounded-xl">
         <div className="flex items-start justify-between border-b border-border pb-3">
           <div className="text-left font-sans">
             <span className="eyebrow uppercase tracking-widest text-slate-500 text-xs">Phân tích khoảng lệch</span>
@@ -768,8 +806,10 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode
           )}
         </div>
       </div>
+      )}
 
-      {/* SECTION 2: Q3/Q4 TASK ROADMAP */}
+      {(showAllSectionsForPrint || activeSubTab === "roadmap") && (
+      /* SECTION 2: Q3/Q4 TASK ROADMAP */
       <div className="card-executive p-6 bg-surface border border-border rounded-xl">
         <div className="flex flex-wrap items-center justify-between border-b border-border pb-3 gap-3">
           <div className="text-left font-sans">
@@ -891,8 +931,10 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode
           )}
         </div>
       </div>
+      )}
 
-      {/* SECTION 3: INTERACTIVE STRATEGIC NOTES BUILDER */}
+      {(showAllSectionsForPrint || activeSubTab === "gaps") && (
+      /* SECTION 3: INTERACTIVE STRATEGIC NOTES BUILDER */
       <div className="card-executive p-6 bg-surface border border-border rounded-xl space-y-4">
         <div className="flex items-start justify-between border-b border-border pb-3">
           <div className="text-left font-sans">
@@ -935,6 +977,7 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode
           )}
         </div>
       </div>
+      )}
 
     </div>
   );

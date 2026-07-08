@@ -78,6 +78,14 @@ export async function exportToPdf(
             white-space: normal !important;
             word-break: break-word !important;
           }
+          /* Disable line-clamp during print to show full text and avoid html2canvas clipping bugs */
+          .line-clamp-1, .line-clamp-2, .line-clamp-3, [class*="line-clamp-"] {
+            display: block !important;
+            -webkit-line-clamp: unset !important;
+            -webkit-box-orient: unset !important;
+            overflow: visible !important;
+            max-height: none !important;
+          }
           /* Hide all action controls, upload buttons, inputs, sliders, delete trash cans, and menus */
           button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, 
           svg.lucide-presentation, svg.lucide-pencil, svg.lucide-save, svg.lucide-refresh-cw, 
@@ -339,6 +347,14 @@ export async function exportMergedToPdf(
                text-overflow: clip !important;
                white-space: normal !important;
                word-break: break-word !important;
+             }
+             /* Disable line-clamp during print to show full text and avoid html2canvas clipping bugs */
+             .line-clamp-1, .line-clamp-2, .line-clamp-3, [class*="line-clamp-"] {
+               display: block !important;
+               -webkit-line-clamp: unset !important;
+               -webkit-box-orient: unset !important;
+               overflow: visible !important;
+               max-height: none !important;
              }
              button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, 
             svg.lucide-presentation, svg.lucide-pencil, svg.lucide-save, svg.lucide-refresh-cw, 
