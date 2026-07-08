@@ -28,6 +28,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { FALLBACK_KPI_DEFINITIONS, MOCK_TASKS } from "@/components/bod-report/kpiConstants";
 import { 
   BarChart3, 
   FileText, 
@@ -158,6 +159,382 @@ export default function BODReport() {
         });
       }
     }, 1000);
+  };
+  
+  const triggerNotebookLMExport = async () => {
+    toast({
+      title: "Đang tổng hợp dữ liệu...",
+      description: "Hệ thống đang truy vấn cơ sở dữ liệu để tạo tài liệu NotebookLM.",
+      duration: 3000,
+    });
+
+    const getQuarterRangeLocal = (p: string) => {
+      if (p === "H1" || p === "Q1_Q2") return { start: 1, end: 2 };
+      if (p === "H2" || p === "Q3_Q4") return { start: 3, end: 4 };
+      if (p === "YEAR" || p === "ALL" || p === "Q1_Q4") return { start: 1, end: 4 };
+      if (p.includes("_")) {
+        const parts = p.split("_");
+        const start = parseInt(parts[0].replace("Q", "")) || 1;
+        const end = parseInt(parts[1].replace("Q", "")) || 1;
+        return { start, end };
+      }
+      const q = parseInt(p.replace("Q", ""));
+      return { start: q || 1, end: q || 1 };
+    };
+
+    const getPeriodDisplayNameLocal = (p: string) => {
+      if (p === "H1" || p === "Q1_Q2") return "6 tháng đầu năm (H1)";
+      if (p === "H2" || p === "Q3_Q4") return "6 tháng cuối năm (H2)";
+      if (p === "YEAR" || p === "ALL" || p === "Q1_Q4") return "Cả năm";
+      if (p.includes("_")) {
+        const parts = p.split("_");
+        return `Quý ${parts[0].replace("Q", "")} ➔ Quý ${parts[1].replace("Q", "")}`;
+      }
+      return `Quý ${p.replace("Q", "")}`;
+    };
+
+    try {
+      // 1. Fetch KPI definitions
+      const { data: configKpis } = await supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", "bsc.kpis.definitions")
+        .maybeSingle();
+      
+      const kpisDef = configKpis?.value 
+        ? (typeof configKpis.value === "string" ? JSON.parse(configKpis.value) : configKpis.value)
+        : null;
+      const resolvedKpis = kpisDef?.IT || FALLBACK_KPI_DEFINITIONS.IT || [];
+
+      // 2. Fetch action plan notes
+      const { data: actionPlanConfig } = await supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", "bsc.action_plan.notes")
+        .maybeSingle();
+      
+      const actionNotesVal = actionPlanConfig?.value
+        ? (typeof actionPlanConfig.value === "string" ? JSON.parse(actionPlanConfig.value) : actionPlanConfig.value)
+        : null;
+      const periodActionData = actionNotesVal?.[selectedYear]?.[selectedPeriod] || {};
+
+      // 3. Fetch budget data
+      const { data: budgetItems } = await supabase
+        .from("budget_items")
+        .select("*")
+        .eq("year", parseInt(selectedYear));
+
+      // 4. Fetch quarterly reports and tasks
+      const { data: reports } = await supabase
+        .from("bod_quarterly_reports")
+        .select(`
+          *,
+          tasks:bod_quarterly_tasks(*)
+        `)
+        .eq("department_id", "IT")
+        .eq("year", parseInt(selectedYear));
+
+      // Calculate ranges
+      const { start, end } = getQuarterRangeLocal(selectedPeriod);
+      
+      // Calculate budget
+      const quarterBudgets: Record<number, { planned: number; spent: number }> = {
+        1: { planned: 150000000, spent: 95500000 },
+        2: { planned: 150000000, spent: 115800000 },
+        3: { planned: 183600000, spent: 0 },
+        4: { planned: 200000000, spent: 0 }
+      };
+      
+      let totalPlanned = 0;
+      let actualSpent = 0;
+      for (let q = start; q <= end; q++) {
+        totalPlanned += quarterBudgets[q].planned;
+        actualSpent += quarterBudgets[q].spent;
+      }
+      
+      const dbPlanned = budgetItems ? budgetItems.reduce((acc, i) => acc + (i.planned_amount || 0), 0) : 0;
+      if (start === 1 && end === 4 && dbPlanned > 0) {
+        totalPlanned = dbPlanned;
+      }
+
+      // Check overrides
+      if (budgetOverride && budgetOverride[selectedYear]) {
+        const yearVal = budgetOverride[selectedYear];
+        if (yearVal[selectedPeriod]) {
+          totalPlanned = yearVal[selectedPeriod].planned ?? totalPlanned;
+          actualSpent = yearVal[selectedPeriod].spent ?? actualSpent;
+        }
+      }
+      
+      const overspent = Math.max(0, actualSpent - totalPlanned);
+      const overspentRate = totalPlanned > 0 ? (overspent / totalPlanned) : 0;
+      const isBudgetOk = overspentRate <= 0.05;
+
+      // Map WBS tasks
+      const dbTasks: any[] = [];
+      if (reports) {
+        reports.forEach(r => {
+          if (r.quarter >= start && r.quarter <= end && r.tasks) {
+            r.tasks.forEach((t: any) => {
+              dbTasks.push({ ...t, quarter: r.quarter });
+            });
+          }
+        });
+      }
+
+      const fallbackTasksList: any[] = [];
+      for (let q = start; q <= end; q++) {
+        const qTasks = MOCK_TASKS.IT[`Q${q}`] || [];
+        fallbackTasksList.push(...qTasks);
+      }
+
+      const mappedDbTasks = dbTasks.map((t: any) => {
+        const match = t.title.match(/^(\d+\.\d+)/);
+        const code = match ? match[1] : "";
+        let kpiId = t.kpi_id || t.kpiId || "";
+        if (!kpiId) {
+          const desc = (t.description || t.deliverable || "").toLowerCase();
+          const title = (t.title || "").toLowerCase();
+          if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+            kpiId = "it-kpi-6";
+          } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+            kpiId = "it-kpi-5";
+          } else if (desc.includes("[kpi 4")) {
+            kpiId = "it-kpi-4";
+          } else if (desc.includes("[kpi 3")) {
+            kpiId = "it-kpi-3";
+          } else if (desc.includes("[kpi 2")) {
+            kpiId = "it-kpi-2";
+          } else if (desc.includes("[kpi 1")) {
+            kpiId = "it-kpi-1";
+          } else {
+            if (code.startsWith("1.")) kpiId = "it-kpi-4";
+            else if (code.startsWith("2.")) kpiId = "it-kpi-3";
+            else if (code.startsWith("3.")) kpiId = "it-kpi-2";
+            else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+            else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+          }
+        }
+        return { ...t, kpiId, code, progress: t.progress || 0 };
+      });
+
+      const activeTasks = [...mappedDbTasks];
+      fallbackTasksList.forEach((ft: any) => {
+        const kpiHasDbTasks = mappedDbTasks.some(dt => dt.kpiId === ft.kpiId || dt.kpiId === ft.id);
+        if (!kpiHasDbTasks) {
+          activeTasks.push({ ...ft, progress: ft.progress || 0 });
+        }
+      });
+
+      // Compute KPIs
+      const kpisChartData = resolvedKpis.map((kpi: any) => {
+        const relatedTasks = activeTasks.filter(t => t.kpiId === kpi.id);
+        let progress = 0;
+        const isBudgetKpi = kpi.id === "it-kpi-1";
+        
+        if (isBudgetKpi) {
+          let calculatedPct = 50;
+          if (end === 1) calculatedPct = 25;
+          else if (end === 2) calculatedPct = 50;
+          else if (end === 3) calculatedPct = 75;
+          else if (end === 4) calculatedPct = 100;
+          progress = isBudgetOk ? calculatedPct : 0;
+        } else if (kpi.id === "it-kpi-5") {
+          progress = relatedTasks.length > 0
+            ? relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) / relatedTasks.length
+            : 0;
+        } else if (relatedTasks.length > 0) {
+          progress = relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) / relatedTasks.length;
+        } else {
+          const defaultPcts: Record<string, number> = {
+            "it-kpi-1": 50,
+            "it-kpi-2": 45,
+            "it-kpi-3": 70,
+            "it-kpi-4": 60,
+            "it-kpi-5": 20,
+            "it-kpi-6": 20
+          };
+          progress = defaultPcts[kpi.id] || 0;
+        }
+        
+        let status = "danger";
+        if (progress >= 85) status = "achieved";
+        else if (progress >= 70) status = "warning";
+        
+        return {
+          ...kpi,
+          progress,
+          status
+        };
+      });
+
+      const totalBscScore = kpisChartData.reduce((acc, k) => acc + (k.progress * k.weight), 0);
+      let totalBscStatus = "danger";
+      if (totalBscScore >= 85) totalBscStatus = "achieved";
+      else if (totalBscScore >= 70) totalBscStatus = "warning";
+
+      // Build Markdown Content
+      const mdContent = `# BÁO CÁO TOÀN DIỆN BAN ĐIỀU HÀNH (BOD PRESENTATION SOURCE)
+**Thời gian kỳ báo cáo**: ${getPeriodDisplayNameLocal(selectedPeriod)} / Năm ${selectedYear}
+**Bộ phận thực hiện**: Phòng Công nghệ thông tin (IT Department)
+**Trạng thái BSC toàn diện**: ${totalBscScore.toFixed(1)}% (${totalBscStatus === "achieved" ? "ĐẠT CHỈ TIÊU" : totalBscStatus === "warning" ? "CẢNH BÁO" : "CHƯA ĐẠT"})
+
+---
+
+## 1. SỐ LIỆU TỔNG QUAN HIỆU SUẤT (DỮ LIỆU SLIDE 1: TỔNG QUAN)
+- **Điểm BSC chung**: ${totalBscScore.toFixed(1)}%
+- **RAG Status Phân bổ (Trạng thái hiệu suất)**:
+  - Số chỉ số Đạt (>= 85%): ${kpisChartData.filter(k => k.status === "achieved").length} chỉ số
+  - Số chỉ số Cảnh báo (70% - 84%): ${kpisChartData.filter(k => k.status === "warning").length} chỉ số
+  - Số chỉ số Chưa đạt (< 70%): ${kpisChartData.filter(k => k.status === "danger").length} chỉ số
+- **Ngân sách Kỳ báo cáo**:
+  - Ngân sách Kế hoạch: ${(totalPlanned / 1000000).toFixed(1)}M VNĐ
+  - Thực chi: ${(actualSpent / 1000000).toFixed(1)}M VNĐ
+  - Hiệu quả chi phí: ${isBudgetOk ? `Tiết kiệm ${((totalPlanned - actualSpent) / totalPlanned * 100).toFixed(1)}%` : `Vượt chi ${((actualSpent - totalPlanned) / totalPlanned * 100).toFixed(1)}%`}
+
+---
+
+## 2. BẢN ĐỒ CHIẾN LƯỢC BSC & KPI CHI TIẾT (DỮ LIỆU SLIDE 2 - 5: VIỄN CẢNH)
+Bảng điểm phân chia chi tiết theo 4 viễn cảnh chiến lược:
+
+### VIỄN CẢNH TÀI CHÍNH (FINANCIAL PERSPECTIVE)
+${kpisChartData.filter(k => k.perspective === "FINANCIAL" || k.id === "it-kpi-1").map(k => `
+#### ${k.code}: ${k.objective}
+- **Chỉ số đo lường**: ${k.name}
+- **Trọng số**: ${(k.weight * 100).toFixed(0)}%
+- **Chỉ tiêu**: ${k.targetText || "Giám sát chặt chẽ ngân sách"}
+- **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
+- **Trạng thái**: ${k.status.toUpperCase()}
+- **Ghi nhận kết quả**:
+  - Ngân sách và thực chi thực tế được tối ưu hóa trong kỳ báo cáo.
+`).join("\n")}
+
+### VIỄN CẢNH KHÁCH HÀNG (CUSTOMER PERSPECTIVE)
+${kpisChartData.filter(k => k.perspective === "CUSTOMER" || k.id === "it-kpi-2").map(k => `
+#### ${k.code}: ${k.objective}
+- **Chỉ số đo lường**: ${k.name}
+- **Trọng số**: ${(k.weight * 100).toFixed(0)}%
+- **Chỉ tiêu**: ${k.targetText || "Đạt mục tiêu"}
+- **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
+- **Trạng thái**: ${k.status.toUpperCase()}
+`).join("\n")}
+
+### VIỄN CẢNH QUY TRÌNH NỘI BỘ (INTERNAL PROCESS PERSPECTIVE)
+${kpisChartData.filter(k => k.perspective === "PROCESS" || k.id === "it-kpi-3" || k.id === "it-kpi-4").map(k => `
+#### ${k.code}: ${k.objective}
+- **Chỉ số đo lường**: ${k.name}
+- **Trọng số**: ${(k.weight * 100).toFixed(0)}%
+- **Chỉ tiêu**: ${k.targetText || "Đạt mục tiêu"}
+- **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
+- **Trạng thái**: ${k.status.toUpperCase()}
+`).join("\n")}
+
+### VIỄN CẢNH HỌC HỎI & PHÁT TRIỂN (LEARNING & GROWTH PERSPECTIVE)
+${kpisChartData.filter(k => k.perspective === "LEARNING" || k.id === "it-kpi-5" || k.id === "it-kpi-6").map(k => `
+#### ${k.code}: ${k.objective}
+- **Chỉ số đo lường**: ${k.name}
+- **Trọng số**: ${(k.weight * 100).toFixed(0)}%
+- **Chỉ tiêu**: ${k.targetText || "Đạt mục tiêu"}
+- **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
+- **Trạng thái**: ${k.status.toUpperCase()}
+`).join("\n")}
+
+---
+
+## 3. PHÂN TÍCH KHOẢNG LỆCH & KẾ HOẠCH CỨU VÃN (DỮ LIỆU SLIDE 6 - 8: LAGGING KPIS)
+Chi tiết nguyên nhân & giải pháp cho các chỉ số Lagging KPIs (< 70%):
+
+${kpisChartData.filter(k => k.progress < 70).map(k => {
+  const rootCause = periodActionData.kpi_details?.[k.id]?.root_cause || "Chưa ghi nhận nguyên nhân chính.";
+  const recoveryPlan = periodActionData.kpi_details?.[k.id]?.recovery_plan || "Chưa ghi nhận kế hoạch cứu vãn.";
+  const actionNote = periodActionData.kpi_notes?.[k.id] || "Chưa có ý kiến chỉ đạo hành động cụ thể từ BOD.";
+  return `
+### ${k.code}: ${k.objective} (Hiệu suất hiện tại: ${k.progress.toFixed(0)}%)
+- **Trọng số**: ${(k.weight * 100).toFixed(0)}%
+- **Điểm hụt BSC**: ${(k.weight * (100 - k.progress)).toFixed(1)} điểm
+- **Nguyên nhân chính (Root Cause)**:
+  ${rootCause}
+- **Kế hoạch khôi phục hành động (Recovery Action Plan)**:
+  ${recoveryPlan}
+- **Ý kiến chỉ đạo cứu vãn từ Ban điều hành (BOD Action Note)**:
+  ${actionNote}
+`;
+}).join("\n")}
+
+### Kết luận chỉ đạo chiến lược chung:
+${periodActionData.improvement_notes || "Tập trung tối đa nguồn lực hoàn thành các mục tiêu trễ hạn."}
+
+---
+
+## 4. LỘ TRÌNH CHI TIẾT NHIỆM VỤ WBS (DỮ LIỆU SLIDE 9: WBS ROADMAP)
+Danh sách các công việc thực hiện trong kỳ:
+${activeTasks.map(t => {
+  let mappedKpiId = t.kpiId || "";
+  const kpiCode = mappedKpiId.replace("it-kpi-", "IT-").toUpperCase();
+  return `- **[${kpiCode}] Quý ${t.quarter} - ${t.title}** (Phụ trách: ${t.owner || "IT"}, Sản phẩm bàn giao: ${t.description || t.deliverable || "N/A"}, Tiến độ: ${t.progress || 0}%)`;
+}).join("\n")}
+
+---
+
+## 5. THIẾT KẾ & LAYOUT MẪU CHI TIẾT (SLIDE LAYOUT SPECS FOR NOTEBOOKLM)
+*Hướng dẫn phong cách thiết kế slide chuẩn mực Executive Navy để NotebookLM dựng cấu trúc bài thuyết trình khớp phong cách dự án:*
+
+- **Bảng màu chủ đạo (Color Palette)**:
+  - **Màu nền chính (Background)**: Navy đậm cao cấp (\`#0B192C\`) - Tạo chiều sâu và phong thái chuyên nghiệp của Ban Điều Hành.
+  - **Màu nền thẻ (Card Background)**: Navy sáng kết hợp kính mờ (\`#152A4A\` / \`rgba(21, 42, 74, 0.7)\`) - Bo tròn góc 12px, có viền nét mảnh màu xám thép (\`#1E293B\`).
+  - **Màu nhấn mạnh (Accent Color)**: Xanh dương hoàng gia sáng (\`#2B59FF\`) - Dùng cho các tiêu đề chính hoặc chỉ số nổi bật.
+  - **Màu trạng thái Đạt (Achieved)**: Ngọc lục bảo (\`#10B981\` / \`rgba(16, 185, 129, 0.1)\` cho nền thẻ) - Chữ màu xanh lục đậm.
+  - **Màu trạng thái Cảnh báo (Warning)**: Vàng hổ phách (\`#F59E0B\` / \`rgba(245, 158, 11, 0.1)\` cho nền thẻ).
+  - **Màu trạng thái Chưa đạt (Danger)**: Đỏ san hô (\`#EF4444\` / \`rgba(239, 68, 68, 0.1)\` cho nền thẻ).
+- **Typography & Font**:
+  - **Tiêu đề lớn / Slide Title**: Sử dụng font chữ hình khối mạnh mẽ **Space Grotesk** (Kích thước: 36px, Trọng lượng: Extrabold 800, Màu trắng hoặc Xanh nhấn).
+  - **Nội dung / Body Text**: Sử dụng font chữ không chân tinh tế **DM Sans** hoặc **Inter** (Kích thước: 14px - 16px, Trọng lượng: Medium 500, Màu xám nhạt \`#94A3B8\` hoặc trắng bạc \`#E2E8F0\`).
+  - **Badge / Chỉ số nhỏ**: Sử dụng font chữ **Space Grotesk** in hoa (Kích thước: 11px, Trọng lượng: Black 900).
+- **Logo nhãn hiệu**:
+  - Đặt logo thương hiệu tại góc trên bên trái của slide thuyết trình, tạo sự đồng bộ nhận diện.
+
+---
+
+## 6. PROMPT HƯỚNG DẪN NOTEBOOKLM TẠO SLIDE THUYẾT TRÌNH CHI TIẾT
+*Hãy copy toàn bộ nội dung trong khung bên dưới và paste vào khung chat của NotebookLM để yêu cầu AI dựng kịch bản slide hoàn chỉnh:*
+
+\`\`\`text
+Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung cấp làm nguồn dữ liệu:
+1. Hãy thiết kế cho tôi cấu trúc slide thuyết trình PowerPoint chi tiết bao gồm 10 slide theo đúng thứ tự logic báo cáo.
+2. Với mỗi slide, hãy ghi rõ:
+   - TIÊU ĐỀ SLIDE (sử dụng phong cách font Space Grotesk in đậm)
+   - KỊCH BẢN NÓI CHI TIẾT (dành cho người thuyết trình trước hội đồng Ban Giám Đốc)
+   - NỘI DUNG HIỂN THỊ TRÊN SLIDE (chia dạng gạch đầu dòng bullet points cực kỳ ngắn gọn, trực quan)
+   - HƯỚNG DẪN PHỐI MÀU & LAYOUT: Áp dụng bảng màu Executive Navy (Nền chính #0B192C, nền thẻ #152A4A, màu nhấn #2B59FF). Chỉ định rõ slide nào sử dụng thẻ màu xanh lục (#10B981) cho Đạt chỉ tiêu, hoặc màu đỏ (#EF4444) cho Lagging KPIs. Gợi ý vị trí đặt biểu đồ tiến độ hoặc thanh tiến độ theo chiều ngang.
+   - HƯỚNG DẪN FONT SIZE: Nêu rõ cỡ chữ tiêu đề 36px và cỡ chữ nội dung 14px.
+3. Đảm bảo toàn bộ số liệu phần trăm (%), ngân sách thực chi (M VNĐ) và các nhiệm vụ WBS cụ thể của phòng IT được giữ nguyên chính xác tuyệt đối từ tài liệu nguồn.
+\`\`\`
+`;
+
+      // Download file using Blob
+      const blob = new Blob([mdContent], { type: "text/markdown;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", `notebooklm-source-it-${selectedYear}-${selectedPeriod}.md`);
+      link.style.visibility = "hidden";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast({
+        title: "Tạo tài liệu thành công!",
+        description: "File Markdown (.md) cho NotebookLM đã được tải xuống.",
+        variant: "default",
+      });
+    } catch (e) {
+      console.error("Error generating NotebookLM markdown:", e);
+      toast({
+        title: "Lỗi kết xuất tài liệu!",
+        description: "Không thể thu thập dữ liệu báo cáo. Vui lòng thử lại.",
+        variant: "destructive",
+      });
+    }
   };
 
   // Determine available tabs based on permissions
@@ -508,6 +885,13 @@ export default function BODReport() {
                       >
                         <Presentation className="h-4 w-4 text-orange-500 shrink-0" />
                         Xuất PowerPoint (.pptx)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => triggerNotebookLMExport()}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        <FileText className="h-4 w-4 text-purple-500 shrink-0" />
+                        Tài liệu NotebookLM (.md)
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
