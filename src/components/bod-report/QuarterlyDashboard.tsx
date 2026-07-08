@@ -1629,28 +1629,76 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 </span>
               </div>
             </div>
-            <div className="mt-5 h-[280px]">
+            <div className="mt-5 h-[380px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={budgetData?.items || []} margin={{ top: 10, right: 10, left: 10, bottom: 10 }}>
+                <BarChart 
+                  data={[...(budgetData?.items || [])].sort((a, b) => b.planned - a.planned)} 
+                  layout="vertical"
+                  margin={{ top: 10, right: 10, left: 10, bottom: 10 }}
+                >
                   <defs>
-                    <linearGradient id="budgetPlanned" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id="budgetPlanned" x1="0" y1="0" x2="1" y2="0">
                       <stop offset="0%" stopColor="#cbd5e1" stopOpacity={0.8} />
                       <stop offset="100%" stopColor="#94a3b8" stopOpacity={0.8} />
                     </linearGradient>
-                    <linearGradient id="budgetSpent" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#437eb9" />
-                      <stop offset="100%" stopColor="#1e40af" />
+                    <linearGradient id="budgetSpent" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#3b6fa0" />
+                      <stop offset="100%" stopColor="#1e3a5f" />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="name" stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 9 }} tickFormatter={(val) => val.length > 15 ? `${val.substring(0, 15)}...` : val} />
-                  <YAxis stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 10 }} tickFormatter={(val) => `${(val / 1000000).toFixed(0)}M`} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px', color: '#0f172a', fontSize: '11px' }}
-                    formatter={(value: any) => [`${(value / 1000000).toFixed(1)} triệu đ`]}
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
+                  <XAxis 
+                    type="number" 
+                    stroke="var(--border)" 
+                    tick={{ fill: "#64748b", fontSize: 10 }} 
+                    tickFormatter={(val) => `${(val / 1000000).toFixed(0)}M`} 
                   />
-                  <Bar dataKey="planned" name="Dự toán cấp" fill="url(#budgetPlanned)" barSize={14} radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="spent" name="Thực chi lũy kế" fill="url(#budgetSpent)" barSize={14} radius={[3, 3, 0, 0]} />
+                  <YAxis 
+                    dataKey="name" 
+                    type="category" 
+                    stroke="var(--border)" 
+                    tick={{ fill: "#0f1b3d", fontSize: 10, fontWeight: "bold" }} 
+                    width={130}
+                    tickFormatter={(val) => val.length > 20 ? `${val.substring(0, 18)}...` : val} 
+                  />
+                  <Tooltip 
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        const data = payload[0].payload;
+                        const plan = data.planned || 0;
+                        const spent = data.spent || 0;
+                        const diff = plan - spent;
+                        const isUnder = diff >= 0;
+                        
+                        return (
+                          <div className="card-executive p-3.5 bg-white dark:bg-slate-900 border border-border rounded-xl shadow-lg font-sans text-xs max-w-sm">
+                            <p className="font-extrabold text-primary font-heading border-b border-border pb-1.5 mb-2 text-left">
+                              {data.name}
+                            </p>
+                            <div className="space-y-1.5 text-left font-semibold">
+                              <div className="flex justify-between items-center text-slate-500 gap-6">
+                                <span>Dự toán cấp:</span>
+                                <span className="num font-mono">{(plan / 1000000).toFixed(1)}M VNĐ</span>
+                              </div>
+                              <div className="flex justify-between items-center text-accent gap-6">
+                                <span>Thực chi:</span>
+                                <span className="num font-mono">{(spent / 1000000).toFixed(1)}M VNĐ</span>
+                              </div>
+                              <div className={`flex justify-between items-center border-t border-dashed border-border pt-1.5 mt-1.5 gap-6 ${
+                                isUnder ? "text-success" : "text-danger"
+                              }`}>
+                                <span>{isUnder ? "Còn dư:" : "Vượt mức:"}</span>
+                                <span className="num font-mono font-bold">{(Math.abs(diff) / 1000000).toFixed(1)}M VNĐ</span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <Bar dataKey="planned" name="Dự toán cấp" fill="url(#budgetPlanned)" barSize={10} radius={[0, 3, 3, 0]} />
+                  <Bar dataKey="spent" name="Thực chi" fill="url(#budgetSpent)" barSize={10} radius={[0, 3, 3, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

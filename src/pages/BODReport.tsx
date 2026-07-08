@@ -45,13 +45,15 @@ import {
   Maximize2,
   Minimize2,
   Eye,
-  EyeOff
+  EyeOff,
+  Sparkles
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { QuarterlyDashboard } from "@/components/bod-report/QuarterlyDashboard";
 import { ManagerReportView } from "@/components/bod-report/ManagerReportView";
 import { BscInteractiveDashboard } from "@/components/bod-report/BscInteractiveDashboard";
+import { ActionPlanDashboard } from "@/components/bod-report/ActionPlanDashboard";
 import { exportMergedToPdf } from "@/utils/reportExportHelper";
 
 export default function BODReport() {
@@ -382,6 +384,13 @@ export default function BODReport() {
                       <TrendingUp className="h-3.5 w-3.5" />
                       BSC & KPI
                     </TabsTrigger>
+                    <TabsTrigger 
+                      value="action-plan" 
+                      className="inline-flex items-center gap-1.5 px-4.5 py-1.5 text-xs font-extrabold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 text-slate-400 hover:text-slate-200 font-heading border-none shadow-none cursor-pointer"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {i18n.language === 'vi' ? 'Hành động & Giải pháp' : 'Action Plan'}
+                    </TabsTrigger>
                   </TabsList>
 
                   <div className="w-px h-4 bg-slate-700/60 shrink-0" />
@@ -575,6 +584,13 @@ export default function BODReport() {
                   BSC & KPI
                 </TabsTrigger>
                 <TabsTrigger 
+                  value="action-plan" 
+                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-xs font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {i18n.language === 'vi' ? 'Hành động & Giải pháp' : 'Action Plan'}
+                </TabsTrigger>
+                <TabsTrigger 
                   value="manage" 
                   className="inline-flex items-center gap-1.5 px-4.5 py-2 text-xs font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
                 >
@@ -635,6 +651,13 @@ export default function BODReport() {
                  setSelectedYear={setSelectedYear}
                  selectedPeriod={selectedPeriod}
                  setSelectedPeriod={setSelectedPeriod}
+               />
+             </TabsContent>
+
+             <TabsContent value="action-plan" className="mt-0">
+               <ActionPlanDashboard 
+                 selectedYear={selectedYear}
+                 selectedPeriod={selectedPeriod}
                />
              </TabsContent>
 
