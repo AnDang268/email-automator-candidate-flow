@@ -58,7 +58,7 @@ export default function BODReport() {
   // Sticky search & control states (shared with child dashboards)
   const [searchQuery, setSearchQuery] = useState("");
   const [presentationMode, setPresentationMode] = useState(false);
-  const [exportPdfTrigger, setExportPdfTrigger] = useState(0);
+  const [exportPdfTrigger, setExportPdfTrigger] = useState<{ count: number; pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" }>({ count: 0, pageSize: "A4_LANDSCAPE" });
   const [exportPptxTrigger, setExportPptxTrigger] = useState(0);
 
   // Determine available tabs based on permissions
@@ -242,19 +242,51 @@ export default function BODReport() {
                         Xuất báo cáo
                       </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48 bg-surface border border-border rounded-lg shadow-md p-1 z-50">
+                    <DropdownMenuContent align="end" className="w-64 bg-surface border border-border rounded-lg shadow-md p-1 z-50 font-sans">
+                      <div className="px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground uppercase border-b border-border/80 mb-1">
+                        Xuất định dạng PDF
+                      </div>
                       <DropdownMenuItem 
-                        onClick={() => setExportPdfTrigger(prev => prev + 1)}
-                        className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md hover:bg-secondary cursor-pointer"
+                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "A4_LANDSCAPE" }))}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
                       >
-                        <FileText className="h-4 w-4 text-rose-500" />
-                        Xuất PDF (.pdf)
+                        <FileText className="h-4 w-4 text-rose-500 shrink-0" />
+                        A4 Ngang (Mặc định - Nhiều trang)
                       </DropdownMenuItem>
                       <DropdownMenuItem 
-                        onClick={() => setExportPptxTrigger(prev => prev + 1)}
-                        className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md hover:bg-secondary cursor-pointer"
+                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "A4_PORTRAIT" }))}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
                       >
-                        <Presentation className="h-4 w-4 text-orange-500" />
+                        <FileText className="h-4 w-4 text-rose-500 shrink-0" />
+                        A4 Dọc (Nhiều trang)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "A3_PORTRAIT" }))}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        <FileText className="h-4 w-4 text-rose-500 shrink-0" />
+                        A3 Dọc (Vừa khít trong 1 trang)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "A2_PORTRAIT" }))}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        <FileText className="h-4 w-4 text-rose-500 shrink-0" />
+                        A2 Dọc (Vừa khít trong 1 trang)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "AUTO_FIT" }))}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        <FileText className="h-4 w-4 text-rose-500 shrink-0" />
+                        Tự động kéo dài (1 trang cuộn)
+                      </DropdownMenuItem>
+                      <div className="border-t border-border mt-1 pt-1"></div>
+                      <DropdownMenuItem 
+                        onClick={() => setExportPptxTrigger(prev => prev + 1)}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        <Presentation className="h-4 w-4 text-orange-500 shrink-0" />
                         Xuất PowerPoint (.pptx)
                       </DropdownMenuItem>
                     </DropdownMenuContent>

@@ -35,6 +35,19 @@ export const ManagerReportView = () => {
   const [editingReportId, setEditingReportId] = useState<string | null>(null);
   const [deptFilter, setDeptFilter] = useState<string>("ALL");
 
+  // Fetch departments list
+  const { data: departments } = useQuery({
+    queryKey: ['departments-list'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('departments')
+        .select('*')
+        .order('name');
+      if (error) throw error;
+      return data || [];
+    }
+  });
+
 
   // Fetch Manager's reports
   const { data: reports, isLoading } = useQuery({
@@ -79,26 +92,11 @@ export const ManagerReportView = () => {
 
   // Create report mutation
   const createReportMutation = useMutation({
-    mutationFn: async (newReport: any) => {
+    mutationFn: async (newReport: { year: number, quarter: number, department_id: string }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      // Get user's department from profile
-      const { data: profile } = await supabase.from('profiles').select('department').eq('id', user.id).single();
-      const departmentName = profile?.department || 'IT'; // Default to IT if not set
-
-      // Resolve department code from departments table
-      const { data: departmentRecord } = await supabase
-        .from('departments')
-        .select('code')
-        .or(`name.eq."${departmentName}",code.eq."${departmentName}"`)
-        .maybeSingle();
-
-      const departmentCode = departmentRecord?.code;
-
-      if (!departmentCode) {
-        throw new Error(t('bodReport.errorDeptNotFound', { name: departmentName }));
-      }
+      const departmentCode = newReport.department_id;
 
       // Check if report already exists for this year/quarter/department
       const { data: existingReport } = await supabase
@@ -116,9 +114,10 @@ export const ManagerReportView = () => {
       const { data, error } = await supabase
         .from('bod_quarterly_reports')
         .insert([{
-          ...newReport,
-          manager_id: user.id,
+          year: newReport.year,
+          quarter: newReport.quarter,
           department_id: departmentCode,
+          manager_id: user.id,
           status: 'DRAFT'
         }])
         .select()
@@ -247,8 +246,11 @@ export const ManagerReportView = () => {
                     <div className="text-right hidden md:block">
                       <span className="eyebrow block">{t('common.status')}</span>
                       <Badge 
-                        variant={report.status === 'COMPLETED' ? 'default' : 'secondary'} 
-                        className={`mt-1 font-heading text-[10px] tracking-wider uppercase ${report.status === 'COMPLETED' ? 'text-white-force' : ''}`}
+                        className={`mt-1 font-heading text-[10px] tracking-wider uppercase text-white border-none shrink-0 ${
+                          report.status === 'COMPLETED' ? 'bg-emerald-600 hover:bg-emerald-600' :
+                          report.status === 'SUBMITTED' ? 'bg-indigo-600 hover:bg-indigo-600' :
+                          'bg-slate-500 hover:bg-slate-500'
+                        }`}
                       >
                         {report.status}
                       </Badge>
@@ -320,15 +322,32 @@ export const ManagerReportView = () => {
           createReportMutation.mutate({
             year: parseInt(formData.get('year') as string),
             quarter: parseInt(formData.get('quarter') as string),
+            department_id: formData.get('department_id') as string,
           });
         }}>
           <FormSection title={t('bodReport.basicInfo')}>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <FormField label={t('bodReport.year')}>
                 <Input name="year" type="number" defaultValue={new Date().getFullYear()} required />
               </FormField>
               <FormField label={t('bodReport.quarter')}>
                 <Input name="quarter" type="number" min="1" max="4" defaultValue={Math.floor(new Date().getMonth() / 3) + 1} required />
+              </FormField>
+              <FormField label="Bộ phận / Cấp độ">
+                <select 
+                  name="department_id" 
+                  className="flex h-10 w-full rounded-md border border-input bg-surface text-slate-800 dark:text-slate-200 px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-900"
+                  required
+                >
+                  {(departments || [
+                    { code: "IT", name: "Phòng IT" },
+                    { code: "CTY", name: "Công ty" }
+                  ]).map((dept: any) => (
+                    <option key={dept.code} value={dept.code}>
+                      {dept.name === 'Công ty' || dept.code === 'CTY' ? 'Cấp Công ty (CTY)' : `Bộ phận: ${dept.name}`}
+                    </option>
+                  ))}
+                </select>
               </FormField>
             </div>
           </FormSection>

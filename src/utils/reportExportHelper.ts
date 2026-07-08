@@ -13,7 +13,12 @@ function removeAccents(str: string) {
     .replace(/•/g, "-");
 }
 
-export async function exportToPdf(element: HTMLElement, filename: string, reportPeriod?: string) {
+export async function exportToPdf(
+  element: HTMLElement, 
+  filename: string, 
+  reportPeriod?: string,
+  pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" = "A4_LANDSCAPE"
+) {
   // Pre-load logo image
   const logoImg = new Image();
   logoImg.src = KTT_LOGO_BASE64;
@@ -71,26 +76,84 @@ export async function exportToPdf(element: HTMLElement, filename: string, report
     });
 
     const imgData = canvas.toDataURL("image/jpeg", 0.95);
-    const pdf = new jsPDF({
-      orientation: "landscape",
-      unit: "mm",
-      format: "a4",
-    });
 
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    
-    // Page margins and available content height
-    const margin = 10; // 10mm left/right
-    const headerHeight = 16; // 16mm top header
-    const footerHeight = 12; // 12mm bottom footer
-    const contentHeight = pageHeight - headerHeight - footerHeight; // 182mm available
-    const contentWidth = pageWidth - (margin * 2); // 277mm available
-    
-    const scaleRatio = contentWidth / canvas.width;
-    const totalScaledHeight = canvas.height * scaleRatio;
-    
-    const totalPages = Math.max(1, Math.ceil(totalScaledHeight / contentHeight));
+    let pdfFormat: any = "a4";
+    let pdfOrientation: "portrait" | "landscape" = "landscape";
+    let margin = 10;
+    let headerHeight = 16;
+    let footerHeight = 12;
+    let forceSinglePage = false;
+    let autoHeight = false;
+
+    if (pageSize === "A4_PORTRAIT") {
+      pdfFormat = "a4";
+      pdfOrientation = "portrait";
+    } else if (pageSize === "A3_PORTRAIT") {
+      pdfFormat = "a3";
+      pdfOrientation = "portrait";
+      forceSinglePage = true;
+    } else if (pageSize === "A2_PORTRAIT") {
+      pdfFormat = "a2";
+      pdfOrientation = "portrait";
+      forceSinglePage = true;
+    } else if (pageSize === "AUTO_FIT") {
+      pdfFormat = "a4"; // Will override size dynamically
+      pdfOrientation = "portrait";
+      forceSinglePage = true;
+      autoHeight = true;
+    } else {
+      // default A4 LANDSCAPE
+      pdfFormat = "a4";
+      pdfOrientation = "landscape";
+    }
+
+    let pdf: jsPDF;
+    let pageWidth: number;
+    let pageHeight: number;
+    let contentWidth: number;
+    let contentHeight: number;
+    let scaleRatio: number;
+    let totalScaledHeight: number;
+    let totalPages = 1;
+
+    if (autoHeight) {
+      pageWidth = 210;
+      contentWidth = pageWidth - (margin * 2); // 190mm
+      scaleRatio = contentWidth / canvas.width;
+      totalScaledHeight = canvas.height * scaleRatio;
+      pageHeight = totalScaledHeight + headerHeight + footerHeight;
+      contentHeight = totalScaledHeight;
+      
+      pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: [pageWidth, pageHeight]
+      });
+      totalPages = 1;
+    } else {
+      pdf = new jsPDF({
+        orientation: pdfOrientation,
+        unit: "mm",
+        format: pdfFormat
+      });
+      pageWidth = pdf.internal.pageSize.getWidth();
+      pageHeight = pdf.internal.pageSize.getHeight();
+      contentWidth = pageWidth - (margin * 2);
+      contentHeight = pageHeight - headerHeight - footerHeight;
+
+      if (forceSinglePage) {
+        const widthRatio = contentWidth / canvas.width;
+        const heightRatio = contentHeight / canvas.height;
+        scaleRatio = Math.min(widthRatio, heightRatio);
+        totalScaledHeight = canvas.height * scaleRatio;
+        totalPages = 1;
+      } else {
+        scaleRatio = contentWidth / canvas.width;
+        totalScaledHeight = canvas.height * scaleRatio;
+        totalPages = Math.max(1, Math.ceil(totalScaledHeight / contentHeight));
+      }
+    }
+
     const periodText = reportPeriod ? ` - ${reportPeriod}` : "";
 
     for (let i = 0; i < totalPages; i++) {
@@ -100,7 +163,16 @@ export async function exportToPdf(element: HTMLElement, filename: string, report
 
       // 1. Draw scaled image portion shifted vertically
       const yOffset = headerHeight - (i * contentHeight);
-      pdf.addImage(imgData, "JPEG", margin, yOffset, contentWidth, totalScaledHeight);
+      
+      let drawY = yOffset;
+      if (forceSinglePage && !autoHeight) {
+        const extraSpace = contentHeight - totalScaledHeight;
+        if (extraSpace > 0) {
+          drawY = headerHeight + (extraSpace / 2);
+        }
+      }
+
+      pdf.addImage(imgData, "JPEG", margin, drawY, canvas.width * scaleRatio, totalScaledHeight);
 
       // 2. Draw Left/Right margin cover masks to hide image horizontal overflow
       pdf.setFillColor(255, 255, 255);
@@ -120,10 +192,10 @@ export async function exportToPdf(element: HTMLElement, filename: string, report
 
       pdf.setTextColor(255, 255, 255);
       pdf.setFont("Helvetica", "bold");
-      pdf.setFontSize(10);
+      pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 14 : pageSize === "A3_PORTRAIT" ? 12 : 10);
       pdf.text("KIEN THANH TIN - HE THONG QUAN TRI DOANH NGHIEP", margin + 17, 7);
       pdf.setFont("Helvetica", "normal");
-      pdf.setFontSize(8);
+      pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 10 : pageSize === "A3_PORTRAIT" ? 9 : 8);
       pdf.setTextColor(201, 168, 76); // Gold text
       pdf.text(
         removeAccents(`BAO CAO CAP LANH DAO (BOD QUARTERLY BSC & KPI REPORT${periodText.toUpperCase()})`), 
@@ -139,7 +211,7 @@ export async function exportToPdf(element: HTMLElement, filename: string, report
 
       pdf.setTextColor(107, 115, 128);
       pdf.setFont("Helvetica", "normal");
-      pdf.setFontSize(8);
+      pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 10 : pageSize === "A3_PORTRAIT" ? 9 : 8);
       
       const deptName = reportPeriod ? reportPeriod.split(" - ")[0] : "IT";
       pdf.text(

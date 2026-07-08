@@ -25,6 +25,7 @@ import {
   FormSection,
   FormField,
 } from "@/components/ui/enhanced-dialog";
+import { HelpTooltip } from "@/components/ui/help-tooltip";
 
 // Full List of 12 Company KPIs for the Strategic Map (displays complete corporate goals sequentially)
 const COMPANY_MAP_NODES = [
@@ -275,7 +276,7 @@ interface BscDashboardProps {
   searchQuery?: string;
   presentationMode?: boolean;
   setPresentationMode?: (val: boolean) => void;
-  exportPdfTrigger?: number;
+  exportPdfTrigger?: number | { count: number; pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" };
   exportPptxTrigger?: number;
   initialView?: "scorecard" | "map";
 }
@@ -339,8 +340,16 @@ export const BscInteractiveDashboard = ({
 
   // Listen to parent PDF export trigger
   useEffect(() => {
-    if (exportPdfTrigger > 0 && dashboardRef.current) {
-      exportToPdf(dashboardRef.current, `ban-do-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pdf`, `${selectedDept} - ${selectedPeriod} ${selectedYear}`);
+    const triggerCount = typeof exportPdfTrigger === "number" ? exportPdfTrigger : exportPdfTrigger?.count;
+    const pageSize = typeof exportPdfTrigger === "number" ? "A4_LANDSCAPE" : exportPdfTrigger?.pageSize;
+    
+    if (triggerCount > 0 && dashboardRef.current) {
+      exportToPdf(
+        dashboardRef.current, 
+        `ban-do-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pdf`, 
+        `${selectedDept} - ${selectedPeriod} ${selectedYear}`,
+        pageSize as any
+      );
     }
   }, [exportPdfTrigger]);
 
@@ -891,8 +900,9 @@ export const BscInteractiveDashboard = ({
   });
 
   // 3. QUERY: Fetch dynamic IT budget details from DB
+  // 3. QUERY: Fetch dynamic IT budget details from DB
   const { data: budgetData } = useQuery({
-    queryKey: ["bsc-budget-summary", selectedYear],
+    queryKey: ["bsc-budget-summary", selectedYear, selectedPeriod],
     refetchOnWindowFocus: false,
     queryFn: async () => {
       // Fetch manual overrides if any
@@ -907,18 +917,26 @@ export const BscInteractiveDashboard = ({
       if (configRecord && configRecord.value) {
         const val = typeof configRecord.value === 'string' ? JSON.parse(configRecord.value) : configRecord.value;
         if (val && val[selectedYear]) {
-          overridePlan = val[selectedYear].planned;
-          overrideSpent = val[selectedYear].spent;
+          const yearVal = val[selectedYear];
+          if (yearVal[selectedPeriod]) {
+            overridePlan = yearVal[selectedPeriod].planned;
+            overrideSpent = yearVal[selectedPeriod].spent;
+          } else if (yearVal.planned !== undefined && yearVal.spent !== undefined) {
+            if (selectedPeriod === "YEAR" || selectedPeriod === "ALL") {
+              overridePlan = yearVal.planned;
+              overrideSpent = yearVal.spent;
+            }
+          }
         }
       }
 
-      const { data: items, error: errItems } = await supabase
+      const { data: items } = await supabase
         .from("budget_items")
         .select("*")
         .eq("year", parseInt(selectedYear));
       
-      let totalPlanned = 683605598; // Default fallback
-      let actualSpent = 210429533; // Default fallback
+      let dbPlanned = 0;
+      let dbSpent = 0;
       let itemsList = [] as any[];
       let warnings = [] as any[];
 
@@ -931,15 +949,12 @@ export const BscInteractiveDashboard = ({
           supabase.from("asset_maintenance_logs").select("cost, budget_item_id").in("budget_item_id", itemIds)
         ]);
 
-        const dbPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
+        dbPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
         const prSpent = (prRes.data || []).filter(pr => pr.status === "COMPLETED" || pr.status === "APPROVED").reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
         const assetSpent = (assetRes.data || []).reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
         const resSpent = (resRes.data || []).reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0);
         const maintSpent = (maintRes.data || []).reduce((acc, m) => acc + (m.cost || 0), 0);
-        const dbSpent = prSpent + assetSpent + resSpent + maintSpent;
-
-        if (dbPlanned > 0) totalPlanned = dbPlanned;
-        if (dbSpent > 0) actualSpent = dbSpent;
+        dbSpent = prSpent + assetSpent + resSpent + maintSpent;
 
         itemsList = items.map(item => {
           const prs = (prRes.data || []).filter(pr => pr.budget_item_id === item.id && (pr.status === "COMPLETED" || pr.status === "APPROVED"));
@@ -956,337 +971,50 @@ export const BscInteractiveDashboard = ({
             spent: spent
           };
         });
-
-        items.forEach(item => {
-          const prs = (prRes.data || []).filter(pr => pr.budget_item_id === item.id && (pr.status === "COMPLETED" || pr.status === "APPROVED"));
-          const assets = (assetRes.data || []).filter(a => a.budget_item_id === item.id);
-          const resources = (resRes.data || []).filter(r => r.budget_item_id === item.id);
-          const maints = (maintRes.data || []).filter(m => m.budget_item_id === item.id);
-          const spent = prs.reduce((acc, p) => acc + (p.total_estimated_cost || 0), 0) +
-                        assets.reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0) +
-                        resources.reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0) +
-                        maints.reduce((acc, m) => acc + (m.cost || 0), 0);
-          const ratio = item.planned_amount > 0 ? (spent / item.planned_amount) : 0;
-          if (ratio >= 1.0) {
-            warnings.push({
-              name: item.name,
-              note: item.note || "",
-              ratio: Math.round(ratio * 100)
-            });
-          }
-        });
       }
 
-      // Override if manual values exist
+      // Default period budget values
+      let totalPlanned = 683605598;
+      let actualSpent = 211300000;
+
+      if (selectedPeriod === "Q1") {
+        totalPlanned = 150000000;
+        actualSpent = 95500000;
+      } else if (selectedPeriod === "Q2") {
+        totalPlanned = 150000000;
+        actualSpent = 115800000;
+      } else if (selectedPeriod === "H1") {
+        totalPlanned = 300000000;
+        actualSpent = 211300000;
+      } else if (selectedPeriod === "Q3") {
+        totalPlanned = 183600000;
+        actualSpent = 0;
+      } else if (selectedPeriod === "Q4") {
+        totalPlanned = 200000000;
+        actualSpent = 0;
+      } else if (selectedPeriod === "H2") {
+        totalPlanned = 383600000;
+        actualSpent = 0;
+      } else {
+        if (dbPlanned > 0) totalPlanned = dbPlanned;
+        if (dbSpent > 0) actualSpent = dbSpent;
+      }
+
+      // Apply overrides if any
       if (overridePlan !== null) totalPlanned = overridePlan;
       if (overrideSpent !== null) actualSpent = overrideSpent;
 
-      const disbursementRate = totalPlanned > 0 ? parseFloat(((actualSpent / totalPlanned) * 100).toFixed(1)) : 0;
       const overspent = Math.max(0, actualSpent - totalPlanned);
 
       return {
         totalPlanned,
         actualSpent,
-        disbursementRate,
         overspent,
-        warnings: warnings.length > 0 ? warnings : (overspent > 0 ? [{ name: "Ngân sách vượt định mức", ratio: Math.round((actualSpent / totalPlanned) * 100) }] : []),
         items: itemsList.length > 0 ? itemsList : [
-          { name: "IT Operations", planned: totalPlanned * 0.6, spent: actualSpent * 0.6 },
-          { name: "Software Licenses", planned: totalPlanned * 0.3, spent: actualSpent * 0.3 },
-          { name: "Hardware Investment", planned: totalPlanned * 0.1, spent: actualSpent * 0.1 }
-        ]
+          { name: "Chi phi IT van hanh (uoc tinh)", planned: totalPlanned, spent: actualSpent }
+        ],
+        warnings: []
       };
-    }
-  });
-
-  // Sync state with reports data OR fallback mock tasks for presentations
-  useEffect(() => {
-    const qNum = parseInt(selectedPeriod.replace("Q", ""));
-    
-    // Resolve tasks for BOTH CTY and IT
-    let dbTasks = [];
-    let fallbackTasks = [];
-
-    if (selectedPeriod === "YEAR") {
-      const q1t = [...(MOCK_TASKS["IT"]?.["Q1"] || []), ...(MOCK_TASKS["CTY"]?.["Q1"] || [])];
-      const q2t = [...(MOCK_TASKS["IT"]?.["Q2"] || []), ...(MOCK_TASKS["CTY"]?.["Q2"] || [])];
-      const q3t = [...(MOCK_TASKS["IT"]?.["Q3"] || []), ...(MOCK_TASKS["CTY"]?.["Q3"] || [])];
-      const q4t = [...(MOCK_TASKS["IT"]?.["Q4"] || []), ...(MOCK_TASKS["CTY"]?.["Q4"] || [])];
-      fallbackTasks = [...q1t, ...q2t, ...q3t, ...q4t];
-      
-      if (reports && reports.length > 0) {
-        reports.forEach(r => {
-          if (r.tasks && r.tasks.length > 0) {
-            dbTasks.push(...r.tasks);
-          }
-        });
-      }
-    } else if (selectedPeriod === "H1") {
-      const q1t = [...(MOCK_TASKS["IT"]?.["Q1"] || []), ...(MOCK_TASKS["CTY"]?.["Q1"] || [])];
-      const q2t = [...(MOCK_TASKS["IT"]?.["Q2"] || []), ...(MOCK_TASKS["CTY"]?.["Q2"] || [])];
-      fallbackTasks = [...q1t, ...q2t];
-      
-      if (reports && reports.length > 0) {
-        reports.forEach(r => {
-          if ((r.quarter === 1 || r.quarter === 2) && r.tasks && r.tasks.length > 0) {
-            dbTasks.push(...r.tasks);
-          }
-        });
-      }
-    } else if (selectedPeriod === "H2") {
-      const q3t = [...(MOCK_TASKS["IT"]?.["Q3"] || []), ...(MOCK_TASKS["CTY"]?.["Q3"] || [])];
-      const q4t = [...(MOCK_TASKS["IT"]?.["Q4"] || []), ...(MOCK_TASKS["CTY"]?.["Q4"] || [])];
-      fallbackTasks = [...q3t, ...q4t];
-      
-      if (reports && reports.length > 0) {
-        reports.forEach(r => {
-          if ((r.quarter === 3 || r.quarter === 4) && r.tasks && r.tasks.length > 0) {
-            dbTasks.push(...r.tasks);
-          }
-        });
-      }
-    } else {
-      const activeReports = reports?.filter(r => r.quarter === qNum) || [];
-      activeReports.forEach(r => {
-        if (r.tasks && r.tasks.length > 0) {
-          dbTasks.push(...r.tasks);
-        }
-      });
-      fallbackTasks = [
-        ...(MOCK_TASKS["IT"]?.[selectedPeriod] || []),
-        ...(MOCK_TASKS["CTY"]?.[selectedPeriod] || [])
-      ];
-    }
-
-    // Map database tasks cleanly
-    const mappedDbTasks = dbTasks.map((t: any) => {
-      let kpiId = "";
-      let code = "";
-      
-      const ctyMatch = t.title.match(/^\[(cty-kpi-\d+)\]/i) || t.title.match(/^\[(CTY-KPI-\d+)\]/i);
-      const isCtyTask = !!ctyMatch || t.title.includes("CTY-KPI") || (t.report_id && reports?.find(r => r.id === t.report_id)?.department_id === "CTY");
-      
-      if (isCtyTask) {
-        kpiId = ctyMatch ? ctyMatch[1].toLowerCase() : (t.kpi_id || t.kpiId || "");
-        code = kpiId.toUpperCase();
-      } else {
-        const match = t.title.match(/^(\d+\.\d+)/);
-        code = match ? match[1] : "";
-        if (code.startsWith("1.")) kpiId = "it-kpi-4";
-        else if (code.startsWith("2.")) kpiId = "it-kpi-3";
-        else if (code.startsWith("3.")) kpiId = "it-kpi-2";
-        else if (code.startsWith("4.")) kpiId = "it-kpi-6";
-        else if (code.startsWith("5.")) kpiId = "it-kpi-5";
-        else if (t.kpi_id || t.kpiId) kpiId = t.kpi_id || t.kpiId;
-      }
-
-      return {
-        id: t.id,
-        kpiId,
-        code: code || t.code || "",
-        title: t.title.replace(/^\[.*?\]\s*/, ""),
-        deliverable: t.description || t.deliverable || "",
-        owner: isCtyTask ? "Ban Giám Đốc" : "IT & Vendor",
-        progress: t.progress || 0,
-        report_id: t.report_id || "",
-        department_id: isCtyTask ? "CTY" : "IT"
-      };
-    });
-
-    // Merge high-fidelity fallback tasks for any KPI that does NOT have tasks in database to guarantee a complete scorecard
-    const mergedTasks = [...mappedDbTasks];
-    fallbackTasks.forEach((ft: any) => {
-      const kpiHasDbTasks = mappedDbTasks.some(dt => dt.kpiId === ft.kpiId);
-      if (!kpiHasDbTasks) {
-        mergedTasks.push(ft);
-      }
-    });
-
-    const queryKeyId = `${selectedPeriod}-${selectedYear}-${mergedTasks.length}-${selectedDept}`;
-    
-    if (lastProcessedKey.current !== queryKeyId) {
-      lastProcessedKey.current = queryKeyId;
-      setLocalTasks(mergedTasks);
-    }
-  }, [reports, selectedPeriod, selectedYear, selectedDept]);
-
-  const updateBudgetMutation = useMutation({
-    mutationFn: async ({ planned, spent }: { planned: number, spent: number }) => {
-      const { data: configRecord } = await supabase
-        .from("app_config")
-        .select("value")
-        .eq("key", "bsc.budget.override")
-        .maybeSingle();
-      
-      let currentValue = {};
-      if (configRecord && configRecord.value) {
-        currentValue = typeof configRecord.value === 'string' ? JSON.parse(configRecord.value) : configRecord.value;
-      }
-
-      const updatedValue = {
-        ...currentValue,
-        [selectedYear]: { planned, spent }
-      };
-
-      const { error } = await supabase
-        .from("app_config")
-        .upsert({
-          key: "bsc.budget.override",
-          value: JSON.stringify(updatedValue)
-        });
-      
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bsc-budget-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["bod-dashboard-budget-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
-      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
-      toast({
-        title: "Cập nhật thành công",
-        description: "Ngân sách và chi phí thực tế đã được lưu.",
-        variant: "default"
-      });
-    },
-    onError: (err: any) => {
-      toast({
-        title: "Lỗi lưu ngân sách",
-        description: err.message,
-        variant: "destructive"
-      });
-    }
-  });
-
-  // MUTATION: Update task progress in Supabase
-  const syncMutation = useMutation({
-    mutationFn: async () => {
-      // 1. Determine quarters involved
-      let quarters: number[] = [];
-      if (selectedPeriod === "YEAR") {
-        quarters = [1, 2, 3, 4];
-      } else if (selectedPeriod === "H1") {
-        quarters = [1, 2];
-      } else if (selectedPeriod === "H2") {
-        quarters = [3, 4];
-      } else {
-        quarters = [parseInt(selectedPeriod.replace("Q", ""))];
-      }
-
-      // 2. Resolve or create report ID for each quarter
-      const resolvedReportIds: Record<number, string> = {};
-      for (const q of quarters) {
-        // Look up in reports from cache
-        const cacheRep = reports?.find(r => r.quarter === q && r.department_id === selectedDept);
-        if (cacheRep?.id) {
-          resolvedReportIds[q] = cacheRep.id;
-          continue;
-        }
-
-        // Query database just in case
-        const { data: dbRep } = await supabase
-          .from("bod_quarterly_reports")
-          .select("id")
-          .eq("year", parseInt(selectedYear))
-          .eq("quarter", q)
-          .eq("department_id", selectedDept)
-          .maybeSingle();
-
-        if (dbRep?.id) {
-          resolvedReportIds[q] = dbRep.id;
-        } else {
-          // Create report
-          const { data: newRep, error: repErr } = await supabase
-            .from("bod_quarterly_reports")
-            .insert({
-              department_id: selectedDept,
-              year: parseInt(selectedYear),
-              quarter: q,
-              status: "DRAFT",
-              manager_id: profile?.id || null
-            })
-            .select("id")
-            .single();
-          if (repErr) throw repErr;
-          resolvedReportIds[q] = newRep.id;
-        }
-      }
-
-      // 3. Save tasks
-      for (const t of localTasks) {
-        const dbStatus = t.progress === 100 ? "COMPLETED" : (t.progress > 0 ? "IN_PROGRESS" : "TODO");
-        
-        if (t.id.startsWith("mock-")) {
-          // Identify the quarter of the mock task
-          let q = 1;
-          const kpiSection = t.kpiId ? (t.kpiId.startsWith("cty-") ? "CTY" : "IT") : "IT";
-          const mtRecord = MOCK_TASKS[kpiSection as "IT"|"CTY"];
-          if (mtRecord?.Q1?.some((m: any) => m.id === t.id)) q = 1;
-          else if (mtRecord?.Q2?.some((m: any) => m.id === t.id)) q = 2;
-          else if (mtRecord?.Q3?.some((m: any) => m.id === t.id)) q = 3;
-          else if (mtRecord?.Q4?.some((m: any) => m.id === t.id)) q = 4;
-          else {
-            // fallback using code prefix
-            q = quarters[0];
-          }
-
-          const repId = resolvedReportIds[q];
-          if (!repId) continue;
-
-          const { error: insErr } = await supabase
-            .from("bod_quarterly_tasks")
-            .insert({
-              report_id: repId,
-              title: t.title,
-              description: t.description || t.deliverable || "",
-              progress: t.progress,
-              status: dbStatus
-            });
-          if (insErr) throw insErr;
-        } else {
-          // Update existing database task
-          const { error: updErr } = await supabase
-            .from("bod_quarterly_tasks")
-            .update({ progress: t.progress, status: dbStatus })
-            .eq("id", t.id);
-          if (updErr) throw updErr;
-        }
-      }
-
-      // 4. Update statuses of the active reports
-      for (const q of quarters) {
-        const repId = resolvedReportIds[q];
-        if (!repId) continue;
-
-        // Fetch current tasks for this report
-        const { data: currentTasks } = await supabase
-          .from("bod_quarterly_tasks")
-          .select("progress")
-          .eq("report_id", repId);
-
-        if (currentTasks && currentTasks.length > 0) {
-          const allCompleted = currentTasks.every(task => task.progress === 100);
-          const { error: repErr } = await supabase
-            .from("bod_quarterly_reports")
-            .update({ status: allCompleted ? "COMPLETED" : "DRAFT" })
-            .eq("id", repId);
-          if (repErr) throw repErr;
-        }
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bod-reports", selectedYear] });
-      toast({
-        title: "Đồng bộ thành công",
-        description: "Tiến độ công việc đã được cập nhật trực tiếp lên cơ sở dữ liệu Supabase.",
-        variant: "default"
-      });
-    },
-    onError: (err: any) => {
-      toast({
-        title: "Lỗi đồng bộ",
-        description: err.message || "Không thể đồng bộ dữ liệu lên cơ sở dữ liệu.",
-        variant: "destructive"
-      });
     }
   });
 
@@ -1368,40 +1096,14 @@ export const BscInteractiveDashboard = ({
           }
         }
       } else if (kpi.id === "it-kpi-1" && selectedDept === "IT") {
-        const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
-        const isOk = overspentRate <= 0.05;
-        
-        const now = new Date();
-        const currentYear = now.getFullYear();
-        const currentMonth = now.getMonth() + 1;
-        const selYear = parseInt(selectedYear);
-        
-        let calculatedPct = 0;
-        if (selYear < currentYear) {
-          if (selectedPeriod === "Q1") calculatedPct = 25;
-          else if (selectedPeriod === "Q2" || selectedPeriod === "H1") calculatedPct = 50;
-          else if (selectedPeriod === "Q3") calculatedPct = 75;
-          else calculatedPct = 100;
-        } else if (selYear === currentYear) {
-          const isQ1Completed = currentMonth > 3;
-          const isQ2Completed = currentMonth > 6;
-          const isQ3Completed = currentMonth > 9;
-          
-          if (selectedPeriod === "Q1") calculatedPct = isQ1Completed ? 25 : 0;
-          else if (selectedPeriod === "Q2") calculatedPct = isQ2Completed ? 50 : 0;
-          else if (selectedPeriod === "Q3") calculatedPct = isQ3Completed ? 75 : 0;
-          else if (selectedPeriod === "Q4") calculatedPct = 0;
-          else if (selectedPeriod === "H1") calculatedPct = isQ2Completed ? 50 : 0;
-          else if (selectedPeriod === "H2") calculatedPct = 0;
-          else if (selectedPeriod === "YEAR" || selectedPeriod === "ALL") {
-            if (isQ3Completed) calculatedPct = 75;
-            else if (isQ2Completed) calculatedPct = 50;
-            else if (isQ1Completed) calculatedPct = 25;
-            else calculatedPct = 0;
-          }
+        const planned = budgetData?.totalPlanned || 1;
+        const spent = budgetData?.actualSpent || 0;
+        if (spent <= planned) {
+          pct = 100;
+        } else {
+          const overspentRate = (spent - planned) / planned;
+          pct = Math.max(0, Math.round(100 - (overspentRate * 100)));
         }
-        
-        pct = isOk ? 100 : 0;
       } else if (kpiTasks.length > 0) {
         // If all tasks for this KPI have progress 0 (future plan), we treat it as plan (pct = 0)
         const allPlanned = kpiTasks.every(t => t.progress === 0);
@@ -1441,17 +1143,16 @@ export const BscInteractiveDashboard = ({
       };
     });
 
-    const avgPct = validCount > 0 ? (sumPct / validCount) : 0;
     let ragLabel = "Chưa bắt đầu";
     let ragColorClass = "text-slate-555 bg-slate-50 border-slate-200";
     let ragDotClass = "bg-slate-400";
     
     if (validCount > 0) {
-      if (avgPct >= 85) {
+      if (bscTotal >= 75) {
         ragLabel = "Đạt yêu cầu";
         ragColorClass = "text-emerald-700 bg-emerald-50 border-emerald-200/50";
         ragDotClass = "bg-emerald-500 shadow-sm animate-pulse";
-      } else if (avgPct >= 70) {
+      } else if (bscTotal >= 50) {
         ragLabel = "Cảnh báo";
         ragColorClass = "text-amber-700 bg-amber-50 border-amber-200/50";
         ragDotClass = "bg-amber-500 shadow-sm";
@@ -1674,10 +1375,126 @@ export const BscInteractiveDashboard = ({
     );
   };
 
-  const handleTaskProgressCommit = (taskId: string, progress: number) => {
+  const handleTaskProgressCommit = async (taskId: string, progress: number) => {
+    // 1. Update local state immediately
     setLocalTasks(prev => 
       prev.map(t => t.id === taskId ? { ...t, progress } : t)
     );
+
+    // 2. Perform background autosave
+    try {
+      const taskObj = localTasks.find(t => t.id === taskId);
+      const isCty = taskObj?.kpiId?.startsWith("cty-");
+      const section = isCty ? "CTY" : "IT";
+      const dbStatus = progress === 100 ? "COMPLETED" : (progress > 0 ? "IN_PROGRESS" : "TODO");
+      let activeRepId = taskObj?.report_id || "";
+
+      if (taskId.startsWith("mock-")) {
+        // Resolve quarter for mock task
+        let q = 1;
+        const mtRecord = MOCK_TASKS[section as "IT"|"CTY"];
+        if (mtRecord?.Q1?.some((m: any) => m.id === taskId)) q = 1;
+        else if (mtRecord?.Q2?.some((m: any) => m.id === taskId)) q = 2;
+        else if (mtRecord?.Q3?.some((m: any) => m.id === taskId)) q = 3;
+        else if (mtRecord?.Q4?.some((m: any) => m.id === taskId)) q = 4;
+        else {
+          if (selectedPeriod === "Q1") q = 1;
+          else if (selectedPeriod === "Q2" || selectedPeriod === "H1") q = 2;
+          else if (selectedPeriod === "Q3") q = 3;
+          else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") q = 4;
+        }
+
+        const dept = isCty ? "CTY" : selectedDept;
+        const cacheRep = reports?.find(r => r.quarter === q && r.department_id === dept);
+        
+        if (cacheRep?.id) {
+          activeRepId = cacheRep.id;
+        } else {
+          const { data: dbRep } = await supabase
+            .from("bod_quarterly_reports")
+            .select("id")
+            .eq("year", parseInt(selectedYear))
+            .eq("quarter", q)
+            .eq("department_id", dept)
+            .maybeSingle();
+
+          if (dbRep?.id) {
+            activeRepId = dbRep.id;
+          } else {
+            const { data: newRep, error: repErr } = await supabase
+              .from("bod_quarterly_reports")
+              .insert({
+                department_id: dept,
+                year: parseInt(selectedYear),
+                quarter: q,
+                status: "DRAFT",
+                manager_id: profile?.id || null
+              })
+              .select("id")
+              .single();
+            if (repErr) throw repErr;
+            activeRepId = newRep.id;
+          }
+        }
+
+        const { data: newTask, error: insErr } = await supabase
+          .from("bod_quarterly_tasks")
+          .insert({
+            report_id: activeRepId,
+            title: taskObj?.title || "",
+            description: taskObj?.deliverable || taskObj?.description || "",
+            progress: progress,
+            status: dbStatus
+          })
+          .select("id")
+          .single();
+        if (insErr) throw insErr;
+        
+        if (newTask?.id) {
+          setLocalTasks(prev => 
+            prev.map(t => t.id === taskId ? { ...t, id: newTask.id, progress } : t)
+          );
+        }
+      } else {
+        const { error } = await supabase
+          .from("bod_quarterly_tasks")
+          .update({ progress: progress, status: dbStatus })
+          .eq("id", taskId);
+        if (error) throw error;
+      }
+
+      // Update parent report completion status
+      if (activeRepId) {
+        const { data: currentTasks } = await supabase
+          .from("bod_quarterly_tasks")
+          .select("progress")
+          .eq("report_id", activeRepId);
+
+        if (currentTasks && currentTasks.length > 0) {
+          const allCompleted = currentTasks.every(task => task.progress === 100);
+          await supabase
+            .from("bod_quarterly_reports")
+            .update({ status: allCompleted ? "COMPLETED" : "DRAFT" })
+            .eq("id", activeRepId);
+        }
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["bod-reports"] });
+      queryClient.invalidateQueries({ queryKey: ["bod-quarterly-dashboard-reports"] });
+      
+      toast({
+        title: "Tự động lưu thành công",
+        description: "Tiến độ công việc đã được cập nhật.",
+        variant: "default",
+        duration: 2000
+      });
+    } catch (err: any) {
+      toast({
+        title: "Lỗi tự động lưu",
+        description: err.message || "Không thể tự động lưu tiến độ.",
+        variant: "destructive"
+      });
+    }
   };
 
   const drawMapLines = () => {
@@ -2185,7 +2002,7 @@ export const BscInteractiveDashboard = ({
                 <div className="text-left">
                   <p className="eyebrow flex items-center gap-1">
                     Điểm tổng BSC
-                    <HelpCircle className="h-3 w-3 text-slate-400 cursor-help" title="Tổng điểm BSC = Tổng (% Đạt * Trọng số) của tất cả các KPI. Phản ánh mức độ hoàn thành chiến lược trọng số." />
+                    <HelpTooltip content="Tong diem BSC = Tong (% Dat * Trong so) cua tat ca cac KPI. Phan anh muc do hoan thanh chien luoc trong so." />
                   </p>
                   <h3 className="text-3xl font-bold text-primary mt-1.5 num">
                     {scorecardResult.bscTotalScore.toFixed(2)}%
@@ -2204,7 +2021,7 @@ export const BscInteractiveDashboard = ({
                 <div className="text-left font-sans">
                   <p className="eyebrow flex items-center gap-1">
                     Trạng thái hoàn thành
-                    <HelpCircle className="h-3 w-3 text-slate-400 cursor-help" title="Đánh giá RAG theo tỷ lệ hoàn thành trung bình của tất cả KPI: Đạt yêu cầu (>=95%), Cảnh báo (80%-94%), Chưa đạt (<80%)." />
+                    <HelpTooltip content="Danh gia RAG theo Diem tong BSC: Dat yeu cau (>=75%), Canh bao (50%-74%), Chua dat (<50%)." />
                   </p>
                   <h3 className="text-xl font-bold mt-2 text-primary flex items-center gap-2 font-heading">
                     <span className={`h-2.5 w-2.5 rounded-full ${
@@ -2213,7 +2030,7 @@ export const BscInteractiveDashboard = ({
                     }`} />
                     {scorecardResult.ragLabel}
                   </h3>
-                  <p className="text-xs text-muted-foreground mt-2 font-medium">Đánh giá theo % hoàn thành trung bình</p>
+                  <p className="text-xs text-muted-foreground mt-2 font-medium">Đánh giá theo điểm chiến lược BSC</p>
                 </div>
                 <div className={`px-2.5 py-1 rounded-md text-[10px] font-bold border shadow-sm ${
                   scorecardResult.ragLabel === "Đạt yêu cầu" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : 
@@ -2230,7 +2047,7 @@ export const BscInteractiveDashboard = ({
                 <div className="text-left">
                   <p className="eyebrow flex items-center gap-1">
                     Tiến độ công việc
-                    <HelpCircle className="h-3 w-3 text-slate-400 cursor-help" title="Tỷ lệ số đầu việc con WBS đã hoàn thành (tiến độ đạt 100%) trên tổng số đầu việc." />
+                    <HelpTooltip content="Ty le so dau viec con WBS da hoan thanh (tien do dat 100%) tren tong so dau viec." />
                   </p>
                   <h3 className="text-3xl font-bold text-accent mt-1.5 num">
                     {scorecardResult.avgTaskProgress}%
@@ -2363,7 +2180,19 @@ export const BscInteractiveDashboard = ({
                                 <div className="mt-1.5 space-y-1">
                                   <div className="text-[10px] font-bold text-slate-700 truncate">
                                     {kpi.id === "it-kpi-1" && selectedDept === "IT" ? (
-                                      `Thực chi: ${(budgetData?.actualSpent / 1000000).toFixed(1)}M / ${(budgetData?.totalPlanned / 1000000).toFixed(1)}M`
+                                      (() => {
+                                        const planned = budgetData?.totalPlanned || 1;
+                                        const spent = budgetData?.actualSpent || 0;
+                                        let effText = "";
+                                        if (spent <= planned) {
+                                          const savedRate = ((planned - spent) / planned) * 100;
+                                          effText = savedRate > 0 ? ` (Tiết kiệm ${savedRate.toFixed(1)}%)` : " (Đạt dự toán)";
+                                        } else {
+                                          const overspentRate = ((spent - planned) / planned) * 100;
+                                          effText = ` (Vượt dự toán ${overspentRate.toFixed(1)}%)`;
+                                        }
+                                        return `Thực chi: ${(spent / 1000000).toFixed(1)}M / ${(planned / 1000000).toFixed(1)}M${effText}`;
+                                      })()
                                     ) : kpiTasks.length > 0 ? (
                                       `${kpiTasks.filter((t: any) => t.progress === 100).length}/${kpiTasks.length} nhiệm vụ hoàn thành`
                                     ) : (
@@ -2426,7 +2255,7 @@ export const BscInteractiveDashboard = ({
                               <div className="text-center min-w-16">
                                 <span className="text-[10px] text-muted-foreground flex items-center justify-center gap-0.5 font-bold uppercase tracking-wider">
                                   Điểm
-                                  <HelpCircle className="h-2.5 w-2.5 text-slate-400 cursor-help" title="Điểm quy đổi = % Đạt * Trọng số KPI. Điểm này cộng dồn trực tiếp vào Điểm tổng BSC." />
+                                  <HelpTooltip content="Diem quy doi = % Dat * Trong so KPI. Diem nay cong don truc tiep vao Diem tong BSC." className="h-2.5 w-2.5" />
                                 </span>
                                 <span className="font-black text-amber-500 mt-1 block">{(kpi.score).toFixed(2)}%</span>
                               </div>

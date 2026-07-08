@@ -63,14 +63,29 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     }
   });
 
-  const resolvedKpis = configData?.IT || [
-    { id: "it-kpi-1", code: "IT-1", objective: "Kiểm soát hiệu quả chi phí IT", weightText: "5%", weight: 0.05 },
-    { id: "it-kpi-2", code: "IT-2", objective: "Cải tiến hệ thống CRM", weightText: "20%", weight: 0.20 },
-    { id: "it-kpi-3", code: "IT-3", objective: "Nâng cao hiệu quả quản lý & vận hành Kho", weightText: "20%", weight: 0.20 },
-    { id: "it-kpi-4", code: "IT-4", objective: "Nâng cao hiệu quả hoạt động mua hàng", weightText: "25%", weight: 0.25 },
-    { id: "it-kpi-5", code: "IT-5", objective: "Nâng cao kỹ năng phân tích với Machine Learning.", weightText: "5%", weight: 0.05 },
-    { id: "it-kpi-6", code: "IT-6", objective: "Nâng cao năng lực ứng dụng Automation cho đội ngũ", weightText: "25%", weight: 0.25 }
-  ];
+  const resolvedKpis = report?.department_id === "CTY"
+    ? (configData?.CTY || [
+        { id: "cty-kpi-1", code: "CTY-1", objective: "Doanh thu thuần", perspective: "Tài chính", weightText: "40%", weight: 0.40 },
+        { id: "cty-kpi-2", code: "CTY-2", objective: "Tăng tỷ lệ lợi nhuận", perspective: "Tài chính", weightText: "0%", weight: 0.00 },
+        { id: "cty-kpi-3", code: "CTY-3", objective: "Tăng doanh thu sp mới", perspective: "Tài chính", weightText: "5%", weight: 0.05 },
+        { id: "cty-kpi-4", code: "CTY-4", objective: "Quyền phân phối Michelin & NTN", perspective: "Khách hàng", weightText: "5%", weight: 0.05 },
+        { id: "cty-kpi-5", code: "CTY-5", objective: "Tăng doanh thu bình quân mỗi KH", perspective: "Khách hàng", weightText: "0%", weight: 0.00 },
+        { id: "cty-kpi-6", code: "CTY-6", objective: "Phát triển thị kênh công nghiệp", perspective: "Khách hàng", weightText: "5%", weight: 0.05 },
+        { id: "cty-kpi-7", code: "CTY-7", objective: "Tăng chất lượng sản phẩm cung cấp", perspective: "Khách hàng", weightText: "0%", weight: 0.00 },
+        { id: "cty-kpi-8", code: "CTY-8", objective: "Cải tiến hệ thống CRM", perspective: "Quy trình nội bộ", weightText: "5%", weight: 0.05 },
+        { id: "cty-kpi-9", code: "CTY-9", objective: "Tăng tỷ lệ tự động hóa quy trình", perspective: "Quy trình nội bộ", weightText: "10%", weight: 0.10 },
+        { id: "cty-kpi-10", code: "CTY-10", objective: "Nâng cao năng lực lãnh đạo", perspective: "Học hỏi & Phát triển", weightText: "10%", weight: 0.10 },
+        { id: "cty-kpi-11", code: "CTY-11", objective: "Nâng cao năng lực triển khai dự án", perspective: "Học hỏi & Phát triển", weightText: "10%", weight: 0.10 },
+        { id: "cty-kpi-12", code: "CTY-12", objective: "Đáp ứng đủ nguồn nhân lực", perspective: "Học hỏi & Phát triển", weightText: "10%", weight: 0.10 }
+      ])
+    : (configData?.IT || [
+        { id: "it-kpi-1", code: "IT-1", objective: "Kiểm soát hiệu quả chi phí IT", perspective: "Tài chính", weightText: "5%", weight: 0.05 },
+        { id: "it-kpi-2", code: "IT-2", objective: "Cải tiến hệ thống CRM", perspective: "Khách hàng", weightText: "20%", weight: 0.20 },
+        { id: "it-kpi-3", code: "IT-3", objective: "Nâng cao hiệu quả quản lý & vận hành Kho", perspective: "Quy trình nội bộ", weightText: "20%", weight: 0.20 },
+        { id: "it-kpi-4", code: "IT-4", objective: "Nâng cao hiệu quả hoạt động mua hàng", perspective: "Quy trình nội bộ", weightText: "25%", weight: 0.25 },
+        { id: "it-kpi-5", code: "IT-5", objective: "Nâng cao kỹ năng phân tích với Machine Learning.", perspective: "Học hỏi & Phát triển", weightText: "5%", weight: 0.05 },
+        { id: "it-kpi-6", code: "IT-6", objective: "Nâng cao năng lực ứng dụng Automation cho đội ngũ", perspective: "Học hỏi & Phát triển", weightText: "25%", weight: 0.25 }
+      ]);
 
   // Fetch full report data including tasks
   const { data: report, isLoading } = useQuery({
@@ -221,7 +236,8 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
         progress: task.progress || 0,
         status: task.status || 'TODO',
         report_id: reportId,
-        description: task.description || ''
+        description: task.description || '',
+        kpi_id: task.kpi_id || null
       };
       
       const { data, error } = await supabase
@@ -392,296 +408,338 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-6">
-              {resolvedKpis.map((kpi: any) => {
-                // Filter WBS tasks for this KPI
-                const kpiTasks = localTasks.filter((t: any) => {
-                  const taskKpiId = t.kpi_id || t.kpiId;
-                  if (taskKpiId === kpi.id) return true;
-
-                  const match = t.title.match(/^(\d+\.\d+)/);
-                  const code = match ? match[1] : "";
-                  if (kpi.id === "it-kpi-4" && code.startsWith("1.")) return true;
-                  if (kpi.id === "it-kpi-3" && code.startsWith("2.")) return true;
-                  if (kpi.id === "it-kpi-2" && code.startsWith("3.")) return true;
-                  if (kpi.id === "it-kpi-5" && code.startsWith("5.")) return true;
-                  if (kpi.id === "it-kpi-6" && code.startsWith("4.")) return true;
-                  return false;
-                });
-
-                // Calculate next task index for title prefix
-                const nextNum = kpiTasks.length + 1;
-                const taskPrefix = kpi.id === "it-kpi-4" ? `1.${nextNum}` :
-                                   kpi.id === "it-kpi-3" ? `2.${nextNum}` :
-                                   kpi.id === "it-kpi-2" ? `3.${nextNum}` :
-                                   kpi.id === "it-kpi-6" ? `4.${nextNum}` :
-                                   kpi.id === "it-kpi-5" ? `5.${nextNum}` : "";
-
-                // Calculate progress of this KPI
-                const kpiProgress = getKpiProgress(kpi.id, kpiTasks);
+            <div className="space-y-8">
+              {["Tài chính", "Khách hàng", "Quy trình nội bộ", "Học hỏi & Phát triển"].map((pers) => {
+                const kpisInPers = resolvedKpis.filter(kpi => kpi.perspective === pers);
+                if (kpisInPers.length === 0) return null;
 
                 return (
-                  <Card key={kpi.id} className="card-executive bg-surface border border-border rounded-xl overflow-hidden hover:shadow-md transition-all">
-                    <CardHeader className="border-b border-border bg-slate-50/50 dark:bg-slate-900/20 py-4 px-6">
-                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div className="flex items-start gap-3">
-                          <Badge className="gradient-navy font-extrabold text-[10px] text-white-force px-2.5 py-0.5 rounded-full uppercase tracking-wider font-heading shrink-0 mt-0.5">
-                            {kpi.code || kpi.id.replace("it-kpi-", "IT-").toUpperCase()}
-                          </Badge>
-                          <div className="text-left">
-                            <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100 font-heading">
-                              {kpi.objective}
-                            </h4>
-                            <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400 font-semibold font-sans">
-                              <span>Tỷ trọng năm: {kpi.weightText || `${(kpi.weight * 100).toFixed(0)}%`}</span>
-                              <span>•</span>
-                              <span>Đang liên kết {kpiTasks.length} nhiệm vụ</span>
-                            </div>
-                          </div>
-                        </div>
+                  <div key={pers} className="space-y-4 text-left">
+                    <h3 className="text-xs font-black text-primary uppercase tracking-widest border-l-4 border-accent pl-3 py-1 bg-slate-100 dark:bg-slate-900/60 rounded font-heading">
+                      {pers}
+                    </h3>
+                    <div className="grid grid-cols-1 gap-6">
+                      {kpisInPers.map((kpi: any) => {
+                        // Filter WBS tasks for this KPI
+                        const kpiTasks = localTasks.filter((t: any) => {
+                          const taskKpiId = t.kpi_id || t.kpiId;
+                          if (taskKpiId === kpi.id) return true;
 
-                        <div className="flex items-center gap-4">
-                          <div className="text-right">
-                            <span className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-widest block font-sans">
-                              Tiến độ thực tế
-                            </span>
-                            <span className="text-sm font-extrabold text-accent font-heading">
-                              {kpiProgress}%
-                            </span>
-                          </div>
+                          const match = t.title.match(/^(\d+\.\d+)/);
+                          const codeStr = match ? match[1] : "";
+                          if (report?.department_id === "CTY") {
+                            const kpiNumMatch = kpi.id.match(/\d+/);
+                            const kpiNum = kpi.code ? kpi.code.split("-")[1] : (kpiNumMatch ? kpiNumMatch[0] : "");
+                            if (kpiNum && codeStr.startsWith(`${kpiNum}.`)) return true;
+                          } else {
+                            if (kpi.id === "it-kpi-4" && codeStr.startsWith("1.")) return true;
+                            if (kpi.id === "it-kpi-3" && codeStr.startsWith("2.")) return true;
+                            if (kpi.id === "it-kpi-2" && codeStr.startsWith("3.")) return true;
+                            if (kpi.id === "it-kpi-5" && codeStr.startsWith("5.")) return true;
+                            if (kpi.id === "it-kpi-6" && codeStr.startsWith("4.")) return true;
+                          }
+                          return false;
+                        });
 
-                          <Button 
-                            size="sm" 
-                            variant="outline" 
-                            className="h-8 text-xs font-semibold"
-                            onClick={() => addTaskMutation.mutate({ 
-                              title: `${taskPrefix} Nhiệm vụ mới`, 
-                              progress: 0, 
-                              status: 'TODO',
-                              description: 'Chưa có kết quả ghi nhận'
-                            })}
-                          >
-                            <Plus className="h-3.5 w-3.5 mr-1" />
-                            Thêm nhiệm vụ WBS
-                          </Button>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="p-0">
-                      {kpiTasks.length > 0 ? (
-                        <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                          {kpiTasks.map((task: any) => (
-                            <div key={task.id} className="p-4 hover:bg-slate-50/50 dark:hover:bg-slate-900/20 transition-colors group">
-                              <div className="flex items-start justify-between gap-4">
-                                <div className="flex-1 space-y-3">
-                                  <div className="flex items-center gap-2">
-                                    {task.status === 'COMPLETED' ? 
-                                      <CheckCircle2 className="h-5 w-5 text-green-500" /> : 
-                                      <Circle className="h-5 w-5 text-slate-300 dark:text-slate-700" />
-                                    }
-                                    <Input 
-                                      defaultValue={task.title} 
-                                      className="h-8 border-none bg-transparent font-medium p-0 focus-visible:ring-0 text-slate-800 dark:text-slate-200 w-full"
-                                      onBlur={(e) => {
-                                        if (e.target.value !== task.title) {
-                                          updateTaskMutation.mutate({ 
-                                            taskId: task.id, 
-                                            updates: { title: e.target.value } 
-                                          });
-                                        }
-                                      }}
-                                    />
-                                  </div>
-                                  <div className="flex items-center gap-4 w-full">
-                                    <div className="flex-1 max-w-[250px]">
-                                      <div className="flex justify-between text-[10px] text-slate-400 dark:text-slate-500 mb-1.5 font-sans font-semibold">
-                                        <span>{t('bodReport.taskProgress')}</span>
-                                        <span className="font-sans num font-bold text-accent">{task.progress}%</span>
-                                      </div>
-                                      <Slider 
-                                        value={[task.progress]} 
-                                        min={0} 
-                                        max={100} 
-                                        step={5}
-                                        onValueChange={(vals) => {
-                                          setLocalTasks(prev => 
-                                            prev.map(t => t.id === task.id ? { ...t, progress: vals[0] } : t)
-                                          );
-                                        }}
-                                        onValueCommit={(vals) => {
-                                          const progress = vals[0];
-                                          const status = progress === 100 ? 'COMPLETED' : (progress > 0 ? 'IN_PROGRESS' : 'TODO');
-                                          setLocalTasks(prev => 
-                                            prev.map(t => t.id === task.id ? { ...t, progress, status } : t)
-                                          );
-                                          updateTaskMutation.mutate({ 
-                                            taskId: task.id, 
-                                            updates: { progress, status } 
-                                          });
-                                        }}
-                                        className="accent-accent cursor-pointer py-1"
-                                      />
+                        // Calculate next task index for title prefix
+                        const nextNum = kpiTasks.length + 1;
+                        let taskPrefix = "";
+                        if (report?.department_id === "CTY") {
+                          const kpiNumMatch = kpi.id.match(/\d+/);
+                          const kpiNum = kpi.code ? kpi.code.split("-")[1] : (kpiNumMatch ? kpiNumMatch[0] : "");
+                          taskPrefix = kpiNum ? `${kpiNum}.${nextNum}` : "";
+                        } else {
+                          taskPrefix = kpi.id === "it-kpi-4" ? `1.${nextNum}` :
+                                       kpi.id === "it-kpi-3" ? `2.${nextNum}` :
+                                       kpi.id === "it-kpi-2" ? `3.${nextNum}` :
+                                       kpi.id === "it-kpi-6" ? `4.${nextNum}` :
+                                       kpi.id === "it-kpi-5" ? `5.${nextNum}` : "";
+                        }
+
+                        // Calculate progress of this KPI
+                        const kpiProgress = getKpiProgress(kpi.id, kpiTasks);
+
+                        return (
+                          <Card key={kpi.id} className="card-executive bg-surface border border-border rounded-xl overflow-hidden hover:shadow-md transition-all">
+                            <CardHeader className="border-b border-border bg-slate-50/50 dark:bg-slate-900/20 py-4 px-6">
+                              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div className="flex items-start gap-3">
+                                  <Badge className="gradient-navy font-extrabold text-[10px] text-white-force px-2.5 py-0.5 rounded-full uppercase tracking-wider font-heading shrink-0 mt-0.5">
+                                    {kpi.code || kpi.id.replace("it-kpi-", "IT-").toUpperCase()}
+                                  </Badge>
+                                  <div className="text-left">
+                                    <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100 font-heading">
+                                      {kpi.objective}
+                                    </h4>
+                                    <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400 font-semibold font-sans">
+                                      <span>Tỷ trọng năm: {kpi.weightText || `${(kpi.weight * 100).toFixed(0)}%`}</span>
+                                      <span>•</span>
+                                      <span>Đang liên kết {kpiTasks.length} nhiệm vụ</span>
                                     </div>
-                                    <Badge 
-                                      variant={task.status === 'COMPLETED' ? 'default' : 'secondary'} 
-                                      className="text-[10px] h-5 font-bold font-sans"
-                                    >
-                                      {task.status}
-                                    </Badge>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-4">
+                                  <div className="text-right">
+                                    <span className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-widest block font-sans">
+                                      Tiến độ thực tế
+                                    </span>
+                                    <span className="text-sm font-extrabold text-accent font-heading">
+                                      {kpiProgress}%
+                                    </span>
                                   </div>
 
-                                  {/* Compact Form for WBS Task Metadata */}
-                                  {(() => {
-                                    const match = task.title.match(/^(\d+\.\d+)/);
-                                    const taskCode = match ? match[1] : "";
-                                    
-                                    let taskKpiId = "it-kpi-2"; // default CRM
-                                    if (taskCode.startsWith("1.")) taskKpiId = "it-kpi-4";
-                                    else if (taskCode.startsWith("2.")) taskKpiId = "it-kpi-3";
-                                    else if (taskCode.startsWith("3.")) taskKpiId = "it-kpi-2";
-                                    else if (taskCode.startsWith("4.")) taskKpiId = "it-kpi-6";
-                                    else if (taskCode.startsWith("5.")) taskKpiId = "it-kpi-5";
-                                    else if (task.kpi_id) taskKpiId = task.kpi_id;
-
-                                    return (
-                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/60 text-xs">
-                                        <div className="space-y-1">
-                                          <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Mã công việc</label>
-                                          <Input 
-                                            defaultValue={taskCode} 
-                                            placeholder="Ví dụ: 4.2"
-                                            className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
-                                            onBlur={(e) => {
-                                              const newCode = e.target.value.trim();
-                                              if (newCode !== taskCode) {
-                                                const cleanTitle = task.title.replace(/^(\d+\.\d+)\s*/, "").trim();
-                                                const newTitle = newCode ? `${newCode} ${cleanTitle}` : cleanTitle;
-                                                updateTaskMutation.mutate({ 
-                                                  taskId: task.id, 
-                                                  updates: { title: newTitle } 
-                                                });
-                                              }
-                                            }}
-                                          />
-                                        </div>
-
-                                        <div className="space-y-1">
-                                          <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">KPI Liên kết</label>
-                                          <select 
-                                            value={taskKpiId}
-                                            className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
-                                            onChange={(e) => {
-                                              const targetKpiId = e.target.value;
-                                              const codeMatch = task.title.match(/^(\d+)\.(\d+)/);
-                                              const cleanTitle = task.title.replace(/^(\d+\.\d+)\s*/, "").trim();
-                                              const subCode = codeMatch ? codeMatch[2] : "1";
-                                              
-                                              let prefix = "3"; // default CRM
-                                              if (targetKpiId === "it-kpi-4") prefix = "1";
-                                              else if (targetKpiId === "it-kpi-3") prefix = "2";
-                                              else if (targetKpiId === "it-kpi-2") prefix = "3";
-                                              else if (targetKpiId === "it-kpi-6") prefix = "4";
-                                              else if (targetKpiId === "it-kpi-5") prefix = "5";
-                                              
-                                              const newTitle = `${prefix}.${subCode} ${cleanTitle}`;
-                                              updateTaskMutation.mutate({ 
-                                                taskId: task.id, 
-                                                updates: { title: newTitle } 
-                                              });
-                                            }}
-                                          >
-                                            <option value="it-kpi-1">IT-1: Kiểm soát chi phí IT</option>
-                                            <option value="it-kpi-2">IT-2: Cải tiến CRM</option>
-                                            <option value="it-kpi-3">IT-3: Quản lý Kho</option>
-                                            <option value="it-kpi-4">IT-4: Hoạt động mua hàng</option>
-                                            <option value="it-kpi-5">IT-5: Phân tích ML</option>
-                                            <option value="it-kpi-6">IT-6: Đào tạo N8N & Auto</option>
-                                          </select>
-                                        </div>
-
-                                        <div className="space-y-1 sm:col-span-2">
-                                          <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Sản phẩm bàn giao (Mô tả đầu ra cam kết)</label>
-                                          <Input 
-                                            defaultValue={task.description || ""} 
-                                            placeholder="Ví dụ: Nghiệm thu phần mềm golive thực tế"
-                                            className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200"
-                                            onBlur={(e) => {
-                                              if (e.target.value !== (task.description || "")) {
-                                                updateTaskMutation.mutate({ 
-                                                  taskId: task.id, 
-                                                  updates: { description: e.target.value } 
-                                                });
-                                              }
-                                            }}
-                                          />
-                                        </div>
-
-                                        <div className="space-y-1">
-                                          <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Phụ trách</label>
-                                          <Input 
-                                            defaultValue={task.owner_id || task.owner || ""} 
-                                            placeholder="Ví dụ: IT & Vendor"
-                                            className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
-                                            onBlur={(e) => {
-                                              if (e.target.value !== (task.owner_id || "")) {
-                                                updateTaskMutation.mutate({ 
-                                                  taskId: task.id, 
-                                                  updates: { owner_id: e.target.value } 
-                                                });
-                                              }
-                                            }}
-                                          />
-                                        </div>
-
-                                        <div className="space-y-1">
-                                          <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Quý thực hiện</label>
-                                          <select 
-                                            value={report?.quarter ? `Q${report.quarter}` : "Q1"}
-                                            className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
-                                            onChange={(e) => {
-                                              const qVal = parseInt(e.target.value.replace("Q", ""));
-                                              const targetReport = departmentReports?.find(r => r.quarter === qVal);
-                                              if (targetReport) {
-                                                updateTaskMutation.mutate({ 
-                                                  taskId: task.id, 
-                                                  updates: { report_id: targetReport.id } 
-                                                });
-                                              }
-                                            }}
-                                          >
-                                            <option value="Q1">Quý 1 (Q1)</option>
-                                            <option value="Q2">Quý 2 (Q2)</option>
-                                            <option value="Q3">Quý 3 (Q3)</option>
-                                            <option value="Q4">Quý 4 (Q4)</option>
-                                          </select>
-                                        </div>
-                                      </div>
-                                    );
-                                  })()}
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline" 
+                                    className="h-8 text-xs font-semibold"
+                                    onClick={() => addTaskMutation.mutate({ 
+                                      title: `${taskPrefix} Nhiệm vụ mới`, 
+                                      progress: 0, 
+                                      status: 'TODO',
+                                      description: 'Chưa có kết quả ghi nhận',
+                                      kpi_id: kpi.id
+                                    })}
+                                  >
+                                    <Plus className="h-3.5 w-3.5 mr-1" />
+                                    Thêm nhiệm vụ WBS
+                                  </Button>
                                 </div>
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon" 
-                                  className="opacity-0 group-hover:opacity-100 h-8 w-8 text-slate-400 hover:text-red-500 rounded-full"
-                                  onClick={() => deleteTaskMutation.mutate(task.id)}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
                               </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="py-6 text-center text-slate-400 text-xs italic">
-                          Chưa có nhiệm vụ WBS nào liên kết với KPI này cho Quý {report?.quarter || 1}.
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                            </CardHeader>
+                            <CardContent className="p-0">
+                              {kpiTasks.length > 0 ? (
+                                <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                                  {kpiTasks.map((task: any) => (
+                                    <div key={task.id} className="p-4 hover:bg-slate-50/50 dark:hover:bg-slate-900/20 transition-colors group">
+                                      <div className="flex items-start justify-between gap-4">
+                                        <div className="flex-1 space-y-3">
+                                          <div className="flex items-center gap-2">
+                                            {task.status === 'COMPLETED' ? 
+                                              <CheckCircle2 className="h-5 w-5 text-emerald-500" /> : 
+                                              <Circle className="h-5 w-5 text-slate-300 dark:text-slate-700" />
+                                            }
+                                            <Input 
+                                              defaultValue={task.title} 
+                                              className="h-8 border-none bg-transparent font-medium p-0 focus-visible:ring-0 text-slate-800 dark:text-slate-200 w-full"
+                                              onBlur={(e) => {
+                                                if (e.target.value !== task.title) {
+                                                  updateTaskMutation.mutate({ 
+                                                    taskId: task.id, 
+                                                    updates: { title: e.target.value } 
+                                                  });
+                                                }
+                                              }}
+                                            />
+                                          </div>
+                                          <div className="flex items-center gap-4 w-full">
+                                            <div className="flex-1 max-w-[250px]">
+                                              <div className="flex justify-between text-[10px] text-slate-400 dark:text-slate-500 mb-1.5 font-sans font-semibold">
+                                                <span>{t('bodReport.taskProgress')}</span>
+                                                <span className="font-sans num font-bold text-accent">{task.progress}%</span>
+                                              </div>
+                                              <Slider 
+                                                value={[task.progress]} 
+                                                min={0} 
+                                                max={100} 
+                                                step={5}
+                                                onValueChange={(vals) => {
+                                                  setLocalTasks(prev => 
+                                                    prev.map(t => t.id === task.id ? { ...t, progress: vals[0] } : t)
+                                                  );
+                                                }}
+                                                onValueCommit={(vals) => {
+                                                  const progress = vals[0];
+                                                  const status = progress === 100 ? 'COMPLETED' : (progress > 0 ? 'IN_PROGRESS' : 'TODO');
+                                                  setLocalTasks(prev => 
+                                                    prev.map(t => t.id === task.id ? { ...t, progress, status } : t)
+                                                  );
+                                                  updateTaskMutation.mutate({ 
+                                                    taskId: task.id, 
+                                                    updates: { progress, status } 
+                                                  });
+                                                }}
+                                                className="accent-accent cursor-pointer py-1"
+                                              />
+                                            </div>
+                                            <Badge 
+                                              className={`text-[10px] h-5 font-bold font-sans text-white border-none shrink-0 ${
+                                                task.status === 'COMPLETED' ? 'bg-emerald-600 hover:bg-emerald-600' : 
+                                                task.status === 'IN_PROGRESS' ? 'bg-amber-500 hover:bg-amber-500' : 
+                                                'bg-slate-500 hover:bg-slate-500'
+                                              }`}
+                                            >
+                                              {task.status === 'COMPLETED' ? 'COMPLETED' : task.status === 'IN_PROGRESS' ? 'IN PROGRESS' : 'TODO'}
+                                            </Badge>
+                                          </div>
+
+                                          {/* Compact Form for WBS Task Metadata */}
+                                          {(() => {
+                                            const match = task.title.match(/^(\d+\.\d+)/);
+                                            const taskCode = match ? match[1] : "";
+                                            
+                                            let taskKpiId = resolvedKpis[0]?.id || "it-kpi-2";
+                                            if (task.kpi_id) {
+                                              taskKpiId = task.kpi_id;
+                                            } else {
+                                              if (report?.department_id === "CTY") {
+                                                const codeMatch = taskCode.split(".")[0];
+                                                const matchKpi = resolvedKpis.find((k: any) => k.code === `CTY-${codeMatch}`);
+                                                if (matchKpi) taskKpiId = matchKpi.id;
+                                              } else {
+                                                if (taskCode.startsWith("1.")) taskKpiId = "it-kpi-4";
+                                                else if (taskCode.startsWith("2.")) taskKpiId = "it-kpi-3";
+                                                else if (taskCode.startsWith("3.")) taskKpiId = "it-kpi-2";
+                                                else if (taskCode.startsWith("4.")) taskKpiId = "it-kpi-6";
+                                                else if (taskCode.startsWith("5.")) taskKpiId = "it-kpi-5";
+                                              }
+                                            }
+
+                                            return (
+                                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/60 text-xs">
+                                                <div className="space-y-1">
+                                                  <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Mã công việc</label>
+                                                  <Input 
+                                                    defaultValue={taskCode} 
+                                                    placeholder="Ví dụ: 4.2"
+                                                    className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
+                                                    onBlur={(e) => {
+                                                      const newCode = e.target.value.trim();
+                                                      if (newCode !== taskCode) {
+                                                        const cleanTitle = task.title.replace(/^(\d+\.\d+)\s*/, "").trim();
+                                                        const newTitle = newCode ? `${newCode} ${cleanTitle}` : cleanTitle;
+                                                        updateTaskMutation.mutate({ 
+                                                          taskId: task.id, 
+                                                          updates: { title: newTitle } 
+                                                        });
+                                                      }
+                                                    }}
+                                                  />
+                                                </div>
+
+                                                <div className="space-y-1">
+                                                  <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">KPI Liên kết</label>
+                                                  <select 
+                                                    value={taskKpiId}
+                                                    className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
+                                                    onChange={(e) => {
+                                                      const targetKpiId = e.target.value;
+                                                      const codeMatch = task.title.match(/^(\d+)\.(\d+)/);
+                                                      const cleanTitle = task.title.replace(/^(\d+\.\d+)\s*/, "").trim();
+                                                      const subCode = codeMatch ? codeMatch[2] : "1";
+                                                      
+                                                      let prefix = "";
+                                                      if (report?.department_id === "CTY") {
+                                                        const kpiNumMatch = targetKpiId.match(/\d+/);
+                                                        const kpiNum = kpiNumMatch ? kpiNumMatch[0] : "";
+                                                        prefix = kpiNum || "1";
+                                                      } else {
+                                                        if (targetKpiId === "it-kpi-4") prefix = "1";
+                                                        else if (targetKpiId === "it-kpi-3") prefix = "2";
+                                                        else if (targetKpiId === "it-kpi-2") prefix = "3";
+                                                        else if (targetKpiId === "it-kpi-6") prefix = "4";
+                                                        else if (targetKpiId === "it-kpi-5") prefix = "5";
+                                                        else prefix = "1";
+                                                      }
+                                                      
+                                                      const newTitle = prefix ? `${prefix}.${subCode} ${cleanTitle}` : cleanTitle;
+                                                      updateTaskMutation.mutate({ 
+                                                        taskId: task.id, 
+                                                        updates: { title: newTitle, kpi_id: targetKpiId }
+                                                      });
+                                                    }}
+                                                  >
+                                                    {resolvedKpis.map((k: any) => (
+                                                      <option key={k.id} value={k.id}>
+                                                        {k.code || k.id.toUpperCase()}: {k.objective}
+                                                      </option>
+                                                    ))}
+                                                  </select>
+                                                </div>
+
+                                                <div className="space-y-1 sm:col-span-2">
+                                                  <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Sản phẩm bàn giao (Mô tả đầu ra cam kết)</label>
+                                                  <Input 
+                                                    defaultValue={task.description || ""} 
+                                                    placeholder="Ví dụ: Nghiệm thu phần mềm golive thực tế"
+                                                    className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200"
+                                                    onBlur={(e) => {
+                                                      if (e.target.value !== (task.description || "")) {
+                                                        updateTaskMutation.mutate({ 
+                                                          taskId: task.id, 
+                                                          updates: { description: e.target.value } 
+                                                        });
+                                                      }
+                                                    }}
+                                                  />
+                                                </div>
+
+                                                <div className="space-y-1">
+                                                  <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Phụ trách</label>
+                                                  <Input 
+                                                    defaultValue={task.owner_id || task.owner || ""} 
+                                                    placeholder="Ví dụ: IT & Vendor"
+                                                    className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 text-slate-800 dark:text-slate-200"
+                                                    onBlur={(e) => {
+                                                      if (e.target.value !== (task.owner_id || "")) {
+                                                        updateTaskMutation.mutate({ 
+                                                          taskId: task.id, 
+                                                          updates: { owner_id: e.target.value } 
+                                                        });
+                                                      }
+                                                    }}
+                                                  />
+                                                </div>
+
+                                                <div className="space-y-1">
+                                                  <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Kỳ thực hiện WBS</label>
+                                                  <select 
+                                                    defaultValue={task.period || "Q2"}
+                                                    className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
+                                                    onChange={(e) => {
+                                                      updateTaskMutation.mutate({ 
+                                                        taskId: task.id, 
+                                                        updates: { period: e.target.value } 
+                                                      });
+                                                    }}
+                                                  >
+                                                    <option value="Q1">Quý 1 (Q1)</option>
+                                                    <option value="Q2">Quý 2 (Q2)</option>
+                                                    <option value="Q3">Quý 3 (Q3)</option>
+                                                    <option value="Q4">Quý 4 (Q4)</option>
+                                                  </select>
+                                                </div>
+                                              </div>
+                                            );
+                                          })()}
+                                        </div>
+                                        <Button 
+                                          variant="ghost" 
+                                          size="icon" 
+                                          className="opacity-0 group-hover:opacity-100 h-8 w-8 text-slate-400 hover:text-red-500 rounded-full"
+                                          onClick={() => deleteTaskMutation.mutate(task.id)}
+                                        >
+                                          <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div className="py-6 text-center text-slate-400 text-xs italic">
+                                  Chưa có nhiệm vụ WBS nào liên kết với KPI này cho Quý {report?.quarter || 1}.
+                                </div>
+                              )}
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })}
-
-              {/* Other/Unassigned Tasks (if any) */}
+            </div>
+            {/* Other/Unassigned Tasks (if any) */}
               {(() => {
                 const unassignedTasks = localTasks.filter((t: any) => {
                   const taskKpiId = t.kpi_id || t.kpiId;
@@ -769,10 +827,13 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                                     />
                                   </div>
                                   <Badge 
-                                    variant={task.status === 'COMPLETED' ? 'default' : 'secondary'} 
-                                    className="text-[10px] h-5 font-bold font-sans"
+                                    className={`text-[10px] h-5 font-bold font-sans text-white border-none shrink-0 ${
+                                      task.status === 'COMPLETED' ? 'bg-emerald-600 hover:bg-emerald-600' : 
+                                      task.status === 'IN_PROGRESS' ? 'bg-amber-500 hover:bg-amber-500' : 
+                                      'bg-slate-500 hover:bg-slate-500'
+                                    }`}
                                   >
-                                    {task.status}
+                                    {task.status === 'COMPLETED' ? 'COMPLETED' : task.status === 'IN_PROGRESS' ? 'IN PROGRESS' : 'TODO'}
                                   </Badge>
                                 </div>
 
@@ -921,7 +982,6 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                   </Card>
                 );
               })()}
-            </div>
           </div>
         </div>
 
