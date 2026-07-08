@@ -1156,7 +1156,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
   // Radar Chart Data: Relative performance per perspective
   const radarChartData = perspectives.map(p => ({
-    subject: p.name,
+    subject: `${p.name} (${p.progressRate.toFixed(0)}%)`,
     A: parseFloat(p.progressRate.toFixed(1)),
     fullMark: 100
   }));
@@ -1680,8 +1680,26 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 margin={{ top: 10, right: 10, left: -20, bottom: 5 }}
               >
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
-                <XAxis type="number" domain={[0, 30]} tick={{ fontSize: 10 }} stroke="var(--border)" />
-                <YAxis dataKey="code" type="category" tick={{ fontSize: 10, fontWeight: "bold" }} stroke="var(--border)" />
+                <XAxis 
+                  type="number" 
+                  domain={[0, 25]} 
+                  ticks={[0, 5, 10, 15, 20, 25]} 
+                  tick={{ fontSize: 10 }} 
+                  stroke="var(--border)" 
+                />
+                <YAxis 
+                  dataKey="code" 
+                  type="category" 
+                  tick={{ fontSize: 10, fontWeight: "bold" }} 
+                  stroke="var(--border)" 
+                  tickFormatter={(value) => {
+                    const kpi = kpiChartData.find(k => {
+                      const rkCode = k.code || k.id.replace("it-kpi-", "IT-").toUpperCase();
+                      return rkCode === value;
+                    });
+                    return kpi ? `${value} (${kpi.progress.toFixed(0)}%)` : value;
+                  }}
+                />
                 <Tooltip 
                   content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
@@ -1733,12 +1751,12 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                     return value;
                   }}
                 />
-                <Bar dataKey="score" stackId="a" name="score">
+                <Bar dataKey="score" stackId="a" name="score" fill="#3b6fa0">
                   {gapChartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.fill} />
                   ))}
                 </Bar>
-                <Bar dataKey="gap" stackId="a" name="gap" radius={[0, 4, 4, 0]}>
+                <Bar dataKey="gap" stackId="a" name="gap" radius={[0, 4, 4, 0]} fill="#cbd5e1">
                   {gapChartData.map((entry, index) => (
                     <Cell key={`cell-gap-${index}`} fill="rgba(148, 163, 184, 0.25)" />
                   ))}
@@ -1772,7 +1790,26 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                   fill="#35C7C0"
                   fillOpacity={0.15}
                 />
-                <Tooltip contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                <Tooltip 
+                  content={({ active, payload }) => {
+                    if (active && payload && payload.length) {
+                      const data = payload[0].payload;
+                      const cleanSubject = data.subject.split(" (")[0];
+                      return (
+                        <div className="card-executive p-3 bg-white dark:bg-slate-900 border border-border rounded-lg shadow-md font-sans text-xs">
+                          <p className="font-bold text-primary font-heading border-b border-border pb-1 mb-1.5">
+                            {cleanSubject}
+                          </p>
+                          <div className="flex justify-between items-center text-accent font-semibold gap-4">
+                            <span>Hiệu suất trung bình:</span>
+                            <span className="num font-mono">{data.A}%</span>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
               </RadarChart>
             </ResponsiveContainer>
           </div>
