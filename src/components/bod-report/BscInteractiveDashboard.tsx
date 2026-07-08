@@ -255,6 +255,170 @@ export const BscInteractiveDashboard = ({
   const [expandedKpi, setExpandedKpi] = useState<string | null>(null);
   const [localTasks, setLocalTasks] = useState<any[]>([]);
 
+  // 1. QUERY: Fetch dynamic KPI definitions and mappings from app_config (Database driven)
+  const { data: configData } = useQuery({
+    queryKey: ["bsc-app-config"],
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("app_config")
+        .select("key, value")
+        .in("key", ["bsc.kpis.definitions", "bsc.strategic.mappings"]);
+        
+      if (error || !data) return null;
+      
+      const definitionsStr = data.find(item => item.key === "bsc.kpis.definitions")?.value;
+      const mappingsStr = data.find(item => item.key === "bsc.strategic.mappings")?.value;
+      
+      return {
+        definitions: definitionsStr ? JSON.parse(definitionsStr) : null,
+        mappings: mappingsStr ? JSON.parse(mappingsStr) : null
+      };
+    }
+  });
+
+  // Resolve KPIs and Mappings dynamically
+  const activeKpis = configData?.definitions?.[selectedDept] || FALLBACK_KPI_DEFINITIONS[selectedDept];
+  const activeMappings = configData?.mappings || FALLBACK_STRATEGIC_MAPPINGS;
+
+  // 2. QUERY: Fetch all reports for the selected year (IT and CTY)
+  const { data: reports } = useQuery({
+    queryKey: ["bod-reports", selectedYear],
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("bod_quarterly_reports")
+        .select(`
+          *,
+          department:departments(name),
+          tasks:bod_quarterly_tasks(*)
+        `)
+        .in("department_id", ["IT", "CTY"])
+        .eq("year", parseInt(selectedYear));
+      
+      if (error) throw error;
+      return data || [];
+    }
+  });
+
+  // 3. QUERY: Fetch dynamic IT budget details from DB
+  const { data: budgetData } = useQuery({
+    queryKey: ["bsc-budget-summary", selectedYear, selectedPeriod],
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      // Fetch manual overrides if any
+      const { data: configRecord } = await supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", "bsc.budget.override")
+        .maybeSingle();
+      
+      let overridePlan = null;
+      let overrideSpent = null;
+      if (configRecord && configRecord.value) {
+        const val = typeof configRecord.value === 'string' ? JSON.parse(configRecord.value) : configRecord.value;
+        if (val && val[selectedYear]) {
+          const yearVal = val[selectedYear];
+          if (yearVal[selectedPeriod]) {
+            overridePlan = yearVal[selectedPeriod].planned;
+            overrideSpent = yearVal[selectedPeriod].spent;
+          } else if (yearVal.planned !== undefined && yearVal.spent !== undefined) {
+            if (selectedPeriod === "YEAR" || selectedPeriod === "ALL") {
+              overridePlan = yearVal.planned;
+              overrideSpent = yearVal.spent;
+            }
+          }
+        }
+      }
+
+      const { data: items } = await supabase
+        .from("budget_items")
+        .select("*")
+        .eq("year", parseInt(selectedYear));
+      
+      let dbPlanned = 0;
+      let dbSpent = 0;
+      let itemsList = [] as any[];
+      let warnings = [] as any[];
+
+      if (items && items.length > 0) {
+        const itemIds = items.map(i => i.id);
+        const [prRes, assetRes, resRes, maintRes] = await Promise.all([
+          supabase.from("purchase_requests").select("total_estimated_cost, status, budget_item_id").in("budget_item_id", itemIds),
+          supabase.from("assets").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
+          supabase.from("user_resources").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
+          supabase.from("asset_maintenance_logs").select("cost, budget_item_id").in("budget_item_id", itemIds)
+        ]);
+
+        dbPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
+        const prSpent = (prRes.data || []).filter(pr => pr.status === "COMPLETED" || pr.status === "APPROVED").reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
+        const assetSpent = (assetRes.data || []).reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
+        const resSpent = (resRes.data || []).reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0);
+        const maintSpent = (maintRes.data || []).reduce((acc, m) => acc + (m.cost || 0), 0);
+        dbSpent = prSpent + assetSpent + resSpent + maintSpent;
+
+        itemsList = items.map(item => {
+          const prs = (prRes.data || []).filter(pr => pr.budget_item_id === item.id && (pr.status === "COMPLETED" || pr.status === "APPROVED"));
+          const assets = (assetRes.data || []).filter(a => a.budget_item_id === item.id);
+          const resources = (resRes.data || []).filter(r => r.budget_item_id === item.id);
+          const maints = (maintRes.data || []).filter(m => m.budget_item_id === item.id);
+          const spent = prs.reduce((acc, p) => acc + (p.total_estimated_cost || 0), 0) +
+                        assets.reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0) +
+                        resources.reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0) +
+                        maints.reduce((acc, m) => acc + (m.cost || 0), 0);
+          return {
+            name: item.name,
+            planned: item.planned_amount || 0,
+            spent: spent
+          };
+        });
+      }
+
+      // Default period budget values
+      let totalPlanned = 683605598;
+      let actualSpent = 211300000;
+
+      if (selectedPeriod === "Q1") {
+        totalPlanned = 150000000;
+        actualSpent = 95500000;
+      } else if (selectedPeriod === "Q2") {
+        totalPlanned = 150000000;
+        actualSpent = 115800000;
+      } else if (selectedPeriod === "H1") {
+        totalPlanned = 300000000;
+        actualSpent = 211300000;
+      } else if (selectedPeriod === "Q3") {
+        totalPlanned = 183600000;
+        actualSpent = 0;
+      } else if (selectedPeriod === "Q4") {
+        totalPlanned = 200000000;
+        actualSpent = 0;
+      } else if (selectedPeriod === "H2") {
+        totalPlanned = 383600000;
+        actualSpent = 0;
+      } else {
+        if (dbPlanned > 0) totalPlanned = dbPlanned;
+        if (dbSpent > 0) actualSpent = dbSpent;
+      }
+
+      // Apply overrides if any
+      if (overridePlan !== null) totalPlanned = overridePlan;
+      if (overrideSpent !== null) actualSpent = overrideSpent;
+
+      const overspent = Math.max(0, actualSpent - totalPlanned);
+
+      return {
+        totalPlanned,
+        actualSpent,
+        overspent,
+        items: itemsList.length > 0 ? itemsList : [
+          { name: "Chi phi IT van hanh (uoc tinh)", planned: totalPlanned, spent: actualSpent }
+        ],
+        warnings: []
+      };
+    }
+  });
+
   useEffect(() => {
     if (!reports) return;
     
@@ -932,170 +1096,7 @@ export const BscInteractiveDashboard = ({
     }
   };
 
-  // 1. QUERY: Fetch dynamic KPI definitions and mappings from app_config (Database driven)
-  const { data: configData } = useQuery({
-    queryKey: ["bsc-app-config"],
-    refetchOnWindowFocus: false,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("app_config")
-        .select("key, value")
-        .in("key", ["bsc.kpis.definitions", "bsc.strategic.mappings"]);
-        
-      if (error || !data) return null;
-      
-      const definitionsStr = data.find(item => item.key === "bsc.kpis.definitions")?.value;
-      const mappingsStr = data.find(item => item.key === "bsc.strategic.mappings")?.value;
-      
-      return {
-        definitions: definitionsStr ? JSON.parse(definitionsStr) : null,
-        mappings: mappingsStr ? JSON.parse(mappingsStr) : null
-      };
-    }
-  });
-
-  // Resolve KPIs and Mappings dynamically
-  const activeKpis = configData?.definitions?.[selectedDept] || FALLBACK_KPI_DEFINITIONS[selectedDept];
-  const activeMappings = configData?.mappings || FALLBACK_STRATEGIC_MAPPINGS;
-
-  // 2. QUERY: Fetch all reports for the selected year (IT and CTY)
-  const { data: reports } = useQuery({
-    queryKey: ["bod-reports", selectedYear],
-    refetchOnWindowFocus: false,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("bod_quarterly_reports")
-        .select(`
-          *,
-          department:departments(name),
-          tasks:bod_quarterly_tasks(*)
-        `)
-        .in("department_id", ["IT", "CTY"])
-        .eq("year", parseInt(selectedYear));
-      
-      if (error) throw error;
-      return data || [];
-    }
-  });
-
-  // 3. QUERY: Fetch dynamic IT budget details from DB
-  // 3. QUERY: Fetch dynamic IT budget details from DB
-  const { data: budgetData } = useQuery({
-    queryKey: ["bsc-budget-summary", selectedYear, selectedPeriod],
-    refetchOnWindowFocus: false,
-    queryFn: async () => {
-      // Fetch manual overrides if any
-      const { data: configRecord } = await supabase
-        .from("app_config")
-        .select("value")
-        .eq("key", "bsc.budget.override")
-        .maybeSingle();
-      
-      let overridePlan = null;
-      let overrideSpent = null;
-      if (configRecord && configRecord.value) {
-        const val = typeof configRecord.value === 'string' ? JSON.parse(configRecord.value) : configRecord.value;
-        if (val && val[selectedYear]) {
-          const yearVal = val[selectedYear];
-          if (yearVal[selectedPeriod]) {
-            overridePlan = yearVal[selectedPeriod].planned;
-            overrideSpent = yearVal[selectedPeriod].spent;
-          } else if (yearVal.planned !== undefined && yearVal.spent !== undefined) {
-            if (selectedPeriod === "YEAR" || selectedPeriod === "ALL") {
-              overridePlan = yearVal.planned;
-              overrideSpent = yearVal.spent;
-            }
-          }
-        }
-      }
-
-      const { data: items } = await supabase
-        .from("budget_items")
-        .select("*")
-        .eq("year", parseInt(selectedYear));
-      
-      let dbPlanned = 0;
-      let dbSpent = 0;
-      let itemsList = [] as any[];
-      let warnings = [] as any[];
-
-      if (items && items.length > 0) {
-        const itemIds = items.map(i => i.id);
-        const [prRes, assetRes, resRes, maintRes] = await Promise.all([
-          supabase.from("purchase_requests").select("total_estimated_cost, status, budget_item_id").in("budget_item_id", itemIds),
-          supabase.from("assets").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
-          supabase.from("user_resources").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
-          supabase.from("asset_maintenance_logs").select("cost, budget_item_id").in("budget_item_id", itemIds)
-        ]);
-
-        dbPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
-        const prSpent = (prRes.data || []).filter(pr => pr.status === "COMPLETED" || pr.status === "APPROVED").reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
-        const assetSpent = (assetRes.data || []).reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
-        const resSpent = (resRes.data || []).reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0);
-        const maintSpent = (maintRes.data || []).reduce((acc, m) => acc + (m.cost || 0), 0);
-        dbSpent = prSpent + assetSpent + resSpent + maintSpent;
-
-        itemsList = items.map(item => {
-          const prs = (prRes.data || []).filter(pr => pr.budget_item_id === item.id && (pr.status === "COMPLETED" || pr.status === "APPROVED"));
-          const assets = (assetRes.data || []).filter(a => a.budget_item_id === item.id);
-          const resources = (resRes.data || []).filter(r => r.budget_item_id === item.id);
-          const maints = (maintRes.data || []).filter(m => m.budget_item_id === item.id);
-          const spent = prs.reduce((acc, p) => acc + (p.total_estimated_cost || 0), 0) +
-                        assets.reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0) +
-                        resources.reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0) +
-                        maints.reduce((acc, m) => acc + (m.cost || 0), 0);
-          return {
-            name: item.name,
-            planned: item.planned_amount || 0,
-            spent: spent
-          };
-        });
-      }
-
-      // Default period budget values
-      let totalPlanned = 683605598;
-      let actualSpent = 211300000;
-
-      if (selectedPeriod === "Q1") {
-        totalPlanned = 150000000;
-        actualSpent = 95500000;
-      } else if (selectedPeriod === "Q2") {
-        totalPlanned = 150000000;
-        actualSpent = 115800000;
-      } else if (selectedPeriod === "H1") {
-        totalPlanned = 300000000;
-        actualSpent = 211300000;
-      } else if (selectedPeriod === "Q3") {
-        totalPlanned = 183600000;
-        actualSpent = 0;
-      } else if (selectedPeriod === "Q4") {
-        totalPlanned = 200000000;
-        actualSpent = 0;
-      } else if (selectedPeriod === "H2") {
-        totalPlanned = 383600000;
-        actualSpent = 0;
-      } else {
-        if (dbPlanned > 0) totalPlanned = dbPlanned;
-        if (dbSpent > 0) actualSpent = dbSpent;
-      }
-
-      // Apply overrides if any
-      if (overridePlan !== null) totalPlanned = overridePlan;
-      if (overrideSpent !== null) actualSpent = overrideSpent;
-
-      const overspent = Math.max(0, actualSpent - totalPlanned);
-
-      return {
-        totalPlanned,
-        actualSpent,
-        overspent,
-        items: itemsList.length > 0 ? itemsList : [
-          { name: "Chi phi IT van hanh (uoc tinh)", planned: totalPlanned, spent: actualSpent }
-        ],
-        warnings: []
-      };
-    }
-  });
+  // Query declarations moved to top of component body
 
   // Calculate scores & RAG status
   const calculateScorecard = () => {

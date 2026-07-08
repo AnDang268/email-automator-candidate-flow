@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { FALLBACK_KPI_DEFINITIONS, KPI_RESULTS_BY_QUARTER } from "./kpiConstants";
+import { HelpTooltip } from "@/components/ui/help-tooltip";
 
 const getKpiQuarterlyResults = (kpiId: string, period: string) => {
   const qMap = KPI_RESULTS_BY_QUARTER[kpiId] || {};
@@ -1124,10 +1125,10 @@ const QuarterlyDashboardContent = ({
     
     let RAG = "Chưa đạt";
     let RAGColor = "bg-rose-500/10 text-rose-500 border-rose-500/25";
-    if (progressRate >= 75) {
+    if (progressRate >= 85) {
       RAG = "Đạt";
       RAGColor = "bg-emerald-500/10 text-emerald-500 border-emerald-500/25";
-    } else if (progressRate >= 50) {
+    } else if (progressRate >= 70) {
       RAG = "Cảnh báo";
       RAGColor = "bg-amber-500/10 text-amber-500 border-amber-500/25";
     }
@@ -1679,9 +1680,12 @@ const QuarterlyDashboardContent = ({
             <div key={p.name} className="card-executive p-4 bg-surface border border-border rounded-xl space-y-3 hover:border-accent/30 hover:shadow-sm transition-all">
               <div className="flex justify-between items-start">
                 <div>
-                  <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider block font-heading">
-                    {p.name}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider block font-heading">
+                      {p.name}
+                    </span>
+                    <HelpTooltip content={`Điểm đạt được = Tổng (Tiến độ KPI * Trọng số KPI trong ngữ cảnh). Tỷ lệ hoàn thành = Điểm đạt được / Trọng số tối đa của ngữ cảnh. Ngưỡng RAG của ngữ cảnh: Đạt >= 85%, Cảnh báo >= 70%, Chưa đạt < 70%.`} className="h-3 w-3 text-muted-foreground animate-pulse" />
+                  </div>
                   <span className="text-lg font-black text-primary mt-1 block num">
                     {p.achieved.toFixed(1)} / {p.maxWeight.toFixed(1)}
                   </span>
@@ -1695,8 +1699,8 @@ const QuarterlyDashboardContent = ({
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div 
                     className={`h-full rounded-full transition-all ${
-                      p.progressRate >= 75 ? "bg-emerald-500" :
-                      p.progressRate >= 50 ? "bg-amber-500" : "bg-rose-500"
+                      p.progressRate >= 85 ? "bg-emerald-500" :
+                      p.progressRate >= 70 ? "bg-amber-500" : "bg-rose-500"
                     }`}
                     style={{ width: `${p.progressRate}%` }}
                   ></div>
@@ -1716,7 +1720,10 @@ const QuarterlyDashboardContent = ({
         <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 text-left w-full">
-              <p className="eyebrow">Điểm BSC tích lũy</p>
+              <div className="flex items-center gap-1.5">
+                <p className="eyebrow">Điểm BSC tích lũy</p>
+                <HelpTooltip content="Tổng điểm tích lũy BSC = Tổng (Tiến độ KPI * Trọng số KPI). Phản ánh mức độ hoàn thành toàn bộ mục tiêu chiến lược của phòng IT." className="h-3.5 w-3.5 text-muted-foreground animate-pulse" />
+              </div>
               <p className="mt-2 font-display text-3xl font-bold tracking-tight text-primary num">{totalBscWeighted.toFixed(1)}%</p>
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                 <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-600" style={{ width: `${totalBscWeighted}%` }}></div>
@@ -1735,7 +1742,10 @@ const QuarterlyDashboardContent = ({
         <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 text-left">
-              <p className="eyebrow">Đánh giá RAG</p>
+              <div className="flex items-center gap-1.5">
+                <p className="eyebrow">Đánh giá RAG</p>
+                <HelpTooltip content="Đánh giá trạng thái RAG của Điểm BSC tích lũy: Đạt yêu cầu (>= 75%), Cảnh báo (50% - 74%), Chưa đạt (< 50%)." className="h-3.5 w-3.5 text-muted-foreground animate-pulse" />
+              </div>
               <p className={`mt-2 font-display text-3xl font-bold tracking-tight num ${
                 ragLabel === "Đạt yêu cầu" ? "text-success" : 
                 ragLabel === "Cảnh báo" ? "text-warning" : "text-danger"
@@ -1755,7 +1765,10 @@ const QuarterlyDashboardContent = ({
         <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 text-left">
-              <p className="eyebrow">Giải ngân ngân sách IT</p>
+              <div className="flex items-center gap-1.5">
+                <p className="eyebrow">Giải ngân ngân sách IT</p>
+                <HelpTooltip content="Tỷ lệ giải ngân ngân sách = Thực chi / Ngân sách kế hoạch. Sai số phát sinh ngoài ngân sách mục tiêu dưới 5%." className="h-3.5 w-3.5 text-muted-foreground animate-pulse" />
+              </div>
               <p className="mt-2 font-display text-3xl font-bold tracking-tight text-primary num">{disbursementRate}%</p>
               <p className="mt-2 text-xs text-muted-foreground font-sans font-semibold">
                 Thực chi: {(budgetData ? budgetData.actualSpent / 1000000 : 0).toFixed(1)}M/{(budgetData ? budgetData.totalPlanned / 1000000 : 0).toFixed(1)}M · <span className="text-emerald-600 dark:text-emerald-450 font-bold">Còn dư {(budgetData ? (budgetData.totalPlanned - budgetData.actualSpent) / 1000000 : 0).toFixed(1)}M</span>
@@ -1774,7 +1787,10 @@ const QuarterlyDashboardContent = ({
         <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 text-left">
-              <p className="eyebrow">Hoàn thành Task WBS</p>
+              <div className="flex items-center gap-1.5">
+                <p className="eyebrow">Hoàn thành Task WBS</p>
+                <HelpTooltip content="Tỷ lệ số đầu việc thuộc WBS đã hoàn thành (tiến độ đạt 100%) trên tổng số đầu việc." className="h-3.5 w-3.5 text-muted-foreground animate-pulse" />
+              </div>
               <p className="mt-2 font-display text-3xl font-semibold tracking-tight text-primary num">{taskPct}%</p>
               <p className="mt-2 text-xs text-muted-foreground font-sans">{completedTasks} / {totalTasks} nhiệm vụ hoàn thành</p>
             </div>
