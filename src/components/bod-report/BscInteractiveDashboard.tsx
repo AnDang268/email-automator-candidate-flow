@@ -2071,15 +2071,13 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                     {kpi.code || kpi.id.replace("it-kpi-", "IT-").toUpperCase()}
                                   </span>
                                   
-                                  {/* Title */}
-                                  <h4 className="font-extrabold text-base text-primary font-heading">
-                                    {kpi.objective}
+                                  {/* Title & Weight Badge flow inline */}
+                                  <h4 className="font-extrabold text-base text-primary font-heading inline-block">
+                                    <span>{kpi.objective}</span>
+                                    <span className="bg-slate-100 text-slate-600 font-bold text-xs px-2.5 py-0.5 rounded-full shrink-0 font-sans font-semibold inline-block ml-2.5 align-middle">
+                                      Tỷ trọng {(kpi.weight * 100).toFixed(0)}%
+                                    </span>
                                   </h4>
-
-                                  {/* Weight Badge */}
-                                  <span className="bg-slate-100 text-slate-600 font-bold text-xs px-2.5 py-0.5 rounded-full shrink-0">
-                                    Tỷ trọng {(kpi.weight * 100).toFixed(0)}%
-                                  </span>
                                 </div>
                                 
                                 {/* Description */}
@@ -2135,16 +2133,16 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                       kpi.pct !== null && kpi.pct !== undefined ? `Đạt ${kpi.pct.toFixed(0)}%` : "Chưa bắt đầu"
                                     )}
                                   </div>
-                                  <div className="pt-2.5 clear-both block w-full">
-                                    <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                      <div 
-                                        style={{ width: `${kpi.pct || 0}%` }}
-                                        className={`h-full rounded-full ${
-                                          kpi.status === "achieved" ? "bg-emerald-500" :
-                                          kpi.status === "warning" ? "bg-amber-500" : "bg-rose-500"
-                                        }`}
-                                      />
-                                    </div>
+                                  {/* Spacer to prevent overlap in html2canvas */}
+                                  <div style={{ height: "10px", display: "block" }}></div>
+                                  <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden" style={{ height: "6px", display: "block" }}>
+                                    <div 
+                                      style={{ width: `${kpi.pct || 0}%`, height: "6px", display: "block" }}
+                                      className={`rounded-full ${
+                                        kpi.status === "achieved" ? "bg-emerald-500" :
+                                        kpi.status === "warning" ? "bg-amber-500" : "bg-rose-500"
+                                      }`}
+                                    />
                                   </div>
                                 </div>
                               </div>
