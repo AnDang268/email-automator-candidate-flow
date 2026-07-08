@@ -311,7 +311,11 @@ export default function BODReport() {
   return (
     <div 
       className={`page-container flex flex-col overflow-hidden bg-slate-50/40 dark:bg-[#060D17] ${
-        expandedMode ? "fixed inset-0 z-50 h-screen w-screen bg-slate-950 dark:bg-[#060D17] text-slate-100 dark" : "h-screen"
+        expandedMode 
+          ? `fixed inset-y-0 right-0 z-50 h-screen bg-slate-50 dark:bg-[#060D17] text-slate-900 dark:text-slate-100 transition-all duration-300 ${
+              sidebarExpanded ? "left-72" : "left-16"
+            }` 
+          : "h-screen"
       }`}
     >
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full overflow-hidden">
@@ -320,7 +324,7 @@ export default function BODReport() {
           <>
             {/* 1. When the dock is collapsed/hidden: show a small floating trigger pill in the top-center */}
             {!showMenu && (
-              <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-4 duration-300">
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-4 duration-300">
                 <div className="flex items-center gap-2 bg-slate-900/90 dark:bg-slate-900/90 text-white border border-slate-700/50 px-3.5 py-2 rounded-full shadow-2xl backdrop-blur-md">
                   <button
                     type="button"
@@ -345,7 +349,7 @@ export default function BODReport() {
 
             {/* 2. When the dock is expanded: show the full macOS-style floating pill in the top-center */}
             {showMenu && (
-              <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-6 duration-300 w-fit max-w-[90vw]">
+              <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-6 duration-300 w-fit max-w-[90vw]">
                 <div className="flex items-center gap-4 bg-slate-900/95 dark:bg-slate-900/95 text-white border border-slate-700/60 px-5 py-2.5 rounded-full shadow-2xl backdrop-blur-md">
                   
                   {/* Logo & Title */}

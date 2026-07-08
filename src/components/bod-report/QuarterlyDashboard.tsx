@@ -1723,12 +1723,29 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                     return null;
                   }}
                 />
-                <Bar dataKey="score" stackId="a" radius={[0, 4, 4, 0]}>
+                <Legend 
+                  verticalAlign="top" 
+                  align="right"
+                  height={32} 
+                  iconType="circle"
+                  iconSize={8}
+                  wrapperStyle={{ fontSize: '11px', fontWeight: '600', paddingBottom: '10px' }}
+                  formatter={(value) => {
+                    if (value === "score") return "Điểm đạt được";
+                    if (value === "gap") return "Điểm còn thiếu";
+                    return value;
+                  }}
+                />
+                <Bar dataKey="score" stackId="a" name="score">
                   {gapChartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.fill} />
                   ))}
                 </Bar>
-                <Bar dataKey="gap" stackId="a" fill="rgba(100, 116, 139, 0.12)" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="gap" stackId="a" name="gap" radius={[0, 4, 4, 0]}>
+                  {gapChartData.map((entry, index) => (
+                    <Cell key={`cell-gap-${index}`} fill="rgba(148, 163, 184, 0.25)" />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
