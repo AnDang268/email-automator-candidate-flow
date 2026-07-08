@@ -55,6 +55,7 @@ export async function exportToPdf(
         printStyle.innerHTML = `
           /* Force full height and remove scrollbars to avoid overlapping elements */
           #${tempId} {
+            width: 1480px !important;
             height: auto !important;
             max-height: none !important;
             overflow: visible !important;
@@ -284,6 +285,7 @@ export async function exportMergedToPdf(
           const printStyle = clonedDoc.createElement("style");
           printStyle.innerHTML = `
             #${tempId} {
+              width: 1480px !important;
               height: auto !important;
               max-height: none !important;
               overflow: visible !important;

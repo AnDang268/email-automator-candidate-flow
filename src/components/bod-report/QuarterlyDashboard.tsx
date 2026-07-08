@@ -201,6 +201,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
   const [wbsStatusFilter, setWbsStatusFilter] = useState<"ALL" | "TODO" | "IN_PROGRESS" | "COMPLETED">("ALL");
   const [editingTask, setEditingTask] = useState<string | null>(null);
   const [tempDescription, setTempDescription] = useState<string>("");
+  const [isWbsModalOpen, setIsWbsModalOpen] = useState(false);
 
   const getGroupedTasks = () => {
     let filteredTasks = activeTasks;
@@ -1526,17 +1527,25 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
         </div>
 
-        <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
+        <div 
+          onClick={() => setIsWbsModalOpen(true)}
+          className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl cursor-pointer hover:shadow-md transition-all active:scale-[0.99] group"
+        >
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 text-left">
               <div className="flex items-center gap-1.5">
                 <p className="eyebrow">Hoàn thành Task WBS</p>
-                <HelpTooltip content="Tỷ lệ số đầu việc thuộc WBS đã hoàn thành (tiến độ đạt 100%) trên tổng số đầu việc." className="h-3.5 w-3.5 text-muted-foreground animate-pulse" />
+                <HelpTooltip content="Tỷ lệ số đầu việc thuộc WBS đã hoàn thành (tiến độ đạt 100%) trên tổng số đầu việc. Bấm vào để xem danh sách chi tiết các nhiệm vụ." className="h-3.5 w-3.5 text-muted-foreground animate-pulse" />
               </div>
               <p className="mt-2 font-display text-3xl font-semibold tracking-tight text-primary num">{taskPct}%</p>
-              <p className="mt-2 text-xs text-muted-foreground font-sans">{completedTasks} / {totalTasks} nhiệm vụ hoàn thành</p>
+              <p className="mt-2 text-xs text-muted-foreground font-sans group-hover:text-primary transition-colors flex items-center gap-1">
+                {completedTasks} / {totalTasks} nhiệm vụ hoàn thành
+                <span className="text-[10px] text-accent underline opacity-0 group-hover:opacity-100 transition-all font-semibold font-sans">
+                  (Xem chi tiết)
+                </span>
+              </p>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-success-soft text-success shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-success-soft text-success shadow-sm group-hover:bg-success group-hover:text-white transition-all">
               <Briefcase className="h-5 w-5" />
             </div>
           </div>
@@ -1978,6 +1987,151 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* WBS Tasks List Lightbox Modal */}
+      {isWbsModalOpen && (
+        <div 
+          className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm animate-in fade-in duration-200"
+          onClick={() => setIsWbsModalOpen(false)}
+        >
+          <div 
+            className="bg-surface border border-border w-full max-w-3xl max-h-[85vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-left font-sans animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-border p-5 bg-slate-50 dark:bg-slate-900/20">
+              <div className="text-left">
+                <h3 className="text-base font-bold text-primary flex items-center gap-2 font-heading">
+                  <Briefcase className="h-4.5 w-4.5 text-accent" />
+                  Danh sách nhiệm vụ WBS Phòng IT ({activeTasks.length} nhiệm vụ)
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Đang xem kỳ: <strong className="text-slate-750 dark:text-slate-350">
+                    {selectedPeriod === "YEAR" ? "Cả năm" : selectedPeriod === "H1" ? "6 tháng đầu năm (H1)" : selectedPeriod === "H2" ? "6 tháng cuối năm (H2)" : `Quý ${selectedPeriod.replace("Q", "")}`} {selectedYear}
+                  </strong> · Đã hoàn thành {completedTasks}/{totalTasks} nhiệm vụ.
+                </p>
+              </div>
+              <button 
+                type="button"
+                onClick={() => setIsWbsModalOpen(false)}
+                className="text-muted-foreground hover:text-foreground cursor-pointer p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 rounded-full transition-colors border-none bg-transparent"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-6">
+              {/* Group 1: Chưa hoàn thành */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-extrabold text-rose-500 uppercase tracking-wider flex items-center gap-1.5 font-heading">
+                  <span className="h-2 w-2 rounded-full bg-rose-500"></span>
+                  Nhiệm vụ chưa hoàn thành ({totalTasks - completedTasks})
+                </h4>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {activeTasks.filter(t => t.progress < 100).length === 0 ? (
+                    <div className="col-span-2 text-xs text-muted-foreground italic py-4 text-center bg-slate-50 dark:bg-slate-800/20 rounded-lg">
+                      Không có nhiệm vụ nào chưa hoàn thành
+                    </div>
+                  ) : (
+                    activeTasks.filter(t => t.progress < 100).map(t => {
+                      const kpiMap: Record<string, string> = {
+                        "it-kpi-1": "IT-1",
+                        "it-kpi-2": "IT-2",
+                        "it-kpi-3": "IT-3",
+                        "it-kpi-4": "IT-4",
+                        "it-kpi-5": "IT-5",
+                        "it-kpi-6": "IT-6"
+                      };
+                      const kpiCode = kpiMap[t.kpiId || t.kpi_id] || "IT";
+                      return (
+                        <div key={t.id} className="bg-slate-50/50 dark:bg-slate-900/30 border border-border p-3.5 rounded-xl flex flex-col justify-between gap-2.5">
+                          <div className="text-left">
+                            <div className="flex items-center gap-1.5">
+                              <span className="bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-extrabold text-[10px] px-1.5 py-0.5 rounded-md font-heading uppercase shrink-0">
+                                {kpiCode}
+                              </span>
+                              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate" title={t.title}>
+                                {t.title}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground mt-2 font-semibold font-sans">
+                              Sản phẩm: {t.deliverable || t.description || "N/A"}
+                            </p>
+                          </div>
+                          <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium font-sans">
+                            <span>Phụ trách: <strong className="text-slate-700 dark:text-slate-350">{t.owner}</strong></span>
+                            <span className="font-mono font-bold text-rose-500 bg-rose-500/5 px-1.5 py-0.5 rounded">{t.progress}%</span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              {/* Group 2: Đã hoàn thành */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-extrabold text-emerald-500 uppercase tracking-wider flex items-center gap-1.5 font-heading">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
+                  Nhiệm vụ đã hoàn thành ({completedTasks})
+                </h4>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {activeTasks.filter(t => t.progress === 100).length === 0 ? (
+                    <div className="col-span-2 text-xs text-muted-foreground italic py-4 text-center bg-slate-50 dark:bg-slate-800/20 rounded-lg">
+                      Chưa có nhiệm vụ nào hoàn thành
+                    </div>
+                  ) : (
+                    activeTasks.filter(t => t.progress === 100).map(t => {
+                      const kpiMap: Record<string, string> = {
+                        "it-kpi-1": "IT-1",
+                        "it-kpi-2": "IT-2",
+                        "it-kpi-3": "IT-3",
+                        "it-kpi-4": "IT-4",
+                        "it-kpi-5": "IT-5",
+                        "it-kpi-6": "IT-6"
+                      };
+                      const kpiCode = kpiMap[t.kpiId || t.kpi_id] || "IT";
+                      return (
+                        <div key={t.id} className="bg-slate-50/50 dark:bg-slate-900/30 border border-border p-3.5 rounded-xl flex flex-col justify-between gap-2.5 opacity-80">
+                          <div className="text-left">
+                            <div className="flex items-center gap-1.5">
+                              <span className="bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-extrabold text-[10px] px-1.5 py-0.5 rounded-md font-heading uppercase shrink-0">
+                                {kpiCode}
+                              </span>
+                              <span className="text-xs font-bold text-slate-700 dark:text-slate-300 truncate line-through" title={t.title}>
+                                {t.title}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground mt-2 font-semibold font-sans">
+                              Sản phẩm: {t.deliverable || t.description || "N/A"}
+                            </p>
+                          </div>
+                          <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium font-sans">
+                            <span>Phụ trách: <strong className="text-slate-700 dark:text-slate-350">{t.owner}</strong></span>
+                            <span className="font-mono font-bold text-emerald-600 bg-emerald-500/5 px-1.5 py-0.5 rounded">100%</span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </div>
+            
+            {/* Modal Footer */}
+            <div className="border-t border-border p-4 bg-slate-50 dark:bg-slate-900/20 flex justify-end">
+              <button 
+                type="button"
+                onClick={() => setIsWbsModalOpen(false)}
+                className="bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-slate-200 text-white dark:text-slate-900 font-heading text-xs px-4 h-9 rounded-lg cursor-pointer border-none"
+              >
+                Đóng
+              </button>
+            </div>
           </div>
         </div>
       )}

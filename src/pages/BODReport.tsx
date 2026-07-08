@@ -481,13 +481,6 @@ export default function BODReport() {
                         A3 Dọc (Vừa khít trong 1 trang)
                       </DropdownMenuItem>
                       <DropdownMenuItem 
-                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "A2_PORTRAIT" }))}
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
-                      >
-                        <FileText className="h-4 w-4 text-rose-500 shrink-0" />
-                        A2 Dọc (Vừa khít trong 1 trang)
-                      </DropdownMenuItem>
-                      <DropdownMenuItem 
                         onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "AUTO_FIT" }))}
                         className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
                       >
@@ -711,7 +704,7 @@ export default function BODReport() {
             pointerEvents: "none"
           }}
         >
-          <div ref={mergedOverviewRef}>
+          <div ref={mergedOverviewRef} className="w-full">
             <QuarterlyDashboard 
               searchQuery=""
               exportPdfTrigger={{ count: 0, pageSize: "A4_LANDSCAPE" }}
@@ -722,7 +715,7 @@ export default function BODReport() {
               setSelectedPeriod={() => {}}
             />
           </div>
-          <div ref={mergedBscRef}>
+          <div ref={mergedBscRef} className="w-full">
             <BscInteractiveDashboard 
               searchQuery=""
               exportPdfTrigger={{ count: 0, pageSize: "A4_LANDSCAPE" }}
