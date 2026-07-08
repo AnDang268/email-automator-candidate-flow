@@ -362,33 +362,33 @@ export default function BODReport() {
             style={{ paddingTop: presentationMode ? '2rem' : '1.5rem' }}
           >
             <TabsContent value="dashboard" className="mt-0">
-              {showDashboard ? (
-                <QuarterlyDashboard 
-                  searchQuery={searchQuery}
-                  presentationMode={presentationMode}
-                  setPresentationMode={setPresentationMode}
-                  exportPdfTrigger={exportPdfTrigger}
-                  exportPptxTrigger={exportPptxTrigger}
-                />
-              ) : (
-                <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
-                  <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
-                  <h3 className="text-xl font-semibold">{t('reports.restrictedAccess')}</h3>
-                  <p className="text-muted-foreground mt-2">{t('reports.restrictedBODDesc')}</p>
-                </div>
-              )}
-            </TabsContent>
-
-            <TabsContent value="bsc" className="mt-0">
-              <BscInteractiveDashboard 
-                searchQuery={searchQuery}
-                presentationMode={presentationMode}
-                setPresentationMode={setPresentationMode}
-                exportPdfTrigger={exportPdfTrigger}
-                exportPptxTrigger={exportPptxTrigger}
-                initialView="scorecard"
-              />
-            </TabsContent>
+               {showDashboard ? (
+                 <QuarterlyDashboard 
+                   searchQuery={searchQuery}
+                   presentationMode={presentationMode}
+                   setPresentationMode={setPresentationMode}
+                   exportPdfTrigger={activeTab === "dashboard" ? exportPdfTrigger : { count: 0, pageSize: "A4_LANDSCAPE" as const }}
+                   exportPptxTrigger={activeTab === "dashboard" ? exportPptxTrigger : 0}
+                 />
+               ) : (
+                 <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
+                   <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
+                   <h3 className="text-xl font-semibold">{t('reports.restrictedAccess')}</h3>
+                   <p className="text-muted-foreground mt-2">{t('reports.restrictedBODDesc')}</p>
+                 </div>
+               )}
+             </TabsContent>
+ 
+             <TabsContent value="bsc" className="mt-0">
+               <BscInteractiveDashboard 
+                 searchQuery={searchQuery}
+                 presentationMode={presentationMode}
+                 setPresentationMode={setPresentationMode}
+                 exportPdfTrigger={activeTab === "bsc" ? exportPdfTrigger : { count: 0, pageSize: "A4_LANDSCAPE" as const }}
+                 exportPptxTrigger={activeTab === "bsc" ? exportPptxTrigger : 0}
+                 initialView="scorecard"
+               />
+             </TabsContent>
 
             <TabsContent value="manage" className="mt-0">
               {showManagerView ? (

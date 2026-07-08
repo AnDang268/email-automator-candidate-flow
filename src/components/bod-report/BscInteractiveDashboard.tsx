@@ -570,8 +570,8 @@ export const BscInteractiveDashboard = ({
     if (triggerCount > 0 && dashboardRef.current) {
       exportToPdf(
         dashboardRef.current, 
-        `ban-do-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pdf`, 
-        `${selectedDept} - ${selectedPeriod} ${selectedYear}`,
+        `ban-do-bsc-kpi-${selectedDept.toLowerCase()}-${selectedYear}-${selectedPeriod}.pdf`, 
+        `${selectedDept === "CTY" ? "Cong ty" : selectedDept} - ${selectedPeriod} ${selectedYear}`,
         pageSize as any
       );
     }
@@ -596,9 +596,9 @@ export const BscInteractiveDashboard = ({
         const taskCompletionPercent = scorecardResult.avgTaskProgress;
 
         const exportData: ExportReportData = {
-          title: `Báo cáo Quý — BSC & KPI Phòng IT`,
-          subtitle: `Bản đồ & Bảng điểm BSC mục tiêu phòng IT`,
-          department: "Phòng IT",
+          title: `Báo cáo Quý — BSC & KPI ${selectedDept === "CTY" ? "Công ty" : "Phòng IT"}`,
+          subtitle: `Bản đồ & Bảng điểm BSC mục tiêu ${selectedDept === "CTY" ? "toàn Công ty" : "phòng IT"}`,
+          department: selectedDept === "CTY" ? "Công ty" : "Phòng IT",
           year: parseInt(selectedYear),
           period: selectedPeriod,
           metrics: {

@@ -214,8 +214,10 @@ export async function exportToPdf(
       pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 10 : pageSize === "A3_PORTRAIT" ? 9 : 8);
       
       const deptName = reportPeriod ? reportPeriod.split(" - ")[0] : "IT";
+      const isCty = deptName.toLowerCase() === "cty" || deptName.toLowerCase() === "cong ty";
+      const deptDisplayName = isCty ? "Cong ty" : `phong ${deptName}`;
       pdf.text(
-        removeAccents(`Bao cao hieu qua BSC & KPI phong ${deptName}`), 
+        removeAccents(`Bao cao hieu qua BSC & KPI ${deptDisplayName}`), 
         margin + 2, 
         pageHeight - 5
       );
