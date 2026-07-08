@@ -1375,6 +1375,93 @@ export const BscInteractiveDashboard = ({
     );
   };
 
+  const syncMutation = useMutation({
+    mutationFn: async () => {
+      // Perform a full manual save of all local tasks
+      for (const t of localTasks) {
+        const dbStatus = t.progress === 100 ? "COMPLETED" : (t.progress > 0 ? "IN_PROGRESS" : "TODO");
+        if (t.id.startsWith("mock-")) {
+          let q = 1;
+          const mtRecord = MOCK_TASKS.IT;
+          if (mtRecord?.Q1?.some((m: any) => m.id === t.id)) q = 1;
+          else if (mtRecord?.Q2?.some((m: any) => m.id === t.id)) q = 2;
+          else if (mtRecord?.Q3?.some((m: any) => m.id === t.id)) q = 3;
+          else if (mtRecord?.Q4?.some((m: any) => m.id === t.id)) q = 4;
+          else {
+            if (selectedPeriod === "Q1") q = 1;
+            else if (selectedPeriod === "Q2" || selectedPeriod === "H1") q = 2;
+            else if (selectedPeriod === "Q3") q = 3;
+            else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") q = 4;
+          }
+          
+          const dept = t.kpiId?.startsWith("cty-") ? "CTY" : selectedDept;
+          const cacheRep = reports?.find(r => r.quarter === q && r.department_id === dept);
+          let activeRepId = cacheRep?.id || "";
+          
+          if (!activeRepId) {
+            const { data: dbRep } = await supabase
+              .from("bod_quarterly_reports")
+              .select("id")
+              .eq("year", parseInt(selectedYear))
+              .eq("quarter", q)
+              .eq("department_id", dept)
+              .maybeSingle();
+            if (dbRep?.id) {
+              activeRepId = dbRep.id;
+            } else {
+              const { data: newRep, error: repErr } = await supabase
+                .from("bod_quarterly_reports")
+                .insert({
+                  department_id: dept,
+                  year: parseInt(selectedYear),
+                  quarter: q,
+                  status: "DRAFT",
+                  manager_id: profile?.id || null
+                })
+                .select("id")
+                .single();
+              if (repErr) throw repErr;
+              activeRepId = newRep.id;
+            }
+          }
+          
+          const { error: insErr } = await supabase
+            .from("bod_quarterly_tasks")
+            .insert({
+              report_id: activeRepId,
+              title: t.title,
+              description: t.deliverable || t.description || "",
+              progress: t.progress,
+              status: dbStatus
+            });
+          if (insErr) throw insErr;
+        } else {
+          const { error: updErr } = await supabase
+            .from("bod_quarterly_tasks")
+            .update({ progress: t.progress, status: dbStatus })
+            .eq("id", t.id);
+          if (updErr) throw updErr;
+        }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bod-reports"] });
+      queryClient.invalidateQueries({ queryKey: ["bod-quarterly-dashboard-reports"] });
+      toast({
+        title: "Đã lưu tiến độ",
+        description: "Tất cả tiến độ công việc đã được lưu và đồng bộ.",
+        variant: "default"
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Lỗi lưu tiến độ",
+        description: err.message || "Không thể lưu tiến độ công việc.",
+        variant: "destructive"
+      });
+    }
+  });
+
   const handleTaskProgressCommit = async (taskId: string, progress: number) => {
     // 1. Update local state immediately
     setLocalTasks(prev => 
