@@ -1043,7 +1043,12 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       const overspentRate = budgetData ? (overspent / (budgetData.totalPlanned || 1)) : 0;
       isOk = overspentRate <= 0.05;
       
-      progress = isOk ? 100 : 0;
+      let calculatedPct = 50; // Q2 default
+      if (selectedPeriod === "Q1") calculatedPct = 25;
+      else if (selectedPeriod === "Q3") calculatedPct = 75;
+      else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") calculatedPct = 100;
+      
+      progress = isOk ? calculatedPct : 0;
     } else if (kpi.id === "it-kpi-5") {
       progress = relatedTasks.length > 0 
         ? relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length
