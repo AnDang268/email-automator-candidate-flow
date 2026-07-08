@@ -299,7 +299,7 @@ export default function BODReport() {
                     className="inline-flex items-center gap-2 rounded-lg gradient-navy text-primary-foreground px-4 h-10 text-sm font-medium shadow-sm hover:opacity-95 cursor-pointer font-heading transition-opacity"
                   >
                     <TrendingUp className="h-4 w-4" />
-                    Trình chiếu TV
+                    Trình chiếu
                   </button>
                 </div>
               </div>

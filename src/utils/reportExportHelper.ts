@@ -405,7 +405,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
   applySlideBoilerplate(slide2, "Tổng quan điều hành - BSC & KPI");
 
   const cardsData = [
-    { title: "ĐIỂM BSC TÍCH LŨY", value: `${data.metrics.bscScore.toFixed(2)}%`, sub: "Trọng số quy đổi tổng viễn cảnh", color: NAVY },
+    { title: "ĐIỂM BSC TÍCH LŨY", value: `${data.metrics.bscScore.toFixed(2)}%`, sub: "Trọng số quy đổi tổng ngữ cảnh", color: NAVY },
     { title: "ĐÁNH GIÁ RAG", value: data.metrics.ragLabel, sub: "Đánh giá theo % hoàn thành TB", color: data.metrics.ragLabel === "Đạt yêu cầu" ? GREEN_HEX : ORANGE_HEX },
     { title: "NGÂN SÁCH IT", value: `${data.metrics.budgetUsed.toFixed(1)}%`, sub: `Thực chi ${data.metrics.budgetActual}M / ${data.metrics.budgetPlan}M`, color: MID_NAVY },
     { title: "HOÀN THÀNH TASK WBS", value: `${data.metrics.taskCompletion.toFixed(1)}%`, sub: `${data.metrics.tasksDone} / ${data.metrics.tasksTotal} nhiệm vụ`, color: GREEN_HEX }
@@ -646,7 +646,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
   // Add summary total row in table
   tableRows.push([
     { text: "Tổng cộng", options: { bold: true, color: NAVY, fill: { color: "EAEEF6" }, fontSize: 10, valign: "middle" } },
-    { text: "Toàn bộ mục tiêu chiến lược viễn cảnh", options: { italic: true, fill: { color: "EAEEF6" }, fontSize: 9.5, valign: "middle" } },
+    { text: "Toàn bộ mục tiêu chiến lược ngữ cảnh", options: { italic: true, fill: { color: "EAEEF6" }, fontSize: 9.5, valign: "middle" } },
     { text: "100%", options: { bold: true, fill: { color: "EAEEF6" }, fontSize: 9.5, align: "center", valign: "middle" } },
     { text: "-", options: { fill: { color: "EAEEF6" }, fontSize: 9.5, align: "center", valign: "middle" } },
     { text: "-", options: { fill: { color: "EAEEF6" }, fontSize: 9.5, align: "center", valign: "middle" } },

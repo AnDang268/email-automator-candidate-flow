@@ -130,6 +130,15 @@ const getKpiQuarterlyResults = (kpiId: string, period: string) => {
 };
 
 // Backup hardcoded fallback definitions (in case database config is missing)
+const KPI_NOTES: Record<string, string> = {
+  "it-kpi-1": "Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.",
+  "it-kpi-2": "Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.",
+  "it-kpi-3": "Cần Kho phối hợp UAT bản mobile để đóng KPI.",
+  "it-kpi-4": "Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm.",
+  "it-kpi-5": "Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.",
+  "it-kpi-6": "Rủi ro lớn nhất — trọng số 25% nhưng mới 10%. Cần khởi động ngay."
+};
+
 export const FALLBACK_KPI_DEFINITIONS = {
   IT: [
     { id: "it-kpi-1", perspective: "Tài chính", stt: 1, objective: "Kiểm soát hiệu quả chi phí IT", name: "Chi phí ngoài ngân sách IT năm 2026 không vượt quá 5%", unit: "%", weight: 0.05, direction: "lower_better", formula: "((CP thực tế - CP ngân sách) / CP ngân sách) * 100", target: 0.05, targetText: "5%", responsibility: "IT", notes: "tách: ổn định + đầu tư mới" },
@@ -246,17 +255,16 @@ const MOCK_TASKS = {
     ],
     Q2: [
       { id: "mock-7", kpiId: "it-kpi-4", code: "1.3", title: "Phát triển mô hình và thuật toán dự báo", deliverable: "Thuật toán ML chạy thử nghiệm", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-8", kpiId: "it-kpi-4", code: "1.4", title: "Xây dựng thủ tục lưu trữ cho lập kế hoạch nhu cầu", deliverable: "Thủ tục lưu trữ hoàn thành", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-9", kpiId: "it-kpi-4", code: "1.5", title: "Tạo báo cáo để hiển thị kế hoạch dự báo", deliverable: "Dashboard hiển thị dự báo", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-10", kpiId: "it-kpi-4", code: "1.6", title: "Kiểm thử người dùng và đào tạo nhóm lập kế hoạch", deliverable: "Nhóm mua hàng sử dụng thành thạo", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-11", kpiId: "it-kpi-3", code: "2.3", title: "Đào tạo nhân viên kho sử dụng APP", deliverable: "100% nhân viên kho sử dụng thành thạo", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-12", kpiId: "it-kpi-3", code: "2.4", title: "Chạy và giám sát giai đoạn & nghiệm thu", deliverable: "Hệ thống App Kho golive hoàn thành", owner: "IT & Vendor", progress: 100 },
-      // Adjusted CRM Q2 tasks based on user's direct layout image: ZNS notifications, email marketing and efficiency reporting
-      { id: "mock-13", kpiId: "it-kpi-2", code: "3.3", title: "Triển khai ZNS gửi thông báo qua Zalo & cấu hình Email marketing, tự động gửi Email/SMS chăm sóc khách hàng", deliverable: "Luồng ZNS/Email/SMS chăm sóc khách hàng tự động hoạt động", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-14", kpiId: "it-kpi-2", code: "3.4", title: "Xây dựng hệ thống báo cáo đánh giá hiệu quả Chăm sóc Khách hàng", deliverable: "Báo cáo đánh giá hiệu quả CSKH hoạt động chính thức", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-15", kpiId: "it-kpi-5", code: "5.1", title: "Tìm phương án học, lộ trình tự học Machine Learning & đề xuất chi phí học tập", deliverable: "Bản đề xuất phương án và chi phí học tập hoàn thành", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-16", kpiId: "it-kpi-6", code: "4.2", title: "Thiết kế, cấu hình và triển khai 6 luồng automation tự động hóa do IT và team cùng phối hợp xác định", deliverable: "6 luồng automation vận hành chính thức", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-17", kpiId: "it-kpi-6", code: "4.3", title: "Soạn thảo tài liệu và chuẩn bị chương trình hướng dẫn sử dụng N8N", deliverable: "Bộ tài liệu hướng dẫn sử dụng N8N hoàn thành", owner: "IT & Vendor", progress: 100 }
+      { id: "mock-8", kpiId: "it-kpi-4", code: "1.4", title: "Xây dựng thủ tục lưu trữ cho lập kế hoạch nhu cầu", deliverable: "Thủ tục lưu trữ hoàn thành", owner: "IT & Vendor", progress: 80 },
+      { id: "mock-9", kpiId: "it-kpi-4", code: "1.5", title: "Tạo báo cáo để hiển thị kế hoạch dự báo", deliverable: "Dashboard hiển thị dự báo", owner: "IT & Vendor", progress: 40 },
+      { id: "mock-10", kpiId: "it-kpi-4", code: "1.6", title: "Kiểm thử người dùng và đào tạo nhóm lập kế hoạch", deliverable: "Nhóm mua hàng sử dụng thành thạo", owner: "IT & Vendor", progress: 20 },
+      { id: "mock-11", kpiId: "it-kpi-3", code: "2.3", title: "Đào tạo nhân viên kho sử dụng APP", deliverable: "100% nhân viên kho sử dụng thành thạo", owner: "IT & Vendor", progress: 80 },
+      { id: "mock-12", kpiId: "it-kpi-3", code: "2.4", title: "Chạy và giám sát giai đoạn & nghiệm thu", deliverable: "Hệ thống App Kho golive hoàn thành", owner: "IT & Vendor", progress: 60 },
+      { id: "mock-13", kpiId: "it-kpi-2", code: "3.3", title: "Triển khai ZNS gửi thông báo qua Zalo & cấu hình Email marketing, tự động gửi Email/SMS chăm sóc khách hàng", deliverable: "Luồng ZNS/Email/SMS chăm sóc khách hàng tự động hoạt động", owner: "IT & Vendor", progress: 80 },
+      { id: "mock-14", kpiId: "it-kpi-2", code: "3.4", title: "Xây dựng hệ thống báo cáo đánh giá hiệu quả Chăm sóc Khách hàng", deliverable: "Báo cáo đánh giá hiệu quả CSKH hoạt động chính thức", owner: "IT & Vendor", progress: 40 },
+      { id: "mock-15", kpiId: "it-kpi-5", code: "5.1", title: "Tìm phương án học, lộ trình tự học Machine Learning & đề xuất chi phí học tập", deliverable: "Bản đề xuất phương án và chi phí học tập hoàn thành", owner: "IT & Vendor", progress: 30 },
+      { id: "mock-16", kpiId: "it-kpi-6", code: "4.2", title: "Thiết kế, cấu hình và triển khai 6 luồng automation tự động hóa do IT và team cùng phối hợp xác định", deliverable: "6 luồng automation vận hành chính thức", owner: "IT & Vendor", progress: 10 },
+      { id: "mock-17", kpiId: "it-kpi-6", code: "4.3", title: "Soạn thảo tài liệu và chuẩn bị chương trình hướng dẫn sử dụng N8N", deliverable: "Bộ tài liệu hướng dẫn sử dụng N8N hoàn thành", owner: "IT & Vendor", progress: 10 }
     ],
     Q3: [
       { id: "mock-18", kpiId: "it-kpi-5", code: "5.2", title: "Tham gia khóa học Machine Learning ứng dụng & áp dụng vào dự án thực tế", deliverable: "Chứng chỉ hoàn thành khóa học và áp dụng mô hình dự báo", owner: "IT & Vendor", progress: 0 },
@@ -659,10 +667,7 @@ export const BscInteractiveDashboard = ({
     });
   };
 
-  const handleEvidenceUpload = async (kpiId: string, event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
+  const uploadEvidenceFile = async (kpiId: string, file: File) => {
     const caption = prompt("Nhập mô tả/chú thích cho ảnh minh chứng:");
     if (caption === null) return;
 
@@ -675,7 +680,7 @@ export const BscInteractiveDashboard = ({
 
     try {
       let fileUrl = "";
-      const fileExt = file.name.split('.').pop();
+      const fileExt = file.name.split('.').pop() || 'png';
       const fileName = `${kpiId}-${Date.now()}.${fileExt}`;
       const filePath = `evidence/${fileName}`;
 
@@ -738,6 +743,28 @@ export const BscInteractiveDashboard = ({
         description: err.message || "Không thể lưu bằng chứng mới.",
         variant: "destructive"
       });
+    }
+  };
+
+  const handleEvidenceUpload = async (kpiId: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    await uploadEvidenceFile(kpiId, file);
+  };
+
+  const handleEvidencePaste = async (kpiId: string, event: React.ClipboardEvent<HTMLDivElement>) => {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf("image") !== -1) {
+        const file = items[i].getAsFile();
+        if (file) {
+          event.preventDefault();
+          await uploadEvidenceFile(kpiId, file);
+          break;
+        }
+      }
     }
   };
 
@@ -1098,12 +1125,16 @@ export const BscInteractiveDashboard = ({
       } else if (kpi.id === "it-kpi-1" && selectedDept === "IT") {
         const planned = budgetData?.totalPlanned || 1;
         const spent = budgetData?.actualSpent || 0;
-        if (spent <= planned) {
-          pct = 100;
-        } else {
-          const overspentRate = (spent - planned) / planned;
-          pct = Math.max(0, Math.round(100 - (overspentRate * 100)));
-        }
+        const overspent = Math.max(0, spent - planned);
+        const overspentRate = overspent / planned;
+        const isOk = overspentRate <= 0.05;
+        
+        let calculatedPct = 50; // Q2 default
+        if (selectedPeriod === "Q1") calculatedPct = 25;
+        else if (selectedPeriod === "Q3") calculatedPct = 75;
+        else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") calculatedPct = 100;
+        
+        pct = isOk ? calculatedPct : 0;
       } else if (kpiTasks.length > 0) {
         // If all tasks for this KPI have progress 0 (future plan), we treat it as plan (pct = 0)
         const allPlanned = kpiTasks.every(t => t.progress === 0);
@@ -1462,6 +1493,51 @@ export const BscInteractiveDashboard = ({
     }
   });
 
+  const updateBudgetMutation = useMutation({
+    mutationFn: async ({ planned, spent }: { planned: number; spent: number }) => {
+      const { data: configRecord } = await supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", "bsc.budget.override")
+        .maybeSingle();
+
+      let currentVal: any = {};
+      if (configRecord && configRecord.value) {
+        currentVal = typeof configRecord.value === 'string' ? JSON.parse(configRecord.value) : configRecord.value;
+      }
+
+      if (!currentVal[selectedYear]) {
+        currentVal[selectedYear] = {};
+      }
+      currentVal[selectedYear][selectedPeriod] = { planned, spent };
+
+      const { error } = await supabase
+        .from("app_config")
+        .upsert({
+          key: "bsc.budget.override",
+          value: JSON.stringify(currentVal)
+        });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bsc-budget-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["bod-dashboard-budget-summary"] });
+      toast({
+        title: "Lưu ngân sách thành công",
+        description: "Thông tin ngân sách kế hoạch và thực chi đã được cập nhật.",
+        variant: "default"
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Lỗi lưu ngân sách",
+        description: err.message || "Không thể cập nhật ngân sách.",
+        variant: "destructive"
+      });
+    }
+  });
+
   const handleTaskProgressCommit = async (taskId: string, progress: number) => {
     // 1. Update local state immediately
     setLocalTasks(prev => 
@@ -1667,6 +1743,14 @@ export const BscInteractiveDashboard = ({
     return createPortal(
       <div className="fixed inset-0 z-50 bg-slate-950 text-slate-100 flex flex-col p-12 overflow-hidden select-none font-sans tv-mode">
         <style>{`
+          .tv-mode {
+            font-size: 1.55vw !important;
+          }
+          @media (max-aspect-ratio: 16/9) {
+            .tv-mode {
+              font-size: 2.7vh !important;
+            }
+          }
           @keyframes tvTimerBar {
             from { width: 0%; }
             to { width: 100%; }
@@ -1744,7 +1828,7 @@ export const BscInteractiveDashboard = ({
               {/* Left Column: KPI list (Large Cards) */}
               <div className="space-y-4 text-left">
                 <span className="text-xs font-bold text-blue-400 tracking-wider uppercase">DANH SÁCH KPI PHÒNG IT</span>
-                <div className="space-y-3.5">
+                <div className="grid grid-cols-2 gap-3.5">
                   {scorecardResult.items.map((kpi: any) => {
                     let ragText = "CHƯA ĐẠT";
                     let badgeColor = "bg-rose-500/20 text-rose-400 border-rose-500/30";
@@ -1771,7 +1855,7 @@ export const BscInteractiveDashboard = ({
                           </div>
                           <p className="text-xs text-slate-400 font-medium truncate">{kpi.name}</p>
                         </div>
-                        <div className="flex items-center gap-8 shrink-0">
+                        <div className="flex items-center gap-5 shrink-0">
                           <div className="text-right">
                             <span className="block text-[10px] text-slate-400 font-bold uppercase">Chỉ tiêu</span>
                             <span className="text-sm font-extrabold text-slate-200">{kpi.targetText || kpi.targetVal}</span>
@@ -1976,7 +2060,8 @@ export const BscInteractiveDashboard = ({
             }}
           />
         )}
-      </div>
+      </div>,
+      document.body
     );
   }
 
@@ -2160,7 +2245,7 @@ export const BscInteractiveDashboard = ({
                   QUẢN LÝ KPI
                 </h3>
                 <p className="text-[11px] text-muted-foreground mt-0.5 font-sans">
-                  Danh sách chi tiết mục tiêu & chỉ số BSC · Nhóm theo viễn cảnh · thu gọn / mở rộng · thêm hoặc xóa KPI
+                  Danh sách chi tiết mục tiêu & chỉ số BSC · Nhóm theo ngữ cảnh · thu gọn / mở rộng · thêm hoặc xóa KPI
                 </p>
               </div>
               <Button 
@@ -2177,19 +2262,45 @@ export const BscInteractiveDashboard = ({
               if (kpisInPers.length === 0) return null;
               const totalWeight = kpisInPers.reduce((acc: number, curr: any) => acc + (curr.weight || 0), 0) * 100;
 
+              const getPersStyles = (p: string) => {
+                switch(p) {
+                  case "Tài chính":
+                    return {
+                      border: "border-l-4 border-l-emerald-500 border-y-border border-r-border",
+                      bg: "bg-emerald-500/[0.04] dark:bg-emerald-500/[0.02]",
+                      text: "text-emerald-650 dark:text-emerald-400"
+                    };
+                  case "Khách hàng":
+                    return {
+                      border: "border-l-4 border-l-sky-500 border-y-border border-r-border",
+                      bg: "bg-sky-500/[0.04] dark:bg-sky-500/[0.02]",
+                      text: "text-sky-650 dark:text-sky-400"
+                    };
+                  case "Quy trình nội bộ":
+                    return {
+                      border: "border-l-4 border-l-violet-500 border-y-border border-r-border",
+                      bg: "bg-violet-500/[0.04] dark:bg-violet-500/[0.02]",
+                      text: "text-violet-650 dark:text-violet-400"
+                    };
+                  default: // Học hỏi & Phát triển
+                    return {
+                      border: "border-l-4 border-l-amber-500 border-y-border border-r-border",
+                      bg: "bg-amber-500/[0.04] dark:bg-amber-500/[0.02]",
+                      text: "text-amber-650 dark:text-amber-400"
+                    };
+                }
+              };
+              const style = getPersStyles(pers);
+
               return (
                 <div key={pers} className="space-y-3">
-                  <div className="bg-slate-50 border border-slate-200/50 rounded-xl px-4 py-2 flex items-center justify-between shadow-xs">
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[10px] font-bold tracking-wider uppercase ${
-                        pers === "Tài chính" ? "text-emerald-600" :
-                        pers === "Khách hàng" ? "text-accent" :
-                        pers === "Quy trình nội bộ" ? "text-violet-600" : "text-amber-500"
-                      }`}>
-                        {pers}
+                  <div className={`border rounded-xl px-5 py-3.5 flex items-center justify-between shadow-sm transition-all ${style.border} ${style.bg}`}>
+                    <div className="flex items-center gap-3">
+                      <span className={`text-xs font-black tracking-wider uppercase font-heading ${style.text}`}>
+                        Ngữ cảnh: {pers.toUpperCase()}
                       </span>
-                      <span className="text-[10px] text-muted-foreground font-semibold">
-                        · {kpisInPers.length} KPI · Tổng trọng số {totalWeight.toFixed(0)}%
+                      <span className="text-xs text-muted-foreground font-bold font-sans">
+                        · {kpisInPers.length} chỉ số · Tổng tỷ trọng: {totalWeight.toFixed(0)}%
                       </span>
                     </div>
                   </div>
@@ -2586,7 +2697,7 @@ export const BscInteractiveDashboard = ({
             <FormContainer onSubmit={handleAddKpi}>
               <FormSection title="Thông tin cơ bản">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField label="Viễn cảnh BSC">
+                  <FormField label="Ngữ cảnh BSC">
                     <select 
                       name="perspective" 
                       required 
