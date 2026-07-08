@@ -41,7 +41,11 @@ import {
   Users,
   Search,
   Download,
-  Presentation
+  Presentation,
+  Maximize2,
+  Minimize2,
+  Eye,
+  EyeOff
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -67,7 +71,43 @@ export default function BODReport() {
   
   // Sticky search & control states (shared with child dashboards)
   const [searchQuery, setSearchQuery] = useState("");
-  const [presentationMode, setPresentationMode] = useState(false);
+  const [expandedMode, setExpandedMode] = useState(false);
+  const [showMenu, setShowMenu] = useState(true);
+  
+  const [scale, setScale] = useState(1);
+  const baseWidth = 1920;
+  const baseHeight = 1080;
+
+  useEffect(() => {
+    if (!expandedMode) return;
+    const handleResize = () => {
+      const width = window.innerWidth;
+      if (width >= 3840) {
+        setScale(2.2);
+      } else if (width >= 2560) {
+        setScale(1.5);
+      } else if (width >= 1920) {
+        setScale(1.25);
+      } else {
+        setScale(1.0);
+      }
+    };
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [expandedMode]);
+
+  useEffect(() => {
+    if (!expandedMode) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setExpandedMode(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [expandedMode]);
+
   const [exportPdfTrigger, setExportPdfTrigger] = useState<{ count: number; pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" }>({ count: 0, pageSize: "A4_LANDSCAPE" });
   const [exportPptxTrigger, setExportPptxTrigger] = useState(0);
 
@@ -269,11 +309,108 @@ export default function BODReport() {
   }, [activeTab]);
 
   return (
-    <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50/40 dark:bg-[#060D17]">
+    <div 
+      className={`page-container flex flex-col overflow-hidden bg-slate-50/40 dark:bg-[#060D17] ${
+        expandedMode ? "fixed inset-0 z-50 h-screen w-screen bg-slate-950 dark:bg-[#060D17] text-slate-100 dark" : "h-screen"
+      }`}
+    >
+      {/* Floating Presentation Dock (Visible only in expanded mode) */}
+      {expandedMode && (
+        <>
+          {/* 1. When the dock is collapsed/hidden: show a small floating trigger pill in the top-center */}
+          {!showMenu && (
+            <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-4 duration-300">
+              <div className="flex items-center gap-2 bg-slate-900/90 dark:bg-slate-900/90 text-white border border-slate-700/50 px-3.5 py-2 rounded-full shadow-2xl backdrop-blur-md">
+                <button
+                  type="button"
+                  onClick={() => setShowMenu(true)}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800/85 hover:bg-slate-700 border-none text-xs font-bold text-blue-400 cursor-pointer transition-all active:scale-95"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  Hiện Menu
+                </button>
+                <div className="w-px h-3.5 bg-slate-700/60" />
+                <button
+                  type="button"
+                  onClick={() => setExpandedMode(false)}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-650/90 hover:bg-red-700 border-none text-xs font-bold text-white cursor-pointer transition-all active:scale-95"
+                >
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  Thu nhỏ
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 2. When the dock is expanded: show the full macOS-style floating pill in the top-center */}
+          {showMenu && (
+            <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-6 duration-300 w-fit max-w-[90vw]">
+              <div className="flex items-center gap-4 bg-slate-900/95 dark:bg-slate-900/95 text-white border border-slate-700/60 px-5 py-2.5 rounded-full shadow-2xl backdrop-blur-md">
+                
+                {/* Logo & Title */}
+                <div className="flex items-center gap-2 shrink-0">
+                  <img 
+                    src="https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png" 
+                    alt="Logo" 
+                    className="h-6 w-6 object-contain rounded-md border border-slate-700 bg-white p-0.5"
+                  />
+                  <span className="text-[10px] font-black tracking-widest text-slate-300 uppercase shrink-0 font-heading">
+                    Báo cáo IT
+                  </span>
+                </div>
+
+                <div className="w-px h-4 bg-slate-700/60 shrink-0" />
+
+                {/* Pill Tab Switcher */}
+                <TabsList className="flex gap-1 p-0.5 bg-slate-800/80 rounded-full border border-slate-700/30 w-fit h-auto shadow-inner shrink-0">
+                  <TabsTrigger 
+                    value="dashboard" 
+                    className="inline-flex items-center gap-1.5 px-4.5 py-1.5 text-xs font-extrabold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 text-slate-400 hover:text-slate-200 font-heading border-none shadow-none cursor-pointer"
+                  >
+                    <LayoutDashboard className="h-3.5 w-3.5" />
+                    {i18n.language === 'vi' ? 'Tổng quan' : 'Overview'}
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="bsc" 
+                    className="inline-flex items-center gap-1.5 px-4.5 py-1.5 text-xs font-extrabold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 text-slate-400 hover:text-slate-200 font-heading border-none shadow-none cursor-pointer"
+                  >
+                    <TrendingUp className="h-3.5 w-3.5" />
+                    BSC & KPI
+                  </TabsTrigger>
+                </TabsList>
+
+                <div className="w-px h-4 bg-slate-700/60 shrink-0" />
+
+                {/* Dock Actions */}
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowMenu(false)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border-none text-xs font-bold cursor-pointer transition-all active:scale-95"
+                  >
+                    <EyeOff className="h-3.5 w-3.5 text-slate-400" />
+                    Ẩn Menu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedMode(false)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-650 hover:bg-red-700 text-white border-none text-xs font-bold cursor-pointer transition-all active:scale-95 shadow-md"
+                  >
+                    <Minimize2 className="h-3.5 w-3.5" />
+                    Thu nhỏ
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full overflow-hidden">
         
-        {/* Fixed Header & Tabs Container (Hides in full-screen TV presentation mode) */}
-        {!presentationMode && (
+        {/* Fixed Header & Tabs Container (Hides in full-screen expanded mode) */}
+        {!expandedMode && (
           <header className="flex-shrink-0 border-b border-border bg-white dark:bg-[#0B192C] w-full text-left shadow-sm">
             <div className="mx-auto max-w-full px-6">
               <div className="flex h-16 items-center justify-between gap-6">
@@ -400,11 +537,14 @@ export default function BODReport() {
                   {/* Presentation Mode Button */}
                   <button 
                     type="button"
-                    onClick={() => setPresentationMode(true)}
+                    onClick={() => {
+                      setExpandedMode(true);
+                      setShowMenu(true);
+                    }}
                     className="inline-flex items-center gap-2 rounded-lg gradient-navy text-primary-foreground px-4 h-10 text-sm font-medium shadow-sm hover:opacity-95 cursor-pointer font-heading transition-opacity"
                   >
-                    <TrendingUp className="h-4 w-4" />
-                    Trình chiếu
+                    <Maximize2 className="h-4 w-4" />
+                    Mở rộng
                   </button>
                 </div>
               </div>
@@ -447,14 +587,18 @@ export default function BODReport() {
         <div className="flex-1 overflow-y-auto page-scroll-container">
           <div 
             className="mx-auto max-w-full w-full px-6 pb-8"
-            style={{ paddingTop: presentationMode ? '2rem' : '1.5rem' }}
+            style={expandedMode ? {
+              paddingTop: '6.5rem',
+              transform: `scale(${scale})`,
+              transformOrigin: "top center",
+              width: `${100 / scale}%`,
+              margin: "0 auto"
+            } : { paddingTop: '1.5rem' }}
           >
             <TabsContent value="dashboard" className="mt-0">
                {showDashboard ? (
                  <QuarterlyDashboard 
                    searchQuery={searchQuery}
-                   presentationMode={presentationMode}
-                   setPresentationMode={setPresentationMode}
                    exportPdfTrigger={activeTab === "dashboard" ? exportPdfTrigger : { count: 0, pageSize: "A4_LANDSCAPE" as const }}
                    exportPptxTrigger={activeTab === "dashboard" ? exportPptxTrigger : 0}
                    selectedYear={selectedYear}
@@ -474,8 +618,6 @@ export default function BODReport() {
              <TabsContent value="bsc" className="mt-0">
                <BscInteractiveDashboard 
                  searchQuery={searchQuery}
-                 presentationMode={presentationMode}
-                 setPresentationMode={setPresentationMode}
                  exportPdfTrigger={activeTab === "bsc" ? exportPdfTrigger : { count: 0, pageSize: "A4_LANDSCAPE" as const }}
                  exportPptxTrigger={activeTab === "bsc" ? exportPptxTrigger : 0}
                  initialView="scorecard"
@@ -569,9 +711,7 @@ export default function BODReport() {
           <div ref={mergedOverviewRef}>
             <QuarterlyDashboard 
               searchQuery=""
-              presentationMode={false}
-              setPresentationMode={() => {}}
-              exportPdfTrigger={0}
+              exportPdfTrigger={{ count: 0, pageSize: "A4_LANDSCAPE" }}
               exportPptxTrigger={0}
               selectedYear={selectedYear}
               setSelectedYear={() => {}}
@@ -582,9 +722,7 @@ export default function BODReport() {
           <div ref={mergedBscRef}>
             <BscInteractiveDashboard 
               searchQuery=""
-              presentationMode={false}
-              setPresentationMode={() => {}}
-              exportPdfTrigger={0}
+              exportPdfTrigger={{ count: 0, pageSize: "A4_LANDSCAPE" }}
               exportPptxTrigger={0}
               initialView="scorecard"
               selectedYear={selectedYear}

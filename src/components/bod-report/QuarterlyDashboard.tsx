@@ -899,51 +899,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     }
   });
 
-  // Presentation / Fullscreen mode state (for 60-inch TVs)
-// presentationMode passed from props
-  const [tvSlideIdx, setTvSlideIdx] = useState(0);
-  const [tvAutoplay, setTvAutoplay] = useState(false);
-  const [progressKey, setProgressKey] = useState(0);
 
-  const [scale, setScale] = useState(1);
-  const baseWidth = 1920;
-  const baseHeight = 1080;
-
-  useEffect(() => {
-    if (!presentationMode) return;
-    const handleResize = () => {
-      const scaleX = window.innerWidth / baseWidth;
-      const scaleY = window.innerHeight / baseHeight;
-      setScale(Math.min(scaleX, scaleY));
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [presentationMode]);
-
-  useEffect(() => {
-    if (!presentationMode || !tvAutoplay) return;
-    const interval = setInterval(() => {
-      setTvSlideIdx(prev => (prev + 1) % 3); // 3 slides: Summary, Charts, Evidence
-    }, 12000);
-    return () => clearInterval(interval);
-  }, [presentationMode, tvAutoplay]);
-
-  useEffect(() => {
-    if (tvAutoplay) {
-      setProgressKey(prev => prev + 1);
-    }
-  }, [tvSlideIdx, tvAutoplay]);
-
-  useEffect(() => {
-    // Sync evidence active index for gallery loop
-    if (presentationMode && tvSlideIdx === 2) {
-      const interval = setInterval(() => {
-        setActiveEvIdx(prev => prev + 1);
-      }, 4000);
-      return () => clearInterval(interval);
-    }
-  }, [presentationMode, tvSlideIdx]);
 
 
   const dashboardRef = useRef<HTMLDivElement>(null);
@@ -1270,31 +1226,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
   return (
     <div 
       ref={dashboardRef} 
-      className={`transition-all duration-300 min-h-screen bg-background text-foreground ${
-        presentationMode 
-          ? "fixed inset-0 z-50 overflow-y-auto p-12 bg-slate-950 text-slate-100 dark" 
-          : "space-y-6 p-6 rounded-2xl border border-border shadow-sm"
-      }`}
+      className="space-y-6 transition-all duration-300 min-h-screen bg-background p-6 rounded-2xl border border-border shadow-sm text-foreground"
     >
-      {presentationMode && (
-        <button
-          onClick={() => setPresentationMode(false)}
-          className="fixed top-6 right-6 z-[100] flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-650 hover:bg-red-700 text-white font-bold shadow-lg transition-all active:scale-95 cursor-pointer text-sm print-hidden"
-        >
-          <Minimize2 className="h-5 w-5" />
-          Thoát Trình Chiếu
-        </button>
-      )}
-
-      <div 
-        style={presentationMode ? {
-          transform: `scale(${scale})`,
-          transformOrigin: "top center",
-          width: `${100 / scale}%`,
-          margin: "0 auto"
-        } : undefined}
-        className="space-y-6"
-      >
       
 {/* Sticky minimal Filter Bar */}
       <div className="card-executive p-3.5 flex flex-wrap items-center gap-6 text-foreground bg-surface border border-border rounded-xl shadow-sm print-hidden">
@@ -2009,8 +1942,6 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           </div>
         </div>
       )}
-      
-      </div>
     </div>
   );
 };
