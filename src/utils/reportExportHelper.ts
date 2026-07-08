@@ -71,6 +71,13 @@ export async function exportToPdf(
             height: auto !important;
             overflow: visible !important;
           }
+          /* Disable truncation during print to show full titles and avoid layout overlap */
+          .truncate, [class*="truncate"] {
+            overflow: visible !important;
+            text-overflow: clip !important;
+            white-space: normal !important;
+            word-break: break-word !important;
+          }
           /* Hide all action controls, upload buttons, inputs, sliders, delete trash cans, and menus */
           button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, 
           svg.lucide-presentation, svg.lucide-pencil, svg.lucide-save, svg.lucide-refresh-cw, 
@@ -325,6 +332,13 @@ export async function exportMergedToPdf(
                max-height: none !important;
                height: auto !important;
                overflow: visible !important;
+             }
+             /* Disable truncation during print to show full titles and avoid layout overlap */
+             .truncate, [class*="truncate"] {
+               overflow: visible !important;
+               text-overflow: clip !important;
+               white-space: normal !important;
+               word-break: break-word !important;
              }
              button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, 
             svg.lucide-presentation, svg.lucide-pencil, svg.lucide-save, svg.lucide-refresh-cw, 

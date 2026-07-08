@@ -2135,13 +2135,15 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                       kpi.pct !== null && kpi.pct !== undefined ? `Đạt ${kpi.pct.toFixed(0)}%` : "Chưa bắt đầu"
                                     )}
                                   </div>
-                                  <Progress 
-                                    value={kpi.pct || 0} 
-                                    className={`h-1.5 bg-muted rounded-full ${
-                                      kpi.status === "achieved" ? "[&>div]:bg-emerald-500" :
-                                      kpi.status === "warning" ? "[&>div]:bg-amber-500" : "[&>div]:bg-rose-500"
-                                    }`}
-                                  />
+                                  <div className="pt-2.5 clear-both block w-full">
+                                    <Progress 
+                                      value={kpi.pct || 0} 
+                                      className={`h-1.5 bg-muted rounded-full ${
+                                        kpi.status === "achieved" ? "[&>div]:bg-emerald-500" :
+                                        kpi.status === "warning" ? "[&>div]:bg-amber-500" : "[&>div]:bg-rose-500"
+                                      }`}
+                                    />
+                                  </div>
                                 </div>
                               </div>
 
