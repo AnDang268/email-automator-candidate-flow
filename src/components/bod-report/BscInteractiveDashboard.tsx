@@ -1847,13 +1847,13 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             >
               <option value="Q1">Quý 1 (Q1)</option>
               <option value="Q2">Quý 2 (Q2)</option>
+              <option value="Q3">Quý 3 (Q3)</option>
+              <option value="Q4">Quý 4 (Q4)</option>
               <option value="Q1_Q2">Quý 1 ➔ Quý 2 (H1)</option>
               <option value="Q1_Q3">Quý 1 ➔ Quý 3 (9 tháng)</option>
               <option value="Q1_Q4">Quý 1 ➔ Quý 4 (Cả năm)</option>
               <option value="Q2_Q3">Quý 2 ➔ Quý 3</option>
-              <option value="Q3">Quý 3 (Q3)</option>
               <option value="Q3_Q4">Quý 3 ➔ Quý 4 (H2)</option>
-              <option value="Q4">Quý 4 (Q4)</option>
             </select>
           </div>
         </div>
