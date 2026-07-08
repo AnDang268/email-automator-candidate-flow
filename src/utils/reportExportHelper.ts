@@ -17,7 +17,7 @@ export async function exportToPdf(
   element: HTMLElement, 
   filename: string, 
   reportPeriod?: string,
-  pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" = "A4_LANDSCAPE"
+  pageSize: string = "A4_LANDSCAPE"
 ) {
   // Pre-load logo image
   const logoImg = new Image();
@@ -96,6 +96,14 @@ export async function exportToPdf(
     } else if (pageSize === "A3_PORTRAIT") {
       pdfFormat = "a3";
       pdfOrientation = "portrait";
+      forceSinglePage = true;
+    } else if (pageSize === "A3_LANDSCAPE") {
+      pdfFormat = "a3";
+      pdfOrientation = "landscape";
+      forceSinglePage = false;
+    } else if (pageSize === "A3_LANDSCAPE_FIT") {
+      pdfFormat = "a3";
+      pdfOrientation = "landscape";
       forceSinglePage = true;
     } else if (pageSize === "A2_PORTRAIT") {
       pdfFormat = "a2";
@@ -244,7 +252,7 @@ export async function exportMergedToPdf(
   elements: HTMLElement[], 
   filename: string, 
   reportPeriod?: string,
-  pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" = "A4_LANDSCAPE"
+  pageSize: string = "A4_LANDSCAPE"
 ) {
   // Pre-load logo image
   const logoImg = new Image();
@@ -324,6 +332,14 @@ export async function exportMergedToPdf(
       } else if (pageSize === "A3_PORTRAIT") {
         pdfFormat = "a3";
         pdfOrientation = "portrait";
+        forceSinglePage = true;
+      } else if (pageSize === "A3_LANDSCAPE") {
+        pdfFormat = "a3";
+        pdfOrientation = "landscape";
+        forceSinglePage = false;
+      } else if (pageSize === "A3_LANDSCAPE_FIT") {
+        pdfFormat = "a3";
+        pdfOrientation = "landscape";
         forceSinglePage = true;
       } else if (pageSize === "A2_PORTRAIT") {
         pdfFormat = "a2";

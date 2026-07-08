@@ -217,7 +217,7 @@ interface BscDashboardProps {
   searchQuery?: string;
   presentationMode?: boolean;
   setPresentationMode?: (val: boolean) => void;
-  exportPdfTrigger?: number | { count: number; pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" };
+  exportPdfTrigger?: number | { count: number; pageSize: string };
   exportPptxTrigger?: number;
   initialView?: "scorecard" | "map";
   selectedYear?: string;
@@ -1101,11 +1101,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           if (id === "it-kpi-1") {
             const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
             const isOk = overspentRate <= 0.05;
-            let calculatedPct = 50; // Q2 default
-            if (selectedPeriod === "Q1") calculatedPct = 25;
-            else if (selectedPeriod === "Q3") calculatedPct = 75;
-            else if (selectedPeriod === "Q4") calculatedPct = 100;
-            return isOk ? calculatedPct : 0;
+            return isOk ? 100 : 0;
           }
           if (itKpiTasks.length > 0) {
             const allPlanned = itKpiTasks.every(t => t.progress === 0);
@@ -1166,12 +1162,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         const overspentRate = overspent / planned;
         const isOk = overspentRate <= 0.05;
         
-        let calculatedPct = 50; // Q2 default
-        if (selectedPeriod === "Q1") calculatedPct = 25;
-        else if (selectedPeriod === "Q3") calculatedPct = 75;
-        else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") calculatedPct = 100;
-        
-        pct = isOk ? calculatedPct : 0;
+        pct = isOk ? 100 : 0;
       } else if (kpiTasks.length > 0) {
         // If all tasks for this KPI have progress 0 (future plan), we treat it as plan (pct = 0)
         const allPlanned = kpiTasks.every(t => t.progress === 0);

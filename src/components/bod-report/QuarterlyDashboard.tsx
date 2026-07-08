@@ -134,7 +134,7 @@ interface QuarterlyDashboardProps {
   searchQuery?: string;
   presentationMode?: boolean;
   setPresentationMode?: (val: boolean) => void;
-  exportPdfTrigger?: number | { count: number; pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" };
+  exportPdfTrigger?: number | { count: number; pageSize: string };
   exportPptxTrigger?: number;
   selectedYear?: string;
   setSelectedYear?: (year: string) => void;
@@ -1043,37 +1043,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       const overspentRate = budgetData ? (overspent / (budgetData.totalPlanned || 1)) : 0;
       isOk = overspentRate <= 0.05;
       
-      const now = new Date();
-      const currentYear = now.getFullYear();
-      const currentMonth = now.getMonth() + 1;
-      const selYear = parseInt(selectedYear);
-      
-      let calculatedPct = 0;
-      if (selYear < currentYear) {
-        if (selectedPeriod === "Q1") calculatedPct = 25;
-        else if (selectedPeriod === "Q2" || selectedPeriod === "H1") calculatedPct = 50;
-        else if (selectedPeriod === "Q3") calculatedPct = 75;
-        else calculatedPct = 100;
-      } else if (selYear === currentYear) {
-        const isQ1Completed = currentMonth > 3;
-        const isQ2Completed = currentMonth > 6;
-        const isQ3Completed = currentMonth > 9;
-        
-        if (selectedPeriod === "Q1") calculatedPct = isQ1Completed ? 25 : 0;
-        else if (selectedPeriod === "Q2") calculatedPct = isQ2Completed ? 50 : 0;
-        else if (selectedPeriod === "Q3") calculatedPct = isQ3Completed ? 75 : 0;
-        else if (selectedPeriod === "Q4") calculatedPct = 0;
-        else if (selectedPeriod === "H1") calculatedPct = isQ2Completed ? 50 : 0;
-        else if (selectedPeriod === "H2") calculatedPct = 0;
-        else if (selectedPeriod === "YEAR") {
-          if (isQ3Completed) calculatedPct = 75;
-          else if (isQ2Completed) calculatedPct = 50;
-          else if (isQ1Completed) calculatedPct = 25;
-          else calculatedPct = 0;
-        }
-      }
-      
-      progress = isOk ? calculatedPct : 0;
+      progress = isOk ? 100 : 0;
     } else if (kpi.id === "it-kpi-5") {
       progress = relatedTasks.length > 0 
         ? relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length

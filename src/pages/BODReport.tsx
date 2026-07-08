@@ -65,7 +65,7 @@ export default function BODReport() {
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [selectedPeriod, setSelectedPeriod] = useState<string>("Q2");
   const [isExportingMerged, setIsExportingMerged] = useState(false);
-  const [mergedPdfPageSize, setMergedPdfPageSize] = useState<"A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT">("A4_LANDSCAPE");
+  const [mergedPdfPageSize, setMergedPdfPageSize] = useState<string>("A4_LANDSCAPE");
   const mergedOverviewRef = useRef<HTMLDivElement>(null);
   const mergedBscRef = useRef<HTMLDivElement>(null);
   
@@ -108,10 +108,10 @@ export default function BODReport() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [expandedMode]);
 
-  const [exportPdfTrigger, setExportPdfTrigger] = useState<{ count: number; pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" }>({ count: 0, pageSize: "A4_LANDSCAPE" });
+  const [exportPdfTrigger, setExportPdfTrigger] = useState<{ count: number; pageSize: string }>({ count: 0, pageSize: "A4_LANDSCAPE" });
   const [exportPptxTrigger, setExportPptxTrigger] = useState(0);
 
-  const triggerMergedPdf = (pageSize: typeof mergedPdfPageSize) => {
+  const triggerMergedPdf = (pageSize: string) => {
     setMergedPdfPageSize(pageSize);
     setIsExportingMerged(true);
     
@@ -474,11 +474,18 @@ export default function BODReport() {
                         A4 Dọc (Nhiều trang)
                       </DropdownMenuItem>
                       <DropdownMenuItem 
-                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "A3_PORTRAIT" }))}
+                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "A3_LANDSCAPE" }))}
                         className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
                       >
                         <FileText className="h-4 w-4 text-rose-500 shrink-0" />
-                        A3 Dọc (Vừa khít trong 1 trang)
+                        A3 Ngang (Nhiều trang)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "A3_LANDSCAPE_FIT" }))}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        <FileText className="h-4 w-4 text-rose-500 shrink-0" />
+                        A3 Ngang (Vừa khít trong 1 trang)
                       </DropdownMenuItem>
                       <DropdownMenuItem 
                         onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "AUTO_FIT" }))}
@@ -506,11 +513,18 @@ export default function BODReport() {
                         Gộp A4 Dọc
                       </DropdownMenuItem>
                       <DropdownMenuItem 
-                        onClick={() => triggerMergedPdf("A3_PORTRAIT")}
+                        onClick={() => triggerMergedPdf("A3_LANDSCAPE")}
                         className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
                       >
                         <FileText className="h-4 w-4 text-blue-500 shrink-0" />
-                        Gộp A3 Dọc
+                        Gộp A3 Ngang (Nhiều trang)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => triggerMergedPdf("A3_LANDSCAPE_FIT")}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        <FileText className="h-4 w-4 text-blue-500 shrink-0" />
+                        Gộp A3 Ngang (Vừa khít trong 1 trang)
                       </DropdownMenuItem>
                       <DropdownMenuItem 
                         onClick={() => triggerMergedPdf("AUTO_FIT")}
