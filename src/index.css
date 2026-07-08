@@ -345,3 +345,70 @@ All colors MUST be HSL.
     color: #94a3b8 !important;
   }
 }
+
+/* ========================================================================
+   TV PRESENTATION MODE - GLOBAL TYPOGRAPHY SCALING OVERRIDES
+   ======================================================================== */
+.tv-mode {
+  font-size: 1.15rem; /* Upgrades base font scale */
+}
+
+/* Up-scale Tailwind font-size classes within TV Mode */
+.tv-mode .text-[10px],
+.tv-mode .text-[11px],
+.tv-mode .text-xs,
+.tv-mode .text-xs\.5 {
+  font-size: 0.95rem !important; /* ~15.2px */
+}
+
+.tv-mode .text-sm {
+  font-size: 1.1rem !important; /* ~17.6px */
+}
+
+.tv-mode .text-base,
+.tv-mode .text-md {
+  font-size: 1.25rem !important; /* ~20px */
+}
+
+.tv-mode .text-lg {
+  font-size: 1.45rem !important; /* ~23.2px */
+}
+
+.tv-mode .text-xl {
+  font-size: 1.75rem !important; /* ~28px */
+}
+
+.tv-mode .text-2xl {
+  font-size: 2.1rem !important; /* ~33.6px */
+}
+
+.tv-mode .text-3xl {
+  font-size: 2.5rem !important; /* ~40px */
+}
+
+/* Up-scale Form Controls, Buttons and Textareas for maximum TV legibility */
+.tv-mode textarea,
+.tv-mode input,
+.tv-mode select {
+  font-size: 1.1rem !important;
+  font-weight: 600 !important;
+  line-height: 1.6 !important;
+}
+
+.tv-mode label,
+.tv-mode legend {
+  font-size: 0.95rem !important;
+}
+
+.tv-mode button {
+  font-size: 1.1rem !important;
+}
+
+.tv-mode .badge,
+.tv-mode [class*="badge"],
+.tv-mode span[class*="bg-"] {
+  font-size: 0.95rem !important;
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+}
+

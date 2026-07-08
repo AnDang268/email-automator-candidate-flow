@@ -20,7 +20,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
-import { FALLBACK_KPI_DEFINITIONS, KPI_RESULTS_BY_QUARTER } from "./kpiConstants";
+import { FALLBACK_KPI_DEFINITIONS, KPI_RESULTS_BY_QUARTER, MOCK_TASKS } from "./kpiConstants";
 import { HelpTooltip } from "@/components/ui/help-tooltip";
 
 const getKpiQuarterlyResults = (kpiId: string, period: string) => {
@@ -89,38 +89,7 @@ const KPI_METADATA = [
   { id: "it-kpi-6", name: "IT-6: Tự động hóa & n8n", weight: 0.25 }
 ];
 
-const MOCK_TASKS: Record<string, Record<string, any[]>> = {
-  IT: {
-    Q1: [
-      { id: "mock-1", kpiId: "it-kpi-4", code: "1.1", title: "1.1 Thu thập dữ liệu lịch sử", description: "[KPI 4 - Dự báo mua hàng] Đầu ra: các file nhập xuất tồn liên quan đến lịch sử (file excel, csv). Phụ trách: IT & PP & Vendor.", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-2", kpiId: "it-kpi-4", code: "1.2", title: "1.2 Thiết kế và xây dựng kho dữ liệu", description: "[KPI 4 - Dự báo mua hàng] Đầu ra: cấu trúc kho dữ liệu với các bảng chính/phụ, thủ tục tự động nạp dữ liệu hoàn chỉnh (database). Phụ trách: IT & Vendor.", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-3", kpiId: "it-kpi-3", code: "2.1", title: "2.1 Giải pháp dán tem LotNo + Mã hàng", description: "[KPI 3 - Quản lý Kho] Đầu ra: gen code mã hàng + số lô, dán lên thùng hàng để scan. Phụ trách: IT + Kho.", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-4", kpiId: "it-kpi-3", code: "2.2", title: "2.2 Xây dựng thủ tục lưu trữ theo dõi lô", description: "[KPI 3 - Quản lý Kho] Đầu ra: thủ tục quản lý số lô: tạo mới, cập nhật, truy vết, báo cáo. Phụ trách: Kho.", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-5", kpiId: "it-kpi-2", code: "3.1", title: "3.1 Khảo sát hiện trạng hệ thống CRM và lập Gap Analysis bổ sung trường thông tin lý do", description: "[KPI 2 - CRM] Đầu ra: làm việc với bộ phận Sale online, để check các hạng mục. Phụ trách: IT.", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-51", kpiId: "it-kpi-2", code: "3.2", title: "3.2 Thiết kế và xây dựng cổng thông tin đặt hàng trên CRM dành cho khách hàng NPP qua trang web", description: "[KPI 2 - CRM] Đầu ra: check kết quả khi xuất dữ liệu cho Team Sale online. Phụ trách: IT.", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-6", kpiId: "it-kpi-6", code: "4.1", title: "4.1 Khảo sát nhu cầu tự động hóa và lập danh mục đề xuất 6 luồng quy trình", description: "[KPI 6 - Automation] Đầu ra: danh sách ưu tiên với flow thực hiện, điểm nỗ lực. Phụ trách: IT.", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-50", kpiId: "it-kpi-5", code: "5.0", title: "5.0 Nghiên cứu các lộ trình và phương án tự học Machine Learning", description: "[KPI 5 - Machine Learning] Đầu ra: tài liệu phương pháp tự học hoàn thành. Phụ trách: IT.", owner: "IT & Vendor", progress: 100 }
-    ],
-    Q2: [
-      { id: "mock-7", kpiId: "it-kpi-4", code: "1.3", title: "1.3 Phát triển mô hình và thuật toán dự báo", description: "[KPI 4 - Dự báo mua hàng] Đầu ra: mô hình học máy với độ chính xác >= 80% trên dữ liệu kiểm tra. Phụ trách: IT & Vendor.", owner: "IT & Vendor", progress: 100 },
-      { id: "mock-8", kpiId: "it-kpi-4", code: "1.4", title: "1.4 Xây dựng thủ tục lưu trữ cho lập kế hoạch nhu cầu", description: "[KPI 4 - Dự báo mua hàng] Đầu ra: bộ thủ tục với tham số đầu vào XML, xuất kết quả dự báo. Phụ trách: IT & Vendor.", owner: "IT & Vendor", progress: 80 },
-      { id: "mock-9", kpiId: "it-kpi-4", code: "1.5", title: "1.5 Tạo báo cáo để hiển thị kế hoạch dự báo", description: "[KPI 4 - Dự báo mua hàng] Đầu ra: bảng điều khiển tương tác với các chỉ số chính xác dự báo, chênh lệch nhu cầu, yêu cầu nguyên vật liệu. Phụ trách: IT & Vendor.", owner: "IT & Vendor", progress: 40 },
-      { id: "mock-10", kpiId: "it-kpi-4", code: "1.6", title: "1.6 Kiểm thử người dùng và đào tạo nhóm lập kế hoạch", description: "[KPI 4 - Dự báo mua hàng] Đầu ra: tài liệu đào tạo, 100% nhân viên lập kế hoạch được đào tạo, hệ thống được chấp nhận. Phụ trách: IT & PP.", owner: "IT & Vendor", progress: 20 },
-      { id: "mock-11", kpiId: "it-kpi-3", code: "2.3", title: "2.3 Đào tạo nhân viên kho sử dụng APP", description: "[KPI 3 - Quản lý Kho] Đầu ra: nhân viên kho được đào tạo và biết sử dụng (5 người) và có thể training lại. Phụ trách: Quản lý Kho.", owner: "IT & Vendor", progress: 80 },
-      { id: "mock-12", kpiId: "it-kpi-3", code: "2.4", title: "2.4 Chạy và giám sát giai đoạn & nghiệm thu", description: "[KPI 3 - Quản lý Kho] Đầu ra: hệ thống hoạt động với bảng điều khiển giám sát. Phụ trách: Nhóm vận hành (Kho, IT, Kế toán, Sales).", owner: "IT & Vendor", progress: 60 },
-      { id: "mock-13", kpiId: "it-kpi-2", code: "3.3", title: "3.3 Triển khai ZNS gửi thông báo qua Zalo & cấu hình Email marketing, tự động gửi Email/SMS chăm sóc khách hàng", description: "[KPI 2 - CRM] Đầu ra: Luồng ZNS/Email/SMS chăm sóc khách hàng tự động hoạt động. Phụ trách: IT.", owner: "IT & Vendor", progress: 80 },
-      { id: "mock-14", kpiId: "it-kpi-2", code: "3.4", title: "3.4 Xây dựng hệ thống báo cáo đánh giá hiệu quả Chăm sóc Khách hàng", description: "[KPI 2 - CRM] Đầu ra: Báo cáo đánh giá hiệu quả CSKH hoạt động chính thức. Phụ trách: IT.", owner: "IT & Vendor", progress: 40 },
-      { id: "mock-15", kpiId: "it-kpi-5", code: "5.1", title: "5.1 Tìm phương án học, lộ trình tự học Machine Learning & đề xuất chi phí học tập", description: "[KPI 5 - Machine Learning] Đầu ra: Bản đề xuất phương án và chi phí học tập hoàn thành. Phụ trách: IT.", owner: "IT & Vendor", progress: 30 },
-      { id: "mock-16", kpiId: "it-kpi-6", code: "4.2", title: "4.2 Thiết kế, cấu hình và triển khai 6 luồng automation tự động hóa do IT và team cùng phối hợp xác định", description: "[KPI 6 - Automation] Đầu ra: 5 flow thực hiện. Phụ trách: IT.", owner: "IT & Vendor", progress: 10 },
-      { id: "mock-17", kpiId: "it-kpi-6", code: "4.3", title: "4.3 Soạn thảo tài liệu và chuẩn bị chương trình hướng dẫn sử dụng N8N", description: "[KPI 6 - Automation] Đầu ra: Bộ tài liệu hướng dẫn sử dụng N8N hoàn thành. Phụ trách: IT.", owner: "IT & Vendor", progress: 10 }
-    ],
-    Q3: [
-      { id: "mock-18", kpiId: "it-kpi-5", code: "5.2", title: "5.2 Tham gia khóa học Machine Learning ứng dụng & áp dụng vào dự án thực tế", description: "[KPI 5 - Machine Learning] Đầu ra: Chứng chỉ hoàn thành khóa học và áp dụng mô hình dự báo. Phụ trách: IT.", owner: "IT & Vendor", progress: 0 },
-      { id: "mock-19", kpiId: "it-kpi-6", code: "4.4", title: "4.4 Tổ chức 3 lớp hướng dẫn thực hành về N8N cho nhân sự các phòng ban", description: "[KPI 6 - Automation] Đầu ra: 4 buổi đào tạo (Q1, Q2, Q3, Q4) >= 30% nhân viên có thể tự quy trình đơn giản. Phụ trách: IT.", owner: "IT & Vendor", progress: 0 }
-    ],
-    Q4: []
-  }
-};
+
 
 export const QuarterlyDashboard = (props: QuarterlyDashboardProps) => {
   return (

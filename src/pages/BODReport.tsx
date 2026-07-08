@@ -612,7 +612,7 @@ export default function BODReport() {
         {/* Content Container inside Scroll Area */}
         <div className="flex-1 overflow-y-auto page-scroll-container">
           <div 
-            className="mx-auto max-w-full w-full px-6 pb-8"
+            className={`mx-auto max-w-full w-full px-6 pb-8 ${expandedMode ? "tv-mode" : ""}`}
             style={expandedMode ? {
               paddingTop: '6.5rem',
               transform: `scale(${scale})`,

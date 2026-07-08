@@ -3,9 +3,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { 
   ClipboardCheck, AlertCircle, Save, TrendingUp, Sparkles, CheckCircle2, 
-  HelpTooltip, ArrowUpRight, Zap, Target, BookOpen, AlertTriangle, ChevronRight
+  ArrowUpRight, Zap, Target, BookOpen, AlertTriangle, ChevronRight
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { FALLBACK_KPI_DEFINITIONS, MOCK_TASKS } from "./kpiConstants";
 
 interface ActionPlanDashboardProps {
   selectedYear: string;
@@ -20,27 +21,130 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
   
   // States for interactive action plan builder notes
   const [improvementNotes, setImprovementNotes] = useState<string>("");
-  const [kpiRescueNotes, setKpiRescueNotes] = useState<Record<string, string>>({
-    "it-kpi-6": "",
-    "it-kpi-5": "",
-    "it-kpi-2": "",
-    "it-kpi-4": ""
-  });
+  const [kpiRescueNotes, setKpiRescueNotes] = useState<Record<string, string>>({});
+  const [kpiDetails, setKpiDetails] = useState<Record<string, { root_cause: string, recovery_plan: string }>>({});
 
-  // Default values for Root Cause & Recovery Plans
+  // Default values for Root Cause & Recovery Plans of IT-6 and IT-5 (Demo defaults)
   const defaultIt6RootCause = "Chậm trễ khởi động Q2 do chưa phân bổ đủ thời gian cho đội ngũ tự học và chuẩn bị giáo trình n8n. Quá trình thu thập luồng automation từ các phòng ban gặp rào cản về mô tả nghiệp vụ.";
   const defaultIt6Recovery = "- Tổ chức 3 buổi workshop đào tạo n8n tập trung cho IT và Key Users phòng ban trong Q3.\n- Thuê ngoài vendor thiết kế 2 luồng quy trình phức tạp để rút ngắn thời gian golive.";
 
   const defaultIt5RootCause = "Tập trung quá nhiều nhân lực vào dự án App Kho và cải tiến CRM khiến thời gian nghiên cứu các giải pháp dự báo hàng tồn kho bằng AI bị co hẹp. Hình thức tự nghiên cứu cá nhân chưa đạt hiệu quả cao.";
   const defaultIt5Recovery = "- Liên kết với trung tâm đào tạo bên ngoài để cấp chứng chỉ AI cơ bản cho 2 kỹ sư chính.\n- Lồng ghép mô hình ML thử nghiệm trực tiếp vào Forecast App trong bản cập nhật Q4.";
 
-  // Dynamic user-editable states for Root Cause & Recovery Plans
-  const [it6RootCause, setIt6RootCause] = useState<string>("");
-  const [it6Recovery, setIt6Recovery] = useState<string>("");
-  const [it5RootCause, setIt5RootCause] = useState<string>("");
-  const [it5Recovery, setIt5Recovery] = useState<string>("");
+  // Helpers to get root causes and recovery plans dynamically
+  const getRootCause = (kpiId: string) => {
+    if (kpiDetails[kpiId]?.root_cause !== undefined) {
+      return kpiDetails[kpiId].root_cause;
+    }
+    if (kpiId === "it-kpi-6") return defaultIt6RootCause;
+    if (kpiId === "it-kpi-5") return defaultIt5RootCause;
+    return "";
+  };
 
-  // 1. QUERY: Fetch IT quarterly reports & tasks
+  const getRecoveryPlan = (kpiId: string) => {
+    if (kpiDetails[kpiId]?.recovery_plan !== undefined) {
+      return kpiDetails[kpiId].recovery_plan;
+    }
+    if (kpiId === "it-kpi-6") return defaultIt6Recovery;
+    if (kpiId === "it-kpi-5") return defaultIt5Recovery;
+    return "";
+  };
+
+  const handleDetailChange = (kpiId: string, field: "root_cause" | "recovery_plan", value: string) => {
+    setKpiDetails(prev => ({
+      ...prev,
+      [kpiId]: {
+        ...prev[kpiId],
+        [field]: value
+      }
+    }));
+  };
+
+  const handleRescueNoteChange = (kpiId: string, val: string) => {
+    setKpiRescueNotes(prev => ({
+      ...prev,
+      [kpiId]: val
+    }));
+  };
+
+  // 1. QUERY: Fetch dynamic KPI definitions from app_config
+  const { data: configKpis } = useQuery({
+    queryKey: ["bsc-app-config-action-plan"],
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("app_config")
+        .select("key, value")
+        .eq("key", "bsc.kpis.definitions")
+        .maybeSingle();
+        
+      if (error || !data) return null;
+      return JSON.parse(data.value);
+    }
+  });
+
+  // 2. QUERY: Fetch budget items & calculate spend dynamically
+  const { data: budgetData } = useQuery({
+    queryKey: ["bod-dashboard-budget-summary-action", selectedYear, selectedPeriod],
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const { data: configRecord } = await supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", "bsc.budget.override")
+        .maybeSingle();
+      
+      let overridePlan = null;
+      let overrideSpent = null;
+      if (configRecord && configRecord.value) {
+        const val = typeof configRecord.value === 'string' ? JSON.parse(configRecord.value) : configRecord.value;
+        if (val && val[selectedYear]) {
+          const yearVal = val[selectedYear];
+          if (yearVal[selectedPeriod]) {
+            overridePlan = yearVal[selectedPeriod].planned;
+            overrideSpent = yearVal[selectedPeriod].spent;
+          } else if (yearVal.planned !== undefined && yearVal.spent !== undefined) {
+            if (selectedPeriod === "YEAR" || selectedPeriod === "ALL") {
+              overridePlan = yearVal.planned;
+              overrideSpent = yearVal.spent;
+            }
+          }
+        }
+      }
+
+      const { data: items } = await supabase
+        .from("budget_items")
+        .select("*")
+        .eq("year", parseInt(selectedYear));
+      
+      let dbPlanned = 0;
+      let dbSpent = 0;
+
+      if (items && items.length > 0) {
+        const itemIds = items.map(i => i.id);
+        const [prRes, assetRes, resRes, maintRes] = await Promise.all([
+          supabase.from("purchase_requests").select("total_estimated_cost, status, budget_item_id").in("budget_item_id", itemIds),
+          supabase.from("assets").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
+          supabase.from("user_resources").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
+          supabase.from("asset_maintenance_logs").select("cost, budget_item_id").in("budget_item_id", itemIds)
+        ]);
+
+        dbPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
+        const prSpent = (prRes.data || []).filter(pr => pr.status === "COMPLETED" || pr.status === "APPROVED").reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
+        const assetSpent = (assetRes.data || []).reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
+        const resSpent = (resRes.data || []).reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0);
+        const maintSpent = (maintRes.data || []).reduce((acc, m) => acc + (m.cost || 0), 0);
+        dbSpent = prSpent + assetSpent + resSpent + maintSpent;
+      }
+
+      return {
+        totalPlanned: overridePlan !== null ? overridePlan : dbPlanned,
+        actualSpent: overrideSpent !== null ? overrideSpent : dbSpent
+      };
+    }
+  });
+
+  // 3. QUERY: Fetch IT quarterly reports & tasks
   const { data: reports } = useQuery({
     queryKey: ["bod-quarterly-dashboard-reports", selectedYear],
     refetchOnWindowFocus: false,
@@ -60,7 +164,7 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
     }
   });
 
-  // 2. QUERY: Fetch Action Plan notes from app_config
+  // 4. QUERY: Fetch Action Plan notes from app_config
   const { data: actionPlanConfig, refetch: refetchNotes } = useQuery({
     queryKey: ["bsc-action-plan-config", selectedYear, selectedPeriod],
     refetchOnWindowFocus: false,
@@ -76,7 +180,7 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
     }
   });
 
-  // Load notes when config data finishes fetching
+  // Load notes dynamically when config data finishes fetching
   useEffect(() => {
     if (actionPlanConfig?.value) {
       try {
@@ -84,46 +188,24 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
         const periodData = val?.[selectedYear]?.[selectedPeriod];
         if (periodData) {
           setImprovementNotes(periodData.improvement_notes || "");
-          setKpiRescueNotes(prev => ({
-            ...prev,
-            ...(periodData.kpi_notes || {})
-          }));
-          setIt6RootCause(periodData.kpi_details?.["it-kpi-6"]?.root_cause || defaultIt6RootCause);
-          setIt6Recovery(periodData.kpi_details?.["it-kpi-6"]?.recovery_plan || defaultIt6Recovery);
-          setIt5RootCause(periodData.kpi_details?.["it-kpi-5"]?.root_cause || defaultIt5RootCause);
-          setIt5Recovery(periodData.kpi_details?.["it-kpi-5"]?.recovery_plan || defaultIt5Recovery);
+          setKpiRescueNotes(periodData.kpi_notes || {});
+          setKpiDetails(periodData.kpi_details || {});
         } else {
           setImprovementNotes("");
-          setKpiRescueNotes({
-            "it-kpi-6": "",
-            "it-kpi-5": "",
-            "it-kpi-2": "",
-            "it-kpi-4": ""
-          });
-          setIt6RootCause(defaultIt6RootCause);
-          setIt6Recovery(defaultIt6Recovery);
-          setIt5RootCause(defaultIt5RootCause);
-          setIt5Recovery(defaultIt5Recovery);
+          setKpiRescueNotes({});
+          setKpiDetails({});
         }
       } catch (e) {
         console.error("Error parsing action plan config JSON:", e);
       }
     } else {
       setImprovementNotes("");
-      setKpiRescueNotes({
-        "it-kpi-6": "",
-        "it-kpi-5": "",
-        "it-kpi-2": "",
-        "it-kpi-4": ""
-      });
-      setIt6RootCause(defaultIt6RootCause);
-      setIt6Recovery(defaultIt6Recovery);
-      setIt5RootCause(defaultIt5RootCause);
-      setIt5Recovery(defaultIt5Recovery);
+      setKpiRescueNotes({});
+      setKpiDetails({});
     }
   }, [actionPlanConfig, selectedYear, selectedPeriod]);
 
-  // 3. MUTATION: Save notes to app_config
+  // 5. MUTATION: Save notes dynamically to app_config
   const saveNotesMutation = useMutation({
     mutationFn: async () => {
       // Fetch fresh value first to avoid overriding other years/periods
@@ -142,16 +224,7 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
       val[selectedYear][selectedPeriod] = {
         improvement_notes: improvementNotes,
         kpi_notes: kpiRescueNotes,
-        kpi_details: {
-          "it-kpi-6": {
-            root_cause: it6RootCause,
-            recovery_plan: it6Recovery
-          },
-          "it-kpi-5": {
-            root_cause: it5RootCause,
-            recovery_plan: it5Recovery
-          }
-        }
+        kpi_details: kpiDetails
       };
 
       const { error } = await supabase
@@ -182,7 +255,140 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
     }
   });
 
-  // Extract WBS tasks
+  // Calculate KPI progress dynamically based on selectedYear and selectedPeriod
+  const getKpiChartData = () => {
+    const fallbackTasksList: any[] = [];
+    if (selectedPeriod === "YEAR") {
+      fallbackTasksList.push(
+        ...(MOCK_TASKS.IT.Q1 || []),
+        ...(MOCK_TASKS.IT.Q2 || []),
+        ...(MOCK_TASKS.IT.Q3 || []),
+        ...(MOCK_TASKS.IT.Q4 || [])
+      );
+    } else if (selectedPeriod === "H1") {
+      fallbackTasksList.push(
+        ...(MOCK_TASKS.IT.Q1 || []),
+        ...(MOCK_TASKS.IT.Q2 || [])
+      );
+    } else if (selectedPeriod === "H2") {
+      fallbackTasksList.push(
+        ...(MOCK_TASKS.IT.Q3 || []),
+        ...(MOCK_TASKS.IT.Q4 || [])
+      );
+    } else {
+      fallbackTasksList.push(...(MOCK_TASKS.IT[selectedPeriod] || []));
+    }
+
+    let dbTasksThisPeriod: any[] = [];
+    if (reports) {
+      reports.forEach(r => {
+        const matchesH1 = selectedPeriod === "H1" && (r.quarter === 1 || r.quarter === 2);
+        const matchesH2 = selectedPeriod === "H2" && (r.quarter === 3 || r.quarter === 4);
+        const matchesYear = selectedPeriod === "YEAR";
+        const matchesQuarter = selectedPeriod === `Q${r.quarter}`;
+        
+        if ((matchesH1 || matchesH2 || matchesYear || matchesQuarter) && r.tasks) {
+          r.tasks.forEach((t: any) => {
+            dbTasksThisPeriod.push({
+              ...t,
+              quarter: r.quarter
+            });
+          });
+        }
+      });
+    }
+
+    const mappedDbTasks = dbTasksThisPeriod.map((t: any) => {
+      const match = t.title.match(/^(\d+\.\d+)/);
+      const code = match ? match[1] : "";
+      
+      let kpiId = t.kpi_id || t.kpiId || "";
+      if (!kpiId) {
+        const desc = (t.description || t.deliverable || "").toLowerCase();
+        const title = (t.title || "").toLowerCase();
+        if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+          kpiId = "it-kpi-6";
+        } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+          kpiId = "it-kpi-5";
+        } else if (desc.includes("[kpi 4")) {
+          kpiId = "it-kpi-4";
+        } else if (desc.includes("[kpi 3")) {
+          kpiId = "it-kpi-3";
+        } else if (desc.includes("[kpi 2")) {
+          kpiId = "it-kpi-2";
+        } else if (desc.includes("[kpi 1")) {
+          kpiId = "it-kpi-1";
+        } else {
+          if (code.startsWith("1.")) kpiId = "it-kpi-4";
+          else if (code.startsWith("2.")) kpiId = "it-kpi-3";
+          else if (code.startsWith("3.")) kpiId = "it-kpi-2";
+          else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+          else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+        }
+      }
+
+      return {
+        ...t,
+        kpiId,
+        code: code || t.code || "",
+        progress: t.progress || 0
+      };
+    });
+
+    const activeTasks = [...mappedDbTasks];
+    fallbackTasksList.forEach((ft: any) => {
+      const kpiHasDbTasks = mappedDbTasks.some(dt => dt.kpiId === ft.kpiId);
+      if (!kpiHasDbTasks) {
+        activeTasks.push({
+          ...ft,
+          progress: ft.progress || 0
+        });
+      }
+    });
+
+    const resolvedKpis = configKpis?.IT || FALLBACK_KPI_DEFINITIONS.IT;
+
+    return resolvedKpis.map((kpi: any) => {
+      const relatedTasks = activeTasks.filter(t => t.kpiId === kpi.id);
+      let progress = 0;
+      const isBudgetKpi = kpi.id === "it-kpi-1";
+      
+      if (isBudgetKpi) {
+        const planned = budgetData?.totalPlanned || 1;
+        const spent = budgetData?.actualSpent || 0;
+        const overspent = Math.max(0, spent - planned);
+        const overspentRate = overspent / planned;
+        const isOk = overspentRate <= 0.05;
+        
+        let calculatedPct = 50; // Q2 default
+        if (selectedPeriod === "Q1") calculatedPct = 25;
+        else if (selectedPeriod === "Q3") calculatedPct = 75;
+        else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") calculatedPct = 100;
+        
+        progress = isOk ? calculatedPct : 0;
+      } else if (kpi.id === "it-kpi-5") {
+        progress = relatedTasks.length > 0
+          ? relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) / relatedTasks.length
+          : 0;
+      } else if (relatedTasks.length > 0) {
+        progress = relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) / relatedTasks.length;
+      }
+
+      return {
+        id: kpi.id,
+        code: kpi.code || kpi.id.replace("it-kpi-", "IT-").toUpperCase(),
+        name: kpi.name,
+        objective: kpi.objective,
+        progress,
+        weight: kpi.weight
+      };
+    });
+  };
+
+  const currentKpiChartData = getKpiChartData();
+  const laggingKpis = currentKpiChartData.filter((k: any) => k.progress < 70);
+
+  // Extract WBS tasks for upcoming quarters roadmap (Q3/Q4 tasks relative to selected periods)
   const allDbTasks: any[] = [];
   if (reports) {
     reports.forEach(r => {
@@ -199,16 +405,14 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
 
   // Filter tasks based on selected quarter & selected KPI
   const filteredFutureTasks = allDbTasks.filter(t => {
-    // Determine target quarters based on selected filter
     let matchesQuarter = false;
     if (selectedQuarterFilter === "ALL") {
-      // By default, showing Q3 and Q4 as future/upcoming quarters for H1/Q2 reporting
+      // Show Q3 and Q4 tasks by default
       matchesQuarter = t.quarter === 3 || t.quarter === 4;
     } else {
       matchesQuarter = t.quarter === parseInt(selectedQuarterFilter);
     }
 
-    // Determine target KPI mapping
     let matchesKpi = false;
     if (selectedKpiFilter === "ALL") {
       matchesKpi = true;
@@ -231,13 +435,6 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
     return a.title.localeCompare(b.title);
   });
 
-  const handleRescueNoteChange = (kpiId: string, val: string) => {
-    setKpiRescueNotes(prev => ({
-      ...prev,
-      [kpiId]: val
-    }));
-  };
-
   return (
     <div className="space-y-6 text-left">
       
@@ -255,122 +452,80 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
           </div>
           <span className="flex items-center gap-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-extrabold text-xs px-2.5 py-1 rounded-full font-heading">
             <AlertTriangle className="h-3.5 w-3.5" />
-            2 LAGGING KPIS
+            {laggingKpis.length} LAGGING KPIS
           </span>
         </div>
 
         <div className="mt-5 space-y-5 font-sans">
-          {/* Card 1: IT-6 Automation */}
-          <div className="border border-border rounded-xl p-5 bg-slate-50/50 dark:bg-slate-900/30 flex flex-col gap-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="bg-rose-500/10 border border-rose-500/20 text-rose-500 font-extrabold text-xs px-2.5 py-0.5 rounded-md font-heading uppercase shrink-0">
-                  IT-6 (20% Tiến độ)
-                </span>
-                <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 font-heading">
-                  Cải tiến & Triển khai luồng tự động hoá quy trình (Automation)
-                </h4>
-              </div>
-              <span className="text-xs text-rose-550 dark:text-rose-450 font-bold font-sans">
-                Hụt -22.5 điểm BSC (Chiếm 43% điểm hụt toàn phòng)
-              </span>
+          {laggingKpis.length === 0 ? (
+            <div className="text-center py-10 bg-slate-50/50 dark:bg-slate-900/10 border border-border border-dashed rounded-xl text-sm text-muted-foreground italic">
+              Không có chỉ số lagging KPI nào dưới 70% trong kỳ này. Hiệu suất rất tốt!
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm font-sans mt-1">
-              <div className="space-y-1.5 border-r border-border pr-2 text-left">
-                <label className="block font-extrabold text-slate-500 uppercase tracking-widest text-[11px]">
-                  Nguyên nhân chính (Nhấp để sửa):
-                </label>
-                <textarea
-                  value={it6RootCause}
-                  onChange={(e) => setIt6RootCause(e.target.value)}
-                  placeholder="Nhập nguyên nhân chính tại đây..."
-                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
-                />
-              </div>
-              <div className="space-y-1.5 pl-0 md:pl-2 text-left">
-                <label className="block font-extrabold text-accent uppercase tracking-widest text-[11px] flex items-center gap-1">
-                  <Zap className="h-3.5 w-3.5 text-accent animate-pulse" />
-                  Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):
-                </label>
-                <textarea
-                  value={it6Recovery}
-                  onChange={(e) => setIt6Recovery(e.target.value)}
-                  placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
-                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
-                />
-              </div>
-            </div>
+          ) : (
+            laggingKpis.map((kpi: any) => {
+              const rootCause = getRootCause(kpi.id);
+              const recoveryPlan = getRecoveryPlan(kpi.id);
+              const kpiNote = kpiRescueNotes[kpi.id] || "";
+              const gapPoints = kpi.weight * (100 - kpi.progress);
 
-            {/* Interactive Note Area */}
-            <div className="mt-2 border-t border-border pt-3.5">
-              <label className="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-1">
-                Ghi chú chỉ đạo của Ban điều hành / Action Notes:
-              </label>
-              <textarea
-                value={kpiRescueNotes["it-kpi-6"] || ""}
-                onChange={(e) => handleRescueNoteChange("it-kpi-6", e.target.value)}
-                placeholder="Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI IT-6 tại đây..."
-                className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
-              />
-            </div>
-          </div>
+              return (
+                <div key={kpi.id} className="border border-border rounded-xl p-5 bg-slate-50/50 dark:bg-slate-900/30 flex flex-col gap-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="bg-rose-500/10 border border-rose-500/20 text-rose-500 font-extrabold text-xs px-2.5 py-0.5 rounded-md font-heading uppercase shrink-0">
+                        {kpi.code} ({kpi.progress.toFixed(0)}% Tiến độ)
+                      </span>
+                      <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 font-heading">
+                        {kpi.objective || kpi.name}
+                      </h4>
+                    </div>
+                    <span className="text-xs text-rose-550 dark:text-rose-450 font-bold font-sans">
+                      Hụt -{gapPoints.toFixed(1)} điểm BSC (Trọng số {(kpi.weight * 100).toFixed(0)}%)
+                    </span>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm font-sans mt-1">
+                    <div className="space-y-1.5 border-r border-border pr-2 text-left">
+                      <label className="block font-extrabold text-slate-500 uppercase tracking-widest text-[11px]">
+                        Nguyên nhân chính (Nhấp để sửa):
+                      </label>
+                      <textarea
+                        value={rootCause}
+                        onChange={(e) => handleDetailChange(kpi.id, "root_cause", e.target.value)}
+                        placeholder="Nhập nguyên nhân chính tại đây..."
+                        className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
+                      />
+                    </div>
+                    <div className="space-y-1.5 pl-0 md:pl-2 text-left">
+                      <label className="block font-extrabold text-accent uppercase tracking-widest text-[11px] flex items-center gap-1">
+                        <Zap className="h-3.5 w-3.5 text-accent animate-pulse" />
+                        Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):
+                      </label>
+                      <textarea
+                        value={recoveryPlan}
+                        onChange={(e) => handleDetailChange(kpi.id, "recovery_plan", e.target.value)}
+                        placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
+                        className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
+                      />
+                    </div>
+                  </div>
 
-          {/* Card 2: IT-5 Machine Learning */}
-          <div className="border border-border rounded-xl p-5 bg-slate-50/50 dark:bg-slate-900/30 flex flex-col gap-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="bg-amber-500/10 border border-amber-500/20 text-amber-500 font-extrabold text-xs px-2.5 py-0.5 rounded-md font-heading uppercase shrink-0">
-                  IT-5 (50% Tiến độ)
-                </span>
-                <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 font-heading">
-                  Nâng cao kỹ năng nghiên cứu Machine Learning & AI
-                </h4>
-              </div>
-              <span className="text-xs text-amber-600 dark:text-amber-400 font-bold font-sans">
-                Hụt -6.0 điểm BSC (Cần tăng tốc tự học)
-              </span>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm font-sans mt-1">
-              <div className="space-y-1.5 border-r border-border pr-2 text-left">
-                <label className="block font-extrabold text-slate-500 uppercase tracking-widest text-[11px]">
-                  Nguyên nhân chính (Nhấp để sửa):
-                </label>
-                <textarea
-                  value={it5RootCause}
-                  onChange={(e) => setIt5RootCause(e.target.value)}
-                  placeholder="Nhập nguyên nhân chính tại đây..."
-                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
-                />
-              </div>
-              <div className="space-y-1.5 pl-0 md:pl-2 text-left">
-                <label className="block font-extrabold text-accent uppercase tracking-widest text-[11px] flex items-center gap-1">
-                  <Zap className="h-3.5 w-3.5 text-accent animate-pulse" />
-                  Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):
-                </label>
-                <textarea
-                  value={it5Recovery}
-                  onChange={(e) => setIt5Recovery(e.target.value)}
-                  placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
-                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
-                />
-              </div>
-            </div>
-
-            {/* Interactive Note Area */}
-            <div className="mt-2 border-t border-border pt-3.5">
-              <label className="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-1">
-                Ghi chú chỉ đạo của Ban điều hành / Action Notes:
-              </label>
-              <textarea
-                value={kpiRescueNotes["it-kpi-5"] || ""}
-                onChange={(e) => handleRescueNoteChange("it-kpi-5", e.target.value)}
-                placeholder="Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI IT-5 tại đây..."
-                className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
-              />
-            </div>
-          </div>
+                  {/* Interactive Note Area */}
+                  <div className="mt-2 border-t border-border pt-3.5">
+                    <label className="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-1">
+                      Ghi chú chỉ đạo của Ban điều hành / Action Notes:
+                    </label>
+                    <textarea
+                      value={kpiNote}
+                      onChange={(e) => handleRescueNoteChange(kpi.id, e.target.value)}
+                      placeholder={`Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI ${kpi.code} tại đây...`}
+                      className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
+                    />
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
 
