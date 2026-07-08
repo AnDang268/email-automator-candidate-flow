@@ -1936,7 +1936,7 @@ export const BscInteractiveDashboard = ({
                               {kpi.id.toUpperCase().replace("-KPI-", "-")}
                             </span>
                             <span className="font-extrabold text-base text-slate-100">{kpi.objective}</span>
-                            <span className={`text-[10px] px-2 py-0.5 rounded font-black tracking-wider border ${badgeColor}`}>
+                            <span className={`text-xs px-2 py-0.5 rounded font-black tracking-wider border ${badgeColor}`}>
                               {ragText}
                             </span>
                           </div>
@@ -1944,19 +1944,19 @@ export const BscInteractiveDashboard = ({
                         </div>
                         <div className="flex items-center gap-5 shrink-0">
                           <div className="text-right">
-                            <span className="block text-[10px] text-slate-400 font-bold uppercase">Chỉ tiêu</span>
+                            <span className="block text-xs text-slate-400 font-bold uppercase">Chỉ tiêu</span>
                             <span className="text-sm font-extrabold text-slate-200">{kpi.targetText || kpi.targetVal}</span>
                           </div>
                           <div className="text-right">
-                            <span className="block text-[10px] text-slate-400 font-bold uppercase">Tỷ trọng</span>
+                            <span className="block text-xs text-slate-400 font-bold uppercase">Tỷ trọng</span>
                             <span className="text-sm font-extrabold text-slate-200">{(kpi.weight * 100).toFixed(0)}%</span>
                           </div>
                           <div className="text-right">
-                            <span className="block text-[10px] text-slate-400 font-bold uppercase">Quy đổi</span>
+                            <span className="block text-xs text-slate-400 font-bold uppercase">Quy đổi</span>
                             <span className="text-sm font-extrabold text-blue-400">{(kpi.score).toFixed(2)}%</span>
                           </div>
                           <div className="text-right w-24">
-                            <span className="block text-[10px] text-slate-400 font-bold uppercase">Tiến độ</span>
+                            <span className="block text-xs text-slate-400 font-bold uppercase">Tiến độ</span>
                             <span className={`text-3xl font-black ${kpi.pct >= 95 ? "text-emerald-400" : kpi.pct >= 80 ? "text-amber-400" : "text-rose-400"}`}>
                               {kpi.pct !== null ? `${kpi.pct !== null && kpi.pct !== undefined ? `${Math.round(kpi.pct)}%` : "0%"}` : "N/A"}
                             </span>
@@ -1987,17 +1987,17 @@ export const BscInteractiveDashboard = ({
                 </div>
                 <div className="grid grid-cols-3 gap-8 mt-12 w-full max-w-md pt-8 border-t border-slate-800 text-center">
                   <div>
-                    <span className="block text-[11px] text-slate-400 font-bold uppercase">Tổng số KPI</span>
+                    <span className="block text-xs text-slate-400 font-bold uppercase">Tổng số KPI</span>
                     <span className="text-2xl font-black text-slate-100">{scorecardResult.items.length}</span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-400 font-bold uppercase">Đạt chỉ tiêu</span>
+                    <span className="block text-xs text-slate-400 font-bold uppercase">Đạt chỉ tiêu</span>
                     <span className="text-2xl font-black text-emerald-400">
                       {scorecardResult.items.filter((k: any) => k.pct >= 95).length}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-400 font-bold uppercase">Chưa đạt</span>
+                    <span className="block text-xs text-slate-400 font-bold uppercase">Chưa đạt</span>
                     <span className="text-2xl font-black text-rose-400">
                       {scorecardResult.items.filter((k: any) => k.pct < 80).length}
                     </span>
@@ -2052,7 +2052,7 @@ export const BscInteractiveDashboard = ({
                             }`}
                           >
                             <h4 className="font-extrabold text-[12px] text-slate-100">{node.name}</h4>
-                            <p className="text-[10px] text-slate-400 mt-0.5">Chỉ tiêu: {node.target}</p>
+                            <p className="text-xs text-slate-400 mt-0.5">Chỉ tiêu: {node.target}</p>
                           </div>
                         );
                       })}
@@ -2082,7 +2082,7 @@ export const BscInteractiveDashboard = ({
                             <h4 className="font-extrabold text-[12px] text-slate-100">
                               {kpi.id.toUpperCase().replace("-KPI-", "-")}: {kpi.objective}
                             </h4>
-                            <p className="text-[10px] text-slate-400 mt-0.5">Trọng số: {(kpi.weight * 100).toFixed(0)}%</p>
+                            <p className="text-xs text-slate-400 mt-0.5">Trọng số: {(kpi.weight * 100).toFixed(0)}%</p>
                           </div>
                         );
                       })}
@@ -2112,7 +2112,7 @@ export const BscInteractiveDashboard = ({
                   
                   {/* Evidence Metadata & Caption */}
                   <div className="w-full text-center space-y-1.5 pt-4">
-                    <span className="text-[10px] font-black text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full uppercase tracking-wider">
+                    <span className="text-xs font-black text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full uppercase tracking-wider">
                       KPI: {allEvidences[activeEvIdx % allEvidences.length].kpiName}
                     </span>
                     <h4 className="text-lg font-extrabold text-slate-200 leading-snug">
@@ -2203,7 +2203,7 @@ export const BscInteractiveDashboard = ({
 
           {activeView === "scorecard" && (
             <div className="flex items-center gap-1.5 text-left">
-              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Cấp báo cáo:</span>
+              <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Cấp báo cáo:</span>
               <select 
                 value={selectedDept} 
                 onChange={(e) => setSelectedDept(e.target.value as any)} 
@@ -2216,7 +2216,7 @@ export const BscInteractiveDashboard = ({
           )}
           
           <div className="flex items-center gap-1.5 text-left">
-            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Năm:</span>
+            <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Năm:</span>
             <select 
               value={selectedYear} 
               onChange={(e) => setSelectedYear(e.target.value)} 
@@ -2230,7 +2230,7 @@ export const BscInteractiveDashboard = ({
           </div>
 
           <div className="flex items-center gap-1.5 text-left">
-            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Kỳ:</span>
+            <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Kỳ:</span>
             <select 
               value={selectedPeriod} 
               onChange={(e) => setSelectedPeriod(e.target.value)} 
@@ -2291,7 +2291,7 @@ export const BscInteractiveDashboard = ({
                   </h3>
                   <p className="text-xs text-muted-foreground mt-2 font-medium">Đánh giá theo điểm chiến lược BSC</p>
                 </div>
-                <div className={`px-2.5 py-1 rounded-md text-[10px] font-bold border shadow-sm ${
+                <div className={`px-2.5 py-1 rounded-md text-xs font-bold border shadow-sm ${
                   scorecardResult.ragLabel === "Đạt yêu cầu" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : 
                   scorecardResult.ragLabel === "Cảnh báo" ? "bg-amber-500/10 text-amber-600 border-amber-500/20" : "bg-rose-500/10 text-rose-600 border-rose-500/20"
                 }`}>
@@ -2331,7 +2331,7 @@ export const BscInteractiveDashboard = ({
                   <Activity className="h-4.5 w-4.5 text-accent" />
                   QUẢN LÝ KPI
                 </h3>
-                <p className="text-[11px] text-muted-foreground mt-0.5 font-sans">
+                <p className="text-xs text-muted-foreground mt-0.5 font-sans">
                   Danh sách chi tiết mục tiêu & chỉ số BSC · Nhóm theo ngữ cảnh · thu gọn / mở rộng · thêm hoặc xóa KPI
                 </p>
               </div>
@@ -2426,18 +2426,18 @@ export const BscInteractiveDashboard = ({
                                   </h4>
 
                                   {/* Weight Badge */}
-                                  <span className="bg-slate-100 text-slate-600 font-bold text-[10px] px-2.5 py-0.5 rounded-full shrink-0">
+                                  <span className="bg-slate-100 text-slate-600 font-bold text-xs px-2.5 py-0.5 rounded-full shrink-0">
                                     Tỷ trọng {(kpi.weight * 100).toFixed(0)}%
                                   </span>
                                 </div>
                                 
                                 {/* Description */}
-                                <p className="text-[11px] text-muted-foreground mt-1.5 leading-relaxed font-semibold font-sans">
+                                <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed font-semibold font-sans">
                                   {kpi.name}
                                 </p>
 
                                 {/* Metadata Row for easy reference during presentation */}
-                                <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-400 font-sans font-medium">
+                                <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400 font-sans font-medium">
                                   <span>Đơn vị tính: <strong className="text-slate-600 dark:text-slate-300">{kpi.unit}</strong></span>
                                   <span>Công thức: <strong className="text-slate-600 dark:text-slate-300">{kpi.formula}</strong></span>
                                   <span>Trách nhiệm: <strong className="text-slate-600 dark:text-slate-300">{kpi.responsibility || "IT"}</strong></span>
@@ -2513,19 +2513,19 @@ export const BscInteractiveDashboard = ({
                                     {(() => {
                                       const results = getKpiQuarterlyResults(kpi.id, selectedPeriod);
                                       if (results.length === 0) {
-                                        return <span className="text-[10px] text-slate-400 italic">Chưa có kết quả ghi nhận</span>;
+                                        return <span className="text-xs text-slate-400 italic">Chưa có kết quả ghi nhận</span>;
                                       }
                                       return results.map((res, idx) => {
                                         const isHeader = res.trim().startsWith("Quý ");
                                         if (isHeader) {
                                           return (
-                                            <div key={idx} className="text-[10px] text-accent font-bold mt-1.5 first:mt-0 font-heading">
+                                            <div key={idx} className="text-xs text-accent font-bold mt-1.5 first:mt-0 font-heading">
                                               {res.trim()}
                                             </div>
                                           );
                                         }
                                         return (
-                                          <div key={idx} className="text-[10px] text-slate-600 dark:text-slate-400 font-semibold flex items-start gap-1 leading-normal pl-2">
+                                          <div key={idx} className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-start gap-1 leading-normal pl-2">
                                             <span className="text-accent shrink-0 select-none">•</span>
                                             <span>{res.trim()}</span>
                                           </div>
@@ -2538,7 +2538,7 @@ export const BscInteractiveDashboard = ({
 
                               {/* Điểm quy đổi */}
                               <div className="text-center min-w-16">
-                                <span className="text-[10px] text-muted-foreground flex items-center justify-center gap-0.5 font-bold uppercase tracking-wider">
+                                <span className="text-xs text-muted-foreground flex items-center justify-center gap-0.5 font-bold uppercase tracking-wider">
                                   Điểm
                                   <HelpTooltip content="Diem quy doi = % Dat * Trong so KPI. Diem nay cong don truc tiep vao Diem tong BSC." className="h-2.5 w-2.5" />
                                 </span>
@@ -2566,19 +2566,19 @@ export const BscInteractiveDashboard = ({
                                {/* Excel KPI Template details */}
                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50/60 p-4 rounded-xl border border-slate-200/50 font-sans text-xs">
                                  <div>
-                                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Công thức đo</span>
+                                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Công thức đo</span>
                                    <p className="mt-1 text-primary font-semibold leading-relaxed">
                                      {kpi.formula || "N/A"}
                                    </p>
                                  </div>
                                  <div>
-                                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">ĐVT</span>
+                                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">ĐVT</span>
                                    <p className="mt-1 text-primary font-semibold">
                                      {kpi.unit || "N/A"}
                                    </p>
                                  </div>
                                  <div>
-                                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Trách nhiệm</span>
+                                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trách nhiệm</span>
                                    <p className="mt-1 text-primary font-semibold">
                                      {kpi.responsibility || (
                                        kpi.id === "it-kpi-1" ? "IT" :
@@ -2591,7 +2591,7 @@ export const BscInteractiveDashboard = ({
                                    </p>
                                  </div>
                                  <div>
-                                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Ghi chú chi tiết</span>
+                                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Ghi chú chi tiết</span>
                                    <p className="mt-1 text-muted-foreground whitespace-pre-line leading-relaxed font-semibold">
                                      {kpi.notes || (
                                        kpi.id === "it-kpi-1" ? "tách: ổn định + đầu tư mới" :
@@ -2612,13 +2612,13 @@ export const BscInteractiveDashboard = ({
                                  title="Nhấp vào vùng này rồi nhấn Ctrl+V để dán ảnh minh chứng"
                                >
                                  <div className="flex items-center justify-between">
-                                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                                      <FolderGit2 className="h-4 w-4 text-accent" />
                                      Thư mục minh chứng ({kpi.evidence?.length || 0})
-                                     <span className="text-[9px] text-slate-400 font-normal normal-case border border-slate-200/60 bg-slate-100 px-1.5 py-0.5 rounded ml-2 group-focus-within/evidence:border-accent/30 group-focus-within/evidence:text-accent select-none transition-colors">Ctrl + V để dán</span>
+                                     <span className="text-xs text-slate-400 font-normal normal-case border border-slate-200/60 bg-slate-100 px-1.5 py-0.5 rounded ml-2 group-focus-within/evidence:border-accent/30 group-focus-within/evidence:text-accent select-none transition-colors">Ctrl + V để dán</span>
                                    </span>
                                    
-                                   <label className="text-[10px] font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-1 border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-3 py-1 rounded-lg transition-all shadow-sm shrink-0 font-heading">
+                                   <label className="text-xs font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-1 border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-3 py-1 rounded-lg transition-all shadow-sm shrink-0 font-heading">
                                      <Plus className="h-3.5 w-3.5" />
                                      Thêm minh chứng
                                      <input 
@@ -2640,12 +2640,12 @@ export const BscInteractiveDashboard = ({
                                          title={`${ev.caption} (Đăng bởi: ${ev.author})`}
                                        >
                                          <img src={ev.src} alt={ev.caption} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
-                                         <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-[9px] text-white font-bold">Xem</div>
+                                         <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs text-white font-bold">Xem</div>
                                        </div>
                                      ))}
                                    </div>
                                  ) : (
-                                   <p className="text-[11px] text-muted-foreground italic font-medium mt-1">
+                                   <p className="text-xs text-muted-foreground italic font-medium mt-1">
                                      Chưa có hình ảnh minh chứng được tải lên. Sao chép ảnh và Ctrl+V vào vùng này để dán.
                                    </p>
                                  )}
@@ -2670,7 +2670,7 @@ export const BscInteractiveDashboard = ({
                                     className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"
                                   >
                                     <div>
-                                      <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
+                                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
                                         Ngân sách Kế hoạch (Triệu VND)
                                       </label>
                                       <Input 
@@ -2683,7 +2683,7 @@ export const BscInteractiveDashboard = ({
                                       />
                                     </div>
                                     <div>
-                                      <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
+                                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
                                         Chi phí Thực tế (Triệu VND)
                                       </label>
                                       <Input 
@@ -2714,7 +2714,7 @@ export const BscInteractiveDashboard = ({
                                       <ClipboardCheck className="h-4 w-4 text-accent" />
                                       Bảng phân rã công việc WBS ({kpiTasks.length} nhiệm vụ)
                                     </span>
-                                    <Badge variant="outline" className="text-[10px] bg-background font-bold border-border text-muted-foreground px-2 py-0.5 font-heading">
+                                    <Badge variant="outline" className="text-xs bg-background font-bold border-border text-muted-foreground px-2 py-0.5 font-heading">
                                       Kỳ {selectedPeriod}
                                     </Badge>
                                   </div>
@@ -2729,18 +2729,18 @@ export const BscInteractiveDashboard = ({
                                           <div className="flex items-start justify-between gap-4">
                                             <div className="text-left font-sans">
                                               <div className="flex items-center gap-2">
-                                                <span className="bg-slate-100 text-slate-700 font-extrabold text-[10px] px-1.5 py-0.5 rounded-md font-heading">
+                                                <span className="bg-slate-100 text-slate-700 font-extrabold text-xs px-1.5 py-0.5 rounded-md font-heading">
                                                   {task.code}
                                                 </span>
                                                 {quarterText && (
-                                                  <span className="bg-accent-soft text-accent font-extrabold text-[10px] px-1.5 py-0.5 rounded-md font-heading">
+                                                  <span className="bg-accent-soft text-accent font-extrabold text-xs px-1.5 py-0.5 rounded-md font-heading">
                                                     {quarterText}
                                                   </span>
                                                 )}
                                                 <span className="text-sm font-bold text-primary">{task.title}</span>
                                               </div>
                                             <p className="text-xs text-muted-foreground mt-1.5 font-semibold">Sản phẩm bàn giao: {task.deliverable}</p>
-                                            <p className="text-[10px] text-muted-foreground/80 mt-0.5">Phụ trách: {task.owner}</p>
+                                            <p className="text-xs text-muted-foreground/80 mt-0.5">Phụ trách: {task.owner}</p>
                                           </div>
                                         </div>
                                         
@@ -2910,7 +2910,7 @@ export const BscInteractiveDashboard = ({
                                        pers === "Quy trình nội bộ" ? "text-violet-600" : "text-amber-500";
                     return (
                       <div key={pers} className="space-y-2">
-                        <span className={`text-[9px] font-bold tracking-wider uppercase ${colorClass}`}>{pers}</span>
+                        <span className={`text-xs font-bold tracking-wider uppercase ${colorClass}`}>{pers}</span>
                         <div className="grid grid-cols-1 gap-2.5 font-sans">
                           {nodes.map((node) => {
                             const isClickable = node.hasLink;
@@ -2953,7 +2953,7 @@ export const BscInteractiveDashboard = ({
                                   )}
                                 </div>
                                 
-                                <div className="flex items-center justify-between text-[10px] text-muted-foreground font-semibold">
+                                <div className="flex items-center justify-between text-xs text-muted-foreground font-semibold">
                                   <span>Chỉ tiêu: {node.target}</span>
                                   <span className="font-mono text-primary">{Math.round(pct)}%</span>
                                 </div>
@@ -2974,7 +2974,7 @@ export const BscInteractiveDashboard = ({
                                     <span className="text-accent font-bold leading-tight">
                                       {getCompanyKpiContributors(node.id)}
                                     </span>
-                                    <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5 bg-emerald-500/5 px-1.5 py-0.5 rounded border border-emerald-500/10 w-fit">
+                                    <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold mt-0.5 bg-emerald-500/5 px-1.5 py-0.5 rounded border border-emerald-500/10 w-fit">
                                       {getCompanyKpiReceivedProgress(node.id)}
                                     </span>
                                   </div>
@@ -3032,7 +3032,7 @@ export const BscInteractiveDashboard = ({
                           </span>
                         </div>
 
-                        <div className="flex items-center justify-between text-[10px] text-muted-foreground font-semibold">
+                        <div className="flex items-center justify-between text-xs text-muted-foreground font-semibold">
                           <span>Trọng số: {(kpi.weight * 100).toFixed(0)}%</span>
                           <span className="font-mono text-primary">{Math.round(pct)}%</span>
                         </div>
@@ -3053,7 +3053,7 @@ export const BscInteractiveDashboard = ({
                             <span className="text-accent font-bold leading-tight">
                               {KPI_CONTRIBUTIONS[kpi.id].label}
                             </span>
-                            <span className="text-[9px] text-primary font-semibold mt-0.5 bg-slate-50 dark:bg-slate-900/50 p-1 py-0.5 rounded border border-slate-100 dark:border-slate-800/30 w-fit">
+                            <span className="text-xs text-primary font-semibold mt-0.5 bg-slate-50 dark:bg-slate-900/50 p-1 py-0.5 rounded border border-slate-100 dark:border-slate-800/30 w-fit">
                               ⚡ {getKpiContributionProgress(kpi.id, pct)}
                             </span>
                           </div>
@@ -3114,7 +3114,7 @@ export const BscInteractiveDashboard = ({
             {/* Modal Header */}
             <div className="flex justify-between items-start pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="text-left">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block font-sans">
+                <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block font-sans">
                   BẰNG CHỨNG KPI
                 </span>
                 <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-1 font-heading">
@@ -3193,7 +3193,7 @@ export const BscInteractiveDashboard = ({
               <h4 className="text-base font-extrabold text-slate-800 dark:text-slate-150 leading-snug font-sans">
                 {lightboxEvidences[activeEvIdx].caption}
               </h4>
-              <div className="flex items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400 font-semibold font-sans">
+              <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 font-semibold font-sans">
                 <span className="flex items-center gap-1.5">
                   <Calendar className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
                   Ngày cập nhật: {lightboxEvidences[activeEvIdx].date}

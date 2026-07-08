@@ -1360,19 +1360,19 @@ const QuarterlyDashboardContent = ({
                       <span className="block text-2xl font-black text-emerald-400">
                         {kpiChartData.filter((k: any) => k.progress >= 95).length}
                       </span>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase">Đạt chỉ tiêu</span>
+                      <span className="text-xs font-bold text-slate-400 uppercase">Đạt chỉ tiêu</span>
                     </div>
                     <div className="text-center">
                       <span className="block text-2xl font-black text-amber-400">
                         {kpiChartData.filter((k: any) => k.progress >= 80 && k.progress < 95).length}
                       </span>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase">Cảnh báo</span>
+                      <span className="text-xs font-bold text-slate-400 uppercase">Cảnh báo</span>
                     </div>
                     <div className="text-center">
                       <span className="block text-2xl font-black text-rose-400">
                         {kpiChartData.filter((k: any) => k.progress < 80).length}
                       </span>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase">Chưa đạt</span>
+                      <span className="text-xs font-bold text-slate-400 uppercase">Chưa đạt</span>
                     </div>
                   </div>
                 </div>
@@ -1460,7 +1460,7 @@ const QuarterlyDashboardContent = ({
                   </div>
                   
                   <div className="w-full text-center space-y-1.5 pt-4">
-                    <span className="text-[10px] font-black text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full uppercase tracking-wider">
+                    <span className="text-xs font-black text-blue-400 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full uppercase tracking-wider">
                       KPI: {allEvidences[activeEvIdx % allEvidences.length].kpiName}
                     </span>
                     <h4 className="text-lg font-extrabold text-slate-200 leading-snug">
@@ -1515,7 +1515,7 @@ const QuarterlyDashboardContent = ({
         
         <div className="flex items-center gap-6 font-heading">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Năm báo cáo:</span>
+            <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Năm báo cáo:</span>
             <select 
               value={selectedYear} 
               onChange={(e) => setSelectedYear(e.target.value)} 
@@ -1529,7 +1529,7 @@ const QuarterlyDashboardContent = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Kỳ báo cáo:</span>
+            <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Kỳ báo cáo:</span>
             <select 
               value={selectedPeriod} 
               onChange={(e) => setSelectedPeriod(e.target.value)} 
@@ -1560,7 +1560,7 @@ const QuarterlyDashboardContent = ({
       </div>
 
       {/* SECTION 0: EXECUTIVE INSIGHTS HERO BANNER */}
-      <div className="bg-gradient-to-br from-[#0a192f] via-[#0f2a4a] to-[#172a45] border border-amber-500/20 rounded-3xl p-6 md:p-8 shadow-2xl text-left relative overflow-hidden font-sans">
+      <div className="bg-gradient-to-br from-[#0a192f] via-[#0f2a4a] to-[#172a45] border border-amber-500/25 rounded-3xl p-6 md:p-8 shadow-2xl text-left relative overflow-hidden">
         {/* Background Subtle Light Effect */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-accent/5 rounded-full blur-3xl pointer-events-none"></div>
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-gold/5 rounded-full blur-3xl pointer-events-none"></div>
@@ -1568,99 +1568,97 @@ const QuarterlyDashboardContent = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
           {/* Left Block: BSC Score Display */}
           <div className="lg:col-span-5 space-y-4">
-            <span className="text-[10px] md:text-xs font-bold text-amber-400 tracking-widest uppercase flex items-center gap-1.5 font-heading">
-              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+            <span className="text-xs md:text-sm font-bold tracking-widest uppercase flex items-center gap-2 font-heading insights-white-text">
+              <Sparkles className="h-4 w-4 text-amber-400" />
               Bảng điểm điều hành BSC & KPI
             </span>
             <div className="flex items-baseline gap-4">
-              <span className="text-6xl md:text-7xl font-black text-white tracking-tighter num block">
+              <span className="text-6xl md:text-7xl font-black tracking-tighter num block font-heading insights-white-text">
                 {totalBscWeighted.toFixed(1)}%
               </span>
-              <span className={`px-3 py-1 rounded-full text-xs font-black tracking-wider uppercase border shadow-sm ${
-                ragLabel === "Đạt yêu cầu" 
-                  ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" 
-                  : ragLabel === "Cảnh báo" 
-                    ? "bg-amber-500/20 text-amber-400 border-amber-500/30" 
-                    : "bg-rose-500/20 text-rose-400 border-rose-500/30"
-              }`}>
+              <span className="px-3.5 py-1.5 rounded-full text-xs font-black tracking-wider uppercase border shadow-md" style={{
+                color: ragLabel === "Đạt yêu cầu" ? '#34d399' : ragLabel === "Cảnh báo" ? '#fbbf24' : '#f87171',
+                borderColor: ragLabel === "Đạt yêu cầu" ? 'rgba(52, 211, 153, 0.4)' : ragLabel === "Cảnh báo" ? 'rgba(251, 191, 36, 0.4)' : 'rgba(248, 113, 113, 0.4)',
+                backgroundColor: ragLabel === "Đạt yêu cầu" ? 'rgba(52, 211, 153, 0.1)' : ragLabel === "Cảnh báo" ? 'rgba(251, 191, 36, 0.1)' : 'rgba(248, 113, 113, 0.1)'
+              }}>
                 {ragLabel === "Đạt yêu cầu" ? "ĐẠT" : ragLabel.toUpperCase()}
               </span>
             </div>
             
             {/* Gold Progress Bar */}
-            <div className="space-y-1.5">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-900/60 border border-slate-800">
+            <div className="space-y-2">
+              <div className="h-3 w-full overflow-hidden rounded-full bg-slate-900/60 border border-slate-800">
                 <div 
                   className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-600 transition-all shadow-[0_0_8px_rgba(245,158,11,0.5)]" 
                   style={{ width: `${totalBscWeighted}%` }}
                 ></div>
               </div>
-              <div className="flex justify-between text-[10px] text-slate-400 font-bold uppercase font-heading">
+              <div className="flex justify-between text-xs font-bold uppercase font-heading insights-muted-text">
                 <span>Khởi đầu</span>
                 <span>Mục tiêu 100%</span>
               </div>
             </div>
 
-            <p className="text-sm font-semibold text-slate-200 leading-relaxed">
+            <p className="text-sm md:text-base font-semibold leading-relaxed insights-light-text">
               Còn {(100 - totalBscWeighted).toFixed(1)} điểm để về đích 100%. Tập trung khắc phục {kpiChartData.filter((k: any) => k.progress < 80).length} KPI đang chậm tiến độ.
             </p>
           </div>
 
           {/* Right Block: 3 Column Insights Grid */}
           <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-3 gap-5 border-t lg:border-t-0 lg:border-l border-slate-700/50 pt-6 lg:pt-0 lg:pl-8">
-            <div className="space-y-2 text-left">
-              <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest block font-heading">★ Điểm sáng</span>
-              <div className="text-3xl font-black text-white num">70%</div>
-              <p className="text-xs text-slate-200 font-bold leading-snug">Nâng cao hiệu quả quản lý & vận hành Kho</p>
-              <p className="text-[10px] text-slate-400 font-medium font-sans">IT-3 · Trọng số 20%</p>
+            <div className="space-y-3 text-left">
+              <span className="text-xs font-bold uppercase tracking-widest block font-heading" style={{ color: '#34d399' }}>★ Điểm sáng</span>
+              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">70%</div>
+              <p className="text-xs md:text-sm font-bold leading-snug insights-light-text">Nâng cao hiệu quả quản lý & vận hành Kho</p>
+              <p className="text-xs font-semibold insights-muted-text">IT-3 · Trọng số 20%</p>
             </div>
 
-            <div className="space-y-2 text-left">
-              <span className="text-[10px] font-bold text-rose-400 uppercase tracking-widest block font-heading">▲ Rủi ro lớn nhất</span>
-              <div className="text-3xl font-black text-white num">10%</div>
-              <p className="text-xs text-slate-200 font-bold leading-snug">Nâng cao năng lực ứng dụng Automation (n8n)</p>
-              <p className="text-[10px] text-rose-350 font-bold font-sans">IT-6 · Trọng số 25% · Gap 22.5 điểm</p>
+            <div className="space-y-3 text-left">
+              <span className="text-xs font-bold uppercase tracking-widest block font-heading" style={{ color: '#f87171' }}>▲ Rủi ro lớn nhất</span>
+              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">10%</div>
+              <p className="text-xs md:text-sm font-bold leading-snug insights-light-text">Nâng cao năng lực ứng dụng Automation (n8n)</p>
+              <p className="text-xs font-bold" style={{ color: '#f87171' }}>IT-6 · Trọng số 25% · Gap 22.5 điểm</p>
             </div>
 
-            <div className="space-y-2 text-left">
-              <span className="text-[10px] font-bold text-amber-400 uppercase tracking-widest block font-heading">◆ Blocker & Thay đổi</span>
-              <div className="text-3xl font-black text-white num">6</div>
-              <p className="text-xs text-slate-200 font-bold leading-snug">6 KPI cần escalate hoặc điều chỉnh</p>
-              <p className="text-[10px] text-slate-400 font-medium font-sans">Chờ đối tác / Scope BOD điều chỉnh</p>
+            <div className="space-y-3 text-left">
+              <span className="text-xs font-bold uppercase tracking-widest block font-heading" style={{ color: '#fbbf24' }}>◆ Blocker & Thay đổi</span>
+              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">6</div>
+              <p className="text-xs md:text-sm font-bold leading-snug insights-light-text">6 KPI cần escalate hoặc điều chỉnh</p>
+              <p className="text-xs font-semibold insights-muted-text">Chờ đối tác / Scope BOD điều chỉnh</p>
             </div>
           </div>
         </div>
 
         {/* Bottom Block: Ghi chú điều hành (Executive Notes) */}
         <div className="mt-8 pt-6 border-t border-slate-700/50">
-          <div className="flex items-center gap-2 mb-4 text-xs font-bold text-amber-400 uppercase tracking-wider font-heading">
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
+          <div className="flex items-center gap-2 mb-4 text-xs md:text-sm font-bold uppercase tracking-wider font-heading" style={{ color: '#fbbf24' }}>
+            <AlertTriangle className="h-4.5 w-4.5 text-amber-400" />
             Ghi chú điều hành & Blocker chi tiết
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3.5 text-xs text-slate-300 font-medium font-sans">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3.5 text-xs md:text-sm font-semibold insights-muted-text">
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong>IT-1:</strong> Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.</span>
+              <span><strong className="insights-white-text">IT-1:</strong> Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong>IT-2:</strong> Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.</span>
+              <span><strong className="insights-white-text">IT-2:</strong> Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong>IT-3:</strong> Cần Kho phối hợp UAT bản mobile để đóng KPI.</span>
+              <span><strong className="insights-white-text">IT-3:</strong> Cần Kho phối hợp UAT bản mobile để đóng KPI.</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong>IT-4:</strong> Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm.</span>
+              <span><strong className="insights-white-text">IT-4:</strong> Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm.</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong>IT-5:</strong> Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.</span>
+              <span><strong className="insights-white-text">IT-5:</strong> Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong>IT-6:</strong> Rủi ro lớn nhất — trọng số 25% nhưng mới 10%. Cần khởi động ngay.</span>
+              <span><strong className="insights-white-text">IT-6:</strong> Rủi ro lớn nhất — trọng số 25% nhưng mới 10%. Cần khởi động ngay.</span>
             </div>
           </div>
         </div>
@@ -1676,14 +1674,14 @@ const QuarterlyDashboardContent = ({
             <div key={p.name} className="card-executive p-4 bg-surface border border-border rounded-xl space-y-3 hover:border-accent/30 hover:shadow-sm transition-all">
               <div className="flex justify-between items-start">
                 <div>
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block font-heading">
+                  <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider block font-heading">
                     {p.name}
                   </span>
                   <span className="text-lg font-black text-primary mt-1 block num">
                     {p.achieved.toFixed(1)} / {p.maxWeight.toFixed(1)}
                   </span>
                 </div>
-                <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide uppercase border ${p.RAGColor}`}>
+                <span className={`px-2 py-0.5 rounded-full text-xs font-bold tracking-wide uppercase border ${p.RAGColor}`}>
                   {p.RAG}
                 </span>
               </div>
@@ -1698,7 +1696,7 @@ const QuarterlyDashboardContent = ({
                     style={{ width: `${p.progressRate}%` }}
                   ></div>
                 </div>
-                <div className="flex justify-between text-[9px] text-muted-foreground font-semibold">
+                <div className="flex justify-between text-xs text-muted-foreground font-semibold">
                   <span>{p.kpiCount} KPI · Trọng số {p.maxWeight}%</span>
                   <span className="num font-bold">{p.progressRate.toFixed(0)}% hoàn thành</span>
                 </div>
@@ -1743,7 +1741,7 @@ const QuarterlyDashboardContent = ({
               ragLabel === "Đạt yêu cầu" ? "bg-success-soft text-success" : 
               ragLabel === "Cảnh báo" ? "bg-warning-soft text-warning" : "bg-danger-soft text-danger"
             }`}>
-              <span className="text-[10px] tracking-wider">RAG</span>
+              <span className="text-xs tracking-wider">RAG</span>
             </div>
           </div>
           <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
@@ -1799,7 +1797,7 @@ const QuarterlyDashboardContent = ({
                   Kỳ {selectedPeriod === "YEAR" ? "Cả năm" : selectedPeriod === "H1" ? "6 tháng đầu năm (H1)" : selectedPeriod === "H2" ? "6 tháng cuối năm (H2)" : `Quý ${selectedPeriod.replace("Q", "")}`} {selectedYear} · Phòng IT
                 </h3>
               </div>
-              <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border ${
+              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold border ${
                 totalBscWeighted >= 80 ? "bg-success-soft text-success border-success-soft/30" : 
                 totalBscWeighted >= 45 ? "bg-warning-soft text-warning border-warning-soft/30" : "bg-danger-soft text-danger border-danger-soft/20"
               }`}>
@@ -1830,7 +1828,7 @@ const QuarterlyDashboardContent = ({
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="font-display text-2xl font-bold text-primary num">{totalBscWeighted.toFixed(2)}%</span>
-                  <span className="text-[10px] text-muted-foreground font-semibold">tổng KPI</span>
+                  <span className="text-xs text-muted-foreground font-semibold">tổng KPI</span>
                 </div>
               </div>
 
@@ -2001,7 +1999,7 @@ const QuarterlyDashboardContent = ({
           <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider font-heading">
             Insight cho Ban điều hành
           </h3>
-          <span className="text-[11px] text-muted-foreground font-medium font-sans">Tự động phân tích từ số liệu KPI thực tế</span>
+          <span className="text-xs text-muted-foreground font-medium font-sans">Tự động phân tích từ số liệu KPI thực tế</span>
         </div>
         
         <div className="divide-y divide-border">
@@ -2033,7 +2031,7 @@ const QuarterlyDashboardContent = ({
             }
           ].map((insight, idx) => (
             <div key={idx} className="py-4 first:pt-0 last:pb-0 flex items-start gap-4">
-              <span className={`text-[9px] font-extrabold tracking-wider px-2.5 py-1 rounded-lg border uppercase shrink-0 font-heading ${
+              <span className={`text-xs font-extrabold tracking-wider px-2.5 py-1 rounded-lg border uppercase shrink-0 font-heading ${
                 insight.tag === "risk" 
                   ? "bg-rose-500/10 text-rose-500 border-rose-500/20" 
                   : insight.tag === "win"
@@ -2057,7 +2055,7 @@ const QuarterlyDashboardContent = ({
             {/* Modal Header */}
             <div className="flex justify-between items-start pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="text-left">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block font-sans">
+                <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block font-sans">
                   BẰNG CHỨNG KPI
                 </span>
                 <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-1 font-heading">
@@ -2138,7 +2136,7 @@ const QuarterlyDashboardContent = ({
               <h4 className="text-base font-extrabold text-slate-800 dark:text-slate-150 leading-snug font-sans">
                 {lightboxEvidences[activeEvIdx].caption}
               </h4>
-              <div className="flex items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400 font-semibold font-sans">
+              <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 font-semibold font-sans">
                 <span className="flex items-center gap-1.5">
                   <Calendar className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
                   Ngày cập nhật: {lightboxEvidences[activeEvIdx].date}

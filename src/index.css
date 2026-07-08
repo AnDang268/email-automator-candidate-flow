@@ -330,4 +330,18 @@ All colors MUST be HSL.
   .bg-surface {
     background-color: hsl(var(--card)) !important;
   }
+
+  /* Helper classes for text contrast in dark hero banners */
+  .insights-white-text {
+    color: #ffffff !important;
+  }
+  .insights-light-text {
+    color: #f8fafc !important;
+  }
+  .insights-muted-text {
+    color: #cbd5e1 !important;
+  }
+  .insights-dimmed-text {
+    color: #94a3b8 !important;
+  }
 }
