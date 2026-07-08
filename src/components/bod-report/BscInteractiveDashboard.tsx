@@ -2072,7 +2072,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                   </span>
                                   
                                   {/* Title */}
-                                  <h4 className="font-extrabold text-base text-primary font-heading truncate">
+                                  <h4 className="font-extrabold text-base text-primary font-heading">
                                     {kpi.objective}
                                   </h4>
 
@@ -2136,13 +2136,15 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                     )}
                                   </div>
                                   <div className="pt-2.5 clear-both block w-full">
-                                    <Progress 
-                                      value={kpi.pct || 0} 
-                                      className={`h-1.5 bg-muted rounded-full ${
-                                        kpi.status === "achieved" ? "[&>div]:bg-emerald-500" :
-                                        kpi.status === "warning" ? "[&>div]:bg-amber-500" : "[&>div]:bg-rose-500"
-                                      }`}
-                                    />
+                                    <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                      <div 
+                                        style={{ width: `${kpi.pct || 0}%` }}
+                                        className={`h-full rounded-full ${
+                                          kpi.status === "achieved" ? "bg-emerald-500" :
+                                          kpi.status === "warning" ? "bg-amber-500" : "bg-rose-500"
+                                        }`}
+                                      />
+                                    </div>
                                   </div>
                                 </div>
                               </div>

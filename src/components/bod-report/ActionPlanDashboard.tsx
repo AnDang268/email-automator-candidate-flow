@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { 
   ClipboardCheck, AlertCircle, Save, TrendingUp, Sparkles, CheckCircle2, 
-  ArrowUpRight, Zap, Target, BookOpen, AlertTriangle, ChevronRight
+  ArrowUpRight, Zap, Target, BookOpen, AlertTriangle, ChevronRight,
+  DollarSign, Users
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { FALLBACK_KPI_DEFINITIONS, MOCK_TASKS } from "./kpiConstants";
@@ -422,13 +423,76 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode
         name: kpi.name,
         objective: kpi.objective,
         progress,
-        weight: kpi.weight
+        weight: kpi.weight,
+        perspective: kpi.perspective
       };
     });
   };
 
   const currentKpiChartData = getKpiChartData();
   const laggingKpis = currentKpiChartData.filter((k: any) => k.progress < 70);
+
+  // Group lagging KPIs by perspective
+  const groupLaggingKpisByPerspective = () => {
+    const groups: Record<string, any[]> = {};
+    laggingKpis.forEach((kpi: any) => {
+      const p = kpi.perspective || "Quy trình nội bộ";
+      let key = "Quy trình nội bộ";
+      if (p.includes("Tài chính")) key = "Tài chính";
+      else if (p.includes("Khách hàng")) key = "Khách hàng";
+      else if (p.includes("Học hỏi") || p.includes("Phát triển")) key = "Học hỏi & Phát triển";
+      
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(kpi);
+    });
+    return groups;
+  };
+
+  const groupedLaggingKpis = groupLaggingKpisByPerspective();
+
+  const perspectiveMeta: Record<string, { label: string, icon: any, colorClass: string, borderClass: string, textClass: string, bgClass: string }> = {
+    "Tài chính": { 
+      label: "Khía cạnh Tài chính", 
+      icon: DollarSign, 
+      colorClass: "bg-blue-600 dark:bg-blue-600/20 text-white dark:text-blue-400", 
+      borderClass: "border-l-blue-500",
+      textClass: "text-blue-500",
+      bgClass: "bg-blue-50/20 dark:bg-blue-950/5"
+    },
+    "Khách hàng": { 
+      label: "Khía cạnh Khách hàng", 
+      icon: Users, 
+      colorClass: "bg-teal-600 dark:bg-teal-600/20 text-white dark:text-teal-400", 
+      borderClass: "border-l-teal-500",
+      textClass: "text-teal-500",
+      bgClass: "bg-teal-50/20 dark:bg-teal-950/5"
+    },
+    "Quy trình nội bộ": { 
+      label: "Khía cạnh Quy trình nội bộ", 
+      icon: Zap, 
+      colorClass: "bg-amber-600 dark:bg-amber-600/20 text-white dark:text-amber-400", 
+      borderClass: "border-l-amber-500",
+      textClass: "text-amber-500",
+      bgClass: "bg-amber-50/20 dark:bg-amber-950/5"
+    },
+    "Học hỏi & Phát triển": { 
+      label: "Khía cạnh Học hỏi & Phát triển", 
+      icon: BookOpen, 
+      colorClass: "bg-purple-600 dark:bg-purple-600/20 text-white dark:text-purple-400", 
+      borderClass: "border-l-purple-500",
+      textClass: "text-purple-500",
+      bgClass: "bg-purple-50/20 dark:bg-purple-950/5"
+    }
+  };
+
+  const getPerspectiveMeta = (perspectiveName: string) => {
+    const name = perspectiveName || "Quy trình nội bộ";
+    if (name.includes("Tài chính")) return perspectiveMeta["Tài chính"];
+    if (name.includes("Khách hàng")) return perspectiveMeta["Khách hàng"];
+    if (name.includes("Quy trình")) return perspectiveMeta["Quy trình nội bộ"];
+    if (name.includes("Học hỏi")) return perspectiveMeta["Học hỏi & Phát triển"];
+    return perspectiveMeta["Quy trình nội bộ"];
+  };
 
   // Extract WBS tasks for upcoming quarters roadmap (Q3/Q4 tasks relative to selected periods)
   const allDbTasks: any[] = [];
@@ -498,89 +562,125 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode
           </span>
         </div>
 
-        <div className="mt-5 space-y-5 font-sans">
-          {laggingKpis.length === 0 ? (
+        <div className="mt-5 space-y-6.5 font-sans">
+          {Object.keys(groupedLaggingKpis).length === 0 ? (
             <div className="text-center py-10 bg-slate-50/50 dark:bg-slate-900/10 border border-border border-dashed rounded-xl text-sm text-muted-foreground italic">
               Không có chỉ số lagging KPI nào dưới 70% trong kỳ này. Hiệu suất rất tốt!
             </div>
           ) : (
-            laggingKpis.map((kpi: any) => {
-              const rootCause = getRootCause(kpi.id);
-              const recoveryPlan = getRecoveryPlan(kpi.id);
-              const kpiNote = getKpiNote(kpi.id);
-              const gapPoints = kpi.weight * (100 - kpi.progress);
+            Object.keys(groupedLaggingKpis).map((perspectiveKey) => {
+              const meta = getPerspectiveMeta(perspectiveKey);
+              const Icon = meta.icon;
+              const kpis = groupedLaggingKpis[perspectiveKey];
 
               return (
-                <div key={kpi.id} className="border border-border rounded-xl p-5 bg-slate-50/50 dark:bg-slate-900/30 flex flex-col gap-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <span className="bg-rose-500/10 border border-rose-500/20 text-rose-500 font-extrabold text-xs px-2.5 py-0.5 rounded-md font-heading uppercase shrink-0">
-                        {kpi.code} ({kpi.progress.toFixed(0)}% Tiến độ)
-                      </span>
-                      <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 font-heading">
-                        {kpi.objective || kpi.name}
-                      </h4>
+                <div key={perspectiveKey} className="space-y-4 text-left">
+                  {/* Perspective Divider / Header */}
+                  <div className="flex items-center gap-2.5 pb-2 border-b border-slate-150/70 dark:border-slate-800">
+                    <div className={`p-1.5 rounded-lg shadow-sm ${meta.colorClass}`}>
+                      <Icon className="h-4 w-4" />
                     </div>
-                    <span className="text-xs text-rose-550 dark:text-rose-450 font-bold font-sans">
-                      Hụt -{gapPoints.toFixed(1)} điểm BSC (Trọng số {(kpi.weight * 100).toFixed(0)}%)
+                    <span className="text-xs font-extrabold uppercase tracking-widest text-slate-700 dark:text-slate-350 font-heading">
+                      {meta.label}
+                    </span>
+                    <span className="text-xs font-bold text-slate-400 font-sans ml-1">
+                      ({kpis.length} chỉ số hụt)
                     </span>
                   </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm font-sans mt-1">
-                    <div className="space-y-1.5 border-r border-border pr-2 text-left">
-                      <label className="block font-extrabold text-slate-500 uppercase tracking-widest text-[11px]">
-                        {expandedMode ? "Nguyên nhân chính:" : "Nguyên nhân chính (Nhấp để sửa):"}
-                      </label>
-                      {expandedMode ? (
-                        <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-3 rounded-lg border border-border/80 bg-slate-100/40 dark:bg-slate-900/25 min-h-[90px] leading-relaxed whitespace-pre-line">
-                          {rootCause}
-                        </div>
-                      ) : (
-                        <textarea
-                          value={rootCause}
-                          onChange={(e) => handleDetailChange(kpi.id, "root_cause", e.target.value)}
-                          placeholder="Nhập nguyên nhân chính tại đây..."
-                          className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
-                        />
-                      )}
-                    </div>
-                    <div className="space-y-1.5 pl-0 md:pl-2 text-left">
-                      <label className="block font-extrabold text-accent uppercase tracking-widest text-[11px] flex items-center gap-1">
-                        <Zap className="h-3.5 w-3.5 text-accent animate-pulse" />
-                        {expandedMode ? "Kế hoạch khôi phục hành động (Q3 & Q4):" : "Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):"}
-                      </label>
-                      {expandedMode ? (
-                        <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-3 rounded-lg border border-border/80 bg-slate-100/40 dark:bg-slate-900/25 min-h-[90px] leading-relaxed whitespace-pre-line">
-                          {recoveryPlan}
-                        </div>
-                      ) : (
-                        <textarea
-                          value={recoveryPlan}
-                          onChange={(e) => handleDetailChange(kpi.id, "recovery_plan", e.target.value)}
-                          placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
-                          className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
-                        />
-                      )}
-                    </div>
-                  </div>
 
-                  {/* Interactive Note Area */}
-                  <div className="mt-2 border-t border-border pt-3.5">
-                    <label className="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-1">
-                      Ghi chú chỉ đạo của Ban điều hành / Action Notes:
-                    </label>
-                    {expandedMode ? (
-                      <div className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-3 rounded-lg border border-border/80 bg-slate-100/40 dark:bg-slate-900/25 min-h-[55px] leading-relaxed whitespace-pre-line">
-                        {kpiNote}
-                      </div>
-                    ) : (
-                      <textarea
-                        value={kpiNote}
-                        onChange={(e) => handleRescueNoteChange(kpi.id, e.target.value)}
-                        placeholder={`Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI ${kpi.code} tại đây...`}
-                        className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
-                      />
-                    )}
+                  {/* KPIs List */}
+                  <div className="space-y-4.5">
+                    {kpis.map((kpi: any) => {
+                      const rootCause = getRootCause(kpi.id);
+                      const recoveryPlan = getRecoveryPlan(kpi.id);
+                      const kpiNote = getKpiNote(kpi.id);
+                      const gapPoints = kpi.weight * (100 - kpi.progress);
+                      
+                      const progressSeverityColor = kpi.progress < 30 
+                        ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20" 
+                        : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20";
+
+                      return (
+                        <div key={kpi.id} className={`border border-border border-l-4 ${meta.borderClass} rounded-xl p-5 bg-glass-card shadow-xs hover:shadow-sm transition-all flex flex-col gap-4`}>
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                              <span className={`font-extrabold text-[10px] px-2 py-0.5 rounded-md font-heading uppercase shrink-0 ${progressSeverityColor}`}>
+                                {kpi.code} ({kpi.progress.toFixed(0)}% Tiến độ)
+                              </span>
+                              <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 font-heading">
+                                {kpi.objective || kpi.name}
+                              </h4>
+                            </div>
+                            
+                            <div className="flex items-center gap-1.5">
+                              <span className="bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 font-extrabold text-[11px] px-2.5 py-1 rounded-full font-sans uppercase shrink-0">
+                                Hụt -{gapPoints.toFixed(1)} điểm BSC
+                              </span>
+                              <span className="bg-slate-100 dark:bg-slate-800 text-slate-650 dark:text-slate-350 font-bold text-[10px] px-2 py-0.5 rounded">
+                                Trọng số {(kpi.weight * 100).toFixed(0)}%
+                              </span>
+                            </div>
+                          </div>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm font-sans">
+                            <div className="space-y-1.5 border-r border-border/85 pr-2 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
+                              <label className="block font-extrabold text-slate-500 uppercase tracking-widest text-[11px]">
+                                {expandedMode ? "Nguyên nhân chính:" : "Nguyên nhân chính (Nhấp để sửa):"}
+                              </label>
+                              {expandedMode ? (
+                                <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-355 min-h-[90px] leading-relaxed whitespace-pre-line text-left">
+                                  {rootCause}
+                                </div>
+                              ) : (
+                                <textarea
+                                  value={rootCause}
+                                  onChange={(e) => handleDetailChange(kpi.id, "root_cause", e.target.value)}
+                                  placeholder="Nhập nguyên nhân chính tại đây..."
+                                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
+                                />
+                              )}
+                            </div>
+                            <div className="space-y-1.5 pl-0 md:pl-2 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
+                              <label className="block font-extrabold text-accent uppercase tracking-widest text-[11px] flex items-center gap-1">
+                                <Zap className="h-3.5 w-3.5 text-accent animate-pulse" />
+                                {expandedMode ? "Kế hoạch khôi phục hành động (Q3 & Q4):" : "Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):"}
+                              </label>
+                              {expandedMode ? (
+                                <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-355 min-h-[90px] leading-relaxed whitespace-pre-line text-left">
+                                  {recoveryPlan}
+                                </div>
+                              ) : (
+                                <textarea
+                                  value={recoveryPlan}
+                                  onChange={(e) => handleDetailChange(kpi.id, "recovery_plan", e.target.value)}
+                                  placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
+                                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
+                                />
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Executive Callout Note Area */}
+                          <div className="bg-amber-500/5 dark:bg-amber-500/[0.02] border-l-2 border-l-amber-500/70 p-3.5 rounded-r-lg">
+                            <label className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest mb-1.5">
+                              Ghi chú chỉ đạo của Ban điều hành / Action Notes:
+                            </label>
+                            {expandedMode ? (
+                              <div className="text-sm font-semibold text-slate-750 dark:text-slate-300 min-h-[40px] leading-relaxed whitespace-pre-line text-left font-medium">
+                                {kpiNote}
+                              </div>
+                            ) : (
+                              <textarea
+                                value={kpiNote}
+                                onChange={(e) => handleRescueNoteChange(kpi.id, e.target.value)}
+                                placeholder={`Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI ${kpi.code} tại đây...`}
+                                className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
+                              />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               );
