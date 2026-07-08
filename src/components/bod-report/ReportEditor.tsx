@@ -582,21 +582,38 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                                             const match = task.title.match(/^(\d+\.\d+)/);
                                             const taskCode = match ? match[1] : "";
                                             
-                                            let taskKpiId = resolvedKpis[0]?.id || "it-kpi-2";
-                                            if (task.kpi_id) {
-                                              taskKpiId = task.kpi_id;
-                                            } else {
+                                            let taskKpiId = task.kpi_id || task.kpiId || "";
+                                            if (!taskKpiId) {
                                               if (report?.department_id === "CTY") {
                                                 const codeMatch = taskCode.split(".")[0];
                                                 const matchKpi = resolvedKpis.find((k: any) => k.code === `CTY-${codeMatch}`);
                                                 if (matchKpi) taskKpiId = matchKpi.id;
                                               } else {
-                                                if (taskCode.startsWith("1.")) taskKpiId = "it-kpi-4";
-                                                else if (taskCode.startsWith("2.")) taskKpiId = "it-kpi-3";
-                                                else if (taskCode.startsWith("3.")) taskKpiId = "it-kpi-2";
-                                                else if (taskCode.startsWith("4.")) taskKpiId = "it-kpi-6";
-                                                else if (taskCode.startsWith("5.")) taskKpiId = "it-kpi-5";
+                                                const desc = (task.description || task.deliverable || "").toLowerCase();
+                                                const title = (task.title || "").toLowerCase();
+                                                if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+                                                  taskKpiId = "it-kpi-6";
+                                                } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+                                                  taskKpiId = "it-kpi-5";
+                                                } else if (desc.includes("[kpi 4")) {
+                                                  taskKpiId = "it-kpi-4";
+                                                } else if (desc.includes("[kpi 3")) {
+                                                  taskKpiId = "it-kpi-3";
+                                                } else if (desc.includes("[kpi 2")) {
+                                                  taskKpiId = "it-kpi-2";
+                                                } else if (desc.includes("[kpi 1")) {
+                                                  taskKpiId = "it-kpi-1";
+                                                } else if (taskCode) {
+                                                  if (taskCode.startsWith("1.")) taskKpiId = "it-kpi-4";
+                                                  else if (taskCode.startsWith("2.")) taskKpiId = "it-kpi-3";
+                                                  else if (taskCode.startsWith("3.")) taskKpiId = "it-kpi-2";
+                                                  else if (taskCode.startsWith("4.")) taskKpiId = "it-kpi-6";
+                                                  else if (taskCode.startsWith("5.")) taskKpiId = "it-kpi-5";
+                                                }
                                               }
+                                            }
+                                            if (!taskKpiId) {
+                                              taskKpiId = resolvedKpis[0]?.id || "it-kpi-2";
                                             }
 
                                             return (
@@ -846,13 +863,33 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                                    const match = task.title.match(/^(\d+\.\d+)/);
                                    const taskCode = match ? match[1] : "";
                                    
-                                   let taskKpiId = "it-kpi-2"; // default CRM
-                                   if (taskCode.startsWith("1.")) taskKpiId = "it-kpi-4";
-                                   else if (taskCode.startsWith("2.")) taskKpiId = "it-kpi-3";
-                                   else if (taskCode.startsWith("3.")) taskKpiId = "it-kpi-2";
-                                   else if (taskCode.startsWith("4.")) taskKpiId = "it-kpi-6";
-                                   else if (taskCode.startsWith("5.")) taskKpiId = "it-kpi-5";
-                                   else if (task.kpi_id) taskKpiId = task.kpi_id;
+                                   let taskKpiId = task.kpi_id || task.kpiId || "";
+                                   if (!taskKpiId) {
+                                     const desc = (task.description || task.deliverable || "").toLowerCase();
+                                     const title = (task.title || "").toLowerCase();
+                                     if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+                                       taskKpiId = "it-kpi-6";
+                                     } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+                                       taskKpiId = "it-kpi-5";
+                                     } else if (desc.includes("[kpi 4")) {
+                                       taskKpiId = "it-kpi-4";
+                                     } else if (desc.includes("[kpi 3")) {
+                                       taskKpiId = "it-kpi-3";
+                                     } else if (desc.includes("[kpi 2")) {
+                                       taskKpiId = "it-kpi-2";
+                                     } else if (desc.includes("[kpi 1")) {
+                                       taskKpiId = "it-kpi-1";
+                                     } else if (taskCode) {
+                                       if (taskCode.startsWith("1.")) taskKpiId = "it-kpi-4";
+                                       else if (taskCode.startsWith("2.")) taskKpiId = "it-kpi-3";
+                                       else if (taskCode.startsWith("3.")) taskKpiId = "it-kpi-2";
+                                       else if (taskCode.startsWith("4.")) taskKpiId = "it-kpi-6";
+                                       else if (taskCode.startsWith("5.")) taskKpiId = "it-kpi-5";
+                                     }
+                                   }
+                                   if (!taskKpiId) {
+                                     taskKpiId = "it-kpi-2";
+                                   }
 
                                    return (
                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-slate-100 dark:border-slate-800/60 text-xs">

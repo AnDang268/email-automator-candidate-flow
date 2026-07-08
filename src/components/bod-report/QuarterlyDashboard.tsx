@@ -20,42 +20,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
-import { FALLBACK_KPI_DEFINITIONS } from "./BscInteractiveDashboard";
-
-const KPI_RESULTS_BY_QUARTER: Record<string, Record<string, string[]>> = {
-  "it-kpi-1": {
-    "Q1": ["Tiến độ: 25% (năm)", "Đang trong ngân sách dự toán Q1", "Thực chi: 95.5M / 150M"],
-    "Q2": ["Tiến độ: 50% (năm)", "Thực chi luỹ kế: 211.3M / 683.6M (đạt trong ngân sách)"]
-  },
-  "it-kpi-2": {
-    "Q1": ["Tiến độ: 100% tiến độ Q1", "Đồng bộ API CRM sang ERP cơ bản", "Cải tiến CRM cơ bản"],
-    "Q2": [
-      "Lũy kế: 60%",
-      "Đã bật tính năng NPP cho Online thực hiện (Cần plan phối hợp)",
-      "ZNS: Gửi thông tin đơn hàng bình thường. Gửi số bao/số thùng chưa triển khai do thiếu trường đồng bộ từ Kho (Chờ Misa hỗ trợ)",
-      "Cải tiến luồng CRM đồng bộ sang công việc và Kho hàng, và ngược lại",
-      "Xử lý AI --> CRM (Sort thứ tự hàng hóa)",
-      "Xử lý tra cứu tồn kho theo đơn vị tính nhỏ nhất",
-      "Bỏ lấy kho ở Kho A để check dữ liệu tồn kho đúng"
-    ]
-  },
-  "it-kpi-3": {
-    "Q1": ["Tiến độ: 100% tiến độ Q1", "Chuẩn bị quy trình quét mã LotNo"],
-    "Q2": ["Lũy kế: 70%", "Đã triển khai APP Kho hàng cho phiên bản WEB", "Triển khai tiếp theo Phần mobile APP vào quý sau"]
-  },
-  "it-kpi-4": {
-    "Q1": ["Tiến độ: 100% tiến độ Q1", "Nghiên cứu công cụ đặt hàng dự báo"],
-    "Q2": ["Lũy kế: 60%", "Đã thực hiện APP độc lập, còn lại người dùng test & update", "BOD chuyển thành dự án AI phân tích, IT tạm dừng phát triển thêm"]
-  },
-  "it-kpi-5": {
-    "Q1": ["Tiến độ: 100% tiến độ Q1", "Tự nghiên cứu ML cơ bản"],
-    "Q2": ["Lũy kế: 30%", "Mục đích dùng cho APP dự báo mua hàng", "Cty đổi hướng tiếp cận -> IT chuyển thành tự tìm hiểu cá nhân"]
-  },
-  "it-kpi-6": {
-    "Q1": ["Tiến độ: 20% tiến độ Q1", "Tổ chức đào tạo N8N session 1"],
-    "Q2": ["Lũy kế: 10%", "Đang review các workflow, task này thực hiện trong quý này"]
-  }
-};
+import { FALLBACK_KPI_DEFINITIONS, KPI_RESULTS_BY_QUARTER } from "./kpiConstants";
 
 const getKpiQuarterlyResults = (kpiId: string, period: string) => {
   const qMap = KPI_RESULTS_BY_QUARTER[kpiId] || {};
@@ -732,13 +697,30 @@ const QuarterlyDashboardContent = ({
       const match = t.title.match(/^(\d+\.\d+)/);
       const code = match ? match[1] : "";
       
-      let kpiId = "";
-      if (code.startsWith("1.")) kpiId = "it-kpi-4";
-      else if (code.startsWith("2.")) kpiId = "it-kpi-3";
-      else if (code.startsWith("3.")) kpiId = "it-kpi-2";
-      else if (code.startsWith("4.")) kpiId = "it-kpi-6";
-      else if (code.startsWith("5.")) kpiId = "it-kpi-5";
-      else if (t.kpi_id || t.kpiId) kpiId = t.kpi_id || t.kpiId;
+      let kpiId = t.kpi_id || t.kpiId || "";
+      if (!kpiId) {
+        const desc = (t.description || t.deliverable || "").toLowerCase();
+        const title = (t.title || "").toLowerCase();
+        if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+          kpiId = "it-kpi-6";
+        } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+          kpiId = "it-kpi-5";
+        } else if (desc.includes("[kpi 4")) {
+          kpiId = "it-kpi-4";
+        } else if (desc.includes("[kpi 3")) {
+          kpiId = "it-kpi-3";
+        } else if (desc.includes("[kpi 2")) {
+          kpiId = "it-kpi-2";
+        } else if (desc.includes("[kpi 1")) {
+          kpiId = "it-kpi-1";
+        } else {
+          if (code.startsWith("1.")) kpiId = "it-kpi-4";
+          else if (code.startsWith("2.")) kpiId = "it-kpi-3";
+          else if (code.startsWith("3.")) kpiId = "it-kpi-2";
+          else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+          else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+        }
+      }
 
       return {
         id: t.id,
@@ -1039,17 +1021,33 @@ const QuarterlyDashboardContent = ({
   const kpiChartData = resolvedKpis.map((kpi: any) => {
     let kpiId = kpi.id;
     const relatedTasks = activeTasks.filter((t: any) => {
-      const taskKpiId = t.kpi_id || t.kpiId;
-      if (taskKpiId === kpiId) return true;
-
-      const match = t.title.match(/^(\d+\.\d+)/);
-      const code = match ? match[1] : "";
-      if (kpiId === "it-kpi-4" && code.startsWith("1.")) return true;
-      if (kpiId === "it-kpi-3" && code.startsWith("2.")) return true;
-      if (kpiId === "it-kpi-2" && code.startsWith("3.")) return true;
-      if (kpiId === "it-kpi-5" && code.startsWith("5.")) return true;
-      if (kpiId === "it-kpi-6" && code.startsWith("4.")) return true;
-      return false;
+      let taskKpiId = t.kpiId || t.kpi_id;
+      if (!taskKpiId) {
+        const desc = (t.description || t.deliverable || "").toLowerCase();
+        const title = (t.title || "").toLowerCase();
+        if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+          taskKpiId = "it-kpi-6";
+        } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+          taskKpiId = "it-kpi-5";
+        } else if (desc.includes("[kpi 4")) {
+          taskKpiId = "it-kpi-4";
+        } else if (desc.includes("[kpi 3")) {
+          taskKpiId = "it-kpi-3";
+        } else if (desc.includes("[kpi 2")) {
+          taskKpiId = "it-kpi-2";
+        } else if (desc.includes("[kpi 1")) {
+          taskKpiId = "it-kpi-1";
+        } else {
+          const match = t.title.match(/^(\d+\.\d+)/);
+          const code = match ? match[1] : "";
+          if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
+          else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
+          else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
+          else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+          else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+        }
+      }
+      return taskKpiId === kpiId;
     });
 
     let progress = 0;
@@ -1148,6 +1146,13 @@ const QuarterlyDashboardContent = ({
   const taskPct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   const totalBscWeighted = parseFloat(kpiChartData.reduce((acc, k) => acc + (k.progress * k.weight), 0).toFixed(1));
+
+  // Dynamic progress values for executive summary cards
+  const it3Kpi = kpiChartData.find(k => k.id === "it-kpi-3");
+  const it6Kpi = kpiChartData.find(k => k.id === "it-kpi-6");
+  const it3Progress = it3Kpi ? it3Kpi.progress : 70;
+  const it6Progress = it6Kpi ? it6Kpi.progress : 10;
+  const it6Gap = 25 - (25 * it6Progress / 100);
 
   // Gap Chart Data: Stacked horizontal bars (Score vs Gap)
   const gapChartData = kpiChartData.map((k: any) => {
@@ -1358,19 +1363,19 @@ const QuarterlyDashboardContent = ({
                   <div className="flex gap-8 items-center">
                     <div className="text-center">
                       <span className="block text-2xl font-black text-emerald-400">
-                        {kpiChartData.filter((k: any) => k.progress >= 95).length}
+                        {kpiChartData.filter((k: any) => k.progress >= 85).length}
                       </span>
                       <span className="text-xs font-bold text-slate-400 uppercase">Đạt chỉ tiêu</span>
                     </div>
                     <div className="text-center">
                       <span className="block text-2xl font-black text-amber-400">
-                        {kpiChartData.filter((k: any) => k.progress >= 80 && k.progress < 95).length}
+                        {kpiChartData.filter((k: any) => k.progress >= 70 && k.progress < 85).length}
                       </span>
                       <span className="text-xs font-bold text-slate-400 uppercase">Cảnh báo</span>
                     </div>
                     <div className="text-center">
                       <span className="block text-2xl font-black text-rose-400">
-                        {kpiChartData.filter((k: any) => k.progress < 80).length}
+                        {kpiChartData.filter((k: any) => k.progress < 70).length}
                       </span>
                       <span className="text-xs font-bold text-slate-400 uppercase">Chưa đạt</span>
                     </div>
@@ -1434,7 +1439,7 @@ const QuarterlyDashboardContent = ({
                       {kpiChartData.map((entry, idx) => (
                         <Cell 
                           key={`cell-${idx}`} 
-                          fill={entry.progress >= 95 ? '#10b981' : entry.progress >= 80 ? '#f59e0b' : '#3b82f6'} 
+                          fill={entry.progress >= 85 ? '#10b981' : entry.progress >= 70 ? '#f59e0b' : '#ef4444'} 
                         />
                       ))}
                     </Bar>
@@ -1600,7 +1605,7 @@ const QuarterlyDashboardContent = ({
             </div>
 
             <p className="text-sm md:text-base font-semibold leading-relaxed insights-light-text">
-              Còn {(100 - totalBscWeighted).toFixed(1)} điểm để về đích 100%. Tập trung khắc phục {kpiChartData.filter((k: any) => k.progress < 80).length} KPI đang chậm tiến độ.
+              Còn {(100 - totalBscWeighted).toFixed(1)} điểm để về đích 100%. Tập trung khắc phục {kpiChartData.filter((k: any) => k.progress < 70).length} KPI đang chậm tiến độ.
             </p>
           </div>
 
@@ -1608,16 +1613,16 @@ const QuarterlyDashboardContent = ({
           <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-3 gap-5 border-t lg:border-t-0 lg:border-l border-slate-700/50 pt-6 lg:pt-0 lg:pl-8">
             <div className="space-y-3 text-left">
               <span className="text-xs font-bold uppercase tracking-widest block font-heading" style={{ color: '#34d399' }}>★ Điểm sáng</span>
-              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">70%</div>
+              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">{it3Progress.toFixed(0)}%</div>
               <p className="text-xs md:text-sm font-bold leading-snug insights-light-text">Nâng cao hiệu quả quản lý & vận hành Kho</p>
               <p className="text-xs font-semibold insights-muted-text">IT-3 · Trọng số 20%</p>
             </div>
 
             <div className="space-y-3 text-left">
               <span className="text-xs font-bold uppercase tracking-widest block font-heading" style={{ color: '#f87171' }}>▲ Rủi ro lớn nhất</span>
-              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">10%</div>
+              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">{it6Progress.toFixed(0)}%</div>
               <p className="text-xs md:text-sm font-bold leading-snug insights-light-text">Nâng cao năng lực ứng dụng Automation (n8n)</p>
-              <p className="text-xs font-bold" style={{ color: '#f87171' }}>IT-6 · Trọng số 25% · Gap 22.5 điểm</p>
+              <p className="text-xs font-bold" style={{ color: '#f87171' }}>IT-6 · Trọng số 25% · Gap {it6Gap.toFixed(1)} điểm</p>
             </div>
 
             <div className="space-y-3 text-left">
@@ -1638,27 +1643,27 @@ const QuarterlyDashboardContent = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3.5 text-xs md:text-sm font-semibold insights-muted-text">
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-1:</strong> Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.</span>
+              <span><strong className="insights-white-text">IT-1 (Kiểm soát chi phí IT):</strong> Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-2:</strong> Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.</span>
+              <span><strong className="insights-white-text">IT-2 (Cải tiến CRM):</strong> Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-3:</strong> Cần Kho phối hợp UAT bản mobile để đóng KPI.</span>
+              <span><strong className="insights-white-text">IT-3 (App Kho & Vận hành):</strong> Cần Kho phối hợp UAT bản mobile để đóng KPI.</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-4:</strong> Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm.</span>
+              <span><strong className="insights-white-text">IT-4 (App dự báo mua hàng):</strong> Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm.</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-5:</strong> Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.</span>
+              <span><strong className="insights-white-text">IT-5 (Phân tích data/ML):</strong> Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.</span>
             </div>
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-6:</strong> Rủi ro lớn nhất — trọng số 25% nhưng mới 10%. Cần khởi động ngay.</span>
+              <span><strong className="insights-white-text">IT-6 (Tự động hóa & N8N):</strong> Rủi ro lớn nhất — trọng số 25% nhưng mới {it6Progress.toFixed(0)}%. Cần khởi động ngay.</span>
             </div>
           </div>
         </div>
@@ -1717,7 +1722,7 @@ const QuarterlyDashboardContent = ({
                 <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-600" style={{ width: `${totalBscWeighted}%` }}></div>
               </div>
               <p className="mt-2 text-xs text-muted-foreground font-sans font-semibold">
-                Còn {(100 - totalBscWeighted).toFixed(1)}% để về đích · Đạt {kpiChartData.filter((k: any) => k.progress >= 95).length}/6 KPI
+                Còn {(100 - totalBscWeighted).toFixed(1)}% để về đích · Đạt {kpiChartData.filter((k: any) => k.progress >= 85).length}/6 KPI
               </p>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary shadow-sm shrink-0">
@@ -1930,7 +1935,7 @@ const QuarterlyDashboardContent = ({
               <p className="eyebrow">Điểm kéo giảm KPI</p>
               <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">Điểm đạt được vs. điểm còn thiếu, theo KPI</h3>
               <p className="mt-1 text-sm text-muted-foreground font-sans">
-                Mỗi thanh = tỷ trọng KPI (tối đa 100). Phần sáng = đã đạt, phần tối = còn thiếu.
+                Mỗi thanh đại diện cho tổng điểm tối đa của KPI đó (theo trọng số). Phần có màu thể hiện điểm số đã đạt, phần xám nhạt thể hiện điểm còn thiếu.
               </p>
             </div>
           </div>
@@ -1945,11 +1950,42 @@ const QuarterlyDashboardContent = ({
                 <XAxis type="number" domain={[0, 30]} tick={{ fontSize: 10 }} stroke="var(--border)" />
                 <YAxis dataKey="code" type="category" tick={{ fontSize: 10, fontWeight: "bold" }} stroke="var(--border)" />
                 <Tooltip 
-                  formatter={(value, name) => [
-                    `${value} điểm`, 
-                    name === "score" ? "Đã đạt" : "Còn thiếu"
-                  ]}
-                  contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8 }}
+                  content={({ active, payload, label }) => {
+                    if (active && payload && payload.length) {
+                      const kpiCode = label;
+                      const kpiDef = resolvedKpis.find((rk: any) => {
+                        const rkCode = rk.code || rk.id.replace("it-kpi-", "IT-").toUpperCase();
+                        return rkCode === kpiCode;
+                      });
+                      const kpiName = kpiDef ? kpiDef.name : "";
+                      const kpiObj = kpiDef ? kpiDef.objective : "";
+                      
+                      const scoreVal = payload[0].value;
+                      const gapVal = payload[1] ? payload[1].value : 0;
+                      const totalVal = (scoreVal as number) + (gapVal as number);
+                      const progressPct = totalVal > 0 ? Math.round(((scoreVal as number) / totalVal) * 100) : 0;
+                      
+                      return (
+                        <div className="card-executive p-3 bg-white dark:bg-slate-900 border border-border rounded-lg shadow-md font-sans text-xs max-w-sm">
+                          <p className="font-bold text-primary font-heading border-b border-border pb-1 mb-1.5 flex items-center justify-between gap-4">
+                            <span>{kpiCode}: {kpiObj || kpiName}</span>
+                            <span className="text-[10px] text-muted-foreground">Trọng số {totalVal}%</span>
+                          </p>
+                          <div className="space-y-1 font-semibold text-left">
+                            <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-400 gap-4">
+                              <span>Đã đạt:</span>
+                              <span className="num font-mono">{scoreVal} điểm ({progressPct}%)</span>
+                            </div>
+                            <div className="flex justify-between items-center text-slate-500 gap-4">
+                              <span>Còn thiếu:</span>
+                              <span className="num font-mono">{gapVal} điểm ({100 - progressPct}%)</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
                 />
                 <Bar dataKey="score" stackId="a" radius={[0, 4, 4, 0]}>
                   {gapChartData.map((entry, index) => (

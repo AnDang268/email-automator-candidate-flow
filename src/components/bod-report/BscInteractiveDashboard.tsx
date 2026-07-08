@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { FALLBACK_KPI_DEFINITIONS, KPI_NOTES, KPI_RESULTS_BY_QUARTER } from "./kpiConstants";
 import { createPortal } from "react-dom";
 import { exportToPdf, exportToPptx, ExportReportData } from "@/utils/reportExportHelper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -45,41 +46,7 @@ const COMPANY_MAP_NODES = [
   { id: "cty-kpi-11", stt: 11, perspective: "Học hỏi & Phát triển", name: "CTY-11: Nâng cao năng lực dự án", target: "Thành công 5 dự án lớn", hasLink: true },
   { id: "cty-kpi-12", stt: 12, perspective: "Học hỏi & Phát triển", name: "CTY-12: Đáp ứng đủ nguồn nhân lực", target: "Tuyển dụng đạt 90%", hasLink: false }
 ];
-
-const KPI_RESULTS_BY_QUARTER: Record<string, Record<string, string[]>> = {
-  "it-kpi-1": {
-    "Q1": ["Tiến độ: 25% (năm)", "Đang trong ngân sách dự toán Q1", "Thực chi: 95.5M / 150M"],
-    "Q2": ["Tiến độ: 50% (năm)", "Thực chi luỹ kế: 211.3M / 683.6M (đạt trong ngân sách)"]
-  },
-  "it-kpi-2": {
-    "Q1": ["Tiến độ: 100% tiến độ Q1", "Đồng bộ API CRM sang ERP cơ bản", "Cải tiến CRM cơ bản"],
-    "Q2": [
-      "Lũy kế: 60%",
-      "Đã bật tính năng NPP cho Online thực hiện (Cần plan phối hợp)",
-      "ZNS: Gửi thông tin đơn hàng bình thường. Gửi số bao/số thùng chưa triển khai do thiếu trường đồng bộ từ Kho (Chờ Misa hỗ trợ)",
-      "Cải tiến luồng CRM đồng bộ sang công việc và Kho hàng, và ngược lại",
-      "Xử lý AI --> CRM (Sort thứ tự hàng hóa)",
-      "Xử lý tra cứu tồn kho theo đơn vị tính nhỏ nhất",
-      "Bỏ lấy kho ở Kho A để check dữ liệu tồn kho đúng"
-    ]
-  },
-  "it-kpi-3": {
-    "Q1": ["Tiến độ: 100% tiến độ Q1", "Chuẩn bị quy trình quét mã LotNo"],
-    "Q2": ["Lũy kế: 70%", "Đã triển khai APP Kho hàng cho phiên bản WEB", "Triển khai tiếp theo Phần mobile APP vào quý sau"]
-  },
-  "it-kpi-4": {
-    "Q1": ["Tiến độ: 100% tiến độ Q1", "Nghiên cứu công cụ đặt hàng dự báo"],
-    "Q2": ["Lũy kế: 60%", "Đã thực hiện APP độc lập, còn lại người dùng test & update", "BOD chuyển thành dự án AI phân tích, IT tạm dừng phát triển thêm"]
-  },
-  "it-kpi-5": {
-    "Q1": ["Tiến độ: 100% tiến độ Q1", "Tự nghiên cứu ML cơ bản"],
-    "Q2": ["Lũy kế: 30%", "Mục đích dùng cho APP dự báo mua hàng", "Cty đổi hướng tiếp cận -> IT chuyển thành tự tìm hiểu cá nhân"]
-  },
-  "it-kpi-6": {
-    "Q1": ["Tiến độ: 20% tiến độ Q1", "Tổ chức đào tạo N8N session 1"],
-    "Q2": ["Lũy kế: 10%", "Đang review các workflow, task này thực hiện trong quý này"]
-  }
-};
+// KPI_RESULTS_BY_QUARTER imported from kpiConstants.ts
 
 const getKpiQuarterlyResults = (kpiId: string, period: string) => {
   const qMap = KPI_RESULTS_BY_QUARTER[kpiId] || {};
@@ -128,41 +95,7 @@ const getKpiQuarterlyResults = (kpiId: string, period: string) => {
   }
   return [];
 };
-
-// Backup hardcoded fallback definitions (in case database config is missing)
-const KPI_NOTES: Record<string, string> = {
-  "it-kpi-1": "Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.",
-  "it-kpi-2": "Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.",
-  "it-kpi-3": "Cần Kho phối hợp UAT bản mobile để đóng KPI.",
-  "it-kpi-4": "Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm.",
-  "it-kpi-5": "Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.",
-  "it-kpi-6": "Rủi ro lớn nhất — trọng số 25% nhưng mới 10%. Cần khởi động ngay."
-};
-
-export const FALLBACK_KPI_DEFINITIONS = {
-  IT: [
-    { id: "it-kpi-1", perspective: "Tài chính", stt: 1, objective: "Kiểm soát hiệu quả chi phí IT", name: "Chi phí ngoài ngân sách IT năm 2026 không vượt quá 5%", unit: "%", weight: 0.05, direction: "lower_better", formula: "((CP thực tế - CP ngân sách) / CP ngân sách) * 100", target: 0.05, targetText: "5%", responsibility: "IT", notes: "tách: ổn định + đầu tư mới" },
-    { id: "it-kpi-2", perspective: "Khách hàng", stt: 2, objective: "Cải tiến hệ thống CRM", name: "Hệ thống CRM đáp ứng được yêu cầu quản lý và vận hành", unit: "%", weight: 0.20, direction: "higher_better", formula: "Các tính năng thực tế của CRM so với yêu cầu", target: 1.0, targetText: "100%", responsibility: "IT & MKT & KD", notes: "- ZNS gửi thông báo qua Zalo cho khách hàng\n- Cổng thông tin đặt hàng trên CRM dành cho NPP\n- Email marketing / Tự động gửi Email/SMS chăm sóc KH\n- Báo cáo hiệu quả chăm sóc KH" },
-    { id: "it-kpi-3", perspective: "Quy trình nội bộ", stt: 3, objective: "Nâng cao hiệu quả quản lý & vận hành Kho", name: "Launching APP kho đúng thời hạn", unit: "Thời gian", weight: 0.20, direction: "higher_better", formula: "Thời gian launching", target: 1.0, targetText: "Đạt Q2", responsibility: "IT & KHO", notes: "Launching APP kho đúng thời hạn" },
-    { id: "it-kpi-4", perspective: "Quy trình nội bộ", stt: 4, objective: "Nâng cao hiệu quả hoạt động mua hàng", name: "Phát triển & triển khai APP dự báo mua hàng", unit: "Ứng dụng", weight: 0.25, direction: "higher_better", formula: "Hoàn thành đặt hàng & PP đưa vào sử dụng", target: 1.0, targetText: "1 (Q4)", responsibility: "IT & PP", notes: "Chi phí APP" },
-    { id: "it-kpi-5", perspective: "Học hỏi & Phát triển", stt: 5, objective: "Nâng cao kỹ năng phân tích với Machine Learning", name: "Nâng cao năng lực phân tích data", unit: "Khóa học", weight: 0.05, direction: "higher_better", formula: "Số lượng khóa học hoàn thành", target: 1.0, targetText: "1 khóa", responsibility: "IT", notes: "Chi phí khóa học (nếu có)\nDùng để phân tích APP và phân tích project" },
-    { id: "it-kpi-6", perspective: "Học hỏi & Phát triển", stt: 6, objective: "Nâng cao năng lực ứng dụng Automation cho đội ngũ", name: "Tổ chức đào tạo N8N & triển khai Automation", unit: "Số lượng", weight: 0.25, direction: "higher_better", formula: ">=3 sessions; >=6 automations", target: 6.0, targetText: "3 sessions/6 auto", responsibility: "IT & HR", notes: "- IT không chịu trách nhiệm thay thế hoặc thực hiện nghiệp vụ thay cho phòng ban.\n- Yêu cầu các bộ phận phối hợp test/nghiệm thu." }
-  ],
-  CTY: [
-    { id: "cty-kpi-1", perspective: "Tài chính", stt: 1, objective: "Doanh thu thuần", name: "Tổng doanh thu thuần", unit: "Tỷ đồng", weight: 0.40, direction: "higher_better", formula: "Doanh thu thực đạt đến 31/12/2026", target: 137, targetText: "137 tỷ" },
-    { id: "cty-kpi-2", perspective: "Tài chính", stt: 2, objective: "Tăng tỷ lệ lợi nhuận", name: "Tỷ lệ lợi nhuận/ doanh thu", unit: "%", weight: 0.00, direction: "higher_better", formula: "Lợi nhuận trước thuế/ Tổng doanh thu", target: 15, targetText: "15%" },
-    { id: "cty-kpi-3", perspective: "Tài chính", stt: 3, objective: "Tăng doanh thu sp mới", name: "Doanh thu các sản phẩm mới (thời gian thương mại hóa <12 tháng)", unit: "Tỷ đồng", weight: 0.05, direction: "higher_better", formula: "Doanh thu thực đạt đến 31/12/2026", target: 8, targetText: "8 tỷ" },
-    { id: "cty-kpi-4", perspective: "Khách hàng", stt: 4, objective: "Quyền phân phối", name: "Đạt được quyền phân phối chính thức cho Michelin và NTN", unit: "Nhãn", weight: 0.05, direction: "higher_better", formula: "Số lượng nhãn đạt yêu cầu", target: 2, targetText: "2 nhãn" },
-    { id: "cty-kpi-5", perspective: "Khách hàng", stt: 5, objective: "Tăng doanh thu bình quân mỗi KH", name: "Tỷ lệ tăng Doanh thu bình quân khách hàng theo kênh", unit: "%", weight: 0.00, direction: "higher_better", formula: "Doanh thu bình quân KH 2026/2025", target: 10, targetText: "10%" },
-    { id: "cty-kpi-6", perspective: "Khách hàng", stt: 6, objective: "Phát triển thị kênh công nghiệp", name: "Số lượng KH mới nhóm nhà máy gia công chế tạo máy", unit: "Số KH", weight: 0.05, direction: "higher_better", formula: "Số lượng KH mở mới duy trì trên 3 tháng", target: 8, targetText: "8 KH" },
-    { id: "cty-kpi-7", perspective: "Khách hàng", stt: 7, objective: "Tăng chất lượng sản phẩm cung cấp", name: "Tỷ lệ sản phẩm đạt chuẩn được giao cho KH nhà máy", unit: "%", weight: 0.00, direction: "higher_better", formula: "Tỷ lệ SP đạt chuẩn/Tổng số SP giao", target: 0.98, targetText: "98%" },
-    { id: "cty-kpi-8", perspective: "Quy trình nội bộ", stt: 8, objective: "Cải tiến hệ thống CRM", name: "Hệ thống CRM đáp ứng được yêu cầu quản lý và vận hành", unit: "%", weight: 0.05, direction: "higher_better", formula: "Các tính năng thực tế CRM so với yêu cầu", target: 1.0, targetText: "100%" },
-    { id: "cty-kpi-9", perspective: "Quy trình nội bộ", stt: 9, objective: "Tăng tỷ lệ tự động hóa quy trình", name: "30% quy trình nội bộ được tự động hóa", unit: "%", weight: 0.10, direction: "higher_better", formula: "Tỷ lệ quy trình tự động hóa/Tổng số", target: 0.30, targetText: "30%" },
-    { id: "cty-kpi-10", perspective: "Học hỏi & Phát triển", stt: 10, objective: "Nâng cao năng lực lãnh đạo", name: "Số lượng Leaders xây dựng IDP và đào tạo Leadership", unit: "Số lượng", weight: 0.10, direction: "higher_better", formula: "Số lượng thực tế", target: 5, targetText: "5 người" },
-    { id: "cty-kpi-11", perspective: "Học hỏi & Phát triển", stt: 11, objective: "Nâng cao năng lực triển khai dự án", name: "Số lượng các DA được triển khai thành công", unit: "Số lượng", weight: 0.10, direction: "higher_better", formula: "Số lượng thực tế", target: 5, targetText: "5 DA" },
-    { id: "cty-kpi-12", perspective: "Học hỏi & Phát triển", stt: 12, objective: "Đáp ứng đủ nguồn nhân lực", name: "Tỷ lệ đáp ứng nhân sự theo yêu cầu", unit: "%", weight: 0.10, direction: "higher_better", formula: "Số lượng tuyển mới đạt thử việc/Kế hoạch", target: 0.90, targetText: "90%" }
-  ]
-};
+// KPI_NOTES and FALLBACK_KPI_DEFINITIONS imported from kpiConstants.ts
 
 const FALLBACK_STRATEGIC_MAPPINGS = {
   "cty-kpi-2": {
@@ -355,14 +288,30 @@ export const BscInteractiveDashboard = ({
     const mappedTasks = dbTasks.map(t => {
       const match = t.title.match(/^(\d+\.\d+)/);
       const code = match ? match[1] : "";
-      let taskKpiId = t.kpiId || "";
-      if (!taskKpiId && code) {
+      let taskKpiId = t.kpiId || t.kpi_id || "";
+      if (!taskKpiId) {
         if (selectedDept === "IT") {
-          if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
-          else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
-          else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
-          else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
-          else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+          const desc = (t.description || t.deliverable || "").toLowerCase();
+          const title = (t.title || "").toLowerCase();
+          if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+            taskKpiId = "it-kpi-6";
+          } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+            taskKpiId = "it-kpi-5";
+          } else if (desc.includes("[kpi 4")) {
+            taskKpiId = "it-kpi-4";
+          } else if (desc.includes("[kpi 3")) {
+            taskKpiId = "it-kpi-3";
+          } else if (desc.includes("[kpi 2")) {
+            taskKpiId = "it-kpi-2";
+          } else if (desc.includes("[kpi 1")) {
+            taskKpiId = "it-kpi-1";
+          } else if (code) {
+            if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
+            else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
+            else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
+            else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+            else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+          }
         } else {
           if (code.startsWith("1.")) taskKpiId = "cty-kpi-1";
           else if (code.startsWith("2.")) taskKpiId = "cty-kpi-2";
@@ -387,13 +336,29 @@ export const BscInteractiveDashboard = ({
       const mockMapped = mockPeriodTasks.map((t: any) => {
         const match = t.title.match(/^(\d+\.\d+)/);
         const code = match ? match[1] : "";
-        let taskKpiId = "";
-        if (code) {
-          if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
-          else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
-          else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
-          else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
-          else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+        let taskKpiId = t.kpiId || t.kpi_id || "";
+        if (!taskKpiId) {
+          const desc = (t.description || t.deliverable || "").toLowerCase();
+          const title = (t.title || "").toLowerCase();
+          if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+            taskKpiId = "it-kpi-6";
+          } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+            taskKpiId = "it-kpi-5";
+          } else if (desc.includes("[kpi 4")) {
+            taskKpiId = "it-kpi-4";
+          } else if (desc.includes("[kpi 3")) {
+            taskKpiId = "it-kpi-3";
+          } else if (desc.includes("[kpi 2")) {
+            taskKpiId = "it-kpi-2";
+          } else if (desc.includes("[kpi 1")) {
+            taskKpiId = "it-kpi-1";
+          } else if (code) {
+            if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
+            else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
+            else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
+            else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+            else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+          }
         }
         return {
           id: t.id,
@@ -1331,14 +1296,30 @@ export const BscInteractiveDashboard = ({
     const mappedTasks = dbTasks.map(t => {
       const match = t.title.match(/^(\d+\.\d+)/);
       const code = match ? match[1] : "";
-      let taskKpiId = t.kpiId || "";
-      if (!taskKpiId && code) {
+      let taskKpiId = t.kpiId || t.kpi_id || "";
+      if (!taskKpiId) {
         if (dept === "IT") {
-          if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
-          else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
-          else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
-          else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
-          else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+          const desc = (t.description || t.deliverable || "").toLowerCase();
+          const title = (t.title || "").toLowerCase();
+          if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+            taskKpiId = "it-kpi-6";
+          } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+            taskKpiId = "it-kpi-5";
+          } else if (desc.includes("[kpi 4")) {
+            taskKpiId = "it-kpi-4";
+          } else if (desc.includes("[kpi 3")) {
+            taskKpiId = "it-kpi-3";
+          } else if (desc.includes("[kpi 2")) {
+            taskKpiId = "it-kpi-2";
+          } else if (desc.includes("[kpi 1")) {
+            taskKpiId = "it-kpi-1";
+          } else if (code) {
+            if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
+            else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
+            else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
+            else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+            else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+          }
         } else {
           if (code.startsWith("1.")) taskKpiId = "cty-kpi-1";
           else if (code.startsWith("2.")) taskKpiId = "cty-kpi-2";
@@ -2921,9 +2902,9 @@ export const BscInteractiveDashboard = ({
                               ? "bg-accent-soft border-2 border-accent shadow-md shadow-accent/10 scale-[1.01] cursor-pointer"
                               : !isClickable
                                 ? "border-slate-100 bg-slate-50/35 text-slate-500 hover:border-slate-300"
-                                : pct >= 95
+                                : pct >= 85
                                   ? "border-emerald-200 bg-emerald-50/20 text-emerald-950 hover:bg-emerald-50/40 cursor-pointer"
-                                  : pct >= 80
+                                  : pct >= 70
                                     ? "border-amber-200 bg-amber-50/20 text-amber-950 hover:bg-amber-50/40 cursor-pointer"
                                     : pct > 0
                                       ? "border-rose-200 bg-rose-50/20 text-rose-950 hover:bg-rose-50/40 cursor-pointer"
@@ -2940,15 +2921,15 @@ export const BscInteractiveDashboard = ({
                                   <h4 className="font-bold text-xs font-heading leading-tight">{node.name}</h4>
                                   {pct > 0 ? (
                                     <span className={`text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded-md ${
-                                      pct >= 95 ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20" :
-                                      pct >= 80 ? "bg-amber-500/10 text-amber-700 border border-amber-500/20" :
+                                      pct >= 85 ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20" :
+                                      pct >= 70 ? "bg-amber-500/10 text-amber-700 border border-amber-500/20" :
                                       "bg-rose-500/10 text-rose-700 border border-rose-500/20"
                                     }`}>
-                                      {pct >= 95 ? "ĐẠT" : pct >= 80 ? "CẢNH BÁO" : "Yếu"}
+                                      {pct >= 85 ? "ĐẠT" : pct >= 70 ? "CẢNH BÁO" : "Chưa đạt"}
                                     </span>
                                   ) : (
                                     <span className="text-[8px] font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-md">
-                                      Chưa đạt
+                                      Chưa bắt đầu
                                     </span>
                                   )}
                                 </div>
@@ -2961,8 +2942,8 @@ export const BscInteractiveDashboard = ({
                                 <div className="h-1 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                                   <div 
                                     className={`h-full rounded-full transition-all duration-300 ${
-                                      pct >= 95 ? "bg-emerald-500" :
-                                      pct >= 80 ? "bg-amber-500" : pct > 0 ? "bg-rose-500" : "bg-slate-300"
+                                      pct >= 85 ? "bg-emerald-500" :
+                                      pct >= 70 ? "bg-amber-500" : pct > 0 ? "bg-rose-500" : "bg-slate-300"
                                     }`}
                                     style={{ width: `${pct}%` }}
                                   />
@@ -3003,9 +2984,9 @@ export const BscInteractiveDashboard = ({
                     
                     const cardColorStyle = isSelected
                       ? "bg-accent-soft border-2 border-accent shadow-md shadow-accent/10 scale-[1.01] cursor-pointer"
-                      : pct >= 95
+                      : pct >= 85
                         ? "border-emerald-200 bg-emerald-50/20 text-emerald-950 hover:bg-emerald-50/40 cursor-pointer"
-                        : pct >= 80
+                        : pct >= 70
                           ? "border-amber-200 bg-amber-50/20 text-amber-950 hover:bg-amber-50/40 cursor-pointer"
                           : pct > 0
                             ? "border-rose-200 bg-rose-50/20 text-rose-950 hover:bg-rose-50/40 cursor-pointer"
@@ -3023,12 +3004,12 @@ export const BscInteractiveDashboard = ({
                             {kpi.id.toUpperCase().replace("-KPI-", "-")}: {kpi.objective}
                           </h4>
                           <span className={`text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded-md ${
-                            pct >= 95 ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20" :
-                            pct >= 80 ? "bg-amber-500/10 text-amber-700 border border-amber-500/20" :
+                            pct >= 85 ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20" :
+                            pct >= 70 ? "bg-amber-500/10 text-amber-700 border border-amber-500/20" :
                             pct > 0 ? "bg-rose-500/10 text-rose-700 border border-rose-500/20" :
                             "bg-slate-100 text-slate-500"
                           }`}>
-                            {pct >= 95 ? "ĐẠT" : pct >= 80 ? "CẢNH BÁO" : pct > 0 ? "Yếu" : "Chưa đạt"}
+                            {pct >= 85 ? "ĐẠT" : pct >= 70 ? "CẢNH BÁO" : pct > 0 ? "Chưa đạt" : "Chưa bắt đầu"}
                           </span>
                         </div>
 
@@ -3040,8 +3021,8 @@ export const BscInteractiveDashboard = ({
                         <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                           <div 
                             className={`h-full rounded-full transition-all duration-300 ${
-                              pct >= 95 ? "bg-emerald-500" :
-                              pct >= 80 ? "bg-amber-500" : pct > 0 ? "bg-rose-500" : "bg-slate-300"
+                              pct >= 85 ? "bg-emerald-500" :
+                              pct >= 70 ? "bg-amber-500" : pct > 0 ? "bg-rose-500" : "bg-slate-300"
                             }`}
                             style={{ width: `${pct}%` }}
                           />

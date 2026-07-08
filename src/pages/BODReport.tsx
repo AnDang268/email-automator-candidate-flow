@@ -123,15 +123,32 @@ export default function BODReport() {
     };
 
     tasks.forEach((t: any) => {
-      const match = t.title.match(/^(\d+\.\d+)/);
-      const code = match ? match[1] : "";
-      let kpiId = "";
-      if (code.startsWith("1.")) kpiId = "it-kpi-4";
-      else if (code.startsWith("2.")) kpiId = "it-kpi-3";
-      else if (code.startsWith("3.")) kpiId = "it-kpi-2";
-      else if (code.startsWith("4.")) kpiId = "it-kpi-6";
-      else if (code.startsWith("5.")) kpiId = "it-kpi-5";
-      else if (t.kpiId) kpiId = t.kpiId;
+      let kpiId = t.kpi_id || t.kpiId || "";
+      if (!kpiId) {
+        const desc = (t.description || "").toLowerCase();
+        const title = (t.title || "").toLowerCase();
+        if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+          kpiId = "it-kpi-6";
+        } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+          kpiId = "it-kpi-5";
+        } else if (desc.includes("[kpi 4")) {
+          kpiId = "it-kpi-4";
+        } else if (desc.includes("[kpi 3")) {
+          kpiId = "it-kpi-3";
+        } else if (desc.includes("[kpi 2")) {
+          kpiId = "it-kpi-2";
+        } else if (desc.includes("[kpi 1")) {
+          kpiId = "it-kpi-1";
+        } else {
+          const match = t.title.match(/^(\d+\.\d+)/);
+          const code = match ? match[1] : "";
+          if (code.startsWith("1.")) kpiId = "it-kpi-4";
+          else if (code.startsWith("2.")) kpiId = "it-kpi-3";
+          else if (code.startsWith("3.")) kpiId = "it-kpi-2";
+          else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+          else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+        }
+      }
 
       if (kpiId && kpiTasksMap[kpiId]) {
         kpiTasksMap[kpiId].push(t);

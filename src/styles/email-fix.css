@@ -57,17 +57,16 @@ mark,
   box-sizing: border-box;
 }
 
-/* Ensure proper text colors for cards and content */
+/* Ensure proper text colors for cards and content in light mode */
 .bg-white,
-.bg-card,
-.card {
+:not(.dark) .bg-card,
+:not(.dark) .card {
   color: #000;
 }
 
 /* Fix specific text elements that might be affected */
 h1, h2, h3, h4, h5, h6,
 .text-lg, .text-xl, .text-2xl,
-.font-semibold, .font-bold,
 .text-gray-900, .text-gray-800, .text-gray-700 {
   -webkit-text-fill-color: currentColor !important;
   color: inherit !important;
