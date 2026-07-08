@@ -275,7 +275,7 @@ export default function BODReport() {
         {/* Fixed Header & Tabs Container (Hides in full-screen TV presentation mode) */}
         {!presentationMode && (
           <header className="flex-shrink-0 border-b border-border bg-white dark:bg-[#0B192C] w-full text-left shadow-sm">
-            <div className="mx-auto max-w-[1480px] px-6">
+            <div className="mx-auto max-w-full px-6">
               <div className="flex h-16 items-center justify-between gap-6">
                 <div className="flex items-center gap-3">
                   <img 
@@ -446,7 +446,7 @@ export default function BODReport() {
         {/* Content Container inside Scroll Area */}
         <div className="flex-1 overflow-y-auto page-scroll-container">
           <div 
-            className="mx-auto max-w-[1480px] w-full px-6 pb-8"
+            className="mx-auto max-w-full w-full px-6 pb-8"
             style={{ paddingTop: presentationMode ? '2rem' : '1.5rem' }}
           >
             <TabsContent value="dashboard" className="mt-0">
