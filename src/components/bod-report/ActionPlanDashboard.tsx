@@ -543,7 +543,7 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
           </div>
           
           {/* Controls / Filters */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 print-hidden">
             {/* Quarter Filter */}
             <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-border">
               <button
@@ -673,7 +673,7 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
             type="button"
             disabled={saveNotesMutation.isPending}
             onClick={() => saveNotesMutation.mutate()}
-            className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-heading text-sm font-bold px-4.5 py-2.5 rounded-lg cursor-pointer transition-all border-none disabled:opacity-50"
+            className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-heading text-sm font-bold px-4.5 py-2.5 rounded-lg cursor-pointer transition-all border-none disabled:opacity-50 print-hidden"
           >
             <Save className="h-4 w-4" />
             {saveNotesMutation.isPending ? "Đang lưu..." : "Lưu kế hoạch"}

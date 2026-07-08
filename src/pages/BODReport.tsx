@@ -67,9 +67,10 @@ export default function BODReport() {
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [selectedPeriod, setSelectedPeriod] = useState<string>("Q2");
   const [isExportingMerged, setIsExportingMerged] = useState(false);
-  const [mergedPdfPageSize, setMergedPdfPageSize] = useState<string>("A4_LANDSCAPE");
+  const [mergedPdfPageSize, setMergedPdfPageSize] = useState<string>("A3_LANDSCAPE");
   const mergedOverviewRef = useRef<HTMLDivElement>(null);
   const mergedBscRef = useRef<HTMLDivElement>(null);
+  const mergedActionPlanRef = useRef<HTMLDivElement>(null);
   
   // Sticky search & control states (shared with child dashboards)
   const [searchQuery, setSearchQuery] = useState("");
@@ -110,7 +111,7 @@ export default function BODReport() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [expandedMode]);
 
-  const [exportPdfTrigger, setExportPdfTrigger] = useState<{ count: number; pageSize: string }>({ count: 0, pageSize: "A4_LANDSCAPE" });
+  const [exportPdfTrigger, setExportPdfTrigger] = useState<{ count: number; pageSize: string }>({ count: 0, pageSize: "A3_LANDSCAPE" });
   const [exportPptxTrigger, setExportPptxTrigger] = useState(0);
 
   const triggerMergedPdf = (pageSize: string) => {
@@ -124,10 +125,10 @@ export default function BODReport() {
     });
 
     setTimeout(async () => {
-      if (mergedOverviewRef.current && mergedBscRef.current) {
+      if (mergedOverviewRef.current && mergedBscRef.current && mergedActionPlanRef.current) {
         try {
           await exportMergedToPdf(
-            [mergedOverviewRef.current, mergedBscRef.current],
+            [mergedOverviewRef.current, mergedBscRef.current, mergedActionPlanRef.current],
             `bao-cao-gop-it-${selectedYear}-${selectedPeriod}.pdf`,
             `IT - ${selectedPeriod} ${selectedYear}`,
             pageSize
@@ -466,21 +467,14 @@ export default function BODReport() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-64 bg-surface border border-border rounded-lg shadow-md p-1 z-50 font-sans">
                       <div className="px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground uppercase border-b border-border/80 mb-1">
-                        Xuất định dạng PDF
+                        Xuất định dạng PDF (Chuẩn A3 Ngang)
                       </div>
                       <DropdownMenuItem 
-                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "A4_LANDSCAPE" }))}
+                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "AUTO_FIT" }))}
                         className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
                       >
                         <FileText className="h-4 w-4 text-rose-500 shrink-0" />
-                        A4 Ngang (Mặc định - Nhiều trang)
-                      </DropdownMenuItem>
-                      <DropdownMenuItem 
-                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "A4_PORTRAIT" }))}
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
-                      >
-                        <FileText className="h-4 w-4 text-rose-500 shrink-0" />
-                        A4 Dọc (Nhiều trang)
+                        A3 Ngang (1 trang cuộn - Vừa khít)
                       </DropdownMenuItem>
                       <DropdownMenuItem 
                         onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "A3_LANDSCAPE" }))}
@@ -489,37 +483,16 @@ export default function BODReport() {
                         <FileText className="h-4 w-4 text-rose-500 shrink-0" />
                         A3 Ngang (Nhiều trang)
                       </DropdownMenuItem>
-                      <DropdownMenuItem 
-                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "A3_LANDSCAPE_FIT" }))}
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
-                      >
-                        <FileText className="h-4 w-4 text-rose-500 shrink-0" />
-                        A3 Ngang (Vừa khít trong 1 trang)
-                      </DropdownMenuItem>
-                      <DropdownMenuItem 
-                        onClick={() => setExportPdfTrigger(prev => ({ count: prev.count + 1, pageSize: "AUTO_FIT" }))}
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
-                      >
-                        <FileText className="h-4 w-4 text-rose-500 shrink-0" />
-                        Tự động kéo dài (1 trang cuộn)
-                      </DropdownMenuItem>
                       <div className="border-t border-border mt-1 pt-1"></div>
                       <div className="px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground uppercase border-b border-border/80 mb-1">
-                        Báo cáo gộp (Tổng quan + BSC)
+                        Báo cáo gộp (Tổng quan + BSC + Kế hoạch)
                       </div>
                       <DropdownMenuItem 
-                        onClick={() => triggerMergedPdf("A4_LANDSCAPE")}
+                        onClick={() => triggerMergedPdf("AUTO_FIT")}
                         className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
                       >
                         <FileText className="h-4 w-4 text-blue-500 shrink-0" />
-                        Gộp A4 Ngang
-                      </DropdownMenuItem>
-                      <DropdownMenuItem 
-                        onClick={() => triggerMergedPdf("A4_PORTRAIT")}
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
-                      >
-                        <FileText className="h-4 w-4 text-blue-500 shrink-0" />
-                        Gộp A4 Dọc
+                        Gộp A3 Ngang (1 trang cuộn - Vừa khít)
                       </DropdownMenuItem>
                       <DropdownMenuItem 
                         onClick={() => triggerMergedPdf("A3_LANDSCAPE")}
@@ -527,20 +500,6 @@ export default function BODReport() {
                       >
                         <FileText className="h-4 w-4 text-blue-500 shrink-0" />
                         Gộp A3 Ngang (Nhiều trang)
-                      </DropdownMenuItem>
-                      <DropdownMenuItem 
-                        onClick={() => triggerMergedPdf("A3_LANDSCAPE_FIT")}
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
-                      >
-                        <FileText className="h-4 w-4 text-blue-500 shrink-0" />
-                        Gộp A3 Ngang (Vừa khít trong 1 trang)
-                      </DropdownMenuItem>
-                      <DropdownMenuItem 
-                        onClick={() => triggerMergedPdf("AUTO_FIT")}
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
-                      >
-                        <FileText className="h-4 w-4 text-blue-500 shrink-0" />
-                        Gộp Tự động kéo dài
                       </DropdownMenuItem>
                       <div className="border-t border-border mt-1 pt-1"></div>
                       <DropdownMenuItem 
@@ -755,13 +714,19 @@ export default function BODReport() {
           <div ref={mergedBscRef} className="w-full">
             <BscInteractiveDashboard 
               searchQuery=""
-              exportPdfTrigger={{ count: 0, pageSize: "A4_LANDSCAPE" }}
+              exportPdfTrigger={{ count: 0, pageSize: "A3_LANDSCAPE" }}
               exportPptxTrigger={0}
               initialView="scorecard"
               selectedYear={selectedYear}
               setSelectedYear={() => {}}
               selectedPeriod={selectedPeriod}
               setSelectedPeriod={() => {}}
+            />
+          </div>
+          <div ref={mergedActionPlanRef} className="w-full">
+            <ActionPlanDashboard 
+              selectedYear={selectedYear}
+              selectedPeriod={selectedPeriod}
             />
           </div>
         </div>
