@@ -467,6 +467,7 @@ export async function exportMergedToPdf(
   if (pdf) {
     pdf.save(filename);
   }
+}
 
 // Interfaces for structured PowerPoint export
 export interface ExportReportData {
