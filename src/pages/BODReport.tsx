@@ -617,6 +617,7 @@ export default function BODReport() {
                <ActionPlanDashboard 
                  selectedYear={selectedYear}
                  selectedPeriod={selectedPeriod}
+                 expandedMode={expandedMode}
                />
              </TabsContent>
 
@@ -727,6 +728,7 @@ export default function BODReport() {
             <ActionPlanDashboard 
               selectedYear={selectedYear}
               selectedPeriod={selectedPeriod}
+              expandedMode={true}
             />
           </div>
         </div>

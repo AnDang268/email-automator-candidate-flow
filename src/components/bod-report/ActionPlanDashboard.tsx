@@ -11,9 +11,10 @@ import { FALLBACK_KPI_DEFINITIONS, MOCK_TASKS } from "./kpiConstants";
 interface ActionPlanDashboardProps {
   selectedYear: string;
   selectedPeriod: string;
+  expandedMode?: boolean;
 }
 
-export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlanDashboardProps) => {
+export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode = false }: ActionPlanDashboardProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedQuarterFilter, setSelectedQuarterFilter] = useState<string>("ALL");
@@ -24,29 +25,69 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
   const [kpiRescueNotes, setKpiRescueNotes] = useState<Record<string, string>>({});
   const [kpiDetails, setKpiDetails] = useState<Record<string, { root_cause: string, recovery_plan: string }>>({});
 
-  // Default values for Root Cause & Recovery Plans of IT-6 and IT-5 (Demo defaults)
-  const defaultIt6RootCause = "Chậm trễ khởi động Q2 do chưa phân bổ đủ thời gian cho đội ngũ tự học và chuẩn bị giáo trình n8n. Quá trình thu thập luồng automation từ các phòng ban gặp rào cản về mô tả nghiệp vụ.";
-  const defaultIt6Recovery = "- Tổ chức 3 buổi workshop đào tạo n8n tập trung cho IT và Key Users phòng ban trong Q3.\n- Thuê ngoài vendor thiết kế 2 luồng quy trình phức tạp để rút ngắn thời gian golive.";
+  // Comprehensive default values for IT KPIs
+  const getKpiDefaults = (kpiId: string) => {
+    const defaults: Record<string, { root_cause: string, recovery_plan: string, action_note: string }> = {
+      "it-kpi-1": {
+        root_cause: "Chi phí bản quyền phần mềm (Google Workspace, Zoom, Cloud Server) phát sinh tăng do mở rộng nhân sự đột xuất trong Q2. Chưa tối ưu hóa các tài khoản không còn sử dụng.",
+        recovery_plan: "- Rà soát và thu hồi các tài khoản Google Workspace/Zoom nhàn rỗi trong tháng 7.\n- Đàm phán lại hợp đồng mua sắm Cloud với đối tác để nhận ưu đãi thanh toán năm (tiết kiệm ~15%).",
+        action_note: "Yêu cầu rà soát chặt chẽ và cắt giảm tối thiểu 10% chi phí bản quyền dư thừa trước ngày 15/8."
+      },
+      "it-kpi-2": {
+        root_cause: "Misa chậm trễ hỗ trợ kết nối API đồng bộ trường số bao/số thùng khiến tiến độ kết nối CRM - ERP bị gián đoạn.",
+        recovery_plan: "- Làm việc với Trưởng bộ phận hỗ trợ kỹ thuật của Misa để đẩy nhanh tiến độ bàn giao API.\n- Chạy thử nghiệm luồng gửi thông báo đơn hàng qua Zalo với các trường thông tin hiện hữu.",
+        action_note: "Yêu cầu bám sát Misa hàng tuần và báo cáo tiến độ trực tiếp cho BOD vào thứ Sáu."
+      },
+      "it-kpi-3": {
+        root_cause: "Thiếu thiết bị quét LotNo chuyên dụng trong giai đoạn đầu dẫn đến việc kiểm thử thực địa bị kéo dài.",
+        recovery_plan: "- Đơn vị cung cấp cam kết bàn giao đủ thiết bị quét LotNo trước 15/7.\n- Tổ chức UAT song song giữa quét bằng điện thoại và thiết bị chuyên dụng.",
+        action_note: "Ưu tiên golive tính năng quét LotNo cơ bản trước ngày 30/7."
+      },
+      "it-kpi-4": {
+        root_cause: "Dữ liệu mua hàng lịch sử thu thập được có nhiều sai lệch và thiếu sót, mất thêm thời gian làm sạch.",
+        recovery_plan: "- Phối hợp với phòng Mua hàng để xác minh thủ công các điểm dữ liệu dị thường.\n- Hoàn thành thiết kế Dashboard hiển thị kết quả dự báo nháp trong tháng 8.",
+        action_note: "Nhờ phòng Mua hàng cử 1 chuyên viên phối hợp làm sạch dữ liệu trong 2 tuần."
+      },
+      "it-kpi-5": {
+        root_cause: "Tập trung quá nhiều nhân lực vào dự án App Kho và cải tiến CRM khiến thời gian nghiên cứu các giải pháp dự báo hàng tồn kho bằng AI bị co hẹp. Hình thức tự nghiên cứu cá nhân chưa đạt hiệu quả cao.",
+        recovery_plan: "- Liên kết với trung tâm đào tạo bên ngoài để cấp chứng chỉ AI cơ bản cho 2 kỹ sư chính.\n- Lồng ghép mô hình ML thử nghiệm trực tiếp vào Forecast App trong bản cập nhật Q4.",
+        action_note: "Cần tập trung tối đa nguồn lực hoàn thành UAT App Kho trước khi phân bổ thời gian cho nghiên cứu ML."
+      },
+      "it-kpi-6": {
+        root_cause: "Chậm trễ khởi động Q2 do chưa phân bổ đủ thời gian cho đội ngũ tự học và chuẩn bị giáo trình n8n. Quá trình thu thập luồng automation từ các phòng ban gặp rào cản về mô tả nghiệp vụ.",
+        recovery_plan: "- Tổ chức 3 buổi workshop đào tạo n8n tập trung cho IT và Key Users phòng ban trong Q3.\n- Thuê ngoài vendor thiết kế 2 luồng quy trình phức tạp để rút ngắn thời gian golive.",
+        action_note: "Cử 1 kỹ sư IT đầu mối trực tiếp ngồi làm việc cùng các phòng ban để thu thập và tối ưu hóa luồng nghiệp vụ."
+      }
+    };
+    return defaults[kpiId] || { root_cause: "", recovery_plan: "", action_note: "" };
+  };
 
-  const defaultIt5RootCause = "Tập trung quá nhiều nhân lực vào dự án App Kho và cải tiến CRM khiến thời gian nghiên cứu các giải pháp dự báo hàng tồn kho bằng AI bị co hẹp. Hình thức tự nghiên cứu cá nhân chưa đạt hiệu quả cao.";
-  const defaultIt5Recovery = "- Liên kết với trung tâm đào tạo bên ngoài để cấp chứng chỉ AI cơ bản cho 2 kỹ sư chính.\n- Lồng ghép mô hình ML thử nghiệm trực tiếp vào Forecast App trong bản cập nhật Q4.";
-
-  // Helpers to get root causes and recovery plans dynamically
+  // Helpers to get root causes, recovery plans, and notes dynamically
   const getRootCause = (kpiId: string) => {
-    if (kpiDetails[kpiId]?.root_cause !== undefined) {
+    if (kpiDetails[kpiId]?.root_cause) {
       return kpiDetails[kpiId].root_cause;
     }
-    if (kpiId === "it-kpi-6") return defaultIt6RootCause;
-    if (kpiId === "it-kpi-5") return defaultIt5RootCause;
-    return "";
+    return getKpiDefaults(kpiId).root_cause;
   };
 
   const getRecoveryPlan = (kpiId: string) => {
-    if (kpiDetails[kpiId]?.recovery_plan !== undefined) {
+    if (kpiDetails[kpiId]?.recovery_plan) {
       return kpiDetails[kpiId].recovery_plan;
     }
-    if (kpiId === "it-kpi-6") return defaultIt6Recovery;
-    if (kpiId === "it-kpi-5") return defaultIt5Recovery;
+    return getKpiDefaults(kpiId).recovery_plan;
+  };
+
+  const getKpiNote = (kpiId: string) => {
+    if (kpiRescueNotes[kpiId] !== undefined) {
+      return kpiRescueNotes[kpiId];
+    }
+    return getKpiDefaults(kpiId).action_note;
+  };
+
+  const getDefaultImprovementNotes = () => {
+    if (selectedPeriod === "Q2" || selectedPeriod === "H1") {
+      return "Ưu tiên tối đa giải pháp App Kho & LotNo để go-live trong tháng 7. Đối với CRM, bám sát hỗ trợ từ Misa để giải quyết dứt điểm đồng bộ. Team IT phân công 1 nhân sự hỗ trợ thu thập flow nghiệp vụ để triển khai n8n trong Q3. Ban Điều Hành phê duyệt thuê ngoài đối tác thiết kế 2 luồng quy trình tự động hóa phức tạp.";
+    }
     return "";
   };
 
@@ -55,6 +96,7 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
       ...prev,
       [kpiId]: {
         ...prev[kpiId],
+        ...kpiDetails[kpiId],
         [field]: value
       }
     }));
@@ -465,7 +507,7 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
             laggingKpis.map((kpi: any) => {
               const rootCause = getRootCause(kpi.id);
               const recoveryPlan = getRecoveryPlan(kpi.id);
-              const kpiNote = kpiRescueNotes[kpi.id] || "";
+              const kpiNote = getKpiNote(kpi.id);
               const gapPoints = kpi.weight * (100 - kpi.progress);
 
               return (
@@ -487,26 +529,38 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm font-sans mt-1">
                     <div className="space-y-1.5 border-r border-border pr-2 text-left">
                       <label className="block font-extrabold text-slate-500 uppercase tracking-widest text-[11px]">
-                        Nguyên nhân chính (Nhấp để sửa):
+                        {expandedMode ? "Nguyên nhân chính:" : "Nguyên nhân chính (Nhấp để sửa):"}
                       </label>
-                      <textarea
-                        value={rootCause}
-                        onChange={(e) => handleDetailChange(kpi.id, "root_cause", e.target.value)}
-                        placeholder="Nhập nguyên nhân chính tại đây..."
-                        className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
-                      />
+                      {expandedMode ? (
+                        <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-3 rounded-lg border border-border/80 bg-slate-100/40 dark:bg-slate-900/25 min-h-[90px] leading-relaxed whitespace-pre-line">
+                          {rootCause}
+                        </div>
+                      ) : (
+                        <textarea
+                          value={rootCause}
+                          onChange={(e) => handleDetailChange(kpi.id, "root_cause", e.target.value)}
+                          placeholder="Nhập nguyên nhân chính tại đây..."
+                          className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
+                        />
+                      )}
                     </div>
                     <div className="space-y-1.5 pl-0 md:pl-2 text-left">
                       <label className="block font-extrabold text-accent uppercase tracking-widest text-[11px] flex items-center gap-1">
                         <Zap className="h-3.5 w-3.5 text-accent animate-pulse" />
-                        Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):
+                        {expandedMode ? "Kế hoạch khôi phục hành động (Q3 & Q4):" : "Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):"}
                       </label>
-                      <textarea
-                        value={recoveryPlan}
-                        onChange={(e) => handleDetailChange(kpi.id, "recovery_plan", e.target.value)}
-                        placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
-                        className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
-                      />
+                      {expandedMode ? (
+                        <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-3 rounded-lg border border-border/80 bg-slate-100/40 dark:bg-slate-900/25 min-h-[90px] leading-relaxed whitespace-pre-line">
+                          {recoveryPlan}
+                        </div>
+                      ) : (
+                        <textarea
+                          value={recoveryPlan}
+                          onChange={(e) => handleDetailChange(kpi.id, "recovery_plan", e.target.value)}
+                          placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
+                          className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
+                        />
+                      )}
                     </div>
                   </div>
 
@@ -515,12 +569,18 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
                     <label className="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-1">
                       Ghi chú chỉ đạo của Ban điều hành / Action Notes:
                     </label>
-                    <textarea
-                      value={kpiNote}
-                      onChange={(e) => handleRescueNoteChange(kpi.id, e.target.value)}
-                      placeholder={`Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI ${kpi.code} tại đây...`}
-                      className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
-                    />
+                    {expandedMode ? (
+                      <div className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-3 rounded-lg border border-border/80 bg-slate-100/40 dark:bg-slate-900/25 min-h-[55px] leading-relaxed whitespace-pre-line">
+                        {kpiNote}
+                      </div>
+                    ) : (
+                      <textarea
+                        value={kpiNote}
+                        onChange={(e) => handleRescueNoteChange(kpi.id, e.target.value)}
+                        placeholder={`Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI ${kpi.code} tại đây...`}
+                        className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
+                      />
+                    )}
                   </div>
                 </div>
               );
@@ -669,27 +729,35 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod }: ActionPlan
               Ghi lại kết luận, chỉ đạo cải thiện chung của Ban điều hành và Kế hoạch cho các quý tiếp theo.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={saveNotesMutation.isPending}
-            onClick={() => saveNotesMutation.mutate()}
-            className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-heading text-sm font-bold px-4.5 py-2.5 rounded-lg cursor-pointer transition-all border-none disabled:opacity-50 print-hidden"
-          >
-            <Save className="h-4 w-4" />
-            {saveNotesMutation.isPending ? "Đang lưu..." : "Lưu kế hoạch"}
-          </button>
+          {!expandedMode && (
+            <button
+              type="button"
+              disabled={saveNotesMutation.isPending}
+              onClick={() => saveNotesMutation.mutate()}
+              className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-heading text-sm font-bold px-4.5 py-2.5 rounded-lg cursor-pointer transition-all border-none disabled:opacity-50 print-hidden"
+            >
+              <Save className="h-4 w-4" />
+              {saveNotesMutation.isPending ? "Đang lưu..." : "Lưu kế hoạch"}
+            </button>
+          )}
         </div>
 
         <div className="font-sans text-left space-y-2">
           <label className="block text-sm font-extrabold text-slate-650 dark:text-slate-300 uppercase tracking-wider">
             Kết luận Điểm cần cải thiện & Phân công trách nhiệm:
           </label>
-          <textarea
-            value={improvementNotes}
-            onChange={(e) => setImprovementNotes(e.target.value)}
-            placeholder="Ví dụ: Tập trung hoàn thành 100% App Kho trong Q3. Điều phối 1 nhân sự ML hỗ trợ team Automation lập trình n8n..."
-            className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent min-h-[120px] leading-relaxed"
-          />
+          {expandedMode ? (
+            <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border/80 bg-slate-100/40 dark:bg-slate-900/25 min-h-[120px] leading-relaxed whitespace-pre-line text-left">
+              {improvementNotes || getDefaultImprovementNotes() || "Chưa có kết luận chỉ đạo chiến lược cho kỳ này."}
+            </div>
+          ) : (
+            <textarea
+              value={improvementNotes}
+              onChange={(e) => setImprovementNotes(e.target.value)}
+              placeholder="Ví dụ: Tập trung hoàn thành 100% App Kho trong Q3. Điều phối 1 nhân sự ML hỗ trợ team Automation lập trình n8n..."
+              className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent min-h-[120px] leading-relaxed"
+            />
+          )}
         </div>
       </div>
 
