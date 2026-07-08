@@ -147,29 +147,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     }
   });
 
-  const resolvedKpis = report?.department_id === "CTY"
-    ? (configData?.CTY || [
-        { id: "cty-kpi-1", code: "CTY-1", objective: "Doanh thu thuần", perspective: "Tài chính", weightText: "40%", weight: 0.40 },
-        { id: "cty-kpi-2", code: "CTY-2", objective: "Tăng tỷ lệ lợi nhuận", perspective: "Tài chính", weightText: "0%", weight: 0.00 },
-        { id: "cty-kpi-3", code: "CTY-3", objective: "Tăng doanh thu sp mới", perspective: "Tài chính", weightText: "5%", weight: 0.05 },
-        { id: "cty-kpi-4", code: "CTY-4", objective: "Quyền phân phối Michelin & NTN", perspective: "Khách hàng", weightText: "5%", weight: 0.05 },
-        { id: "cty-kpi-5", code: "CTY-5", objective: "Tăng doanh thu bình quân mỗi KH", perspective: "Khách hàng", weightText: "0%", weight: 0.00 },
-        { id: "cty-kpi-6", code: "CTY-6", objective: "Phát triển thị kênh công nghiệp", perspective: "Khách hàng", weightText: "5%", weight: 0.05 },
-        { id: "cty-kpi-7", code: "CTY-7", objective: "Tăng chất lượng sản phẩm cung cấp", perspective: "Khách hàng", weightText: "0%", weight: 0.00 },
-        { id: "cty-kpi-8", code: "CTY-8", objective: "Cải tiến hệ thống CRM", perspective: "Quy trình nội bộ", weightText: "5%", weight: 0.05 },
-        { id: "cty-kpi-9", code: "CTY-9", objective: "Tăng tỷ lệ tự động hóa quy trình", perspective: "Quy trình nội bộ", weightText: "10%", weight: 0.10 },
-        { id: "cty-kpi-10", code: "CTY-10", objective: "Nâng cao năng lực lãnh đạo", perspective: "Học hỏi & Phát triển", weightText: "10%", weight: 0.10 },
-        { id: "cty-kpi-11", code: "CTY-11", objective: "Nâng cao năng lực triển khai dự án", perspective: "Học hỏi & Phát triển", weightText: "10%", weight: 0.10 },
-        { id: "cty-kpi-12", code: "CTY-12", objective: "Đáp ứng đủ nguồn nhân lực", perspective: "Học hỏi & Phát triển", weightText: "10%", weight: 0.10 }
-      ])
-    : (configData?.IT || [
-        { id: "it-kpi-1", code: "IT-1", objective: "Kiểm soát hiệu quả chi phí IT", perspective: "Tài chính", weightText: "5%", weight: 0.05 },
-        { id: "it-kpi-2", code: "IT-2", objective: "Cải tiến hệ thống CRM", perspective: "Khách hàng", weightText: "20%", weight: 0.20 },
-        { id: "it-kpi-3", code: "IT-3", objective: "Nâng cao hiệu quả quản lý & vận hành Kho", perspective: "Quy trình nội bộ", weightText: "20%", weight: 0.20 },
-        { id: "it-kpi-4", code: "IT-4", objective: "Nâng cao hiệu quả hoạt động mua hàng", perspective: "Quy trình nội bộ", weightText: "25%", weight: 0.25 },
-        { id: "it-kpi-5", code: "IT-5", objective: "Nâng cao kỹ năng phân tích với Machine Learning.", perspective: "Học hỏi & Phát triển", weightText: "5%", weight: 0.05 },
-        { id: "it-kpi-6", code: "IT-6", objective: "Nâng cao năng lực ứng dụng Automation cho đội ngũ", perspective: "Học hỏi & Phát triển", weightText: "25%", weight: 0.25 }
-      ]);
+
 
   const getKpiProgress = (kpiId: string, kpiTasks: any[]) => {
     if (kpiId === "it-kpi-1") {
