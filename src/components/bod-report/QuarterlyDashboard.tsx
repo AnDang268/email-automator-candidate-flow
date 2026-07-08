@@ -1090,10 +1090,10 @@ const QuarterlyDashboardContent = ({
       progress = isOk ? calculatedPct : 0;
     } else if (kpi.id === "it-kpi-5") {
       progress = relatedTasks.length > 0 
-        ? Math.round(relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length)
+        ? relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length
         : 0;
     } else if (relatedTasks.length > 0) {
-      progress = Math.round(relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length);
+      progress = relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length;
     }
 
     return {
@@ -1146,7 +1146,7 @@ const QuarterlyDashboardContent = ({
   const completedTasks = activeTasks.filter((t: any) => t.progress === 100).length;
   const taskPct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
-  const totalBscWeighted = parseFloat(kpiChartData.reduce((acc, k) => acc + (k.progress * k.weight), 0).toFixed(1));
+  const totalBscWeighted = kpiChartData.reduce((acc, k) => acc + (k.progress * k.weight), 0);
 
   // Dynamic progress values for executive summary cards
   const it3Kpi = kpiChartData.find(k => k.id === "it-kpi-3");
