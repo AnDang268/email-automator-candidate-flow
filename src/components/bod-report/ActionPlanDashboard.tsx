@@ -18,8 +18,21 @@ interface ActionPlanDashboardProps {
 export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode = false }: ActionPlanDashboardProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [selectedQuarterFilter, setSelectedQuarterFilter] = useState<string>("ALL");
+  const [selectedQuarterFilter, setSelectedQuarterFilter] = useState<string>("3");
   const [selectedKpiFilter, setSelectedKpiFilter] = useState<string>("ALL");
+  
+  // Automatically select the nearest upcoming quarter when period changes
+  useEffect(() => {
+    if (selectedPeriod === "Q1") {
+      setSelectedQuarterFilter("2");
+    } else if (selectedPeriod === "Q2" || selectedPeriod === "H1") {
+      setSelectedQuarterFilter("3");
+    } else if (selectedPeriod === "Q3") {
+      setSelectedQuarterFilter("4");
+    } else {
+      setSelectedQuarterFilter("4");
+    }
+  }, [selectedPeriod]);
   
   // States for interactive action plan builder notes
   const [improvementNotes, setImprovementNotes] = useState<string>("");
@@ -513,8 +526,12 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode
   const filteredFutureTasks = allDbTasks.filter(t => {
     let matchesQuarter = false;
     if (selectedQuarterFilter === "ALL") {
-      // Show Q3 and Q4 tasks by default
-      matchesQuarter = t.quarter === 3 || t.quarter === 4;
+      // Show Q2, Q3, and Q4 tasks based on period
+      if (selectedPeriod === "Q1") {
+        matchesQuarter = t.quarter === 2 || t.quarter === 3 || t.quarter === 4;
+      } else {
+        matchesQuarter = t.quarter === 3 || t.quarter === 4;
+      }
     } else {
       matchesQuarter = t.quarter === parseInt(selectedQuarterFilter);
     }
@@ -540,6 +557,69 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode
     if (a.quarter !== b.quarter) return a.quarter - b.quarter;
     return a.title.localeCompare(b.title);
   });
+
+  const getUpcomingQuarters = () => {
+    if (selectedPeriod === "Q1") {
+      return [
+        { value: "2", label: "Quý 2 (Gần nhất)" },
+        { value: "3", label: "Quý 3" },
+        { value: "4", label: "Quý 4" },
+        { value: "ALL", label: "Tất cả quý tới" }
+      ];
+    } else if (selectedPeriod === "Q2" || selectedPeriod === "H1") {
+      return [
+        { value: "3", label: "Quý 3 (Gần nhất)" },
+        { value: "4", label: "Quý 4" },
+        { value: "ALL", label: "Cả Q3 & Q4" }
+      ];
+    } else if (selectedPeriod === "Q3") {
+      return [
+        { value: "4", label: "Quý 4 (Gần nhất)" }
+      ];
+    } else {
+      return [
+        { value: "4", label: "Quý 4" }
+      ];
+    }
+  };
+
+  const groupTasksByKpi = (tasksList: any[]) => {
+    const groups: Record<string, any[]> = {};
+    tasksList.forEach(t => {
+      let mappedKpiId = t.kpi_id || t.kpiId;
+      if (!mappedKpiId) {
+        const title = (t.title || "").toLowerCase();
+        if (title.includes("n8n") || title.includes("automation")) mappedKpiId = "it-kpi-6";
+        else if (title.includes("machine learning") || title.includes("ml")) mappedKpiId = "it-kpi-5";
+        else if (title.includes("app kho") || title.includes("qr")) mappedKpiId = "it-kpi-3";
+        else if (title.includes("forecast") || title.includes("mua hàng")) mappedKpiId = "it-kpi-4";
+        else if (title.includes("crm") || title.includes("npp")) mappedKpiId = "it-kpi-2";
+      }
+      const kpiKey = mappedKpiId || "other";
+      if (!groups[kpiKey]) groups[kpiKey] = [];
+      groups[kpiKey].push(t);
+    });
+    return groups;
+  };
+
+  const getKpiInfo = (kpiId: string) => {
+    const fallbackKpis = FALLBACK_KPI_DEFINITIONS.IT;
+    const dbKpis = configKpis?.IT || [];
+    const allKpis = [...dbKpis, ...fallbackKpis];
+    const kpi = allKpis.find(k => k.id === kpiId);
+    if (kpi) {
+      return {
+        code: kpi.code || kpiId.replace("it-kpi-", "IT-").toUpperCase(),
+        name: kpi.objective || kpi.name || "Nhiệm vụ phòng ban"
+      };
+    }
+    return {
+      code: kpiId.replace("it-kpi-", "IT-").toUpperCase(),
+      name: "Nhiệm vụ hỗ trợ chung"
+    };
+  };
+
+  const groupedTasks = groupTasksByKpi(filteredFutureTasks);
 
   return (
     <div className="space-y-6 text-left">
@@ -706,36 +786,19 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode
           <div className="flex flex-wrap items-center gap-3 print-hidden">
             {/* Quarter Filter */}
             <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-border">
-              <button
-                onClick={() => setSelectedQuarterFilter("ALL")}
-                className={`px-2 py-1 text-[10px] font-extrabold rounded-md cursor-pointer transition-all border-none ${
-                  selectedQuarterFilter === "ALL" 
-                    ? "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-sm" 
-                    : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Cả Q3 & Q4
-              </button>
-              <button
-                onClick={() => setSelectedQuarterFilter("3")}
-                className={`px-2 py-1 text-[10px] font-extrabold rounded-md cursor-pointer transition-all border-none ${
-                  selectedQuarterFilter === "3" 
-                    ? "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-sm" 
-                    : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Quý 3
-              </button>
-              <button
-                onClick={() => setSelectedQuarterFilter("4")}
-                className={`px-2 py-1 text-[10px] font-extrabold rounded-md cursor-pointer transition-all border-none ${
-                  selectedQuarterFilter === "4" 
-                    ? "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-sm" 
-                    : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Quý 4
-              </button>
+              {getUpcomingQuarters().map(q => (
+                <button
+                  key={q.value}
+                  onClick={() => setSelectedQuarterFilter(q.value)}
+                  className={`px-2.5 py-1 text-[10px] font-extrabold rounded-md cursor-pointer transition-all border-none ${
+                    selectedQuarterFilter === q.value 
+                      ? "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-sm" 
+                      : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  {q.label}
+                </button>
+              ))}
             </div>
 
             {/* KPI Filter */}
@@ -745,6 +808,7 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode
               className="text-[10px] font-extrabold border border-border bg-slate-100 dark:bg-slate-800 p-1.5 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer"
             >
               <option value="ALL">Tất cả chỉ số</option>
+              <option value="it-kpi-1">IT-1 (Chi phí)</option>
               <option value="it-kpi-2">IT-2 (CRM)</option>
               <option value="it-kpi-3">IT-3 (App Kho)</option>
               <option value="it-kpi-4">IT-4 (Forecast App)</option>
@@ -761,53 +825,64 @@ export const ActionPlanDashboard = ({ selectedYear, selectedPeriod, expandedMode
               Không tìm thấy nhiệm vụ nào tương lai phù hợp với bộ lọc đã chọn.
             </div>
           ) : (
-            <div className="grid gap-3.5 sm:grid-cols-2">
-              {filteredFutureTasks.map(t => {
-                const kpiMap: Record<string, string> = {
-                  "it-kpi-1": "IT-1 (Chi phí)",
-                  "it-kpi-2": "IT-2 (CRM)",
-                  "it-kpi-3": "IT-3 (App Kho)",
-                  "it-kpi-4": "IT-4 (Forecast)",
-                  "it-kpi-5": "IT-5 (ML)",
-                  "it-kpi-6": "IT-6 (Automation)"
-                };
-                let mappedKpiId = t.kpi_id || t.kpiId;
-                if (!mappedKpiId) {
-                  const title = (t.title || "").toLowerCase();
-                  if (title.includes("n8n") || title.includes("automation")) mappedKpiId = "it-kpi-6";
-                  else if (title.includes("machine learning") || title.includes("ml")) mappedKpiId = "it-kpi-5";
-                  else if (title.includes("app kho") || title.includes("qr")) mappedKpiId = "it-kpi-3";
-                  else if (title.includes("forecast") || title.includes("mua hàng")) mappedKpiId = "it-kpi-4";
-                  else if (title.includes("crm") || title.includes("npp")) mappedKpiId = "it-kpi-2";
-                }
-                const kpiLabel = kpiMap[mappedKpiId] || "IT Department";
+            <div className="space-y-6">
+              {Object.keys(groupedTasks).map(kpiId => {
+                const kpiInfo = getKpiInfo(kpiId);
+                const tasksInGroup = groupedTasks[kpiId];
+                
+                // Color tag for grouping headers to align with the perspective colors
+                const meta = getPerspectiveMeta(kpiId === "it-kpi-1" ? "Tài chính" : kpiId === "it-kpi-2" ? "Khách hàng" : kpiId === "it-kpi-5" || kpiId === "it-kpi-6" ? "Học hỏi & Phát triển" : "Quy trình nội bộ");
+                const borderLeftColor = meta.borderClass;
 
                 return (
-                  <div key={t.id} className="bg-surface border border-border p-4 rounded-xl flex flex-col justify-between gap-3 shadow-xs hover:border-slate-350 dark:hover:border-slate-700 transition-all font-sans">
-                    <div className="text-left space-y-2">
-                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
-                        <span className={`font-extrabold text-[9px] px-1.5 py-0.5 rounded-md font-heading uppercase ${
-                          t.quarter === 3 ? "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400" : "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
-                        }`}>
-                          Quý {t.quarter}
-                        </span>
-                        <span className="text-[10px] text-muted-foreground font-bold font-heading">
-                          {kpiLabel}
-                        </span>
-                      </div>
-                      <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug line-clamp-2" title={t.title}>
-                        {t.title}
-                      </h4>
-                      <p className="text-xs text-muted-foreground leading-normal font-semibold">
-                        Sản phẩm bàn giao: {t.description || t.deliverable || "N/A"}
-                      </p>
+                  <div key={kpiId} className={`space-y-3 pl-3 border-l-2 ${borderLeftColor}`}>
+                    {/* KPI header for grouping */}
+                    <div className="flex flex-wrap items-center gap-2 text-left">
+                      <span className="bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-350 font-extrabold text-[10px] px-2 py-0.5 rounded font-heading uppercase shrink-0">
+                        {kpiInfo.code}
+                      </span>
+                      <span className="text-xs font-bold text-slate-700 dark:text-slate-200 font-heading">
+                        {kpiInfo.name}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground font-semibold">
+                        ({tasksInGroup.length} nhiệm vụ)
+                      </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-slate-500 font-medium border-t border-slate-100 pt-2 font-sans mt-auto">
-                      <span>Phụ trách: <strong className="text-slate-700 dark:text-slate-300">{t.owner || "IT & Vendor"}</strong></span>
-                      <span className="flex items-center gap-1 font-extrabold text-[10px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-heading uppercase">
-                        Kế hoạch
-                      </span>
+                    {/* Task Grid inside this KPI Group */}
+                    <div className="grid gap-3.5 sm:grid-cols-2">
+                      {tasksInGroup.map(t => {
+                        return (
+                          <div key={t.id} className="bg-surface border border-border/80 p-4 rounded-xl flex flex-col justify-between gap-3 shadow-xs hover:border-slate-350 dark:hover:border-slate-750 transition-all font-sans relative overflow-hidden">
+                            <div className="text-left space-y-2">
+                              <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-1.5">
+                                <span className={`font-extrabold text-[9px] px-1.5 py-0.5 rounded-md font-heading uppercase ${
+                                  t.quarter === 2 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" :
+                                  t.quarter === 3 ? "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400" : "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                                }`}>
+                                  Quý {t.quarter}
+                                </span>
+                                <span className="text-[10px] text-muted-foreground font-semibold">
+                                  {t.owner || "IT Department"}
+                                </span>
+                              </div>
+                              <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug line-clamp-2" title={t.title}>
+                                {t.title}
+                              </h4>
+                              <p className="text-xs text-muted-foreground leading-normal font-semibold">
+                                Sản phẩm bàn giao: {t.description || t.deliverable || "N/A"}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center justify-between text-xs text-slate-500 font-medium border-t border-slate-100 dark:border-slate-800 pt-2 font-sans mt-auto">
+                              <span>Phụ trách: <strong className="text-slate-700 dark:text-slate-300">{t.owner || "IT Team"}</strong></span>
+                              <span className="flex items-center gap-1 font-extrabold text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-650 dark:text-slate-350 px-1.5 py-0.5 rounded font-heading uppercase">
+                                Kế hoạch
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 );
