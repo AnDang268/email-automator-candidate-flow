@@ -27,8 +27,13 @@ export async function exportToPdf(
     logoImg.onerror = resolve;
   });
 
+  // Ensure fonts are fully loaded
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready;
+  }
+
   // Wait a moment for layout stability
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  await new Promise((resolve) => setTimeout(resolve, 300));
   
   // Cache scroll position of scroll container
   const scrollContainer = document.querySelector(".sidebar-content-area") || document.querySelector(".page-scroll-container");
@@ -58,6 +63,12 @@ export async function exportToPdf(
             width: 1480px !important;
             height: auto !important;
             max-height: none !important;
+            overflow: visible !important;
+          }
+          /* Force expand scrollable containers during print to prevent cut-offs */
+          [class*="overflow-y-auto"], [class*="overflow-auto"], .overflow-y-auto, .overflow-auto {
+            max-height: none !important;
+            height: auto !important;
             overflow: visible !important;
           }
           /* Hide all action controls, upload buttons, inputs, sliders, delete trash cans, and menus */
@@ -268,6 +279,11 @@ export async function exportMergedToPdf(
     logoImg.onerror = resolve;
   });
 
+  // Ensure fonts are fully loaded
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready;
+  }
+
   // Wait a moment for layout stability
   await new Promise((resolve) => setTimeout(resolve, 300));
 
@@ -298,13 +314,19 @@ export async function exportMergedToPdf(
         onclone: (clonedDoc) => {
           const printStyle = clonedDoc.createElement("style");
           printStyle.innerHTML = `
-            #${tempId} {
-              width: 1480px !important;
-              height: auto !important;
-              max-height: none !important;
-              overflow: visible !important;
-            }
-            button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, 
+             #${tempId} {
+               width: 1480px !important;
+               height: auto !important;
+               max-height: none !important;
+               overflow: visible !important;
+             }
+             /* Force expand scrollable containers during print to prevent cut-offs */
+             [class*="overflow-y-auto"], [class*="overflow-auto"], .overflow-y-auto, .overflow-auto {
+               max-height: none !important;
+               height: auto !important;
+               overflow: visible !important;
+             }
+             button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, 
             svg.lucide-presentation, svg.lucide-pencil, svg.lucide-save, svg.lucide-refresh-cw, 
             svg.lucide-help-circle, [class*="Slider"], .accent-accent, .sticky, [class*='FilterBar'], .print-hidden {
               display: none !important;
