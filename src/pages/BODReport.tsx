@@ -7,7 +7,7 @@ import {
   CartesianGrid,
   Tooltip as ChartTooltip,
 } from "recharts";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -48,18 +48,74 @@ import { useTranslation } from "react-i18next";
 import { QuarterlyDashboard } from "@/components/bod-report/QuarterlyDashboard";
 import { ManagerReportView } from "@/components/bod-report/ManagerReportView";
 import { BscInteractiveDashboard } from "@/components/bod-report/BscInteractiveDashboard";
+import { exportMergedToPdf } from "@/utils/reportExportHelper";
 
 export default function BODReport() {
   const { profile } = useAuth();
   const { can } = usePermissions();
   const [activeTab, setActiveTab] = useState("dashboard");
   const { t, i18n } = useTranslation();
+  const { toast } = useToast();
+  
+  // Shared filter states lifted to parent for print synchronization
+  const [selectedYear, setSelectedYear] = useState<string>("2026");
+  const [selectedPeriod, setSelectedPeriod] = useState<string>("Q2");
+  const [isExportingMerged, setIsExportingMerged] = useState(false);
+  const [mergedPdfPageSize, setMergedPdfPageSize] = useState<"A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT">("A4_LANDSCAPE");
+  const mergedOverviewRef = useRef<HTMLDivElement>(null);
+  const mergedBscRef = useRef<HTMLDivElement>(null);
   
   // Sticky search & control states (shared with child dashboards)
   const [searchQuery, setSearchQuery] = useState("");
   const [presentationMode, setPresentationMode] = useState(false);
   const [exportPdfTrigger, setExportPdfTrigger] = useState<{ count: number; pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" }>({ count: 0, pageSize: "A4_LANDSCAPE" });
   const [exportPptxTrigger, setExportPptxTrigger] = useState(0);
+
+  const triggerMergedPdf = (pageSize: typeof mergedPdfPageSize) => {
+    setMergedPdfPageSize(pageSize);
+    setIsExportingMerged(true);
+    
+    toast({
+      title: "Đang chuẩn bị xuất báo cáo gộp...",
+      description: "Hệ thống đang tải dữ liệu và dựng hình ảnh báo cáo.",
+      duration: 5000,
+    });
+
+    setTimeout(async () => {
+      if (mergedOverviewRef.current && mergedBscRef.current) {
+        try {
+          await exportMergedToPdf(
+            [mergedOverviewRef.current, mergedBscRef.current],
+            `bao-cao-gop-it-${selectedYear}-${selectedPeriod}.pdf`,
+            `IT - ${selectedPeriod} ${selectedYear}`,
+            pageSize
+          );
+          
+          toast({
+            title: "Xuất báo cáo gộp thành công!",
+            description: "File PDF báo cáo gộp đã được tải xuống.",
+            variant: "default",
+          });
+        } catch (error) {
+          console.error("Export merged PDF error:", error);
+          toast({
+            title: "Lỗi xuất báo cáo!",
+            description: "Không thể tạo file báo cáo gộp. Vui lòng thử lại.",
+            variant: "destructive",
+          });
+        } finally {
+          setIsExportingMerged(false);
+        }
+      } else {
+        setIsExportingMerged(false);
+        toast({
+          title: "Lỗi xuất báo cáo!",
+          description: "Không tìm thấy phần tử DOM để chụp ảnh.",
+          variant: "destructive",
+        });
+      }
+    }, 1000);
+  };
 
   // Determine available tabs based on permissions
   const showDashboard = can.viewBODReport() || can.manageBODFeedback();
@@ -299,6 +355,38 @@ export default function BODReport() {
                         Tự động kéo dài (1 trang cuộn)
                       </DropdownMenuItem>
                       <div className="border-t border-border mt-1 pt-1"></div>
+                      <div className="px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground uppercase border-b border-border/80 mb-1">
+                        Báo cáo gộp (Tổng quan + BSC)
+                      </div>
+                      <DropdownMenuItem 
+                        onClick={() => triggerMergedPdf("A4_LANDSCAPE")}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        <FileText className="h-4 w-4 text-blue-500 shrink-0" />
+                        Gộp A4 Ngang
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => triggerMergedPdf("A4_PORTRAIT")}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        <FileText className="h-4 w-4 text-blue-500 shrink-0" />
+                        Gộp A4 Dọc
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => triggerMergedPdf("A3_PORTRAIT")}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        <FileText className="h-4 w-4 text-blue-500 shrink-0" />
+                        Gộp A3 Dọc
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => triggerMergedPdf("AUTO_FIT")}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        <FileText className="h-4 w-4 text-blue-500 shrink-0" />
+                        Gộp Tự động kéo dài
+                      </DropdownMenuItem>
+                      <div className="border-t border-border mt-1 pt-1"></div>
                       <DropdownMenuItem 
                         onClick={() => setExportPptxTrigger(prev => prev + 1)}
                         className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
@@ -369,6 +457,10 @@ export default function BODReport() {
                    setPresentationMode={setPresentationMode}
                    exportPdfTrigger={activeTab === "dashboard" ? exportPdfTrigger : { count: 0, pageSize: "A4_LANDSCAPE" as const }}
                    exportPptxTrigger={activeTab === "dashboard" ? exportPptxTrigger : 0}
+                   selectedYear={selectedYear}
+                   setSelectedYear={setSelectedYear}
+                   selectedPeriod={selectedPeriod}
+                   setSelectedPeriod={setSelectedPeriod}
                  />
                ) : (
                  <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
@@ -387,6 +479,10 @@ export default function BODReport() {
                  exportPdfTrigger={activeTab === "bsc" ? exportPdfTrigger : { count: 0, pageSize: "A4_LANDSCAPE" as const }}
                  exportPptxTrigger={activeTab === "bsc" ? exportPptxTrigger : 0}
                  initialView="scorecard"
+                 selectedYear={selectedYear}
+                 setSelectedYear={setSelectedYear}
+                 selectedPeriod={selectedPeriod}
+                 setSelectedPeriod={setSelectedPeriod}
                />
              </TabsContent>
 
@@ -457,6 +553,48 @@ export default function BODReport() {
           </div>
         </div>
       </Tabs>
+
+      {/* Hidden container for compiling the merged PDF report */}
+      {isExportingMerged && (
+        <div 
+          style={{ 
+            position: "absolute", 
+            top: "-9999px", 
+            left: "-9999px", 
+            width: "1480px", 
+            backgroundColor: "white",
+            pointerEvents: "none"
+          }}
+        >
+          <div ref={mergedOverviewRef}>
+            <QuarterlyDashboard 
+              searchQuery=""
+              presentationMode={false}
+              setPresentationMode={() => {}}
+              exportPdfTrigger={0}
+              exportPptxTrigger={0}
+              selectedYear={selectedYear}
+              setSelectedYear={() => {}}
+              selectedPeriod={selectedPeriod}
+              setSelectedPeriod={() => {}}
+            />
+          </div>
+          <div ref={mergedBscRef}>
+            <BscInteractiveDashboard 
+              searchQuery=""
+              presentationMode={false}
+              setPresentationMode={() => {}}
+              exportPdfTrigger={0}
+              exportPptxTrigger={0}
+              initialView="scorecard"
+              selectedYear={selectedYear}
+              setSelectedYear={() => {}}
+              selectedPeriod={selectedPeriod}
+              setSelectedPeriod={() => {}}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

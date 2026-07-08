@@ -220,16 +220,21 @@ interface BscDashboardProps {
   exportPdfTrigger?: number | { count: number; pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" };
   exportPptxTrigger?: number;
   initialView?: "scorecard" | "map";
+  selectedYear?: string;
+  setSelectedYear?: (year: string) => void;
+  selectedPeriod?: string;
+  setSelectedPeriod?: (period: string) => void;
 }
 
-export const BscInteractiveDashboard = ({
-  searchQuery = "",
-  presentationMode = false,
-  setPresentationMode = () => {},
-  exportPdfTrigger = 0,
-  exportPptxTrigger = 0,
-  initialView
-}: BscDashboardProps) => {
+export const BscInteractiveDashboard = (props: BscDashboardProps) => {
+  const {
+    searchQuery = "",
+    presentationMode = false,
+    setPresentationMode = () => {},
+    exportPdfTrigger = 0,
+    exportPptxTrigger = 0,
+    initialView
+  } = props;
   const navigate = useNavigate();
   const { toast } = useToast();
   const { t } = useTranslation();
@@ -245,8 +250,14 @@ export const BscInteractiveDashboard = ({
     }
   }, [initialView]);
   const [selectedDept, setSelectedDept] = useState<"IT" | "CTY">("IT");
-  const [selectedYear, setSelectedYear] = useState<string>("2026");
-  const [selectedPeriod, setSelectedPeriod] = useState<string>("Q2");
+  
+  const [localYear, setLocalYear] = useState<string>("2026");
+  const selectedYear = props.selectedYear ?? localYear;
+  const setSelectedYear = props.setSelectedYear ?? setLocalYear;
+
+  const [localPeriod, setLocalPeriod] = useState<string>("Q2");
+  const selectedPeriod = props.selectedPeriod ?? localPeriod;
+  const setSelectedPeriod = props.setSelectedPeriod ?? setLocalPeriod;
 
   // Presentation / Fullscreen mode state (for 60-inch TVs)
 // presentationMode passed from props
@@ -2142,7 +2153,7 @@ export const BscInteractiveDashboard = ({
     }`}>
       
 {/* Sticky Filter Bar (departmental and period filters) */}
-      <div className="card-executive p-3.5 flex flex-wrap items-center justify-between gap-4 text-foreground bg-surface border border-border rounded-xl shadow-sm">
+      <div className="card-executive p-3.5 flex flex-wrap items-center justify-between gap-4 text-foreground bg-surface border border-border rounded-xl shadow-sm print-hidden">
         <div className="flex bg-surface-2 p-1 rounded-lg border border-border w-fit text-left h-9 items-center font-heading">
           <button 
             type="button"
@@ -2532,7 +2543,7 @@ export const BscInteractiveDashboard = ({
                               </div>
 
                               {/* Actions */}
-                              <div className="text-center min-w-10">
+                              <div className="text-center min-w-10 print-hidden">
                                 <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Thao tác</span>
                                 <button
                                   type="button"
@@ -2547,8 +2558,11 @@ export const BscInteractiveDashboard = ({
                           </div>
 
                           {/* Expanded evidence and tasks section */}
-                          {isExpanded && (
-                            <div className="mt-5 pt-5 border-t border-slate-100 space-y-4">
+                          <div 
+                            className={`mt-5 pt-5 border-t border-slate-100 space-y-4 print-block ${
+                              isExpanded ? "block" : "hidden"
+                            }`}
+                          >
                                {/* Excel KPI Template details */}
                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50/60 p-4 rounded-xl border border-slate-200/50 font-sans text-xs">
                                  <div>
@@ -2750,8 +2764,7 @@ export const BscInteractiveDashboard = ({
                                 </div>
                               )}
                             </div>
-                          )}
-                        </div>
+                          </div>
                       );
                     })}
                   </div>

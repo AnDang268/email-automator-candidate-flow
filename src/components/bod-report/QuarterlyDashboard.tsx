@@ -136,6 +136,10 @@ interface QuarterlyDashboardProps {
   setPresentationMode?: (val: boolean) => void;
   exportPdfTrigger?: number | { count: number; pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" };
   exportPptxTrigger?: number;
+  selectedYear?: string;
+  setSelectedYear?: (year: string) => void;
+  selectedPeriod?: string;
+  setSelectedPeriod?: (period: string) => void;
 }
 
 const getTaskDeliverable = (code: string, title: string, description: string) => {
@@ -170,20 +174,26 @@ const getTaskDeliverable = (code: string, title: string, description: string) =>
   return "Nghiệm thu phần mềm golive thực tế";
 };
 
-const QuarterlyDashboardContent = ({
-  searchQuery = "",
-  presentationMode = false,
-  setPresentationMode = () => {},
-  exportPdfTrigger = 0,
-  exportPptxTrigger = 0
-}: QuarterlyDashboardProps) => {
+const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
+  const {
+    searchQuery = "",
+    presentationMode = false,
+    setPresentationMode = () => {},
+    exportPdfTrigger = 0,
+    exportPptxTrigger = 0
+  } = props;
   const { toast } = useToast();
   const { t } = useTranslation();
   const { profile } = useAuth();
   
   // State filters
-  const [selectedYear, setSelectedYear] = useState<string>("2026");
-  const [selectedPeriod, setSelectedPeriod] = useState<string>("Q2");
+  const [localYear, setLocalYear] = useState<string>("2026");
+  const selectedYear = props.selectedYear ?? localYear;
+  const setSelectedYear = props.setSelectedYear ?? setLocalYear;
+
+  const [localPeriod, setLocalPeriod] = useState<string>("Q2");
+  const selectedPeriod = props.selectedPeriod ?? localPeriod;
+  const setSelectedPeriod = props.setSelectedPeriod ?? setLocalPeriod;
   const [expandedKpi, setExpandedKpi] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const [localTasks, setLocalTasks] = useState<any[]>([]);
@@ -1514,7 +1524,7 @@ const QuarterlyDashboardContent = ({
     }`}>
       
 {/* Sticky minimal Filter Bar */}
-      <div className="card-executive p-3.5 flex flex-wrap items-center gap-6 text-foreground bg-surface border border-border rounded-xl shadow-sm">
+      <div className="card-executive p-3.5 flex flex-wrap items-center gap-6 text-foreground bg-surface border border-border rounded-xl shadow-sm print-hidden">
         <div className="flex items-center gap-1.5 font-heading">
           <span className="eyebrow block">BỘ LỌC TỔNG QUAN:</span>
         </div>

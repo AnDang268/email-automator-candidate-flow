@@ -62,13 +62,17 @@ export async function exportToPdf(
           /* Hide all action controls, upload buttons, inputs, sliders, delete trash cans, and menus */
           button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, 
           svg.lucide-presentation, svg.lucide-pencil, svg.lucide-save, svg.lucide-refresh-cw, 
-          svg.lucide-help-circle, [class*="Slider"], .accent-accent, .sticky, [class*='FilterBar'] {
+          svg.lucide-help-circle, [class*="Slider"], .accent-accent, .sticky, [class*='FilterBar'], .print-hidden {
             display: none !important;
           }
           /* Remove cards shadow and add clean borders for print */
           .card-executive {
             box-shadow: none !important;
             border: 1px solid #e2e8f0 !important;
+          }
+          /* Force show all collapsed details for print */
+          .print-block {
+            display: block !important;
           }
         `;
         clonedDoc.head.appendChild(printStyle);
@@ -233,6 +237,236 @@ export async function exportToPdf(
     }
   }
 }
+
+// 1.1 Merged PDF Export supporting multiple sections
+export async function exportMergedToPdf(
+  elements: HTMLElement[], 
+  filename: string, 
+  reportPeriod?: string,
+  pageSize: "A4_LANDSCAPE" | "A4_PORTRAIT" | "A3_PORTRAIT" | "A2_PORTRAIT" | "AUTO_FIT" = "A4_LANDSCAPE"
+) {
+  // Pre-load logo image
+  const logoImg = new Image();
+  logoImg.src = KTT_LOGO_BASE64;
+  await new Promise((resolve) => {
+    logoImg.onload = resolve;
+    logoImg.onerror = resolve;
+  });
+
+  // Wait a moment for layout stability
+  await new Promise((resolve) => setTimeout(resolve, 300));
+
+  let pdf: jsPDF | null = null;
+  let isFirstPage = true;
+
+  for (let eIdx = 0; eIdx < elements.length; eIdx++) {
+    const element = elements[eIdx];
+    if (!element) continue;
+
+    // Cache scroll position of scroll container and reset scroll
+    const scrollContainer = element.querySelector(".sidebar-content-area") || element.querySelector(".page-scroll-container");
+    const originalScrollTop = scrollContainer ? scrollContainer.scrollTop : 0;
+    if (scrollContainer) {
+      scrollContainer.scrollTop = 0;
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+
+    const tempId = `pdf-export-merged-${eIdx}-${Date.now()}`;
+    element.setAttribute("id", tempId);
+
+    try {
+      const canvas = await html2canvas(element, {
+        scale: 2, // High resolution
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        logging: false,
+        onclone: (clonedDoc) => {
+          const printStyle = clonedDoc.createElement("style");
+          printStyle.innerHTML = `
+            #${tempId} {
+              height: auto !important;
+              max-height: none !important;
+              overflow: visible !important;
+            }
+            button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, 
+            svg.lucide-presentation, svg.lucide-pencil, svg.lucide-save, svg.lucide-refresh-cw, 
+            svg.lucide-help-circle, [class*="Slider"], .accent-accent, .sticky, [class*='FilterBar'], .print-hidden {
+              display: none !important;
+            }
+            .card-executive {
+              box-shadow: none !important;
+              border: 1px solid #e2e8f0 !important;
+            }
+            /* Force print blocks to be visible */
+            .print-block {
+              display: block !important;
+            }
+          `;
+          clonedDoc.head.appendChild(printStyle);
+        }
+      });
+
+      const imgData = canvas.toDataURL("image/jpeg", 0.95);
+
+      let pdfFormat: any = "a4";
+      let pdfOrientation: "portrait" | "landscape" = "landscape";
+      let margin = 10;
+      let headerHeight = 16;
+      let footerHeight = 12;
+      let forceSinglePage = false;
+      let autoHeight = false;
+
+      if (pageSize === "A4_PORTRAIT") {
+        pdfFormat = "a4";
+        pdfOrientation = "portrait";
+      } else if (pageSize === "A3_PORTRAIT") {
+        pdfFormat = "a3";
+        pdfOrientation = "portrait";
+        forceSinglePage = true;
+      } else if (pageSize === "A2_PORTRAIT") {
+        pdfFormat = "a2";
+        pdfOrientation = "portrait";
+        forceSinglePage = true;
+      } else if (pageSize === "AUTO_FIT") {
+        pdfFormat = "a4";
+        pdfOrientation = "portrait";
+        forceSinglePage = true;
+        autoHeight = true;
+      } else {
+        pdfFormat = "a4";
+        pdfOrientation = "landscape";
+      }
+
+      let pageWidth: number;
+      let pageHeight: number;
+      let contentWidth: number;
+      let contentHeight: number;
+      let scaleRatio: number;
+      let totalScaledHeight: number;
+      let totalPages = 1;
+
+      if (autoHeight) {
+        pageWidth = 210;
+        contentWidth = pageWidth - (margin * 2);
+        scaleRatio = contentWidth / canvas.width;
+        totalScaledHeight = canvas.height * scaleRatio;
+        pageHeight = totalScaledHeight + headerHeight + footerHeight;
+        contentHeight = totalScaledHeight;
+        totalPages = 1;
+      } else {
+        // Compute standard size details
+        const tempPdf = new jsPDF({
+          orientation: pdfOrientation,
+          unit: "mm",
+          format: pdfFormat
+        });
+        pageWidth = tempPdf.internal.pageSize.getWidth();
+        pageHeight = tempPdf.internal.pageSize.getHeight();
+        contentWidth = pageWidth - (margin * 2);
+        contentHeight = pageHeight - headerHeight - footerHeight;
+
+        if (forceSinglePage) {
+          const widthRatio = contentWidth / canvas.width;
+          const heightRatio = contentHeight / canvas.height;
+          scaleRatio = Math.min(widthRatio, heightRatio);
+          totalScaledHeight = canvas.height * scaleRatio;
+          totalPages = 1;
+        } else {
+          scaleRatio = contentWidth / canvas.width;
+          totalScaledHeight = canvas.height * scaleRatio;
+          totalPages = Math.max(1, Math.ceil(totalScaledHeight / contentHeight));
+        }
+      }
+
+      if (!pdf) {
+        pdf = new jsPDF({
+          orientation: pdfOrientation,
+          unit: "mm",
+          format: autoHeight ? [pageWidth, pageHeight] : pdfFormat
+        });
+      }
+
+      const periodText = reportPeriod ? ` - ${reportPeriod}` : "";
+
+      for (let i = 0; i < totalPages; i++) {
+        if (!isFirstPage) {
+          pdf.addPage(autoHeight ? [pageWidth, pageHeight] : pdfFormat, pdfOrientation);
+        }
+        isFirstPage = false;
+
+        const yOffset = headerHeight - (i * contentHeight);
+        let drawY = yOffset;
+        if (forceSinglePage && !autoHeight) {
+          const extraSpace = contentHeight - totalScaledHeight;
+          if (extraSpace > 0) {
+            drawY = headerHeight + (extraSpace / 2);
+          }
+        }
+
+        pdf.addImage(imgData, "JPEG", margin, drawY, canvas.width * scaleRatio, totalScaledHeight);
+
+        // Draw Margin covers
+        pdf.setFillColor(255, 255, 255);
+        pdf.rect(0, 0, margin, pageHeight, "F");
+        pdf.rect(pageWidth - margin, 0, margin, pageHeight, "F");
+
+        // Draw Header
+        pdf.setFillColor(15, 27, 61);
+        pdf.rect(0, 0, pageWidth, headerHeight, "F");
+        pdf.setFillColor(201, 168, 76);
+        pdf.rect(0, headerHeight - 1, pageWidth, 1, "F");
+
+        if (logoImg.complete && logoImg.naturalWidth > 0) {
+          pdf.addImage(logoImg, "PNG", margin + 2, 2, 12, 12);
+        }
+
+        pdf.setTextColor(255, 255, 255);
+        pdf.setFont("Helvetica", "bold");
+        pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 14 : pageSize === "A3_PORTRAIT" ? 12 : 10);
+        pdf.text("KIEN THANH TIN - HE THONG QUAN TRI DOANH NGHIEP", margin + 17, 7);
+        pdf.setFont("Helvetica", "normal");
+        pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 10 : pageSize === "A3_PORTRAIT" ? 9 : 8);
+        pdf.setTextColor(201, 168, 76);
+
+        // Section header
+        const sectionTitle = eIdx === 0 ? "PHAN 1: TONG QUAN DIEU HANH" : "PHAN 2: BANG DIEM BSC & KPI CHI TIET";
+        pdf.text(
+          removeAccents(`${sectionTitle}${periodText.toUpperCase()}`), 
+          margin + 17, 
+          11
+        );
+
+        // Draw Footer
+        pdf.setFillColor(255, 255, 255);
+        pdf.rect(0, pageHeight - footerHeight, pageWidth, footerHeight, "F");
+        pdf.setDrawColor(226, 230, 238);
+        pdf.line(margin, pageHeight - footerHeight, pageWidth - margin, pageHeight - footerHeight);
+
+        pdf.setTextColor(107, 115, 128);
+        pdf.setFont("Helvetica", "normal");
+        pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 10 : pageSize === "A3_PORTRAIT" ? 9 : 8);
+        
+        const deptName = reportPeriod ? reportPeriod.split(" - ")[0] : "IT";
+        const isCty = deptName.toLowerCase() === "cty" || deptName.toLowerCase() === "cong ty";
+        const deptDisplayName = isCty ? "Cong ty" : `phong ${deptName}`;
+        pdf.text(
+          removeAccents(`Bao cao hieu qua BSC & KPI ${deptDisplayName}`), 
+          margin + 2, 
+          pageHeight - 5
+        );
+        pdf.text(`Trang ${i + 1} (Phan ${eIdx + 1})`, pageWidth - margin - 20, pageHeight - 5);
+      }
+    } finally {
+      element.removeAttribute("id");
+      if (scrollContainer) {
+        scrollContainer.scrollTop = originalScrollTop;
+      }
+    }
+  }
+
+  if (pdf) {
+    pdf.save(filename);
+  }
 
 // Interfaces for structured PowerPoint export
 export interface ExportReportData {
