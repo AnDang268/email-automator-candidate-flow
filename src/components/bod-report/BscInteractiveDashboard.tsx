@@ -2091,7 +2091,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                   <span>Công thức: <strong className="text-slate-600 dark:text-slate-300">{kpi.formula}</strong></span>
                                   <span>Trách nhiệm: <strong className="text-slate-600 dark:text-slate-300">{kpi.responsibility || "IT"}</strong></span>
                                   {kpi.notes && (
-                                    <span className="truncate max-w-[320px] lg:max-w-[450px]" title={kpi.notes}>
+                                    <span className="max-w-[320px] lg:max-w-[450px] whitespace-normal break-words" title={kpi.notes}>
                                       Ghi chú: <strong className="text-slate-600 dark:text-slate-300">{kpi.notes.replace(/\n/g, " | ")}</strong>
                                     </span>
                                   )}
@@ -2112,7 +2112,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                               <div className="text-left w-48 font-sans">
                                 <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider font-heading">Tiến độ</span>
                                 <div className="mt-1.5 space-y-1">
-                                  <div className="text-xs font-bold text-slate-700 truncate">
+                                  <div className="text-xs font-bold text-slate-700 whitespace-normal leading-relaxed">
                                     {kpi.id === "it-kpi-1" && selectedDept === "IT" ? (
                                       (() => {
                                         const planned = budgetData?.totalPlanned || 1;
