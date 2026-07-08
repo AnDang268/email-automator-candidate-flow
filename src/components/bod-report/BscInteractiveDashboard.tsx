@@ -1196,6 +1196,21 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       }
 
       let achievementRate = pct || 0;
+      let status: "achieved" | "warning" | "missed" = "missed";
+      
+      const isBudgetControl = kpi.id === "it-kpi-1" || kpi.id === "cty-kpi-2";
+      if (isBudgetControl) {
+        const planned = budgetData?.totalPlanned || 1;
+        const spent = budgetData?.actualSpent || 0;
+        const overspent = Math.max(0, spent - planned);
+        const overspentRate = overspent / planned;
+        const isOk = overspentRate <= 0.05;
+        achievementRate = isOk ? 100 : 0;
+        status = isOk ? "achieved" : "missed";
+      } else {
+        if (achievementRate >= 85) status = "achieved";
+        else if (achievementRate >= 70) status = "warning";
+      }
 
       const score = pct !== null ? (pct * kpi.weight) : 0;
       if (pct !== null) {
@@ -1207,6 +1222,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       return {
         ...kpi,
         pct,
+        achievementRate,
+        status,
         score
       };
     });
@@ -2117,8 +2134,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                   <Progress 
                                     value={kpi.pct || 0} 
                                     className={`h-1.5 bg-muted rounded-full ${
-                                      kpi.pct >= 95 ? "[&>div]:bg-emerald-500" :
-                                      kpi.pct >= 80 ? "[&>div]:bg-amber-500" : "[&>div]:bg-rose-500"
+                                      kpi.status === "achieved" ? "[&>div]:bg-emerald-500" :
+                                      kpi.status === "warning" ? "[&>div]:bg-amber-500" : "[&>div]:bg-rose-500"
                                     }`}
                                   />
                                 </div>
@@ -2128,8 +2145,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                               <div className="text-center min-w-16">
                                 <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">% Đạt</span>
                                 <span className={`font-black mt-1 block text-2xl ${
-                                  kpi.pct >= 95 ? "text-emerald-600" :
-                                  kpi.pct >= 80 ? "text-amber-500" : "text-rose-500"
+                                  kpi.status === "achieved" ? "text-emerald-600" :
+                                  kpi.status === "warning" ? "text-amber-500" : "text-rose-500"
                                 }`}>
                                   {kpi.pct !== null && kpi.pct !== undefined ? `${Math.round(kpi.pct)}%` : "0%"}
                                 </span>
@@ -2631,13 +2648,15 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 <div className="space-y-4 text-left font-sans">
                   {activeKpis.map((kpi: any) => {
                     const isSelected = selectedMapNode === kpi.id;
-                    const pct = getStrategicKpiProgress(kpi.id, "IT");
+                    const calculatedKpi = scorecardResult.items.find((item: any) => item.id === kpi.id);
+                    const pct = calculatedKpi ? calculatedKpi.pct : 0;
+                    const status = calculatedKpi ? calculatedKpi.status : "missed";
                     
                     const cardColorStyle = isSelected
                       ? "bg-accent-soft border-2 border-accent shadow-md shadow-accent/10 scale-[1.01] cursor-pointer"
-                      : pct >= 85
+                      : status === "achieved"
                         ? "border-emerald-200 bg-emerald-50/20 text-emerald-950 hover:bg-emerald-50/40 cursor-pointer"
-                        : pct >= 70
+                        : status === "warning"
                           ? "border-amber-200 bg-amber-50/20 text-amber-950 hover:bg-amber-50/40 cursor-pointer"
                           : pct > 0
                             ? "border-rose-200 bg-rose-50/20 text-rose-950 hover:bg-rose-50/40 cursor-pointer"
@@ -2655,12 +2674,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                             {kpi.id.toUpperCase().replace("-KPI-", "-")}: {kpi.objective}
                           </h4>
                           <span className={`text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded-md ${
-                            pct >= 85 ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20" :
-                            pct >= 70 ? "bg-amber-500/10 text-amber-700 border border-amber-500/20" :
+                            status === "achieved" ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20" :
+                            status === "warning" ? "bg-amber-500/10 text-amber-700 border border-amber-500/20" :
                             pct > 0 ? "bg-rose-500/10 text-rose-700 border border-rose-500/20" :
                             "bg-slate-100 text-slate-500"
                           }`}>
-                            {pct >= 85 ? "ĐẠT" : pct >= 70 ? "CẢNH BÁO" : pct > 0 ? "Chưa đạt" : "Chưa bắt đầu"}
+                            {status === "achieved" ? "ĐẠT" : status === "warning" ? "CẢNH BÁO" : pct > 0 ? "Chưa đạt" : "Chưa bắt đầu"}
                           </span>
                         </div>
 
@@ -2672,8 +2691,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                         <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                           <div 
                             className={`h-full rounded-full transition-all duration-300 ${
-                              pct >= 85 ? "bg-emerald-500" :
-                              pct >= 70 ? "bg-amber-500" : pct > 0 ? "bg-rose-500" : "bg-slate-300"
+                              status === "achieved" ? "bg-emerald-500" :
+                              status === "warning" ? "bg-amber-500" : pct > 0 ? "bg-rose-500" : "bg-slate-300"
                             }`}
                             style={{ width: `${pct}%` }}
                           />

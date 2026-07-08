@@ -1034,10 +1034,13 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     });
 
     let progress = 0;
-    if (kpi.id === "it-kpi-1") {
+    const isBudgetKpi = kpi.id === "it-kpi-1";
+    let isOk = true;
+
+    if (isBudgetKpi) {
       const overspent = budgetData ? Math.max(0, budgetData.actualSpent - budgetData.totalPlanned) : 0;
       const overspentRate = budgetData ? (overspent / (budgetData.totalPlanned || 1)) : 0;
-      const isOk = overspentRate <= 0.05;
+      isOk = overspentRate <= 0.05;
       
       const now = new Date();
       const currentYear = now.getFullYear();
@@ -1078,11 +1081,25 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       progress = relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length;
     }
 
+    // Determine status & achievementRate
+    let achievementRate = progress;
+    let status: "achieved" | "warning" | "missed" = "missed";
+    
+    if (isBudgetKpi) {
+      achievementRate = isOk ? 100 : 0;
+      status = isOk ? "achieved" : "missed";
+    } else {
+      if (progress >= 85) status = "achieved";
+      else if (progress >= 70) status = "warning";
+    }
+
     return {
       id: kpi.id,
       name: kpi.name,
       objective: kpi.objective,
       progress: progress,
+      achievementRate,
+      status,
       weightText: `${(kpi.weight * 100).toFixed(0)}%`,
       weight: kpi.weight,
       evidence: kpi.evidence || [],
@@ -1091,7 +1108,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     };
   });
 
-    // Calculate perspectives breakdown dynamically
+  // Calculate perspectives breakdown dynamically
   const perspectives = [
     { name: "Tài chính", maxWeight: 5, kpiCount: 1 },
     { name: "Khách hàng", maxWeight: 20, kpiCount: 1 },
@@ -1102,8 +1119,13 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       const definition = resolvedKpis.find((rk: any) => rk.id === k.id);
       return definition?.perspective === p.name || definition?.perspective?.replace("Ngữ cảnh", "Ngữ cảnh") === p.name;
     });
+    
     const achieved = kpis.reduce((sum: number, k: any) => sum + (k.progress * k.weight), 0);
-    const progressRate = p.maxWeight > 0 ? (achieved / p.maxWeight) * 100 : 0;
+    
+    // For RAG status evaluation, use the weighted achievementRate in this perspective
+    const totalWeightInPers = kpis.reduce((sum: number, k: any) => sum + k.weight, 0);
+    const weightedAchievement = kpis.reduce((sum: number, k: any) => sum + (k.achievementRate * k.weight), 0);
+    const progressRate = totalWeightInPers > 0 ? (weightedAchievement / totalWeightInPers) : 0;
     
     let RAG = "Chưa đạt";
     let RAGColor = "bg-rose-500/10 text-rose-500 border-rose-500/25";
@@ -1170,17 +1192,17 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
   // KPI status lists for tooltip display on hover
   const achievedKpisList = kpiChartData
-    .filter((k: any) => k.progress >= 85)
+    .filter((k: any) => k.status === "achieved")
     .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").toUpperCase()} (${k.progress}%)`)
     .join(", ");
 
   const warningKpisList = kpiChartData
-    .filter((k: any) => k.progress >= 70 && k.progress < 85)
+    .filter((k: any) => k.status === "warning")
     .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").toUpperCase()} (${k.progress}%)`)
     .join(", ");
 
   const missedKpisList = kpiChartData
-    .filter((k: any) => k.progress < 70)
+    .filter((k: any) => k.status === "missed")
     .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").toUpperCase()} (${k.progress}%)`)
     .join(", ");
 
@@ -1587,7 +1609,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 >
                   <span className="flex items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-success"></span> Đạt chỉ tiêu</span>
                   <span className="font-display text-sm font-bold text-primary num border-b border-dashed border-success/30">
-                    {kpiChartData.filter(k => k.progress >= 85).length}
+                    {kpiChartData.filter(k => k.status === "achieved").length}
                   </span>
                 </div>
                 <div 
@@ -1596,7 +1618,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 >
                   <span className="flex items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-warning"></span> Cảnh báo</span>
                   <span className="font-display text-sm font-bold text-primary num border-b border-dashed border-warning/30">
-                    {kpiChartData.filter(k => k.progress >= 70 && k.progress < 85).length}
+                    {kpiChartData.filter(k => k.status === "warning").length}
                   </span>
                 </div>
                 <div 
@@ -1605,7 +1627,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 >
                   <span className="flex items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-destructive"></span> Chưa đạt</span>
                   <span className="font-display text-sm font-bold text-primary num border-b border-dashed border-destructive/30">
-                    {kpiChartData.filter(k => k.progress < 70).length}
+                    {kpiChartData.filter(k => k.status === "missed").length}
                   </span>
                 </div>
               </div>
