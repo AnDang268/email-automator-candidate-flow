@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { 
   TrendingUp, AlertCircle, CheckCircle2, Clock, Users, Sparkles, AlertTriangle,
   ChevronRight, ChevronDown, ArrowUpRight, DollarSign, Briefcase, Award, Target, RefreshCw, Trash2,
-  Maximize2, Minimize2, ChevronLeft, X, Calendar, User, Image as ImageIcon, Pencil, Plus
+  Maximize2, Minimize2, ChevronLeft, X, Calendar, User, Image as ImageIcon, Pencil, Plus, LayoutList
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
