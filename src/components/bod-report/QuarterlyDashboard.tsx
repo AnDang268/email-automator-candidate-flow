@@ -2024,8 +2024,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       </div>
 
       {/* Lightbox Modal for evidence viewing (Beautiful White Card layout matching Lovable demo design) */}
-      {lightboxOpen && lightboxEvidences.length > 0 && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200">
+      {lightboxOpen && lightboxEvidences.length > 0 && createPortal(
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200">
           <div className="bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100 max-w-6xl w-full rounded-[24px] p-6 shadow-2xl relative flex flex-col gap-4 font-sans select-none border border-slate-100 dark:border-slate-800 max-h-[95vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex justify-between items-start pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -2143,13 +2143,14 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* WBS Tasks List Lightbox Modal */}
-      {isWbsModalOpen && (
+      {isWbsModalOpen && createPortal(
         <div 
-          className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm animate-in fade-in duration-200"
           onClick={() => setIsWbsModalOpen(false)}
         >
           <div 
@@ -2288,12 +2289,13 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {selectedBscDetail && (
+      {selectedBscDetail && createPortal(
         <div 
-          className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm animate-in fade-in duration-200"
           onClick={() => setSelectedBscDetail(null)}
         >
           <div 
@@ -2419,7 +2421,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
