@@ -1148,6 +1148,156 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
   // Query declarations moved to top of component body
 
+  const getStrategicKpiProgress = (kpiId: string, dept: "IT" | "CTY"): number => {
+    // Check if there is an override in configData
+    const overrides = configData?.progressOverrides;
+    if (overrides && overrides[selectedYear] && overrides[selectedYear][selectedPeriod]) {
+      const val = overrides[selectedYear][selectedPeriod][kpiId];
+      if (val !== undefined && val !== null) {
+        return val;
+      }
+    }
+
+    // Dynamic resolution of Company KPIs from contributing IT KPIs
+    if (dept === "CTY") {
+      if (kpiId === "cty-kpi-2") {
+        return getStrategicKpiProgress("it-kpi-1", "IT");
+      } else if (kpiId === "cty-kpi-5") {
+        return getStrategicKpiProgress("it-kpi-2", "IT");
+      } else if (kpiId === "cty-kpi-7") {
+        return getStrategicKpiProgress("it-kpi-3", "IT");
+      } else if (kpiId === "cty-kpi-8") {
+        return getStrategicKpiProgress("it-kpi-2", "IT");
+      } else if (kpiId === "cty-kpi-9") {
+        return getStrategicKpiProgress("it-kpi-6", "IT");
+      } else if (kpiId === "cty-kpi-11") {
+        return (
+          getStrategicKpiProgress("it-kpi-2", "IT") +
+          getStrategicKpiProgress("it-kpi-3", "IT") +
+          getStrategicKpiProgress("it-kpi-4", "IT")
+        ) / 3;
+      }
+    }
+
+    // Special logic for IT-1 budget if it-kpi-1
+    if (kpiId === "it-kpi-1" && dept === "IT") {
+      const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
+      const isOk = overspentRate <= 0.05;
+      if (!isOk) return 0;
+      const { end } = getQuarterRange(selectedPeriod);
+      let calculatedPct = 50; // Q2 default
+      if (end === 1) calculatedPct = 25;
+      else if (end === 2) calculatedPct = 50;
+      else if (end === 3) calculatedPct = 75;
+      else if (end === 4) calculatedPct = 100;
+      return calculatedPct;
+    }
+
+    // Gather tasks: use localTasks if we are querying the active department (for reactivity), else read from reports
+    let tasksToUse: any[] = [];
+    if (dept === selectedDept) {
+      tasksToUse = localTasks.filter(t => t.kpiId === kpiId);
+      if (tasksToUse.length > 0) {
+        const allPlanned = tasksToUse.every(t => (t.progress || 0) === 0);
+        if (allPlanned) return 0;
+        const sum = tasksToUse.reduce((acc, t) => acc + (t.progress || 0), 0);
+        return sum / tasksToUse.length;
+      }
+    } else {
+      // Read from reports
+      let dbTasks: any[] = [];
+      const { start, end } = getQuarterRange(selectedPeriod);
+      if (reports && reports.length > 0) {
+        reports.forEach(r => {
+          if (r.department_id === dept && r.quarter >= start && r.quarter <= end && r.tasks) {
+            dbTasks.push(...r.tasks);
+          }
+        });
+      }
+
+      const mappedTasks = dbTasks.map(t => {
+        const match = t.title.match(/^(\d+\.\d+)/);
+        const code = match ? match[1] : "";
+        let taskKpiId = t.kpiId || t.kpi_id || "";
+        if (!taskKpiId) {
+          if (dept === "IT") {
+            const desc = (t.description || t.deliverable || "").toLowerCase();
+            const title = (t.title || "").toLowerCase();
+            if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+              taskKpiId = "it-kpi-6";
+            } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+              taskKpiId = "it-kpi-5";
+            } else if (desc.includes("[kpi 4")) {
+              taskKpiId = "it-kpi-4";
+            } else if (desc.includes("[kpi 3")) {
+              taskKpiId = "it-kpi-3";
+            } else if (desc.includes("[kpi 2")) {
+              taskKpiId = "it-kpi-2";
+            } else if (desc.includes("[kpi 1")) {
+              taskKpiId = "it-kpi-1";
+            } else if (code) {
+              if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
+              else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
+              else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
+              else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+              else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+            }
+          } else {
+            if (code.startsWith("1.")) taskKpiId = "cty-kpi-1";
+            else if (code.startsWith("2.")) taskKpiId = "cty-kpi-2";
+            else if (code.startsWith("3.")) taskKpiId = "cty-kpi-3";
+            else if (code.startsWith("4.")) taskKpiId = "cty-kpi-4";
+            else if (code.startsWith("5.")) taskKpiId = "cty-kpi-5";
+            else if (code.startsWith("6.")) taskKpiId = "cty-kpi-6";
+            else if (code.startsWith("7.")) taskKpiId = "cty-kpi-7";
+            else if (code.startsWith("8.")) taskKpiId = "cty-kpi-8";
+            else if (code.startsWith("9.")) taskKpiId = "cty-kpi-9";
+            else if (code.startsWith("10.")) taskKpiId = "cty-kpi-10";
+            else if (code.startsWith("11.")) taskKpiId = "cty-kpi-11";
+            else if (code.startsWith("12.")) taskKpiId = "cty-kpi-12";
+          }
+        }
+        return { ...t, kpiId: taskKpiId };
+      });
+
+      const kpiTasks = mappedTasks.filter(t => t.kpiId === kpiId);
+      if (kpiTasks.length > 0) {
+        const allPlanned = kpiTasks.every(t => (t.progress || 0) === 0);
+        if (allPlanned) return 0;
+        const sum = kpiTasks.reduce((acc, t) => acc + (t.progress || 0), 0);
+        return sum / kpiTasks.length;
+      }
+    }
+
+    // Default Fallbacks
+    const defaultPcts: Record<string, number> = {
+      "it-kpi-1": 50,
+      "it-kpi-2": 88,
+      "it-kpi-3": 88,
+      "it-kpi-4": 100,
+      "it-kpi-5": 100,
+      "it-kpi-6": 100,
+      "cty-kpi-1": 92,
+      "cty-kpi-2": 100,
+      "cty-kpi-3": 80,
+      "cty-kpi-4": 100,
+      "cty-kpi-5": 70,
+      "cty-kpi-6": 50,
+      "cty-kpi-7": 98,
+      "cty-kpi-8": 100,
+      "cty-kpi-9": 100,
+      "cty-kpi-10": 60,
+      "cty-kpi-11": 80,
+      "cty-kpi-12": 90
+    };
+
+    const { end } = getQuarterRange(selectedPeriod);
+    if (end === 1 || end === 2) {
+      return defaultPcts[kpiId] !== undefined ? defaultPcts[kpiId] : 100;
+    }
+    return 0;
+  };
+
   // Calculate scores & RAG status
   const calculateScorecard = () => {
     let bscTotal = 0;
@@ -1177,34 +1327,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           const overrideVal = getKpiOverride(id);
           if (overrideVal !== undefined) return overrideVal;
           
-          const itKpiTasks = localTasks.filter(t => t.kpiId === id);
-          if (id === "it-kpi-1") {
-            const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
-            const isOk = overspentRate <= 0.05;
-            if (!isOk) return 0;
-            const { end } = getQuarterRange(selectedPeriod);
-            let calculatedPct = 50; // Q2 default
-            if (end === 1) calculatedPct = 25;
-            else if (end === 2) calculatedPct = 50;
-            else if (end === 3) calculatedPct = 75;
-            else if (end === 4) calculatedPct = 100;
-            return calculatedPct;
-          }
-          if (itKpiTasks.length > 0) {
-            const allPlanned = itKpiTasks.every(t => t.progress === 0);
-            if (allPlanned) return 0;
-            return itKpiTasks.reduce((acc, t) => acc + t.progress, 0) / itKpiTasks.length;
-          }
-          // Default fallbacks for IT KPIs if no tasks are loaded
-          const defaultPcts: Record<string, number> = {
-            "it-kpi-1": 50,
-            "it-kpi-2": 88,
-            "it-kpi-3": 88,
-            "it-kpi-4": 100,
-            "it-kpi-5": 100,
-            "it-kpi-6": 100
-          };
-          return defaultPcts[id] || 100;
+          return getStrategicKpiProgress(id, "IT");
         };
 
         if (kpi.id === "cty-kpi-2") {
@@ -1382,105 +1505,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   };
 
   const scorecardResult = calculateScorecard();
-
-  const getStrategicKpiProgress = (kpiId: string, dept: "IT" | "CTY") => {
-    let dbTasks: any[] = [];
-    const qNum = parseInt(selectedPeriod.replace("Q", ""));
-    
-    const { start, end } = getQuarterRange(selectedPeriod);
-    if (reports && reports.length > 0) {
-      reports.forEach(r => {
-        if (r.department_id === dept && r.quarter >= start && r.quarter <= end && r.tasks) {
-          dbTasks.push(...r.tasks);
-        }
-      });
-    }
-
-    const mappedTasks = dbTasks.map(t => {
-      const match = t.title.match(/^(\d+\.\d+)/);
-      const code = match ? match[1] : "";
-      let taskKpiId = t.kpiId || t.kpi_id || "";
-      if (!taskKpiId) {
-        if (dept === "IT") {
-          const desc = (t.description || t.deliverable || "").toLowerCase();
-          const title = (t.title || "").toLowerCase();
-          if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
-            taskKpiId = "it-kpi-6";
-          } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
-            taskKpiId = "it-kpi-5";
-          } else if (desc.includes("[kpi 4")) {
-            taskKpiId = "it-kpi-4";
-          } else if (desc.includes("[kpi 3")) {
-            taskKpiId = "it-kpi-3";
-          } else if (desc.includes("[kpi 2")) {
-            taskKpiId = "it-kpi-2";
-          } else if (desc.includes("[kpi 1")) {
-            taskKpiId = "it-kpi-1";
-          } else if (code) {
-            if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
-            else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
-            else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
-            else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
-            else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
-          }
-        } else {
-          if (code.startsWith("1.")) taskKpiId = "cty-kpi-1";
-          else if (code.startsWith("2.")) taskKpiId = "cty-kpi-2";
-          else if (code.startsWith("3.")) taskKpiId = "cty-kpi-3";
-          else if (code.startsWith("4.")) taskKpiId = "cty-kpi-4";
-          else if (code.startsWith("5.")) taskKpiId = "cty-kpi-5";
-          else if (code.startsWith("6.")) taskKpiId = "cty-kpi-6";
-          else if (code.startsWith("7.")) taskKpiId = "cty-kpi-7";
-          else if (code.startsWith("8.")) taskKpiId = "cty-kpi-8";
-          else if (code.startsWith("9.")) taskKpiId = "cty-kpi-9";
-          else if (code.startsWith("10.")) taskKpiId = "cty-kpi-10";
-          else if (code.startsWith("11.")) taskKpiId = "cty-kpi-11";
-          else if (code.startsWith("12.")) taskKpiId = "cty-kpi-12";
-        }
-      }
-      return { ...t, kpiId: taskKpiId };
-    });
-
-    const kpiTasks = mappedTasks.filter(t => t.kpiId === kpiId);
-    
-    if (kpiId === "it-kpi-1" && dept === "IT") {
-      const { end } = getQuarterRange(selectedPeriod);
-      let periodRatio = 1.0;
-      if (end === 1) periodRatio = 0.25;
-      else if (end === 2) periodRatio = 0.50;
-      else if (end === 3) periodRatio = 0.75;
-      else if (end === 4) periodRatio = 1.0;
-      
-      const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
-      return overspentRate <= 0.05 ? (periodRatio * 100) : 0;
-    }
-
-    if (kpiTasks.length > 0) {
-      const sum = kpiTasks.reduce((acc, t) => acc + (t.progress || 0), 0);
-      return sum / kpiTasks.length;
-    }
-
-    if (end === 1 || end === 2) {
-      const defaultPcts: Record<string, number> = {
-        "cty-kpi-1": 92,
-        "cty-kpi-2": 100,
-        "cty-kpi-3": 80,
-        "cty-kpi-4": 100,
-        "cty-kpi-5": 70,
-        "cty-kpi-6": 50,
-        "cty-kpi-7": 98,
-        "cty-kpi-8": 100,
-        "cty-kpi-9": 100,
-        "cty-kpi-10": 60,
-        "cty-kpi-11": 80,
-        "cty-kpi-12": 90
-      };
-      if (dept === "CTY") return defaultPcts[kpiId] || 0;
-      return 100;
-    }
-    
-    return 0;
-  };
 
   const getConnectionLabel = (ctyId: string, deptKpiId: string) => {
     // 1. Try to read from activeMappings[deptKpiId]?.contributions?.[ctyId]

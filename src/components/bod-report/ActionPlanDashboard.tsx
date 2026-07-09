@@ -741,7 +741,7 @@ export const ActionPlanDashboard = ({
                           </div>
                           
                           <div className="flex flex-col md:flex-row gap-4 text-sm font-sans w-full">
-                            <div className="flex-1 space-y-1.5 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
+                            <div className="flex-1 flex flex-col gap-1.5 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
                               <label className="block font-extrabold text-slate-500 uppercase tracking-widest text-[11px]">
                                 {expandedMode ? "Nguyên nhân chính:" : "Nguyên nhân chính (Nhấp để sửa):"}
                               </label>
@@ -759,7 +759,7 @@ export const ActionPlanDashboard = ({
                                 />
                               )}
                             </div>
-                            <div className="flex-1 space-y-1.5 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
+                            <div className="flex-1 flex flex-col gap-1.5 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
                               <label className="block font-extrabold text-accent uppercase tracking-widest text-[11px] flex items-center gap-1">
                                 <Zap className="h-3.5 w-3.5 text-accent animate-pulse" />
                                 {expandedMode ? "Kế hoạch khôi phục hành động (Q3 & Q4):" : "Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):"}
