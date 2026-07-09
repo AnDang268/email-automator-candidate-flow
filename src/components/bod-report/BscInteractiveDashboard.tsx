@@ -1298,6 +1298,30 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     return 0;
   };
 
+  const getKpiFormulaTooltip = (kpiId: string): string => {
+    if (selectedDept === "CTY") {
+      const formulas: Record<string, string> = {
+        "cty-kpi-2": "Đồng bộ tự động = Tiến độ thực tế của IT-1 (% Đạt ngân sách).",
+        "cty-kpi-5": "Đồng bộ tự động = Tiến độ thực tế của IT-2 (Cải tiến CRM).",
+        "cty-kpi-7": "Đồng bộ tự động = Tiến độ thực tế của IT-3 (Vận hành kho NPP).",
+        "cty-kpi-8": "Đồng bộ tự động = Tiến độ thực tế của IT-2 (Cải tiến CRM).",
+        "cty-kpi-9": "Đồng bộ tự động = Tiến độ thực tế của IT-6 (Ứng dụng Automation).",
+        "cty-kpi-11": "Đồng bộ tự động = Trung bình cộng tiến độ thực tế của IT-2, IT-3 và IT-4."
+      };
+      return formulas[kpiId] || "Tiến độ thực tế do Công ty ghi nhận.";
+    } else {
+      const formulas: Record<string, string> = {
+        "it-kpi-1": "Công thức ngân sách = 50% (Mốc H1) + (Tỷ lệ tiết kiệm / 2) - Tối đa 100%.",
+        "it-kpi-2": "Công thức = Trung bình cộng tiến độ các nhiệm vụ thuộc WBS CRM WBS.",
+        "it-kpi-3": "Công thức = Trung bình cộng tiến độ các nhiệm vụ thuộc WBS Vận hành Kho WBS.",
+        "it-kpi-4": "Công thức = Trung bình cộng tiến độ các nhiệm vụ thuộc WBS Mua hàng WBS.",
+        "it-kpi-5": "Công thức = Tiến độ ghi nhận thực tế từ lớp học và nghiên cứu Machine Learning.",
+        "it-kpi-6": "Công thức = Trung bình cộng tiến độ các nhiệm vụ thuộc WBS Đào tạo & Luồng Automation."
+      };
+      return formulas[kpiId] || "Trung bình cộng tiến độ của các nhiệm vụ liên kết.";
+    }
+  };
+
   // Calculate scores & RAG status
   const calculateScorecard = () => {
     let bscTotal = 0;
@@ -2464,7 +2488,10 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
                               {/* % Đạt */}
                               <div className="text-center min-w-16">
-                                <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">% Đạt</span>
+                                <span className="text-xs text-muted-foreground flex items-center justify-center gap-0.5 font-bold uppercase tracking-wider">
+                                  % Đạt
+                                  <HelpTooltip content={getKpiFormulaTooltip(kpi.id)} className="h-2.5 w-2.5" />
+                                </span>
                                 <span className={`font-black mt-1 block text-2xl ${
                                   kpi.status === "achieved" ? "text-emerald-600" :
                                   kpi.status === "warning" ? "text-amber-500" : "text-rose-500"
@@ -2508,7 +2535,13 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                               <div className="text-center min-w-16">
                                 <span className="text-xs text-muted-foreground flex items-center justify-center gap-0.5 font-bold uppercase tracking-wider">
                                   Điểm
-                                  <HelpTooltip content="Diem quy doi = % Dat * Trong so KPI. Diem nay cong don truc tiep vao Diem tong BSC." className="h-2.5 w-2.5" />
+                                  <HelpTooltip 
+                                    content={selectedDept === "CTY" 
+                                      ? "Điểm đóng góp thực tế = % Đạt * Trọng số Cty * Tỷ lệ đóng góp của IT. Điểm này cộng dồn vào Điểm tổng BSC đóng góp của IT." 
+                                      : "Điểm quy đổi = % Đạt * Trọng số phòng ban. Điểm này cộng dồn trực tiếp vào Điểm tổng BSC của phòng ban (Tối đa 100%)."
+                                    } 
+                                    className="h-2.5 w-2.5" 
+                                  />
                                 </span>
                                 <span className="font-black text-amber-500 mt-1 block">{(kpi.score).toFixed(2)}%</span>
                               </div>
