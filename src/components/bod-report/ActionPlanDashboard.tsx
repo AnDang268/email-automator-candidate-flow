@@ -753,6 +753,7 @@ export const ActionPlanDashboard = ({
                                 <textarea
                                   value={rootCause}
                                   onChange={(e) => handleDetailChange(kpi.id, "root_cause", e.target.value)}
+                                  onBlur={() => saveNotesMutation.mutate()}
                                   placeholder="Nhập nguyên nhân chính tại đây..."
                                   className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
                                 />
@@ -771,6 +772,7 @@ export const ActionPlanDashboard = ({
                                 <textarea
                                   value={recoveryPlan}
                                   onChange={(e) => handleDetailChange(kpi.id, "recovery_plan", e.target.value)}
+                                  onBlur={() => saveNotesMutation.mutate()}
                                   placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
                                   className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
                                 />
@@ -791,6 +793,7 @@ export const ActionPlanDashboard = ({
                               <textarea
                                 value={kpiNote}
                                 onChange={(e) => handleRescueNoteChange(kpi.id, e.target.value)}
+                                onBlur={() => saveNotesMutation.mutate()}
                                 placeholder={`Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI ${kpi.code} tại đây...`}
                                 className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
                               />
@@ -976,6 +979,7 @@ export const ActionPlanDashboard = ({
             <textarea
               value={improvementNotes}
               onChange={(e) => setImprovementNotes(e.target.value)}
+              onBlur={() => saveNotesMutation.mutate()}
               placeholder="Ví dụ: Tập trung hoàn thành 100% App Kho trong Q3. Điều phối 1 nhân sự ML hỗ trợ team Automation lập trình n8n..."
               className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent min-h-[120px] leading-relaxed"
             />
