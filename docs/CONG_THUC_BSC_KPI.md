@@ -4,6 +4,29 @@ Tài liệu này tổng hợp toàn bộ công thức tính toán và số liệ
 
 ---
 
+## VÍ DỤ XUYÊN SUỐT: HÀNH TRÌNH TÍNH TOÁN CỦA KPI CRM (IT-2)
+*Để hiểu rõ toàn bộ logic tính toán, hãy đi từ các công việc thực tế (WBS) lên đến điểm đóng góp cuối cùng cho Công ty:*
+
+*   **BƯỚC 1: Tính tiến độ nội bộ của KPI `IT-2`**:
+    *   CRM gồm 4 nhiệm vụ WBS chi tiết: 3 nhiệm vụ đạt `100%`, 1 nhiệm vụ đạt `0%` tiến độ.
+    *   ➔ **Tiến độ IT-2** = $\frac{100\% \times 3 + 0\%}{4} = \mathbf{75\%}$
+    *   ➔ **Điểm nội bộ IT** = $75\% \times 20\% \text{ (Trọng số IT)} = \mathbf{15.00\%}$ (Đóng góp vào Điểm Tổng BSC IT `56.75%`).
+*   **BƯỚC 2: Quy đổi Tiến độ lên mục tiêu Công ty `CTY-8`**:
+    *   CRM liên kết với mục tiêu `CTY-8` (Trọng số Công ty `5%`).
+    *   Trách nhiệm trên Excel là "Phòng HCNS và tất cả" ➔ Tỷ lệ IT đóng góp kỹ thuật thống nhất là **`50%`**.
+    *   ➔ **Tiến độ CTY-8** = $75\% \text{ (Tiến độ IT)} \times 50\% \text{ (Tỷ lệ đóng góp)} = \mathbf{37.5\%}$ (Bảng điểm hiển thị làm tròn: **`38%`**).
+*   **BƯỚC 3: Tính Điểm đóng góp của `CTY-8`**:
+    *   **Điểm đóng góp tối đa (Mẫu số):**
+        $$\text{Điểm tối đa} = 5\% \text{ (Trọng số Cty)} \times 50\% \text{ (Đóng góp)} = \mathbf{2.50\%}$$
+    *   **Điểm thực tế đạt được (Tử số):**
+        $$\text{Điểm thực tế} = 37.5\% \text{ (Tiến độ Cty)} \times 5\% \text{ (Trọng số Cty)} = \mathbf{1.88\%}$$
+*   **BƯỚC 4: Tổng hợp lên đầu trang (Thẻ Điểm Tổng)**:
+    *   **Tổng Điểm tối đa (Mẫu số):** $2.5\% \text{ (CRM)} + 5.0\% \text{ (Tự động hóa)} + 6.0\% \text{ (Dự án)} = \mathbf{13.50\%}$
+    *   **Tổng Điểm đạt thực tế (Tử số):** $1.88\% \text{ (CRM)} + 1.00\% \text{ (Tự động hóa)} + 4.30\% \text{ (Dự án)} = \mathbf{7.18\%}$
+    *   ➔ **Điểm tổng hiển thị:** **`7.18% / 13.50%`** (Hiệu suất đạt: **`53.15%`** $\rightarrow$ xếp loại **`Cảnh báo`**).
+
+---
+
 ## PHẦN I: BÁO CÁO CẤP PHÒNG IT (Đánh giá nội bộ phòng ban)
 *Mục tiêu: Đánh giá 100% năng lực tự hoàn thành các KPI nội bộ được giao của IT.*
 
@@ -20,7 +43,6 @@ Tài liệu này tổng hợp toàn bộ công thức tính toán và số liệ
     *   *Hiệu suất < 50%:* **Không đạt** (Màu Đỏ)
 *   **Tiến độ công việc (Thẻ số 3)**:
     $$\text{Tiến độ công việc} = \frac{\text{Tổng \% tiến độ của 17 nhiệm vụ chi tiết (WBS)}}{17}$$
-    *(Hệ thống đếm tổng số nhiệm vụ chi tiết thuộc 5 KPI từ IT-2 đến IT-6).*
 
 ### 2. Bảng số liệu tính toán chi tiết kỳ hiện tại
 *   **Điểm Tổng BSC đạt:** **`56.75% / 100.00%`**
@@ -50,13 +72,10 @@ Tài liệu này tổng hợp toàn bộ công thức tính toán và số liệ
     $$\text{Điểm đóng góp} = \% \text{ Đạt cấp Công ty} \times \text{Trọng số của chỉ số tại Công ty}$$
 *   **Mẫu số Điểm tối đa IT có thể đóng góp (Thẻ số 1 - Mẫu số)**:
     $$\text{Mẫu số tối đa} = \sum (\text{Tỷ lệ IT đóng góp} \times \text{Trọng số KPI Cty})$$
-    *   *Tính toán cụ thể:* $(5\% \times 50\%_{\text{CRM}}) + (10\% \times 50\%_{\text{Tự động hóa}}) + (10\% \times 60\%_{\text{Dự án}}) = 2.5\% + 5\% + 6\% = \mathbf{13.50\%}$
 *   **Tử số Điểm thực tế đạt được (Thẻ số 1 - Tử số)**:
     $$\text{Điểm đạt thực tế} = \sum \text{Điểm đóng góp của các KPI Công ty liên quan}$$
 *   **Hiệu suất hoàn thành cấp Công ty của IT để xếp loại RAG (Thẻ số 2)**:
     $$\text{Tỷ lệ hiệu suất} = \frac{\text{Điểm đạt thực tế}}{\text{Mẫu số đóng góp tối đa (13.50\%)}} \times 100\%$$
-*   **Tiến độ công việc (Thẻ số 3)**:
-    *   **Không áp dụng** ở cấp báo cáo Công ty (công việc chi tiết WBS chỉ theo dõi nội bộ phòng IT).
 
 ### 2. Bảng số liệu tính toán chi tiết kỳ hiện tại
 *   **Điểm đóng góp đạt:** **`7.18% / 13.50%`**
@@ -74,21 +93,37 @@ Tài liệu này tổng hợp toàn bộ công thức tính toán và số liệ
 
 ---
 
-## PHẦN III: THUYẾT MINH CHI TIẾT KẾT QUẢ ĐÓNG GÓP CHO CHỈ SỐ DỰ ÁN LỚN (CTY-11)
-Chỉ số `CTY-11` (Nâng cao năng lực triển khai dự án, Trọng số Công ty `10%`) nhận đóng góp từ **3 dự án thành phần do IT chạy** (mỗi dự án chiếm tỷ lệ đóng góp là **`20%`** trong tổng số 5 dự án trọng điểm của Công ty):
+## PHẦN III: CHI TIẾT TÍNH TOÁN PHẦN MẪU SỐ & TỬ SỐ CẤP CÔNG TY
+
+### 1. Cách tính Mẫu số tối đa (13.50%)
+Đây là tổng điểm tối đa phòng IT chịu trách nhiệm tại cấp Công ty, tính bằng: `Trọng số Cty × Tỷ lệ IT đóng góp`.
+*   **CRM (CTY-8):** $5\% \text{ (Trọng số Cty)} \times 50\% \text{ (Tỷ lệ đóng góp)} = \mathbf{2.50\%}$
+*   **Tự động hóa (CTY-9):** $10\% \text{ (Trọng số Cty)} \times 50\% \text{ (Tỷ lệ đóng góp)} = \mathbf{5.00\%}$
+*   **Dự án lớn (CTY-11):** $10\% \text{ (Trọng số Cty)} \times 60\% \text{ (Tỷ lệ đóng góp)} = \mathbf{6.00\%}$
+*   **Các chỉ số khác (CTY-2, CTY-5, CTY-7):** Trọng số Cty là $0\% \rightarrow \mathbf{0.00\%}$
+*   ➔ **Mẫu số Điểm tối đa:** $2.50\% + 5.00\% + 6.00\% = \mathbf{13.50\%}$
+
+### 2. Cách tính Điểm đạt thực tế (7.18%)
+Đây là số điểm thực tế phòng IT thu về cho Công ty dựa trên tiến độ hoàn thành nhân với trọng số, tính bằng: `% Đạt cấp Cty × Trọng số Cty`.
+*   **CRM (CTY-8):** $37.5\% \text{ (Tiến độ quy đổi)} \times 5\% \text{ (Trọng số Cty)} = \mathbf{1.88\%}$
+*   **Tự động hóa (CTY-9):** $10.0\% \text{ (Tiến độ quy đổi)} \times 10\% \text{ (Trọng số Cty)} = \mathbf{1.00\%}$
+*   **Dự án lớn (CTY-11):** $43.0\% \text{ (Tiến độ quy đổi)} \times 10\% \text{ (Trọng số Cty)} = \mathbf{4.30\%}$
+*   ➔ **Tổng Điểm đạt thực tế:** $1.88\% + 1.00\% + 4.30\% = \mathbf{7.18\%}$
+
+---
+
+## PHẦN IV: CHI TIẾT ĐÓNG GÓP CHO CHỈ SỐ DỰ ÁN LỚN (CTY-11)
+Chỉ số `CTY-11` (Nâng cao năng lực triển khai dự án, Trọng số Công ty `10%`) nhận đóng góp từ **3 dự án thành phần do IT chạy** (mỗi dự án đóng góp `20%` trong tổng số 5 dự án trọng điểm của Công ty):
 
 1.  **Dự án CRM (`IT-2` ➔ `CTY-11`)**:
     *   Tiến độ dự án thực tế của IT đạt: `75%`.
-    *   Tỷ lệ đóng góp: `20%`.
-    *   Điểm đóng góp đạt được: $75\% \times 20\% \times 10\% (\text{Trọng số Cty}) = \mathbf{1.50\%}$.
+    *   Điểm đóng góp đạt được: $75\% \text{ (tiến độ)} \times 20\% \text{ (tỷ lệ)} \times 10\% \text{ (trọng số)} = \mathbf{1.50\%}$.
 2.  **Dự án Kho bãi APP (`IT-3` ➔ `CTY-11`)**:
     *   Tiến độ dự án thực tế của IT đạt: `70%`.
-    *   Tỷ lệ đóng góp: `20%`.
-    *   Điểm đóng góp đạt được: $70\% \times 20\% \times 10\% (\text{Trọng số Cty}) = \mathbf{1.40\%}$.
+    *   Điểm đóng góp đạt được: $70\% \text{ (tiến độ)} \times 20\% \text{ (tỷ lệ)} \times 10\% \text{ (trọng số)} = \mathbf{1.40\%}$.
 3.  **Dự án APP Dự báo mua hàng (`IT-4` ➔ `CTY-11`)**:
     *   Tiến độ dự án thực tế của IT đạt: `70%`.
-    *   Tỷ lệ đóng góp: `20%`.
-    *   Điểm đóng góp đạt được: $70\% \times 20\% \times 10\% (\text{Trọng số Cty}) = \mathbf{1.40\%}$.
+    *   Điểm đóng góp đạt được: $70\% \text{ (tiến độ)} \times 20\% \text{ (tỷ lệ)} \times 10\% \text{ (trọng số)} = \mathbf{1.40\%}$.
 
 ➔ **Tổng điểm IT đóng góp cho CTY-11:** $1.50\% + 1.40\% + 1.40\% = \mathbf{4.30\%}$.
 ➔ **% Tiến độ quy đổi của CTY-11:** $\frac{4.30\%}{10\% (\text{Trọng số Cty})} = \mathbf{43.0\%}$.
