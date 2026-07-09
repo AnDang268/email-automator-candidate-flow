@@ -329,23 +329,23 @@ export function KpiAttachmentDialog({ open, onOpenChange }: KpiAttachmentDialogP
                   </div>
                   
                   <div className="overflow-x-auto w-full">
-                    <table className="w-full text-left text-[11px] font-sans border-collapse">
+                    <table className="w-full table-fixed text-left text-[11px] font-sans border-collapse">
                       <thead>
                         <tr className="bg-slate-100 dark:bg-slate-855 border-b border-slate-200 dark:border-slate-700 text-[#0f1b3d] dark:text-slate-200 font-bold">
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-20">Viễn cảnh</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-6">Stt</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-36">Mục tiêu (objectives)</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-44">KPI (Key Performance Indicator)</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-44">Công thức đo</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-10">ĐVT</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-12">Tỷ trọng</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-14">Chỉ tiêu Năm</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-8">Q1</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-8">Q2</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-8">Q3</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-8">Q4</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-24">Trách nhiệm</th>
-                          <th className="p-2 w-52">Ghi chú</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[7%]">Viễn cảnh</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[2.5%]">Stt</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-[13%]">Mục tiêu (objectives)</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-[19%]">KPI (Key Performance Indicator)</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-[18%]">Công thức đo</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[4.5%]">ĐVT</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[5%]">Tỷ trọng</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[5%]">Chỉ tiêu Năm</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q1</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q2</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q3</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q4</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[8%]">Trách nhiệm</th>
+                          <th className="p-2 w-[16%]">Ghi chú</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 text-[11px] leading-snug">
@@ -498,23 +498,23 @@ export function KpiAttachmentDialog({ open, onOpenChange }: KpiAttachmentDialogP
                   </div>
                   
                   <div className="overflow-x-auto w-full">
-                    <table className="w-full text-left text-[11px] font-sans border-collapse">
+                    <table className="w-full table-fixed text-left text-[11px] font-sans border-collapse">
                       <thead>
                         <tr className="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-[#0f1b3d] dark:text-slate-200 font-bold">
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-20">Viễn cảnh</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-6">Stt</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-36">Mục tiêu (objectives)</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-44">KPI (Key Performance Indicator)</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-44">Công thức đo</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-10">ĐVT</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-12">Tỷ trọng</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-14">Chỉ tiêu Năm</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-8">Q1</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-8">Q2</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-8">Q3</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-8">Q4</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-24">Trách nhiệm</th>
-                          <th className="p-2 w-52">Ghi chú</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[7%]">Viễn cảnh</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[2.5%]">Stt</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-[13%]">Mục tiêu (objectives)</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-[19%]">KPI (Key Performance Indicator)</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-[18%]">Công thức đo</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[4.5%]">ĐVT</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[5%]">Tỷ trọng</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[5%]">Chỉ tiêu Năm</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q1</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q2</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q3</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q4</th>
+                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[8%]">Trách nhiệm</th>
+                          <th className="p-2 w-[16%]">Ghi chú</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 text-[11px] leading-snug">
