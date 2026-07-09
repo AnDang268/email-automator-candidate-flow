@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Dialog, FullScreenDialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -260,10 +260,10 @@ export function KpiAttachmentDialog({ open, onOpenChange }: KpiAttachmentDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <FullScreenDialogContent className="overflow-y-auto border-0 rounded-none bg-white dark:bg-[#0B192C] font-sans p-6 md:p-8 flex flex-col w-screen h-screen">
+      <DialogContent className="!max-w-[94vw] !w-[94vw] !max-h-[94vh] !h-[94vh] overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-[#0B192C] font-sans p-6 shadow-2xl flex flex-col">
         
         {/* Header Block */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 relative">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
           <div>
             <span className="eyebrow text-amber-600 block">TRA CỨU & ĐÍNH KÈM</span>
             <DialogTitle className="text-xl font-bold font-heading text-[#0f1b3d] dark:text-slate-100 mt-1">
@@ -273,15 +273,6 @@ export function KpiAttachmentDialog({ open, onOpenChange }: KpiAttachmentDialogP
               Tra cứu bảng chỉ tiêu gốc đã ký duyệt hoặc tải lên/xem các tài liệu chứng minh, file Excel và bản chụp.
             </DialogDescription>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => onOpenChange(false)}
-            className="absolute right-0 top-0 h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer"
-            title="Đóng"
-          >
-            <X className="h-5 w-5" />
-          </Button>
         </div>
 
         {/* Tab switchers */}
@@ -905,7 +896,7 @@ export function KpiAttachmentDialog({ open, onOpenChange }: KpiAttachmentDialogP
           </Button>
         </div>
 
-      </FullScreenDialogContent>
+      </DialogContent>
     </Dialog>
   );
 }
