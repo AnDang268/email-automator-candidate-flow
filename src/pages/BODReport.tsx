@@ -48,7 +48,8 @@ import {
   Eye,
   EyeOff,
   Sparkles,
-  GripHorizontal
+  GripHorizontal,
+  X
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -798,24 +799,26 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
           <>
             {/* 1. When the dock is collapsed/hidden: show a small floating trigger pill in the top-center */}
             {!showMenu && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-4 duration-300">
-                <div className="flex items-center gap-2 bg-slate-950/95 text-white border border-slate-800/80 px-3.5 py-1.5 rounded-full shadow-2xl backdrop-blur-md">
+              <div className="fixed right-0 top-[20%] -translate-y-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-right-4 duration-300">
+                <div className="flex flex-col items-center gap-2 bg-slate-950/95 text-white border border-r-0 border-slate-800/80 pl-2 pr-3 py-3 rounded-l-2xl shadow-2xl backdrop-blur-md">
                   <button
                     type="button"
                     onClick={() => setShowMenu(true)}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-bold text-blue-400 cursor-pointer transition-all active:scale-95"
+                    className="flex flex-col items-center gap-1 p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-blue-400 cursor-pointer transition-all active:scale-95 w-14"
+                    title="Hiện Menu"
                   >
-                    <Eye className="h-3.5 w-3.5" />
-                    Hiện Menu
+                    <Eye className="h-4 w-4" />
+                    <span className="text-[9px]">Mở Menu</span>
                   </button>
-                  <div className="w-px h-3.5 bg-slate-800/80" />
+                  <div className="w-8 h-px bg-slate-850" />
                   <button
                     type="button"
                     onClick={() => setExpandedMode(false)}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600 hover:bg-red-700 border-none text-[11px] font-bold text-white cursor-pointer transition-all active:scale-95"
+                    className="flex flex-col items-center gap-1 p-2 rounded-xl bg-rose-600 hover:bg-rose-700 border-none text-[10px] font-bold text-white cursor-pointer transition-all active:scale-95 shadow-md w-14"
+                    title="Thoát trình chiếu"
                   >
-                    <Minimize2 className="h-3.5 w-3.5" />
-                    Thu nhỏ
+                    <X className="h-4 w-4" />
+                    <span className="text-[9px]">Thoát</span>
                   </button>
                 </div>
               </div>
@@ -895,16 +898,16 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                       onClick={() => setShowMenu(false)}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 text-[11px] font-bold cursor-pointer transition-all active:scale-95"
                     >
-                      <EyeOff className="h-3.5 w-3.5 text-slate-400" />
-                      Ẩn Menu
+                      <Minimize2 className="h-3.5 w-3.5 text-slate-400" />
+                      Thu nhỏ
                     </button>
                     <button
                       type="button"
                       onClick={() => setExpandedMode(false)}
                       className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white border-none text-[11px] font-bold cursor-pointer transition-all active:scale-95 shadow-md"
                     >
-                      <Minimize2 className="h-3.5 w-3.5" />
-                      Thu nhỏ
+                      <X className="h-3.5 w-3.5" />
+                      Thoát
                     </button>
                   </div>
 

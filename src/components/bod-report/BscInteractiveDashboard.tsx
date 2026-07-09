@@ -329,7 +329,10 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   });
 
   // Resolve KPIs and Mappings dynamically
-  const activeKpis = configData?.definitions?.[selectedDept] || FALLBACK_KPI_DEFINITIONS[selectedDept];
+  const rawActiveKpis = configData?.definitions?.[selectedDept] || FALLBACK_KPI_DEFINITIONS[selectedDept];
+  const activeKpis = selectedDept === "CTY"
+    ? rawActiveKpis.filter((k: any) => ["cty-kpi-2", "cty-kpi-5", "cty-kpi-7", "cty-kpi-8", "cty-kpi-9", "cty-kpi-11"].includes(k.id))
+    : rawActiveKpis;
   const activeMappings = configData?.mappings || FALLBACK_STRATEGIC_MAPPINGS;
 
   // 2. QUERY: Fetch all reports for the selected year (IT and CTY)
@@ -706,7 +709,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           })) : []
         };
         
-        await exportToPptx(exportData, `ban-do-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pptx`);
+        await exportToPptx(exportData, `ban-do-bsc-kpi-${selectedDept.toLowerCase()}-${selectedYear}-${selectedPeriod}.pptx`);
       };
       runPptxExport();
     }
@@ -1323,7 +1326,11 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         else if (achievementRate >= 70) status = "warning";
       }
 
-      const score = pct !== null ? (pct * kpi.weight) : 0;
+      const itWeight = selectedDept === "CTY"
+        ? (kpi.id === "cty-kpi-11" ? kpi.weight * 0.6 : kpi.weight)
+        : kpi.weight;
+
+      const score = pct !== null ? (pct * itWeight) : 0;
       if (pct !== null) {
         bscTotal += score;
         sumPct += achievementRate;
@@ -1344,11 +1351,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     let ragDotClass = "bg-slate-400";
     
     if (validCount > 0) {
-      if (bscTotal >= 75) {
+      const maxBscScore = selectedDept === "CTY" ? 21.0 : 100.0;
+      const scaledScore = maxBscScore > 0 ? (bscTotal / maxBscScore) * 100 : 0;
+
+      if (scaledScore >= 75) {
         ragLabel = "Đạt yêu cầu";
         ragColorClass = "text-emerald-700 bg-emerald-50 border-emerald-200/50";
         ragDotClass = "bg-emerald-500 shadow-sm animate-pulse";
-      } else if (bscTotal >= 50) {
+      } else if (scaledScore >= 50) {
         ragLabel = "Cảnh báo";
         ragColorClass = "text-amber-700 bg-amber-50 border-amber-200/50";
         ragDotClass = "bg-amber-500 shadow-sm";
@@ -2159,12 +2169,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 <div className="text-left">
                   <p className="eyebrow flex items-center gap-1">
                     Điểm tổng BSC
-                    <HelpTooltip content="Tong diem BSC = Tong (% Dat * Trong so) cua tat ca cac KPI. Phan anh muc do hoan thanh chien luoc trong so." />
+                    <HelpTooltip content={selectedDept === "CTY" ? "Tổng điểm đóng góp của IT = Tổng (% Đạt của chỉ số Công ty * Trọng số đóng góp của IT)." : "Tong diem BSC = Tong (% Dat * Trong so) cua tat ca cac KPI. Phan anh muc do hoan thanh chien luoc trong so."} />
                   </p>
                   <h3 className="text-3xl font-bold text-primary mt-1.5 num">
-                    {scorecardResult.bscTotalScore.toFixed(2)}%
+                    {selectedDept === "CTY" ? `${scorecardResult.bscTotalScore.toFixed(2)}% / 21.00%` : `${scorecardResult.bscTotalScore.toFixed(2)}%`}
                   </h3>
-                  <p className="text-xs text-muted-foreground mt-2 font-medium font-sans">Tính theo tổng tỷ trọng KPI ({selectedDept === "IT" ? "100" : "90"}%)</p>
+                  <p className="text-xs text-muted-foreground mt-2 font-medium font-sans">
+                    {selectedDept === "CTY" ? "Tính theo tổng tỷ trọng đóng góp của IT (21%)" : `Tính theo tổng tỷ trọng KPI (${selectedDept === "IT" ? "100" : "90"}%)`}
+                  </p>
                 </div>
                 <div className="h-12 w-12 rounded-xl border border-border flex items-center justify-center font-bold text-primary bg-primary-soft text-xs shadow-sm">
                   {selectedDept}
@@ -2237,13 +2249,15 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                   Danh sách chi tiết mục tiêu & chỉ số BSC · Nhóm theo ngữ cảnh · thu gọn / mở rộng · thêm hoặc xóa KPI
                 </p>
               </div>
-              <Button 
-                onClick={() => setIsAddKpiOpen(true)}
-                className="bg-primary hover:bg-primary/95 text-slate-100 font-heading text-xs px-3 h-8 shadow-sm rounded-lg flex items-center gap-1.5"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Thêm KPI
-              </Button>
+              {selectedDept === "IT" && (
+                <Button 
+                  onClick={() => setIsAddKpiOpen(true)}
+                  className="bg-primary hover:bg-primary/95 text-slate-100 font-heading text-xs px-3 h-8 shadow-sm rounded-lg flex items-center gap-1.5"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Thêm KPI
+                </Button>
+              )}
             </div>
 
             {perspectives.map((pers) => {
@@ -2326,8 +2340,20 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                   <h4 className="font-extrabold text-base text-primary font-heading inline-block">
                                     <span>{kpi.objective}</span>
                                     <span className="bg-slate-100 text-slate-600 font-bold text-xs px-2.5 py-0.5 rounded-full shrink-0 font-sans font-semibold inline-block ml-2.5 align-middle">
-                                      Tỷ trọng {(kpi.weight * 100).toFixed(0)}%
+                                      {selectedDept === "CTY" ? `Trọng số Cty: ${(kpi.weight * 100).toFixed(0)}%` : `Tỷ trọng ${(kpi.weight * 100).toFixed(0)}%`}
                                     </span>
+                                    {selectedDept === "CTY" && (() => {
+                                      const itWeight = kpi.id === "cty-kpi-11" ? kpi.weight * 0.6 : kpi.weight;
+                                      let rate = "100%";
+                                      if (kpi.id === "cty-kpi-11") rate = "60% (3/5 dự án)";
+                                      else if (["cty-kpi-2", "cty-kpi-7"].includes(kpi.id)) rate = "Gián tiếp";
+                                      else if (kpi.id === "cty-kpi-5") rate = "Hỗ trợ";
+                                      return (
+                                        <span className="bg-amber-100 text-amber-700 font-bold text-[10px] px-2.5 py-0.5 rounded-full shrink-0 font-sans inline-block ml-2 align-middle">
+                                          IT đóng góp: {rate} ({itWeight > 0 ? `${(itWeight * 100).toFixed(0)}%` : "0%"})
+                                        </span>
+                                      );
+                                    })()}
                                   </h4>
                                 </div>
                                 
@@ -2464,16 +2490,18 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                               </div>
 
                               {/* Actions */}
-                              <div className="text-center min-w-10 print-hidden">
-                                <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Thao tác</span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteKpi(kpi.id)}
-                                  className="mt-1 text-rose-500 hover:text-rose-700 cursor-pointer p-1 rounded hover:bg-rose-50 transition-colors"
-                                >
-                                  <Trash2 className="h-4.5 w-4.5" />
-                                </button>
-                              </div>
+                              {selectedDept === "IT" && (
+                                <div className="text-center min-w-10 print-hidden">
+                                  <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Thao tác</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteKpi(kpi.id)}
+                                    className="mt-1 text-rose-500 hover:text-rose-700 cursor-pointer p-1 rounded hover:bg-rose-50 transition-colors"
+                                  >
+                                    <Trash2 className="h-4.5 w-4.5" />
+                                  </button>
+                                </div>
+                              )}
 
                             </div>
                           </div>

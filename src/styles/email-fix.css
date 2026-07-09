@@ -230,3 +230,11 @@ body, html {
     white-space: nowrap !important;
   }
 }
+
+/* Specific overrides for presentation mode dock to prevent width: 100% inheritance */
+.presentation-dock [role="tablist"] {
+  width: auto !important;
+  max-width: max-content !important;
+  justify-content: center !important;
+  margin: 0 !important;
+}
