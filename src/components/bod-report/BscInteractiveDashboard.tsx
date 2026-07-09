@@ -1560,11 +1560,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     return "Liên kết";
   };
 
+  const mapDept = selectedDept === "CTY" ? "IT" : selectedDept;
+  const mapDeptKpis = configData?.definitions?.[mapDept] || FALLBACK_KPI_DEFINITIONS[mapDept];
+
   // Dynamic KPI Contributions dictionary built from activeMappings
   const KPI_CONTRIBUTIONS: Record<string, { label: string; details: string }> = {};
   
-  if (activeKpis) {
-    activeKpis.forEach((kpi: any) => {
+  if (mapDeptKpis) {
+    mapDeptKpis.forEach((kpi: any) => {
       const kpiId = kpi.id;
       const mapping = activeMappings[kpiId];
       const impacts = mapping?.impacts || [];
@@ -1631,13 +1634,13 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   const getCompanyKpiContributors = (ctyKpiId: string) => {
     const contributors: string[] = [];
 
-    activeKpis.forEach((kpi: any) => {
+    mapDeptKpis.forEach((kpi: any) => {
       const kpiId = kpi.id;
       const hasLinkDirect = activeMappings[ctyKpiId]?.impacts?.includes(kpiId);
       const hasLinkSymmetric = activeMappings[kpiId]?.impacts?.includes(ctyKpiId);
       
       if (hasLinkDirect || hasLinkSymmetric) {
-        const kpiCode = kpiId.toUpperCase().replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`);
+        const kpiCode = kpiId.toUpperCase().replace(`${mapDept.toLowerCase()}-kpi-`, `${mapDept}-`);
         contributors.push(`${kpiCode} (${kpi.objective})`);
       }
     });
@@ -1647,16 +1650,16 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   };
 
   const getCompanyKpiReceivedProgress = (ctyKpiId: string) => {
-    const getProgress = (id: string) => getStrategicKpiProgress(id, selectedDept);
+    const getProgress = (id: string) => getStrategicKpiProgress(id, mapDept);
     const contributions: string[] = [];
 
-    activeKpis.forEach((kpi: any) => {
+    mapDeptKpis.forEach((kpi: any) => {
       const kpiId = kpi.id;
       const hasLinkDirect = activeMappings[ctyKpiId]?.impacts?.includes(kpiId);
       const hasLinkSymmetric = activeMappings[kpiId]?.impacts?.includes(ctyKpiId);
 
       if (hasLinkDirect || hasLinkSymmetric) {
-        const kpiCode = kpiId.toUpperCase().replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`);
+        const kpiCode = kpiId.toUpperCase().replace(`${mapDept.toLowerCase()}-kpi-`, `${mapDept}-`);
         const pct = Math.round(getProgress(kpiId));
         const rate = getConnectionLabel(ctyKpiId, kpiId);
         
@@ -1680,14 +1683,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     // Special logic for project-based KPI (like CTY-11)
     if (ctyKpiId === "cty-kpi-11") {
       let sum = 0;
-      activeKpis.forEach((kpi: any) => {
+      mapDeptKpis.forEach((kpi: any) => {
         const kpiId = kpi.id;
         const rate = getConnectionLabel(ctyKpiId, kpiId);
         if (rate === "20%") {
           sum += getProgress(kpiId) * 0.2;
         }
       });
-      return `Tổng đóng góp từ ${selectedDept}: ${sum.toFixed(1)}% / 60%`;
+      return `Tổng đóng góp từ ${mapDept}: ${sum.toFixed(1)}% / 60%`;
     }
 
     return contributions.join(" & ");
@@ -2007,8 +2010,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         const isSourceCty = sourceId.startsWith("cty-") || COMPANY_MAP_NODES.some(n => n.id === sourceId);
         const isTargetCty = targetId.startsWith("cty-") || COMPANY_MAP_NODES.some(n => n.id === targetId);
         
-        const isSourceDept = activeKpis.some((k: any) => k.id === sourceId);
-        const isTargetDept = activeKpis.some((k: any) => k.id === targetId);
+        const isSourceDept = mapDeptKpis.some((k: any) => k.id === sourceId);
+        const isTargetDept = mapDeptKpis.some((k: any) => k.id === targetId);
 
         let ctyId = "";
         let deptKpiId = "";
@@ -2019,10 +2022,10 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         } else if (isTargetCty && isSourceDept) {
           ctyId = targetId;
           deptKpiId = sourceId;
-        } else if (isSourceCty && targetId.includes(selectedDept.toLowerCase())) {
+        } else if (isSourceCty && targetId.includes(mapDept.toLowerCase())) {
           ctyId = sourceId;
           deptKpiId = targetId;
-        } else if (isTargetCty && sourceId.includes(selectedDept.toLowerCase())) {
+        } else if (isTargetCty && sourceId.includes(mapDept.toLowerCase())) {
           ctyId = targetId;
           deptKpiId = sourceId;
         }
@@ -3091,11 +3094,21 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 </h3>
 
                 <div className="space-y-4 text-left font-sans">
-                  {activeKpis.map((kpi: any) => {
+                  {mapDeptKpis.map((kpi: any) => {
                     const isSelected = selectedMapNode === kpi.id;
-                    const calculatedKpi = scorecardResult.items.find((item: any) => item.id === kpi.id);
-                    const pct = calculatedKpi ? calculatedKpi.pct : 0;
-                    const status = calculatedKpi ? calculatedKpi.status : "missed";
+                    const pct = getStrategicKpiProgress(kpi.id, mapDept);
+                    
+                    // Determine status based on pct
+                    let status: "achieved" | "warning" | "missed" = "missed";
+                    if (kpi.id === "it-kpi-1") {
+                      const targetProgress = (getQuarterRange(selectedPeriod).end) * 25;
+                      const achievementRate = targetProgress > 0 ? (pct / targetProgress) * 100 : 100;
+                      if (achievementRate >= 85) status = "achieved";
+                      else if (achievementRate >= 70) status = "warning";
+                    } else {
+                      if (pct >= 85) status = "achieved";
+                      else if (pct >= 70) status = "warning";
+                    }
                     
                     const cardColorStyle = isSelected
                       ? "bg-accent-soft border-2 border-accent shadow-md shadow-accent/10 scale-[1.01] cursor-pointer"
