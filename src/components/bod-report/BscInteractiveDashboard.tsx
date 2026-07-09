@@ -1211,6 +1211,13 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       
       const isBudgetControl = kpi.id === "it-kpi-1" || kpi.id === "cty-kpi-2";
       if (isBudgetControl) {
+        const { end } = getQuarterRange(selectedPeriod);
+        let periodRatio = 1.0;
+        if (end === 1) periodRatio = 0.25;
+        else if (end === 2) periodRatio = 0.50;
+        else if (end === 3) periodRatio = 0.75;
+        else if (end === 4) periodRatio = 1.0;
+
         const planned = budgetData?.totalPlanned || 1;
         const spent = budgetData?.actualSpent || 0;
         const overspent = Math.max(0, spent - planned);

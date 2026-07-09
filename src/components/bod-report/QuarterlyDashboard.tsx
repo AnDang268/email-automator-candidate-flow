@@ -1352,7 +1352,15 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         </h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {perspectives.map((p) => (
-            <div key={p.name} className="card-executive p-4 bg-surface border border-border rounded-xl space-y-3 hover:border-accent/30 hover:shadow-sm transition-all">
+            <div 
+              key={p.name} 
+              onClick={() => setSelectedBscDetail({
+                type: "perspective",
+                value: p.name,
+                title: `Ngữ cảnh BSC: ${p.name}`
+              })}
+              className="card-executive p-4 bg-surface border border-border rounded-xl space-y-3 hover:border-accent/45 hover:shadow-md hover:scale-[1.015] active:scale-[0.995] transition-all cursor-pointer select-none"
+            >
               <div className="flex justify-between items-start">
                 <div>
                   <div className="flex items-center gap-1.5">
