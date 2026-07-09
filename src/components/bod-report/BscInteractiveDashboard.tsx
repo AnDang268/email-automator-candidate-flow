@@ -1589,7 +1589,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         .upsert({
           key: "bsc.budget.override",
           value: JSON.stringify(currentVal)
-        });
+        }, { onConflict: 'key' });
 
       if (budgetError) throw budgetError;
 
@@ -1623,7 +1623,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         .upsert({
           key: "bsc.kpi_progress.override",
           value: JSON.stringify(currentProgressVal)
-        });
+        }, { onConflict: 'key' });
 
       if (progressError) throw progressError;
     },
