@@ -1033,35 +1033,35 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
               <TabsList className="flex gap-1 p-1 bg-slate-100/80 dark:bg-slate-800/50 rounded-xl border border-slate-200/40 dark:border-slate-800/50 w-fit h-auto shadow-sm">
                 <TabsTrigger 
                   value="dashboard" 
-                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-xs font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
+                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
                 >
                   <LayoutDashboard className="h-3.5 w-3.5" />
                   {i18n.language === 'vi' ? 'Tổng quát' : 'Overview'}
                 </TabsTrigger>
                 <TabsTrigger 
                   value="bsc" 
-                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-xs font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
+                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
                 >
                   <TrendingUp className="h-3.5 w-3.5" />
                   BSC & KPI
                 </TabsTrigger>
                 <TabsTrigger 
                   value="action-plan" 
-                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-xs font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
+                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   {i18n.language === 'vi' ? 'Hành động & Giải pháp' : 'Action Plan'}
                 </TabsTrigger>
                 <TabsTrigger 
                   value="manage" 
-                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-xs font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
+                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
                 >
                   <ClipboardCheck className="h-3.5 w-3.5" />
                   {i18n.language === 'vi' ? 'Quản lý' : 'Management'}
                 </TabsTrigger>
                 <TabsTrigger 
                   value="history" 
-                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-xs font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
+                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
                 >
                   <History className="h-3.5 w-3.5" />
                   {i18n.language === 'vi' ? 'Lịch Sử' : 'History'}
