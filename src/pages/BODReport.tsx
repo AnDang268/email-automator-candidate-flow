@@ -964,7 +964,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
               margin: "0 auto"
             } : { paddingTop: '1.5rem' }}
           >
-            <TabsContent value="dashboard" className="mt-0" forceMount>
+            <TabsContent value="dashboard" className="mt-0">
                {showDashboard ? (
                  <QuarterlyDashboard 
                    searchQuery={searchQuery}
@@ -984,7 +984,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                )}
              </TabsContent>
  
-             <TabsContent value="bsc" className="mt-0" forceMount>
+             <TabsContent value="bsc" className="mt-0">
                <BscInteractiveDashboard 
                  searchQuery={searchQuery}
                  exportPdfTrigger={activeTab === "bsc" ? exportPdfTrigger : { count: 0, pageSize: "A4_LANDSCAPE" as const }}
@@ -997,7 +997,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                />
              </TabsContent>
 
-             <TabsContent value="action-plan" className="mt-0" forceMount>
+             <TabsContent value="action-plan" className="mt-0">
                <ActionPlanDashboard 
                  selectedYear={selectedYear}
                  selectedPeriod={selectedPeriod}
@@ -1005,7 +1005,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                />
              </TabsContent>
 
-            <TabsContent value="manage" className="mt-0" forceMount>
+            <TabsContent value="manage" className="mt-0">
               {showManagerView ? (
                 <ManagerReportView />
               ) : (
@@ -1017,7 +1017,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
               )}
             </TabsContent>
 
-            <TabsContent value="history" className="mt-0" forceMount>
+            <TabsContent value="history" className="mt-0">
               <Card className="border border-border bg-surface shadow-sm rounded-xl">
                 <CardHeader className="text-left font-heading border-b border-border py-4 px-6">
                   <span className="eyebrow block">DIỄN BIẾN ĐIỂM BSC</span>
