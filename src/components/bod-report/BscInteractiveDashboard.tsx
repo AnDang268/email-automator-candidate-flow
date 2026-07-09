@@ -3207,6 +3207,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                   />
                 </div>
               ) : (() => {
+                const mapDept = selectedDept === "CTY" ? "IT" : selectedDept;
+                const mapDeptKpis = configData?.definitions?.[mapDept] || FALLBACK_KPI_DEFINITIONS[mapDept];
                 const connections: { ctyId: string; ctyName: string; deptKpiId: string; deptKpiObjective: string; rate: string; progress: number }[] = [];
                 const uniquePairs = new Set<string>();
                 
@@ -3217,8 +3219,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                     const isSourceCty = sourceId.startsWith("cty-") || COMPANY_MAP_NODES.some(n => n.id === sourceId);
                     const isTargetCty = targetId.startsWith("cty-") || COMPANY_MAP_NODES.some(n => n.id === targetId);
                     
-                    const isSourceDept = activeKpis.some((k: any) => k.id === sourceId);
-                    const isTargetDept = activeKpis.some((k: any) => k.id === targetId);
+                    const isSourceDept = mapDeptKpis.some((k: any) => k.id === sourceId);
+                    const isTargetDept = mapDeptKpis.some((k: any) => k.id === targetId);
 
                     let ctyId = "";
                     let deptKpiId = "";
@@ -3229,10 +3231,10 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                     } else if (isTargetCty && isSourceDept) {
                       ctyId = targetId;
                       deptKpiId = sourceId;
-                    } else if (isSourceCty && targetId.includes(selectedDept.toLowerCase())) {
+                    } else if (isSourceCty && targetId.includes(mapDept.toLowerCase())) {
                       ctyId = sourceId;
                       deptKpiId = targetId;
-                    } else if (isTargetCty && sourceId.includes(selectedDept.toLowerCase())) {
+                    } else if (isTargetCty && sourceId.includes(mapDept.toLowerCase())) {
                       ctyId = targetId;
                       deptKpiId = sourceId;
                     }
@@ -3246,11 +3248,10 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 uniquePairs.forEach((pair) => {
                   const [ctyId, deptKpiId] = pair.split("::");
                   const ctyNode = COMPANY_MAP_NODES.find(n => n.id === ctyId);
-                  const deptKpi = activeKpis.find((k: any) => k.id === deptKpiId);
+                  const deptKpi = mapDeptKpis.find((k: any) => k.id === deptKpiId);
 
                   if (ctyNode && deptKpi) {
-                    const calculatedKpi = scorecardResult.items.find((item: any) => item.id === deptKpiId);
-                    const progress = calculatedKpi ? calculatedKpi.pct : 0;
+                    const progress = getStrategicKpiProgress(deptKpiId, mapDept);
                     
                     connections.push({
                       ctyId,
@@ -3266,14 +3267,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 return (
                   <div className="space-y-4 animate-in fade-in duration-300">
                     <div className="text-xs text-muted-foreground leading-relaxed font-semibold">
-                      Dưới đây là bảng tổng hợp tất cả các liên kết chiến lược và tỷ lệ đóng góp từ phòng <strong>{selectedDept}</strong> vào các chỉ tiêu của <strong>Công ty</strong>. Nhấp chọn một dòng hoặc một thẻ trên bản đồ để xem thuyết minh chi tiết.
+                      Dưới đây là bảng tổng hợp tất cả các liên kết chiến lược và tỷ lệ đóng góp từ phòng <strong>{mapDept}</strong> vào các chỉ tiêu của <strong>Công ty</strong>. Nhấp chọn một dòng hoặc một thẻ trên bản đồ để xem thuyết minh chi tiết.
                     </div>
                     <div className="overflow-x-auto border border-border rounded-xl">
                       <table className="w-full text-left border-collapse font-sans text-xs">
                         <thead>
                           <tr className="bg-slate-50 dark:bg-slate-900 border-b border-border text-[10px] font-bold uppercase tracking-wider text-slate-500">
                             <th className="p-3">Mục tiêu Công ty (BSC Cty)</th>
-                            <th className="p-3">KPI/Dự án {selectedDept} đóng góp</th>
+                            <th className="p-3">KPI/Dự án {mapDept} đóng góp</th>
                             <th className="p-3 text-center">Tỷ lệ đóng góp</th>
                             <th className="p-3 text-center">Tiến độ thực tế</th>
                             <th className="p-3">Đóng góp thực nhận</th>
@@ -3282,7 +3283,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                         <tbody className="divide-y divide-border">
                           {connections.length > 0 ? (
                             connections.map((conn, idx) => {
-                              const kpiCode = conn.deptKpiId.toUpperCase().replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`);
+                              const kpiCode = conn.deptKpiId.toUpperCase().replace(`${mapDept.toLowerCase()}-kpi-`, `${mapDept}-`);
                               const pctText = `${Math.round(conn.progress)}%`;
                               
                               // Determine contribution value text
