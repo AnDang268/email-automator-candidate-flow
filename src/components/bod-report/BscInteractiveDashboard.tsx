@@ -164,9 +164,9 @@ const FALLBACK_STRATEGIC_MAPPINGS: Record<string, any> = {
     title: "IT-2: Cải tiến hệ thống CRM (Trọng số IT: 20%)",
     desc: "Nâng cấp tính năng CRM và cổng đặt hàng NPP.",
     impacts: ["cty-kpi-8", "cty-kpi-5", "cty-kpi-11"],
-    explanation: "<strong>Tác động lên Công ty:</strong> <ul><li><strong>Đóng góp trực tiếp:</strong> Đạt 100% chỉ số CRM Công ty (<strong>CTY-8</strong>).</li><li><strong>Hỗ trợ kinh doanh:</strong> Thúc đẩy gửi tin nhắn thông báo tự động (Zalo ZNS) nâng cao doanh thu khách hàng (<strong>CTY-5</strong>) và đóng góp 1 dự án thành công vào chỉ tiêu dự án lớn (<strong>CTY-11</strong>).</li></ul>",
+    explanation: "<strong>Tác động lên Công ty:</strong> <ul><li><strong>Đóng góp trực tiếp:</strong> Đóng góp 50% chỉ số CRM Công ty (<strong>CTY-8</strong>).</li><li><strong>Hỗ trợ kinh doanh:</strong> Thúc đẩy gửi tin nhắn thông báo tự động (Zalo ZNS) nâng cao doanh thu khách hàng (<strong>CTY-5</strong>) và đóng góp 1 dự án thành công vào chỉ tiêu dự án lớn (<strong>CTY-11</strong>).</li></ul>",
     contributions: {
-      "cty-kpi-8": { rate: "100%" },
+      "cty-kpi-8": { rate: "50%" },
       "cty-kpi-5": { rate: "Hỗ trợ" },
       "cty-kpi-11": { rate: "20%" }
     }
@@ -175,9 +175,9 @@ const FALLBACK_STRATEGIC_MAPPINGS: Record<string, any> = {
     title: "IT-3: Quản lý & Vận hành Kho (App Kho) (Trọng số IT: 20%)",
     desc: "Giải pháp tem LotNo và nghiệm thu ứng dụng kho bãi.",
     impacts: ["cty-kpi-7", "cty-kpi-11"],
-    explanation: "<strong>Tác động lên Công ty:</strong> <ul><li><strong>Chất lượng Logistics:</strong> Giảm tỷ lệ giao sai hàng dưới 2% giao cho nhà máy (<strong>CTY-7</strong>).</li><li><strong>Tiến độ:</strong> Đóng góp 1 dự án golive thành công đúng hạn Q2 vào <strong>CTY-11</strong>.</li></ul>",
+    explanation: "<strong>Tác động lên Công ty:</strong> <ul><li><strong>Chất lượng Logistics:</strong> Đóng góp 50% chỉ số chất lượng giao nhận cho nhà máy (<strong>CTY-7</strong>).</li><li><strong>Tiến độ:</strong> Đóng góp 1 dự án golive thành công đúng hạn Q2 vào <strong>CTY-11</strong>.</li></ul>",
     contributions: {
-      "cty-kpi-7": { rate: "100%" },
+      "cty-kpi-7": { rate: "50%" },
       "cty-kpi-11": { rate: "20%" }
     }
   },
@@ -203,9 +203,9 @@ const FALLBACK_STRATEGIC_MAPPINGS: Record<string, any> = {
     title: "IT-6: Tự động hóa & Đào tạo N8N (Trọng số IT: 25%)",
     desc: "Triển khai 3 lớp hướng dẫn sử dụng N8N cho các phòng ban và 6 luồng automation tự động.",
     impacts: ["cty-kpi-9"],
-    explanation: "<strong>Tác động lên Công ty:</strong> Đóng góp trực tiếp 100% vào mục tiêu tự động hóa 30% quy trình nội bộ của toàn doanh nghiệp (<strong>CTY-9</strong>).",
+    explanation: "<strong>Tác động lên Công ty:</strong> Đóng góp 50% vào mục tiêu tự động hóa 30% quy trình nội bộ của toàn doanh nghiệp (<strong>CTY-9</strong>).",
     contributions: {
-      "cty-kpi-9": { rate: "100%" }
+      "cty-kpi-9": { rate: "50%" }
     }
   }
 };
@@ -1165,11 +1165,11 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       } else if (kpiId === "cty-kpi-5") {
         return getStrategicKpiProgress("it-kpi-2", "IT");
       } else if (kpiId === "cty-kpi-7") {
-        return getStrategicKpiProgress("it-kpi-3", "IT");
+        return getStrategicKpiProgress("it-kpi-3", "IT") * 0.5;
       } else if (kpiId === "cty-kpi-8") {
-        return getStrategicKpiProgress("it-kpi-2", "IT");
+        return getStrategicKpiProgress("it-kpi-2", "IT") * 0.5;
       } else if (kpiId === "cty-kpi-9") {
-        return getStrategicKpiProgress("it-kpi-6", "IT");
+        return getStrategicKpiProgress("it-kpi-6", "IT") * 0.5;
       } else if (kpiId === "cty-kpi-11") {
         return (
           (getStrategicKpiProgress("it-kpi-2", "IT") +
@@ -1359,11 +1359,11 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         } else if (kpi.id === "cty-kpi-5") {
           pct = getItProgress("it-kpi-2");
         } else if (kpi.id === "cty-kpi-7") {
-          pct = getItProgress("it-kpi-3");
+          pct = getItProgress("it-kpi-3") * 0.5;
         } else if (kpi.id === "cty-kpi-8") {
-          pct = getItProgress("it-kpi-2");
+          pct = getItProgress("it-kpi-2") * 0.5;
         } else if (kpi.id === "cty-kpi-9") {
-          pct = getItProgress("it-kpi-6");
+          pct = getItProgress("it-kpi-6") * 0.5;
         } else if (kpi.id === "cty-kpi-11") {
           pct = ((getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3) * 0.6;
         } else {
@@ -1495,8 +1495,24 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     let ragColorClass = "text-slate-555 bg-slate-50 border-slate-200";
     let ragDotClass = "bg-slate-400";
     
+    let maxBscScore = 100.0;
+    if (selectedDept === "CTY") {
+      let totalMax = 0;
+      activeKpis.forEach((k: any) => {
+        let rateNum = 0;
+        if (k.id === "cty-kpi-8") rateNum = 0.5;
+        else if (k.id === "cty-kpi-9") rateNum = 0.5;
+        else if (k.id === "cty-kpi-11") rateNum = 0.6;
+        else if (k.id === "cty-kpi-7") rateNum = 0.5;
+        else if (["cty-kpi-2", "cty-kpi-5", "cty-kpi-7"].includes(k.id)) rateNum = 0.0;
+        else rateNum = 1.0;
+        
+        totalMax += k.weight * rateNum * 100;
+      });
+      maxBscScore = totalMax;
+    }
+
     if (validCount > 0) {
-      const maxBscScore = selectedDept === "CTY" ? 21.0 : 100.0;
       const scaledScore = maxBscScore > 0 ? (bscTotal / maxBscScore) * 100 : 0;
 
       if (scaledScore >= 75) {
@@ -1517,6 +1533,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     return {
       items,
       bscTotalScore: bscTotal,
+      maxBscScore,
       avgTaskProgress: totalTasks > 0 ? Math.round(localTasks.reduce((acc, t) => acc + t.progress, 0) / totalTasks) : 0,
       completedTasks,
       totalTasks,
@@ -1544,17 +1561,17 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     // 3. Fallback to hardcoded IT mappings if we match it-kpi
     if (deptKpiId === "it-kpi-1" && ctyId === "cty-kpi-2") return "Gián tiếp";
     if (deptKpiId === "it-kpi-2") {
-      if (ctyId === "cty-kpi-8") return "100%";
+      if (ctyId === "cty-kpi-8") return "50%";
       if (ctyId === "cty-kpi-5") return "Hỗ trợ";
       if (ctyId === "cty-kpi-11") return "20%";
     }
     if (deptKpiId === "it-kpi-3") {
-      if (ctyId === "cty-kpi-7") return "100%";
+      if (ctyId === "cty-kpi-7") return "50%";
       if (ctyId === "cty-kpi-11") return "20%";
     }
     if (deptKpiId === "it-kpi-4" && ctyId === "cty-kpi-11") return "20%";
     if (deptKpiId === "it-kpi-5" && ctyId === "cty-kpi-11") return "Hỗ trợ";
-    if (deptKpiId === "it-kpi-6" && ctyId === "cty-kpi-9") return "100%";
+    if (deptKpiId === "it-kpi-6" && ctyId === "cty-kpi-9") return "50%";
 
     // 4. Default fallback if no metadata exists
     return "Liên kết";
@@ -2221,10 +2238,10 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                     <HelpTooltip content={selectedDept === "CTY" ? "Tổng điểm đóng góp của IT = Tổng (% Đạt của chỉ số Công ty * Trọng số đóng góp của IT)." : "Tong diem BSC = Tong (% Dat * Trong so) cua tat ca cac KPI. Phan anh muc do hoan thanh chien luoc trong so."} />
                   </p>
                   <h3 className="text-3xl font-bold text-primary mt-1.5 num">
-                    {selectedDept === "CTY" ? `${scorecardResult.bscTotalScore.toFixed(2)}% / 21.00%` : `${scorecardResult.bscTotalScore.toFixed(2)}%`}
+                    {selectedDept === "CTY" ? `${scorecardResult.bscTotalScore.toFixed(2)}% / ${scorecardResult.maxBscScore.toFixed(2)}%` : `${scorecardResult.bscTotalScore.toFixed(2)}%`}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-2 font-medium font-sans">
-                    {selectedDept === "CTY" ? "Tính theo tổng tỷ trọng đóng góp của IT (21%)" : `Tính theo tổng tỷ trọng KPI (${selectedDept === "IT" ? "100" : "90"}%)`}
+                    {selectedDept === "CTY" ? `Tính theo tổng tỷ trọng đóng góp của IT (${scorecardResult.maxBscScore.toFixed(0)}%)` : `Tính theo tổng tỷ trọng KPI (${selectedDept === "IT" ? "100" : "90"}%)`}
                   </p>
                 </div>
                 <div className="h-12 w-12 rounded-xl border border-border flex items-center justify-center font-bold text-primary bg-primary-soft text-xs shadow-sm">
