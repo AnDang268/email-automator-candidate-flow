@@ -1066,6 +1066,13 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                   <History className="h-3.5 w-3.5" />
                   {i18n.language === 'vi' ? 'Lịch Sử' : 'History'}
                 </TabsTrigger>
+                <TabsTrigger 
+                  value="formulas" 
+                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  {i18n.language === 'vi' ? 'Tra cứu Công thức' : 'Formula Lookup'}
+                </TabsTrigger>
               </TabsList>
             </div>
           </header>
@@ -1187,6 +1194,117 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="formulas" className="mt-0 animate-in fade-in duration-300">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 font-sans">
+                {/* Column 1: Cấp Phòng IT */}
+                <Card className="border border-border bg-surface shadow-sm rounded-xl">
+                  <CardHeader className="text-left border-b border-border py-4 px-6 bg-slate-50/50 dark:bg-slate-900/50">
+                    <span className="eyebrow block text-amber-600 font-heading">ĐÁNH GIÁ NỘI BỘ PHÒNG BAN</span>
+                    <CardTitle className="text-lg font-bold text-primary font-heading mt-1">Cấp Phòng IT</CardTitle>
+                    <CardDescription className="text-xs">Đo lường 100% năng lực tự hoàn thành các KPI nội bộ được giao.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-6 space-y-6 text-sm">
+                    {/* Formula 1 */}
+                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/60">
+                      <h4 className="font-bold text-primary mb-2">1. Điểm quy đổi từng KPI</h4>
+                      <div className="font-mono text-xs bg-slate-100 dark:bg-slate-900 p-2 rounded text-center my-2 text-accent font-semibold">
+                        Điểm quy đổi = % Đạt thực tế × Trọng số KPI
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">Ví dụ: CRM (IT-2) đạt 75%, trọng số 20% ➔ Điểm = 75% × 20% = 15.00%</p>
+                    </div>
+
+                    {/* Formula 2 */}
+                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/60">
+                      <h4 className="font-bold text-primary mb-2">2. Điểm Tổng BSC Phòng IT</h4>
+                      <div className="font-mono text-xs bg-slate-100 dark:bg-slate-900 p-2 rounded text-center my-2 text-accent font-semibold">
+                        Điểm Tổng BSC = Tổng điểm quy đổi của 6 KPI
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">Mẫu số tối đa là 100.00%. Điểm thực tế kỳ này: 56.75% / 100.00%.</p>
+                    </div>
+
+                    {/* Formula 3 */}
+                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/60">
+                      <h4 className="font-bold text-primary mb-2">3. Phân loại trạng thái RAG</h4>
+                      <div className="grid grid-cols-3 gap-2 text-center text-xs mt-2">
+                        <div className="p-2 rounded bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 border border-emerald-100 font-semibold">≥ 75%<br/>Đạt yêu cầu</div>
+                        <div className="p-2 rounded bg-amber-50 dark:bg-amber-950/20 text-amber-700 border border-amber-100 font-semibold">50% - 74%<br/>Cảnh báo</div>
+                        <div className="p-2 rounded bg-rose-50 dark:bg-rose-950/20 text-rose-700 border border-rose-100 font-semibold">&lt; 50%<br/>Chưa đạt</div>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2">Hiệu suất IT là 56.75% ➔ Xếp loại Cảnh báo (Màu Vàng/Cam).</p>
+                    </div>
+
+                    {/* Formula 4 */}
+                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/60">
+                      <h4 className="font-bold text-primary mb-2">4. Tiến độ công việc (WBS)</h4>
+                      <div className="font-mono text-xs bg-slate-100 dark:bg-slate-900 p-2 rounded text-center my-2 text-accent font-semibold">
+                        Tiến độ = Trung bình cộng tiến độ 17 nhiệm vụ chi tiết
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">Tiến độ kỳ này đạt 63% (chưa có nhiệm vụ nào hoàn thành 100% nên hiển thị 0/17).</p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Column 2: Cấp Công ty */}
+                <Card className="border border-border bg-surface shadow-sm rounded-xl">
+                  <CardHeader className="text-left border-b border-border py-4 px-6 bg-slate-50/50 dark:bg-slate-900/50">
+                    <span className="eyebrow block text-blue-600 font-heading">ĐÓNG GÓP CHIẾN LƯỢC</span>
+                    <CardTitle className="text-lg font-bold text-primary font-heading mt-1">Cấp Công ty (IT đóng góp)</CardTitle>
+                    <CardDescription className="text-xs">Đánh giá số điểm thực tế IT đem về cho Công ty dựa trên Trọng số và Tỷ lệ đóng góp.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-6 space-y-6 text-sm">
+                    {/* Formula 1 */}
+                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/60">
+                      <h4 className="font-bold text-primary mb-2">1. Điểm đóng góp của IT vào mỗi chỉ số</h4>
+                      <div className="font-mono text-xs bg-slate-100 dark:bg-slate-900 p-2 rounded text-center my-2 text-accent font-semibold">
+                        Điểm đóng góp = Tiến độ IT × Tỷ lệ đóng góp × Trọng số Cty
+                      </div>
+                      <div className="text-xs space-y-1 mt-2 text-muted-foreground">
+                        <p>• CRM (CTY-8): 75% × 50% × 5% = 1.88%</p>
+                        <p>• Tự động hóa (CTY-9): 20% × 50% × 10% = 1.00%</p>
+                        <p>• Dự án lớn (CTY-11): 43% × 10% = 4.30% (IT đóng góp 3/5 dự án = 60%)</p>
+                      </div>
+                    </div>
+
+                    {/* Formula 2 */}
+                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/60">
+                      <h4 className="font-bold text-primary mb-2">2. Tổng điểm đóng góp & Mẫu số Điểm tối đa</h4>
+                      <div className="font-mono text-xs bg-slate-100 dark:bg-slate-900 p-2 rounded text-center my-2 text-accent font-semibold">
+                        Mẫu số tối đa = Σ (Tỷ lệ đóng góp × Trọng số Cty) = 13.50%
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        • Điểm tối đa IT chịu trách nhiệm: 2.5% (CRM) + 5% (Automation) + 6% (Dự án) = 13.50%
+                        <br/>
+                        • Điểm đạt thực tế kỳ này: 1.88% + 1.00% + 4.30% = 7.18%
+                      </p>
+                    </div>
+
+                    {/* Formula 3 */}
+                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/60">
+                      <h4 className="font-bold text-primary mb-2">3. Hiệu suất & Phân loại RAG cấp Công ty</h4>
+                      <div className="font-mono text-xs bg-slate-100 dark:bg-slate-900 p-2 rounded text-center my-2 text-accent font-semibold">
+                        Hiệu suất = (Điểm đạt thực tế / 13.50%) × 100%
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Hiệu suất thực tế: 7.18% / 13.50% = 53.15% ➔ Xếp loại Cảnh báo (Màu Vàng/Cam).
+                      </p>
+                    </div>
+
+                    {/* Project detail explanation */}
+                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/60 text-xs">
+                      <h4 className="font-bold text-primary mb-2 text-sm">4. Chi tiết đóng góp cho mục tiêu Dự án lớn (CTY-11)</h4>
+                      <p className="mb-2">IT chạy 3/5 dự án lớn của Công ty (mỗi dự án đóng góp 20% trong tổng số 10% trọng số của CTY-11):</p>
+                      <ul className="space-y-1 text-muted-foreground">
+                        <li>• Dự án CRM: 75% × 20% × 10% = 1.50% điểm đóng góp.</li>
+                        <li>• Dự án Kho APP: 70% × 20% × 10% = 1.40% điểm đóng góp.</li>
+                        <li>• Dự án Mua hàng APP: 70% × 20% × 10% = 1.40% điểm đóng góp.</li>
+                      </ul>
+                      <p className="font-semibold text-primary mt-2">➔ Tổng cộng: 1.50% + 1.40% + 1.40% = 4.30% đóng góp vào CTY-11.</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             </TabsContent>
           </div>
         </div>
