@@ -278,8 +278,8 @@ export async function exportToPdf(
       pdfOrientation = "portrait";
       forceSinglePage = true;
     } else if (pageSize === "AUTO_FIT") {
-      pdfFormat = "a4";
-      pdfOrientation = "portrait";
+      pdfFormat = "a3";
+      pdfOrientation = "landscape";
       forceSinglePage = true;
       autoHeight = true;
     } else {
@@ -299,7 +299,7 @@ export async function exportToPdf(
     pdf = new jsPDF({
       orientation: pdfOrientation,
       unit: "mm",
-      format: autoHeight ? "a4" : pdfFormat
+      format: autoHeight ? "a3" : pdfFormat
     });
     pageWidth = pdf.internal.pageSize.getWidth();
     pageHeight = pdf.internal.pageSize.getHeight();
@@ -386,10 +386,10 @@ export async function exportToPdf(
 
       pdf.setTextColor(255, 255, 255);
       pdf.setFont("Helvetica", "bold");
-      pdf.setFontSize(pageSize.startsWith("A2") ? 14 : pageSize.startsWith("A3") ? 12 : 10);
+      pdf.setFontSize(pageSize.startsWith("A2") ? 14 : (pageSize.startsWith("A3") || pageSize === "AUTO_FIT") ? 12 : 10);
       pdf.text("KIEN THANH TIN - HE THONG QUAN TRI DOANH NGHIEP", margin + 17, 7);
       pdf.setFont("Helvetica", "normal");
-      pdf.setFontSize(pageSize.startsWith("A2") ? 10 : pageSize.startsWith("A3") ? 9 : 8);
+      pdf.setFontSize(pageSize.startsWith("A2") ? 10 : (pageSize.startsWith("A3") || pageSize === "AUTO_FIT") ? 9 : 8);
       pdf.setTextColor(201, 168, 76);
       pdf.text(
         removeAccents(`BAO CAO CAP LANH DAO (BOD QUARTERLY BSC & KPI REPORT${periodText.toUpperCase()})`), 
@@ -404,7 +404,7 @@ export async function exportToPdf(
 
       pdf.setTextColor(107, 115, 128);
       pdf.setFont("Helvetica", "normal");
-      pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 10 : pageSize === "A3_PORTRAIT" ? 9 : 8);
+      pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 10 : (pageSize === "A3_PORTRAIT" || pageSize === "AUTO_FIT") ? 9 : 8);
       
       const deptName = reportPeriod ? reportPeriod.split(" - ")[0] : "IT";
       const isCty = deptName.toLowerCase() === "cty" || deptName.toLowerCase() === "cong ty";
@@ -509,8 +509,8 @@ export async function exportMergedToPdf(
           pdfOrientation = "portrait";
           forceSinglePage = true;
         } else if (pageSize === "AUTO_FIT") {
-          pdfFormat = "a4";
-          pdfOrientation = "portrait";
+          pdfFormat = "a3";
+          pdfOrientation = "landscape";
           forceSinglePage = true;
           autoHeight = true;
         } else {
@@ -529,7 +529,7 @@ export async function exportMergedToPdf(
         const tempPdf = new jsPDF({
           orientation: pdfOrientation,
           unit: "mm",
-          format: autoHeight ? "a4" : pdfFormat
+          format: autoHeight ? "a3" : pdfFormat
         });
         pageWidth = tempPdf.internal.pageSize.getWidth();
         pageHeight = tempPdf.internal.pageSize.getHeight();
@@ -558,7 +558,7 @@ export async function exportMergedToPdf(
 
         if (!pdf) {
           pdf = new jsPDF({
-            orientation: pdfOrientation,
+            orientation: autoHeight ? "portrait" : pdfOrientation,
             unit: "mm",
             format: autoHeight ? [pageWidth, pageHeight] : pdfFormat
           });
@@ -568,7 +568,10 @@ export async function exportMergedToPdf(
 
         for (let i = 0; i < totalPages; i++) {
           if (!isFirstPage) {
-            pdf.addPage(autoHeight ? [pageWidth, pageHeight] : pdfFormat, pdfOrientation);
+            pdf.addPage(
+              autoHeight ? [pageWidth, pageHeight] : pdfFormat, 
+              autoHeight ? "portrait" : pdfOrientation
+            );
           }
           isFirstPage = false;
 
@@ -619,10 +622,10 @@ export async function exportMergedToPdf(
 
           pdf.setTextColor(255, 255, 255);
           pdf.setFont("Helvetica", "bold");
-          pdf.setFontSize(pageSize.startsWith("A2") ? 14 : pageSize.startsWith("A3") ? 12 : 10);
+          pdf.setFontSize(pageSize.startsWith("A2") ? 14 : (pageSize.startsWith("A3") || pageSize === "AUTO_FIT") ? 12 : 10);
           pdf.text("KIEN THANH TIN - HE THONG QUAN TRI DOANH NGHIEP", margin + 17, 7);
           pdf.setFont("Helvetica", "normal");
-          pdf.setFontSize(pageSize.startsWith("A2") ? 10 : pageSize.startsWith("A3") ? 9 : 8);
+          pdf.setFontSize(pageSize.startsWith("A2") ? 10 : (pageSize.startsWith("A3") || pageSize === "AUTO_FIT") ? 9 : 8);
           pdf.setTextColor(201, 168, 76);
 
           let sectionTitle = "PHAN 1: TONG QUAN DIEU HANH";
@@ -644,7 +647,7 @@ export async function exportMergedToPdf(
 
           pdf.setTextColor(107, 115, 128);
           pdf.setFont("Helvetica", "normal");
-          pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 10 : pageSize === "A3_PORTRAIT" ? 9 : 8);
+          pdf.setFontSize(pageSize === "A2_PORTRAIT" ? 10 : (pageSize === "A3_PORTRAIT" || pageSize === "AUTO_FIT") ? 9 : 8);
           
           const deptName = reportPeriod ? reportPeriod.split(" - ")[0] : "IT";
           const isCty = deptName.toLowerCase() === "cty" || deptName.toLowerCase() === "cong ty";
