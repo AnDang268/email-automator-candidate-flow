@@ -851,7 +851,8 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                     <img 
                       src="https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png" 
                       alt="Logo" 
-                      className="h-5.5 w-5.5 object-contain rounded-md border border-slate-800 bg-white p-0.5"
+                      className="object-contain rounded-md border border-slate-800 bg-white p-0.5"
+                      style={{ width: '24px', height: '24px', minWidth: '24px', minHeight: '24px' }}
                     />
                     <span className="text-[9px] font-black tracking-widest text-slate-400 uppercase shrink-0 font-heading">
                       Báo cáo IT
@@ -922,7 +923,8 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                   <img 
                     src="https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png" 
                     alt="Logo Kiến Thanh Tín" 
-                    className="h-10 w-10 object-contain rounded-lg border border-slate-150 dark:border-slate-850 shadow-sm bg-white p-0.5"
+                    className="object-contain rounded-lg border border-slate-150 dark:border-slate-850 shadow-sm bg-white p-0.5"
+                    style={{ width: '40px', height: '40px', minWidth: '40px', minHeight: '40px' }}
                   />
                   <div>
                     <p className="eyebrow">Executive Reporting</p>

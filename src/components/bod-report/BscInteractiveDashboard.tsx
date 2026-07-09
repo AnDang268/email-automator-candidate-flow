@@ -93,78 +93,120 @@ const getKpiQuarterlyResults = (kpiId: string, period: string) => {
 };
 // KPI_NOTES and FALLBACK_KPI_DEFINITIONS imported from kpiConstants.ts
 
-const FALLBACK_STRATEGIC_MAPPINGS = {
+const FALLBACK_STRATEGIC_MAPPINGS: Record<string, any> = {
   "cty-kpi-2": {
     title: "CTY-2: Tăng tỷ lệ lợi nhuận (Chỉ số Công ty)",
     desc: "Mục tiêu tối ưu hóa tỷ lệ lợi nhuận/ doanh thu trên 15%.",
     impacts: ["it-kpi-1"],
-    explanation: "<strong>Liên kết gián tiếp:</strong> <ul><li class='mt-1.5'><strong>IT-1 (Kiểm soát chi phí IT):</strong> IT kiểm soát chặt chẽ các khoản chi hoạt động và chi mua sắm thiết bị ngoài ngân sách năm 2026 dưới 5%. Việc kiểm soát ngân sách IT giúp giữ đúng kế hoạch phân bổ tài chính chung, tránh lãng phí, đóng góp vào mục tiêu tỷ suất lợi nhuận 15% của toàn doanh nghiệp.</li></ul>"
+    explanation: "<strong>Liên kết gián tiếp:</strong> <ul><li class='mt-1.5'><strong>IT-1 (Kiểm soát chi phí IT):</strong> IT kiểm soát chặt chẽ các khoản chi hoạt động và chi mua sắm thiết bị ngoài ngân sách năm 2026 dưới 5%. Việc kiểm soát ngân sách IT giúp giữ đúng kế hoạch phân bổ tài chính chung, tránh lãng phí, đóng góp vào mục tiêu tỷ suất lợi nhuận 15% của toàn doanh nghiệp.</li></ul>",
+    contributions: {
+      "it-kpi-1": { rate: "Gián tiếp" }
+    }
   },
   "cty-kpi-5": {
     title: "CTY-5: Tăng doanh thu bình quân mỗi KH (Chỉ số Công ty)",
     desc: "Tăng trưởng doanh số bán lẻ/phân phối trên từng khách hàng +10%.",
     impacts: ["it-kpi-2"],
-    explanation: "<strong>Liên kết hỗ trợ kinh doanh:</strong> <ul><li class='mt-1.5'><strong>IT-2 (Cải tiến CRM):</strong> Hệ thống CRM được IT bổ sung tính năng quản trị lý do phễu online, đồng bộ luồng dữ liệu mua hàng và triển khai các kênh ZNS Zalo/SMS/Email tự động. Điều này giúp các phòng Sales chăm sóc khách hàng cá nhân hóa, gợi ý mua thêm, trực tiếp nâng giá trị giỏ hàng bình quân.</li></ul>"
+    explanation: "<strong>Liên kết hỗ trợ kinh doanh:</strong> <ul><li class='mt-1.5'><strong>IT-2 (Cải tiến CRM):</strong> Hệ thống CRM được IT bổ sung tính năng quản trị lý do phễu online, đồng bộ luồng dữ liệu mua hàng và triển khai các kênh ZNS Zalo/SMS/Email tự động. Điều này giúp các phòng Sales chăm sóc khách hàng cá nhân hóa, gợi ý mua thêm, trực tiếp nâng giá trị giỏ hàng bình quân.</li></ul>",
+    contributions: {
+      "it-kpi-2": { rate: "Hỗ trợ" }
+    }
   },
   "cty-kpi-7": {
     title: "CTY-7: Tăng chất lượng hàng giao nhà máy (Chỉ số Công ty)",
     desc: "Đạt tỷ lệ sản phẩm đạt chuẩn giao cho nhà máy chế tạo > 98%.",
     impacts: ["it-kpi-3"],
-    explanation: "<strong>Liên kết chất lượng Logistics:</strong> <ul><li class='mt-1.5'><strong>IT-3 (App Kho & LotNo):</strong> Giải pháp dán mã LotNo theo lô hàng và launching App Kho cho phép nhân viên quét mã vạch kiểm tra tức thì khi xuất kho. Việc này loại bỏ hoàn toàn các lỗi thủ công như giao nhầm chủng loại, nhầm số lô, nhầm số lượng cho đối tác nhà máy.</li></ul>"
+    explanation: "<strong>Liên kết chất lượng Logistics:</strong> <ul><li class='mt-1.5'><strong>IT-3 (App Kho & LotNo):</strong> Giải pháp dán mã LotNo theo lô hàng và launching App Kho cho phép nhân viên quét mã vạch kiểm tra tức thì khi xuất kho. Việc này loại bỏ hoàn toàn các lỗi thủ công như giao nhầm chủng loại, nhầm số lô, nhầm số lượng cho đối tác nhà máy.</li></ul>",
+    contributions: {
+      "it-kpi-3": { rate: "100%" }
+    }
   },
   "cty-kpi-8": {
     title: "CTY-8: Cải tiến hệ thống CRM (Chỉ số Công ty - Trọng số 5%)",
     desc: "Đảm bảo hạ tầng phần mềm CRM đáp ứng 100% nhu cầu quản lý doanh nghiệp.",
     impacts: ["it-kpi-2"],
-    explanation: "<strong>Liên kết TRỰC TIẾP (100%):</strong> <ul><li class='mt-1.5'><strong>IT-2 (Cải tiến CRM):</strong> Đây là nhiệm vụ trọng tâm hàng đầu của IT. Phòng IT trực tiếp lập trình cổng đặt hàng NPP và tích hợp các trường thông tin. Điểm số của IT-2 quyết định 100% mức độ đạt của Công ty tại chỉ số CTY-8.</li></ul>"
+    explanation: "<strong>Liên kết TRỰC TIẾP (100%):</strong> <ul><li class='mt-1.5'><strong>IT-2 (Cải tiến CRM):</strong> Đây là nhiệm vụ trọng tâm hàng đầu của IT. Phòng IT trực tiếp lập trình cổng đặt hàng NPP và tích hợp các trường thông tin. Điểm số của IT-2 quyết định 100% mức độ đạt của Công ty tại chỉ số CTY-8.</li></ul>",
+    contributions: {
+      "it-kpi-2": { rate: "100%" }
+    }
   },
   "cty-kpi-9": {
     title: "CTY-9: Tăng tỷ lệ tự động hóa quy trình (Chỉ số Công ty - Trọng số 10%)",
     desc: "Mục tiêu đưa tối thiểu 30% quy trình nội bộ vận hành tự động qua n8n/RPA.",
     impacts: ["it-kpi-6"],
-    explanation: "<strong>Liên kết TRỰC TIẾP (100%):</strong> <ul><li class='mt-1.5'><strong>IT-6 (Đào tạo & Triển khai Automation):</strong> IT tổ chức 3 lớp hướng dẫn sử dụng N8N và triển khai 6 luồng automation để tự động hóa công việc. IT hoàn thành đúng tiến độ sẽ trực tiếp mang lại 10% điểm số tổng của chỉ số CTY-9 trên BSC Công ty.</li></ul>"
+    explanation: "<strong>Liên kết TRỰC TIẾP (100%):</strong> <ul><li class='mt-1.5'><strong>IT-6 (Đào tạo & Triển khai Automation):</strong> IT tổ chức 3 lớp hướng dẫn sử dụng N8N và triển khai 6 luồng automation để tự động hóa công việc. IT hoàn thành đúng tiến độ sẽ trực tiếp mang lại 10% điểm số tổng của chỉ số CTY-9 trên BSC Công ty.</li></ul>",
+    contributions: {
+      "it-kpi-6": { rate: "100%" }
+    }
   },
   "cty-kpi-11": {
     title: "CTY-11: Nâng cao năng lực triển khai dự án (Chỉ số Công ty - Trọng số 10%)",
     desc: "Yêu cầu golive thành công tối thiểu 5 dự án trọng điểm toàn hệ thống.",
     impacts: ["it-kpi-2", "it-kpi-3", "it-kpi-4", "it-kpi-5"],
-    explanation: "<strong>Đóng góp năng lực chuyển đổi số:</strong> <ul><li class='mt-1.5'>Trong số 5 dự án lớn toàn công ty được đăng ký năm nay, các dự án do IT chịu trách nhiệm đã chiếm **3 dự án** gồm: (1) CRM cổng đặt hàng NPP, (2) App Kho & quét nhãn LotNo, (3) Kho dữ liệu & App dự báo mua hàng (Machine Learning).</li><li class='mt-1'>Việc IT đảm bảo tiến độ triển khai các dự án này là yếu tố kiên quyết giúp Công ty đạt chỉ tiêu 5 dự án triển khai thành công.</li></ul>"
+    explanation: "<strong>Đóng góp năng lực chuyển đổi số:</strong> <ul><li class='mt-1.5'>Trong số 5 dự án lớn toàn công ty được đăng ký năm nay, các dự án do IT chịu trách nhiệm đã chiếm **3 dự án** gồm: (1) CRM cổng đặt hàng NPP, (2) App Kho & quét nhãn LotNo, (3) Kho dữ liệu & App dự báo mua hàng (Machine Learning).</li><li class='mt-1'>Việc IT đảm bảo tiến độ triển khai các dự án này là yếu tố kiên quyết giúp Công ty đạt chỉ tiêu 5 dự án triển khai thành công.</li></ul>",
+    contributions: {
+      "it-kpi-2": { rate: "20%" },
+      "it-kpi-3": { rate: "20%" },
+      "it-kpi-4": { rate: "20%" },
+      "it-kpi-5": { rate: "Hỗ trợ" }
+    }
   },
   "it-kpi-1": {
     title: "IT-1: Kiểm soát hiệu quả chi phí IT (Trọng số IT: 5%)",
     desc: "Đảm bảo chi phí phát sinh ngoài ngân sách không quá 5%. Double click để xem chi tiết trên hệ thống Ngân sách IT.",
     impacts: ["cty-kpi-2"],
-    explanation: "<strong>Tác động lên Công ty:</strong> Hỗ trợ tối ưu hóa ngân sách vận hành, trực tiếp cải thiện biên lợi nhuận (<strong>CTY-2: Tăng tỷ lệ lợi nhuận</strong>)."
+    explanation: "<strong>Tác động lên Công ty:</strong> Hỗ trợ tối ưu hóa ngân sách vận hành, trực tiếp cải thiện biên lợi nhuận (<strong>CTY-2: Tăng tỷ lệ lợi nhuận</strong>).",
+    contributions: {
+      "cty-kpi-2": { rate: "Gián tiếp" }
+    }
   },
   "it-kpi-2": {
     title: "IT-2: Cải tiến hệ thống CRM (Trọng số IT: 20%)",
     desc: "Nâng cấp tính năng CRM và cổng đặt hàng NPP.",
     impacts: ["cty-kpi-8", "cty-kpi-5", "cty-kpi-11"],
-    explanation: "<strong>Tác động lên Công ty:</strong> <ul><li><strong>Đóng góp trực tiếp:</strong> Đạt 100% chỉ số CRM Công ty (<strong>CTY-8</strong>).</li><li><strong>Hỗ trợ kinh doanh:</strong> Thúc đẩy gửi tin nhắn thông báo tự động (Zalo ZNS) nâng cao doanh thu khách hàng (<strong>CTY-5</strong>) và đóng góp 1 dự án thành công vào chỉ tiêu dự án lớn (<strong>CTY-11</strong>).</li></ul>"
+    explanation: "<strong>Tác động lên Công ty:</strong> <ul><li><strong>Đóng góp trực tiếp:</strong> Đạt 100% chỉ số CRM Công ty (<strong>CTY-8</strong>).</li><li><strong>Hỗ trợ kinh doanh:</strong> Thúc đẩy gửi tin nhắn thông báo tự động (Zalo ZNS) nâng cao doanh thu khách hàng (<strong>CTY-5</strong>) và đóng góp 1 dự án thành công vào chỉ tiêu dự án lớn (<strong>CTY-11</strong>).</li></ul>",
+    contributions: {
+      "cty-kpi-8": { rate: "100%" },
+      "cty-kpi-5": { rate: "Hỗ trợ" },
+      "cty-kpi-11": { rate: "20%" }
+    }
   },
   "it-kpi-3": {
     title: "IT-3: Quản lý & Vận hành Kho (App Kho) (Trọng số IT: 20%)",
     desc: "Giải pháp tem LotNo và nghiệm thu ứng dụng kho bãi.",
     impacts: ["cty-kpi-7", "cty-kpi-11"],
-    explanation: "<strong>Tác động lên Công ty:</strong> <ul><li><strong>Chất lượng Logistics:</strong> Giảm tỷ lệ giao sai hàng dưới 2% giao cho nhà máy (<strong>CTY-7</strong>).</li><li><strong>Tiến độ:</strong> Đóng góp 1 dự án golive thành công đúng hạn Q2 vào <strong>CTY-11</strong>.</li></ul>"
+    explanation: "<strong>Tác động lên Công ty:</strong> <ul><li><strong>Chất lượng Logistics:</strong> Giảm tỷ lệ giao sai hàng dưới 2% giao cho nhà máy (<strong>CTY-7</strong>).</li><li><strong>Tiến độ:</strong> Đóng góp 1 dự án golive thành công đúng hạn Q2 vào <strong>CTY-11</strong>.</li></ul>",
+    contributions: {
+      "cty-kpi-7": { rate: "100%" },
+      "cty-kpi-11": { rate: "20%" }
+    }
   },
   "it-kpi-4": {
     title: "IT-4: Dự báo Mua hàng (Forecast App) (Trọng số IT: 25%)",
     desc: "Ứng dụng Machine Learning lập kế hoạch nhu cầu tồn kho.",
     impacts: ["cty-kpi-11"],
-    explanation: "<strong>Tác động lên Công ty:</strong> Đóng góp 1 dự án công nghệ chuyển đổi số chiến lược (dự báo bằng ML) hoàn thành đúng hạn Q4 vào chỉ số dự án lớn của Công ty (<strong>CTY-11</strong>)."
+    explanation: "<strong>Tác động lên Công ty:</strong> Đóng góp 1 dự án công nghệ chuyển đổi số chiến lược (dự báo bằng ML) hoàn thành đúng hạn Q4 vào chỉ số dự án lớn của Công ty (<strong>CTY-11</strong>).",
+    contributions: {
+      "cty-kpi-11": { rate: "20%" }
+    }
   },
   "it-kpi-5": {
     title: "IT-5: Đào tạo Machine Learning (Trọng số IT: 5%)",
     desc: "Huấn luyện kỹ năng phân tích sâu và tự chủ công nghệ thuật toán.",
     impacts: ["cty-kpi-11"],
-    explanation: "<strong>Tác động lên Công ty:</strong> Nâng cao trình độ nhân sự R&D của IT, hỗ trợ triển khai thành công ứng dụng dự báo mua hàng (<strong>CTY-11</strong>)."
+    explanation: "<strong>Tác động lên Công ty:</strong> Nâng cao trình độ nhân sự R&D của IT, hỗ trợ triển khai thành công ứng dụng dự báo mua hàng (<strong>CTY-11</strong>).",
+    contributions: {
+      "cty-kpi-11": { rate: "Hỗ trợ" }
+    }
   },
   "it-kpi-6": {
     title: "IT-6: Tự động hóa & Đào tạo N8N (Trọng số IT: 25%)",
     desc: "Triển khai 3 lớp hướng dẫn sử dụng N8N cho các phòng ban và 6 luồng automation tự động.",
     impacts: ["cty-kpi-9"],
-    explanation: "<strong>Tác động lên Công ty:</strong> Đóng góp trực tiếp 100% vào mục tiêu tự động hóa 30% quy trình nội bộ của toàn doanh nghiệp (<strong>CTY-9</strong>)."
+    explanation: "<strong>Tác động lên Công ty:</strong> Đóng góp trực tiếp 100% vào mục tiêu tự động hóa 30% quy trình nội bộ của toàn doanh nghiệp (<strong>CTY-9</strong>).",
+    contributions: {
+      "cty-kpi-9": { rate: "100%" }
+    }
   }
 };
 
@@ -1430,95 +1472,169 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     return 0;
   };
 
-  const KPI_CONTRIBUTIONS: Record<string, { label: string; details: string }> = {
-    "it-kpi-1": {
-      label: "Đóng góp gián tiếp vào CTY-2 (Tăng lợi nhuận)",
-      details: "Tối ưu ngân sách vận hành của phòng IT dưới 5% sai số."
-    },
-    "it-kpi-2": {
-      label: "Đóng góp 100% CTY-8 (CRM) & 20% CTY-11 (Dự án lớn)",
-      details: "Quyết định 100% chỉ số CRM và đóng góp 1 dự án lớn cho Công ty."
-    },
-    "it-kpi-3": {
-      label: "Đóng góp 100% CTY-7 (Logistics) & 20% CTY-11 (Dự án lớn)",
-      details: "Đảm bảo chất lượng giao hàng nhà máy và đóng góp 1 dự án lớn."
-    },
-    "it-kpi-4": {
-      label: "Đóng góp 20% CTY-11 (Dự án lớn)",
-      details: "Hoàn thành 1 dự án Machine Learning dự báo mua hàng."
-    },
-    "it-kpi-5": {
-      label: "Hỗ trợ gián tiếp CTY-11 thông qua IT-4",
-      details: "Đào tạo kỹ năng R&D để phát triển thành công thuật toán ML."
-    },
-    "it-kpi-6": {
-      label: "Đóng góp 100% CTY-9 (Tự động hóa quy trình)",
-      details: "Đào tạo N8N & triển khai 6 luồng tự động hóa cho doanh nghiệp."
+  const getConnectionLabel = (ctyId: string, deptKpiId: string) => {
+    // 1. Try to read from activeMappings[deptKpiId]?.contributions?.[ctyId]
+    const deptMapping = activeMappings[deptKpiId];
+    if (deptMapping?.contributions?.[ctyId]?.rate) {
+      return deptMapping.contributions[ctyId].rate;
     }
+    
+    // 2. Try to read from activeMappings[ctyId]?.contributions?.[deptKpiId]
+    const ctyMapping = activeMappings[ctyId];
+    if (ctyMapping?.contributions?.[deptKpiId]?.rate) {
+      return ctyMapping.contributions[deptKpiId].rate;
+    }
+
+    // 3. Fallback to hardcoded IT mappings if we match it-kpi
+    if (deptKpiId === "it-kpi-1" && ctyId === "cty-kpi-2") return "Gián tiếp";
+    if (deptKpiId === "it-kpi-2") {
+      if (ctyId === "cty-kpi-8") return "100%";
+      if (ctyId === "cty-kpi-5") return "Hỗ trợ";
+      if (ctyId === "cty-kpi-11") return "20%";
+    }
+    if (deptKpiId === "it-kpi-3") {
+      if (ctyId === "cty-kpi-7") return "100%";
+      if (ctyId === "cty-kpi-11") return "20%";
+    }
+    if (deptKpiId === "it-kpi-4" && ctyId === "cty-kpi-11") return "20%";
+    if (deptKpiId === "it-kpi-5" && ctyId === "cty-kpi-11") return "Hỗ trợ";
+    if (deptKpiId === "it-kpi-6" && ctyId === "cty-kpi-9") return "100%";
+
+    // 4. Default fallback if no metadata exists
+    return "Liên kết";
   };
 
+  // Dynamic KPI Contributions dictionary built from activeMappings
+  const KPI_CONTRIBUTIONS: Record<string, { label: string; details: string }> = {};
+  
+  if (activeKpis) {
+    activeKpis.forEach((kpi: any) => {
+      const kpiId = kpi.id;
+      const mapping = activeMappings[kpiId];
+      const impacts = mapping?.impacts || [];
+      const labels: string[] = [];
+      const details = mapping?.desc || kpi.name || "";
+
+      impacts.forEach((ctyKpiId: string) => {
+        const ctyNode = COMPANY_MAP_NODES.find(n => n.id === ctyKpiId);
+        if (ctyNode) {
+          const rate = getConnectionLabel(ctyKpiId, kpiId);
+          const ctyNameShort = ctyNode.name.split(":")[0];
+          
+          if (rate === "100%") {
+            labels.push(`Đóng góp 100% ${ctyNameShort}`);
+          } else if (rate === "20%") {
+            labels.push(`Đóng góp 20% ${ctyNameShort}`);
+          } else if (rate === "Gián tiếp") {
+            labels.push(`Đóng góp gián tiếp vào ${ctyNameShort}`);
+          } else if (rate === "Hỗ trợ") {
+            labels.push(`Hỗ trợ ${ctyNameShort}`);
+          } else {
+            labels.push(`Đóng góp vào ${ctyNameShort}`);
+          }
+        }
+      });
+
+      KPI_CONTRIBUTIONS[kpiId] = {
+        label: labels.length > 0 ? labels.join(" & ") : "Liên kết chiến lược",
+        details: details
+      };
+    });
+  }
+
   const getKpiContributionProgress = (kpiId: string, currentProgress: number) => {
-    if (kpiId === "it-kpi-1") {
-      return `${Math.round(currentProgress)}% đóng góp hiệu quả chi phí`;
-    }
-    if (kpiId === "it-kpi-2") {
-      const cty8Contribution = currentProgress;
-      const cty11Contribution = currentProgress * 0.2;
-      return `Đóng góp thực tế: ${Math.round(cty8Contribution)}% vào CTY-8 & ${cty11Contribution.toFixed(1)}% vào CTY-11`;
-    }
-    if (kpiId === "it-kpi-3") {
-      const cty7Contribution = currentProgress;
-      const cty11Contribution = currentProgress * 0.2;
-      return `Đóng góp thực tế: ${Math.round(cty7Contribution)}% vào CTY-7 & ${cty11Contribution.toFixed(1)}% vào CTY-11`;
-    }
-    if (kpiId === "it-kpi-4") {
-      const cty11Contribution = currentProgress * 0.2;
-      return `Đóng góp thực tế: ${cty11Contribution.toFixed(1)}% vào CTY-11 (Dự án lớn)`;
-    }
-    if (kpiId === "it-kpi-5") {
-      const supportValue = currentProgress;
-      return `Hỗ trợ R&D: ${Math.round(supportValue)}% năng lực thuật toán`;
-    }
-    if (kpiId === "it-kpi-6") {
-      const cty9Contribution = currentProgress;
-      return `Đóng góp thực tế: ${Math.round(cty9Contribution)}% vào CTY-9 (Automation)`;
-    }
-    return "";
+    const contributions: string[] = [];
+    const mapping = activeMappings[kpiId];
+    const impacts = mapping?.impacts || [];
+
+    impacts.forEach((ctyKpiId: string) => {
+      const ctyNode = COMPANY_MAP_NODES.find(n => n.id === ctyKpiId);
+      if (ctyNode) {
+        const ctyNameShort = ctyNode.name.split(":")[0];
+        const rate = getConnectionLabel(ctyKpiId, kpiId);
+        
+        if (rate === "100%") {
+          contributions.push(`${Math.round(currentProgress)}% vào ${ctyNameShort}`);
+        } else if (rate === "20%") {
+          const val = currentProgress * 0.2;
+          contributions.push(`${val.toFixed(1)}% vào ${ctyNameShort}`);
+        } else if (rate === "Gián tiếp") {
+          contributions.push(`${Math.round(currentProgress)}% đóng góp gián tiếp`);
+        } else if (rate === "Hỗ trợ") {
+          contributions.push(`${Math.round(currentProgress)}% hỗ trợ`);
+        } else {
+          contributions.push(`${Math.round(currentProgress)}% đóng góp`);
+        }
+      }
+    });
+
+    if (contributions.length === 0) return "";
+    return `Đóng góp thực tế: ${contributions.join(" & ")}`;
   };
 
   const getCompanyKpiContributors = (ctyKpiId: string) => {
-    if (ctyKpiId === "cty-kpi-2") return "Nhận đóng góp: IT-1 (Kiểm soát chi phí)";
-    if (ctyKpiId === "cty-kpi-5") return "Nhận đóng góp: IT-2 (CRM ZNS)";
-    if (ctyKpiId === "cty-kpi-7") return "Nhận đóng góp: IT-3 (App Kho & LotNo)";
-    if (ctyKpiId === "cty-kpi-8") return "Nhận đóng góp trực tiếp: IT-2 (CRM - 100%)";
-    if (ctyKpiId === "cty-kpi-9") return "Nhận đóng góp trực tiếp: IT-6 (Automation - 100%)";
-    if (ctyKpiId === "cty-kpi-11") return "Nhận đóng góp: IT-2, IT-3, IT-4 (Chiếm 3/5 dự án - 60%)";
-    return null;
+    const contributors: string[] = [];
+
+    activeKpis.forEach((kpi: any) => {
+      const kpiId = kpi.id;
+      const hasLinkDirect = activeMappings[ctyKpiId]?.impacts?.includes(kpiId);
+      const hasLinkSymmetric = activeMappings[kpiId]?.impacts?.includes(ctyKpiId);
+      
+      if (hasLinkDirect || hasLinkSymmetric) {
+        const kpiCode = kpiId.toUpperCase().replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`);
+        contributors.push(`${kpiCode} (${kpi.objective})`);
+      }
+    });
+
+    if (contributors.length === 0) return null;
+    return `Nhận đóng góp: ${contributors.join(", ")}`;
   };
 
   const getCompanyKpiReceivedProgress = (ctyKpiId: string) => {
-    const getProgress = (id: string) => getStrategicKpiProgress(id, "IT");
-    
-    if (ctyKpiId === "cty-kpi-2") {
-      return `Từ IT-1: ${Math.round(getProgress("it-kpi-1"))}% đóng góp`;
-    }
-    if (ctyKpiId === "cty-kpi-5") {
-      return `Từ IT-2: ${Math.round(getProgress("it-kpi-2"))}% hỗ trợ`;
-    }
-    if (ctyKpiId === "cty-kpi-7") {
-      return `Từ IT-3: ${Math.round(getProgress("it-kpi-3"))}% đạt`;
-    }
-    if (ctyKpiId === "cty-kpi-8") {
-      return `Từ IT-2: Hoàn thành ${Math.round(getProgress("it-kpi-2"))}%`;
-    }
-    if (ctyKpiId === "cty-kpi-9") {
-      return `Từ IT-6: Hoàn thành ${Math.round(getProgress("it-kpi-6"))}%`;
-    }
+    const getProgress = (id: string) => getStrategicKpiProgress(id, selectedDept);
+    const contributions: string[] = [];
+
+    activeKpis.forEach((kpi: any) => {
+      const kpiId = kpi.id;
+      const hasLinkDirect = activeMappings[ctyKpiId]?.impacts?.includes(kpiId);
+      const hasLinkSymmetric = activeMappings[kpiId]?.impacts?.includes(ctyKpiId);
+
+      if (hasLinkDirect || hasLinkSymmetric) {
+        const kpiCode = kpiId.toUpperCase().replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`);
+        const pct = Math.round(getProgress(kpiId));
+        const rate = getConnectionLabel(ctyKpiId, kpiId);
+        
+        if (rate === "100%") {
+          contributions.push(`Từ ${kpiCode}: Hoàn thành ${pct}%`);
+        } else if (rate === "20%") {
+          const projectContribution = pct * 0.2;
+          contributions.push(`Từ ${kpiCode}: Đóng góp ${projectContribution.toFixed(1)}%`);
+        } else if (rate === "Gián tiếp") {
+          contributions.push(`Từ ${kpiCode}: ${pct}% đóng góp`);
+        } else if (rate === "Hỗ trợ") {
+          contributions.push(`Từ ${kpiCode}: ${pct}% hỗ trợ`);
+        } else {
+          contributions.push(`Từ ${kpiCode}: ${pct}% đạt`);
+        }
+      }
+    });
+
+    if (contributions.length === 0) return null;
+
+    // Special logic for project-based KPI (like CTY-11)
     if (ctyKpiId === "cty-kpi-11") {
-      const sum = (getProgress("it-kpi-2") + getProgress("it-kpi-3") + getProgress("it-kpi-4")) * 0.2;
-      return `Tổng đóng góp từ IT: ${sum.toFixed(1)}% / 60%`;
+      let sum = 0;
+      activeKpis.forEach((kpi: any) => {
+        const kpiId = kpi.id;
+        const rate = getConnectionLabel(ctyKpiId, kpiId);
+        if (rate === "20%") {
+          sum += getProgress(kpiId) * 0.2;
+        }
+      });
+      return `Tổng đóng góp từ ${selectedDept}: ${sum.toFixed(1)}% / 60%`;
     }
-    return null;
+
+    return contributions.join(" & ");
   };
 
   const handleTaskProgressChange = (taskId: string, progress: number) => {
@@ -1818,26 +1934,53 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   };
 
   const drawMapLines = () => {
-    if (!mapContainerRef.current || activeView !== "map" || !selectedMapNode) {
+    if (!mapContainerRef.current || activeView !== "map") {
       setMapPaths([]);
       return;
     }
 
     const containerRect = mapContainerRef.current.getBoundingClientRect();
-    const isCtyNode = selectedMapNode.startsWith("cty-");
-    const relation = activeMappings[selectedMapNode];
-
-    if (!relation) return;
-
     const activePaths: any[] = [];
-    const targets = relation.impacts || [];
 
-    targets.forEach((targetId: string) => {
-      const ctyId = isCtyNode ? selectedMapNode : targetId;
-      const itId = isCtyNode ? targetId : selectedMapNode;
+    // Find all unique connections dynamically
+    const uniquePairs = new Set<string>();
+    Object.keys(activeMappings).forEach((sourceId) => {
+      const relation = activeMappings[sourceId];
+      const targets = relation.impacts || [];
+      targets.forEach((targetId: string) => {
+        const isSourceCty = sourceId.startsWith("cty-") || COMPANY_MAP_NODES.some(n => n.id === sourceId);
+        const isTargetCty = targetId.startsWith("cty-") || COMPANY_MAP_NODES.some(n => n.id === targetId);
+        
+        const isSourceDept = activeKpis.some((k: any) => k.id === sourceId);
+        const isTargetDept = activeKpis.some((k: any) => k.id === targetId);
 
+        let ctyId = "";
+        let deptKpiId = "";
+
+        if (isSourceCty && isTargetDept) {
+          ctyId = sourceId;
+          deptKpiId = targetId;
+        } else if (isTargetCty && isSourceDept) {
+          ctyId = targetId;
+          deptKpiId = sourceId;
+        } else if (isSourceCty && targetId.includes(selectedDept.toLowerCase())) {
+          ctyId = sourceId;
+          deptKpiId = targetId;
+        } else if (isTargetCty && sourceId.includes(selectedDept.toLowerCase())) {
+          ctyId = targetId;
+          deptKpiId = sourceId;
+        }
+
+        if (ctyId && deptKpiId) {
+          uniquePairs.add(`${ctyId}::${deptKpiId}`);
+        }
+      });
+    });
+
+    uniquePairs.forEach((pair) => {
+      const [ctyId, deptKpiId] = pair.split("::");
       const ctyEl = document.getElementById(`card-${ctyId}`);
-      const itEl = document.getElementById(`card-${itId}`);
+      const itEl = document.getElementById(`card-${deptKpiId}`);
 
       if (ctyEl && itEl) {
         const ctyRect = ctyEl.getBoundingClientRect();
@@ -1849,9 +1992,27 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         const y2 = itRect.top + itRect.height / 2 - containerRect.top;
         const midX = (x1 + x2) / 2;
 
+        let isHighlighted = false;
+        let isDimmed = false;
+
+        if (selectedMapNode) {
+          if (selectedMapNode === ctyId || selectedMapNode === deptKpiId) {
+            isHighlighted = true;
+          } else {
+            isDimmed = true;
+          }
+        }
+
         activePaths.push({
           d: `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`,
-          active: true
+          x1,
+          y1,
+          x2,
+          y2,
+          ctyId,
+          itId: deptKpiId,
+          isHighlighted,
+          isDimmed
         });
       }
     });
@@ -1872,13 +2033,18 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     };
 
     drawMapLines();
+    const timer = setTimeout(() => {
+      drawMapLines();
+    }, 100);
+
     window.addEventListener("resize", drawMapLines);
     window.addEventListener("scroll", handleScroll, true);
     return () => {
+      clearTimeout(timer);
       window.removeEventListener("resize", drawMapLines);
       window.removeEventListener("scroll", handleScroll, true);
     };
-  }, [selectedMapNode, activeView, activeMappings]);
+  }, [selectedMapNode, activeView, activeMappings, activeKpis]);
 
   const perspectives = ["Tài chính", "Khách hàng", "Quy trình nội bộ", "Học hỏi & Phát triển"];
 
@@ -2636,23 +2802,94 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           >
             <svg className="absolute top-0 left-0 w-full h-full pointer-events-none z-10">
               <defs>
-                <linearGradient id="line-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <linearGradient id="line-gradient-default" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#94a3b8" />
+                  <stop offset="100%" stopColor="#cbd5e1" />
+                </linearGradient>
+                <linearGradient id="line-gradient-active" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="#3b82f6" />
-                  <stop offset="100%" stopColor="#6366f1" />
+                  <stop offset="100%" stopColor="#c9a84c" />
                 </linearGradient>
               </defs>
-              {mapPaths.map((path, idx) => (
-                <path 
-                  key={idx} 
-                  d={path.d} 
-                  className="stroke-[url(#line-gradient)] stroke-[3px] fill-none"
-                  style={{
-                    strokeDasharray: "6,4",
-                    animation: "dash 1.5s linear infinite",
-                    filter: "drop-shadow(0 0 5px rgba(59, 130, 246, 0.6))"
-                  }}
-                />
-              ))}
+              {mapPaths.map((path, idx) => {
+                let strokeColor = "url(#line-gradient-default)";
+                let strokeWidth = 1.5;
+                let strokeDash = "4,4";
+                let anim = "none";
+                let filter = "none";
+                let opacity = 0.3;
+
+                const x1 = path.x1;
+                const y1 = path.y1;
+                const x2 = path.x2;
+                const y2 = path.y2;
+                const midX = (x1 + x2) / 2;
+                const midY = (y1 + y2) / 2;
+
+                if (path.isHighlighted) {
+                  strokeColor = "url(#line-gradient-active)";
+                  strokeWidth = 3;
+                  strokeDash = "6,4";
+                  anim = "dash 1.5s linear infinite";
+                  filter = "drop-shadow(0 0 6px rgba(59, 130, 246, 0.8))";
+                  opacity = 1.0;
+                } else if (path.isDimmed) {
+                  opacity = 0.08;
+                  strokeWidth = 1;
+                }
+
+                const label = getConnectionLabel(path.ctyId, path.itId);
+                const isSelectedState = !!selectedMapNode;
+
+                return (
+                  <g key={idx}>
+                    <path 
+                      d={path.d} 
+                      className="fill-none transition-all duration-300"
+                      style={{
+                        stroke: strokeColor,
+                        strokeWidth: strokeWidth,
+                        strokeDasharray: strokeDash,
+                        animation: anim,
+                        filter: filter,
+                        opacity: opacity
+                      }}
+                    />
+                    {label && (
+                      <g 
+                        className="transition-all duration-300 cursor-pointer pointer-events-auto"
+                        style={{ opacity: path.isHighlighted ? 1.0 : isSelectedState ? 0.15 : 0.75 }}
+                        onClick={() => {
+                          setSelectedMapNode(selectedMapNode === path.ctyId ? null : path.ctyId);
+                        }}
+                      >
+                        <rect
+                          x={midX - (label.length * 5 + 10) / 2}
+                          y={midY - 9}
+                          width={label.length * 5 + 10}
+                          height={18}
+                          rx={9}
+                          fill={path.isHighlighted ? "#1e3a5f" : "#ffffff"}
+                          stroke={path.isHighlighted ? "#c9a84c" : "#cbd5e1"}
+                          strokeWidth={1}
+                          className="transition-all duration-300"
+                        />
+                        <text
+                          x={midX}
+                          y={midY + 3.5}
+                          textAnchor="middle"
+                          fontSize="9px"
+                          fontWeight="bold"
+                          fill={path.isHighlighted ? "#ffffff" : "#475569"}
+                          className="font-sans select-none"
+                        >
+                          {label}
+                        </text>
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
             </svg>
 
             <style>{`
@@ -2869,11 +3106,141 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                     }}
                   />
                 </div>
-              ) : (
-                <div className="text-xs text-muted-foreground italic py-4 text-center">
-                  Vui lòng bấm chọn một mục tiêu ở bản đồ phía trên để xem chi tiết lý trình và mối quan hệ đóng góp giữa Công ty và Phòng IT.
-                </div>
-              )}
+              ) : (() => {
+                const connections: { ctyId: string; ctyName: string; deptKpiId: string; deptKpiObjective: string; rate: string; progress: number }[] = [];
+                const uniquePairs = new Set<string>();
+                
+                Object.keys(activeMappings).forEach((sourceId) => {
+                  const relation = activeMappings[sourceId];
+                  const targets = relation.impacts || [];
+                  targets.forEach((targetId: string) => {
+                    const isSourceCty = sourceId.startsWith("cty-") || COMPANY_MAP_NODES.some(n => n.id === sourceId);
+                    const isTargetCty = targetId.startsWith("cty-") || COMPANY_MAP_NODES.some(n => n.id === targetId);
+                    
+                    const isSourceDept = activeKpis.some((k: any) => k.id === sourceId);
+                    const isTargetDept = activeKpis.some((k: any) => k.id === targetId);
+
+                    let ctyId = "";
+                    let deptKpiId = "";
+
+                    if (isSourceCty && isTargetDept) {
+                      ctyId = sourceId;
+                      deptKpiId = targetId;
+                    } else if (isTargetCty && isSourceDept) {
+                      ctyId = targetId;
+                      deptKpiId = sourceId;
+                    } else if (isSourceCty && targetId.includes(selectedDept.toLowerCase())) {
+                      ctyId = sourceId;
+                      deptKpiId = targetId;
+                    } else if (isTargetCty && sourceId.includes(selectedDept.toLowerCase())) {
+                      ctyId = targetId;
+                      deptKpiId = sourceId;
+                    }
+
+                    if (ctyId && deptKpiId) {
+                      uniquePairs.add(`${ctyId}::${deptKpiId}`);
+                    }
+                  });
+                });
+
+                uniquePairs.forEach((pair) => {
+                  const [ctyId, deptKpiId] = pair.split("::");
+                  const ctyNode = COMPANY_MAP_NODES.find(n => n.id === ctyId);
+                  const deptKpi = activeKpis.find((k: any) => k.id === deptKpiId);
+
+                  if (ctyNode && deptKpi) {
+                    const calculatedKpi = scorecardResult.items.find((item: any) => item.id === deptKpiId);
+                    const progress = calculatedKpi ? calculatedKpi.pct : 0;
+                    
+                    connections.push({
+                      ctyId,
+                      ctyName: ctyNode.name,
+                      deptKpiId,
+                      deptKpiObjective: deptKpi.objective,
+                      rate: getConnectionLabel(ctyId, deptKpiId),
+                      progress
+                    });
+                  }
+                });
+
+                return (
+                  <div className="space-y-4 animate-in fade-in duration-300">
+                    <div className="text-xs text-muted-foreground leading-relaxed font-semibold">
+                      Dưới đây là bảng tổng hợp tất cả các liên kết chiến lược và tỷ lệ đóng góp từ phòng <strong>{selectedDept}</strong> vào các chỉ tiêu của <strong>Công ty</strong>. Nhấp chọn một dòng hoặc một thẻ trên bản đồ để xem thuyết minh chi tiết.
+                    </div>
+                    <div className="overflow-x-auto border border-border rounded-xl">
+                      <table className="w-full text-left border-collapse font-sans text-xs">
+                        <thead>
+                          <tr className="bg-slate-50 dark:bg-slate-900 border-b border-border text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            <th className="p-3">Mục tiêu Công ty (BSC Cty)</th>
+                            <th className="p-3">KPI/Dự án {selectedDept} đóng góp</th>
+                            <th className="p-3 text-center">Tỷ lệ đóng góp</th>
+                            <th className="p-3 text-center">Tiến độ thực tế</th>
+                            <th className="p-3">Đóng góp thực nhận</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {connections.length > 0 ? (
+                            connections.map((conn, idx) => {
+                              const kpiCode = conn.deptKpiId.toUpperCase().replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`);
+                              const pctText = `${Math.round(conn.progress)}%`;
+                              
+                              // Determine contribution value text
+                              let receivedText = "";
+                              if (conn.rate === "100%") {
+                                receivedText = `Đóng góp trọn vẹn ${pctText}`;
+                              } else if (conn.rate === "20%") {
+                                receivedText = `Đóng góp ${(conn.progress * 0.2).toFixed(1)}%`;
+                              } else if (conn.rate === "Gián tiếp") {
+                                receivedText = `${pctText} hiệu quả chi phí (Gián tiếp)`;
+                              } else if (conn.rate === "Hỗ trợ") {
+                                receivedText = `${pctText} hỗ trợ vận hành`;
+                              } else {
+                                receivedText = `${pctText} đạt`;
+                              }
+
+                              return (
+                                <tr 
+                                  key={idx} 
+                                  className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors cursor-pointer"
+                                  onClick={() => setSelectedMapNode(conn.ctyId)}
+                                >
+                                  <td className="p-3 font-bold text-primary">{conn.ctyName}</td>
+                                  <td className="p-3 font-semibold text-slate-700 dark:text-slate-300">
+                                    <span className="text-accent font-bold font-mono mr-1.5">{kpiCode}</span>
+                                    {conn.deptKpiObjective}
+                                  </td>
+                                  <td className="p-3 text-center">
+                                    <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold ${
+                                      conn.rate === "100%" ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20" :
+                                      conn.rate === "20%" ? "bg-blue-500/10 text-blue-700 border border-blue-500/20" :
+                                      "bg-amber-500/10 text-amber-700 border border-amber-500/20"
+                                    }`}>
+                                      {conn.rate}
+                                    </span>
+                                  </td>
+                                  <td className="p-3 text-center font-mono font-bold text-slate-800 dark:text-slate-200">
+                                    {pctText}
+                                  </td>
+                                  <td className="p-3 font-bold text-emerald-600 dark:text-emerald-400">
+                                    {receivedText}
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          ) : (
+                            <tr>
+                              <td colSpan={5} className="p-4 text-center text-muted-foreground italic">
+                                Chưa có dữ liệu cấu hình liên kết chiến lược cho phòng ban này.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>
