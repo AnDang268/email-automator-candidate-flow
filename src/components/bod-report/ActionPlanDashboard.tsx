@@ -759,7 +759,7 @@ export const ActionPlanDashboard = ({
                         : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20";
 
                       return (
-                        <div key={kpi.id} className={`border border-border border-l-4 ${meta.borderClass} rounded-xl p-5 bg-glass-card shadow-xs hover:shadow-sm transition-all flex flex-col gap-4`}>
+                        <div key={kpi.id} className={`border border-border border-l-4 ${meta.borderClass} rounded-xl p-4 bg-glass-card shadow-xs hover:shadow-sm transition-all flex flex-col gap-3`}>
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="flex items-center gap-2">
                               <span className={`font-extrabold text-[10px] px-2 py-0.5 rounded-md font-heading uppercase shrink-0 ${progressSeverityColor}`}>
@@ -833,7 +833,7 @@ export const ActionPlanDashboard = ({
                           )}
 
                           {!expandedMode && (
-                            <div className="w-full mt-2.5 flex justify-start">
+                            <div className="w-full mt-0.5 flex justify-start">
                               <Dialog>
                                 <DialogTrigger asChild>
                                   <button className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${

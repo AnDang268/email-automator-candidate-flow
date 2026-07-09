@@ -31,6 +31,8 @@ export function KpiAttachmentDialog({ open, onOpenChange }: KpiAttachmentDialogP
   const [loadingFiles, setLoadingFiles] = useState<boolean>(false);
   const [uploading, setUploading] = useState<boolean>(false);
   const [previewFile, setPreviewFile] = useState<AttachedFile | null>(null);
+  const [zoomIT, setZoomIT] = useState<number>(100);
+  const [zoomCty, setZoomCty] = useState<number>(100);
 
   // Fetch attachments list on load
   useEffect(() => {
@@ -297,10 +299,10 @@ export function KpiAttachmentDialog({ open, onOpenChange }: KpiAttachmentDialogP
             </TabsTrigger>
           </TabsList>
 
-          {/* TAB 1: ORIGINAL DATA TABLES */}
+          {/* TAB 1: ORIGINAL DATA TABLES AS ZOOMABLE IMAGES */}
           <TabsContent value="tables" className="flex-1 outline-none mt-0">
             <Tabs value={activeKpiTab} onValueChange={setActiveKpiTab} className="w-full">
-              <div className="flex justify-between items-center mb-4">
+              <div className="flex justify-between items-center mb-4 shrink-0">
                 <TabsList className="bg-slate-100/60 dark:bg-slate-800/40 rounded-lg p-0.5 w-fit border border-slate-200/30">
                   <TabsTrigger 
                     value="it" 
@@ -321,378 +323,167 @@ export function KpiAttachmentDialog({ open, onOpenChange }: KpiAttachmentDialogP
                 </span>
               </div>
 
-              {/* Sub-tab 1: IT KPIs */}
-              <TabsContent value="it" className="outline-none mt-0">
-                <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-inner">
-                  <div className="bg-[#0f1b3d] text-white py-3 px-4 text-center font-heading font-bold text-sm tracking-wider uppercase">
-                    MỤC TIÊU PHÒNG IT NĂM 2026
-                  </div>
-                  
-                  <div className="overflow-x-auto w-full">
-                    <table className="w-full table-fixed text-left text-[11px] font-sans border-collapse">
-                      <thead>
-                        <tr className="bg-slate-100 dark:bg-slate-855 border-b border-slate-200 dark:border-slate-700 text-[#0f1b3d] dark:text-slate-200 font-bold">
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[7%]">Viễn cảnh</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[2.5%]">Stt</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-[13%]">Mục tiêu (objectives)</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-[19%]">KPI (Key Performance Indicator)</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-[18%]">Công thức đo</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[4.5%]">ĐVT</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[5%]">Tỷ trọng</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[5%]">Chỉ tiêu Năm</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q1</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q2</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q3</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q4</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[8%]">Trách nhiệm</th>
-                          <th className="p-2 w-[16%]">Ghi chú</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 text-[11px] leading-snug">
-                        {/* KPI 1 */}
-                        <tr className="hover:bg-slate-50/50">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-semibold text-center bg-slate-50/20">Tài chính</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">1</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium">Kiểm soát hiệu quả chi phí IT</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700">Chi phí ngoài ngân sách IT năm 2026 không vượt quá 5%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-slate-500">Ngân sách ≤ 105%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10">5%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">5%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200">IT</td>
-                          <td className="p-2 text-slate-500 leading-normal">((CP thực tế - CP ngân sách) / CP ngân sách) * 100</td>
-                        </tr>
-                        {/* KPI 2 */}
-                        <tr className="hover:bg-slate-50/50 bg-slate-50/20 dark:bg-slate-900/10">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-semibold text-center">Khách hàng</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">2</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium">Cải tiến hệ thống CRM</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700">Hệ thống CRM đáp ứng được yêu cầu quản lý và vận hành</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-slate-500">Các tính năng thực tế của CRM so với yêu cầu trong năm 2026</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10">20%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">100%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200">IT & MKT & KD</td>
-                          <td className="p-2 text-slate-500 leading-normal">
-                            - ZNS gửi thông báo qua Zalo cho khách hàng<br/>
-                            - Cổng thông tin đặt hàng trên CRM dành cho khách hàng NPP trên qua trang web.<br/>
-                            - Email marketing qua CRM, Tự động gửi Email/SMS chăm sóc khách hàng<br/>
-                            - Báo cáo hiệu quả Chăm sóc Khách hàng
-                          </td>
-                        </tr>
-                        {/* KPI 3 */}
-                        <tr className="hover:bg-slate-50/50">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-semibold text-center" rowSpan={2}>Quy trình nội bộ</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">3</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium">Nâng cao hiệu quả quản lý & vận hành Kho</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700">Launching APP kho đúng thời hạn</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-slate-500">Thời gian launching</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">Thời gian</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10">20%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-semibold text-slate-500">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold text-emerald-600 bg-emerald-50/10">Tháng 6</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200">IT & KHO</td>
-                          <td className="p-2 text-slate-500 leading-normal">Launching APP kho đúng thời hạn</td>
-                        </tr>
-                        {/* KPI 4 */}
-                        <tr className="hover:bg-slate-50/50">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">4</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium border-t border-slate-100 dark:border-slate-800">Nâng cao hiệu quả hoạt động mua hàng</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800">Phát triển & triển khai APP dự báo mua hàng</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800 text-slate-500">Hoàn thành APP đặt hàng & PP đưa vào sử dụng.</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">Ứng dụng</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10 border-t border-slate-100 dark:border-slate-800">25%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">1</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold text-emerald-600 bg-emerald-50/10 border-t border-slate-100 dark:border-slate-800">1 (Q4)</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200 border-t border-slate-100 dark:border-slate-800">IT & PP</td>
-                          <td className="p-2 border-t border-slate-100 dark:border-slate-800 text-slate-500 leading-normal">Chi phí APP</td>
-                        </tr>
-                        {/* KPI 5 */}
-                        <tr className="hover:bg-slate-50/50 bg-slate-50/20 dark:bg-slate-900/10">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-semibold text-center" rowSpan={2}>Học hỏi & Phát triển</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">5</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium">Nâng cao kỹ năng phân tích với Machine Learning.</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700">Nâng cao năng lực phân tích data</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-slate-500">Số lượng khóa học đã hoàn thành</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">Khóa học</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10">5%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">1</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200">IT</td>
-                          <td className="p-2 text-slate-500 leading-normal">Chi phí khóa học (nếu có). Dùng để phân tích APP và phân tích project.</td>
-                        </tr>
-                        {/* KPI 6 */}
-                        <tr className="hover:bg-slate-50/50 bg-slate-50/20 dark:bg-slate-900/10">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">6</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium border-t border-slate-100 dark:border-slate-800">Nâng cao năng lực ứng dụng Automation cho đội ngũ</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800">- 30% quy trình nội bộ được tự động hóa</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800 text-slate-500">
-                            - Tổ chức ≥3 sessions đào tạo N8N trong 2026<br/>
-                            - Số lượng Automation được triển khai trong năm 2026
-                          </td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">Số buổi</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10 border-t border-slate-100 dark:border-slate-800">25%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">3<br/>6</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200 border-t border-slate-100 dark:border-slate-800">IT & HR</td>
-                          <td className="p-2 border-t border-slate-100 dark:border-slate-800 text-slate-500 leading-normal">
-                            - IT không chịu trách nhiệm thay thế hoặc thực hiện nghiệp vụ thay cho phòng ban.<br/>
-                            - Trường hợp phòng ban không cung cấp đầy đủ thông tin hoặc không phối hợp test/nghiệm thu, KPI sẽ được điều chỉnh tương ứng theo mức độ hoàn thành phần việc của IT.<br/>
-                            - Nếu có phát sinh chi phí trong quá trình thực hiện, thì bộ phận đề xuất chi phí hoặc tìm phương án khác thay thế.
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Footnotes & Signatures section */}
-                  <div className="bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-800 p-6 text-xs text-slate-500">
-                    <div className="text-right italic mb-6">
-                      Tp.Hồ Chí Minh, ngày 17 tháng 3 năm 2026
+              {/* Sub-tab 1: IT KPIs Screenshot */}
+              <TabsContent value="it" className="outline-none mt-0 flex-1 flex flex-col">
+                <div className="flex flex-col flex-1 min-h-0">
+                  {/* Zoom Controls */}
+                  <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-t-xl border border-slate-200 dark:border-slate-800">
+                    <div className="flex items-center space-x-2 text-xs font-semibold text-slate-700 dark:text-slate-350">
+                      <FileText className="h-4 w-4 text-amber-500" />
+                      <span>Bản chụp chính thức - Sheet IT 2026 (Đã ký duyệt)</span>
                     </div>
-                    <div className="grid grid-cols-3 text-center font-bold text-slate-800 dark:text-slate-200">
-                      <div>
-                        <p className="uppercase text-[10px] text-muted-foreground font-semibold tracking-wider">Phòng Hành chính - Nhân sự</p>
-                        <div className="h-16"></div>
+                    <div className="flex items-center space-x-4">
+                      {/* Zoom Panel */}
+                      <div className="flex items-center space-x-1.5 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-0.5 bg-white dark:bg-slate-800 text-xs">
+                        <button 
+                          onClick={() => setZoomIT(prev => Math.max(50, prev - 10))} 
+                          className="p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                          title="Thu nhỏ"
+                        >
+                          -
+                        </button>
+                        <span className="min-w-[40px] text-center font-mono font-semibold text-[11px]">{zoomIT}%</span>
+                        <button 
+                          onClick={() => setZoomIT(prev => Math.min(250, prev + 10))} 
+                          className="p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                          title="Phóng to"
+                        >
+                          +
+                        </button>
+                        <button 
+                          onClick={() => setZoomIT(100)} 
+                          className="ml-1 pl-1 border-l border-slate-250 dark:border-slate-700 text-[10px] text-amber-600 hover:text-amber-500 font-semibold cursor-pointer"
+                        >
+                          Reset
+                        </button>
                       </div>
-                      <div>
-                        <p className="uppercase text-[10px] text-muted-foreground font-semibold tracking-wider">Phòng IT</p>
-                        <div className="h-16"></div>
-                      </div>
-                      <div>
-                        <p className="uppercase text-[10px] text-amber-600 font-semibold tracking-wider">Giám đốc</p>
-                        <div className="h-16"></div>
-                        <p className="text-slate-900 dark:text-slate-100 font-heading">Ngụy Kim Thanh</p>
+
+                      <div className="flex space-x-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-xs h-8 cursor-pointer bg-white dark:bg-slate-800"
+                          onClick={() => window.open("/kpi-it-2026.png", "_blank")}
+                        >
+                          <ExternalLink className="h-3 w-3 mr-1" />
+                          Mở tab mới
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-xs h-8 border-amber-200/50 hover:bg-amber-50/20 hover:text-amber-600 dark:hover:text-amber-400 cursor-pointer bg-white dark:bg-slate-800"
+                          onClick={() => {
+                            const link = document.createElement("a");
+                            link.href = "/kpi-it-2026.png";
+                            link.download = "KPI-IT-2026-Signed.png";
+                            link.click();
+                          }}
+                        >
+                          <Download className="h-3 w-3 mr-1" />
+                          Tải ảnh bản ký
+                        </Button>
                       </div>
                     </div>
                   </div>
 
+                  {/* Image Viewport Container */}
+                  <div className="border border-t-0 border-slate-200 dark:border-slate-800 rounded-b-xl overflow-auto bg-slate-100 dark:bg-slate-950 p-4 max-h-[70vh] flex justify-start items-start">
+                    <div 
+                      className="transition-all duration-200 ease-out origin-top-left"
+                      style={{ width: `${zoomIT}%` }}
+                    >
+                      <img 
+                        src="/kpi-it-2026.png" 
+                        alt="Mục tiêu IT 2026" 
+                        className="w-full h-auto object-contain rounded shadow-md border border-slate-200 dark:border-slate-800 cursor-zoom-in"
+                        onClick={() => window.open("/kpi-it-2026.png", "_blank")}
+                      />
+                    </div>
+                  </div>
                 </div>
               </TabsContent>
 
-              {/* Sub-tab 2: Company KPIs */}
-              <TabsContent value="cty" className="outline-none mt-0">
-                <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-inner">
-                  <div className="bg-[#1e3a5f] text-white py-3 px-4 text-center font-heading font-bold text-sm tracking-wider uppercase">
-                    MỤC TIÊU CÔNG TY NĂM 2026
-                  </div>
-                  
-                  <div className="overflow-x-auto w-full">
-                    <table className="w-full table-fixed text-left text-[11px] font-sans border-collapse">
-                      <thead>
-                        <tr className="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-[#0f1b3d] dark:text-slate-200 font-bold">
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[7%]">Viễn cảnh</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[2.5%]">Stt</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-[13%]">Mục tiêu (objectives)</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-[19%]">KPI (Key Performance Indicator)</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 w-[18%]">Công thức đo</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[4.5%]">ĐVT</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[5%]">Tỷ trọng</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[5%]">Chỉ tiêu Năm</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q1</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q2</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q3</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[3%]">Q4</th>
-                          <th className="p-2 border-r border-slate-200 dark:border-slate-700 text-center w-[8%]">Trách nhiệm</th>
-                          <th className="p-2 w-[16%]">Ghi chú</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 text-[11px] leading-snug">
-                        {/* KPI 1 */}
-                        <tr className="hover:bg-slate-50/50">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-semibold text-center bg-slate-50/20" rowSpan={2}>Tài chính</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">1</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium">Doanh thu thuần</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700">Tổng doanh thu thuần</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-slate-500">Doanh thu thực đạt đến 31/12/2026</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">Tỷ đồng</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10">40%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">137</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200">P. Kinh doanh, Mkt và Mua hàng</td>
-                          <td className="p-2 text-slate-500 leading-normal">-</td>
-                        </tr>
-                        {/* KPI 2 */}
-                        <tr className="hover:bg-slate-50/50">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">2</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium border-t border-slate-100 dark:border-slate-800">Tăng doanh thu sp mới</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800">Doanh thu các sản phẩm mới (thời gian thương mại hóa &lt;12 tháng)</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800 text-slate-500">Doanh thu thực đạt đến 31/12/2026</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">Tỷ đồng</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10 border-t border-slate-100 dark:border-slate-800">5%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">8</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200 border-t border-slate-100 dark:border-slate-800">P. Kế toán và tất cả</td>
-                          <td className="p-2 border-t border-slate-100 dark:border-slate-800 text-slate-500 leading-normal">-</td>
-                        </tr>
-                        {/* KPI 3 */}
-                        <tr className="hover:bg-slate-50/50 bg-slate-50/20 dark:bg-slate-900/10">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-semibold text-center" rowSpan={2}>Khách hàng</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">3</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium">Đạt được quyền phân phối chính thức cho các nhãn hàng quốc tế</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700">Đạt được quyền phân phối chính thức cho Michelin và NTN</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-slate-500">Số lượng nhãn hàng đạt yêu cầu theo deadline</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">Số nhãn hàng</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10">5%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">2</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200">P. Mua hàng</td>
-                          <td className="p-2 text-slate-500 leading-normal">-</td>
-                        </tr>
-                        {/* KPI 4 */}
-                        <tr className="hover:bg-slate-50/50 bg-slate-50/20 dark:bg-slate-900/10">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">4</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium border-t border-slate-100 dark:border-slate-800">Phát triển thị kênh công nghiệp</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800">Số lượng KH mới nhóm nhà máy gia công chế tạo máy</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800 text-slate-500">Số lượng KH mở mới duy trì việc mua hàng trong tối thiểu 3 tháng</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">Số KH</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10 border-t border-slate-100 dark:border-slate-800">5%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">8</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200 border-t border-slate-100 dark:border-slate-800">P. Kinh doanh</td>
-                          <td className="p-2 border-t border-slate-100 dark:border-slate-800 text-slate-500 leading-normal">-</td>
-                        </tr>
-                        {/* KPI 5 */}
-                        <tr className="hover:bg-slate-50/50">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-semibold text-center" rowSpan={2}>Quy trình nội bộ</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">5</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium">Cải tiến hệ thống CRM</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700">Hệ thống CRM đáp ứng được yêu cầu quản lý và vận hành</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-slate-500">Các tính năng thực tế của CRM so với yêu cầu trong năm 2026</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10">5%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">100%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200">Phòng HCNS và tất cả</td>
-                          <td className="p-2 text-slate-500 leading-normal">-</td>
-                        </tr>
-                        {/* KPI 6 */}
-                        <tr className="hover:bg-slate-50/50">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">6</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium border-t border-slate-100 dark:border-slate-800">Tăng tỷ lệ tự động hóa quy trình</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800">30% quy trình nội bộ được tự động hóa</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800 text-slate-500">Tỷ lệ quy trình tự động hóa/Tổng số quy trình</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10 border-t border-slate-100 dark:border-slate-800">10%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">30%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200 border-t border-slate-100 dark:border-slate-800">P. Cung ứng</td>
-                          <td className="p-2 border-t border-slate-100 dark:border-slate-800 text-slate-500 leading-normal">-</td>
-                        </tr>
-                        {/* KPI 7 */}
-                        <tr className="hover:bg-slate-50/50 bg-slate-50/20 dark:bg-slate-900/10">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-semibold text-center" rowSpan={3}>Học hỏi & Phát triển</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">7</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium">Nâng cao năng lực lãnh đạo của nhóm Leaders</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700">Số lượng Leaders xây dựng IDP và tham gia chương trình đào tạo Leadership</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-slate-500">Số lượng thực tế</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">Số lượng</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10">10%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold">5</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200">Phòng HCNS và tất cả</td>
-                          <td className="p-2 text-slate-500 leading-normal">-</td>
-                        </tr>
-                        {/* KPI 8 */}
-                        <tr className="hover:bg-slate-50/50 bg-slate-50/20 dark:bg-slate-900/10">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">8</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium border-t border-slate-100 dark:border-slate-800">Nâng cao năng lực triển khai dự án</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800">Số lượng các DA được triển khai thành công</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800 text-slate-500">Số lượng thực tế</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">Số lượng</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10 border-t border-slate-100 dark:border-slate-800">10%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">5</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200 border-t border-slate-100 dark:border-slate-800">Phòng HCNS và tất cả</td>
-                          <td className="p-2 border-t border-slate-100 dark:border-slate-800 text-slate-500 leading-normal">-</td>
-                        </tr>
-                        {/* KPI 9 */}
-                        <tr className="hover:bg-slate-50/50 bg-slate-50/20 dark:bg-slate-900/10">
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">9</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 font-medium border-t border-slate-100 dark:border-slate-800">Đáp ứng đủ nguồn nhân lực cho mục tiêu phát triển của công ty</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800">Tỷ lệ đáp ứng nhân sự theo yêu cầu</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 border-t border-slate-100 dark:border-slate-800 text-slate-500">Số lượng nhân sự tuyển mới đạt thử việc/Tổng số vị trí cần tuyển theo kế hoạch</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold bg-amber-50/10 border-t border-slate-100 dark:border-slate-800">10%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center num font-bold border-t border-slate-100 dark:border-slate-800">90%</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center border-t border-slate-100 dark:border-slate-800">-</td>
-                          <td className="p-2 border-r border-slate-200 dark:border-slate-700 text-center font-medium text-slate-800 dark:text-slate-200 border-t border-slate-100 dark:border-slate-800">Phòng HCNS và tất cả</td>
-                          <td className="p-2 border-t border-slate-100 dark:border-slate-800 text-slate-500 leading-normal">-</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Footnotes & Signatures section */}
-                  <div className="bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-800 p-6 text-xs text-slate-500">
-                    <div className="text-right italic mb-6">
-                      Tp.Hồ Chí Minh, ngày 17 tháng 3 năm 2026
+              {/* Sub-tab 2: Company KPIs Screenshot */}
+              <TabsContent value="cty" className="outline-none mt-0 flex-1 flex flex-col">
+                <div className="flex flex-col flex-1 min-h-0">
+                  {/* Zoom Controls */}
+                  <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-t-xl border border-slate-200 dark:border-slate-800">
+                    <div className="flex items-center space-x-2 text-xs font-semibold text-slate-700 dark:text-slate-355">
+                      <FileText className="h-4 w-4 text-amber-500" />
+                      <span>Bản chụp chính thức - Sheet Công Ty 2026 (Đã ký duyệt)</span>
                     </div>
-                    <div className="grid grid-cols-2 text-center font-bold text-slate-800 dark:text-slate-200">
-                      <div>
-                        <p className="uppercase text-[10px] text-muted-foreground font-semibold tracking-wider">Phòng Hành chính - Nhân sự</p>
-                        <div className="h-16"></div>
+                    <div className="flex items-center space-x-4">
+                      {/* Zoom Panel */}
+                      <div className="flex items-center space-x-1.5 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-0.5 bg-white dark:bg-slate-800 text-xs">
+                        <button 
+                          onClick={() => setZoomCty(prev => Math.max(50, prev - 10))} 
+                          className="p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                          title="Thu nhỏ"
+                        >
+                          -
+                        </button>
+                        <span className="min-w-[40px] text-center font-mono font-semibold text-[11px]">{zoomCty}%</span>
+                        <button 
+                          onClick={() => setZoomCty(prev => Math.min(250, prev + 10))} 
+                          className="p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                          title="Phóng to"
+                        >
+                          +
+                        </button>
+                        <button 
+                          onClick={() => setZoomCty(100)} 
+                          className="ml-1 pl-1 border-l border-slate-250 dark:border-slate-700 text-[10px] text-amber-600 hover:text-amber-500 font-semibold cursor-pointer"
+                        >
+                          Reset
+                        </button>
                       </div>
-                      <div>
-                        <p className="uppercase text-[10px] text-amber-600 font-semibold tracking-wider">Giám đốc</p>
-                        <div className="h-16"></div>
-                        <p className="text-slate-900 dark:text-slate-100 font-heading">Ngụy Kim Thanh</p>
+
+                      <div className="flex space-x-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-xs h-8 cursor-pointer bg-white dark:bg-slate-800"
+                          onClick={() => window.open("/kpi-cty-2026.png", "_blank")}
+                        >
+                          <ExternalLink className="h-3 w-3 mr-1" />
+                          Mở tab mới
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-xs h-8 border-amber-200/50 hover:bg-amber-50/20 hover:text-amber-600 dark:hover:text-amber-400 cursor-pointer bg-white dark:bg-slate-800"
+                          onClick={() => {
+                            const link = document.createElement("a");
+                            link.href = "/kpi-cty-2026.png";
+                            link.download = "KPI-Cty-2026-Signed.png";
+                            link.click();
+                          }}
+                        >
+                          <Download className="h-3 w-3 mr-1" />
+                          Tải ảnh bản ký
+                        </Button>
                       </div>
                     </div>
                   </div>
 
+                  {/* Image Viewport Container */}
+                  <div className="border border-t-0 border-slate-200 dark:border-slate-800 rounded-b-xl overflow-auto bg-slate-100 dark:bg-slate-950 p-4 max-h-[70vh] flex justify-start items-start">
+                    <div 
+                      className="transition-all duration-200 ease-out origin-top-left"
+                      style={{ width: `${zoomCty}%` }}
+                    >
+                      <img 
+                        src="/kpi-cty-2026.png" 
+                        alt="Mục tiêu Công Ty 2026" 
+                        className="w-full h-auto object-contain rounded shadow-md border border-slate-200 dark:border-slate-800 cursor-zoom-in"
+                        onClick={() => window.open("/kpi-cty-2026.png", "_blank")}
+                      />
+                    </div>
+                  </div>
                 </div>
               </TabsContent>
             </Tabs>
           </TabsContent>
-
           {/* TAB 2: ATTACHMENTS & UPLOADS */}
           <TabsContent value="attachments" className="flex-1 outline-none mt-0 flex flex-col min-h-[450px]">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1">
