@@ -781,7 +781,8 @@ export const ActionPlanDashboard = ({
                           </div>
 
                           {/* Executive Callout Note Area */}
-                          <div className="bg-amber-500/5 dark:bg-amber-500/[0.02] border-l-2 border-l-amber-500/70 p-3.5 rounded-r-lg">
+                          {(!expandedMode || (kpiNote && kpiNote.trim())) && (
+<div className="bg-amber-500/5 dark:bg-amber-500/[0.02] border-l-2 border-l-amber-500/70 p-3.5 rounded-r-lg">
                             <label className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest mb-1.5">
                               Ghi chú chỉ đạo của Ban điều hành / Action Notes:
                             </label>
@@ -799,6 +800,7 @@ export const ActionPlanDashboard = ({
                               />
                             )}
                           </div>
+                           )}
                         </div>
                       );
                     })}
