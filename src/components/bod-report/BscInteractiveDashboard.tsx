@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { FALLBACK_KPI_DEFINITIONS, KPI_NOTES, KPI_RESULTS_BY_QUARTER } from "./kpiConstants";
 import { createPortal } from "react-dom";
-import { exportToPdf, exportToPptx, ExportReportData } from "@/utils/reportExportHelper";
+import { exportToPdf, exportToPptx, ExportReportData, getExportDateStr } from "@/utils/reportExportHelper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -118,25 +118,25 @@ const FALLBACK_STRATEGIC_MAPPINGS: Record<string, any> = {
     impacts: ["it-kpi-3"],
     explanation: "<strong>Liên kết chất lượng Logistics:</strong> <ul><li class='mt-1.5'><strong>IT-3 (App Kho & LotNo):</strong> Giải pháp dán mã LotNo theo lô hàng và launching App Kho cho phép nhân viên quét mã vạch kiểm tra tức thì khi xuất kho. Việc này loại bỏ hoàn toàn các lỗi thủ công như giao nhầm chủng loại, nhầm số lô, nhầm số lượng cho đối tác nhà máy.</li></ul>",
     contributions: {
-      "it-kpi-3": { rate: "100%" }
+      "it-kpi-3": { rate: "50%" }
     }
   },
   "cty-kpi-8": {
     title: "CTY-8: Cải tiến hệ thống CRM (Chỉ số Công ty - Trọng số 5%)",
     desc: "Đảm bảo hạ tầng phần mềm CRM đáp ứng 100% nhu cầu quản lý doanh nghiệp.",
     impacts: ["it-kpi-2"],
-    explanation: "<strong>Liên kết TRỰC TIẾP (100%):</strong> <ul><li class='mt-1.5'><strong>IT-2 (Cải tiến CRM):</strong> Đây là nhiệm vụ trọng tâm hàng đầu của IT. Phòng IT trực tiếp lập trình cổng đặt hàng NPP và tích hợp các trường thông tin. Điểm số của IT-2 quyết định 100% mức độ đạt của Công ty tại chỉ số CTY-8.</li></ul>",
+    explanation: "<strong>Liên kết TRỰC TIẾP (50%):</strong> <ul><li class='mt-1.5'><strong>IT-2 (Cải tiến CRM):</strong> Đây là nhiệm vụ trọng tâm hàng đầu của IT. Phòng IT trực tiếp lập trình cổng đặt hàng NPP và tích hợp các trường thông tin. Điểm số của IT-2 đóng góp 50% mức độ đạt của Công ty tại chỉ số CTY-8.</li></ul>",
     contributions: {
-      "it-kpi-2": { rate: "100%" }
+      "it-kpi-2": { rate: "50%" }
     }
   },
   "cty-kpi-9": {
     title: "CTY-9: Tăng tỷ lệ tự động hóa quy trình (Chỉ số Công ty - Trọng số 10%)",
     desc: "Mục tiêu đưa tối thiểu 30% quy trình nội bộ vận hành tự động qua n8n/RPA.",
     impacts: ["it-kpi-6"],
-    explanation: "<strong>Liên kết TRỰC TIẾP (100%):</strong> <ul><li class='mt-1.5'><strong>IT-6 (Đào tạo & Triển khai Automation):</strong> IT tổ chức 3 lớp hướng dẫn sử dụng N8N và triển khai 6 luồng automation để tự động hóa công việc. IT hoàn thành đúng tiến độ sẽ trực tiếp mang lại 10% điểm số tổng của chỉ số CTY-9 trên BSC Công ty.</li></ul>",
+    explanation: "<strong>Liên kết TRỰC TIẾP (50%):</strong> <ul><li class='mt-1.5'><strong>IT-6 (Đào tạo & Triển khai Automation):</strong> IT tổ chức 3 lớp hướng dẫn sử dụng N8N và triển khai 6 luồng automation để tự động hóa công việc. IT hoàn thành đúng tiến độ sẽ đóng góp 50% vào chỉ số CTY-9 trên BSC Công ty.</li></ul>",
     contributions: {
-      "it-kpi-6": { rate: "100%" }
+      "it-kpi-6": { rate: "50%" }
     }
   },
   "cty-kpi-11": {
@@ -234,12 +234,14 @@ const MOCK_TASKS = {
       { id: "mock-13", kpiId: "it-kpi-2", code: "3.3", title: "Triển khai ZNS gửi thông báo qua Zalo & cấu hình Email marketing, tự động gửi Email/SMS chăm sóc khách hàng", deliverable: "Luồng ZNS/Email/SMS chăm sóc khách hàng tự động hoạt động", owner: "IT & Vendor", progress: 80 },
       { id: "mock-14", kpiId: "it-kpi-2", code: "3.4", title: "Xây dựng hệ thống báo cáo đánh giá hiệu quả Chăm sóc Khách hàng", deliverable: "Báo cáo đánh giá hiệu quả CSKH hoạt động chính thức", owner: "IT & Vendor", progress: 40 },
       { id: "mock-15", kpiId: "it-kpi-5", code: "5.1", title: "Tìm phương án học, lộ trình tự học Machine Learning & đề xuất chi phí học tập", deliverable: "Bản đề xuất phương án và chi phí học tập hoàn thành", owner: "IT & Vendor", progress: 30 },
-      { id: "mock-16", kpiId: "it-kpi-6", code: "4.2", title: "Thiết kế, cấu hình và triển khai 6 luồng automation tự động hóa do IT và team cùng phối hợp xác định", deliverable: "6 luồng automation vận hành chính thức", owner: "IT & Vendor", progress: 10 },
-      { id: "mock-17", kpiId: "it-kpi-6", code: "4.3", title: "Soạn thảo tài liệu và chuẩn bị chương trình hướng dẫn sử dụng N8N", deliverable: "Bộ tài liệu hướng dẫn sử dụng N8N hoàn thành", owner: "IT & Vendor", progress: 10 }
+      { id: "mock-16", kpiId: "it-kpi-6", code: "4.2", title: "Khảo sát nhu cầu và chuẩn bị kế hoạch chuyển đổi triển khai Automation sang Q3", deliverable: "Kế hoạch chuyển đổi và khảo sát luồng nghiệp vụ", owner: "IT & Vendor", progress: 10 },
+      { id: "mock-17", kpiId: "it-kpi-6", code: "4.3", title: "Nghiên cứu công cụ và chuẩn bị tài liệu hướng dẫn sử dụng N8N", deliverable: "Bộ tài liệu đào tạo cơ bản", owner: "IT & Vendor", progress: 10 }
     ],
     Q3: [
       { id: "mock-18", kpiId: "it-kpi-5", code: "5.2", title: "Tham gia khóa học Machine Learning ứng dụng & áp dụng vào dự án thực tế", deliverable: "Chứng chỉ hoàn thành khóa học và áp dụng mô hình dự báo", owner: "IT & Vendor", progress: 0 },
-      { id: "mock-19", kpiId: "it-kpi-6", code: "4.4", title: "Tổ chức 3 lớp hướng dẫn thực hành về N8N cho nhân sự các phòng ban", deliverable: "3 lớp hướng dẫn hoàn thành & khảo sát đánh giá", owner: "IT & Vendor", progress: 0 }
+      { id: "mock-16-rescheduled", kpiId: "it-kpi-6", code: "4.4", title: "Thiết kế, cấu hình và triển khai 6 luồng automation tự động hóa do IT và team cùng phối hợp xác định", deliverable: "6 luồng automation vận hành chính thức", owner: "IT & Vendor", progress: 0 },
+      { id: "mock-17-rescheduled", kpiId: "it-kpi-6", code: "4.5", title: "Soạn thảo và hoàn thiện tài liệu hướng dẫn sử dụng N8N", deliverable: "Bộ tài liệu hướng dẫn sử dụng N8N hoàn thành", owner: "IT & Vendor", progress: 0 },
+      { id: "mock-19", kpiId: "it-kpi-6", code: "4.6", title: "Tổ chức 3 lớp hướng dẫn thực hành về N8N cho nhân sự các phòng ban", deliverable: "3 lớp hướng dẫn hoàn thành & khảo sát đánh giá", owner: "IT & Vendor", progress: 0 }
     ],
     Q4: [
       { id: "mock-20", kpiId: "it-kpi-4", code: "1.7", title: "Vận hành chính thức & tối ưu hóa Forecast App", deliverable: "Hệ thống vận hành trơn tru", owner: "IT & Vendor", progress: 0 },
@@ -647,7 +649,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     if (triggerCount > 0 && dashboardRef.current) {
       exportToPdf(
         dashboardRef.current, 
-        `ban-do-bsc-kpi-${selectedDept.toLowerCase()}-${selectedYear}-${selectedPeriod}.pdf`, 
+        `[${selectedDept}].Ban do BSC & KPI_${getExportDateStr()}.pdf`, 
         `${selectedDept === "CTY" ? "Cong ty" : selectedDept} - ${getPeriodDisplayName(selectedPeriod)} ${selectedYear}`,
         pageSize as any
       );
@@ -1181,16 +1183,33 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
     // Special logic for IT-1 budget if it-kpi-1
     if (kpiId === "it-kpi-1" && dept === "IT") {
-      const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
-      const isOk = overspentRate <= 0.05;
-      if (!isOk) return 0;
-      const { end } = getQuarterRange(selectedPeriod);
-      let calculatedPct = 50; // Q2 default
-      if (end === 1) calculatedPct = 25;
-      else if (end === 2) calculatedPct = 50;
-      else if (end === 3) calculatedPct = 75;
-      else if (end === 4) calculatedPct = 100;
-      return calculatedPct;
+      const plan = budgetData?.totalPlanned;
+      const spt = budgetData?.actualSpent;
+      
+      if (plan === undefined || plan === 0) {
+        const { end } = getQuarterRange(selectedPeriod);
+        let calculatedPct = 50;
+        if (end === 1) calculatedPct = 25;
+        else if (end === 2) calculatedPct = 50;
+        else if (end === 3) calculatedPct = 75;
+        else if (end === 4) calculatedPct = 100;
+        return calculatedPct;
+      } else {
+        const os = Math.max(0, spt - plan);
+        const osRate = os / plan;
+        if (osRate > 0.05) return 0;
+        
+        const { end } = getQuarterRange(selectedPeriod);
+        let basePct = 50;
+        if (end === 1) basePct = 25;
+        else if (end === 2) basePct = 50;
+        else if (end === 3) basePct = 75;
+        else if (end === 4) basePct = 100;
+        
+        const savingsRate = (plan - spt) / plan;
+        const calculatedPct = basePct + (savingsRate * 100 * (basePct / 100));
+        return Math.min(100, Math.max(0, Math.round(calculatedPct)));
+      }
     }
 
     // Gather tasks: use localTasks if we are querying the active department (for reactivity), else read from reports
@@ -1303,15 +1322,15 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       const formulas: Record<string, string> = {
         "cty-kpi-2": "Đồng bộ tự động = Tiến độ thực tế của IT-1 (% Đạt ngân sách).",
         "cty-kpi-5": "Đồng bộ tự động = Tiến độ thực tế của IT-2 (Cải tiến CRM).",
-        "cty-kpi-7": "Đồng bộ tự động = Tiến độ thực tế của IT-3 (Vận hành kho NPP).",
-        "cty-kpi-8": "Đồng bộ tự động = Tiến độ thực tế của IT-2 (Cải tiến CRM).",
-        "cty-kpi-9": "Đồng bộ tự động = Tiến độ thực tế của IT-6 (Ứng dụng Automation).",
-        "cty-kpi-11": "Đồng bộ tự động = Trung bình cộng tiến độ thực tế của IT-2, IT-3 và IT-4."
+        "cty-kpi-7": "Đồng bộ tự động = Tiến độ thực tế của IT-3 (Vận hành kho NPP) × 50% (Tỷ lệ đóng góp IT).",
+        "cty-kpi-8": "Đồng bộ tự động = Tiến độ thực tế của IT-2 (Cải tiến CRM) × 50% (Tỷ lệ đóng góp IT).",
+        "cty-kpi-9": "Đồng bộ tự động = Tiến độ thực tế của IT-6 (Ứng dụng Automation) × 50% (Tỷ lệ đóng góp IT).",
+        "cty-kpi-11": "Đồng bộ tự động = Trung bình cộng tiến độ thực tế của IT-2, IT-3 và IT-4 × 60% (Tổng tỷ lệ đóng góp của 3 dự án IT)."
       };
       return formulas[kpiId] || "Tiến độ thực tế do Công ty ghi nhận.";
     } else {
       const formulas: Record<string, string> = {
-        "it-kpi-1": "Công thức ngân sách = 50% (Mốc H1) + (Tỷ lệ tiết kiệm / 2) - Tối đa 100%.",
+        "it-kpi-1": "Công thức = Mốc tiến độ theo kỳ + (Tỷ lệ tiết kiệm ngân sách × Mốc tiến độ) - Tối đa 100% (Vượt quá 5% đạt 0%).",
         "it-kpi-2": "Công thức = Trung bình cộng tiến độ các nhiệm vụ thuộc WBS CRM WBS.",
         "it-kpi-3": "Công thức = Trung bình cộng tiến độ các nhiệm vụ thuộc WBS Vận hành Kho WBS.",
         "it-kpi-4": "Công thức = Trung bình cộng tiến độ các nhiệm vụ thuộc WBS Mua hàng WBS.",
@@ -1394,22 +1413,34 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         if (overrideVal !== undefined) {
           pct = overrideVal;
         } else {
-          const planned = budgetData?.totalPlanned || 1;
-          const spent = budgetData?.actualSpent || 0;
-          const overspent = Math.max(0, spent - planned);
-          const overspentRate = overspent / planned;
-          const isOk = overspentRate <= 0.05;
+          const plan = budgetData?.totalPlanned;
+          const spt = budgetData?.actualSpent;
           
-          if (!isOk) {
-            pct = 0;
-          } else {
+          if (plan === undefined || plan === 0) {
             const { end } = getQuarterRange(selectedPeriod);
-            let calculatedPct = 50; // Q2 default
+            let calculatedPct = 50;
             if (end === 1) calculatedPct = 25;
             else if (end === 2) calculatedPct = 50;
             else if (end === 3) calculatedPct = 75;
             else if (end === 4) calculatedPct = 100;
             pct = calculatedPct;
+          } else {
+            const os = Math.max(0, spt - plan);
+            const osRate = os / plan;
+            if (osRate > 0.05) {
+              pct = 0;
+            } else {
+              const { end } = getQuarterRange(selectedPeriod);
+              let basePct = 50;
+              if (end === 1) basePct = 25;
+              else if (end === 2) basePct = 50;
+              else if (end === 3) basePct = 75;
+              else if (end === 4) basePct = 100;
+              
+              const savingsRate = (plan - spt) / plan;
+              const calculatedPct = basePct + (savingsRate * 100 * (basePct / 100));
+              pct = Math.min(100, Math.max(0, Math.round(calculatedPct)));
+            }
           }
         }
       } else if (kpiTasks.length > 0) {
@@ -1453,14 +1484,20 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         else if (end === 3) periodRatio = 0.75;
         else if (end === 4) periodRatio = 1.0;
 
-        const planned = budgetData?.totalPlanned || 1;
-        const spent = budgetData?.actualSpent || 0;
-        const overspent = Math.max(0, spent - planned);
-        const overspentRate = overspent / planned;
-        const isOk = overspentRate <= 0.05;
+        const planned = budgetData?.totalPlanned;
+        const spent = budgetData?.actualSpent;
         
         const overrideVal = getKpiOverride(kpi.id === "cty-kpi-2" ? "it-kpi-1" : kpi.id);
-        const progress = overrideVal !== undefined ? overrideVal : (isOk ? (periodRatio * 100) : 0);
+        const progress = overrideVal !== undefined ? overrideVal : (() => {
+          if (planned === undefined || planned === 0) return periodRatio * 100;
+          const os = Math.max(0, spent - planned);
+          const osRate = os / planned;
+          if (osRate > 0.05) return 0;
+          
+          const savingsRate = (planned - spent) / planned;
+          const basePct = periodRatio * 100;
+          return Math.min(100, Math.max(0, Math.round(basePct + (savingsRate * 100 * periodRatio))));
+        })();
         
         const targetProgress = periodRatio * 100;
         achievementRate = targetProgress > 0 ? (progress / targetProgress) * 100 : 100;

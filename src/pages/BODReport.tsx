@@ -57,7 +57,7 @@ import { QuarterlyDashboard } from "@/components/bod-report/QuarterlyDashboard";
 import { ManagerReportView } from "@/components/bod-report/ManagerReportView";
 import { BscInteractiveDashboard } from "@/components/bod-report/BscInteractiveDashboard";
 import { ActionPlanDashboard } from "@/components/bod-report/ActionPlanDashboard";
-import { exportMergedToPdf } from "@/utils/reportExportHelper";
+import { exportMergedToPdf, getExportDateStr } from "@/utils/reportExportHelper";
 
 export default function BODReport() {
   const { profile } = useAuth();
@@ -225,7 +225,7 @@ export default function BODReport() {
         try {
           await exportMergedToPdf(
             [mergedOverviewRef.current, mergedBscRef.current, mergedActionPlanRef.current],
-            `bao-cao-gop-it-${selectedYear}-${selectedPeriod}.pdf`,
+            `[IT].Bao cao gop_${getExportDateStr()}.pdf`,
             `IT - ${selectedPeriod} ${selectedYear}`,
             pageSize
           );

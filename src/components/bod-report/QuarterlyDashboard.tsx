@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import { createPortal } from "react-dom";
-import { exportToPdf, exportToPptx, ExportReportData } from "@/utils/reportExportHelper";
+import { exportToPdf, exportToPptx, ExportReportData, getExportDateStr } from "@/utils/reportExportHelper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -73,7 +73,7 @@ const KPI_NOTES: Record<string, string> = {
   "it-kpi-3": "Cần Kho phối hợp UAT bản mobile để đóng KPI.",
   "it-kpi-4": "Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm.",
   "it-kpi-5": "Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.",
-  "it-kpi-6": "Rủi ro lớn nhất — trọng số 25% nhưng mới 10%. Cần khởi động ngay."
+  "it-kpi-6": "Chậm trễ trong Q2. Đã chuyển toàn bộ kế hoạch đào tạo và triển khai tập trung sang Q3 để bứt phá."
 };
 
 const KPI_METADATA = [
@@ -891,7 +891,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     if (triggerCount > 0 && dashboardRef.current) {
       exportToPdf(
         dashboardRef.current, 
-        `tong-quan-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pdf`, 
+        `[IT].Bao cao tong quan_${getExportDateStr()}.pdf`, 
         `IT - ${selectedPeriod} ${selectedYear}`,
         pageSize as any
       );
@@ -1384,7 +1384,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             </div>
             <div className="flex items-start gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-6 (Tự động hóa & N8N):</strong> Rủi ro lớn nhất — trọng số 25% nhưng mới {it6Progress.toFixed(0)}%. Cần khởi động ngay.</span>
+              <span><strong className="insights-white-text">IT-6 (Tự động hóa & N8N):</strong> Rủi ro lớn nhất — trọng số 25% nhưng mới {it6Progress.toFixed(0)}%. Quyết định dời kế hoạch triển khai và đào tạo tập trung sang Quý 3.</span>
             </div>
           </div>
         </div>
@@ -1925,7 +1925,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             {
               tag: "risk",
               title: "RỦI RO LỚN NHẤT",
-              text: "IT-6 Automation chỉ mới đạt 10% so với chỉ tiêu nhưng có trọng số lớn (25%) — tương đương hụt 22.5 điểm BSC, chiếm 43% tổng số điểm còn thiếu toàn phòng. Cần ưu tiên khởi động ngay trong Q2."
+              text: "IT-6 Automation chỉ mới đạt 10% so với chỉ tiêu nhưng có trọng số lớn (25%) — tương đương hụt 22.5 điểm BSC, chiếm 43% tổng số điểm còn thiếu toàn phòng. Đã quyết định dời kế hoạch triển khai và đào tạo tập trung sang Quý 3."
             },
             {
               tag: "win",
@@ -1935,7 +1935,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             {
               tag: "watch",
               title: "CẦN THEO DÕI",
-              text: "Ngữ cảnh Học học & Phát triển đạt hiệu suất thấp nhất (13.3%) do cả hai KPI (ML skill, Đào tạo Automation) đều chậm hoặc chuyển thành tự nghiên cứu cá nhân."
+              text: "Ngữ cảnh Học & Phát triển đạt hiệu suất thấp nhất (13.3%) do cả hai KPI (ML skill, Đào tạo Automation) đều chậm hoặc chuyển thành tự nghiên cứu cá nhân."
             },
             {
               tag: "watch",
@@ -1945,7 +1945,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             {
               tag: "watch",
               title: "CẦN THEO DÕI",
-              text: "IT-1 Chi phí IT báo cáo hoàn thành 50% nhưng thực chi mới đạt 30.8% (210.4M/683.6M) — chi tiêu đang tiết kiệm hơn dự toán, cần làm rõ công thức quy đổi."
+              text: "IT-1 Chi phí IT báo cáo hoàn thành 60% nhưng thực chi mới đạt 30.8% (210.4M/683.6M) — chi tiêu đang tiết kiệm hơn dự toán, cần làm rõ công thức quy đổi."
             }
           ].map((insight, idx) => (
             <div key={idx} className="py-4 first:pt-0 last:pb-0 flex items-start gap-4">

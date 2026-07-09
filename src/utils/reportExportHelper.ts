@@ -13,6 +13,14 @@ function removeAccents(str: string) {
     .replace(/•/g, "-");
 }
 
+export function getExportDateStr(): string {
+  const d = new Date();
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const year = String(d.getFullYear()).slice(-2);
+  return `${day}${month}${year}`;
+}
+
 const PRINT_CSS = `
   .pdf-print-mode {
     width: 1480px !important;
