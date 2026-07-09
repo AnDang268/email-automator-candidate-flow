@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { 
@@ -19,6 +19,38 @@ interface ActionPlanDashboardProps {
   expandedMode?: boolean;
   showAllSectionsForPrint?: boolean;
 }
+
+const AutoResizeTextarea = ({ value, onChange, onBlur, placeholder, className }: any) => {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const adjustHeight = () => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = "auto";
+      textarea.style.height = `${textarea.scrollHeight}px`;
+    }
+  };
+
+  useEffect(() => {
+    adjustHeight();
+  }, [value]);
+
+  return (
+    <textarea
+      ref={textareaRef}
+      value={value}
+      onChange={(e) => {
+        onChange(e);
+        adjustHeight();
+      }}
+      onBlur={onBlur}
+      placeholder={placeholder}
+      className={className}
+      rows={1}
+      style={{ overflowY: "hidden", resize: "none" }}
+    />
+  );
+};
 
 export const ActionPlanDashboard = ({ 
   selectedYear, 
@@ -790,12 +822,12 @@ export const ActionPlanDashboard = ({
                                   {rootCause}
                                 </div>
                               ) : (
-                                <textarea
+                                <AutoResizeTextarea
                                   value={rootCause}
                                   onChange={(e) => handleDetailChange(kpi.id, "root_cause", e.target.value)}
                                   onBlur={() => saveNotesMutation.mutate()}
                                   placeholder="Nhập nguyên nhân chính tại đây..."
-                                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
+                                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[90px] leading-relaxed"
                                 />
                               )}
                             </div>
@@ -809,12 +841,12 @@ export const ActionPlanDashboard = ({
                                   {recoveryPlan}
                                 </div>
                               ) : (
-                                <textarea
+                                <AutoResizeTextarea
                                   value={recoveryPlan}
                                   onChange={(e) => handleDetailChange(kpi.id, "recovery_plan", e.target.value)}
                                   onBlur={() => saveNotesMutation.mutate()}
                                   placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
-                                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-y min-h-[90px] leading-relaxed"
+                                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[90px] leading-relaxed"
                                 />
                               )}
                             </div>
@@ -860,7 +892,7 @@ export const ActionPlanDashboard = ({
                                   </DialogHeader>
                                   
                                   <div className="py-4">
-                                    <textarea
+                                    <AutoResizeTextarea
                                       value={kpiNote}
                                       onChange={(e) => handleRescueNoteChange(kpi.id, e.target.value)}
                                       onBlur={() => saveNotesMutation.mutate()}
@@ -969,10 +1001,10 @@ export const ActionPlanDashboard = ({
                       <span className="bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-350 font-extrabold text-[10px] px-2 py-0.5 rounded font-heading uppercase shrink-0">
                         {kpiInfo.code}
                       </span>
-                      <span className="text-xs font-bold text-slate-700 dark:text-slate-200 font-heading">
+                      <span className="text-sm font-extrabold text-slate-800 dark:text-slate-100 font-heading">
                         {kpiInfo.name}
                       </span>
-                      <span className="text-[10px] text-muted-foreground font-semibold">
+                      <span className="text-xs text-muted-foreground font-semibold">
                         ({tasksInGroup.length} nhiệm vụ)
                       </span>
                     </div>
@@ -999,10 +1031,10 @@ export const ActionPlanDashboard = ({
                                   {t.owner || "IT Department"}
                                 </span>
                               </div>
-                              <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug line-clamp-2" title={t.title}>
+                              <h4 className="text-sm font-extrabold text-slate-850 dark:text-slate-100 leading-snug line-clamp-2" title={t.title}>
                                 {t.title}
                               </h4>
-                              <p className="text-xs text-muted-foreground leading-normal font-semibold">
+                              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-semibold">
                                 Sản phẩm bàn giao: {t.description || t.deliverable || "N/A"}
                               </p>
                             </div>
@@ -1061,9 +1093,9 @@ export const ActionPlanDashboard = ({
               {improvementNotes || getDefaultImprovementNotes() || "Chưa có kết luận chỉ đạo chiến lược cho kỳ này."}
             </div>
           ) : (
-            <textarea
+            <AutoResizeTextarea
               value={improvementNotes}
-              onChange={(e) => setImprovementNotes(e.target.value)}
+              onChange={(e: any) => setImprovementNotes(e.target.value)}
               onBlur={() => saveNotesMutation.mutate()}
               placeholder="Ví dụ: Tập trung hoàn thành 100% App Kho trong Q3. Điều phối 1 nhân sự ML hỗ trợ team Automation lập trình n8n..."
               className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent min-h-[120px] leading-relaxed"
