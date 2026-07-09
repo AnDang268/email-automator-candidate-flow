@@ -431,30 +431,22 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         });
       }
 
-      let totalPlanned = 0;
+      let totalPlanned = dbPlanned > 0 ? dbPlanned : 683605598;
       let actualSpent = 0;
       
-      const quarterBudgets: Record<number, { planned: number; spent: number }> = {
-        1: { planned: 150000000, spent: 95500000 },
-        2: { planned: 150000000, spent: 115800000 },
-        3: { planned: 183600000, spent: 0 },
-        4: { planned: 200000000, spent: 0 }
+      const quarterBudgetsSpent: Record<number, number> = {
+        1: 95500000,
+        2: 114929533,
+        3: 0,
+        4: 0
       };
-      
-      for (let q = start; q <= end; q++) {
-        totalPlanned += quarterBudgets[q].planned;
-      }
       
       if (dbPlanned > 0) {
         actualSpent = dbSpent;
       } else {
-        for (let q = start; q <= end; q++) {
-          actualSpent += quarterBudgets[q].spent;
+        for (let q = 1; q <= end; q++) {
+          actualSpent += quarterBudgetsSpent[q];
         }
-      }
-      
-      if (start === 1 && end === 4 && dbPlanned > 0) {
-        totalPlanned = dbPlanned;
       }
 
       // Apply overrides if any
