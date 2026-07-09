@@ -2132,6 +2132,20 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                     </span>
                                   )}
                                 </div>
+
+                                {(kpi.id === "it-kpi-1" || kpi.id === "cty-kpi-2") && (
+                                  <div className="mt-2 text-xs font-bold text-accent bg-accent-soft/70 px-2.5 py-1.5 rounded-lg border border-accent/15 w-fit font-sans flex items-center gap-1.5 shadow-sm">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shrink-0" />
+                                    {(() => {
+                                      const planned = budgetData?.totalPlanned || 1;
+                                      const spent = budgetData?.actualSpent || 0;
+                                      const saving = planned > spent ? ((planned - spent) / planned * 100) : 0;
+                                      const calculated = 50 + saving / 2;
+                                      const currentPct = kpi.pct || 0;
+                                      return `(*) Giải trình nhanh BOD: 50% (Mốc H1) + (${saving.toFixed(1)}% Tiết kiệm / 2) ≈ ${Math.round(calculated)}% (Hiện tại đã chọn: ${Math.round(currentPct)}%)`;
+                                    })()}
+                                  </div>
+                                )}
                               </div>
                             </div>
 
