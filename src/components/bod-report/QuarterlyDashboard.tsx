@@ -1947,7 +1947,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             {
               tag: "watch",
               title: "CẦN THEO DÕI",
-              text: "IT-1 Chi phí IT báo cáo hoàn thành 50% nhưng thực chi mới đạt 31% (211.3M/683.6M) — chi tiêu đang tiết kiệm hơn dự toán, cần làm rõ công thức quy đổi."
+              text: "IT-1 Chi phí IT báo cáo hoàn thành 50% nhưng thực chi mới đạt 30.8% (210.4M/683.6M) — chi tiêu đang tiết kiệm hơn dự toán, cần làm rõ công thức quy đổi."
             }
           ].map((insight, idx) => (
             <div key={idx} className="py-4 first:pt-0 last:pb-0 flex items-start gap-4">

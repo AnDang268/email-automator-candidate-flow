@@ -2455,7 +2455,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                         name="spent" 
                                         type="number" 
                                         step="0.1"
-                                        defaultValue={budgetData ? (budgetData.actualSpent / 1000000).toFixed(1) : "211.3"}
+                                        defaultValue={budgetData ? (budgetData.actualSpent / 1000000).toFixed(1) : "210.4"}
                                         className="h-8 text-xs font-semibold font-mono"
                                         required 
                                       />
