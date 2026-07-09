@@ -123,7 +123,7 @@ export function KpiAttachmentDialog({ open, onOpenChange }: KpiAttachmentDialogP
         .upsert({
           key: "bsc.attachments",
           value: JSON.stringify(updatedList)
-        });
+        }, { onConflict: "key" });
 
       if (dbErr) throw dbErr;
 
@@ -217,7 +217,7 @@ export function KpiAttachmentDialog({ open, onOpenChange }: KpiAttachmentDialogP
         .upsert({
           key: "bsc.attachments",
           value: JSON.stringify(updatedList)
-        });
+        }, { onConflict: "key" });
 
       if (dbErr) throw dbErr;
 
