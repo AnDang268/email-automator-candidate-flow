@@ -1218,15 +1218,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         const isOk = overspentRate <= 0.05;
         
         const overrideVal = getKpiOverride(kpi.id === "cty-kpi-2" ? "it-kpi-1" : kpi.id);
-        if (overrideVal !== undefined) {
-          achievementRate = overrideVal;
-          if (achievementRate >= 85) status = "achieved";
-          else if (achievementRate >= 70) status = "warning";
-          else status = "missed";
-        } else {
-          achievementRate = isOk ? 100 : 0;
-          status = isOk ? "achieved" : "missed";
-        }
+        const progress = overrideVal !== undefined ? overrideVal : (isOk ? (periodRatio * 100) : 0);
+        
+        const targetProgress = periodRatio * 100;
+        achievementRate = targetProgress > 0 ? (progress / targetProgress) * 100 : 100;
+        
+        if (achievementRate >= 85) status = "achieved";
+        else if (achievementRate >= 70) status = "warning";
+        else status = "missed";
       } else {
         if (achievementRate >= 85) status = "achieved";
         else if (achievementRate >= 70) status = "warning";

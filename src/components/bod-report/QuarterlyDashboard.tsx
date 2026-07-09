@@ -1011,16 +1011,18 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     let status: "achieved" | "warning" | "missed" = "missed";
     
     if (isBudgetKpi) {
-      const overrideVal = getKpiOverride("it-kpi-1");
-      if (overrideVal !== undefined) {
-        achievementRate = overrideVal;
-        if (achievementRate >= 85) status = "achieved";
-        else if (achievementRate >= 70) status = "warning";
-        else status = "missed";
-      } else {
-        achievementRate = isOk ? 100 : 0;
-        status = isOk ? "achieved" : "missed";
-      }
+      const { end } = getQuarterRange(selectedPeriod);
+      let targetProgress = 100;
+      if (end === 1) targetProgress = 25;
+      else if (end === 2) targetProgress = 50;
+      else if (end === 3) targetProgress = 75;
+      else if (end === 4) targetProgress = 100;
+
+      achievementRate = targetProgress > 0 ? (progress / targetProgress) * 100 : 100;
+      
+      if (achievementRate >= 85) status = "achieved";
+      else if (achievementRate >= 70) status = "warning";
+      else status = "missed";
     } else {
       if (progress >= 85) status = "achieved";
       else if (progress >= 70) status = "warning";
