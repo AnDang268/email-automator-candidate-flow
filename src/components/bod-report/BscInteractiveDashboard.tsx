@@ -2490,10 +2490,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                   % Đạt
                                   <HelpTooltip content={getKpiFormulaTooltip(kpi.id)} className="h-2.5 w-2.5" />
                                 </span>
-                                <span className={`font-black mt-1 block text-2xl ${
-                                  kpi.status === "achieved" ? "text-emerald-600" :
-                                  kpi.status === "warning" ? "text-amber-500" : "text-rose-500"
-                                }`}>
+                                <span 
+                                  className="font-black mt-1 block text-2xl"
+                                  style={{
+                                    color: kpi.status === "achieved" ? "#10b981" : 
+                                           kpi.status === "warning" ? "#f59e0b" : 
+                                           "#f43f5e"
+                                  }}
+                                >
                                   {kpi.pct !== null && kpi.pct !== undefined ? `${Math.round(kpi.pct)}%` : "0%"}
                                 </span>
                               </div>
