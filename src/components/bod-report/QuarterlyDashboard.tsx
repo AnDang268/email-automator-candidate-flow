@@ -299,10 +299,15 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         }
       }
 
+      const { start, end } = getQuarterRange(selectedPeriod);
+      const yearInt = parseInt(selectedYear);
+      const startDate = new Date(yearInt, (start - 1) * 3, 1);
+      const endDate = new Date(yearInt, end * 3, 0, 23, 59, 59, 999);
+
       const { data: items } = await supabase
         .from("budget_items")
         .select("*")
-        .eq("year", parseInt(selectedYear));
+        .eq("year", yearInt);
       
       let dbPlanned = 0;
       let dbSpent = 0;
@@ -311,24 +316,67 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       if (items && items.length > 0) {
         const itemIds = items.map(i => i.id);
         const [prRes, assetRes, resRes, maintRes] = await Promise.all([
-          supabase.from("purchase_requests").select("total_estimated_cost, status, budget_item_id").in("budget_item_id", itemIds),
-          supabase.from("assets").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
-          supabase.from("user_resources").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
-          supabase.from("asset_maintenance_logs").select("cost, budget_item_id").in("budget_item_id", itemIds)
+          supabase.from("purchase_requests").select("total_estimated_cost, status, budget_item_id, created_at, updated_at").in("budget_item_id", itemIds),
+          supabase.from("assets").select("purchase_price, quantity, budget_item_id, created_at").in("budget_item_id", itemIds),
+          supabase.from("user_resources").select("purchase_price, quantity, budget_item_id, created_at").in("budget_item_id", itemIds),
+          supabase.from("asset_maintenance_logs").select("cost, budget_item_id, created_at").in("budget_item_id", itemIds)
         ]);
 
         dbPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
-        const prSpent = (prRes.data || []).filter(pr => pr.status === "COMPLETED" || pr.status === "APPROVED").reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
-        const assetSpent = (assetRes.data || []).reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
-        const resSpent = (resRes.data || []).reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0);
-        const maintSpent = (maintRes.data || []).reduce((acc, m) => acc + (m.cost || 0), 0);
+        
+        const prSpent = (prRes.data || [])
+          .filter(pr => {
+            if (pr.status !== "COMPLETED" && pr.status !== "APPROVED") return false;
+            const d = new Date(pr.created_at || pr.updated_at);
+            return d >= startDate && d <= endDate;
+          })
+          .reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
+
+        const assetSpent = (assetRes.data || [])
+          .filter(a => {
+            const d = new Date(a.created_at);
+            return d >= startDate && d <= endDate;
+          })
+          .reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
+
+        const resSpent = (resRes.data || [])
+          .filter(r => {
+            const d = new Date(r.created_at);
+            return d >= startDate && d <= endDate;
+          })
+          .reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0);
+
+        const maintSpent = (maintRes.data || [])
+          .filter(m => {
+            const d = new Date(m.created_at);
+            return d >= startDate && d <= endDate;
+          })
+          .reduce((acc, m) => acc + (m.cost || 0), 0);
+
         dbSpent = prSpent + assetSpent + resSpent + maintSpent;
 
         itemsList = items.map(item => {
-          const prs = (prRes.data || []).filter(pr => pr.budget_item_id === item.id && (pr.status === "COMPLETED" || pr.status === "APPROVED"));
-          const assets = (assetRes.data || []).filter(a => a.budget_item_id === item.id);
-          const resources = (resRes.data || []).filter(r => r.budget_item_id === item.id);
-          const maints = (maintRes.data || []).filter(m => m.budget_item_id === item.id);
+          const prs = (prRes.data || []).filter(pr => {
+            if (pr.budget_item_id !== item.id) return false;
+            if (pr.status !== "COMPLETED" && pr.status !== "APPROVED") return false;
+            const d = new Date(pr.created_at || pr.updated_at);
+            return d >= startDate && d <= endDate;
+          });
+          const assets = (assetRes.data || []).filter(a => {
+            if (a.budget_item_id !== item.id) return false;
+            const d = new Date(a.created_at);
+            return d >= startDate && d <= endDate;
+          });
+          const resources = (resRes.data || []).filter(r => {
+            if (r.budget_item_id !== item.id) return false;
+            const d = new Date(r.created_at);
+            return d >= startDate && d <= endDate;
+          });
+          const maints = (maintRes.data || []).filter(m => {
+            if (m.budget_item_id !== item.id) return false;
+            const d = new Date(m.created_at);
+            return d >= startDate && d <= endDate;
+          });
           const spent = prs.reduce((acc, p) => acc + (p.total_estimated_cost || 0), 0) +
                         assets.reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0) +
                         resources.reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0) +
@@ -341,14 +389,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         });
       }
 
-      // Default period budget values
-      let totalPlanned = 683605598;
-      let actualSpent = 211300000;
-
-      const { start, end } = getQuarterRange(selectedPeriod);
-      
-      totalPlanned = 0;
-      actualSpent = 0;
+      let totalPlanned = 0;
+      let actualSpent = 0;
       
       const quarterBudgets: Record<number, { planned: number; spent: number }> = {
         1: { planned: 150000000, spent: 95500000 },
@@ -359,12 +401,18 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       
       for (let q = start; q <= end; q++) {
         totalPlanned += quarterBudgets[q].planned;
-        actualSpent += quarterBudgets[q].spent;
+      }
+      
+      if (dbPlanned > 0) {
+        actualSpent = dbSpent;
+      } else {
+        for (let q = start; q <= end; q++) {
+          actualSpent += quarterBudgets[q].spent;
+        }
       }
       
       if (start === 1 && end === 4 && dbPlanned > 0) {
         totalPlanned = dbPlanned;
-        actualSpent = dbSpent;
       }
 
       // Apply overrides if any
@@ -1429,13 +1477,40 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 <p className="eyebrow">Trạng thái chỉ số KPI</p>
                 <HelpTooltip content="Số lượng KPI đạt mục tiêu (Đạt), ở mức rủi ro (Cảnh báo), hoặc chưa đạt tiến độ tối thiểu (Chưa đạt) trong kỳ này." className="h-3.5 w-3.5 text-muted-foreground animate-pulse" />
               </div>
-              <p className="mt-2 font-display text-2xl font-bold tracking-tight text-primary font-heading flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-success">{kpiChartData.filter(k => k.status === "achieved").length} Đạt</span>
-                <span className="text-slate-400 font-normal">·</span>
-                <span className="text-warning">{kpiChartData.filter(k => k.status === "warning").length} Cảnh báo</span>
+              <p className="mt-2.5 font-display text-lg font-bold tracking-tight text-primary font-heading flex flex-wrap items-center gap-2 select-none">
+                <span 
+                  onClick={() => setSelectedBscDetail({
+                    type: "status",
+                    value: "achieved",
+                    title: "Chỉ số RAG: Đạt mục tiêu"
+                  })}
+                  className="text-success hover:bg-emerald-500/20 hover:scale-[1.03] cursor-pointer transition-all active:scale-95 flex items-center gap-1.5 bg-emerald-500/10 px-2.5 py-0.5 rounded-full text-xs font-black border border-emerald-500/25"
+                >
+                  {kpiChartData.filter(k => k.status === "achieved").length} Đạt
+                </span>
+                <span 
+                  onClick={() => setSelectedBscDetail({
+                    type: "status",
+                    value: "warning",
+                    title: "Chỉ số RAG: Cảnh báo / Rủi ro"
+                  })}
+                  className="text-warning hover:bg-amber-500/20 hover:scale-[1.03] cursor-pointer transition-all active:scale-95 flex items-center gap-1.5 bg-amber-500/10 px-2.5 py-0.5 rounded-full text-xs font-black border border-amber-500/25"
+                >
+                  {kpiChartData.filter(k => k.status === "warning").length} Cảnh báo
+                </span>
+                <span 
+                  onClick={() => setSelectedBscDetail({
+                    type: "status",
+                    value: "missed",
+                    title: "Chỉ số RAG: Chưa đạt tiến độ"
+                  })}
+                  className="text-danger hover:bg-rose-500/20 hover:scale-[1.03] cursor-pointer transition-all active:scale-95 flex items-center gap-1.5 bg-rose-500/10 px-2.5 py-0.5 rounded-full text-xs font-black border border-rose-500/25"
+                >
+                  {kpiChartData.filter(k => k.status === "missed").length} Chưa đạt
+                </span>
               </p>
               <p className="mt-2 text-xs text-muted-foreground font-sans">
-                Còn <strong className="text-danger">{kpiChartData.filter(k => k.status === "missed").length} KPI</strong> chưa đạt mục tiêu
+                Bấm vào các trạng thái để xem chi tiết chỉ số.
               </p>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary shadow-sm">
@@ -2152,6 +2227,137 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               <button 
                 type="button"
                 onClick={() => setIsWbsModalOpen(false)}
+                className="bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-slate-200 text-white dark:text-slate-900 font-heading text-xs px-4 h-9 rounded-lg cursor-pointer border-none"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedBscDetail && (
+        <div 
+          className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm animate-in fade-in duration-200"
+          onClick={() => setSelectedBscDetail(null)}
+        >
+          <div 
+            className="bg-surface border border-border w-full max-w-2xl max-h-[85vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-left font-sans animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-border p-5 bg-slate-50 dark:bg-slate-900/20">
+              <div className="text-left">
+                <h3 className="text-base font-bold text-primary flex items-center gap-2 font-heading">
+                  <LayoutList className="h-4.5 w-4.5 text-accent" />
+                  {selectedBscDetail.title}
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Đang xem kỳ: <strong className="text-slate-750 dark:text-slate-350">{getPeriodDisplayName(selectedPeriod)} {selectedYear}</strong> · Tìm thấy {
+                    kpiChartData.filter((k: any) => {
+                      if (selectedBscDetail.type === "perspective") {
+                        const definition = resolvedKpis.find((rk: any) => rk.id === k.id);
+                        return definition?.perspective === selectedBscDetail.value;
+                      } else {
+                        return k.status === selectedBscDetail.value;
+                      }
+                    }).length
+                  } chỉ số.
+                </p>
+              </div>
+              <button 
+                type="button"
+                onClick={() => setSelectedBscDetail(null)}
+                className="text-muted-foreground hover:text-foreground cursor-pointer p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 rounded-full transition-colors border-none bg-transparent"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              {(() => {
+                const filtered = kpiChartData.filter((k: any) => {
+                  if (selectedBscDetail.type === "perspective") {
+                    const definition = resolvedKpis.find((rk: any) => rk.id === k.id);
+                    return definition?.perspective === selectedBscDetail.value;
+                  } else {
+                    return k.status === selectedBscDetail.value;
+                  }
+                });
+
+                if (filtered.length === 0) {
+                  return (
+                    <div className="text-center py-8 text-muted-foreground text-sm font-semibold italic">
+                      Không có chỉ số nào trong danh mục này.
+                    </div>
+                  );
+                }
+
+                return filtered.map((k: any) => {
+                  const definition = resolvedKpis.find((rk: any) => rk.id === k.id);
+                  const ragText = k.status === "achieved" ? "Đạt" : k.status === "warning" ? "Cảnh báo" : "Chưa đạt";
+                  const ragColor = k.status === "achieved" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/25" :
+                                   k.status === "warning" ? "bg-amber-500/10 text-amber-600 border-amber-500/25" :
+                                   "bg-rose-500/10 text-rose-600 border-rose-500/25";
+
+                  return (
+                    <div key={k.id} className="p-4 rounded-xl border border-slate-200/85 dark:border-slate-800 bg-slate-50/20 space-y-3 font-sans">
+                      <div className="flex justify-between items-start gap-3">
+                        <div className="text-left">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-extrabold text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-650 dark:text-slate-350">
+                              {definition?.code || k.id.toUpperCase().replace("-KPI-", "-")}
+                            </span>
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${ragColor}`}>
+                              {ragText}
+                            </span>
+                          </div>
+                          <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 font-heading mt-1.5">
+                            {definition?.objective || k.objective || k.name}
+                          </h4>
+                          <p className="text-xs text-muted-foreground leading-relaxed mt-1 font-semibold font-sans">
+                            {k.name}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider font-heading">Trọng số</span>
+                          <span className="text-xs font-black text-slate-700 dark:text-slate-300">{(k.weight * 100).toFixed(0)}%</span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-xs font-bold text-slate-650 dark:text-slate-300">
+                          <span>Tiến độ thực tế</span>
+                          <span>{k.progress.toFixed(0)}%</span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                          <div 
+                            className={`h-full rounded-full transition-all ${
+                              k.status === "achieved" ? "bg-emerald-500" :
+                              k.status === "warning" ? "bg-amber-500" : "bg-rose-500"
+                            }`}
+                            style={{ width: `${k.progress}%` }}
+                          ></div>
+                        </div>
+                      </div>
+
+                      {(definition?.notes || definition?.notesText) && (
+                        <div className="text-[11px] text-muted-foreground bg-slate-50 dark:bg-slate-900/40 p-2.5 rounded-lg leading-relaxed font-semibold">
+                          <strong className="text-slate-600 dark:text-slate-400">Chi tiết:</strong> {definition.notes || definition.notesText}
+                        </div>
+                      )}
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+            
+            {/* Modal Footer */}
+            <div className="border-t border-border p-4 bg-slate-50 dark:bg-slate-900/20 flex justify-end">
+              <button 
+                type="button"
+                onClick={() => setSelectedBscDetail(null)}
                 className="bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-slate-200 text-white dark:text-slate-900 font-heading text-xs px-4 h-9 rounded-lg cursor-pointer border-none"
               >
                 Đóng

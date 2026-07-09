@@ -340,10 +340,15 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         }
       }
 
+      const { start, end } = getQuarterRange(selectedPeriod);
+      const yearInt = parseInt(selectedYear);
+      const startDate = new Date(yearInt, (start - 1) * 3, 1);
+      const endDate = new Date(yearInt, end * 3, 0, 23, 59, 59, 999);
+
       const { data: items } = await supabase
         .from("budget_items")
         .select("*")
-        .eq("year", parseInt(selectedYear));
+        .eq("year", yearInt);
       
       let dbPlanned = 0;
       let dbSpent = 0;
@@ -353,24 +358,67 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       if (items && items.length > 0) {
         const itemIds = items.map(i => i.id);
         const [prRes, assetRes, resRes, maintRes] = await Promise.all([
-          supabase.from("purchase_requests").select("total_estimated_cost, status, budget_item_id").in("budget_item_id", itemIds),
-          supabase.from("assets").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
-          supabase.from("user_resources").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
-          supabase.from("asset_maintenance_logs").select("cost, budget_item_id").in("budget_item_id", itemIds)
+          supabase.from("purchase_requests").select("total_estimated_cost, status, budget_item_id, created_at, updated_at").in("budget_item_id", itemIds),
+          supabase.from("assets").select("purchase_price, quantity, budget_item_id, created_at").in("budget_item_id", itemIds),
+          supabase.from("user_resources").select("purchase_price, quantity, budget_item_id, created_at").in("budget_item_id", itemIds),
+          supabase.from("asset_maintenance_logs").select("cost, budget_item_id, created_at").in("budget_item_id", itemIds)
         ]);
 
         dbPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
-        const prSpent = (prRes.data || []).filter(pr => pr.status === "COMPLETED" || pr.status === "APPROVED").reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
-        const assetSpent = (assetRes.data || []).reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
-        const resSpent = (resRes.data || []).reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0);
-        const maintSpent = (maintRes.data || []).reduce((acc, m) => acc + (m.cost || 0), 0);
+        
+        const prSpent = (prRes.data || [])
+          .filter(pr => {
+            if (pr.status !== "COMPLETED" && pr.status !== "APPROVED") return false;
+            const d = new Date(pr.created_at || pr.updated_at);
+            return d >= startDate && d <= endDate;
+          })
+          .reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
+
+        const assetSpent = (assetRes.data || [])
+          .filter(a => {
+            const d = new Date(a.created_at);
+            return d >= startDate && d <= endDate;
+          })
+          .reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
+
+        const resSpent = (resRes.data || [])
+          .filter(r => {
+            const d = new Date(r.created_at);
+            return d >= startDate && d <= endDate;
+          })
+          .reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0);
+
+        const maintSpent = (maintRes.data || [])
+          .filter(m => {
+            const d = new Date(m.created_at);
+            return d >= startDate && d <= endDate;
+          })
+          .reduce((acc, m) => acc + (m.cost || 0), 0);
+
         dbSpent = prSpent + assetSpent + resSpent + maintSpent;
 
         itemsList = items.map(item => {
-          const prs = (prRes.data || []).filter(pr => pr.budget_item_id === item.id && (pr.status === "COMPLETED" || pr.status === "APPROVED"));
-          const assets = (assetRes.data || []).filter(a => a.budget_item_id === item.id);
-          const resources = (resRes.data || []).filter(r => r.budget_item_id === item.id);
-          const maints = (maintRes.data || []).filter(m => m.budget_item_id === item.id);
+          const prs = (prRes.data || []).filter(pr => {
+            if (pr.budget_item_id !== item.id) return false;
+            if (pr.status !== "COMPLETED" && pr.status !== "APPROVED") return false;
+            const d = new Date(pr.created_at || pr.updated_at);
+            return d >= startDate && d <= endDate;
+          });
+          const assets = (assetRes.data || []).filter(a => {
+            if (a.budget_item_id !== item.id) return false;
+            const d = new Date(a.created_at);
+            return d >= startDate && d <= endDate;
+          });
+          const resources = (resRes.data || []).filter(r => {
+            if (r.budget_item_id !== item.id) return false;
+            const d = new Date(r.created_at);
+            return d >= startDate && d <= endDate;
+          });
+          const maints = (maintRes.data || []).filter(m => {
+            if (m.budget_item_id !== item.id) return false;
+            const d = new Date(m.created_at);
+            return d >= startDate && d <= endDate;
+          });
           const spent = prs.reduce((acc, p) => acc + (p.total_estimated_cost || 0), 0) +
                         assets.reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0) +
                         resources.reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0) +
@@ -383,9 +431,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         });
       }
 
-      // Default period budget values
-      const { start, end } = getQuarterRange(selectedPeriod);
-      
       let totalPlanned = 0;
       let actualSpent = 0;
       
@@ -398,12 +443,18 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       
       for (let q = start; q <= end; q++) {
         totalPlanned += quarterBudgets[q].planned;
-        actualSpent += quarterBudgets[q].spent;
+      }
+      
+      if (dbPlanned > 0) {
+        actualSpent = dbSpent;
+      } else {
+        for (let q = start; q <= end; q++) {
+          actualSpent += quarterBudgets[q].spent;
+        }
       }
       
       if (start === 1 && end === 4 && dbPlanned > 0) {
         totalPlanned = dbPlanned;
-        actualSpent = dbSpent;
       }
 
       // Apply overrides if any
