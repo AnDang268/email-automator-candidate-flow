@@ -1172,10 +1172,10 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         return getStrategicKpiProgress("it-kpi-6", "IT");
       } else if (kpiId === "cty-kpi-11") {
         return (
-          getStrategicKpiProgress("it-kpi-2", "IT") +
+          (getStrategicKpiProgress("it-kpi-2", "IT") +
           getStrategicKpiProgress("it-kpi-3", "IT") +
-          getStrategicKpiProgress("it-kpi-4", "IT")
-        ) / 3;
+          getStrategicKpiProgress("it-kpi-4", "IT")) / 3
+        ) * 0.6;
       }
     }
 
@@ -1365,7 +1365,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         } else if (kpi.id === "cty-kpi-9") {
           pct = getItProgress("it-kpi-6");
         } else if (kpi.id === "cty-kpi-11") {
-          pct = (getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3;
+          pct = ((getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3) * 0.6;
         } else {
           // Other company KPIs default to manual scores or fallbacks
           const scoreEntry = manualScores[kpi.id];
@@ -1473,9 +1473,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         else if (achievementRate >= 70) status = "warning";
       }
 
-      const itWeight = selectedDept === "CTY"
-        ? (kpi.id === "cty-kpi-11" ? kpi.weight * 0.6 : kpi.weight)
-        : kpi.weight;
+      const itWeight = kpi.weight;
 
       const score = pct !== null ? (pct * itWeight) : 0;
       if (pct !== null) {
