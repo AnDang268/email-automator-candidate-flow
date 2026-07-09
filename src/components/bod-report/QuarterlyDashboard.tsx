@@ -1771,7 +1771,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               <BarChart
                 data={gapChartData}
                 layout="vertical"
-                margin={{ top: 10, right: 10, left: -20, bottom: 5 }}
+                margin={{ top: 10, right: 10, left: 10, bottom: 5 }}
               >
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
                 <XAxis 
@@ -1786,6 +1786,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                   type="category" 
                   tick={{ fontSize: 10, fontWeight: "bold" }} 
                   stroke="var(--border)" 
+                  width={75}
                   tickFormatter={(value) => {
                     const kpi = kpiChartData.find(k => {
                       const rkCode = k.code || k.id.replace("it-kpi-", "IT-").toUpperCase();
