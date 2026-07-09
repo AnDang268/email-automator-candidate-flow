@@ -740,8 +740,8 @@ export const ActionPlanDashboard = ({
                             </div>
                           </div>
                           
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm font-sans">
-                            <div className="space-y-1.5 border-r border-border/85 pr-2 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
+                          <div className="flex flex-col md:flex-row gap-4 text-sm font-sans w-full">
+                            <div className="flex-1 space-y-1.5 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
                               <label className="block font-extrabold text-slate-500 uppercase tracking-widest text-[11px]">
                                 {expandedMode ? "Nguyên nhân chính:" : "Nguyên nhân chính (Nhấp để sửa):"}
                               </label>
@@ -759,7 +759,7 @@ export const ActionPlanDashboard = ({
                                 />
                               )}
                             </div>
-                            <div className="space-y-1.5 pl-0 md:pl-2 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
+                            <div className="flex-1 space-y-1.5 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
                               <label className="block font-extrabold text-accent uppercase tracking-widest text-[11px] flex items-center gap-1">
                                 <Zap className="h-3.5 w-3.5 text-accent animate-pulse" />
                                 {expandedMode ? "Kế hoạch khôi phục hành động (Q3 & Q4):" : "Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):"}
@@ -782,25 +782,25 @@ export const ActionPlanDashboard = ({
 
                           {/* Executive Callout Note Area */}
                           {(!expandedMode || (kpiNote && kpiNote.trim())) && (
-<div className="bg-amber-500/5 dark:bg-amber-500/[0.02] border-l-2 border-l-amber-500/70 p-3.5 rounded-r-lg">
-                            <label className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest mb-1.5">
-                              Ghi chú chỉ đạo của Ban điều hành / Action Notes:
-                            </label>
-                            {expandedMode ? (
-                              <div className="text-sm font-semibold text-slate-750 dark:text-slate-300 min-h-[40px] leading-relaxed whitespace-pre-line text-left font-medium">
-                                {kpiNote}
-                              </div>
-                            ) : (
-                              <textarea
-                                value={kpiNote}
-                                onChange={(e) => handleRescueNoteChange(kpi.id, e.target.value)}
-                                onBlur={() => saveNotesMutation.mutate()}
-                                placeholder={`Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI ${kpi.code} tại đây...`}
-                                className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
-                              />
-                            )}
-                          </div>
-                           )}
+                            <div className="w-full bg-amber-500/5 dark:bg-amber-500/[0.02] border-l-2 border-l-amber-500/70 p-3.5 rounded-r-lg mt-2">
+                              <label className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest mb-1.5">
+                                Ghi chú chỉ đạo của Ban điều hành / Action Notes:
+                              </label>
+                              {expandedMode ? (
+                                <div className="text-sm font-semibold text-slate-755 dark:text-slate-300 min-h-[40px] leading-relaxed whitespace-pre-line text-left font-medium">
+                                  {kpiNote}
+                                </div>
+                              ) : (
+                                <textarea
+                                  value={kpiNote}
+                                  onChange={(e) => handleRescueNoteChange(kpi.id, e.target.value)}
+                                  onBlur={() => saveNotesMutation.mutate()}
+                                  placeholder={`Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI ${kpi.code} tại đây...`}
+                                  className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
+                                />
+                              )}
+                            </div>
+                          )}
                         </div>
                       );
                     })}

@@ -799,20 +799,20 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
             {/* 1. When the dock is collapsed/hidden: show a small floating trigger pill in the top-center */}
             {!showMenu && (
               <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-4 duration-300">
-                <div className="flex items-center gap-2 bg-slate-900/90 dark:bg-slate-900/90 text-white border border-slate-700/50 px-3.5 py-2 rounded-full shadow-2xl backdrop-blur-md">
+                <div className="flex items-center gap-2 bg-slate-950/95 text-white border border-slate-800/80 px-3.5 py-1.5 rounded-full shadow-2xl backdrop-blur-md">
                   <button
                     type="button"
                     onClick={() => setShowMenu(true)}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800/85 hover:bg-slate-700 border-none text-xs font-bold text-blue-400 cursor-pointer transition-all active:scale-95"
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-bold text-blue-400 cursor-pointer transition-all active:scale-95"
                   >
                     <Eye className="h-3.5 w-3.5" />
                     Hiện Menu
                   </button>
-                  <div className="w-px h-3.5 bg-slate-700/60" />
+                  <div className="w-px h-3.5 bg-slate-800/80" />
                   <button
                     type="button"
                     onClick={() => setExpandedMode(false)}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-650/90 hover:bg-red-700 border-none text-xs font-bold text-white cursor-pointer transition-all active:scale-95"
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600 hover:bg-red-700 border-none text-[11px] font-bold text-white cursor-pointer transition-all active:scale-95"
                   >
                     <Minimize2 className="h-3.5 w-3.5" />
                     Thu nhỏ
@@ -839,60 +839,60 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                     const touch = e.touches[0];
                     handleDragStart(touch.clientX, touch.clientY, e.target as HTMLElement);
                   }}
-                  className={`flex items-center gap-4 bg-slate-900/95 dark:bg-slate-900/95 text-white border border-slate-700/60 pl-3.5 pr-5 py-2.5 rounded-full shadow-2xl backdrop-blur-md cursor-grab ${
-                    isDragging ? "cursor-grabbing border-accent/40 shadow-accent/10" : "hover:border-slate-650"
+                  className={`flex items-center gap-2.5 bg-slate-950/95 text-white border border-slate-800/80 pl-3 pr-4 py-1.5 rounded-full shadow-2xl backdrop-blur-md cursor-grab ${
+                    isDragging ? "cursor-grabbing border-accent/40 shadow-accent/10" : "hover:border-slate-700"
                   } transition-colors`}
                 >
                   {/* Grip Drag Handle */}
-                  <GripHorizontal className="h-4 w-4 text-slate-500 hover:text-slate-300 transition-colors shrink-0 cursor-grab" />
+                  <GripHorizontal className="h-4 w-4 text-slate-650 hover:text-slate-400 transition-colors shrink-0 cursor-grab" />
                   
                   {/* Logo & Title */}
                   <div className="flex items-center gap-2 shrink-0 select-none">
                     <img 
                       src="https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png" 
                       alt="Logo" 
-                      className="h-6 w-6 object-contain rounded-md border border-slate-700 bg-white p-0.5"
+                      className="h-5.5 w-5.5 object-contain rounded-md border border-slate-800 bg-white p-0.5"
                     />
-                    <span className="text-[10px] font-black tracking-widest text-slate-300 uppercase shrink-0 font-heading">
+                    <span className="text-[9px] font-black tracking-widest text-slate-400 uppercase shrink-0 font-heading">
                       Báo cáo IT
                     </span>
                   </div>
 
-                  <div className="w-px h-4 bg-slate-700/60 shrink-0" />
+                  <div className="w-px h-3.5 bg-slate-800/80 shrink-0" />
 
                   {/* Pill Tab Switcher */}
-                  <TabsList className="flex gap-1 p-0.5 bg-slate-800/80 rounded-full border border-slate-700/30 w-fit h-auto shadow-inner shrink-0">
+                  <TabsList className="flex gap-0.5 p-0.5 bg-slate-900/90 rounded-full border border-slate-800/50 w-fit h-auto shadow-inner shrink-0">
                     <TabsTrigger 
                       value="dashboard" 
-                      className="inline-flex items-center gap-1.5 px-4.5 py-1.5 text-xs font-extrabold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 text-slate-400 hover:text-slate-200 font-heading border-none shadow-none cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-955 text-slate-350 hover:text-white font-heading border-none shadow-none cursor-pointer"
                     >
                       <LayoutDashboard className="h-3.5 w-3.5" />
                       {i18n.language === 'vi' ? 'Tổng quan' : 'Overview'}
                     </TabsTrigger>
                     <TabsTrigger 
                       value="bsc" 
-                      className="inline-flex items-center gap-1.5 px-4.5 py-1.5 text-xs font-extrabold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 text-slate-400 hover:text-slate-200 font-heading border-none shadow-none cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-955 text-slate-350 hover:text-white font-heading border-none shadow-none cursor-pointer"
                     >
                       <TrendingUp className="h-3.5 w-3.5" />
                       BSC & KPI
                     </TabsTrigger>
                     <TabsTrigger 
                       value="action-plan" 
-                      className="inline-flex items-center gap-1.5 px-4.5 py-1.5 text-xs font-extrabold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 text-slate-400 hover:text-slate-200 font-heading border-none shadow-none cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold rounded-full transition-all data-[state=active]:bg-white data-[state=active]:text-slate-955 text-slate-350 hover:text-white font-heading border-none shadow-none cursor-pointer"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       {i18n.language === 'vi' ? 'Hành động & Giải pháp' : 'Action Plan'}
                     </TabsTrigger>
                   </TabsList>
 
-                  <div className="w-px h-4 bg-slate-700/60 shrink-0" />
+                  <div className="w-px h-3.5 bg-slate-800/80 shrink-0" />
 
                   {/* Dock Actions */}
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => setShowMenu(false)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border-none text-xs font-bold cursor-pointer transition-all active:scale-95"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 text-[11px] font-bold cursor-pointer transition-all active:scale-95"
                     >
                       <EyeOff className="h-3.5 w-3.5 text-slate-400" />
                       Ẩn Menu
@@ -900,7 +900,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                     <button
                       type="button"
                       onClick={() => setExpandedMode(false)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-red-650 hover:bg-red-700 text-white border-none text-xs font-bold cursor-pointer transition-all active:scale-95 shadow-md"
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white border-none text-[11px] font-bold cursor-pointer transition-all active:scale-95 shadow-md"
                     >
                       <Minimize2 className="h-3.5 w-3.5" />
                       Thu nhỏ
