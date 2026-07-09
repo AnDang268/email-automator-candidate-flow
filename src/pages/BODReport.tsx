@@ -1196,7 +1196,78 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
               </Card>
             </TabsContent>
 
-            <TabsContent value="formulas" className="mt-0 animate-in fade-in duration-300">
+            <TabsContent value="formulas" className="mt-0 animate-in fade-in duration-300 space-y-6">
+              {/* Ví dụ xuyên suốt section */}
+              <Card className="border border-border bg-slate-50/50 dark:bg-slate-900/50 shadow-sm rounded-xl p-5 font-sans">
+                <h3 className="text-md font-bold text-accent font-heading flex items-center gap-1.5 mb-1.5">
+                  <Sparkles className="h-4.5 w-4.5 text-amber-500 animate-pulse" />
+                  VÍ DỤ XUYÊN SUỐT: HÀNH TRÌNH TÍNH TOÁN CỦA KPI CRM (IT-2)
+                </h3>
+                <p className="text-xs text-muted-foreground mb-4">
+                  Dưới đây là sơ đồ từng bước đi từ các công việc thực tế (WBS) lên đến điểm đóng góp cuối cùng cho Công ty của chỉ số CRM để anh dễ dàng nắm bắt toàn bộ logic:
+                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
+                  {/* Step 1 */}
+                  <div className="p-4 rounded-lg bg-white dark:bg-slate-950 border border-border/80 relative shadow-sm">
+                    <div className="absolute top-2 right-2 text-[10px] font-extrabold text-slate-300 dark:text-slate-700">BƯỚC 1</div>
+                    <h4 className="font-bold text-slate-800 dark:text-slate-200 text-xs mb-1.5 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                      Tiến độ & Điểm nội bộ IT-2
+                    </h4>
+                    <div className="text-xs space-y-1.5 text-muted-foreground">
+                      <p>• CRM gồm 4 nhiệm vụ WBS. 3 nhiệm vụ đạt 100%, 1 nhiệm vụ đạt 0%.</p>
+                      <p className="font-semibold text-primary">➔ Tiến độ IT-2 = (100%×3 + 0%) / 4 = 75%</p>
+                      <p className="font-semibold text-amber-600">➔ Điểm nội bộ IT = 75% × 20% (Trọng số IT) = 15.00%</p>
+                    </div>
+                  </div>
+
+                  {/* Step 2 */}
+                  <div className="p-4 rounded-lg bg-white dark:bg-slate-950 border border-border/80 relative shadow-sm">
+                    <div className="absolute top-2 right-2 text-[10px] font-extrabold text-slate-300 dark:text-slate-700">BƯỚC 2</div>
+                    <h4 className="font-bold text-slate-800 dark:text-slate-200 text-xs mb-1.5 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                      Quy đổi Tiến độ lên CTY-8
+                    </h4>
+                    <div className="text-xs space-y-1.5 text-muted-foreground">
+                      <p>• CRM liên kết với mục tiêu CTY-8 (Trọng số Cty 5%).</p>
+                      <p>• Trách nhiệm là "HCNS và tất cả" ➔ Tỷ lệ IT đóng góp kỹ thuật là 50%.</p>
+                      <p className="font-semibold text-primary">➔ Tiến độ CTY-8 = 75% (Tiến độ IT) × 50% = 37.5% (Làm tròn: 38%)</p>
+                    </div>
+                  </div>
+
+                  {/* Step 3 */}
+                  <div className="p-4 rounded-lg bg-white dark:bg-slate-950 border border-border/80 relative shadow-sm">
+                    <div className="absolute top-2 right-2 text-[10px] font-extrabold text-slate-300 dark:text-slate-700">BƯỚC 3</div>
+                    <h4 className="font-bold text-slate-800 dark:text-slate-200 text-xs mb-1.5 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                      Tính Điểm CTY-8 của IT
+                    </h4>
+                    <div className="text-xs space-y-1.5 text-muted-foreground">
+                      <p>• <strong>Điểm đóng góp tối đa (Mẫu số):</strong></p>
+                      <p className="font-semibold text-amber-600 pl-2">➔ 50% (Đóng góp) × 5% (Trọng số Cty) = 2.50%</p>
+                      <p>• <strong>Điểm đạt thực tế (Tử số):</strong></p>
+                      <p className="font-semibold text-emerald-600 pl-2">➔ 37.5% (Tiến độ Cty) × 5% (Trọng số Cty) = 1.88%</p>
+                    </div>
+                  </div>
+
+                  {/* Step 4 */}
+                  <div className="p-4 rounded-lg bg-white dark:bg-slate-950 border border-border/80 relative shadow-sm">
+                    <div className="absolute top-2 right-2 text-[10px] font-extrabold text-slate-300 dark:text-slate-700">BƯỚC 4</div>
+                    <h4 className="font-bold text-slate-800 dark:text-slate-200 text-xs mb-1.5 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                      Tổng hợp lên đầu trang
+                    </h4>
+                    <div className="text-xs space-y-1.5 text-muted-foreground">
+                      <p>• <strong>Mẫu số điểm tối đa:</strong> 2.5% (CRM) + 5% (Automation) + 6% (Dự án) = 13.50%</p>
+                      <p>• <strong>Tử số điểm đạt thực tế:</strong> 1.88% (CRM) + 1.00% (Automation) + 4.3% (Dự án) = 7.18%</p>
+                      <p className="font-semibold text-primary">➔ Thẻ Điểm tổng: 7.18% / 13.50% (Hiệu suất 53.15%)</p>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+
+              {/* Grid 2 cột */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 font-sans">
                 {/* Column 1: Cấp Phòng IT */}
                 <Card className="border border-border bg-surface shadow-sm rounded-xl">
@@ -1260,10 +1331,10 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                       <div className="font-mono text-xs bg-slate-100 dark:bg-slate-900 p-2 rounded text-center my-2 text-accent font-semibold">
                         Điểm đóng góp = Tiến độ IT × Tỷ lệ đóng góp × Trọng số Cty
                       </div>
-                      <div className="text-xs space-y-1 mt-2 text-muted-foreground">
-                        <p>• CRM (CTY-8): 75% × 50% × 5% = 1.88%</p>
-                        <p>• Tự động hóa (CTY-9): 20% × 50% × 10% = 1.00%</p>
-                        <p>• Dự án lớn (CTY-11): 43% × 10% = 4.30% (IT đóng góp 3/5 dự án = 60%)</p>
+                      <div className="text-xs space-y-1.5 mt-2 text-muted-foreground">
+                        <p>• <strong>CRM (CTY-8):</strong> 75% tiến độ IT-2 × 50% tỷ lệ × 5% trọng số = 1.88%</p>
+                        <p>• <strong>Tự động hóa (CTY-9):</strong> 20% tiến độ IT-6 × 50% tỷ lệ × 10% trọng số = 1.00%</p>
+                        <p>• <strong>Dự án lớn (CTY-11):</strong> (71.67% tiến độ TB × 60% tỷ lệ) × 10% trọng số = 4.30%</p>
                       </div>
                     </div>
 
@@ -1273,11 +1344,18 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                       <div className="font-mono text-xs bg-slate-100 dark:bg-slate-900 p-2 rounded text-center my-2 text-accent font-semibold">
                         Mẫu số tối đa = Σ (Tỷ lệ đóng góp × Trọng số Cty) = 13.50%
                       </div>
-                      <p className="text-xs text-muted-foreground mt-2">
-                        • Điểm tối đa IT chịu trách nhiệm: 2.5% (CRM) + 5% (Automation) + 6% (Dự án) = 13.50%
-                        <br/>
-                        • Điểm đạt thực tế kỳ này: 1.88% + 1.00% + 4.30% = 7.18%
-                      </p>
+                      <div className="text-xs text-muted-foreground space-y-1.5 mt-2">
+                        <p><strong>• Cách tính Mẫu số tối đa (13.50%):</strong></p>
+                        <p className="pl-3">CRM: 50% đóng góp × 5% trọng số = 2.50%</p>
+                        <p className="pl-3">Automation: 50% đóng góp × 10% trọng số = 5.00%</p>
+                        <p className="pl-3">Dự án lớn: 60% đóng góp × 10% trọng số = 6.00%</p>
+                        <p className="pl-3 font-semibold text-primary">➔ Tổng Điểm tối đa = 2.50% + 5.00% + 6.00% = 13.50%</p>
+                        <p><strong>• Cách tính Điểm thực tế đạt được (7.18%):</strong></p>
+                        <p className="pl-3">CRM: 37.5% tiến độ Cty × 5% trọng số = 1.88%</p>
+                        <p className="pl-3">Automation: 10% tiến độ Cty × 10% trọng số = 1.00%</p>
+                        <p className="pl-3">Dự án lớn: 43% tiến độ Cty × 10% trọng số = 4.30%</p>
+                        <p className="pl-3 font-semibold text-emerald-600">➔ Tổng Điểm đạt = 1.88% + 1.00% + 4.30% = 7.18%</p>
+                      </div>
                     </div>
 
                     {/* Formula 3 */}
