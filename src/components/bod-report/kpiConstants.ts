@@ -37,7 +37,7 @@ export const FALLBACK_KPI_DEFINITIONS = {
 export const KPI_RESULTS_BY_QUARTER: Record<string, Record<string, string[]>> = {
   "it-kpi-1": {
     "Q1": ["Tiến độ: 25% (năm)", "Đang trong ngân sách dự toán Q1", "Thực chi: 95.5M / 150M"],
-    "Q2": ["Tiến độ: 50% (năm)", "Thực chi luỹ kế: 210.4M / 683.6M (đạt trong ngân sách)"]
+    "Q2": ["Tiến độ: 60% (năm)", "Thực chi luỹ kế: 210.4M / 683.6M (đạt trong ngân sách)"]
   },
   "it-kpi-2": {
     "Q1": ["Tiến độ: 100% tiến độ Q1", "Đồng bộ API CRM sang ERP cơ bản", "Cải tiến CRM cơ bản"],

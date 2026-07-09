@@ -2484,9 +2484,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                       const planned = budgetData?.totalPlanned || 1;
                                       const spent = budgetData?.actualSpent || 0;
                                       const saving = planned > spent ? ((planned - spent) / planned * 100) : 0;
-                                      const calculated = 50 + saving / 2;
+                                      const calculated = 60 + saving / 2;
                                       const currentPct = kpi.pct || 0;
-                                      return `(*) Giải trình nhanh BOD: 50% (Mốc H1) + (${saving.toFixed(1)}% Tiết kiệm / 2) ≈ ${Math.round(calculated)}% (Hiện tại đã chọn: ${Math.round(currentPct)}%)`;
+                                      return `(*) Giải trình nhanh BOD: 60% (Mốc H1) + (${saving.toFixed(1)}% Tiết kiệm / 2) ≈ ${Math.round(calculated)}% (Hiện tại đã chọn: ${Math.round(currentPct)}%)`;
                                     })()}
                                   </div>
                                 )}
