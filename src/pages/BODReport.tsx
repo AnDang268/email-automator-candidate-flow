@@ -66,7 +66,7 @@ export default function BODReport() {
   
   // Shared filter states lifted to parent for print synchronization
   const [selectedYear, setSelectedYear] = useState<string>("2026");
-  const [selectedPeriod, setSelectedPeriod] = useState<string>("Q2");
+  const [selectedPeriod, setSelectedPeriod] = useState<string>("Q1_Q2");
   const [isExportingMerged, setIsExportingMerged] = useState(false);
   const [mergedPdfPageSize, setMergedPdfPageSize] = useState<string>("A3_LANDSCAPE");
   const mergedOverviewRef = useRef<HTMLDivElement>(null);
