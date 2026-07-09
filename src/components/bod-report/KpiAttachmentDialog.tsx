@@ -304,7 +304,7 @@ export function KpiAttachmentDialog({ open, onOpenChange }: KpiAttachmentDialogP
           </TabsList>
 
           {/* TAB 1: ORIGINAL DATA TABLES */}
-          <TabsContent value="tables" className="flex-1 overflow-auto outline-none mt-0">
+          <TabsContent value="tables" className="flex-1 outline-none mt-0">
             <Tabs value={activeKpiTab} onValueChange={setActiveKpiTab} className="w-full">
               <div className="flex justify-between items-center mb-4">
                 <TabsList className="bg-slate-100/60 dark:bg-slate-800/40 rounded-lg p-0.5 w-fit border border-slate-200/30">
