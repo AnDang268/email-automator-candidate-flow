@@ -47,7 +47,8 @@ import {
   Minimize2,
   Eye,
   EyeOff,
-  Sparkles
+  Sparkles,
+  GripHorizontal
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -77,6 +78,99 @@ export default function BODReport() {
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedMode, setExpandedMode] = useState(false);
   const [showMenu, setShowMenu] = useState(true);
+
+  // Draggable presentation menu states & handlers
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartRef = useRef<{ startX: number; startY: number; posX: number; posY: number }>({ startX: 0, startY: 0, posX: 0, posY: 0 });
+
+  useEffect(() => {
+    if (!expandedMode) {
+      setMenuPosition(null);
+    }
+  }, [expandedMode]);
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const dx = e.clientX - dragStartRef.current.startX;
+      const dy = e.clientY - dragStartRef.current.startY;
+      let newX = dragStartRef.current.posX + dx;
+      let newY = dragStartRef.current.posY + dy;
+      
+      newX = Math.max(0, Math.min(window.innerWidth - 180, newX));
+      newY = Math.max(0, Math.min(window.innerHeight - 60, newY));
+      
+      setMenuPosition({ x: newX, y: newY });
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [isDragging]);
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      const dx = touch.clientX - dragStartRef.current.startX;
+      const dy = touch.clientY - dragStartRef.current.startY;
+      let newX = dragStartRef.current.posX + dx;
+      let newY = dragStartRef.current.posY + dy;
+      
+      newX = Math.max(0, Math.min(window.innerWidth - 180, newX));
+      newY = Math.max(0, Math.min(window.innerHeight - 60, newY));
+      
+      setMenuPosition({ x: newX, y: newY });
+    };
+
+    const handleTouchEnd = () => {
+      setIsDragging(false);
+    };
+
+    window.addEventListener("touchmove", handleTouchMove, { passive: true });
+    window.addEventListener("touchend", handleTouchEnd);
+
+    return () => {
+      window.removeEventListener("touchmove", handleTouchMove);
+      window.removeEventListener("touchend", handleTouchEnd);
+    };
+  }, [isDragging]);
+
+  const handleDragStart = (clientX: number, clientY: number, target: HTMLElement) => {
+    if (target.closest("button") || target.closest("input") || target.closest("select") || target.closest("[role='tab']")) {
+      return;
+    }
+    
+    setIsDragging(true);
+    
+    let currentX = clientX - 350;
+    let currentY = 24;
+    
+    const menuElement = target.closest(".presentation-dock") as HTMLElement;
+    if (menuElement) {
+      const rect = menuElement.getBoundingClientRect();
+      currentX = rect.left;
+      currentY = rect.top;
+    }
+    
+    dragStartRef.current = {
+      startX: clientX,
+      startY: clientY,
+      posX: currentX,
+      posY: currentY
+    };
+  };
   
   const [scale, setScale] = useState(1);
   const baseWidth = 1920;
@@ -729,11 +823,31 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
 
             {/* 2. When the dock is expanded: show the full macOS-style floating pill in the top-center */}
             {showMenu && (
-              <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-top-6 duration-300 w-fit max-w-[90vw]">
-                <div className="flex items-center gap-4 bg-slate-900/95 dark:bg-slate-900/95 text-white border border-slate-700/60 px-5 py-2.5 rounded-full shadow-2xl backdrop-blur-md">
+              <div 
+                className={`presentation-dock print-hidden animate-in fade-in slide-in-from-top-6 duration-300 w-fit max-w-[90vw] z-[100] ${
+                  isDragging ? "cursor-grabbing select-none" : ""
+                }`}
+                style={
+                  menuPosition 
+                    ? { position: "fixed", left: `${menuPosition.x}px`, top: `${menuPosition.y}px`, transform: "none" } 
+                    : { position: "fixed", top: "24px", left: "50%", transform: "translateX(-50%)" }
+                }
+              >
+                <div 
+                  onMouseDown={(e) => handleDragStart(e.clientX, e.clientY, e.target as HTMLElement)}
+                  onTouchStart={(e) => {
+                    const touch = e.touches[0];
+                    handleDragStart(touch.clientX, touch.clientY, e.target as HTMLElement);
+                  }}
+                  className={`flex items-center gap-4 bg-slate-900/95 dark:bg-slate-900/95 text-white border border-slate-700/60 pl-3.5 pr-5 py-2.5 rounded-full shadow-2xl backdrop-blur-md cursor-grab ${
+                    isDragging ? "cursor-grabbing border-accent/40 shadow-accent/10" : "hover:border-slate-650"
+                  } transition-colors`}
+                >
+                  {/* Grip Drag Handle */}
+                  <GripHorizontal className="h-4 w-4 text-slate-500 hover:text-slate-300 transition-colors shrink-0 cursor-grab" />
                   
                   {/* Logo & Title */}
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 select-none">
                     <img 
                       src="https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png" 
                       alt="Logo" 
