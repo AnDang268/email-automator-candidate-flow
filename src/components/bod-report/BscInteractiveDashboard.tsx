@@ -3252,14 +3252,29 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
                   if (ctyNode && deptKpi) {
                     const progress = getStrategicKpiProgress(deptKpiId, mapDept);
+                    const rate = getConnectionLabel(ctyId, deptKpiId);
+                    
+                    const ctyDefs = configData?.definitions?.["CTY"] || FALLBACK_KPI_DEFINITIONS["CTY"];
+                    const ctyDef = ctyDefs.find((k: any) => k.id === ctyId);
+                    const ctyWeight = ctyDef ? ctyDef.weight : 0;
+                    
+                    let rateNum = 0;
+                    if (rate === "100%") rateNum = 1.0;
+                    else if (rate === "20%") rateNum = 0.2;
+                    else if (rate === "Gián tiếp") rateNum = 0.0;
+                    else if (rate === "Hỗ trợ") rateNum = 0.0;
+                    
+                    const scoreContrib = progress * ctyWeight * rateNum;
                     
                     connections.push({
                       ctyId,
                       ctyName: ctyNode.name,
                       deptKpiId,
                       deptKpiObjective: deptKpi.objective,
-                      rate: getConnectionLabel(ctyId, deptKpiId),
-                      progress
+                      rate,
+                      progress,
+                      ctyWeight,
+                      scoreContrib
                     });
                   }
                 });
@@ -3275,9 +3290,11 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                           <tr className="bg-slate-50 dark:bg-slate-900 border-b border-border text-[10px] font-bold uppercase tracking-wider text-slate-500">
                             <th className="p-3">Mục tiêu Công ty (BSC Cty)</th>
                             <th className="p-3">KPI/Dự án {mapDept} đóng góp</th>
+                            <th className="p-3 text-center">Trọng số Cty</th>
                             <th className="p-3 text-center">Tỷ lệ đóng góp</th>
                             <th className="p-3 text-center">Tiến độ thực tế</th>
                             <th className="p-3">Đóng góp thực nhận</th>
+                            <th className="p-3 text-center">Điểm đóng góp BSC</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
@@ -3285,6 +3302,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                             connections.map((conn, idx) => {
                               const kpiCode = conn.deptKpiId.toUpperCase().replace(`${mapDept.toLowerCase()}-kpi-`, `${mapDept}-`);
                               const pctText = `${Math.round(conn.progress)}%`;
+                              const ctyWeightText = `${Math.round(conn.ctyWeight * 100)}%`;
+                              const scoreContribText = `${conn.scoreContrib.toFixed(2)}%`;
                               
                               // Determine contribution value text
                               let receivedText = "";
@@ -3311,6 +3330,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                     <span className="text-accent font-bold font-mono mr-1.5">{kpiCode}</span>
                                     {conn.deptKpiObjective}
                                   </td>
+                                  <td className="p-3 text-center font-mono font-bold text-slate-700">
+                                    {ctyWeightText}
+                                  </td>
                                   <td className="p-3 text-center">
                                     <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold ${
                                       conn.rate === "100%" ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20" :
@@ -3326,12 +3348,15 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                   <td className="p-3 font-bold text-emerald-600 dark:text-emerald-400">
                                     {receivedText}
                                   </td>
+                                  <td className="p-3 text-center font-mono font-black text-amber-600 dark:text-amber-400">
+                                    {scoreContribText}
+                                  </td>
                                 </tr>
                               );
                             })
                           ) : (
                             <tr>
-                              <td colSpan={5} className="p-4 text-center text-muted-foreground italic">
+                              <td colSpan={7} className="p-4 text-center text-muted-foreground italic">
                                 Chưa có dữ liệu cấu hình liên kết chiến lược cho phòng ban này.
                               </td>
                             </tr>
