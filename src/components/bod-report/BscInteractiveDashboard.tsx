@@ -270,16 +270,18 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       const { data, error } = await supabase
         .from("app_config")
         .select("key, value")
-        .in("key", ["bsc.kpis.definitions", "bsc.strategic.mappings"]);
+        .in("key", ["bsc.kpis.definitions", "bsc.strategic.mappings", "bsc.kpi_progress.override"]);
         
       if (error || !data) return null;
       
       const definitionsStr = data.find(item => item.key === "bsc.kpis.definitions")?.value;
       const mappingsStr = data.find(item => item.key === "bsc.strategic.mappings")?.value;
+      const progressOverrideStr = data.find(item => item.key === "bsc.kpi_progress.override")?.value;
       
       return {
         definitions: definitionsStr ? JSON.parse(definitionsStr) : null,
-        mappings: mappingsStr ? JSON.parse(mappingsStr) : null
+        mappings: mappingsStr ? JSON.parse(mappingsStr) : null,
+        progressOverrides: progressOverrideStr ? (typeof progressOverrideStr === 'string' ? JSON.parse(progressOverrideStr) : progressOverrideStr) : null
       };
     }
   });
@@ -1066,6 +1068,17 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     let completedTasks = 0;
     let totalTasks = 0;
 
+    const getKpiOverride = (kpiId: string) => {
+      const overrides = configData?.progressOverrides;
+      if (overrides && overrides[selectedYear] && overrides[selectedYear][selectedPeriod]) {
+        const val = overrides[selectedYear][selectedPeriod][kpiId];
+        if (val !== undefined && val !== null) {
+          return val;
+        }
+      }
+      return undefined;
+    };
+
     const items = activeKpis.map((kpi: any) => {
       const kpiTasks = localTasks.filter(t => t.kpiId === kpi.id);
       let pct: number | null = null;
@@ -1073,6 +1086,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       if (selectedDept === "CTY") {
         // Resolve company KPIs dynamically from IT KPI progress if they are linked
         const getItProgress = (id: string) => {
+          const overrideVal = getKpiOverride(id);
+          if (overrideVal !== undefined) return overrideVal;
+          
           const itKpiTasks = localTasks.filter(t => t.kpiId === id);
           if (id === "it-kpi-1") {
             const overspentRate = budgetData ? (budgetData.overspent / (budgetData.totalPlanned || 1)) : 0;
@@ -1139,22 +1155,27 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           }
         }
       } else if (kpi.id === "it-kpi-1" && selectedDept === "IT") {
-        const planned = budgetData?.totalPlanned || 1;
-        const spent = budgetData?.actualSpent || 0;
-        const overspent = Math.max(0, spent - planned);
-        const overspentRate = overspent / planned;
-        const isOk = overspentRate <= 0.05;
-        
-        if (!isOk) {
-          pct = 0;
+        const overrideVal = getKpiOverride("it-kpi-1");
+        if (overrideVal !== undefined) {
+          pct = overrideVal;
         } else {
-          const { end } = getQuarterRange(selectedPeriod);
-          let calculatedPct = 50; // Q2 default
-          if (end === 1) calculatedPct = 25;
-          else if (end === 2) calculatedPct = 50;
-          else if (end === 3) calculatedPct = 75;
-          else if (end === 4) calculatedPct = 100;
-          pct = calculatedPct;
+          const planned = budgetData?.totalPlanned || 1;
+          const spent = budgetData?.actualSpent || 0;
+          const overspent = Math.max(0, spent - planned);
+          const overspentRate = overspent / planned;
+          const isOk = overspentRate <= 0.05;
+          
+          if (!isOk) {
+            pct = 0;
+          } else {
+            const { end } = getQuarterRange(selectedPeriod);
+            let calculatedPct = 50; // Q2 default
+            if (end === 1) calculatedPct = 25;
+            else if (end === 2) calculatedPct = 50;
+            else if (end === 3) calculatedPct = 75;
+            else if (end === 4) calculatedPct = 100;
+            pct = calculatedPct;
+          }
         }
       } else if (kpiTasks.length > 0) {
         // If all tasks for this KPI have progress 0 (future plan), we treat it as plan (pct = 0)
@@ -1179,6 +1200,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         }
       }
 
+      // General manual override check for any KPI
+      const generalOverride = getKpiOverride(kpi.id);
+      if (generalOverride !== undefined) {
+        pct = generalOverride;
+      }
+
       let achievementRate = pct || 0;
       let status: "achieved" | "warning" | "missed" = "missed";
       
@@ -1189,8 +1216,17 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         const overspent = Math.max(0, spent - planned);
         const overspentRate = overspent / planned;
         const isOk = overspentRate <= 0.05;
-        achievementRate = isOk ? 100 : 0;
-        status = isOk ? "achieved" : "missed";
+        
+        const overrideVal = getKpiOverride(kpi.id === "cty-kpi-2" ? "it-kpi-1" : kpi.id);
+        if (overrideVal !== undefined) {
+          achievementRate = overrideVal;
+          if (achievementRate >= 85) status = "achieved";
+          else if (achievementRate >= 70) status = "warning";
+          else status = "missed";
+        } else {
+          achievementRate = isOk ? 100 : 0;
+          status = isOk ? "achieved" : "missed";
+        }
       } else {
         if (achievementRate >= 85) status = "achieved";
         else if (achievementRate >= 70) status = "warning";
@@ -1530,7 +1566,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   });
 
   const updateBudgetMutation = useMutation({
-    mutationFn: async ({ planned, spent }: { planned: number; spent: number }) => {
+    mutationFn: async ({ planned, spent, progressOverride }: { planned: number; spent: number; progressOverride: number | null }) => {
+      // 1. Update budget override
       const { data: configRecord } = await supabase
         .from("app_config")
         .select("value")
@@ -1547,28 +1584,63 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       }
       currentVal[selectedYear][selectedPeriod] = { planned, spent };
 
-      const { error } = await supabase
+      const { error: budgetError } = await supabase
         .from("app_config")
         .upsert({
           key: "bsc.budget.override",
           value: JSON.stringify(currentVal)
         });
 
-      if (error) throw error;
+      if (budgetError) throw budgetError;
+
+      // 2. Update progress override
+      const { data: progressRecord } = await supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", "bsc.kpi_progress.override")
+        .maybeSingle();
+
+      let currentProgressVal: any = {};
+      if (progressRecord && progressRecord.value) {
+        currentProgressVal = typeof progressRecord.value === 'string' ? JSON.parse(progressRecord.value) : progressRecord.value;
+      }
+
+      if (!currentProgressVal[selectedYear]) {
+        currentProgressVal[selectedYear] = {};
+      }
+      if (!currentProgressVal[selectedYear][selectedPeriod]) {
+        currentProgressVal[selectedYear][selectedPeriod] = {};
+      }
+
+      if (progressOverride === null) {
+        delete currentProgressVal[selectedYear][selectedPeriod]["it-kpi-1"];
+      } else {
+        currentProgressVal[selectedYear][selectedPeriod]["it-kpi-1"] = progressOverride;
+      }
+
+      const { error: progressError } = await supabase
+        .from("app_config")
+        .upsert({
+          key: "bsc.kpi_progress.override",
+          value: JSON.stringify(currentProgressVal)
+        });
+
+      if (progressError) throw progressError;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bsc-budget-summary"] });
       queryClient.invalidateQueries({ queryKey: ["bod-dashboard-budget-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
       toast({
-        title: "Lưu ngân sách thành công",
-        description: "Thông tin ngân sách kế hoạch và thực chi đã được cập nhật.",
+        title: "Lưu ngân sách & tiến độ thành công",
+        description: "Thông tin ngân sách kế hoạch, thực chi và % Đạt điều chỉnh đã được cập nhật.",
         variant: "default"
       });
     },
     onError: (err: any) => {
       toast({
-        title: "Lỗi lưu ngân sách",
-        description: err.message || "Không thể cập nhật ngân sách.",
+        title: "Lỗi lưu dữ liệu",
+        description: err.message || "Không thể cập nhật thông tin.",
         variant: "destructive"
       });
     }
@@ -2285,34 +2357,50 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                       const formData = new FormData(e.currentTarget);
                                       const planned = parseFloat(formData.get("planned") as string) * 1000000;
                                       const spent = parseFloat(formData.get("spent") as string) * 1000000;
-                                      updateBudgetMutation.mutate({ planned, spent });
+                                      const progressOverrideRaw = formData.get("progressOverride") as string;
+                                      const progressOverride = progressOverrideRaw ? parseInt(progressOverrideRaw) : null;
+                                      updateBudgetMutation.mutate({ planned, spent, progressOverride });
                                     }}
-                                    className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"
+                                    className="grid grid-cols-1 sm:grid-cols-4 gap-3.5 items-end"
                                   >
                                     <div>
                                       <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
-                                        Ngân sách Kế hoạch (Triệu VND)
+                                        Ngân sách KH (Triệu VND)
                                       </label>
                                       <Input 
                                         name="planned" 
                                         type="number" 
                                         step="0.1"
-                                        defaultValue={budgetData ? (budgetData.totalPlanned / 1000000).toFixed(1) : "683.6"}
+                                        defaultValue={budgetData ? (budgetData.totalPlanned / 1000000).toFixed(1) : "300.0"}
                                         className="h-8 text-xs font-semibold font-mono"
                                         required 
                                       />
                                     </div>
                                     <div>
                                       <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
-                                        Chi phí Thực tế (Triệu VND)
+                                        Thực chi (Triệu VND)
                                       </label>
                                       <Input 
                                         name="spent" 
                                         type="number" 
                                         step="0.1"
-                                        defaultValue={budgetData ? (budgetData.actualSpent / 1000000).toFixed(1) : "210.4"}
+                                        defaultValue={budgetData ? (budgetData.actualSpent / 1000000).toFixed(1) : "211.3"}
                                         className="h-8 text-xs font-semibold font-mono"
                                         required 
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
+                                        % Đạt điều chỉnh (BOD)
+                                      </label>
+                                      <Input 
+                                        name="progressOverride" 
+                                        type="number" 
+                                        min="0"
+                                        max="100"
+                                        placeholder="Tự động"
+                                        defaultValue={configData?.progressOverrides?.[selectedYear]?.[selectedPeriod]?.["it-kpi-1"] ?? ""}
+                                        className="h-8 text-xs font-semibold font-mono placeholder:text-slate-400 placeholder:italic"
                                       />
                                     </div>
                                     <Button 
@@ -2320,7 +2408,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                       disabled={updateBudgetMutation.isPending}
                                       className="h-8 text-xs gradient-navy text-white-force font-heading font-semibold"
                                     >
-                                      Lưu ngân sách
+                                      Lưu dữ liệu
                                     </Button>
                                   </form>
                                 </div>

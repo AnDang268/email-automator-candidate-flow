@@ -233,11 +233,18 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       const { data, error } = await supabase
         .from("app_config")
         .select("key, value")
-        .eq("key", "bsc.kpis.definitions")
-        .maybeSingle();
+        .in("key", ["bsc.kpis.definitions", "bsc.kpi_progress.override"]);
         
       if (error || !data) return null;
-      return JSON.parse(data.value);
+      
+      const definitionsStr = data.find(item => item.key === "bsc.kpis.definitions")?.value;
+      const progressOverrideStr = data.find(item => item.key === "bsc.kpi_progress.override")?.value;
+      
+      const definitions = definitionsStr ? JSON.parse(definitionsStr) : null;
+      if (definitions) {
+        definitions.progressOverrides = progressOverrideStr ? (typeof progressOverrideStr === 'string' ? JSON.parse(progressOverrideStr) : progressOverrideStr) : null;
+      }
+      return definitions;
     }
   });
 
@@ -928,6 +935,17 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
   const resolvedKpis = configData?.IT || FALLBACK_KPI_DEFINITIONS.IT;
 
+  const getKpiOverride = (kpiId: string) => {
+    const overrides = configData?.progressOverrides;
+    if (overrides && overrides[selectedYear] && overrides[selectedYear][selectedPeriod]) {
+      const val = overrides[selectedYear][selectedPeriod][kpiId];
+      if (val !== undefined && val !== null) {
+        return val;
+      }
+    }
+    return undefined;
+  };
+
   const kpiChartData = resolvedKpis.map((kpi: any) => {
     let kpiId = kpi.id;
     const relatedTasks = activeTasks.filter((t: any) => {
@@ -964,7 +982,10 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     const isBudgetKpi = kpi.id === "it-kpi-1";
     let isOk = true;
 
-    if (isBudgetKpi) {
+    const overrideVal = getKpiOverride(kpi.id);
+    if (overrideVal !== undefined) {
+      progress = overrideVal;
+    } else if (isBudgetKpi) {
       const overspent = budgetData ? Math.max(0, budgetData.actualSpent - budgetData.totalPlanned) : 0;
       const overspentRate = budgetData ? (overspent / (budgetData.totalPlanned || 1)) : 0;
       isOk = overspentRate <= 0.05;
@@ -990,8 +1011,16 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     let status: "achieved" | "warning" | "missed" = "missed";
     
     if (isBudgetKpi) {
-      achievementRate = isOk ? 100 : 0;
-      status = isOk ? "achieved" : "missed";
+      const overrideVal = getKpiOverride("it-kpi-1");
+      if (overrideVal !== undefined) {
+        achievementRate = overrideVal;
+        if (achievementRate >= 85) status = "achieved";
+        else if (achievementRate >= 70) status = "warning";
+        else status = "missed";
+      } else {
+        achievementRate = isOk ? 100 : 0;
+        status = isOk ? "achieved" : "missed";
+      }
     } else {
       if (progress >= 85) status = "achieved";
       else if (progress >= 70) status = "warning";
