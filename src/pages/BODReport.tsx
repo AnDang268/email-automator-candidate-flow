@@ -58,6 +58,7 @@ import { ManagerReportView } from "@/components/bod-report/ManagerReportView";
 import { BscInteractiveDashboard } from "@/components/bod-report/BscInteractiveDashboard";
 import { ActionPlanDashboard } from "@/components/bod-report/ActionPlanDashboard";
 import { exportMergedToPdf, getExportDateStr } from "@/utils/reportExportHelper";
+import { KpiAttachmentDialog } from "@/components/bod-report/KpiAttachmentDialog";
 
 export default function BODReport() {
   const { profile } = useAuth();
@@ -68,6 +69,7 @@ export default function BODReport() {
   
   // Shared filter states lifted to parent for print synchronization
   const [selectedYear, setSelectedYear] = useState<string>("2026");
+  const [isKpiAttachmentOpen, setIsKpiAttachmentOpen] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState<string>("Q1_Q2");
   const [isExportingMerged, setIsExportingMerged] = useState(false);
   const [mergedPdfPageSize, setMergedPdfPageSize] = useState<string>("A3_LANDSCAPE");
@@ -895,6 +897,14 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
+                      onClick={() => setIsKpiAttachmentOpen(true)}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-600 hover:bg-amber-700 text-white border-none text-[11px] font-bold cursor-pointer transition-all active:scale-95 shadow-md"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      Tài liệu gốc
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setShowMenu(false)}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 text-[11px] font-bold cursor-pointer transition-all active:scale-95"
                     >
@@ -1014,6 +1024,16 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
+
+                  {/* Bản Gốc & Đính kèm Button */}
+                  <button
+                    type="button"
+                    onClick={() => setIsKpiAttachmentOpen(true)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-input bg-surface px-4 h-10 text-sm font-medium hover:bg-muted cursor-pointer transition-colors text-slate-700 dark:text-slate-200"
+                  >
+                    <FileText className="h-4 w-4 text-amber-500" />
+                    Bản gốc & Đính kèm
+                  </button>
                   
                   {/* Presentation Mode Button */}
                   <button 
@@ -1433,6 +1453,12 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
           </div>
         </div>
       )}
+
+      {/* KPI Attachment & Original Tables Dialog */}
+      <KpiAttachmentDialog 
+        open={isKpiAttachmentOpen} 
+        onOpenChange={setIsKpiAttachmentOpen} 
+      />
     </div>
   );
 }

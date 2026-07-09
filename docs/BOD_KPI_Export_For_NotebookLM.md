@@ -34,7 +34,7 @@
 
 | STT | Viễn cảnh | Mục tiêu chiến lược | KPI (Chỉ số đo lường) | ĐVT | Trọng số | Chỉ tiêu | Kết quả Q2 | Điểm quy đổi | Trạng thái RAG |
 | :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | **Tài chính** | Kiểm soát hiệu quả chi phí IT | Chi phí ngoài ngân sách IT ≤ 5% | % | 5% | Ngân sách ≤ 105% | 50% | 2.5% | DANGER |
+| 1 | **Tài chính** | Kiểm soát hiệu quả chi phí IT | Chi phí ngoài ngân sách IT ≤ 5% | % | 5% | Ngân sách ≤ 105% | 60% | 3.0% | DANGER |
 | 2 | **Khách hàng** | Cải tiến hệ thống CRM | Tính năng CRM thực tế / yêu cầu 2026 | % | 20% | 100% tính năng | 68% | 13.6% | DANGER |
 | 3 | **Quy trình** | Nâng cao quản lý & vận hành Kho | Launching APP Kho đúng thời hạn | Thời gian | 20% | Hạn Q3 (Tháng 6) | 70% | 14.0% | WARNING |
 | 4 | **Quy trình** | Nâng cao hiệu quả mua hàng | Hoàn thành & sử dụng APP dự báo | Ứng dụng | 25% | 1 ứng dụng (Q4) | 60% | 15.0% | DANGER |

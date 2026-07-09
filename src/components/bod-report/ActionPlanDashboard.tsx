@@ -417,18 +417,31 @@ export const ActionPlanDashboard = ({
       const isBudgetKpi = kpi.id === "it-kpi-1";
       
       if (isBudgetKpi) {
-        const planned = budgetData?.totalPlanned || 1;
-        const spent = budgetData?.actualSpent || 0;
-        const overspent = Math.max(0, spent - planned);
-        const overspentRate = overspent / planned;
-        const isOk = overspentRate <= 0.05;
+        const plan = budgetData?.totalPlanned;
+        const spt = budgetData?.actualSpent;
         
-        let calculatedPct = 50; // Q2 default
-        if (selectedPeriod === "Q1") calculatedPct = 25;
-        else if (selectedPeriod === "Q3") calculatedPct = 75;
-        else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") calculatedPct = 100;
-        
-        progress = isOk ? calculatedPct : 0;
+        if (plan === undefined || plan === 0) {
+          let calculatedPct = 50;
+          if (selectedPeriod === "Q1") calculatedPct = 25;
+          else if (selectedPeriod === "Q3") calculatedPct = 75;
+          else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") calculatedPct = 100;
+          progress = calculatedPct;
+        } else {
+          const os = Math.max(0, spt - plan);
+          const osRate = os / plan;
+          if (osRate > 0.05) {
+            progress = 0;
+          } else {
+            let basePct = 50;
+            if (selectedPeriod === "Q1") basePct = 25;
+            else if (selectedPeriod === "Q3") basePct = 75;
+            else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") basePct = 100;
+            
+            const savingsRate = (plan - spt) / plan;
+            const calculatedPct = basePct + (savingsRate * 100 * (basePct / 100));
+            progress = Math.min(100, Math.max(0, Math.round(calculatedPct)));
+          }
+        }
       } else if (kpi.id === "it-kpi-5") {
         progress = relatedTasks.length > 0
           ? relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) / relatedTasks.length

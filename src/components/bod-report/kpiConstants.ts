@@ -6,7 +6,7 @@ export const KPI_NOTES: Record<string, string> = {
   "it-kpi-3": "Cần Kho phối hợp UAT bản mobile để đóng KPI.",
   "it-kpi-4": "Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm.",
   "it-kpi-5": "Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.",
-  "it-kpi-6": "Rủi ro lớn nhất — trọng số 25% nhưng mới 10%. Cần khởi động ngay."
+  "it-kpi-6": "Chậm trễ trong Q2. Đã chuyển toàn bộ kế hoạch đào tạo và triển khai tập trung sang Q3 để bứt phá."
 };
 
 export const FALLBACK_KPI_DEFINITIONS = {
@@ -65,7 +65,7 @@ export const KPI_RESULTS_BY_QUARTER: Record<string, Record<string, string[]>> = 
   },
   "it-kpi-6": {
     "Q1": ["Tiến độ: 100% tiến độ Q1", "Tổ chức 1 buổi workshop giới thiệu N8N", "Chuẩn hóa quy trình 2 luồng tự động"],
-    "Q2": ["Lũy kế: 10%", "Nghiên cứu các tool hỗ trợ Automation bổ trợ", "Xác định 6 luồng trọng tâm tự động hóa liên phòng ban"]
+    "Q2": ["Lũy kế: 10%", "Nghiên cứu các tool hỗ trợ Automation bổ trợ", "Xác định 6 luồng trọng tâm tự động hóa liên phòng ban (Dời triển khai sang Q3)"]
   }
 };
 
@@ -91,12 +91,14 @@ export const MOCK_TASKS: Record<string, Record<string, any[]>> = {
       { id: "mock-13", kpiId: "it-kpi-2", code: "3.3", title: "3.3 Triển khai ZNS gửi thông báo qua Zalo & cấu hình Email marketing, tự động gửi Email/SMS chăm sóc khách hàng", description: "[KPI 2 - CRM] Đầu ra: Luồng ZNS/Email/SMS chăm sóc khách hàng tự động hoạt động. Phụ trách: IT.", owner: "IT & Vendor", progress: 80 },
       { id: "mock-14", kpiId: "it-kpi-2", code: "3.4", title: "3.4 Xây dựng hệ thống báo cáo đánh giá hiệu quả Chăm sóc Khách hàng", description: "[KPI 2 - CRM] Đầu ra: Báo cáo đánh giá hiệu quả CSKH hoạt động chính thức. Phụ trách: IT.", owner: "IT & Vendor", progress: 40 },
       { id: "mock-15", kpiId: "it-kpi-5", code: "5.1", title: "5.1 Tìm phương án học, lộ trình tự học Machine Learning & đề xuất chi phí học tập", description: "[KPI 5 - Machine Learning] Đầu ra: Bản đề xuất phương án và chi phí học tập hoàn thành. Phụ trách: IT.", owner: "IT & Vendor", progress: 30 },
-      { id: "mock-16", kpiId: "it-kpi-6", code: "4.2", title: "4.2 Thiết kế, cấu hình và triển khai 6 luồng automation tự động hóa do IT và team cùng phối hợp xác định", description: "[KPI 6 - Automation] Đầu ra: 5 flow thực hiện. Phụ trách: IT.", owner: "IT & Vendor", progress: 10 },
-      { id: "mock-17", kpiId: "it-kpi-6", code: "4.3", title: "4.3 Soạn thảo tài liệu và chuẩn bị chương trình hướng dẫn sử dụng N8N", description: "[KPI 6 - Automation] Đầu ra: Bộ tài liệu hướng dẫn sử dụng N8N hoàn thành. Phụ trách: IT.", owner: "IT & Vendor", progress: 10 }
+      { id: "mock-16", kpiId: "it-kpi-6", code: "4.2", title: "4.2 Khảo sát nhu cầu và chuẩn bị kế hoạch chuyển đổi triển khai Automation sang Q3", description: "[KPI 6 - Automation] Triển khai dời sang Q3. Q2 tập trung khảo sát luồng nghiệp vụ. Phụ trách: IT.", owner: "IT & Vendor", progress: 10 },
+      { id: "mock-17", kpiId: "it-kpi-6", code: "4.3", title: "4.3 Nghiên cứu công cụ và chuẩn bị tài liệu hướng dẫn sử dụng N8N", description: "[KPI 6 - Automation] Chuẩn bị tài liệu đào tạo. Phụ trách: IT.", owner: "IT & Vendor", progress: 10 }
     ],
     Q3: [
       { id: "mock-18", kpiId: "it-kpi-5", code: "5.2", title: "5.2 Tham gia khóa học Machine Learning ứng dụng & áp dụng vào dự án thực tế", description: "[KPI 5 - Machine Learning] Đầu ra: Chứng chỉ hoàn thành khóa học và áp dụng mô hình dự báo. Phụ trách: IT.", owner: "IT & Vendor", progress: 0 },
-      { id: "mock-19", kpiId: "it-kpi-6", code: "4.4", title: "4.4 Tổ chức 3 lớp hướng dẫn thực hành về N8N cho nhân sự các phòng ban", description: "[KPI 6 - Automation] Đầu ra: 4 buổi đào tạo (Q1, Q2, Q3, Q4) >= 30% nhân viên có thể tự quy trình đơn giản. Phụ trách: IT.", owner: "IT & Vendor", progress: 0 }
+      { id: "mock-16-rescheduled", kpiId: "it-kpi-6", code: "4.4", title: "4.4 Thiết kế, cấu hình và triển khai 6 luồng automation tự động hóa do IT và team cùng phối hợp xác định", description: "[KPI 6 - Automation] Đầu ra: 6 luồng automation vận hành chính thức. Phụ trách: IT.", owner: "IT & Vendor", progress: 0 },
+      { id: "mock-17-rescheduled", kpiId: "it-kpi-6", code: "4.5", title: "4.5 Soạn thảo và hoàn thiện tài liệu hướng dẫn sử dụng N8N", description: "[KPI 6 - Automation] Đầu ra: Bộ tài liệu hướng dẫn sử dụng N8N hoàn thành. Phụ trách: IT.", owner: "IT & Vendor", progress: 0 },
+      { id: "mock-19", kpiId: "it-kpi-6", code: "4.6", title: "4.6 Tổ chức 3 lớp hướng dẫn thực hành về N8N cho nhân sự các phòng ban", description: "[KPI 6 - Automation] Đầu ra: 4 buổi đào tạo (Q1, Q2, Q3, Q4) >= 30% nhân viên có thể tự quy trình đơn giản. Phụ trách: IT.", owner: "IT & Vendor", progress: 0 }
     ],
     Q4: []
   }

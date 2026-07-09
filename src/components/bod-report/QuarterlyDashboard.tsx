@@ -1031,18 +1031,36 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     if (overrideVal !== undefined) {
       progress = overrideVal;
     } else if (isBudgetKpi) {
-      const overspent = budgetData ? Math.max(0, budgetData.actualSpent - budgetData.totalPlanned) : 0;
-      const overspentRate = budgetData ? (overspent / (budgetData.totalPlanned || 1)) : 0;
-      isOk = overspentRate <= 0.05;
+      const plan = budgetData?.totalPlanned;
+      const spt = budgetData?.actualSpent;
       
-      const { end } = getQuarterRange(selectedPeriod);
-      let calculatedPct = 50; // Q2 default
-      if (end === 1) calculatedPct = 25;
-      else if (end === 2) calculatedPct = 50;
-      else if (end === 3) calculatedPct = 75;
-      else if (end === 4) calculatedPct = 100;
-      
-      progress = isOk ? calculatedPct : 0;
+      if (plan === undefined || plan === 0) {
+        const { end } = getQuarterRange(selectedPeriod);
+        let calculatedPct = 50;
+        if (end === 1) calculatedPct = 25;
+        else if (end === 2) calculatedPct = 50;
+        else if (end === 3) calculatedPct = 75;
+        else if (end === 4) calculatedPct = 100;
+        progress = calculatedPct;
+      } else {
+        const os = Math.max(0, spt - plan);
+        const osRate = os / plan;
+        isOk = osRate <= 0.05;
+        if (!isOk) {
+          progress = 0;
+        } else {
+          const { end } = getQuarterRange(selectedPeriod);
+          let basePct = 50;
+          if (end === 1) basePct = 25;
+          else if (end === 2) basePct = 50;
+          else if (end === 3) basePct = 75;
+          else if (end === 4) basePct = 100;
+          
+          const savingsRate = (plan - spt) / plan;
+          const calculatedPct = basePct + (savingsRate * 100 * (basePct / 100));
+          progress = Math.min(100, Math.max(0, Math.round(calculatedPct)));
+        }
+      }
     } else if (kpi.id === "it-kpi-5") {
       progress = relatedTasks.length > 0 
         ? relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length
@@ -1063,7 +1081,22 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       else if (end === 3) targetProgress = 75;
       else if (end === 4) targetProgress = 100;
 
-      achievementRate = targetProgress > 0 ? (progress / targetProgress) * 100 : 100;
+      const plan = budgetData?.totalPlanned;
+      const spt = budgetData?.actualSpent;
+      const overrideVal = getKpiOverride(kpi.id);
+      
+      const actualProgressVal = overrideVal !== undefined ? overrideVal : (() => {
+        if (plan === undefined || plan === 0) return targetProgress;
+        const os = Math.max(0, spt - plan);
+        const osRate = os / plan;
+        if (osRate > 0.05) return 0;
+        
+        const savingsRate = (plan - spt) / plan;
+        const basePct = targetProgress;
+        return Math.min(100, Math.max(0, Math.round(basePct + (savingsRate * 100 * (basePct / 100)))));
+      })();
+
+      achievementRate = targetProgress > 0 ? (actualProgressVal / targetProgress) * 100 : 100;
       
       if (achievementRate >= 85) status = "achieved";
       else if (achievementRate >= 70) status = "warning";
@@ -1921,33 +1954,57 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         </div>
         
         <div className="divide-y divide-border">
-          {[
-            {
-              tag: "risk",
-              title: "RỦI RO LỚN NHẤT",
-              text: "IT-6 Automation chỉ mới đạt 10% so với chỉ tiêu nhưng có trọng số lớn (25%) — tương đương hụt 22.5 điểm BSC, chiếm 43% tổng số điểm còn thiếu toàn phòng. Đã quyết định dời kế hoạch triển khai và đào tạo tập trung sang Quý 3."
-            },
-            {
-              tag: "win",
-              title: "ĐIỂM SÁNG LỚN",
-              text: "IT-3 App Kho hàng đạt 70% tiến độ thực tế, bám sát kế hoạch Golive Q3 — là dự án có sự phối hợp liên phòng ban tốt nhất."
-            },
-            {
-              tag: "watch",
-              title: "CẦN THEO DÕI",
-              text: "Ngữ cảnh Học & Phát triển đạt hiệu suất thấp nhất (13.3%) do cả hai KPI (ML skill, Đào tạo Automation) đều chậm hoặc chuyển thành tự nghiên cứu cá nhân."
-            },
-            {
-              tag: "watch",
-              title: "CẦN THEO DÕI",
-              text: "IT-4 APP dự báo mua hàng đang thay đổi phạm vi: Ban giám đốc chuyển hướng sang dự án AI riêng, IT dừng phát triển thêm — cần chốt lại chỉ tiêu mới phù hợp."
-            },
-            {
-              tag: "watch",
-              title: "CẦN THEO DÕI",
-              text: "IT-1 Chi phí IT báo cáo hoàn thành 60% nhưng thực chi mới đạt 30.8% (210.4M/683.6M) — chi tiêu đang tiết kiệm hơn dự toán, cần làm rõ công thức quy đổi."
-            }
-          ].map((insight, idx) => (
+          {(() => {
+            const it1 = kpiChartData.find((k: any) => k.id === "it-kpi-1");
+            const it3 = kpiChartData.find((k: any) => k.id === "it-kpi-3");
+            const it6 = kpiChartData.find((k: any) => k.id === "it-kpi-6");
+            
+            const it6Progress = it6 ? it6.progress : 0;
+            const it6Weight = it6 ? it6.weight : 0.25;
+            const it6Shortfall = (1 - it6Progress / 100) * it6Weight * 100;
+            const totalShortfall = 100 - totalBscWeighted;
+            const it6ShortfallPercent = totalShortfall > 0 ? (it6Shortfall / totalShortfall) * 100 : 0;
+            
+            const it3Progress = it3 ? it3.progress : 0;
+            
+            const lgPers = perspectives.find((p: any) => p.name === "Học hỏi & Phát triển");
+            const lgProgress = lgPers ? lgPers.progressRate : 0;
+            
+            const it1Progress = it1 ? it1.progress : 0;
+            const planned = budgetData?.totalPlanned || 0;
+            const spent = budgetData?.actualSpent || 0;
+            const budgetPct = planned > 0 ? (spent / planned) * 100 : 0;
+            const plannedM = (planned / 1000000).toFixed(1);
+            const spentM = (spent / 1000000).toFixed(1);
+
+            return [
+              {
+                tag: "risk",
+                title: "RỦI RO LỚN NHẤT",
+                text: `IT-6 Automation chỉ mới đạt ${it6Progress.toFixed(0)}% so với chỉ tiêu nhưng có trọng số lớn (${(it6Weight * 100).toFixed(0)}%) — tương đương hụt ${it6Shortfall.toFixed(1)} điểm BSC, chiếm ${it6ShortfallPercent.toFixed(0)}% tổng số điểm còn thiếu toàn phòng. Đã quyết định dời kế hoạch triển khai và đào tạo tập trung sang Quý 3.`
+              },
+              {
+                tag: "win",
+                title: "ĐIỂM SÁNG LỚN",
+                text: `IT-3 App Kho hàng đạt ${it3Progress.toFixed(0)}% tiến độ thực tế, bám sát kế hoạch Golive Q3 — là dự án có sự phối hợp liên phòng ban tốt nhất.`
+              },
+              {
+                tag: "watch",
+                title: "CẦN THEO DÕI",
+                text: `Ngữ cảnh Học & Phát triển đạt hiệu suất thấp nhất (${lgProgress.toFixed(1)}%) do cả hai KPI (ML skill, Đào tạo Automation) đều chậm hoặc chuyển thành tự nghiên cứu cá nhân.`
+              },
+              {
+                tag: "watch",
+                title: "CẦN THEO DÕI",
+                text: "IT-4 APP dự báo mua hàng đang thay đổi phạm vi: Ban giám đốc chuyển hướng sang dự án AI riêng, IT dừng phát triển thêm — cần chốt lại chỉ tiêu mới phù hợp."
+              },
+              {
+                tag: "watch",
+                title: "CẦN THEO DÕI",
+                text: `IT-1 Chi phí IT báo cáo hoàn thành ${it1Progress.toFixed(0)}% nhưng thực chi mới đạt ${budgetPct.toFixed(1)}% (${spentM}M/${plannedM}M) — chi tiêu đang tiết kiệm hơn dự toán, cần làm rõ công thức quy đổi.`
+              }
+            ];
+          })().map((insight, idx) => (
             <div key={idx} className="py-4 first:pt-0 last:pb-0 flex items-start gap-4">
               <span className={`text-xs font-extrabold tracking-wider px-2.5 py-1 rounded-lg border uppercase shrink-0 font-heading ${
                 insight.tag === "risk" 

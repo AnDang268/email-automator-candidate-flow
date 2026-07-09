@@ -157,11 +157,13 @@ BEGIN
   
   -- Quý 2
   INSERT INTO public.bod_quarterly_tasks (report_id, title, description, progress, status, priority) VALUES
-    (v_q2_report_id, '4.2 Phát triển quy trình #3-5: các tự động hóa bổ sung', '[KPI 6 - Automation] Đầu ra: 5 flow thực hiện. Phụ trách: IT.', 0, 'TODO', 'HIGH'),
-    (v_q2_report_id, '5.1 Tạo chương trình đào tạo N8N', '[KPI 6 - Automation] Đầu ra: tài liệu đào tạo: video, tài liệu, bài tập thực hành. Phụ trách: IT.', 0, 'TODO', 'MEDIUM');
+    (v_q2_report_id, '4.2 Khảo sát nhu cầu và chuẩn bị kế hoạch chuyển đổi triển khai Automation sang Q3', '[KPI 6 - Automation] Triển khai dời sang Q3. Q2 tập trung khảo sát luồng nghiệp vụ. Phụ trách: IT.', 0, 'TODO', 'HIGH'),
+    (v_q2_report_id, '4.3 Nghiên cứu công cụ và chuẩn bị tài liệu hướng dẫn sử dụng N8N', '[KPI 6 - Automation] Chuẩn bị tài liệu đào tạo N8N. Phụ trách: IT.', 0, 'TODO', 'MEDIUM');
   
   -- Quý 3
   INSERT INTO public.bod_quarterly_tasks (report_id, title, description, progress, status, priority) VALUES
-    (v_q3_report_id, '5.2 Tổ chức đào tạo N8N (4 buổi)', '[KPI 6 - Automation] Đầu ra: 4 buổi đào tạo (Q1, Q2, Q3, Q4) >= 30% nhân viên có thể tự quy trình đơn giản. Phụ trách: IT.', 0, 'TODO', 'MEDIUM');
+    (v_q3_report_id, '4.4 Thiết kế, cấu hình và triển khai 6 luồng automation tự động hóa do IT và team cùng phối hợp xác định', '[KPI 6 - Automation] Đầu ra: 6 luồng automation vận hành chính thức. Phụ trách: IT.', 0, 'TODO', 'HIGH'),
+    (v_q3_report_id, '4.5 Soạn thảo và hoàn thiện tài liệu hướng dẫn sử dụng N8N', '[KPI 6 - Automation] Đầu ra: Bộ tài liệu hướng dẫn sử dụng N8N hoàn thành. Phụ trách: IT.', 0, 'TODO', 'MEDIUM'),
+    (v_q3_report_id, '4.6 Tổ chức 3 lớp hướng dẫn thực hành về N8N cho nhân sự các phòng ban', '[KPI 6 - Automation] Đầu ra: 4 buổi đào tạo (Q1, Q2, Q3, Q4) >= 30% nhân viên có thể tự quy trình đơn giản. Phụ trách: IT.', 0, 'TODO', 'MEDIUM');
 
 END $$;
