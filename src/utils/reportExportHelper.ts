@@ -86,6 +86,31 @@ export async function exportToPdf(
             overflow: visible !important;
             max-height: none !important;
           }
+          /* Increase font sizes globally during print to make A3 highly legible */
+          .text-xs, [class*="text-xs"], td, th {
+            font-size: 14px !important;
+          }
+          .text-sm, [class*="text-sm"] {
+            font-size: 16px !important;
+          }
+          .text-base, [class*="text-base"] {
+            font-size: 18.5px !important;
+          }
+          .text-lg, [class*="text-lg"] {
+            font-size: 21px !important;
+          }
+          .text-xl, [class*="text-xl"] {
+            font-size: 24px !important;
+          }
+          .text-2xl, [class*="text-2xl"] {
+            font-size: 28px !important;
+          }
+          .text-3xl, [class*="text-3xl"] {
+            font-size: 36px !important;
+          }
+          body, p, span, div, h1, h2, h3, h4, table, td, th {
+            line-height: 1.45 !important;
+          }
           /* Hide all action controls, upload buttons, inputs, sliders, delete trash cans, and menus */
           button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, 
           svg.lucide-presentation, svg.lucide-pencil, svg.lucide-save, svg.lucide-refresh-cw, 
@@ -348,14 +373,39 @@ export async function exportMergedToPdf(
                white-space: normal !important;
                word-break: break-word !important;
              }
-             /* Disable line-clamp during print to show full text and avoid html2canvas clipping bugs */
-             .line-clamp-1, .line-clamp-2, .line-clamp-3, [class*="line-clamp-"] {
-               display: block !important;
-               -webkit-line-clamp: unset !important;
-               -webkit-box-orient: unset !important;
-               overflow: visible !important;
-               max-height: none !important;
-             }
+              /* Disable line-clamp during print to show full text and avoid html2canvas clipping bugs */
+              .line-clamp-1, .line-clamp-2, .line-clamp-3, [class*="line-clamp-"] {
+                display: block !important;
+                -webkit-line-clamp: unset !important;
+                -webkit-box-orient: unset !important;
+                overflow: visible !important;
+                max-height: none !important;
+              }
+              /* Increase font sizes globally during print to make A3 highly legible */
+              .text-xs, [class*="text-xs"], td, th {
+                font-size: 14px !important;
+              }
+              .text-sm, [class*="text-sm"] {
+                font-size: 16px !important;
+              }
+              .text-base, [class*="text-base"] {
+                font-size: 18.5px !important;
+              }
+              .text-lg, [class*="text-lg"] {
+                font-size: 21px !important;
+              }
+              .text-xl, [class*="text-xl"] {
+                font-size: 24px !important;
+              }
+              .text-2xl, [class*="text-2xl"] {
+                font-size: 28px !important;
+              }
+              .text-3xl, [class*="text-3xl"] {
+                font-size: 36px !important;
+              }
+              body, p, span, div, h1, h2, h3, h4, table, td, th {
+                line-height: 1.45 !important;
+              }
              button, label, input, select, svg.lucide-trash2, svg.lucide-plus, svg.lucide-download, 
             svg.lucide-presentation, svg.lucide-pencil, svg.lucide-save, svg.lucide-refresh-cw, 
             svg.lucide-help-circle, [class*="Slider"], .accent-accent, .sticky, [class*='FilterBar'], .print-hidden {

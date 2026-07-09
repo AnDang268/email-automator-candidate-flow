@@ -893,7 +893,12 @@ export const ActionPlanDashboard = ({
                     <div className="grid gap-3.5 sm:grid-cols-2">
                       {tasksInGroup.map(t => {
                         return (
-                          <div key={t.id} className="bg-surface border border-border/80 p-4 rounded-xl flex flex-col justify-between gap-3 shadow-xs hover:border-slate-350 dark:hover:border-slate-750 transition-all font-sans relative overflow-hidden">
+                          <div 
+                            key={t.id} 
+                            className={`bg-surface border border-border/80 p-4 rounded-xl flex flex-col justify-between gap-3 shadow-xs hover:border-slate-350 dark:hover:border-slate-750 transition-all font-sans relative overflow-hidden ${
+                              tasksInGroup.length === 1 ? "sm:col-span-2" : ""
+                            }`}
+                          >
                             <div className="text-left space-y-2">
                               <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-1.5">
                                 <span className={`font-extrabold text-[9px] px-1.5 py-0.5 rounded-md font-heading uppercase ${
