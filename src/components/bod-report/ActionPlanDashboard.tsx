@@ -4,10 +4,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { 
   ClipboardCheck, AlertCircle, Save, TrendingUp, Sparkles, CheckCircle2, 
   ArrowUpRight, Zap, Target, BookOpen, AlertTriangle, ChevronRight,
-  DollarSign, Users
+  DollarSign, Users, MessageSquare
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { FALLBACK_KPI_DEFINITIONS, MOCK_TASKS } from "./kpiConstants";
+import { 
+  Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, 
+  DialogDescription, DialogFooter, DialogClose 
+} from "@/components/ui/dialog";
 
 interface ActionPlanDashboardProps {
   selectedYear: string;
@@ -130,7 +134,7 @@ export const ActionPlanDashboard = ({
     }));
   };
 
-  // 1. QUERY: Fetch dynamic KPI definitions from app_config
+  // 1. QUERY: Fetch dynamic KPI definitions & overrides from app_config
   const { data: configKpis } = useQuery({
     queryKey: ["bsc-app-config-action-plan"],
     refetchOnWindowFocus: false,
@@ -138,11 +142,20 @@ export const ActionPlanDashboard = ({
       const { data, error } = await supabase
         .from("app_config")
         .select("key, value")
-        .eq("key", "bsc.kpis.definitions")
-        .maybeSingle();
+        .in("key", ["bsc.kpis.definitions", "bsc.kpi_progress.override"]);
         
       if (error || !data) return null;
-      return JSON.parse(data.value);
+      
+      const definitionsStr = data.find(item => item.key === "bsc.kpis.definitions")?.value;
+      const progressOverrideStr = data.find(item => item.key === "bsc.kpi_progress.override")?.value;
+      
+      const definitions = definitionsStr ? JSON.parse(definitionsStr) : null;
+      const progressOverrides = progressOverrideStr ? (typeof progressOverrideStr === 'string' ? JSON.parse(progressOverrideStr) : progressOverrideStr) : null;
+      
+      return {
+        definitions,
+        progressOverrides
+      };
     }
   });
 
@@ -409,14 +422,28 @@ export const ActionPlanDashboard = ({
       }
     });
 
-    const resolvedKpis = configKpis?.IT || FALLBACK_KPI_DEFINITIONS.IT;
+    const resolvedKpis = configKpis?.definitions?.IT || FALLBACK_KPI_DEFINITIONS.IT;
+
+    const getKpiOverride = (kpiId: string) => {
+      const overrides = configKpis?.progressOverrides;
+      if (overrides && overrides[selectedYear] && overrides[selectedYear][selectedPeriod]) {
+        const val = overrides[selectedYear][selectedPeriod][kpiId];
+        if (val !== undefined && val !== null) {
+          return val;
+        }
+      }
+      return undefined;
+    };
 
     return resolvedKpis.map((kpi: any) => {
       const relatedTasks = activeTasks.filter(t => t.kpiId === kpi.id);
       let progress = 0;
       const isBudgetKpi = kpi.id === "it-kpi-1";
       
-      if (isBudgetKpi) {
+      const overrideVal = getKpiOverride(kpi.id);
+      if (overrideVal !== undefined) {
+        progress = overrideVal;
+      } else if (isBudgetKpi) {
         const plan = budgetData?.totalPlanned;
         const spt = budgetData?.actualSpent;
         
@@ -624,7 +651,7 @@ export const ActionPlanDashboard = ({
 
   const getKpiInfo = (kpiId: string) => {
     const fallbackKpis = FALLBACK_KPI_DEFINITIONS.IT;
-    const dbKpis = configKpis?.IT || [];
+    const dbKpis = configKpis?.definitions?.IT || [];
     const allKpis = [...dbKpis, ...fallbackKpis];
     const kpi = allKpis.find(k => k.id === kpiId);
     if (kpi) {
@@ -794,24 +821,67 @@ export const ActionPlanDashboard = ({
                           </div>
 
                           {/* Executive Callout Note Area */}
-                          {(!expandedMode || (kpiNote && kpiNote.trim())) && (
-                            <div className="w-full bg-amber-500/5 dark:bg-amber-500/[0.02] border-l-2 border-l-amber-500/70 p-3.5 rounded-r-lg mt-2">
+                          {expandedMode && kpiNote && kpiNote.trim() && (
+                            <div className="w-full bg-amber-500/5 dark:bg-amber-500/[0.02] border-l-2 border-l-amber-500/70 p-3.5 rounded-r-lg mt-2 text-left animate-fade-in">
                               <label className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest mb-1.5">
                                 Ghi chú chỉ đạo của Ban điều hành / Action Notes:
                               </label>
-                              {expandedMode ? (
-                                <div className="text-sm font-semibold text-slate-755 dark:text-slate-300 min-h-[40px] leading-relaxed whitespace-pre-line text-left font-medium">
-                                  {kpiNote}
-                                </div>
-                              ) : (
-                                <textarea
-                                  value={kpiNote}
-                                  onChange={(e) => handleRescueNoteChange(kpi.id, e.target.value)}
-                                  onBlur={() => saveNotesMutation.mutate()}
-                                  placeholder={`Nhập ý kiến chỉ đạo hành động cứu vãn cụ thể cho KPI ${kpi.code} tại đây...`}
-                                  className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[55px]"
-                                />
-                              )}
+                              <div className="text-sm font-semibold text-slate-755 dark:text-slate-300 min-h-[40px] leading-relaxed whitespace-pre-line font-medium">
+                                {kpiNote}
+                              </div>
+                            </div>
+                          )}
+
+                          {!expandedMode && (
+                            <div className="w-full mt-2.5 flex justify-start">
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                  <button className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+                                    kpiNote && kpiNote.trim()
+                                      ? "bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 border-amber-500/25 shadow-sm"
+                                      : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
+                                  }`}>
+                                    <MessageSquare className="h-3.5 w-3.5" />
+                                    {kpiNote && kpiNote.trim() ? "Sửa ý kiến chỉ đạo của BOD" : "Thêm ý kiến chỉ đạo của BOD"}
+                                    {kpiNote && kpiNote.trim() && (
+                                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping inline-block" />
+                                    )}
+                                  </button>
+                                </DialogTrigger>
+                                <DialogContent className="sm:max-w-lg bg-surface border border-border p-6 rounded-xl font-sans text-left">
+                                  <DialogHeader>
+                                    <DialogTitle className="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 uppercase tracking-wide font-heading">
+                                      <MessageSquare className="h-5 w-5 text-amber-500" />
+                                      Ý kiến chỉ đạo của BOD: {kpi.code}
+                                    </DialogTitle>
+                                    <DialogDescription className="text-xs text-muted-foreground mt-1">
+                                      Nhập ý kiến chỉ đạo và hành động cụ thể từ Ban điều hành (BOD) cho mục tiêu này.
+                                    </DialogDescription>
+                                  </DialogHeader>
+                                  
+                                  <div className="py-4">
+                                    <textarea
+                                      value={kpiNote}
+                                      onChange={(e) => handleRescueNoteChange(kpi.id, e.target.value)}
+                                      onBlur={() => saveNotesMutation.mutate()}
+                                      placeholder={`Nhập ý kiến chỉ đạo cứu vãn cụ thể cho KPI ${kpi.code} tại đây...`}
+                                      className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-3 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[140px] leading-relaxed"
+                                      autoFocus
+                                    />
+                                  </div>
+                                  
+                                  <DialogFooter className="sm:justify-end gap-2 border-t border-border pt-4">
+                                    <DialogClose asChild>
+                                      <button 
+                                        onClick={() => saveNotesMutation.mutate()}
+                                        className="px-4 py-2 text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors shadow-sm"
+                                      >
+                                        Lưu & Đóng
+                                      </button>
+                                    </DialogClose>
+                                  </DialogFooter>
+                                </DialogContent>
+                              </Dialog>
                             </div>
                           )}
                         </div>
