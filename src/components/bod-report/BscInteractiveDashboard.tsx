@@ -2831,21 +2831,21 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             <svg className="absolute top-0 left-0 w-full h-full pointer-events-none z-10">
               <defs>
                 <linearGradient id="line-gradient-default" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#94a3b8" />
-                  <stop offset="100%" stopColor="#cbd5e1" />
+                  <stop offset="0%" stopColor="#475569" />
+                  <stop offset="100%" stopColor="#64748b" />
                 </linearGradient>
                 <linearGradient id="line-gradient-active" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#3b82f6" />
-                  <stop offset="100%" stopColor="#c9a84c" />
+                  <stop offset="0%" stopColor="#2563eb" />
+                  <stop offset="100%" stopColor="#d97706" />
                 </linearGradient>
               </defs>
               {mapPaths.map((path, idx) => {
                 let strokeColor = "url(#line-gradient-default)";
-                let strokeWidth = 1.5;
-                let strokeDash = "4,4";
+                let strokeWidth = 2.5;
+                let strokeDash = "none";
                 let anim = "none";
                 let filter = "none";
-                let opacity = 0.3;
+                let opacity = 0.5;
 
                 const x1 = path.x1;
                 const y1 = path.y1;
@@ -2856,14 +2856,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
                 if (path.isHighlighted) {
                   strokeColor = "url(#line-gradient-active)";
-                  strokeWidth = 3;
-                  strokeDash = "6,4";
-                  anim = "dash 1.5s linear infinite";
-                  filter = "drop-shadow(0 0 6px rgba(59, 130, 246, 0.8))";
+                  strokeWidth = 4.5;
+                  strokeDash = "8,4";
+                  anim = "dash 1.2s linear infinite";
+                  filter = "drop-shadow(0 0 8px rgba(37, 99, 235, 0.7))";
                   opacity = 1.0;
                 } else if (path.isDimmed) {
-                  opacity = 0.08;
-                  strokeWidth = 1;
+                  opacity = 0.12;
+                  strokeWidth = 1.5;
                 }
 
                 const label = getConnectionLabel(path.ctyId, path.itId);
