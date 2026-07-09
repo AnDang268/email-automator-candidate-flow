@@ -3071,7 +3071,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                             const cardColorStyle = isSelected
                               ? "bg-accent-soft border-2 border-accent shadow-md shadow-accent/10 scale-[1.01] cursor-pointer"
                               : !isClickable
-                                ? "border-slate-100 bg-slate-50/35 text-slate-500 hover:border-slate-300"
+                                ? "border-slate-100 bg-slate-50/20 text-slate-400 opacity-45 cursor-not-allowed select-none"
                                 : pct >= 85
                                   ? "border-emerald-200 bg-emerald-50/20 text-emerald-950 hover:bg-emerald-50/40 cursor-pointer"
                                   : pct >= 70
@@ -3089,35 +3089,45 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                               >
                                 <div className="flex justify-between items-start gap-3">
                                   <h4 className="font-bold text-xs font-heading leading-tight">{node.name}</h4>
-                                  {pct > 0 ? (
-                                    <span className={`text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded-md ${
-                                      pct >= 85 ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20" :
-                                      pct >= 70 ? "bg-amber-500/10 text-amber-700 border border-amber-500/20" :
-                                      "bg-rose-500/10 text-rose-700 border border-rose-500/20"
-                                    }`}>
-                                      {pct >= 85 ? "ĐẠT" : pct >= 70 ? "CẢNH BÁO" : "Chưa đạt"}
-                                    </span>
+                                  {isClickable ? (
+                                    pct > 0 ? (
+                                      <span className={`text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded-md ${
+                                        pct >= 85 ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20" :
+                                        pct >= 70 ? "bg-amber-500/10 text-amber-700 border border-amber-500/20" :
+                                        "bg-rose-500/10 text-rose-700 border border-rose-500/20"
+                                      }`}>
+                                        {pct >= 85 ? "ĐẠT" : pct >= 70 ? "CẢNH BÁO" : "Chưa đạt"}
+                                      </span>
+                                    ) : (
+                                      <span className="text-[8px] font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-md">
+                                        Chưa bắt đầu
+                                      </span>
+                                    )
                                   ) : (
-                                    <span className="text-[8px] font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-md">
-                                      Chưa bắt đầu
+                                    <span className="text-[8px] font-bold text-slate-400 bg-slate-100/60 px-1.5 py-0.5 rounded-md uppercase">
+                                      N/A
                                     </span>
                                   )}
                                 </div>
                                 
                                 <div className="flex items-center justify-between text-xs text-muted-foreground font-semibold">
                                   <span>Chỉ tiêu: {node.target}</span>
-                                  <span className="font-mono text-primary">{Math.round(pct)}%</span>
+                                  <span className="font-mono text-primary">
+                                    {isClickable ? `${Math.round(pct)}%` : "N/A"}
+                                  </span>
                                 </div>
 
-                                <div className="h-1 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                  <div 
-                                    className={`h-full rounded-full transition-all duration-300 ${
-                                      pct >= 85 ? "bg-emerald-500" :
-                                      pct >= 70 ? "bg-amber-500" : pct > 0 ? "bg-rose-500" : "bg-slate-300"
-                                    }`}
-                                    style={{ width: `${pct}%` }}
-                                  />
-                                </div>
+                                {isClickable && (
+                                  <div className="h-1 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                    <div 
+                                      className={`h-full rounded-full transition-all duration-300 ${
+                                        pct >= 85 ? "bg-emerald-500" :
+                                        pct >= 70 ? "bg-amber-500" : pct > 0 ? "bg-rose-500" : "bg-slate-300"
+                                      }`}
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </div>
+                                )}
 
                                 {getCompanyKpiContributors(node.id) && (
                                   <div className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800/40 flex flex-col gap-0.5 text-[9.5px]">
