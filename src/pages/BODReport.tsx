@@ -789,7 +789,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
     <div 
       className={`page-container flex flex-col overflow-hidden bg-slate-50/40 dark:bg-[#060D17] ${
         expandedMode 
-          ? `fixed inset-y-0 right-0 z-50 h-screen bg-slate-50 dark:bg-[#060D17] text-slate-900 dark:text-slate-100 transition-all duration-300 ${
+          ? `fixed inset-y-0 right-0 z-50 h-screen bg-slate-50 dark:bg-[#060D17] text-slate-900 dark:text-slate-100 transition-all duration-300 !w-auto ${
               sidebarExpanded ? "left-72" : "left-16"
             }` 
           : "h-screen"
@@ -802,25 +802,23 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
             {/* 1. When the dock is collapsed/hidden: show a small floating trigger pill in the top-center */}
             {!showMenu && (
               <div className="fixed right-0 top-[20%] -translate-y-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-right-4 duration-300">
-                <div className="flex flex-col items-center gap-2 bg-slate-950/95 text-white border border-r-0 border-slate-800/80 pl-2 pr-3 py-3 rounded-l-2xl shadow-2xl backdrop-blur-md">
+                <div className="flex flex-col items-center gap-2 bg-slate-950/95 text-white border border-r-0 border-slate-800/80 pl-1.5 pr-2 py-2.5 rounded-l-xl shadow-2xl backdrop-blur-md">
                   <button
                     type="button"
                     onClick={() => setShowMenu(true)}
-                    className="flex flex-col items-center gap-1 p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-blue-400 cursor-pointer transition-all active:scale-95 w-14"
-                    title="Hiện Menu"
+                    className="flex items-center justify-center p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-blue-400 cursor-pointer transition-all active:scale-95 h-9 w-9"
+                    title="Mở Menu"
                   >
                     <Eye className="h-4 w-4" />
-                    <span className="text-[9px]">Mở Menu</span>
                   </button>
-                  <div className="w-8 h-px bg-slate-850" />
+                  <div className="w-6 h-px bg-slate-800" />
                   <button
                     type="button"
                     onClick={() => setExpandedMode(false)}
-                    className="flex flex-col items-center gap-1 p-2 rounded-xl bg-rose-600 hover:bg-rose-700 border-none text-[10px] font-bold text-white cursor-pointer transition-all active:scale-95 shadow-md w-14"
-                    title="Thoát trình chiếu"
+                    className="flex items-center justify-center p-2 rounded-lg bg-rose-600 hover:bg-rose-700 border-none text-white cursor-pointer transition-all active:scale-95 shadow-md h-9 w-9"
+                    title="Thoát"
                   >
                     <X className="h-4 w-4" />
-                    <span className="text-[9px]">Thoát</span>
                   </button>
                 </div>
               </div>
