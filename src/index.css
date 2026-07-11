@@ -349,21 +349,30 @@ All colors MUST be HSL.
 /* =================================================================
    THEME STYLING FOR BOD REPORT (Giao diện & Thiết kế)
    ================================================================= */
-.bod-report-theme-root {
-  font-family: var(--theme-font-family, inherit) !important;
-}
-
+.bod-report-theme-root,
+.bod-report-theme-root *,
 .bod-report-theme-root h1, 
 .bod-report-theme-root h2, 
 .bod-report-theme-root h3, 
 .bod-report-theme-root h4, 
 .bod-report-theme-root h5, 
 .bod-report-theme-root h6, 
-.bod-report-theme-root .font-heading {
+.bod-report-theme-root .font-heading,
+.bod-report-theme-root .font-sans,
+.bod-report-theme-root button,
+.bod-report-theme-root input,
+.bod-report-theme-root select,
+.bod-report-theme-root textarea {
   font-family: var(--theme-font-family, inherit) !important;
 }
 
 /* Base font scaling */
+.bod-report-theme-root {
+  font-size: calc(var(--theme-font-scale, 1) * 1rem) !important;
+}
+
+.bod-report-theme-root .text-[10px] { font-size: calc(var(--theme-font-scale, 1) * 0.625rem) !important; }
+.bod-report-theme-root .text-[11px] { font-size: calc(var(--theme-font-scale, 1) * 0.6875rem) !important; }
 .bod-report-theme-root .text-xs { font-size: calc(var(--theme-font-scale, 1) * 0.75rem) !important; }
 .bod-report-theme-root .text-sm { font-size: calc(var(--theme-font-scale, 1) * 0.875rem) !important; }
 .bod-report-theme-root .text-base { font-size: calc(var(--theme-font-scale, 1) * 1rem) !important; }
