@@ -1100,12 +1100,29 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       if (!taskKpiId && dept === "IT") {
         const desc = (t.description || t.deliverable || "").toLowerCase();
         const title = (t.title || "").toLowerCase();
-        if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation")) return "it-kpi-6";
-        if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml")) return "it-kpi-5";
-        if (desc.includes("[kpi 4")) return "it-kpi-4";
-        if (desc.includes("[kpi 3")) return "it-kpi-3";
-        if (desc.includes("[kpi 2")) return "it-kpi-2";
-        if (desc.includes("[kpi 1")) return "it-kpi-1";
+        if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation")) {
+          taskKpiId = "it-kpi-6";
+        } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml")) {
+          taskKpiId = "it-kpi-5";
+        } else if (desc.includes("[kpi 4")) {
+          taskKpiId = "it-kpi-4";
+        } else if (desc.includes("[kpi 3")) {
+          taskKpiId = "it-kpi-3";
+        } else if (desc.includes("[kpi 2")) {
+          taskKpiId = "it-kpi-2";
+        } else if (desc.includes("[kpi 1")) {
+          taskKpiId = "it-kpi-1";
+        } else {
+          const match = t.title.match(/^(\d+\.\d+)/);
+          const code = match ? match[1] : "";
+          if (code) {
+            if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
+            else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
+            else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
+            else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+            else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+          }
+        }
       }
       return taskKpiId === kpiId;
     });
