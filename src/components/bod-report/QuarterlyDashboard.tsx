@@ -175,10 +175,14 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
   } | null>(null);
 
   const [activeKpiId, setActiveKpiId] = useState<string | null>(null);
+  const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
+  const [isEvidenceExpanded, setIsEvidenceExpanded] = useState(true);
 
   // Reset active KPI selected in modal when modal changes
   useEffect(() => {
     setActiveKpiId(null);
+    setExpandedTaskId(null);
+    setIsEvidenceExpanded(true);
   }, [selectedBscDetail]);
 
   const getGroupedTasks = () => {
@@ -2341,157 +2345,24 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               <button 
                 type="button"
                 onClick={() => setSelectedBscDetail(null)}
-                className="text-muted-foreground hover:text-foreground cursor-pointer p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 rounded-full transition-colors border-none bg-transparent"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <div className="flex-1 overflow-hidden flex flex-col bg-slate-50/50 dark:bg-slate-900/10">
-              {(() => {
-                const filtered = kpiChartData.filter((k: any) => {
-                  if (selectedBscDetail.type === "perspective") {
-                    const definition = resolvedKpis.find((rk: any) => rk.id === k.id);
-                    return definition?.perspective === selectedBscDetail.value;
-                  } else {
-                    return k.status === selectedBscDetail.value;
-                  }
-                });
-
-                if (filtered.length === 0) {
-                  return (
-                    <div className="text-center py-8 text-muted-foreground text-sm font-semibold italic flex-1 flex items-center justify-center">
-                      Không có chỉ số nào trong danh mục này.
-                    </div>
-                  );
-                }
-
-                // Dynamic calculations for summary top area
-                const totalWeightSum = filtered.reduce((sum: number, k: any) => sum + k.weight, 0);
-                const weightedProgressSum = filtered.reduce((sum: number, k: any) => sum + (k.progress * k.weight), 0);
-                const avgProgress = totalWeightSum > 0 ? Math.round(weightedProgressSum / totalWeightSum) : 0;
-
-                let avgRagText = "Chưa đạt";
-                let avgRagColor = "bg-rose-500/10 text-rose-500 border-rose-500/25";
-                if (avgProgress >= 85) {
-                  avgRagText = "Đạt";
-                  avgRagColor = "bg-emerald-500/10 text-emerald-550 border-emerald-500/25";
-                } else if (avgProgress >= 70) {
-                  avgRagText = "Cảnh báo";
-                  avgRagColor = "bg-amber-500/10 text-amber-600 border-amber-500/25";
-                }
-
-                // Helper to resolve active selection
-                const currentActiveKpiId = activeKpiId && filtered.some((k: any) => k.id === activeKpiId) 
-                  ? activeKpiId 
-                  : filtered[0]?.id;
-                const selectedKpi = filtered.find((k: any) => k.id === currentActiveKpiId);
-
-                // Helper: Mock task attachments
-                const getTaskAttachments = (taskId: string) => {
-                  const TASK_ATTACHMENTS: Record<string, Array<{ type: "file" | "link"; name: string; sizeOrUrl: string }>> = {
-                    "mock-7": [
-                      { type: "file", name: "Ket-qua-kiem-thu-model.xlsx", sizeOrUrl: "540 KB" }
-                    ],
-                    "mock-8": [
-                      { type: "file", name: "Config-demand-planning.xml", sizeOrUrl: "32 KB" }
-                    ],
-                    "it-kpi-1-task-1": [
-                      { type: "file", name: "Bao-cao-ra-soat-Q1Q2.xlsx", sizeOrUrl: "480 KB" },
-                      { type: "link", name: "Biên bản họp rà soát", sizeOrUrl: "docs.google.com" }
-                    ],
-                    "it-kpi-1-task-2": [
-                      { type: "file", name: "Hop-dong-AWS-v3.pdf", sizeOrUrl: "2.1 MB" }
-                    ]
-                  };
-                  return TASK_ATTACHMENTS[taskId] || [];
+                className="text-muted-foreground hover:text-foreground cursor-pointer p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 rou                // Helper: Get task attachments from system database
+                const getTaskAttachments = (task: any) => {
+                  return task.attachments || task.evidence || task.files || [];
                 };
 
                 // Helper: Get task due date
                 const getTaskDueDate = (task: any) => {
-                  if (task.due_date) return task.due_date;
-                  if (task.id?.includes("q1") || task.code?.startsWith("1.1") || task.code?.startsWith("1.2") || task.id === "mock-1" || task.id === "mock-2" || task.id === "mock-3" || task.id === "mock-4" || task.id === "mock-5" || task.id === "mock-51" || task.id === "mock-6" || task.id === "mock-50") {
-                    return "31/03/2026";
-                  }
-                  return "30/06/2026";
+                  return task.due_date || task.deadline || "";
                 };
 
-                // Helper: Mock tasks for IT-1 to match user screenshot exactly!
+                // Helper: Get tasks for KPI from system database
                 const getTasksForKpi = (kpiId: string) => {
-                  let tasks = localTasks.filter((t: any) => t.kpiId === kpiId || t.kpi_id === kpiId);
-                  if (kpiId === "it-kpi-1" && tasks.length === 0) {
-                    tasks = [
-                      {
-                        id: "it-kpi-1-task-1",
-                        code: "1.1",
-                        title: "1.1 Rà soát ngân sách Q1/Q2",
-                        deliverable: "Bản đối chiếu chi tiết thực tế so với kế hoạch",
-                        owner: "IT",
-                        progress: 100,
-                        due_date: "31/03/2026",
-                        evidence_count: 2
-                      },
-                      {
-                        id: "it-kpi-1-task-2",
-                        code: "1.2",
-                        title: "1.2 Đàm phán lại hợp đồng vendor cloud",
-                        deliverable: "Hợp đồng AWS điều chỉnh giá",
-                        owner: "IT",
-                        progress: 75,
-                        due_date: "30/06/2026",
-                        evidence_count: 1
-                      },
-                      {
-                        id: "it-kpi-1-task-3",
-                        code: "1.3",
-                        title: "1.3 Rà soát chi phí Cloud và Camera",
-                        deliverable: "Báo cáo tối ưu tài nguyên Cloud",
-                        owner: "IT",
-                        progress: 30,
-                        due_date: "30/06/2026",
-                        evidence_count: 0
-                      },
-                      {
-                        id: "it-kpi-1-task-4",
-                        code: "1.4",
-                        title: "1.4 Đối chiếu công nợ nhà cung cấp",
-                        deliverable: "Biên bản xác nhận công nợ Q2",
-                        owner: "IT",
-                        progress: 0,
-                        due_date: "30/06/2026",
-                        evidence_count: 0
-                      },
-                      {
-                        id: "it-kpi-1-task-5",
-                        code: "1.5",
-                        title: "1.5 Lập tờ trình đề xuất ngân sách đầu tư mới",
-                        deliverable: "Tờ trình trình duyệt BOD",
-                        owner: "IT",
-                        progress: 0,
-                        due_date: "30/06/2026",
-                        evidence_count: 0
-                      }
-                    ];
-                  }
-                  return tasks;
+                  return localTasks.filter((t: any) => t.kpiId === kpiId || t.kpi_id === kpiId);
                 };
 
-                // Helper: Mock KPI evidence for IT-1 to match user screenshot exactly!
+                // Helper: Get KPI evidence from system database
                 const getKpiEvidence = (kpi: any) => {
-                  let evidence = kpi.evidence || [];
-                  if (kpi.id === "it-kpi-1" && evidence.length === 0) {
-                    evidence = [
-                      {
-                        src: "#",
-                        caption: "Ke-hoach-ngan-sach-IT-2026.pdf",
-                        date: "15/01/2026",
-                        author: "Trần Văn A",
-                        size: "1.2 MB"
-                      }
-                    ];
-                  }
-                  return evidence;
+                  return kpi.evidence || [];
                 };
 
                 return (
@@ -2616,7 +2487,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                               <div className="flex justify-between items-start gap-3 border-b border-slate-150 dark:border-slate-850 pb-3">
                                 <div className="text-left flex-1">
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="font-extrabold text-[10px] px-2 py-0.5 rounded bg-slate-905 text-white dark:bg-slate-800 text-slate-700 dark:text-slate-350 font-heading">
+                                    <span className="font-extrabold text-[10px] px-2 py-0.5 rounded bg-slate-905 text-white dark:bg-slate-850 text-slate-700 dark:text-slate-350 font-heading">
                                       {definition?.code || selectedKpi.id.toUpperCase().replace("-KPI-", "-")}
                                     </span>
                                     <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${ragColor}`}>
@@ -2666,61 +2537,69 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                 </div>
                               )}
 
-                              {/* MINH CHỨNG KPI Section */}
+                              {/* MINH CHỨNG KPI Section (Collapsible) */}
                               <div className="space-y-2.5 text-left border-t border-slate-150 dark:border-slate-850 pt-4">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-widest block font-heading flex items-center gap-1.5">
+                                <div 
+                                  className="flex items-center justify-between cursor-pointer select-none group/title"
+                                  onClick={() => setIsEvidenceExpanded(!isEvidenceExpanded)}
+                                >
+                                  <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-widest block font-heading flex items-center gap-1.5 group-hover/title:text-slate-700 dark:group-hover/title:text-slate-300 transition-colors">
                                     <Paperclip className="h-3.5 w-3.5 text-slate-400" />
                                     MINH CHỨNG KPI ({kpiEvidence.length})
                                   </span>
-                                  <label className="text-[10px] font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-0.5 border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-2 py-0.5 rounded transition-all shadow-sm shrink-0 font-heading">
-                                    <Plus className="h-3 w-3" />
-                                    Thêm
-                                    <input 
-                                      type="file" 
-                                      accept="image/*" 
-                                      className="hidden" 
-                                      onChange={(e) => handleEvidenceUpload(selectedKpi.id, e)} 
-                                    />
-                                  </label>
+                                  <div className="flex items-center gap-2">
+                                    <label className="text-[10px] font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-0.5 border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-2 py-0.5 rounded transition-all shadow-sm shrink-0 font-heading" onClick={(e) => e.stopPropagation()}>
+                                      <Plus className="h-3 w-3" />
+                                      Thêm
+                                      <input 
+                                        type="file" 
+                                        accept="image/*" 
+                                        className="hidden" 
+                                        onChange={(e) => handleEvidenceUpload(selectedKpi.id, e)} 
+                                      />
+                                    </label>
+                                    <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${isEvidenceExpanded ? 'rotate-180' : ''}`} />
+                                  </div>
                                 </div>
                                 
-                                <div 
-                                  className="focus-within:border-accent/40 focus:outline-none transition-all space-y-2"
-                                  onPaste={(e) => handleEvidencePaste(selectedKpi.id, e)}
-                                  tabIndex={0}
-                                >
-                                  {kpiEvidence.length > 0 ? (
-                                    <div className="grid gap-2">
-                                      {kpiEvidence.map((ev: any, idx: number) => (
-                                        <div 
-                                          key={idx}
-                                          className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between gap-3 shadow-sm hover:border-slate-350 dark:hover:border-slate-700 transition-colors cursor-pointer"
-                                          onClick={(e) => {
-                                            if (ev.src !== "#") {
-                                              e.stopPropagation();
-                                              openLightbox(definition?.objective || selectedKpi.objective || selectedKpi.name, kpiEvidence, idx, selectedKpi.id);
-                                            }
-                                          }}
-                                        >
-                                          <div className="flex items-center gap-2.5 truncate">
-                                            <FileText className="h-4.5 w-4.5 text-accent shrink-0" />
-                                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate font-heading" title={ev.caption}>
-                                              {ev.caption}
-                                            </span>
+                                {isEvidenceExpanded && (
+                                  <div 
+                                    className="focus-within:border-accent/40 focus:outline-none transition-all space-y-2 animate-in fade-in duration-150"
+                                    onPaste={(e) => handleEvidencePaste(selectedKpi.id, e)}
+                                    tabIndex={0}
+                                  >
+                                    {kpiEvidence.length > 0 ? (
+                                      <div className="grid gap-2">
+                                        {kpiEvidence.map((ev: any, idx: number) => (
+                                          <div 
+                                            key={idx}
+                                            className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between gap-3 shadow-sm hover:border-slate-350 dark:hover:border-slate-700 transition-colors cursor-pointer"
+                                            onClick={(e) => {
+                                              if (ev.src !== "#") {
+                                                e.stopPropagation();
+                                                openLightbox(definition?.objective || selectedKpi.objective || selectedKpi.name, kpiEvidence, idx, selectedKpi.id);
+                                              }
+                                            }}
+                                          >
+                                            <div className="flex items-center gap-2.5 truncate">
+                                              <FileText className="h-4.5 w-4.5 text-accent shrink-0" />
+                                              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate font-heading" title={ev.caption}>
+                                                {ev.caption}
+                                              </span>
+                                            </div>
+                                            <div className="text-[10px] text-slate-400 font-semibold shrink-0">
+                                              {ev.size || "1.2 MB"} · {ev.author || "IT Admin"}
+                                            </div>
                                           </div>
-                                          <div className="text-[10px] text-slate-400 font-semibold shrink-0">
-                                            {ev.size || "1.2 MB"} · {ev.author || "IT Admin"}
-                                          </div>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <p className="text-[10px] text-muted-foreground italic font-medium">
-                                      Chưa có minh chứng. Bạn có thể chọn file hoặc dán (Ctrl+V) tại đây.
-                                    </p>
-                                  )}
-                                </div>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <p className="text-[10px] text-muted-foreground italic font-medium py-1">
+                                        Chưa có minh chứng. Bạn có thể chọn file hoặc dán (Ctrl+V) tại đây.
+                                      </p>
+                                    )}
+                                  </div>
+                                )}
                               </div>
 
                               {/* NHIỆM VỤ Section */}
@@ -2740,12 +2619,14 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                   <div className="space-y-3.5">
                                     {kpiTasks.map((t: any) => {
                                       const isCompleted = t.progress === 100;
-                                      const taskAttachments = getTaskAttachments(t.id);
+                                      const taskAttachments = getTaskAttachments(t);
+                                      const isTaskExpanded = expandedTaskId === t.id;
                                       
                                       return (
                                         <div 
                                           key={t.id} 
-                                          className="p-4.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 text-left space-y-3 shadow-sm hover:shadow-md transition-shadow"
+                                          className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 text-left space-y-3 shadow-sm hover:shadow-md transition-all cursor-pointer select-none"
+                                          onClick={() => setExpandedTaskId(isTaskExpanded ? null : t.id)}
                                         >
                                           {/* Task Title & Progress */}
                                           <div className="flex justify-between items-start gap-3">
@@ -2763,11 +2644,14 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                                 {t.title}
                                               </span>
                                             </div>
-                                            <span className={`text-xs font-black shrink-0 ${
-                                              isCompleted ? "text-emerald-500" : "text-slate-800 dark:text-slate-200"
-                                            }`}>
-                                              {t.progress}%
-                                            </span>
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                              <span className={`text-xs font-black ${
+                                                isCompleted ? "text-emerald-500" : "text-slate-800 dark:text-slate-200"
+                                              }`}>
+                                                {t.progress}%
+                                              </span>
+                                              <ChevronDown className={`h-3.5 w-3.5 text-slate-450 transition-transform duration-250 ${isTaskExpanded ? 'rotate-180' : ''}`} />
+                                            </div>
                                           </div>
 
                                           {/* Task Progress Bar */}
@@ -2780,39 +2664,46 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                             ></div>
                                           </div>
 
-                                          {/* Task Metadata line */}
-                                          <div className="flex items-center gap-3.5 text-[10px] text-slate-500 dark:text-slate-450 font-sans">
-                                            <div className="flex items-center gap-1.5">
-                                              <Clock className="h-3.5 w-3.5" />
-                                              <span>Hạn: {getTaskDueDate(t)}</span>
-                                            </div>
-                                            <div className="flex items-center gap-1.5">
-                                              <Paperclip className="h-3.5 w-3.5" />
-                                              <span>{taskAttachments.length} minh chứng</span>
-                                            </div>
-                                          </div>
-
-                                          {/* Task Attachments lists nested */}
-                                          {taskAttachments.length > 0 && (
-                                            <div className="mt-2.5 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/40 p-2.5 space-y-2">
-                                              {taskAttachments.map((att, attIdx) => (
-                                                <div 
-                                                  key={attIdx} 
-                                                  className="flex justify-between items-center text-[10px] font-semibold text-slate-650 dark:text-slate-350 hover:text-accent transition-colors cursor-pointer"
-                                                >
-                                                  <div className="flex items-center gap-1.5 truncate pr-2">
-                                                    {att.type === "file" ? (
-                                                      <FileText className="h-3.5 w-3.5 text-accent/80 shrink-0" />
-                                                    ) : (
-                                                      <Link2 className="h-3.5 w-3.5 text-accent/80 shrink-0" />
-                                                    )}
-                                                    <span className="truncate">{att.name}</span>
+                                          {/* Expandable Task details */}
+                                          {isTaskExpanded && (
+                                            <div className="space-y-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 animate-in fade-in duration-150">
+                                              {/* Task Metadata line */}
+                                              <div className="flex items-center gap-3.5 text-[10px] text-slate-500 dark:text-slate-450 font-sans">
+                                                {getTaskDueDate(t) && (
+                                                  <div className="flex items-center gap-1.5">
+                                                    <Clock className="h-3.5 w-3.5" />
+                                                    <span>Hạn: {getTaskDueDate(t)}</span>
                                                   </div>
-                                                  <span className="text-[9px] text-slate-400 dark:text-slate-500 font-medium shrink-0">
-                                                    {att.sizeOrUrl}
-                                                  </span>
+                                                )}
+                                                <div className="flex items-center gap-1.5">
+                                                  <Paperclip className="h-3.5 w-3.5" />
+                                                  <span>{taskAttachments.length} minh chứng</span>
                                                 </div>
-                                              ))}
+                                              </div>
+
+                                              {/* Task Attachments lists nested */}
+                                              {taskAttachments.length > 0 && (
+                                                <div className="rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/40 p-2.5 space-y-2" onClick={(e) => e.stopPropagation()}>
+                                                  {taskAttachments.map((att: any, attIdx: number) => (
+                                                    <div 
+                                                      key={attIdx} 
+                                                      className="flex justify-between items-center text-[10px] font-semibold text-slate-650 dark:text-slate-350 hover:text-accent transition-colors cursor-pointer"
+                                                    >
+                                                      <div className="flex items-center gap-1.5 truncate pr-2">
+                                                        {att.type === "file" ? (
+                                                          <FileText className="h-3.5 w-3.5 text-accent/80 shrink-0" />
+                                                        ) : (
+                                                          <Link2 className="h-3.5 w-3.5 text-accent/80 shrink-0" />
+                                                        )}
+                                                        <span className="truncate">{att.name}</span>
+                                                      </div>
+                                                      <span className="text-[9px] text-slate-400 dark:text-slate-500 font-medium shrink-0">
+                                                        {att.sizeOrUrl}
+                                                      </span>
+                                                    </div>
+                                                  ))}
+                                                </div>
+                                              )}
                                             </div>
                                           )}
                                         </div>
@@ -2821,15 +2712,14 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                   </div>
                                 )}
                               </div>
-                            </div>
-                          );
-                        })()}
+                            );
+                          })()}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })()}
-            </div>
+                  );
+                })()}
+              </div>
             
             {/* Modal Footer */}
             <div className="border-t border-border p-4 bg-slate-50 dark:bg-slate-900/20 flex justify-end">
