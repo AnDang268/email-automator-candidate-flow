@@ -1091,7 +1091,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
   };
 
   const kpiChartData = resolvedKpis.map((kpi: any) => {
-    let progress = 0;
+    let progress: number | null = null;
     const overrideVal = getKpiOverride(kpi.id);
     
     if (overrideVal !== undefined) {
@@ -1104,15 +1104,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       } else if (kpi.id === "cty-kpi-8") {
         progress = ((getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3) * 0.6;
       } else {
-        const defaultCtyPcts: Record<string, number> = {
-          "cty-kpi-1": 92,
-          "cty-kpi-2": 80,
-          "cty-kpi-3": 100,
-          "cty-kpi-4": 50,
-          "cty-kpi-7": 60,
-          "cty-kpi-9": 90
-        };
-        progress = defaultCtyPcts[kpi.id] !== undefined ? defaultCtyPcts[kpi.id] : 0;
+        progress = null;
       }
     } else {
       progress = getItProgress(kpi.id);
@@ -1121,17 +1113,19 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     let achievementRate = progress;
     let status: "achieved" | "warning" | "missed" = "missed";
     
-    if (selectedDept === "IT" && kpi.id === "it-kpi-1") {
-      const { end } = getQuarterRange(selectedPeriod);
-      const targetProgress = end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
-      achievementRate = targetProgress > 0 ? (progress / targetProgress) * 100 : 100;
-      
-      if (achievementRate >= 85) status = "achieved";
-      else if (achievementRate >= 70) status = "warning";
-      else status = "missed";
-    } else {
-      if (progress >= 85) status = "achieved";
-      else if (progress >= 70) status = "warning";
+    if (progress !== null) {
+      if (selectedDept === "IT" && kpi.id === "it-kpi-1") {
+        const { end } = getQuarterRange(selectedPeriod);
+        const targetProgress = end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
+        achievementRate = targetProgress > 0 ? (progress / targetProgress) * 100 : 100;
+        
+        if (achievementRate >= 85) status = "achieved";
+        else if (achievementRate >= 70) status = "warning";
+        else status = "missed";
+      } else {
+        if (progress >= 85) status = "achieved";
+        else if (progress >= 70) status = "warning";
+      }
     }
 
     return {
@@ -1144,7 +1138,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       weightText: `${(kpi.weight * 100).toFixed(0)}%`,
       weight: kpi.weight,
       evidence: kpi.evidence || [],
-      weightedScore: progress * kpi.weight,
+      weightedScore: progress !== null ? progress * kpi.weight : 0,
       targetVal: kpi.targetText || kpi.targetYear || kpi.targetVal
     };
   });
@@ -1168,7 +1162,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       return definition?.perspective === p.name || definition?.perspective?.replace("Ngữ cảnh ", "") === p.name;
     });
     
-    const achieved = kpis.reduce((sum: number, k: any) => sum + (k.progress * k.weight), 0);
+    const achieved = kpis.reduce((sum: number, k: any) => sum + (k.progress !== null ? k.progress * k.weight : 0), 0);
     const progressRate = p.maxWeight > 0 ? (achieved / p.maxWeight) * 100 : 0;
     
     let RAG = "Chưa đạt";
@@ -1190,7 +1184,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     };
   });
 
-  const totalBscWeighted = kpiChartData.reduce((acc, k) => acc + (k.progress * k.weight), 0);
+  const totalBscWeighted = kpiChartData.reduce((acc, k) => acc + (k.progress !== null ? k.progress * k.weight : 0), 0);
   
   const totalTasks = activeTasks.length;
   const completedTasks = activeTasks.filter((t: any) => t.progress === 100).length;
@@ -1214,36 +1208,36 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
   if (selectedDept === "CTY") {
     const cty3 = kpiChartData.find(k => k.id === "cty-kpi-3");
-    highlightTitle = cty3 ? cty3.name : "Đạt quyền phân phối Michelin & NTN";
-    highlightValue = cty3 ? cty3.progress : 100;
+    highlightTitle = cty3 && cty3.progress !== null ? cty3.name : "Đạt quyền phân phối Michelin & NTN";
+    highlightValue = cty3 && cty3.progress !== null ? cty3.progress : 0;
     highlightKpiCode = "CTY-3";
     highlightWeight = "5%";
 
     const cty6 = kpiChartData.find(k => k.id === "cty-kpi-6");
-    riskTitle = cty6 ? cty6.name : "30% quy trình nội bộ được tự động hóa";
-    riskValue = cty6 ? cty6.progress : 10;
+    riskTitle = cty6 && cty6.progress !== null ? cty6.name : "30% quy trình nội bộ được tự động hóa";
+    riskValue = cty6 && cty6.progress !== null ? cty6.progress : 0;
     riskKpiCode = "CTY-6";
     riskWeight = "10%";
     riskGap = 30 - riskValue;
 
-    blockerCount = kpiChartData.filter((k: any) => k.progress < 70).length;
+    blockerCount = kpiChartData.filter((k: any) => k.progress !== null && k.progress < 70).length;
     blockerText = `${blockerCount} chỉ số cần cải thiện tiến độ`;
     blockerSubText = "Cần tăng cường hỗ trợ liên phòng ban";
   } else {
     const it3 = kpiChartData.find(k => k.id === "it-kpi-3");
-    highlightTitle = it3 ? it3.name : "Launching APP kho đúng thời hạn";
-    highlightValue = it3 ? it3.progress : 70;
+    highlightTitle = it3 && it3.progress !== null ? it3.name : "Launching APP kho đúng thời hạn";
+    highlightValue = it3 && it3.progress !== null ? it3.progress : 0;
     highlightKpiCode = "IT-3";
     highlightWeight = "20%";
 
     const it6 = kpiChartData.find(k => k.id === "it-kpi-6");
-    riskTitle = it6 ? it6.name : "Tổ chức đào tạo N8N & triển khai Automation";
-    riskValue = it6 ? it6.progress : 20;
+    riskTitle = it6 && it6.progress !== null ? it6.name : "Tổ chức đào tạo N8N & triển khai Automation";
+    riskValue = it6 && it6.progress !== null ? it6.progress : 0;
     riskKpiCode = "IT-6";
     riskWeight = "25%";
     riskGap = 100 - riskValue;
 
-    blockerCount = kpiChartData.filter((k: any) => k.progress < 70).length;
+    blockerCount = kpiChartData.filter((k: any) => k.progress !== null && k.progress < 70).length;
   }
 
   const executiveNotes = selectedDept === "CTY" ? [
@@ -1265,7 +1259,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
   // Gap Chart Data: Stacked horizontal bars (Score vs Gap)
   const gapChartData = kpiChartData.map((k: any) => {
     const maxVal = k.weight * 100;
-    const scoreVal = k.weight * k.progress;
+    const scoreVal = k.weight * (k.progress !== null ? k.progress : 0);
     const gapVal = maxVal - scoreVal;
     
     // Determine color based on perspective
@@ -1295,16 +1289,16 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
   // KPI status lists for tooltip display on hover
   const achievedKpisList = kpiChartData
-    .filter((k: any) => k.status === "achieved")
+    .filter((k: any) => k.progress !== null && k.status === "achieved")
     .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${k.progress.toFixed(0)}%)`)
     .join(", ");
   const warningKpisList = kpiChartData
-    .filter((k: any) => k.status === "warning")
+    .filter((k: any) => k.progress !== null && k.status === "warning")
     .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${k.progress.toFixed(0)}%)`)
     .join(", ");
 
   const missedKpisList = kpiChartData
-    .filter((k: any) => k.status === "missed")
+    .filter((k: any) => k.progress !== null && k.status === "missed")
     .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${k.progress.toFixed(0)}%)`)
     .join(", ");
 
@@ -1472,7 +1466,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             </div>
 
             <p className="text-sm md:text-base font-semibold leading-relaxed insights-light-text">
-              Còn {(100 - totalBscWeighted).toFixed(1)} điểm để về đích 100%. Tập trung khắc phục {kpiChartData.filter((k: any) => k.progress < 70).length} KPI đang chậm tiến độ.
+              Còn {(100 - totalBscWeighted).toFixed(1)} điểm để về đích 100%. Tập trung khắc phục {kpiChartData.filter((k: any) => k.progress !== null && k.progress < 70).length} KPI đang chậm tiến độ.
             </p>
           </div>
 
@@ -1587,7 +1581,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-600" style={{ width: `${totalBscWeighted}%` }}></div>
               </div>
               <p className="mt-2 text-xs text-muted-foreground font-sans font-semibold">
-                Còn {(100 - totalBscWeighted).toFixed(1)}% để về đích · Đạt {kpiChartData.filter((k: any) => k.progress >= 85).length}/6 KPI
+                Còn {(100 - totalBscWeighted).toFixed(1)}% để về đích · Đạt {kpiChartData.filter((k: any) => k.progress !== null && k.progress >= 85).length}/{kpiChartData.length} KPI
               </p>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary shadow-sm shrink-0">
@@ -2327,31 +2321,31 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
             // 1. RỦI RO LỚN NHẤT: Find KPI with progress < 70% and highest weighted shortfall
             const riskKpi = [...kpiChartData]
-              .filter((k: any) => k.progress < 70)
+              .filter((k: any) => k.progress !== null && k.progress < 70)
               .sort((a, b) => {
-                const shortfallA = (1 - a.progress / 100) * a.weight;
-                const shortfallB = (1 - b.progress / 100) * b.weight;
+                const shortfallA = (1 - (a.progress || 0) / 100) * a.weight;
+                const shortfallB = (1 - (b.progress || 0) / 100) * b.weight;
                 return shortfallB - shortfallA;
               })[0];
 
             if (riskKpi) {
               const code = riskKpi.id.toUpperCase().replace("IT-KPI-", "IT-").replace("CTY-KPI-", "CTY-");
-              const shortfallPoints = (1 - riskKpi.progress / 100) * riskKpi.weight * 100;
-              const totalShortfall = 100 - totalBscWeighted;
+              const shortfallPoints = (1 - (riskKpi.progress || 0) / 100) * riskKpi.weight * 100;
+              const totalShortfall = 100 - (totalBscWeighted || 0);
               const shortfallPercent = totalShortfall > 0 ? (shortfallPoints / totalShortfall) * 100 : 0;
               const note = getKpiNote(riskKpi);
               
               insightsList.push({
                 tag: "risk",
                 title: "RỦI RO LỚN NHẤT",
-                text: `${code} ${riskKpi.objective || riskKpi.name} chỉ mới đạt ${riskKpi.progress.toFixed(0)}% so với chỉ tiêu nhưng có trọng số lớn (${(riskKpi.weight * 100).toFixed(0)}%) — tương đương hụt ${shortfallPoints.toFixed(1)} điểm BSC, chiếm ${shortfallPercent.toFixed(0)}% tổng số điểm còn thiếu toàn phòng.${note ? ` Đã ghi nhận: ${note}` : ""}`
+                text: `${code} ${riskKpi.objective || riskKpi.name} chỉ mới đạt ${(riskKpi.progress || 0).toFixed(0)}% so với chỉ tiêu nhưng có trọng số lớn (${(riskKpi.weight * 100).toFixed(0)}%) — tương đương hụt ${shortfallPoints.toFixed(1)} điểm BSC, chiếm ${shortfallPercent.toFixed(0)}% tổng số điểm còn thiếu toàn phòng.${note ? ` Đã ghi nhận: ${note}` : ""}`
               });
             }
 
             // 2. ĐIỂM SÁNG LỚN: Find KPI with highest progress
             const winKpis = [...kpiChartData]
-              .filter((k: any) => k.progress >= 70)
-              .sort((a, b) => b.progress - a.progress);
+              .filter((k: any) => k.progress !== null && k.progress >= 70)
+              .sort((a, b) => (b.progress || 0) - (a.progress || 0));
               
             if (winKpis.length > 0) {
               const winKpi = winKpis[0];
@@ -2360,19 +2354,19 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               insightsList.push({
                 tag: "win",
                 title: "ĐIỂM SÁNG LỚN",
-                text: `${code} ${winKpi.objective || winKpi.name} đạt ${winKpi.progress.toFixed(0)}% tiến độ thực tế${note ? ` — ${note}` : " — bám sát kế hoạch đề ra."}`
+                text: `${code} ${winKpi.objective || winKpi.name} đạt ${(winKpi.progress || 0).toFixed(0)}% tiến độ thực tế${note ? ` — ${note}` : " — bám sát kế hoạch đề ra."}`
               });
             }
 
             // 3. CẦN THEO DÕI: Lowest performing perspective
             const sortedPerspectives = [...perspectives]
-              .sort((a, b) => a.progressRate - b.progressRate);
+              .sort((a, b) => (a.progressRate || 0) - (b.progressRate || 0));
             if (sortedPerspectives.length > 0) {
               const lowestPers = sortedPerspectives[0];
               insightsList.push({
                 tag: "watch",
                 title: "CẦN THEO DÕI",
-                text: `Ngữ cảnh ${lowestPers.name} đạt hiệu suất trung bình thấp nhất (${lowestPers.progressRate.toFixed(1)}%) do các chỉ số thành phần chưa đạt tiến độ dự kiến.`
+                text: `Ngữ cảnh ${lowestPers.name} đạt hiệu suất trung bình thấp nhất (${(lowestPers.progressRate || 0).toFixed(1)}%) do các chỉ số thành phần chưa đạt tiến độ dự kiến.`
               });
             }
 
@@ -2397,14 +2391,14 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             // Fallback watch list items if list is short
             if (insightsList.length < 4) {
               kpiChartData
-                .filter((k: any) => k.progress < 70 && k.id !== (riskKpi?.id || ""))
+                .filter((k: any) => k.progress !== null && k.progress < 70 && k.id !== (riskKpi?.id || ""))
                 .slice(0, 2)
                 .forEach((k: any) => {
                   const code = k.id.toUpperCase().replace("IT-KPI-", "IT-").replace("CTY-KPI-", "CTY-");
                   insightsList.push({
                     tag: "watch",
                     title: "CẦN THEO DÕI",
-                    text: `${code} ${k.objective || k.name} hiện đạt ${k.progress.toFixed(0)}%, cần thúc đẩy tiến độ hoàn thành.`
+                    text: `${code} ${k.objective || k.name} hiện đạt ${(k.progress || 0).toFixed(0)}%, cần thúc đẩy tiến độ hoàn thành.`
                   });
                 });
             }
@@ -2767,7 +2761,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
                 // Dynamic calculations for summary top area
                 const totalWeightSum = filtered.reduce((sum: number, k: any) => sum + k.weight, 0);
-                const weightedProgressSum = filtered.reduce((sum: number, k: any) => sum + (k.progress * k.weight), 0);
+                const weightedProgressSum = filtered.reduce((sum: number, k: any) => sum + (k.progress !== null ? k.progress * k.weight : 0), 0);
                 const avgProgress = totalWeightSum > 0 ? Math.round(weightedProgressSum / totalWeightSum) : 0;
 
                 let avgRagText = "Chưa đạt";
@@ -2846,10 +2840,14 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                           const definition = resolvedKpis.find((rk: any) => rk.id === k.id);
                           const kpiTasks = getTasksForKpi(k.id);
                           const kpiEvidence = getKpiEvidence(k);
-                          const ragText = k.status === "achieved" ? "Đạt" : k.status === "warning" ? "Cảnh báo" : "Chưa đạt";
-                          const ragColor = k.status === "achieved" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/25" :
+                          const isNullProgress = k.progress === null;
+                          const ragColor = isNullProgress ? "bg-slate-100 text-slate-500 border-slate-200" :
+                                           k.status === "achieved" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/25" :
                                            k.status === "warning" ? "bg-amber-500/10 text-amber-600 border-amber-500/25" :
                                            "bg-rose-500/10 text-rose-600 border-rose-500/25";
+                          const ragText = isNullProgress ? "Chưa có số liệu" :
+                                          k.status === "achieved" ? "Đạt" :
+                                          k.status === "warning" ? "Cảnh báo" : "Chưa đạt";
                           
                           return (
                             <div 
@@ -2883,14 +2881,15 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                 <div className="flex-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-850">
                                   <div 
                                     className={`h-full rounded-full transition-all ${
+                                      isNullProgress ? "bg-slate-300" :
                                       k.status === "achieved" ? "bg-emerald-500" :
                                       k.status === "warning" ? "bg-amber-500" : "bg-rose-500"
                                     }`}
-                                    style={{ width: `${k.progress}%` }}
+                                    style={{ width: `${!isNullProgress ? k.progress : 0}%` }}
                                   ></div>
                                 </div>
                                 <span className="text-[10px] font-black text-slate-700 dark:text-slate-350 num shrink-0">
-                                  {k.progress.toFixed(0)}%
+                                  {!isNullProgress ? `${(k.progress || 0).toFixed(0)}%` : "—"}
                                 </span>
                               </div>
                               
@@ -2909,8 +2908,12 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                       <div className="w-2/3 overflow-y-auto p-5 space-y-5">
                         {selectedKpi && (() => {
                           const definition = resolvedKpis.find((rk: any) => rk.id === selectedKpi.id);
-                          const ragText = selectedKpi.status === "achieved" ? "Đạt" : selectedKpi.status === "warning" ? "Cảnh báo" : "Chưa đạt";
-                          const ragColor = selectedKpi.status === "achieved" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/25" :
+                          const isNullProgress = selectedKpi.progress === null;
+                          const ragText = isNullProgress ? "Chưa có số liệu" :
+                                          selectedKpi.status === "achieved" ? "Đạt" : 
+                                          selectedKpi.status === "warning" ? "Cảnh báo" : "Chưa đạt";
+                          const ragColor = isNullProgress ? "bg-slate-100 text-slate-500 border-slate-200" :
+                                           selectedKpi.status === "achieved" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/25" :
                                            selectedKpi.status === "warning" ? "bg-amber-500/10 text-amber-600 border-amber-500/25" :
                                            "bg-rose-500/10 text-rose-600 border-rose-500/25";
                           
@@ -2945,7 +2948,9 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                   </div>
                                   <div className="border-l border-slate-200 dark:border-slate-800 pl-4">
                                     <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider font-heading">Điểm đóng góp BSC</span>
-                                    <span className="text-xs font-black text-amber-600 dark:text-amber-450 font-sans">{(selectedKpi.progress * selectedKpi.weight).toFixed(1)}%</span>
+                                    <span className="text-xs font-black text-amber-600 dark:text-amber-450 font-sans">
+                                      {!isNullProgress ? `${(selectedKpi.progress * selectedKpi.weight).toFixed(1)}%` : "—"}
+                                    </span>
                                   </div>
                                 </div>
                               </div>
@@ -2954,19 +2959,24 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                               <div className="space-y-1.5">
                                 <div className="flex justify-between text-xs font-bold text-slate-650 dark:text-slate-300">
                                   <span>Tiến độ thực tế</span>
-                                  <span>{selectedKpi.progress.toFixed(0)}%</span>
+                                  <span>{!isNullProgress ? `${selectedKpi.progress.toFixed(0)}%` : "—"}</span>
                                 </div>
                                 <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 relative">
                                   <div 
                                     className={`h-full rounded-full transition-all ${
+                                      isNullProgress ? "bg-slate-300" :
                                       selectedKpi.status === "achieved" ? "bg-emerald-500" :
                                       selectedKpi.status === "warning" ? "bg-amber-500" : "bg-rose-500"
                                     }`}
-                                    style={{ width: `${selectedKpi.progress}%` }}
+                                    style={{ width: `${!isNullProgress ? selectedKpi.progress : 0}%` }}
                                   ></div>
                                 </div>
                                 <p className="text-[10px] text-muted-foreground italic font-medium font-sans leading-relaxed mt-0.5">
-                                  Tự tính từ trung bình % của {kpiTasks.length} nhiệm vụ · Điểm đóng góp BSC: {selectedKpi.progress.toFixed(0)}% (tiến độ) × {(selectedKpi.weight * 100).toFixed(0)}% (trọng số) = {(selectedKpi.progress * selectedKpi.weight).toFixed(1)}%
+                                  {!isNullProgress ? (
+                                    `Tự tính từ trung bình % của ${kpiTasks.length} nhiệm vụ · Điểm đóng góp BSC: ${selectedKpi.progress.toFixed(0)}% (tiến độ) × ${(selectedKpi.weight * 100).toFixed(0)}% (trọng số) = ${(selectedKpi.progress * selectedKpi.weight).toFixed(1)}%`
+                                  ) : (
+                                    "Chưa có số liệu thực tế cập nhật hoặc chỉ số chưa được liên kết nhiệm vụ."
+                                  )}
                                 </p>
                               </div>
 
