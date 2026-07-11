@@ -284,6 +284,7 @@ All colors MUST be HSL.
     border-radius: var(--radius) !important;
     box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03) !important;
     transition: all 0.2s ease-in-out;
+    padding: var(--theme-card-padding, 1.25rem) !important;
   }
   .gradient-gold-line {
     background: linear-gradient(90deg, transparent, hsl(40 66% 55%), transparent) !important;
@@ -294,10 +295,10 @@ All colors MUST be HSL.
   }
   .eyebrow {
     font-family: 'Space Grotesk', sans-serif !important;
-    letter-spacing: 0.12em !important;
+    letter-spacing: var(--theme-card-title-tracking, 0.12em) !important;
     text-transform: uppercase !important;
     color: hsl(var(--muted-foreground)) !important;
-    font-size: 0.6875rem !important;
+    font-size: var(--theme-card-title-size, 0.6875rem) !important;
     font-weight: 600 !important;
   }
   .num {
@@ -306,6 +307,10 @@ All colors MUST be HSL.
   }
   .font-display {
     font-family: 'Space Grotesk', sans-serif !important;
+  }
+  .card-executive .font-display,
+  .card-executive .num {
+    font-size: var(--theme-card-value-size, 1.875rem) !important;
   }
 
   /* Soft Backgrounds */

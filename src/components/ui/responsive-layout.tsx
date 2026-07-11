@@ -171,11 +171,11 @@ export const StatsCard = ({
     onClick && 'cursor-pointer hover:scale-[1.02]'
   )} onClick={onClick}>
     <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
-    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-      <CardTitle className="eyebrow truncate block w-full text-left">
+    <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-1.5">
+      <CardTitle className="eyebrow block w-full text-left line-clamp-2 min-h-[2.4em] leading-normal pr-2">
         {title}
       </CardTitle>
-      {icon && <div className="h-5 w-5 text-muted-foreground shrink-0">{icon}</div>}
+      {icon && <div className="h-4.5 w-4.5 text-muted-foreground shrink-0 mt-0.5">{icon}</div>}
     </CardHeader>
     <CardContent className="text-left">
       <div className="text-3xl font-bold font-display text-primary num mt-1">

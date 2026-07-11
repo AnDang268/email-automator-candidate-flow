@@ -11,6 +11,7 @@ export interface ThemeConfig {
   borderRadius: string;
   primaryColor: string;
   tableDensity: string;
+  dashboardCardSize: "Nhỏ gọn" | "Cân bằng" | "Rộng rãi";
   themeMode: "Sáng" | "Tối" | "Hệ thống";
   autoRefresh: "Tắt" | "5 phút" | "15 phút" | "30 phút";
   animations: "Mượt mà" | "Tối giản";
@@ -32,6 +33,7 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   borderRadius: "Mặc định",
   primaryColor: "Xanh lam",
   tableDensity: "Cân bằng",
+  dashboardCardSize: "Cân bằng",
   themeMode: "Sáng",
   autoRefresh: "Tắt",
   animations: "Mượt mà",
@@ -110,11 +112,23 @@ export const applyThemeConfigToDOM = (config: ThemeConfig) => {
   const densityVal = densities[config.tableDensity] || densities["Cân bằng"];
   const primaryVal = colors[config.primaryColor] || colors["Xanh lam"];
   
+  const cardSizes: Record<string, { padding: string; valueSize: string; titleSize: string; tracking: string }> = {
+    "Nhỏ gọn": { padding: "12px 16px", valueSize: "1.25rem", titleSize: "9px", tracking: "0.06em" },
+    "Cân bằng": { padding: "16px 20px", valueSize: "1.5rem", titleSize: "10px", tracking: "0.1em" },
+    "Rộng rãi": { padding: "20px 24px", valueSize: "1.875rem", titleSize: "11px", tracking: "0.12em" }
+  };
+  
+  const cardSizeVal = cardSizes[config.dashboardCardSize] || cardSizes["Cân bằng"];
+  
   root.style.setProperty("--theme-font-family", fontVal);
   root.style.setProperty("--theme-font-scale", scale.toString());
   root.style.setProperty("--theme-border-radius", radiusVal);
   root.style.setProperty("--theme-table-padding", densityVal);
   root.style.setProperty("--global-theme-primary", primaryVal);
+  root.style.setProperty("--theme-card-padding", cardSizeVal.padding);
+  root.style.setProperty("--theme-card-value-size", cardSizeVal.valueSize);
+  root.style.setProperty("--theme-card-title-size", cardSizeVal.titleSize);
+  root.style.setProperty("--theme-card-title-tracking", cardSizeVal.tracking);
   
   // 3. Toggle Global Scope Overrides Classes dynamically on HTML root
   const toggleClass = (className: string, condition: boolean) => {
@@ -180,6 +194,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
   ];
 
   const tableDensities = ["Siêu nén", "Cân bằng", "Rộng rãi"];
+  const dashboardCardSizes: ("Nhỏ gọn" | "Cân bằng" | "Rộng rãi")[] = ["Nhỏ gọn", "Cân bằng", "Rộng rãi"];
   const themeModes: ("Sáng" | "Tối" | "Hệ thống")[] = ["Sáng", "Tối", "Hệ thống"];
   const refreshRates: ("Tắt" | "5 phút" | "15 phút" | "30 phút")[] = ["Tắt", "5 phút", "15 phút", "30 phút"];
   const animationOptions: ("Mượt mà" | "Tối giản")[] = ["Mượt mà", "Tối giản"];
@@ -361,7 +376,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {/* 1.3. Bán kính bo góc */}
                   <div className="space-y-2">
                     <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
@@ -405,6 +420,30 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                         >
                           <span>{density}</span>
                           {tempConfig.tableDensity === density && <Check className="h-3.5 w-3.5 text-primary" />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 1.5. Kích thước thẻ Dashboard */}
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                      Kích thước thẻ Dashboard
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {dashboardCardSizes.map((size) => (
+                        <button
+                          key={size}
+                          type="button"
+                          onClick={() => setTempConfig(prev => ({ ...prev, dashboardCardSize: size }))}
+                          className={`h-10 px-3 text-xs font-semibold rounded-lg border flex items-center justify-between cursor-pointer transition-all ${
+                            tempConfig.dashboardCardSize === size
+                              ? "border-primary bg-primary/5 text-primary shadow-sm"
+                              : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          <span>{size}</span>
+                          {tempConfig.dashboardCardSize === size && <Check className="h-3.5 w-3.5 text-primary" />}
                         </button>
                       ))}
                     </div>
