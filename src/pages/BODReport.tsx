@@ -59,7 +59,7 @@ import { BscInteractiveDashboard } from "@/components/bod-report/BscInteractiveD
 import { ActionPlanDashboard } from "@/components/bod-report/ActionPlanDashboard";
 import { exportMergedToPdf, getExportDateStr } from "@/utils/reportExportHelper";
 import { KpiAttachmentDialog } from "@/components/bod-report/KpiAttachmentDialog";
-import { ThemeSettings, ThemeConfig, DEFAULT_THEME_CONFIG } from "@/components/bod-report/ThemeSettings";
+import { ThemeSettings, ThemeConfig, DEFAULT_THEME_CONFIG, applyThemeConfigToDOM } from "@/components/bod-report/ThemeSettings";
 import { Palette } from "lucide-react";
 
 export default function BODReport() {
@@ -85,23 +85,12 @@ export default function BODReport() {
 
   // Automatically apply theme color mode (light/dark) & language on load
   useEffect(() => {
-    if (themeConfig.themeMode) {
-      const root = window.document.documentElement;
-      root.classList.remove("light", "dark");
-      if (themeConfig.themeMode === "Tối") {
-        root.classList.add("dark");
-      } else if (themeConfig.themeMode === "Sáng") {
-        root.classList.add("light");
-      } else {
-        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        root.classList.add(systemTheme);
-      }
-    }
+    applyThemeConfigToDOM(themeConfig);
     
     if (themeConfig.language) {
       i18n.changeLanguage(themeConfig.language === "English" ? "en" : "vi");
     }
-  }, [themeConfig.themeMode, themeConfig.language, i18n]);
+  }, [themeConfig, i18n]);
 
   // Listen to theme change events to sync tabs instantly
   useEffect(() => {

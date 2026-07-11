@@ -17,6 +17,12 @@ export interface ThemeConfig {
   language: "Tiếng Việt" | "English";
   numberFormat: "VN" | "US";
   dateFormat: "DD/MM/YYYY" | "YYYY-MM-DD";
+  
+  // Scope settings to allow fine-tuning per page/area
+  scopeFontFamily: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
+  scopeFontSize: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
+  scopePrimaryColor: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
+  scopeTableDensity: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
 }
 
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {
@@ -30,10 +36,95 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   animations: "Mượt mà",
   language: "Tiếng Việt",
   numberFormat: "VN",
-  dateFormat: "DD/MM/YYYY"
+  dateFormat: "DD/MM/YYYY",
+  
+  scopeFontFamily: "Chỉ Báo cáo BOD",
+  scopeFontSize: "Chỉ Báo cáo BOD",
+  scopePrimaryColor: "Chỉ Báo cáo BOD",
+  scopeTableDensity: "Chỉ Báo cáo BOD"
 };
 
 const STORAGE_KEY = "bod-report-theme-config";
+
+// Global DOM applicator for theme config, exported for App.tsx mount sync
+export const applyThemeConfigToDOM = (config: ThemeConfig) => {
+  if (typeof window === "undefined") return;
+  const root = window.document.documentElement;
+  
+  // 1. Theme Mode (Light / Dark / System)
+  root.classList.remove("light", "dark");
+  if (config.themeMode === "Tối") {
+    root.classList.add("dark");
+  } else if (config.themeMode === "Sáng") {
+    root.classList.add("light");
+  } else {
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    root.classList.add(systemTheme);
+  }
+  
+  // 2. Map config values to CSS Custom Properties
+  const fonts: Record<string, string> = {
+    "Plus Jakarta Sans": "'Plus Jakarta Sans', sans-serif",
+    "Inter": "'Inter', sans-serif",
+    "Outfit": "'Outfit', sans-serif",
+    "Roboto": "'Roboto', sans-serif",
+    "Montserrat": "'Montserrat', sans-serif",
+    "System UI": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+  };
+  
+  const sizes: Record<string, string> = {
+    "11px": "11px",
+    "12px": "12px",
+    "13px": "13px",
+    "14px": "14px",
+    "15px": "15px"
+  };
+  const sizeVal = parseInt(sizes[config.baseFontSize] || "13px");
+  const scale = sizeVal / 13;
+  
+  const radii: Record<string, string> = {
+    "Sắc cạnh": "0px",
+    "Hơi bo": "4px",
+    "Mặc định": "8px",
+    "Bo nhiều": "16px"
+  };
+  
+  const densities: Record<string, string> = {
+    "Siêu nén": "4px 8px",
+    "Cân bằng": "8px 12px",
+    "Rộng rãi": "12px 18px"
+  };
+  
+  const colors: Record<string, string> = {
+    "Đỏ Kiên Thành Tín": "0 100% 31%",
+    "Xám tối giản": "215 25% 27%",
+    "Xanh lam": "220 79% 15%",
+    "Xanh lục bảo": "161 94% 20%",
+    "Xanh chàm": "243 75% 30%"
+  };
+  
+  const fontVal = fonts[config.fontFamily] || fonts["Outfit"];
+  const radiusVal = radii[config.borderRadius] || radii["Mặc định"];
+  const densityVal = densities[config.tableDensity] || densities["Cân bằng"];
+  const primaryVal = colors[config.primaryColor] || colors["Xanh lam"];
+  
+  root.style.setProperty("--theme-font-family", fontVal);
+  root.style.setProperty("--theme-font-scale", scale.toString());
+  root.style.setProperty("--theme-border-radius", radiusVal);
+  root.style.setProperty("--theme-table-padding", densityVal);
+  root.style.setProperty("--global-theme-primary", primaryVal);
+  
+  // 3. Toggle Global Scope Overrides Classes dynamically on HTML root
+  const toggleClass = (className: string, condition: boolean) => {
+    if (condition) root.classList.add(className);
+    else root.classList.remove(className);
+  };
+  
+  toggleClass("global-theme-font", config.scopeFontFamily === "Toàn hệ thống");
+  toggleClass("global-theme-scale", config.scopeFontSize === "Toàn hệ thống");
+  toggleClass("global-theme-color", config.scopePrimaryColor === "Toàn hệ thống");
+  toggleClass("global-theme-density", config.scopeTableDensity === "Toàn hệ thống");
+};
 
 interface ThemeSettingsProps {
   onThemeChange?: (theme: ThemeConfig) => void;
@@ -92,29 +183,14 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
   const numberFormats: ("VN" | "US")[] = ["VN", "US"];
   const dateFormats: ("DD/MM/YYYY" | "YYYY-MM-DD")[] = ["DD/MM/YYYY", "YYYY-MM-DD"];
 
-  // Helper functions to apply colors and dark classes to document body
-  const applyThemeMode = (mode: "Sáng" | "Tối" | "Hệ thống") => {
-    const root = window.document.documentElement;
-    root.classList.remove("light", "dark");
-    
-    if (mode === "Tối") {
-      root.classList.add("dark");
-    } else if (mode === "Sáng") {
-      root.classList.add("light");
-    } else {
-      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      root.classList.add(systemTheme);
-    }
-  };
-
   // Handle Save
   const handleSave = () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(tempConfig));
       setConfig(tempConfig);
       
-      // Apply UI Theme Mode immediately
-      applyThemeMode(tempConfig.themeMode);
+      // Apply UI Theme Settings immediately to DOM
+      applyThemeConfigToDOM(tempConfig);
 
       // Apply i18n language instantly
       if (tempConfig.language === "English") {
@@ -132,7 +208,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
 
       toast({
         title: "Lưu cấu hình thành công",
-        description: "Các tùy chỉnh thiết kế và vận hành mới đã được áp dụng cho toàn bộ hệ thống.",
+        description: "Các tùy chỉnh thiết kế và phạm vi áp dụng mới đã được áp dụng.",
         variant: "default"
       });
     } catch (e) {
@@ -336,7 +412,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                   <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
                     Màu sắc chủ đạo (Theme Accents)
                   </label>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
                     {primaryColors.map((color) => (
                       <button
                         key={color.label}
@@ -490,6 +566,107 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                       </option>
                     ))}
                   </select>
+                </div>
+              </div>
+
+              {/* Phân mục 4: Phạm vi áp dụng & Tinh chỉnh từng Trang */}
+              <div className="border-l-4 border-red-500 pl-3 py-1 bg-red-50/50 dark:bg-red-950/20 rounded-r-lg pt-4 border-t border-slate-100">
+                <span className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-widest font-heading">
+                  4. Phạm vi áp dụng & Tinh chỉnh từng Trang
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* 4.1. Phạm vi Phông chữ */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Áp dụng Phông chữ
+                  </label>
+                  <div className="flex gap-2">
+                    {["Toàn hệ thống", "Chỉ Báo cáo BOD"].map((scope) => (
+                      <button
+                        key={scope}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, scopeFontFamily: scope as any }))}
+                        className={`flex-1 h-10 px-2 text-xs font-semibold rounded-lg border cursor-pointer transition-all ${
+                          tempConfig.scopeFontFamily === scope
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        {scope}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 4.2. Phạm vi Cỡ chữ */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Áp dụng Cỡ chữ (Scale)
+                  </label>
+                  <div className="flex gap-2">
+                    {["Toàn hệ thống", "Chỉ Báo cáo BOD"].map((scope) => (
+                      <button
+                        key={scope}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, scopeFontSize: scope as any }))}
+                        className={`flex-1 h-10 px-2 text-xs font-semibold rounded-lg border cursor-pointer transition-all ${
+                          tempConfig.scopeFontSize === scope
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        {scope}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 4.3. Phạm vi Màu chủ đạo */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Áp dụng Màu chủ đạo
+                  </label>
+                  <div className="flex gap-2">
+                    {["Toàn hệ thống", "Chỉ Báo cáo BOD"].map((scope) => (
+                      <button
+                        key={scope}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, scopePrimaryColor: scope as any }))}
+                        className={`flex-1 h-10 px-2 text-xs font-semibold rounded-lg border cursor-pointer transition-all ${
+                          tempConfig.scopePrimaryColor === scope
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        {scope}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 4.4. Phạm vi Mật độ bảng */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Áp dụng Mật độ bảng
+                  </label>
+                  <div className="flex gap-2">
+                    {["Toàn hệ thống", "Chỉ Báo cáo BOD"].map((scope) => (
+                      <button
+                        key={scope}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, scopeTableDensity: scope as any }))}
+                        className={`flex-1 h-10 px-2 text-xs font-semibold rounded-lg border cursor-pointer transition-all ${
+                          tempConfig.scopeTableDensity === scope
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        {scope}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 

@@ -141,6 +141,7 @@ const TemplateAdmin = lazy(() => import("./pages/Wiki/TemplateAdmin").catch(() =
 
 // BOD Quarterly Report
 const BODReport = lazy(() => import("./pages/BODReport"));
+import { applyThemeConfigToDOM } from "@/components/bod-report/ThemeSettings";
 
 const queryClient = new QueryClient();
 
@@ -364,6 +365,16 @@ const App = () => {
 
     initializeAI();
     initializeEmailWorker();
+
+    // Sync theme config on mount
+    try {
+      const stored = localStorage.getItem("bod-report-theme-config");
+      if (stored) {
+        applyThemeConfigToDOM(JSON.parse(stored));
+      }
+    } catch (e) {
+      console.error("Failed to sync theme config on mount:", e);
+    }
 
     // Cleanup
     return () => {

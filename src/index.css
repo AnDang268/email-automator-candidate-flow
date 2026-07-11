@@ -424,3 +424,47 @@ All colors MUST be HSL.
   font-size: calc(var(--theme-font-scale, 1) * 10px) !important;
 }
 
+/* =================================================================
+   GLOBAL THEME SCOPE OVERRIDES (Tinh chỉnh phạm vi áp dụng)
+   ================================================================= */
+
+/* 1. Global Font Family */
+html.global-theme-font,
+html.global-theme-font *,
+html.global-theme-font button,
+html.global-theme-font input,
+html.global-theme-font select,
+html.global-theme-font textarea {
+  font-family: var(--theme-font-family, inherit) !important;
+}
+
+/* 2. Global Font Size Scaling */
+html.global-theme-scale {
+  font-size: calc(var(--theme-font-scale, 1) * 1rem) !important;
+}
+html.global-theme-scale .text-[10px] { font-size: calc(var(--theme-font-scale, 1) * 0.625rem) !important; }
+html.global-theme-scale .text-[11px] { font-size: calc(var(--theme-font-scale, 1) * 0.6875rem) !important; }
+html.global-theme-scale .text-xs { font-size: calc(var(--theme-font-scale, 1) * 0.75rem) !important; }
+html.global-theme-scale .text-sm { font-size: calc(var(--theme-font-scale, 1) * 0.875rem) !important; }
+html.global-theme-scale .text-base { font-size: calc(var(--theme-font-scale, 1) * 1rem) !important; }
+html.global-theme-scale .text-lg { font-size: calc(var(--theme-font-scale, 1) * 1.125rem) !important; }
+html.global-theme-scale .text-xl { font-size: calc(var(--theme-font-scale, 1) * 1.25rem) !important; }
+html.global-theme-scale .text-2xl { font-size: calc(var(--theme-font-scale, 1) * 1.5rem) !important; }
+html.global-theme-scale .text-3xl { font-size: calc(var(--theme-font-scale, 1) * 1.875rem) !important; }
+html.global-theme-scale .text-4xl { font-size: calc(var(--theme-font-scale, 1) * 2.25rem) !important; }
+html.global-theme-scale .text-5xl { font-size: calc(var(--theme-font-scale, 1) * 3rem) !important; }
+html.global-theme-scale .text-6xl { font-size: calc(var(--theme-font-scale, 1) * 3.75rem) !important; }
+html.global-theme-scale .text-7xl { font-size: calc(var(--theme-font-scale, 1) * 4.5rem) !important; }
+
+/* 3. Global Primary Color */
+html.global-theme-color {
+  --primary: var(--global-theme-primary);
+  --ring: var(--global-theme-primary);
+}
+
+/* 4. Global Table Density */
+html.global-theme-density table td,
+html.global-theme-density table th {
+  padding: var(--theme-table-padding, 8px 12px) !important;
+}
+
