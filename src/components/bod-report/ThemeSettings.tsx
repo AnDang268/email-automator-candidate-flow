@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Save, RotateCcw, Check, HelpCircle } from "lucide-react";
+import { Save, RotateCcw, Check, Monitor, Sun, Moon, Languages } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "react-i18next";
 
 export interface ThemeConfig {
   fontFamily: string;
@@ -10,6 +11,12 @@ export interface ThemeConfig {
   borderRadius: string;
   primaryColor: string;
   tableDensity: string;
+  themeMode: "Sáng" | "Tối" | "Hệ thống";
+  autoRefresh: "Tắt" | "5 phút" | "15 phút" | "30 phút";
+  animations: "Mượt mà" | "Tối giản";
+  language: "Tiếng Việt" | "English";
+  numberFormat: "VN" | "US";
+  dateFormat: "DD/MM/YYYY" | "YYYY-MM-DD";
 }
 
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {
@@ -17,7 +24,13 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   baseFontSize: "13px",
   borderRadius: "Mặc định",
   primaryColor: "Xanh lam",
-  tableDensity: "Cân bằng"
+  tableDensity: "Cân bằng",
+  themeMode: "Sáng",
+  autoRefresh: "Tắt",
+  animations: "Mượt mà",
+  language: "Tiếng Việt",
+  numberFormat: "VN",
+  dateFormat: "DD/MM/YYYY"
 };
 
 const STORAGE_KEY = "bod-report-theme-config";
@@ -28,6 +41,7 @@ interface ThemeSettingsProps {
 
 export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
   const { toast } = useToast();
+  const { i18n } = useTranslation();
 
   // Load initial configuration
   const [config, setConfig] = useState<ThemeConfig>(() => {
@@ -70,12 +84,44 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
   ];
 
   const tableDensities = ["Siêu nén", "Cân bằng", "Rộng rãi"];
+  const themeModes: ("Sáng" | "Tối" | "Hệ thống")[] = ["Sáng", "Tối", "Hệ thống"];
+  const refreshRates: ("Tắt" | "5 phút" | "15 phút" | "30 phút")[] = ["Tắt", "5 phút", "15 phút", "30 phút"];
+  const animationOptions: ("Mượt mà" | "Tối giản")[] = ["Mượt mà", "Tối giản"];
+  const languages: ("Tiếng Việt" | "English")[] = ["Tiếng Việt", "English"];
+  const numberFormats: ("VN" | "US")[] = ["VN", "US"];
+  const dateFormats: ("DD/MM/YYYY" | "YYYY-MM-DD")[] = ["DD/MM/YYYY", "YYYY-MM-DD"];
+
+  // Helper functions to apply colors and dark classes to document body
+  const applyThemeMode = (mode: "Sáng" | "Tối" | "Hệ thống") => {
+    const root = window.document.documentElement;
+    root.classList.remove("light", "dark");
+    
+    if (mode === "Tối") {
+      root.classList.add("dark");
+    } else if (mode === "Sáng") {
+      root.classList.add("light");
+    } else {
+      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      root.classList.add(systemTheme);
+    }
+  };
 
   // Handle Save
   const handleSave = () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(tempConfig));
       setConfig(tempConfig);
+      
+      // Apply UI Theme Mode immediately
+      applyThemeMode(tempConfig.themeMode);
+
+      // Apply i18n language instantly
+      if (tempConfig.language === "English") {
+        i18n.changeLanguage("en");
+      } else {
+        i18n.changeLanguage("vi");
+      }
+
       if (onThemeChange) {
         onThemeChange(tempConfig);
       }
@@ -84,15 +130,15 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
       window.dispatchEvent(new CustomEvent("bod-theme-changed", { detail: tempConfig }));
 
       toast({
-        title: "Lưu giao diện thành công",
-        description: "Các tùy chỉnh thiết kế mới đã được áp dụng toàn bộ hệ thống Báo cáo BOD.",
+        title: "Lưu cấu hình thành công",
+        description: "Các tùy chỉnh thiết kế và vận hành mới đã được áp dụng cho toàn bộ hệ thống.",
         variant: "default"
       });
     } catch (e) {
       console.error("Failed to save theme config:", e);
       toast({
         title: "Lỗi lưu giao diện",
-        description: "Không thể lưu tùy chọn giao diện.",
+        description: "Không thể lưu tùy chọn cấu hình.",
         variant: "destructive"
       });
     }
@@ -103,7 +149,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
     setTempConfig(DEFAULT_THEME_CONFIG);
     toast({
       title: "Đã thiết lập lại",
-      description: "Nhấp 'Lưu giao diện' để áp dụng lại thiết kế mặc định của hệ thống.",
+      description: "Nhấp 'Lưu giao diện' để áp dụng lại cấu hình mặc định của hệ thống.",
       variant: "default"
     });
   };
@@ -162,160 +208,307 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
       {/* Title Header */}
       <div className="flex flex-col text-left py-2">
         <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 font-heading">
-          Giao diện & Thiết kế
+          Giao diện & Thiết kế hệ thống
         </h2>
         <p className="text-xs text-muted-foreground mt-1">
-          Cấu hình phông chữ, kích thước, bo góc và màu sắc giao diện hệ thống.
+          Cấu hình phong cách hiển thị, chế độ màu sắc, quy tắc bản địa hóa và tần suất cập nhật dữ liệu tự động.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Configurations Form */}
-        <div className="lg:col-span-6 space-y-5 text-left">
+        <div className="lg:col-span-7 space-y-5 text-left">
           <Card className="border border-border shadow-sm rounded-xl bg-surface">
             <CardContent className="p-6 space-y-6">
               
-              {/* 1. Phông chữ */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider block">
-                  Phông chữ
-                </label>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                  {fontFamilies.map((font) => (
-                    <button
-                      key={font}
-                      type="button"
-                      onClick={() => setTempConfig(prev => ({ ...prev, fontFamily: font }))}
-                      className={`h-10 px-3 text-xs font-semibold rounded-lg border text-left flex items-center justify-between cursor-pointer transition-all ${
-                        tempConfig.fontFamily === font
-                          ? "border-primary bg-primary/5 text-primary shadow-sm"
-                          : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
-                      style={{ fontFamily: font === "System UI" ? "sans-serif" : `'${font}', sans-serif` }}
-                    >
-                      <span>{font}</span>
-                      {tempConfig.fontFamily === font && <Check className="h-3.5 w-3.5" />}
-                    </button>
-                  ))}
+              {/* Phân mục 1: Thiết kế giao diện */}
+              <div className="border-l-4 border-red-500 pl-3 py-1 bg-red-50/50 dark:bg-red-950/20 rounded-r-lg">
+                <span className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-widest font-heading">
+                  1. Kiểu dáng & Thiết kế
+                </span>
+              </div>
+              
+              <div className="space-y-5">
+                {/* 1.1. Phông chữ */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Phông chữ
+                  </label>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                    {fontFamilies.map((font) => (
+                      <button
+                        key={font}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, fontFamily: font }))}
+                        className={`h-10 px-3 text-xs font-semibold rounded-lg border text-left flex items-center justify-between cursor-pointer transition-all ${
+                          tempConfig.fontFamily === font
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                        style={{ fontFamily: font === "System UI" ? "sans-serif" : `'${font}', sans-serif` }}
+                      >
+                        <span>{font}</span>
+                        {tempConfig.fontFamily === font && <Check className="h-3.5 w-3.5 text-primary" />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 1.2. Kích thước chữ gốc */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Kích thước chữ gốc
+                  </label>
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                    {baseFontSizes.map((item) => (
+                      <button
+                        key={item.size}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, baseFontSize: item.size }))}
+                        className={`h-12 px-2.5 rounded-lg border flex flex-col justify-center text-left cursor-pointer transition-all ${
+                          tempConfig.baseFontSize === item.size
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span className="text-[11px] font-bold truncate">{item.label}</span>
+                        <span className="text-[9px] text-muted-foreground mt-0.5">{item.size}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* 1.3. Bán kính bo góc */}
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                      Bán kính bo góc
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {borderRadii.map((radius) => (
+                        <button
+                          key={radius}
+                          type="button"
+                          onClick={() => setTempConfig(prev => ({ ...prev, borderRadius: radius }))}
+                          className={`h-10 px-3 text-xs font-semibold rounded-lg border flex items-center justify-between cursor-pointer transition-all ${
+                            tempConfig.borderRadius === radius
+                              ? "border-primary bg-primary/5 text-primary shadow-sm"
+                              : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          <span>{radius}</span>
+                          {tempConfig.borderRadius === radius && <Check className="h-3.5 w-3.5 text-primary" />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 1.4. Mật độ hiển thị bảng */}
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                      Mật độ hiển thị bảng
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {tableDensities.map((density) => (
+                        <button
+                          key={density}
+                          type="button"
+                          onClick={() => setTempConfig(prev => ({ ...prev, tableDensity: density }))}
+                          className={`h-10 px-3 text-xs font-semibold rounded-lg border flex items-center justify-between cursor-pointer transition-all ${
+                            tempConfig.tableDensity === density
+                              ? "border-primary bg-primary/5 text-primary shadow-sm"
+                              : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          <span>{density}</span>
+                          {tempConfig.tableDensity === density && <Check className="h-3.5 w-3.5 text-primary" />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 1.5. Màu sắc chủ đạo */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Màu sắc chủ đạo (Theme Accents)
+                  </label>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                    {primaryColors.map((color) => (
+                      <button
+                        key={color.label}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, primaryColor: color.label }))}
+                        className={`h-11 px-3 rounded-lg border flex items-center gap-2.5 text-xs font-semibold cursor-pointer transition-all ${
+                          tempConfig.primaryColor === color.label
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span className={`w-3 h-3 rounded-full ${color.colorClass} border border-black/10`} />
+                        <span className="flex-1 text-left truncate">{color.label}</span>
+                        {tempConfig.primaryColor === color.label && <Check className="h-3.5 w-3.5 text-primary" />}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              {/* 2. Kích thước chữ gốc */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider block">
-                  Kích thước chữ gốc
-                </label>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                  {baseFontSizes.map((item) => (
-                    <button
-                      key={item.size}
-                      type="button"
-                      onClick={() => setTempConfig(prev => ({ ...prev, baseFontSize: item.size }))}
-                      className={`h-12 px-3 rounded-lg border flex flex-col justify-center text-left cursor-pointer transition-all ${
-                        tempConfig.baseFontSize === item.size
-                          ? "border-primary bg-primary/5 text-primary shadow-sm"
-                          : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      <span className="text-xs font-bold">{item.label}</span>
-                      <span className="text-[10px] text-muted-foreground mt-0.5">{item.size}</span>
-                    </button>
-                  ))}
+              {/* Phân mục 2: Chế độ hiển thị & Hiệu năng */}
+              <div className="border-l-4 border-red-500 pl-3 py-1 bg-red-50/50 dark:bg-red-950/20 rounded-r-lg pt-4 border-t border-slate-100">
+                <span className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-widest font-heading">
+                  2. Chế độ hiển thị & Hiệu năng
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* 2.1. Chế độ màu sắc */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Chế độ màu sắc
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {themeModes.map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, themeMode: mode }))}
+                        className={`h-10 px-2 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer transition-all ${
+                          tempConfig.themeMode === mode
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        {mode === "Sáng" && <Sun className="h-3.5 w-3.5" />}
+                        {mode === "Tối" && <Moon className="h-3.5 w-3.5" />}
+                        {mode === "Hệ thống" && <Monitor className="h-3.5 w-3.5" />}
+                        <span>{mode}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 2.2. Hiệu ứng chuyển động */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Hiệu ứng chuyển cảnh (Animations)
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {animationOptions.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, animations: opt }))}
+                        className={`h-10 px-3 text-xs font-semibold rounded-lg border flex items-center justify-between cursor-pointer transition-all ${
+                          tempConfig.animations === opt
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span>{opt}</span>
+                        {tempConfig.animations === opt && <Check className="h-3.5 w-3.5 text-primary" />}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              {/* 3. Bán kính bo góc */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider block">
-                  Bán kính bo góc
-                </label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                  {borderRadii.map((radius) => (
-                    <button
-                      key={radius}
-                      type="button"
-                      onClick={() => setTempConfig(prev => ({ ...prev, borderRadius: radius }))}
-                      className={`h-10 px-3 text-xs font-semibold rounded-lg border flex items-center justify-between cursor-pointer transition-all ${
-                        tempConfig.borderRadius === radius
-                          ? "border-primary bg-primary/5 text-primary shadow-sm"
-                          : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      <span>{radius}</span>
-                      {tempConfig.borderRadius === radius && <Check className="h-3.5 w-3.5" />}
-                    </button>
-                  ))}
-                </div>
+              {/* Phân mục 3: Bản địa hóa & Vận hành */}
+              <div className="border-l-4 border-red-500 pl-3 py-1 bg-red-50/50 dark:bg-red-950/20 rounded-r-lg pt-4 border-t border-slate-100">
+                <span className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-widest font-heading">
+                  3. Bản địa hóa & Vận hành
+                </span>
               </div>
 
-              {/* 4. Màu sắc chủ đạo */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider block">
-                  Màu sắc chủ đạo
-                </label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {primaryColors.map((color) => (
-                    <button
-                      key={color.label}
-                      type="button"
-                      onClick={() => setTempConfig(prev => ({ ...prev, primaryColor: color.label }))}
-                      className={`h-11 px-3 rounded-lg border flex items-center gap-3 text-xs font-semibold cursor-pointer transition-all ${
-                        tempConfig.primaryColor === color.label
-                          ? "border-primary bg-primary/5 text-primary shadow-sm"
-                          : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      <span className={`w-3.5 h-3.5 rounded-full ${color.colorClass} border border-black/10`} />
-                      <span className="flex-1 text-left">{color.label}</span>
-                      {tempConfig.primaryColor === color.label && <Check className="h-3.5 w-3.5" />}
-                    </button>
-                  ))}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* 3.1. Ngôn ngữ */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Ngôn ngữ
+                  </label>
+                  <div className="grid grid-cols-1 gap-2">
+                    <div className="flex gap-2">
+                      {languages.map((lang) => (
+                        <button
+                          key={lang}
+                          type="button"
+                          onClick={() => setTempConfig(prev => ({ ...prev, language: lang }))}
+                          className={`flex-1 h-10 px-2.5 text-xs font-semibold rounded-lg border flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                            tempConfig.language === lang
+                              ? "border-primary bg-primary/5 text-primary shadow-sm"
+                              : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          <Languages className="h-3.5 w-3.5" />
+                          <span>{lang}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              {/* 5. Mật độ hiển thị bảng */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider block">
-                  Mật độ hiển thị bảng
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {tableDensities.map((density) => (
-                    <button
-                      key={density}
-                      type="button"
-                      onClick={() => setTempConfig(prev => ({ ...prev, tableDensity: density }))}
-                      className={`h-10 px-3 text-xs font-semibold rounded-lg border flex items-center justify-between cursor-pointer transition-all ${
-                        tempConfig.tableDensity === density
-                          ? "border-primary bg-primary/5 text-primary shadow-sm"
-                          : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      <span>{density}</span>
-                      {tempConfig.tableDensity === density && <Check className="h-3.5 w-3.5" />}
-                    </button>
-                  ))}
+                {/* 3.2. Định dạng số */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Định dạng số
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {numberFormats.map((fmt) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, numberFormat: fmt }))}
+                        className={`h-10 px-2 rounded-lg border flex flex-col justify-center items-center cursor-pointer transition-all ${
+                          tempConfig.numberFormat === fmt
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span className="text-xs font-bold">{fmt === "VN" ? "Việt Nam (VN)" : "Quốc tế (US)"}</span>
+                        <span className="text-[9px] text-muted-foreground mt-0.5">{fmt === "VN" ? "1.234,56" : "1,234.56"}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 3.3. Tần suất làm mới */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Auto-refresh (TV Office)
+                  </label>
+                  <select
+                    value={tempConfig.autoRefresh}
+                    onChange={(e) => setTempConfig(prev => ({ ...prev, autoRefresh: e.target.value as any }))}
+                    className="w-full h-10 px-3 border border-slate-200 rounded-lg bg-white text-xs font-semibold focus:ring-1 focus:ring-accent"
+                  >
+                    {refreshRates.map((rate) => (
+                      <option key={rate} value={rate}>
+                        {rate === "Tắt" ? "Không tự động làm mới" : `Tự động tải lại sau ${rate}`}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleReset}
-                  className="h-10 px-4 text-xs font-semibold border-slate-200 hover:bg-slate-50 text-slate-600 flex items-center gap-1.5 rounded-lg"
+                  className="h-11 px-5 text-xs font-semibold border-slate-200 hover:bg-slate-50 text-slate-600 flex items-center gap-1.5 rounded-lg"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-4 h-4" />
                   Khôi phục mặc định
                 </Button>
                 <Button
                   type="button"
                   onClick={handleSave}
-                  className="h-10 px-5 text-xs font-semibold text-white shadow-sm flex items-center gap-1.5 rounded-lg"
+                  className="h-11 px-6 text-xs font-semibold text-white shadow-sm flex items-center gap-1.5 rounded-lg"
                   style={{ backgroundColor: preview.primaryColor }}
                 >
-                  <Save className="w-3.5 h-3.5" />
-                  Lưu giao diện
+                  <Save className="w-4 h-4" />
+                  Lưu cấu hình
                 </Button>
               </div>
 
@@ -324,7 +517,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
         </div>
 
         {/* RIGHT COLUMN: Live Visual Preview */}
-        <div className="lg:col-span-6 space-y-4 text-left">
+        <div className="lg:col-span-5 space-y-4 text-left">
           <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 rounded-xl p-5 shadow-inner">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
               <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
@@ -338,17 +531,21 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
 
             {/* Dynamic styled preview container */}
             <div 
-              className="bg-white border border-slate-200/80 p-5 shadow-sm text-slate-800 overflow-x-auto transition-all"
+              className={`border border-slate-200/80 p-5 shadow-sm overflow-x-auto transition-all ${
+                tempConfig.themeMode === "Tối" 
+                  ? "bg-slate-950 text-slate-100 border-slate-800" 
+                  : "bg-white text-slate-800 border-slate-200"
+              }`}
               style={{
                 fontFamily: preview.fontFamily,
                 fontSize: preview.fontSize,
                 borderRadius: preview.borderRadius
               }}
             >
-              <h3 className="font-bold text-slate-900 leading-tight" style={{ fontSize: '1.2em' }}>
+              <h3 className={`font-bold leading-tight ${tempConfig.themeMode === "Tối" ? "text-white" : "text-slate-900"}`} style={{ fontSize: '1.2em' }}>
                 SCM Unified Workspace (Sample)
               </h3>
-              <p className="text-slate-500 font-medium text-[0.85em] mt-1">
+              <p className="text-slate-400 font-medium text-[0.85em] mt-1">
                 Dự báo & chốt PO tuần này
               </p>
 
@@ -361,10 +558,12 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                     <th style={{ padding: preview.cellPadding }} className="text-center">Trạng thái</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50 font-medium">
+                <tbody className="divide-y divide-slate-50 dark:divide-slate-900 font-medium">
                   <tr>
                     <td style={{ padding: preview.cellPadding }} className="font-bold">24026 DYZV</td>
-                    <td style={{ padding: preview.cellPadding }} className="text-right font-black">24</td>
+                    <td style={{ padding: preview.cellPadding }} className="text-right font-black">
+                      {tempConfig.numberFormat === "VN" ? "24,00" : "24.00"}
+                    </td>
                     <td style={{ padding: preview.cellPadding }} className="text-center">
                       <span className="bg-emerald-50 text-emerald-700 text-[0.8em] font-extrabold px-2 py-0.5 rounded border border-emerald-100 uppercase tracking-wide">
                         CÂN BẰNG
@@ -373,7 +572,9 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                   </tr>
                   <tr>
                     <td style={{ padding: preview.cellPadding }} className="font-bold">17111 KUBOTA</td>
-                    <td style={{ padding: preview.cellPadding }} className="text-right font-black">2</td>
+                    <td style={{ padding: preview.cellPadding }} className="text-right font-black">
+                      {tempConfig.numberFormat === "VN" ? "2,00" : "2.00"}
+                    </td>
                     <td style={{ padding: preview.cellPadding }} className="text-center">
                       <span className="bg-rose-50 text-rose-700 text-[0.8em] font-extrabold px-2 py-0.5 rounded border border-rose-100 uppercase tracking-wide">
                         KHẨN CẤP
@@ -382,7 +583,9 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                   </tr>
                   <tr>
                     <td style={{ padding: preview.cellPadding }} className="font-bold">RKB 230/600</td>
-                    <td style={{ padding: preview.cellPadding }} className="text-right font-black">15</td>
+                    <td style={{ padding: preview.cellPadding }} className="text-right font-black">
+                      {tempConfig.numberFormat === "VN" ? "15,00" : "15.00"}
+                    </td>
                     <td style={{ padding: preview.cellPadding }} className="text-center">
                       <span className="bg-amber-50 text-amber-700 text-[0.8em] font-extrabold px-2 py-0.5 rounded border border-amber-100 uppercase tracking-wide">
                         DỰ TỒN
@@ -394,7 +597,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
 
               {/* Sample Search input and action */}
               <div className="mt-5 space-y-2">
-                <label className="text-[0.75em] font-bold text-slate-500 uppercase tracking-wider block">
+                <label className="text-[0.75em] font-bold text-slate-400 uppercase tracking-wider block">
                   Search SKU
                 </label>
                 <div className="flex gap-2">
@@ -402,7 +605,9 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                     type="text"
                     disabled
                     value="24026 DYZV"
-                    className="flex-1 h-9 px-3 text-[0.9em] border border-slate-200 bg-slate-50 text-slate-700 font-semibold focus:outline-none"
+                    className={`flex-1 h-9 px-3 text-[0.9em] border border-slate-200 bg-slate-50 text-slate-700 font-semibold focus:outline-none ${
+                      tempConfig.themeMode === "Tối" ? "bg-slate-900 border-slate-800 text-slate-300" : ""
+                    }`}
                     style={{ borderRadius: `calc(${preview.borderRadius} * 0.75)` }}
                   />
                   <button
@@ -419,7 +624,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
               </div>
 
               {/* Bottom advice info */}
-              <p className="text-[0.8em] text-slate-500 italic mt-6 leading-relaxed border-t border-slate-100 pt-3">
+              <p className="text-[0.8em] text-slate-400 italic mt-6 leading-relaxed border-t border-slate-100 dark:border-slate-800 pt-3">
                 * Giao diện và kích thước chữ trên hộp xem thử này (và toàn bộ hệ thống thực tế bên dưới) đang co giãn và áp dụng phông chữ động theo thời gian thực khi bạn tương tác với các nút cấu hình bên trái!
               </p>
             </div>

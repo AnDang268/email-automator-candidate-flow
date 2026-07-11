@@ -384,3 +384,9 @@ All colors MUST be HSL.
 .bod-report-theme-root .rounded-md { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.5) !important; }
 .bod-report-theme-root .rounded-sm { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.25) !important; }
 
+/* Performance-saving Reduced Motion Mode */
+.bod-report-theme-root.reduced-motion * {
+  transition: none !important;
+  animation: none !important;
+}
+

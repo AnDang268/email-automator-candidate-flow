@@ -8,7 +8,7 @@ import {
   Tooltip as ChartTooltip,
 } from "recharts";
 import { useState, useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
@@ -68,6 +68,7 @@ export default function BODReport() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   
   // Theme configuration state
   const [themeConfig, setThemeConfig] = useState<ThemeConfig>(() => {
@@ -82,6 +83,26 @@ export default function BODReport() {
     return DEFAULT_THEME_CONFIG;
   });
 
+  // Automatically apply theme color mode (light/dark) & language on load
+  useEffect(() => {
+    if (themeConfig.themeMode) {
+      const root = window.document.documentElement;
+      root.classList.remove("light", "dark");
+      if (themeConfig.themeMode === "Tối") {
+        root.classList.add("dark");
+      } else if (themeConfig.themeMode === "Sáng") {
+        root.classList.add("light");
+      } else {
+        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        root.classList.add(systemTheme);
+      }
+    }
+    
+    if (themeConfig.language) {
+      i18n.changeLanguage(themeConfig.language === "English" ? "en" : "vi");
+    }
+  }, [themeConfig.themeMode, themeConfig.language, i18n]);
+
   // Listen to theme change events to sync tabs instantly
   useEffect(() => {
     const handleThemeChange = (e: Event) => {
@@ -93,6 +114,33 @@ export default function BODReport() {
     window.addEventListener("bod-theme-changed", handleThemeChange);
     return () => window.removeEventListener("bod-theme-changed", handleThemeChange);
   }, []);
+
+  // Auto-refresh timer for TV Office presentation
+  useEffect(() => {
+    if (!themeConfig.autoRefresh || themeConfig.autoRefresh === "Tắt") return;
+    
+    const intervalMap = {
+      "5 phút": 5 * 60 * 1000,
+      "15 phút": 15 * 60 * 1000,
+      "30 phút": 30 * 60 * 1000
+    };
+    
+    const intervalTime = intervalMap[themeConfig.autoRefresh] || 15 * 60 * 1000;
+    
+    const interval = setInterval(() => {
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-action-plan"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-editor"] });
+      toast({
+        title: "Tự động làm mới dữ liệu",
+        description: "Tiến độ KPI và ngân sách mới nhất đã được làm mới từ máy chủ.",
+        duration: 3000
+      });
+    }, intervalTime);
+    
+    return () => clearInterval(interval);
+  }, [themeConfig.autoRefresh, queryClient, toast]);
 
   const getThemeStyles = (c: ThemeConfig) => {
     const fonts: Record<string, string> = {
@@ -885,6 +933,8 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
   return (
     <div 
       className={`page-container bod-report-theme-root flex flex-col overflow-hidden bg-slate-50/40 dark:bg-[#060D17] ${
+        themeConfig.animations === "Tối giản" ? "reduced-motion" : ""
+      } ${
         expandedMode 
           ? `fixed inset-y-0 right-0 z-50 h-screen bg-slate-50 dark:bg-[#060D17] text-slate-900 dark:text-slate-100 transition-all duration-300 !w-auto ${
               sidebarExpanded ? "left-72" : "left-16"
