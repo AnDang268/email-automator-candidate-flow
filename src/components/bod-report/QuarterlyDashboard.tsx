@@ -276,21 +276,39 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     }
   });
 
-  // 2. QUERY: Fetch IT & CTY quarterly reports & tasks
-  const { data: reports, isLoading: isLoadingReports } = useQuery({
-    queryKey: ['bod-quarterly-dashboard-reports', selectedYear],
-    refetchOnWindowFocus: false,
+  // Fetch departments list
+  const { data: departments } = useQuery({
+    queryKey: ['departments-list'],
     queryFn: async () => {
       const { data, error } = await supabase
+        .from('departments')
+        .select('*')
+        .eq('is_active', true)
+        .order('sort_order');
+      if (error) throw error;
+      return data || [];
+    }
+  });
+
+  // 2. QUERY: Fetch dynamic quarterly reports & tasks
+  const { data: reports, isLoading: isLoadingReports } = useQuery({
+    queryKey: ['bod-quarterly-dashboard-reports', selectedYear, selectedDept],
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      let query = supabase
         .from('bod_quarterly_reports')
         .select(`
           *,
           department:departments(name),
           tasks:bod_quarterly_tasks(*)
         `)
-        .in('department_id', ['IT', 'CTY'])
         .eq('year', parseInt(selectedYear));
       
+      if (selectedDept !== "CTY") {
+        query = query.in('department_id', [selectedDept, 'CTY']);
+      }
+      
+      const { data, error } = await query;
       if (error) throw error;
       return data || [];
     }
@@ -1025,69 +1043,68 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     return undefined;
   };
 
-  // Always compute IT KPIs to resolve links for CTY
-  const itKpis = configData?.IT || FALLBACK_KPI_DEFINITIONS.IT;
-  const itKpiProgressMap = new Map<string, number>();
+  // Generic helper to resolve progress for any KPI in any department
+  const resolveKpiProgressFromDb = (kpiId: string, dept: string): number => {
+    const overrideVal = getKpiOverride(kpiId);
+    if (overrideVal !== undefined) return overrideVal;
 
-  itKpis.forEach((kpi: any) => {
-    const relatedTasks = activeTasks.filter((t: any) => {
-      let taskKpiId = t.kpiId || t.kpi_id;
-      if (!taskKpiId) {
-        const desc = (t.description || t.deliverable || "").toLowerCase();
-        const title = (t.title || "").toLowerCase();
-        if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation")) {
-          taskKpiId = "it-kpi-6";
-        } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml")) {
-          taskKpiId = "it-kpi-5";
-        } else if (desc.includes("[kpi 4")) {
-          taskKpiId = "it-kpi-4";
-        } else if (desc.includes("[kpi 3")) {
-          taskKpiId = "it-kpi-3";
-        } else if (desc.includes("[kpi 2")) {
-          taskKpiId = "it-kpi-2";
-        } else if (desc.includes("[kpi 1")) {
-          taskKpiId = "it-kpi-1";
-        }
-      }
-      return taskKpiId === kpi.id;
-    });
-
-    let progress = 0;
-    const overrideVal = getKpiOverride(kpi.id);
-    
-    if (overrideVal !== undefined) {
-      progress = overrideVal;
-    } else if (kpi.id === "it-kpi-1") {
+    // Special logic for IT-1 budget if it-kpi-1
+    if (kpiId === "it-kpi-1" && dept === "IT") {
       const plan = budgetData?.totalPlanned;
       const spt = budgetData?.actualSpent;
       if (plan === undefined || plan === 0) {
         const { end } = getQuarterRange(selectedPeriod);
-        progress = end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
+        return end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
       } else {
         const os = Math.max(0, spt - plan);
         const osRate = os / plan;
-        if (osRate > 0.05) {
-          progress = 0;
-        } else {
-          const { end } = getQuarterRange(selectedPeriod);
-          const basePct = end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
-          const savingsRate = (plan - spt) / plan;
-          progress = Math.min(100, Math.max(0, Math.round(basePct + (savingsRate * 100 * (basePct / 100)))));
-        }
+        if (osRate > 0.05) return 0;
+        const { end } = getQuarterRange(selectedPeriod);
+        const basePct = end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
+        const savingsRate = (plan - spt) / plan;
+        return Math.min(100, Math.max(0, Math.round(basePct + (savingsRate * 100 * (basePct / 100)))));
       }
-    } else if (kpi.id === "it-kpi-5") {
-      progress = relatedTasks.length > 0
-        ? relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length
-        : 0;
-    } else if (relatedTasks.length > 0) {
-      progress = relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length;
     }
-    
-    itKpiProgressMap.set(kpi.id, progress);
-  });
 
-  const getItProgress = (id: string) => {
-    return itKpiProgressMap.get(id) || 0;
+    // Gather tasks for this KPI from reports
+    const deptReports = reports?.filter((r: any) => r.department_id === dept) || [];
+    const { start, end } = getQuarterRange(selectedPeriod);
+    const activeDeptReports = deptReports.filter((r: any) => r.quarter >= start && r.quarter <= end);
+    
+    const dbTasks: any[] = [];
+    activeDeptReports.forEach((r: any) => {
+      if (r.tasks && r.tasks.length > 0) {
+        dbTasks.push(...r.tasks);
+      }
+    });
+
+    // If active dept, we can also look at localTasks state (which holds modifications before sync)
+    let tasksToUse = dbTasks;
+    if (dept === selectedDept && localTasks.length > 0) {
+      tasksToUse = localTasks;
+    }
+
+    const relatedTasks = tasksToUse.filter((t: any) => {
+      let taskKpiId = t.kpiId || t.kpi_id;
+      if (!taskKpiId && dept === "IT") {
+        const desc = (t.description || t.deliverable || "").toLowerCase();
+        const title = (t.title || "").toLowerCase();
+        if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation")) return "it-kpi-6";
+        if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml")) return "it-kpi-5";
+        if (desc.includes("[kpi 4")) return "it-kpi-4";
+        if (desc.includes("[kpi 3")) return "it-kpi-3";
+        if (desc.includes("[kpi 2")) return "it-kpi-2";
+        if (desc.includes("[kpi 1")) return "it-kpi-1";
+      }
+      return taskKpiId === kpiId;
+    });
+
+    if (relatedTasks.length > 0) {
+      const sum = relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0);
+      return Math.round(sum / relatedTasks.length);
+    }
+
+    return 0;
   };
 
   const kpiChartData = resolvedKpis.map((kpi: any) => {
@@ -1097,17 +1114,26 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     if (overrideVal !== undefined) {
       progress = overrideVal;
     } else if (selectedDept === "CTY") {
-      if (kpi.id === "cty-kpi-5") {
-        progress = getItProgress("it-kpi-2") * 0.5;
+      if (kpi.contributions && kpi.contributions.length > 0) {
+        let total = 0;
+        kpi.contributions.forEach((contrib: any) => {
+          total += resolveKpiProgressFromDb(contrib.kpiId, contrib.deptId) * contrib.share;
+        });
+        progress = total;
+      } else if (kpi.id === "cty-kpi-5") {
+        progress = resolveKpiProgressFromDb("it-kpi-2", "IT") * 0.5;
       } else if (kpi.id === "cty-kpi-6") {
-        progress = getItProgress("it-kpi-6") * 0.5;
+        progress = resolveKpiProgressFromDb("it-kpi-6", "IT") * 0.5;
       } else if (kpi.id === "cty-kpi-8") {
-        progress = ((getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3) * 0.6;
+        const it2 = resolveKpiProgressFromDb("it-kpi-2", "IT");
+        const it3 = resolveKpiProgressFromDb("it-kpi-3", "IT");
+        const it4 = resolveKpiProgressFromDb("it-kpi-4", "IT");
+        progress = ((it2 + it3 + it4) / 3) * 0.6;
       } else {
         progress = null;
       }
     } else {
-      progress = getItProgress(kpi.id);
+      progress = resolveKpiProgressFromDb(kpi.id, selectedDept);
     }
 
     let achievementRate = progress;
@@ -1288,43 +1314,73 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
   }));
 
   // KPI status lists for tooltip display on hover
+  // KPI status lists for tooltip display on hover
   const achievedKpisList = kpiChartData
     .filter((k: any) => typeof k.progress === "number" && k.status === "achieved")
-    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${(k.progress as number).toFixed(0)}%)`)
+    .map((k: any) => `${k.code || k.id.replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`).replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${(k.progress as number).toFixed(0)}%)`)
     .join(", ");
   const warningKpisList = kpiChartData
     .filter((k: any) => typeof k.progress === "number" && k.status === "warning")
-    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${(k.progress as number).toFixed(0)}%)`)
+    .map((k: any) => `${k.code || k.id.replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`).replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${(k.progress as number).toFixed(0)}%)`)
     .join(", ");
 
   const missedKpisList = kpiChartData
     .filter((k: any) => typeof k.progress === "number" && k.status === "missed")
-    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${(k.progress as number).toFixed(0)}%)`)
+    .map((k: any) => `${k.code || k.id.replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`).replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${(k.progress as number).toFixed(0)}%)`)
     .join(", ");
 
-  const itContributionData = [
-    {
-      name: "CRM (CTY-5)",
-      max: 50,
-      actual: parseFloat((getItProgress("it-kpi-2") * 0.5).toFixed(1)),
-      gap: parseFloat(Math.max(0, 50 - getItProgress("it-kpi-2") * 0.5).toFixed(1)),
-      itKpis: "IT-2 (CRM & NPP)"
-    },
-    {
-      name: "Tự động hóa (CTY-6)",
-      max: 50,
-      actual: parseFloat((getItProgress("it-kpi-6") * 0.5).toFixed(1)),
-      gap: parseFloat(Math.max(0, 50 - getItProgress("it-kpi-6") * 0.5).toFixed(1)),
-      itKpis: "IT-6 (Automation & n8n)"
-    },
-    {
-      name: "Dự án (CTY-8)",
-      max: 60,
-      actual: parseFloat((((getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3) * 0.6).toFixed(1)),
-      gap: parseFloat(Math.max(0, 60 - ((getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3) * 0.6).toFixed(1)),
-      itKpis: "IT-2, IT-3, IT-4"
+  // Dynamically resolve contribution data for CTY view
+  const resolvedContributionsChartData = (() => {
+    const ctyKpisWithContrib = resolvedKpis.filter((k: any) => k.contributions && k.contributions.length > 0);
+    if (ctyKpisWithContrib.length > 0) {
+      return ctyKpisWithContrib.map((kpi: any) => {
+        let actualVal = 0;
+        let maxVal = 0;
+        const contribKpisStr: string[] = [];
+        kpi.contributions.forEach((contrib: any) => {
+          actualVal += resolveKpiProgressFromDb(contrib.kpiId, contrib.deptId) * contrib.share;
+          maxVal += contrib.share * 100;
+          const kpiCode = contrib.kpiId.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase();
+          contribKpisStr.push(`${contrib.deptId}-${kpiCode}`);
+        });
+        
+        return {
+          name: `${kpi.objective || kpi.name} (${kpi.id.toUpperCase().replace("CTY-KPI-", "CTY-")})`,
+          max: maxVal,
+          actual: parseFloat(actualVal.toFixed(1)),
+          gap: parseFloat(Math.max(0, maxVal - actualVal).toFixed(1)),
+          itKpis: contribKpisStr.join(", ")
+        };
+      });
     }
-  ];
+
+    // Default Fallback (for retrocompatibility with original mockups)
+    return [
+      {
+        name: "CRM (CTY-5)",
+        max: 50,
+        actual: parseFloat((resolveKpiProgressFromDb("it-kpi-2", "IT") * 0.5).toFixed(1)),
+        gap: parseFloat(Math.max(0, 50 - resolveKpiProgressFromDb("it-kpi-2", "IT") * 0.5).toFixed(1)),
+        itKpis: "IT-2 (CRM & NPP)"
+      },
+      {
+        name: "Tự động hóa (CTY-6)",
+        max: 50,
+        actual: parseFloat((resolveKpiProgressFromDb("it-kpi-6", "IT") * 0.5).toFixed(1)),
+        gap: parseFloat(Math.max(0, 50 - resolveKpiProgressFromDb("it-kpi-6", "IT") * 0.5).toFixed(1)),
+        itKpis: "IT-6 (Automation & n8n)"
+      },
+      {
+        name: "Dự án (CTY-8)",
+        max: 60,
+        actual: parseFloat((((resolveKpiProgressFromDb("it-kpi-2", "IT") + resolveKpiProgressFromDb("it-kpi-3", "IT") + resolveKpiProgressFromDb("it-kpi-4", "IT")) / 3) * 0.6).toFixed(1)),
+        gap: parseFloat(Math.max(0, 60 - ((resolveKpiProgressFromDb("it-kpi-2", "IT") + resolveKpiProgressFromDb("it-kpi-3", "IT") + resolveKpiProgressFromDb("it-kpi-4", "IT")) / 3) * 0.6).toFixed(1)),
+        itKpis: "IT-2, IT-3, IT-4"
+      }
+    ];
+  })();
+
+  const itContributionData = resolvedContributionsChartData;
 
   const disbursementRate = budgetData && budgetData.totalPlanned > 0 
     ? parseFloat(((budgetData.actualSpent / budgetData.totalPlanned) * 100).toFixed(1)) 
@@ -1745,11 +1801,11 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               <div className="flex-1 space-y-2.5 w-full">
                 <div 
                   className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-2 cursor-help hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                  title={
-                    selectedDept === "CTY" 
-                      ? "Danh sách KPI: CTY-1, CTY-2, CTY-3, CTY-4, CTY-5, CTY-6, CTY-7, CTY-8, CTY-9" 
-                      : "Danh sách KPI: IT-1, IT-2, IT-3, IT-4, IT-5, IT-6"
-                  }
+                  title={`Danh sách KPI: ${kpiChartData.map((k: any, idx: number) => {
+                    const stt = k.stt || (idx + 1);
+                    const prefix = selectedDept === "CTY" ? "CTY" : selectedDept;
+                    return `${prefix}-${stt}`;
+                  }).join(", ")}`}
                 >
                   <span className="flex items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary"></span> Số KPI</span>
                   <span className="font-display text-sm font-bold text-primary num">{kpiChartData.length}</span>

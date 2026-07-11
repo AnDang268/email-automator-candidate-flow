@@ -261,6 +261,10 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   const [isAddKpiOpen, setIsAddKpiOpen] = useState(false);
   const [isEditKpiOpen, setIsEditKpiOpen] = useState(false);
   const [selectedEditKpi, setSelectedEditKpi] = useState<any>(null);
+  const [tempContributions, setTempContributions] = useState<any[]>([]);
+  const [addDeptCode, setAddDeptCode] = useState<string>("");
+  const [addKpiId, setAddKpiId] = useState<string>("");
+  const [addShare, setAddShare] = useState<string>("");
 
   useEffect(() => {
     if (initialView) {
@@ -322,21 +326,39 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     : rawActiveKpis;
   const activeMappings = configData?.mappings || FALLBACK_STRATEGIC_MAPPINGS;
 
-  // 2. QUERY: Fetch all reports for the selected year (IT and CTY)
-  const { data: reports } = useQuery({
-    queryKey: ["bod-reports", selectedYear],
-    refetchOnWindowFocus: false,
+  // Fetch departments list
+  const { data: departments } = useQuery({
+    queryKey: ['departments-list'],
     queryFn: async () => {
       const { data, error } = await supabase
+        .from('departments')
+        .select('*')
+        .eq('is_active', true)
+        .order('sort_order');
+      if (error) throw error;
+      return data || [];
+    }
+  });
+
+  // 2. QUERY: Fetch all reports for the selected year (Selected dept and CTY, or all if CTY is selected)
+  const { data: reports } = useQuery({
+    queryKey: ["bod-reports", selectedYear, selectedDept],
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      let query = supabase
         .from("bod_quarterly_reports")
         .select(`
           *,
           department:departments(name),
           tasks:bod_quarterly_tasks(*)
         `)
-        .in("department_id", ["IT", "CTY"])
         .eq("year", parseInt(selectedYear));
       
+      if (selectedDept !== "CTY") {
+        query = query.in("department_id", [selectedDept, "CTY"]);
+      }
+      
+      const { data, error } = await query;
       if (error) throw error;
       return data || [];
     }
@@ -848,7 +870,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             targetQ1,
             targetQ2,
             targetQ3,
-            targetQ4
+            targetQ4,
+            contributions: tempContributions
           };
         }
         return k;
@@ -1255,8 +1278,18 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       }
     }
 
-    // Dynamic resolution of Company KPIs from contributing IT KPIs
+    // Dynamic resolution of Company KPIs from contributing department KPIs
     if (dept === "CTY") {
+      const ctyDefs = configData?.definitions?.CTY || FALLBACK_KPI_DEFINITIONS.CTY || [];
+      const kpiDef = ctyDefs.find((k: any) => k.id === kpiId);
+      if (kpiDef && kpiDef.contributions && kpiDef.contributions.length > 0) {
+        let total = 0;
+        kpiDef.contributions.forEach((contrib: any) => {
+          total += getStrategicKpiProgress(contrib.kpiId, contrib.deptId) * contrib.share;
+        });
+        return total;
+      }
+
       if (kpiId === "cty-kpi-5") {
         return getStrategicKpiProgress("it-kpi-2", "IT") * 0.5;
       } else if (kpiId === "cty-kpi-6") {
@@ -1446,26 +1479,37 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       let explanation = "";
 
       if (selectedDept === "CTY") {
-        // Resolve company KPIs dynamically from IT KPI progress if they are linked
-        const getItProgress = (id: string) => {
+        // Resolve company KPIs dynamically from contributing department KPI progress
+        const getDeptProgress = (id: string, dept: string) => {
           const overrideVal = getKpiOverride(id);
           if (overrideVal !== undefined) return overrideVal;
           
-          return getStrategicKpiProgress(id, "IT");
+          return getStrategicKpiProgress(id, dept as any);
         };
 
-        if (kpi.id === "cty-kpi-5") {
-          const itVal = getItProgress("it-kpi-2");
+        if (kpi.contributions && kpi.contributions.length > 0) {
+          let total = 0;
+          const parts: string[] = [];
+          kpi.contributions.forEach((contrib: any) => {
+            const val = getDeptProgress(contrib.kpiId, contrib.deptId);
+            total += val * contrib.share;
+            const codeNum = contrib.kpiId.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase();
+            parts.push(`${codeNum}: ${val.toFixed(0)}% × ${(contrib.share * 100).toFixed(0)}%`);
+          });
+          pct = total;
+          explanation = `Từ ${parts.join(" + ")} = ${pct.toFixed(1)}%`;
+        } else if (kpi.id === "cty-kpi-5") {
+          const itVal = getDeptProgress("it-kpi-2", "IT");
           pct = itVal * 0.5;
           explanation = `Từ IT-2: ${itVal.toFixed(0)}% × 50% = ${(itVal * 0.5).toFixed(1)}%`;
         } else if (kpi.id === "cty-kpi-6") {
-          const itVal = getItProgress("it-kpi-6");
+          const itVal = getDeptProgress("it-kpi-6", "IT");
           pct = itVal * 0.5;
           explanation = `Từ IT-6: ${itVal.toFixed(0)}% × 50% = ${(itVal * 0.5).toFixed(1)}%`;
         } else if (kpi.id === "cty-kpi-8") {
-          const it2Val = getItProgress("it-kpi-2");
-          const it3Val = getItProgress("it-kpi-3");
-          const it4Val = getItProgress("it-kpi-4");
+          const it2Val = getDeptProgress("it-kpi-2", "IT");
+          const it3Val = getDeptProgress("it-kpi-3", "IT");
+          const it4Val = getDeptProgress("it-kpi-4", "IT");
           const avgIt = (it2Val + it3Val + it4Val) / 3;
           pct = avgIt * 0.6;
           explanation = `Từ TB(IT-2,3,4): ${avgIt.toFixed(1)}% × 60% = ${(avgIt * 0.6).toFixed(1)}%`;
@@ -2608,12 +2652,13 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                         >
                           {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                         </button>
-                        {selectedDept === "IT" && (
+                        {selectedDept !== "BOD" && (
                           <div className="flex items-center justify-center gap-1">
                             <button
                               type="button"
                               onClick={() => {
                                 setSelectedEditKpi(kpi);
+                                setTempContributions(kpi.contributions || []);
                                 setIsEditKpiOpen(true);
                               }}
                               className="text-primary hover:text-primary-hover p-1 rounded hover:bg-slate-100 transition-colors cursor-pointer"
@@ -2715,12 +2760,26 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 value={selectedDept} 
                 onValueChange={(val) => setSelectedDept(val as any)}
               >
-                <SelectTrigger className="w-[110px] h-9 text-xs font-semibold bg-surface border border-input rounded-lg px-2.5 shadow-sm text-foreground focus:ring-1 focus:ring-accent">
+                <SelectTrigger className="w-[125px] h-9 text-xs font-semibold bg-surface border border-input rounded-lg px-2.5 shadow-sm text-foreground focus:ring-1 focus:ring-accent">
                   <SelectValue placeholder="Cấp báo cáo" />
                 </SelectTrigger>
                 <SelectContent className="bg-surface border border-border rounded-lg shadow-md z-[9999] font-sans">
-                  <SelectItem value="IT" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Phòng IT</SelectItem>
-                  <SelectItem value="CTY" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Công ty</SelectItem>
+                  {departments && departments.length > 0 ? (
+                    departments.map((dept: any) => (
+                      <SelectItem 
+                        key={dept.code} 
+                        value={dept.code} 
+                        className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        {dept.code === "CTY" ? "Công ty" : `Phòng ${dept.code}`}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <>
+                      <SelectItem value="IT" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Phòng IT</SelectItem>
+                      <SelectItem value="CTY" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Công ty</SelectItem>
+                    </>
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -3309,6 +3368,132 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                     </FormField>
                   </div>
                 </FormSection>
+
+                {selectedDept === "CTY" && (
+                  <FormSection title="Liên kết đóng góp phòng ban">
+                    <div className="space-y-4 text-left">
+                      {/* List existing links */}
+                      <div className="border border-border rounded-lg overflow-hidden">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-border">
+                              <th className="p-2.5 font-bold">Bộ phận</th>
+                              <th className="p-2.5 font-bold">Mã chỉ số KPI</th>
+                              <th className="p-2.5 font-bold">Tỷ lệ (%)</th>
+                              <th className="p-2.5 font-bold text-center">Thao tác</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {tempContributions.length === 0 ? (
+                              <tr>
+                                <td colSpan={4} className="p-3 text-center text-muted-foreground italic">
+                                  Chưa có liên kết đóng góp nào.
+                                </td>
+                              </tr>
+                            ) : (
+                              tempContributions.map((contrib: any, idx: number) => (
+                                <tr key={idx} className="border-b border-border hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                                  <td className="p-2.5 font-semibold text-primary">{contrib.deptId}</td>
+                                  <td className="p-2.5 font-mono">{contrib.kpiId.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()}</td>
+                                  <td className="p-2.5 font-bold">{(contrib.share * 100).toFixed(0)}%</td>
+                                  <td className="p-2.5 text-center">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setTempContributions(prev => prev.filter((_, i) => i !== idx));
+                                      }}
+                                      className="text-rose-500 hover:text-rose-700 font-bold p-1 rounded hover:bg-rose-50 cursor-pointer"
+                                    >
+                                      Xóa
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Add new link form */}
+                      <div className="bg-slate-50 dark:bg-slate-900/40 p-3 rounded-lg border border-border flex flex-col md:flex-row gap-3 items-end">
+                        <div className="flex-1 text-left">
+                          <label className="block text-[11px] font-bold uppercase text-muted-foreground mb-1">Bộ phận</label>
+                          <Select 
+                            value={addDeptCode} 
+                            onValueChange={(val) => {
+                              setAddDeptCode(val);
+                              setAddKpiId("");
+                            }}
+                          >
+                            <SelectTrigger className="h-9 text-xs w-full">
+                              <SelectValue placeholder="Chọn bộ phận" />
+                            </SelectTrigger>
+                            <SelectContent className="bg-surface border border-border rounded-lg shadow-md z-[9999]">
+                              {departments?.filter((d: any) => d.code !== "CTY" && d.code !== "BOD").map((dept: any) => (
+                                <SelectItem key={dept.code} value={dept.code} className="text-xs">
+                                  {dept.code} ({dept.name})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="flex-1 text-left flex flex-col">
+                          <label className="block text-[11px] font-bold uppercase text-muted-foreground mb-1">KPI liên kết</label>
+                          <Select 
+                            value={addKpiId} 
+                            onValueChange={(val) => setAddKpiId(val)}
+                            disabled={!addDeptCode}
+                          >
+                            <SelectTrigger className="h-9 text-xs w-full">
+                              <SelectValue placeholder={addDeptCode ? "Chọn KPI của bộ phận" : "Vui lòng chọn bộ phận trước"} />
+                            </SelectTrigger>
+                            <SelectContent className="bg-surface border border-border rounded-lg shadow-md z-[9999]">
+                              {(() => {
+                                const deptKpiDefs = configData?.definitions?.[addDeptCode] || FALLBACK_KPI_DEFINITIONS[addDeptCode] || [];
+                                return deptKpiDefs.map((k: any) => (
+                                  <SelectItem key={k.id} value={k.id} className="text-xs">
+                                    {(k.code || k.id).replace("it-kpi-", "IT-").toUpperCase()}: {k.objective || k.name}
+                                  </SelectItem>
+                                ));
+                              })()}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="w-24 text-left flex flex-col">
+                          <label className="block text-[11px] font-bold uppercase text-muted-foreground mb-1">Đóng góp (%)</label>
+                          <Input 
+                            type="number" 
+                            min="0" 
+                            max="100" 
+                            placeholder="VD: 50" 
+                            value={addShare} 
+                            onChange={(e) => setAddShare(e.target.value)}
+                            className="h-9 text-xs"
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={!addDeptCode || !addKpiId || !addShare}
+                          onClick={() => {
+                            const shareVal = parseFloat(addShare) / 100;
+                            setTempContributions(prev => [
+                              ...prev,
+                              { deptId: addDeptCode, kpiId: addKpiId, share: shareVal }
+                            ]);
+                            setAddKpiId("");
+                            setAddShare("");
+                          }}
+                          className="h-9 px-3 text-xs font-bold bg-primary text-primary-foreground hover:opacity-90 rounded-md disabled:opacity-50 cursor-pointer"
+                        >
+                          Thêm liên kết
+                        </button>
+                      </div>
+                    </div>
+                  </FormSection>
+                )}
               </FormContainer>
             )}
           </EnhancedDialog>

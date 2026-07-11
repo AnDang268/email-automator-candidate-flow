@@ -18,6 +18,7 @@ interface ActionPlanDashboardProps {
   selectedPeriod: string;
   expandedMode?: boolean;
   showAllSectionsForPrint?: boolean;
+  selectedDept?: string;
 }
 
 const AutoResizeTextarea = ({ value, onChange, onBlur, placeholder, className }: any) => {
@@ -56,7 +57,8 @@ export const ActionPlanDashboard = ({
   selectedYear, 
   selectedPeriod, 
   expandedMode = false,
-  showAllSectionsForPrint = false 
+  showAllSectionsForPrint = false,
+  selectedDept = "IT"
 }: ActionPlanDashboardProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -252,21 +254,25 @@ export const ActionPlanDashboard = ({
     }
   });
 
-  // 3. QUERY: Fetch IT quarterly reports & tasks
+  // 3. QUERY: Fetch quarterly reports & tasks dynamically
   const { data: reports } = useQuery({
-    queryKey: ["bod-quarterly-dashboard-reports", selectedYear],
+    queryKey: ["bod-quarterly-dashboard-reports", selectedYear, selectedDept],
     refetchOnWindowFocus: false,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("bod_quarterly_reports")
         .select(`
           *,
           department:departments(name),
           tasks:bod_quarterly_tasks(*)
         `)
-        .eq("department_id", "IT")
         .eq("year", parseInt(selectedYear));
       
+      if (selectedDept !== "CTY") {
+        query = query.eq("department_id", selectedDept);
+      }
+      
+      const { data, error } = await query;
       if (error) throw error;
       return data || [];
     }
@@ -454,7 +460,7 @@ export const ActionPlanDashboard = ({
       }
     });
 
-    const resolvedKpis = configKpis?.definitions?.IT || FALLBACK_KPI_DEFINITIONS.IT;
+    const resolvedKpis = configKpis?.definitions?.[selectedDept] || FALLBACK_KPI_DEFINITIONS[selectedDept] || [];
 
     const getKpiOverride = (kpiId: string) => {
       const overrides = configKpis?.progressOverrides;
@@ -682,18 +688,18 @@ export const ActionPlanDashboard = ({
   };
 
   const getKpiInfo = (kpiId: string) => {
-    const fallbackKpis = FALLBACK_KPI_DEFINITIONS.IT;
-    const dbKpis = configKpis?.definitions?.IT || [];
+    const fallbackKpis = FALLBACK_KPI_DEFINITIONS[selectedDept] || [];
+    const dbKpis = configKpis?.definitions?.[selectedDept] || [];
     const allKpis = [...dbKpis, ...fallbackKpis];
     const kpi = allKpis.find(k => k.id === kpiId);
     if (kpi) {
       return {
-        code: kpi.code || kpiId.replace("it-kpi-", "IT-").toUpperCase(),
-        name: kpi.objective || kpi.name || "Nhiệm vụ phòng ban"
+        code: kpi.code || kpiId.replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`).replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase(),
+        name: kpi.objective || kpi.name || "Chỉ số bộ phận"
       };
     }
     return {
-      code: kpiId.replace("it-kpi-", "IT-").toUpperCase(),
+      code: kpiId.replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`).replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase(),
       name: "Nhiệm vụ hỗ trợ chung"
     };
   };

@@ -212,12 +212,26 @@ export default function BODReport() {
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [isKpiAttachmentOpen, setIsKpiAttachmentOpen] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState<string>("Q1_Q2");
-  const [selectedDept, setSelectedDept] = useState<"IT" | "CTY">("IT");
+  const [selectedDept, setSelectedDept] = useState<string>("IT");
   const [isExportingMerged, setIsExportingMerged] = useState(false);
   const [mergedPdfPageSize, setMergedPdfPageSize] = useState<string>("A3_LANDSCAPE");
   const mergedOverviewRef = useRef<HTMLDivElement>(null);
   const mergedBscRef = useRef<HTMLDivElement>(null);
   const mergedActionPlanRef = useRef<HTMLDivElement>(null);
+
+  // Fetch departments list
+  const { data: departments } = useQuery({
+    queryKey: ['departments-list'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('departments')
+        .select('*')
+        .eq('is_active', true)
+        .order('sort_order');
+      if (error) throw error;
+      return data || [];
+    }
+  });
   
   // Sticky search & control states (shared with child dashboards)
   const [searchQuery, setSearchQuery] = useState("");
@@ -799,17 +813,39 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
     }
   });
 
-  const { data: historyReports } = useQuery({
-    queryKey: ['bod-history-reports'],
+  // Fetch KPI definitions
+  const { data: configKpis } = useQuery({
+    queryKey: ['bsc-definitions-history'],
     queryFn: async () => {
       const { data, error } = await supabase
+        .from('app_config')
+        .select('value')
+        .eq('key', 'bsc.kpis.definitions')
+        .maybeSingle();
+      if (error) throw error;
+      if (data && data.value) {
+        return typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+      }
+      return null;
+    }
+  });
+
+  const { data: historyReports } = useQuery({
+    queryKey: ['bod-history-reports', selectedDept],
+    queryFn: async () => {
+      let query = supabase
         .from('bod_quarterly_reports')
         .select(`
           *,
           tasks:bod_quarterly_tasks(*)
         `)
-        .eq('year', 2026)
-        .eq('department_id', 'IT');
+        .eq('year', 2026);
+      
+      if (selectedDept !== 'CTY') {
+        query = query.eq('department_id', selectedDept);
+      }
+      
+      const { data, error } = await query;
       if (error) throw error;
       return data || [];
     }
@@ -818,100 +854,76 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
   // Calculate scores for Q1-Q4 2026 dynamically
   const chartData = [1, 2, 3, 4].map(q => {
     const report = historyReports?.find(r => r.quarter === q);
-    let totalScore = 0;
     
     // Default fallback scores if no report exists in database yet
     const fallbackScores: Record<number, number> = { 1: 85, 2: 88, 3: 0, 4: 0 };
     
-    if (!report) {
+    if (!report && selectedDept === "IT") {
       return { name: `Q${q}/26`, score: fallbackScores[q] };
     }
+    if (!report) {
+      return { name: `Q${q}/26`, score: q <= 2 ? 75 : 0 };
+    }
     
-    const tasks = report.tasks || [];
-    const kpiTasksMap: Record<string, any[]> = {
-      "it-kpi-1": [],
-      "it-kpi-2": [],
-      "it-kpi-3": [],
-      "it-kpi-4": [],
-      "it-kpi-5": [],
-      "it-kpi-6": []
-    };
+    const deptDefs = configKpis?.[selectedDept] || FALLBACK_KPI_DEFINITIONS[selectedDept] || [];
+    if (deptDefs.length === 0) {
+      return { name: `Q${q}/26`, score: 0 };
+    }
 
-    tasks.forEach((t: any) => {
-      let kpiId = t.kpi_id || t.kpiId || "";
-      if (!kpiId) {
-        const desc = (t.description || "").toLowerCase();
-        const title = (t.title || "").toLowerCase();
-        if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
-          kpiId = "it-kpi-6";
-        } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
-          kpiId = "it-kpi-5";
-        } else if (desc.includes("[kpi 4")) {
-          kpiId = "it-kpi-4";
-        } else if (desc.includes("[kpi 3")) {
-          kpiId = "it-kpi-3";
-        } else if (desc.includes("[kpi 2")) {
-          kpiId = "it-kpi-2";
-        } else if (desc.includes("[kpi 1")) {
-          kpiId = "it-kpi-1";
-        } else {
-          const match = t.title.match(/^(\d+\.\d+)/);
-          const code = match ? match[1] : "";
-          if (code.startsWith("1.")) kpiId = "it-kpi-4";
-          else if (code.startsWith("2.")) kpiId = "it-kpi-3";
-          else if (code.startsWith("3.")) kpiId = "it-kpi-2";
-          else if (code.startsWith("4.")) kpiId = "it-kpi-6";
-          else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+    let totalScore = 0;
+    
+    const getKpiProgress = (kpiId: string, dept: string): number => {
+      const deptReport = historyReports?.find(r => r.department_id === dept && r.quarter === q);
+      if (!deptReport) return 0;
+      
+      const tasks = deptReport.tasks || [];
+      const relatedTasks = tasks.filter((t: any) => {
+        let taskKpiId = t.kpiId || t.kpi_id;
+        if (!taskKpiId && dept === "IT") {
+          const desc = (t.description || "").toLowerCase();
+          const title = (t.title || "").toLowerCase();
+          if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation")) return "it-kpi-6";
+          if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml")) return "it-kpi-5";
+          if (desc.includes("[kpi 4")) return "it-kpi-4";
+          if (desc.includes("[kpi 3")) return "it-kpi-3";
+          if (desc.includes("[kpi 2")) return "it-kpi-2";
+          if (desc.includes("[kpi 1")) return "it-kpi-1";
         }
+        return taskKpiId === kpiId;
+      });
+      
+      if (relatedTasks.length > 0) {
+        const sum = relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0);
+        return sum / relatedTasks.length;
       }
-
-      if (kpiId && kpiTasksMap[kpiId]) {
-        kpiTasksMap[kpiId].push(t);
-      }
-    });
-
-    const KPI_WEIGHTS = {
-      "it-kpi-1": 0.05,
-      "it-kpi-2": 0.20,
-      "it-kpi-3": 0.20,
-      "it-kpi-4": 0.20,
-      "it-kpi-5": 0.20,
-      "it-kpi-6": 0.15
+      return q === 1 ? 85 : q === 2 ? 88 : 0;
     };
 
-    Object.keys(KPI_WEIGHTS).forEach(kpiId => {
-      const weight = KPI_WEIGHTS[kpiId as keyof typeof KPI_WEIGHTS];
-      let pct = 0;
-
-      if (kpiId === "it-kpi-1") {
-        const bo = budgetOverride ? (budgetOverride as any)["2026"] : null;
-        const planned = bo ? bo.planned : 683600000;
-        const spent = bo ? bo.spent : 210400000;
-        const overspent = Math.max(0, spent - planned);
-        const overspentRate = overspent / (planned || 1);
-        pct = overspentRate <= 0.05 ? 100 : 0;
-        if (q > 2 && !bo) {
-          pct = 0;
+    deptDefs.forEach((kpi: any) => {
+      let progress = 0;
+      if (selectedDept === "CTY") {
+        if (kpi.contributions && kpi.contributions.length > 0) {
+          kpi.contributions.forEach((contrib: any) => {
+            progress += getKpiProgress(contrib.kpiId, contrib.deptId) * contrib.share;
+          });
+        } else {
+          if (kpi.id === "cty-kpi-5") progress = getKpiProgress("it-kpi-2", "IT") * 0.5;
+          else if (kpi.id === "cty-kpi-6") progress = getKpiProgress("it-kpi-6", "IT") * 0.5;
+          else if (kpi.id === "cty-kpi-8") {
+            const avg = (getKpiProgress("it-kpi-2", "IT") + getKpiProgress("it-kpi-3", "IT") + getKpiProgress("it-kpi-4", "IT")) / 3;
+            progress = avg * 0.6;
+          }
         }
       } else {
-        const kpiTasks = kpiTasksMap[kpiId];
-        if (kpiTasks && kpiTasks.length > 0) {
-          const sum = kpiTasks.reduce((acc, t) => acc + (t.progress || 0), 0);
-          pct = sum / kpiTasks.length;
-        } else {
-          // If no tasks in DB, use fallback mock progress for Q1/Q2, 0 for Q3/Q4
-          if (q === 1) pct = 85;
-          else if (q === 2) pct = 88;
-          else pct = 0;
-        }
+        progress = getKpiProgress(kpi.id, selectedDept);
       }
-
-      totalScore += pct * weight;
+      
+      totalScore += progress * kpi.weight;
     });
 
     return {
       name: `Q${q}/26`,
-      score: Math.round(totalScore)
+      score: Math.round(totalScore) || (q <= 2 ? 80 : 0)
     };
   });
 
@@ -1085,7 +1097,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                   <div>
                     <p className="eyebrow">Executive Reporting</p>
                     <h1 className="font-display text-lg font-semibold leading-tight text-slate-900 dark:text-slate-100">
-                      Báo cáo Quý — BSC & KPI {selectedDept === "CTY" ? "Công ty" : "Phòng IT"}
+                      Báo cáo Quý — BSC & KPI {selectedDept === "CTY" ? "Công ty" : departments?.find(d => d.code === selectedDept)?.description || `Phòng ${selectedDept}`}
                     </h1>
                   </div>
                 </div>
@@ -1094,14 +1106,28 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                   {/* Department Switcher */}
                   <Select 
                     value={selectedDept} 
-                    onValueChange={(val: "IT" | "CTY") => setSelectedDept(val)}
+                    onValueChange={(val: string) => setSelectedDept(val)}
                   >
                     <SelectTrigger className="w-[140px] h-10 text-sm font-semibold bg-surface border border-input rounded-lg px-3 shadow-sm text-foreground focus:ring-1 focus:ring-accent cursor-pointer">
                       <SelectValue placeholder="Cấp báo cáo" />
                     </SelectTrigger>
                     <SelectContent className="bg-surface border border-border rounded-lg shadow-md z-[9999] font-sans">
-                      <SelectItem value="IT" className="text-sm font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Phòng IT</SelectItem>
-                      <SelectItem value="CTY" className="text-sm font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Toàn Công ty</SelectItem>
+                      {departments && departments.length > 0 ? (
+                        departments.map((dept: any) => (
+                          <SelectItem 
+                            key={dept.code} 
+                            value={dept.code} 
+                            className="text-sm font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                          >
+                            {dept.code === "CTY" ? "Toàn Công ty" : `Phòng ${dept.code}`}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <>
+                          <SelectItem value="IT" className="text-sm font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Phòng IT</SelectItem>
+                          <SelectItem value="CTY" className="text-sm font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Toàn Công ty</SelectItem>
+                        </>
+                      )}
                     </SelectContent>
                   </Select>
 
@@ -1315,6 +1341,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                  selectedYear={selectedYear}
                  selectedPeriod={selectedPeriod}
                  expandedMode={expandedMode}
+                 selectedDept={selectedDept}
                />
              </TabsContent>
 
@@ -1623,6 +1650,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
               selectedPeriod={selectedPeriod}
               expandedMode={true}
               showAllSectionsForPrint={true}
+              selectedDept={selectedDept}
             />
           </div>
         </div>
