@@ -2520,7 +2520,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         <table className="w-full border-collapse text-left font-sans text-xs min-w-[1250px]">
           <thead className="bg-[#0f1b3d] text-white select-none font-heading text-xs">
             <tr className="border-b border-slate-800">
-              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '120px' }}>Viễn cảnh</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '120px' }}>Ngữ cảnh</th>
               <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '40px' }}>STT</th>
               <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '180px' }}>Mục tiêu (Objectives)</th>
               <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '220px' }}>KPI (Key Performance Indicator)</th>
