@@ -1822,7 +1822,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                           const rkCode = k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase();
                           return rkCode === value;
                         });
-                        return kpi ? `${value} (${kpi.progress.toFixed(0)}%)` : value;
+                        return kpi ? (kpi.progress !== null ? `${value} (${kpi.progress.toFixed(0)}%)` : `${value} (—)`) : value;
                       }}
                     />
                     <Tooltip 
@@ -2029,7 +2029,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                           const rkCode = k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase();
                           return rkCode === value;
                         });
-                        return kpi ? `${value} (${kpi.progress.toFixed(0)}%)` : value;
+                        return kpi ? (kpi.progress !== null ? `${value} (${kpi.progress.toFixed(0)}%)` : `${value} (—)`) : value;
                       }}
                     />
                     <Tooltip 
