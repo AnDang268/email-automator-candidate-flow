@@ -2430,7 +2430,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                         </span>
                       </div>
                       
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div className="h-4 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 shadow-inner">
                         <div 
                           className={`h-full rounded-full transition-all ${
                             avgProgress >= 85 ? "bg-emerald-500" :
@@ -2546,9 +2546,15 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                     {selectedKpi.name}
                                   </p>
                                 </div>
-                                <div className="text-right shrink-0">
-                                  <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider font-heading">Trọng số</span>
-                                  <span className="text-xs font-black text-slate-700 dark:text-slate-300">{(selectedKpi.weight * 100).toFixed(0)}%</span>
+                                <div className="text-right shrink-0 flex gap-4 items-center">
+                                  <div>
+                                    <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider font-heading">Trọng số</span>
+                                    <span className="text-xs font-black text-slate-700 dark:text-slate-300">{(selectedKpi.weight * 100).toFixed(0)}%</span>
+                                  </div>
+                                  <div className="border-l border-slate-200 dark:border-slate-800 pl-4">
+                                    <span className="text-[10px] text-muted-foreground block font-bold uppercase tracking-wider font-heading">Điểm đóng góp BSC</span>
+                                    <span className="text-xs font-black text-amber-600 dark:text-amber-450 font-sans">{(selectedKpi.progress * selectedKpi.weight).toFixed(1)}%</span>
+                                  </div>
                                 </div>
                               </div>
 
@@ -2558,7 +2564,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                   <span>Tiến độ thực tế</span>
                                   <span>{selectedKpi.progress.toFixed(0)}%</span>
                                 </div>
-                                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 relative">
+                                <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 relative">
                                   <div 
                                     className={`h-full rounded-full transition-all ${
                                       selectedKpi.status === "achieved" ? "bg-emerald-500" :
@@ -2568,7 +2574,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                   ></div>
                                 </div>
                                 <p className="text-[10px] text-muted-foreground italic font-medium font-sans leading-relaxed mt-0.5">
-                                  Tự tính từ trung bình % của {kpiTasks.length} nhiệm vụ
+                                  Tự tính từ trung bình % của {kpiTasks.length} nhiệm vụ · Điểm đóng góp BSC: {selectedKpi.progress.toFixed(0)}% (tiến độ) × {(selectedKpi.weight * 100).toFixed(0)}% (trọng số) = {(selectedKpi.progress * selectedKpi.weight).toFixed(1)}%
                                 </p>
                               </div>
 
