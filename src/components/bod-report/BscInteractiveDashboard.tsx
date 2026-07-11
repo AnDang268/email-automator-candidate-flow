@@ -2517,14 +2517,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
     return (
       <div className="overflow-x-auto border border-border rounded-xl shadow-sm bg-surface">
-        <table className="w-full border-collapse text-left font-sans text-xs min-w-[1250px]">
+        <table className="w-full border-collapse text-left font-sans text-xs min-w-[1400px]">
           <thead className="bg-[#0f1b3d] text-white select-none font-heading text-xs">
             <tr className="border-b border-slate-800">
               <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '120px' }}>Ngữ cảnh</th>
               <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '40px' }}>STT</th>
-              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '180px' }}>Mục tiêu (Objectives)</th>
-              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '220px' }}>KPI (Key Performance Indicator)</th>
-              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '180px' }}>Công thức đo</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '230px' }}>Mục tiêu (Objectives)</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '280px' }}>KPI (Key Performance Indicator)</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '240px' }}>Công thức đo</th>
               <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '60px' }}>ĐVT</th>
               <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '60px' }}>Tỷ trọng</th>
               <th colSpan={5} className="p-2 font-semibold uppercase tracking-wider text-center border-r border-b border-slate-800" style={{ width: '200px' }}>Chỉ tiêu</th>

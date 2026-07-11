@@ -1627,7 +1627,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         
         {/* Radial Bsc Total Circle Chart (Col-span 2) */}
         <div className="xl:col-span-2">
-          <div className="card-executive p-6 h-full flex flex-col justify-between bg-surface border border-border rounded-xl">
+          <div className="card-executive p-6 h-full flex flex-col bg-surface border border-border rounded-xl">
             <div className="flex items-start justify-between">
               <div className="text-left">
                 <p className="eyebrow">Điểm tổng BSC</p>
@@ -1643,7 +1643,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               </span>
             </div>
 
-            <div className="mt-6 flex flex-col sm:flex-row items-center gap-6 justify-center">
+            <div className="flex-1 mt-6 flex flex-col sm:flex-row items-center gap-6 justify-center">
               <div className="relative h-[140px] w-[140px] shrink-0">
                 <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
                   <circle cx="60" cy="60" r="54" fill="none" stroke="hsl(var(--muted))" strokeWidth="10"></circle>

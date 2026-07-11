@@ -410,3 +410,17 @@ All colors MUST be HSL.
   font-family: var(--theme-font-family, inherit) !important;
 }
 
+/* Force font size scaling on Recharts SVG text nodes */
+.bod-report-theme-root .recharts-cartesian-axis-tick-value {
+  font-size: calc(var(--theme-font-scale, 1) * 10px) !important;
+}
+.bod-report-theme-root .recharts-legend-item-text {
+  font-size: calc(var(--theme-font-scale, 1) * 11px) !important;
+}
+.bod-report-theme-root .recharts-default-tooltip * {
+  font-size: calc(var(--theme-font-scale, 1) * 11px) !important;
+}
+.bod-report-theme-root .recharts-polar-angle-axis-tick-value {
+  font-size: calc(var(--theme-font-scale, 1) * 10px) !important;
+}
+
