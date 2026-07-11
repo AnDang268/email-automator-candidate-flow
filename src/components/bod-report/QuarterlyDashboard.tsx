@@ -1967,55 +1967,99 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         
         <div className="divide-y divide-border">
           {(() => {
-            const it1 = kpiChartData.find((k: any) => k.id === "it-kpi-1");
-            const it3 = kpiChartData.find((k: any) => k.id === "it-kpi-3");
-            const it6 = kpiChartData.find((k: any) => k.id === "it-kpi-6");
-            
-            const it6Progress = it6 ? it6.progress : 0;
-            const it6Weight = it6 ? it6.weight : 0.25;
-            const it6Shortfall = (1 - it6Progress / 100) * it6Weight * 100;
-            const totalShortfall = 100 - totalBscWeighted;
-            const it6ShortfallPercent = totalShortfall > 0 ? (it6Shortfall / totalShortfall) * 100 : 0;
-            
-            const it3Progress = it3 ? it3.progress : 0;
-            
-            const lgPers = perspectives.find((p: any) => p.name === "Học hỏi & Phát triển");
-            const lgProgress = lgPers ? lgPers.progressRate : 0;
-            
-            const it1Progress = it1 ? it1.progress : 0;
-            const planned = budgetData?.totalPlanned || 0;
-            const spent = budgetData?.actualSpent || 0;
-            const budgetPct = planned > 0 ? (spent / planned) * 100 : 0;
-            const plannedM = (planned / 1000000).toFixed(1);
-            const spentM = (spent / 1000000).toFixed(1);
+            const insightsList: Array<{ tag: "risk" | "win" | "watch"; title: string; text: string }> = [];
 
-            return [
-              {
+            // Helper to get notes for KPI from definition or constants
+            const getKpiNote = (k: any) => {
+              const definition = resolvedKpis.find((rk: any) => rk.id === k.id);
+              return definition?.notes || definition?.notesText || KPI_NOTES[k.id] || "";
+            };
+
+            // 1. RỦI RO LỚN NHẤT: Find KPI with progress < 70% and highest weighted shortfall
+            const riskKpi = [...kpiChartData]
+              .filter((k: any) => k.progress < 70)
+              .sort((a, b) => {
+                const shortfallA = (1 - a.progress / 100) * a.weight;
+                const shortfallB = (1 - b.progress / 100) * b.weight;
+                return shortfallB - shortfallA;
+              })[0];
+
+            if (riskKpi) {
+              const code = riskKpi.id.toUpperCase().replace("IT-KPI-", "IT-").replace("CTY-KPI-", "CTY-");
+              const shortfallPoints = (1 - riskKpi.progress / 100) * riskKpi.weight * 100;
+              const totalShortfall = 100 - totalBscWeighted;
+              const shortfallPercent = totalShortfall > 0 ? (shortfallPoints / totalShortfall) * 100 : 0;
+              const note = getKpiNote(riskKpi);
+              
+              insightsList.push({
                 tag: "risk",
                 title: "RỦI RO LỚN NHẤT",
-                text: `IT-6 Automation chỉ mới đạt ${it6Progress.toFixed(0)}% so với chỉ tiêu nhưng có trọng số lớn (${(it6Weight * 100).toFixed(0)}%) — tương đương hụt ${it6Shortfall.toFixed(1)} điểm BSC, chiếm ${it6ShortfallPercent.toFixed(0)}% tổng số điểm còn thiếu toàn phòng. Đã quyết định dời kế hoạch triển khai và đào tạo tập trung sang Quý 3.`
-              },
-              {
+                text: `${code} ${riskKpi.objective || riskKpi.name} chỉ mới đạt ${riskKpi.progress.toFixed(0)}% so với chỉ tiêu nhưng có trọng số lớn (${(riskKpi.weight * 100).toFixed(0)}%) — tương đương hụt ${shortfallPoints.toFixed(1)} điểm BSC, chiếm ${shortfallPercent.toFixed(0)}% tổng số điểm còn thiếu toàn phòng.${note ? ` Đã ghi nhận: ${note}` : ""}`
+              });
+            }
+
+            // 2. ĐIỂM SÁNG LỚN: Find KPI with highest progress
+            const winKpis = [...kpiChartData]
+              .filter((k: any) => k.progress >= 70)
+              .sort((a, b) => b.progress - a.progress);
+              
+            if (winKpis.length > 0) {
+              const winKpi = winKpis[0];
+              const code = winKpi.id.toUpperCase().replace("IT-KPI-", "IT-").replace("CTY-KPI-", "CTY-");
+              const note = getKpiNote(winKpi);
+              insightsList.push({
                 tag: "win",
                 title: "ĐIỂM SÁNG LỚN",
-                text: `IT-3 App Kho hàng đạt ${it3Progress.toFixed(0)}% tiến độ thực tế, bám sát kế hoạch Golive Q3 — là dự án có sự phối hợp liên phòng ban tốt nhất.`
-              },
-              {
+                text: `${code} ${winKpi.objective || winKpi.name} đạt ${winKpi.progress.toFixed(0)}% tiến độ thực tế${note ? ` — ${note}` : " — bám sát kế hoạch đề ra."}`
+              });
+            }
+
+            // 3. CẦN THEO DÕI: Lowest performing perspective
+            const sortedPerspectives = [...perspectives]
+              .sort((a, b) => a.progressRate - b.progressRate);
+            if (sortedPerspectives.length > 0) {
+              const lowestPers = sortedPerspectives[0];
+              insightsList.push({
                 tag: "watch",
                 title: "CẦN THEO DÕI",
-                text: `Ngữ cảnh Học & Phát triển đạt hiệu suất thấp nhất (${lgProgress.toFixed(1)}%) do cả hai KPI (ML skill, Đào tạo Automation) đều chậm hoặc chuyển thành tự nghiên cứu cá nhân.`
-              },
-              {
+                text: `Ngữ cảnh ${lowestPers.name} đạt hiệu suất trung bình thấp nhất (${lowestPers.progressRate.toFixed(1)}%) do các chỉ số thành phần chưa đạt tiến độ dự kiến.`
+              });
+            }
+
+            // 4. CẦN THEO DÕI: Identify other KPIs with specific notes (Scope Change, Blocker, etc.)
+            const otherWatchKpis = kpiChartData.filter((k: any) => {
+              if (riskKpi && k.id === riskKpi.id) return false;
+              if (winKpis.length > 0 && k.id === winKpis[0].id) return false;
+              const note = getKpiNote(k).toLowerCase();
+              return note.includes("blocker") || note.includes("scope change") || note.includes("chậm") || note.includes("ngân sách") || note.includes("rủi ro");
+            });
+
+            otherWatchKpis.forEach((k: any) => {
+              const code = k.id.toUpperCase().replace("IT-KPI-", "IT-").replace("CTY-KPI-", "CTY-");
+              const note = getKpiNote(k);
+              insightsList.push({
                 tag: "watch",
                 title: "CẦN THEO DÕI",
-                text: "IT-4 APP dự báo mua hàng đang thay đổi phạm vi: Ban giám đốc chuyển hướng sang dự án AI riêng, IT dừng phát triển thêm — cần chốt lại chỉ tiêu mới phù hợp."
-              },
-              {
-                tag: "watch",
-                title: "CẦN THEO DÕI",
-                text: `IT-1 Chi phí IT báo cáo hoàn thành ${it1Progress.toFixed(0)}% nhưng thực chi mới đạt ${budgetPct.toFixed(1)}% (${spentM}M/${plannedM}M) — chi tiêu đang tiết kiệm hơn dự toán, cần làm rõ công thức quy đổi.`
-              }
-            ];
+                text: `${code} ${k.objective || k.name}: ${note}`
+              });
+            });
+
+            // Fallback watch list items if list is short
+            if (insightsList.length < 4) {
+              kpiChartData
+                .filter((k: any) => k.progress < 70 && k.id !== (riskKpi?.id || ""))
+                .slice(0, 2)
+                .forEach((k: any) => {
+                  const code = k.id.toUpperCase().replace("IT-KPI-", "IT-").replace("CTY-KPI-", "CTY-");
+                  insightsList.push({
+                    tag: "watch",
+                    title: "CẦN THEO DÕI",
+                    text: `${code} ${k.objective || k.name} hiện đạt ${k.progress.toFixed(0)}%, cần thúc đẩy tiến độ hoàn thành.`
+                  });
+                });
+            }
+
+            return insightsList;
           })().map((insight, idx) => (
             <div key={idx} className="py-4 first:pt-0 last:pb-0 flex items-start gap-4">
               <span className={`text-xs font-extrabold tracking-wider px-2.5 py-1 rounded-lg border uppercase shrink-0 font-heading ${
@@ -2415,9 +2459,9 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 return (
                   <div className="flex-1 flex flex-col overflow-hidden">
                     {/* Top Summary Progress area */}
-                    <div className="bg-white dark:bg-slate-900 border-b border-border p-5 text-left space-y-3.5 shrink-0">
-                      <div className="flex justify-between items-center">
-                        <div className="flex items-center gap-2">
+                    <div className="bg-white dark:bg-slate-900 border-b border-border py-3 px-5 text-left shrink-0 flex items-center justify-between gap-6">
+                      <div className="flex-1 flex items-center gap-4">
+                        <div className="shrink-0 flex items-center gap-2">
                           <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block font-heading">
                             TỔNG TIẾN ĐỘ NGỮ CẢNH
                           </span>
@@ -2425,24 +2469,22 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                             {avgRagText}
                           </span>
                         </div>
-                        <span className="text-xl font-black text-slate-800 dark:text-slate-100 num">
+                        <div className="flex-1 h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 shadow-inner">
+                          <div 
+                            className={`h-full rounded-full transition-all ${
+                              avgProgress >= 85 ? "bg-emerald-500" :
+                              avgProgress >= 70 ? "bg-amber-500" : "bg-rose-500"
+                            }`}
+                            style={{ width: `${avgProgress}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0 flex items-center gap-2">
+                        <span className="text-xl font-black text-slate-850 dark:text-slate-100 num">
                           {avgProgress}%
                         </span>
+                        <HelpTooltip content={`Bình quân trọng số của ${filtered.length} KPI = Σ(Tiến độ KPI x Trọng số KPI) / Σ Trọng số của các KPI trong ngữ cảnh này.`} className="h-3.5 w-3.5 text-slate-400 cursor-help" />
                       </div>
-                      
-                      <div className="h-4 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 shadow-inner">
-                        <div 
-                          className={`h-full rounded-full transition-all ${
-                            avgProgress >= 85 ? "bg-emerald-500" :
-                            avgProgress >= 70 ? "bg-amber-500" : "bg-rose-500"
-                          }`}
-                          style={{ width: `${avgProgress}%` }}
-                        ></div>
-                      </div>
-                      
-                      <p className="text-[10px] text-muted-foreground italic font-medium font-sans leading-relaxed mt-0.5">
-                        Bình quân trọng số của {filtered.length} KPI: Σ(trọng số x % KPI) : Σ trọng số
-                      </p>
                     </div>
 
                     {/* Split Pane content area */}
@@ -2514,7 +2556,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                       </div>
 
                       {/* Right Column: KPI Details */}
-                      <div className="w-2/3 overflow-y-auto p-6 space-y-6">
+                      <div className="w-2/3 overflow-y-auto p-5 space-y-5">
                         {selectedKpi && (() => {
                           const definition = resolvedKpis.find((rk: any) => rk.id === selectedKpi.id);
                           const ragText = selectedKpi.status === "achieved" ? "Đạt" : selectedKpi.status === "warning" ? "Cảnh báo" : "Chưa đạt";
