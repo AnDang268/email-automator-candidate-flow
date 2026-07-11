@@ -1192,6 +1192,10 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
   const totalBscWeighted = kpiChartData.reduce((acc, k) => acc + (k.progress * k.weight), 0);
   
+  const totalTasks = activeTasks.length;
+  const completedTasks = activeTasks.filter((t: any) => t.progress === 100).length;
+  const taskPct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
   // Dynamic Highlights based on Selected Department
   let highlightTitle = "Nâng cao hiệu quả quản lý & vận hành Kho";
   let highlightValue = 70;
