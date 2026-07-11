@@ -80,7 +80,7 @@ const OFFICIAL_CTY_KPIS = [
     targetQ1: "—",
     targetQ2: "—",
     targetQ3: "—",
-    targetQ4: "30",
+    targetQ4: "—",
     responsibility: "P. Mua hàng"
   },
   {

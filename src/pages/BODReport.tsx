@@ -28,6 +28,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FALLBACK_KPI_DEFINITIONS, MOCK_TASKS } from "@/components/bod-report/kpiConstants";
 import { 
   BarChart3, 
@@ -211,6 +212,7 @@ export default function BODReport() {
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [isKpiAttachmentOpen, setIsKpiAttachmentOpen] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState<string>("Q1_Q2");
+  const [selectedDept, setSelectedDept] = useState<"IT" | "CTY">("IT");
   const [isExportingMerged, setIsExportingMerged] = useState(false);
   const [mergedPdfPageSize, setMergedPdfPageSize] = useState<string>("A3_LANDSCAPE");
   const mergedOverviewRef = useRef<HTMLDivElement>(null);
@@ -1083,12 +1085,26 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                   <div>
                     <p className="eyebrow">Executive Reporting</p>
                     <h1 className="font-display text-lg font-semibold leading-tight text-slate-900 dark:text-slate-100">
-                      Báo cáo Quý — BSC & KPI Phòng IT
+                      Báo cáo Quý — BSC & KPI {selectedDept === "CTY" ? "Công ty" : "Phòng IT"}
                     </h1>
                   </div>
                 </div>
                 
                 <div className="flex items-center gap-3">
+                  {/* Department Switcher */}
+                  <Select 
+                    value={selectedDept} 
+                    onValueChange={(val: "IT" | "CTY") => setSelectedDept(val)}
+                  >
+                    <SelectTrigger className="w-[140px] h-10 text-sm font-semibold bg-surface border border-input rounded-lg px-3 shadow-sm text-foreground focus:ring-1 focus:ring-accent cursor-pointer">
+                      <SelectValue placeholder="Cấp báo cáo" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-surface border border-border rounded-lg shadow-md z-[9999] font-sans">
+                      <SelectItem value="IT" className="text-sm font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Phòng IT</SelectItem>
+                      <SelectItem value="CTY" className="text-sm font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Toàn Công ty</SelectItem>
+                    </SelectContent>
+                  </Select>
+
                   {/* Search Input */}
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -1268,6 +1284,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                    setSelectedYear={setSelectedYear}
                    selectedPeriod={selectedPeriod}
                    setSelectedPeriod={setSelectedPeriod}
+                   selectedDept={selectedDept}
                  />
                ) : (
                  <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
@@ -1288,6 +1305,8 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                  setSelectedYear={setSelectedYear}
                  selectedPeriod={selectedPeriod}
                  setSelectedPeriod={setSelectedPeriod}
+                 selectedDept={selectedDept}
+                 setSelectedDept={setSelectedDept}
                />
              </TabsContent>
 
@@ -1581,6 +1600,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
               setSelectedYear={() => {}}
               selectedPeriod={selectedPeriod}
               setSelectedPeriod={() => {}}
+              selectedDept={selectedDept}
             />
           </div>
           <div ref={mergedBscRef} className="w-full">
@@ -1593,6 +1613,8 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
               setSelectedYear={() => {}}
               selectedPeriod={selectedPeriod}
               setSelectedPeriod={() => {}}
+              selectedDept={selectedDept}
+              setSelectedDept={setSelectedDept}
             />
           </div>
           <div ref={mergedActionPlanRef} className="w-full">

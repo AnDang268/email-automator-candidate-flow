@@ -237,6 +237,8 @@ interface BscDashboardProps {
   setSelectedYear?: (year: string) => void;
   selectedPeriod?: string;
   setSelectedPeriod?: (period: string) => void;
+  selectedDept?: "IT" | "CTY";
+  setSelectedDept?: (dept: "IT" | "CTY") => void;
 }
 
 export const BscInteractiveDashboard = (props: BscDashboardProps) => {
@@ -265,7 +267,11 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       setActiveView(initialView);
     }
   }, [initialView]);
-  const [selectedDept, setSelectedDept] = useState<"IT" | "CTY">("IT");
+
+  const [localDept, setLocalDept] = useState<"IT" | "CTY">("IT");
+  const selectedDept = props.selectedDept ?? localDept;
+  const setSelectedDept = props.setSelectedDept ?? setLocalDept;
+
   const [filterCompanyKpi, setFilterCompanyKpi] = useState<"all" | "it_contributed">("all");
   
   const [localYear, setLocalYear] = useState<string>("2026");
@@ -2457,7 +2463,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     );
   };
 
-  const KpiTableView = () => {
+  const renderTableView = () => {
     const items = scorecardResult.items;
 
     return (
@@ -2612,7 +2618,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                   acc.push(
                     <tr key={`${kpiItem.id}-details`} className="bg-slate-50/50 print-block" style={{ display: 'table-row' }}>
                       <td className="print-hidden border-r border-border" />
-                      <td colSpan={13} className="p-5 text-left border-b border-border bg-slate-50/40">
+                      <td colSpan={15} className="p-5 text-left border-b border-border bg-slate-50/40">
                         {renderExpandedDetails(kpiItem)}
                       </td>
                     </tr>
@@ -3100,7 +3106,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 );
               })
             ) : (
-              <KpiTableView />
+              renderTableView()
             )}</div>
 
           {/* Add KPI Modal */}
