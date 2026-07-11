@@ -2345,7 +2345,54 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               <button 
                 type="button"
                 onClick={() => setSelectedBscDetail(null)}
-                className="text-muted-foreground hover:text-foreground cursor-pointer p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 rou                // Helper: Get task attachments from system database
+                className="text-muted-foreground hover:text-foreground cursor-pointer p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800/80 rounded-full transition-colors border-none bg-transparent"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="flex-1 overflow-hidden flex flex-col bg-slate-50/50 dark:bg-slate-900/10">
+              {(() => {
+                const filtered = kpiChartData.filter((k: any) => {
+                  if (selectedBscDetail.type === "perspective") {
+                    const definition = resolvedKpis.find((rk: any) => rk.id === k.id);
+                    return definition?.perspective === selectedBscDetail.value;
+                  } else {
+                    return k.status === selectedBscDetail.value;
+                  }
+                });
+
+                if (filtered.length === 0) {
+                  return (
+                    <div className="text-center py-8 text-muted-foreground text-sm font-semibold italic flex-1 flex items-center justify-center">
+                      Không có chỉ số nào trong danh mục này.
+                    </div>
+                  );
+                }
+
+                // Dynamic calculations for summary top area
+                const totalWeightSum = filtered.reduce((sum: number, k: any) => sum + k.weight, 0);
+                const weightedProgressSum = filtered.reduce((sum: number, k: any) => sum + (k.progress * k.weight), 0);
+                const avgProgress = totalWeightSum > 0 ? Math.round(weightedProgressSum / totalWeightSum) : 0;
+
+                let avgRagText = "Chưa đạt";
+                let avgRagColor = "bg-rose-500/10 text-rose-500 border-rose-500/25";
+                if (avgProgress >= 85) {
+                  avgRagText = "Đạt";
+                  avgRagColor = "bg-emerald-500/10 text-emerald-550 border-emerald-500/25";
+                } else if (avgProgress >= 70) {
+                  avgRagText = "Cảnh báo";
+                  avgRagColor = "bg-amber-500/10 text-amber-600 border-amber-500/25";
+                }
+
+                // Helper to resolve active selection
+                const currentActiveKpiId = activeKpiId && filtered.some((k: any) => k.id === activeKpiId) 
+                  ? activeKpiId 
+                  : filtered[0]?.id;
+                const selectedKpi = filtered.find((k: any) => k.id === currentActiveKpiId);
+
+                // Helper: Get task attachments from system database
                 const getTaskAttachments = (task: any) => {
                   return task.attachments || task.evidence || task.files || [];
                 };
