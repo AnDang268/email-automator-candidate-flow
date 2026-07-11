@@ -321,7 +321,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   const rawActiveKpis = configData?.definitions?.[selectedDept] || FALLBACK_KPI_DEFINITIONS[selectedDept];
   const activeKpis = selectedDept === "CTY"
     ? (filterCompanyKpi === "it_contributed"
-        ? rawActiveKpis.filter((k: any) => ["cty-kpi-5", "cty-kpi-6", "cty-kpi-8"].includes(k.id))
+        ? rawActiveKpis.filter((k: any) => k.contributions && k.contributions.some((c: any) => c.deptId === "IT"))
         : rawActiveKpis)
     : rawActiveKpis;
   const activeMappings = configData?.mappings || FALLBACK_STRATEGIC_MAPPINGS;
@@ -3054,22 +3054,29 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                         {selectedDept === "CTY" ? `Trọng số Cty: ${(kpi.weight * 100).toFixed(0)}%` : `Tỷ trọng ${(kpi.weight * 100).toFixed(0)}%`}
                                       </span>
                                       {selectedDept === "CTY" && (() => {
-                                        const isItContributing = ["cty-kpi-5", "cty-kpi-6", "cty-kpi-8"].includes(kpi.id);
-                                        if (!isItContributing) {
+                                        const contribs = kpi.contributions || [];
+                                        if (contribs.length === 0) {
                                           return (
                                             <span className="bg-slate-100 text-slate-400 font-bold text-[10px] px-2.5 py-0.5 rounded-full shrink-0 font-sans inline-block ml-2 align-middle">
-                                              IT đóng góp: Không có (0%)
+                                              Chưa liên kết đóng góp (0%)
                                             </span>
                                           );
                                         }
-                                        const itWeight = kpi.id === "cty-kpi-8" ? kpi.weight * 0.6 : kpi.weight * 0.5;
-                                        let rate = "50%";
-                                        if (kpi.id === "cty-kpi-8") rate = "60% (3/5 dự án)";
-                                        return (
-                                          <span className="bg-amber-100 text-amber-700 font-bold text-[10px] px-2.5 py-0.5 rounded-full shrink-0 font-sans inline-block ml-2 align-middle">
-                                            IT đóng góp: {rate} ({itWeight > 0 ? `${(itWeight * 100).toFixed(0)}%` : "0%"})
-                                          </span>
-                                        );
+                                        
+                                        // Group contributions by department to show a neat summary badge per department
+                                        const deptShares: Record<string, number> = {};
+                                        contribs.forEach((c: any) => {
+                                          deptShares[c.deptId] = (deptShares[c.deptId] || 0) + c.share;
+                                        });
+                                        
+                                        return Object.entries(deptShares).map(([deptId, totalShare], cIdx) => {
+                                          const contribWeight = kpi.weight * totalShare;
+                                          return (
+                                            <span key={cIdx} className="bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold text-[10px] px-2.5 py-0.5 rounded-full shrink-0 font-sans inline-block ml-2 align-middle border border-amber-200/30">
+                                              {deptId} đóng góp: {(totalShare * 100).toFixed(0)}% (gánh {(contribWeight * 100).toFixed(1)}% trọng số Cty)
+                                            </span>
+                                          );
+                                        });
                                       })()}
                                     </h4>
                                   </div>
