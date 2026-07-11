@@ -292,6 +292,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   const [activeView, setActiveView] = useState<"scorecard" | "map">(initialView || "scorecard");
   const [kpiViewMode, setKpiViewMode] = useState<"card" | "table">("card");
   const [isAddKpiOpen, setIsAddKpiOpen] = useState(false);
+  const [isEditKpiOpen, setIsEditKpiOpen] = useState(false);
+  const [selectedEditKpi, setSelectedEditKpi] = useState<any>(null);
 
   useEffect(() => {
     if (initialView) {
@@ -765,6 +767,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     const unit = formData.get("unit") as string || "";
     const responsibility = formData.get("responsibility") as string || "";
     const notes = formData.get("notes") as string || "";
+    
+    const targetYear = formData.get("targetYear") as string || "";
+    const targetQ1 = formData.get("targetQ1") as string || "";
+    const targetQ2 = formData.get("targetQ2") as string || "";
+    const targetQ3 = formData.get("targetQ3") as string || "";
+    const targetQ4 = formData.get("targetQ4") as string || "";
 
     const newKpiId = `${selectedDept.toLowerCase()}-kpi-${Date.now()}`;
     const newKpi = {
@@ -781,6 +789,11 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       notes,
       target,
       targetText,
+      targetYear: targetYear || targetText,
+      targetQ1,
+      targetQ2,
+      targetQ3,
+      targetQ4,
       evidence: []
     };
 
@@ -811,6 +824,87 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       toast({
         title: "Lỗi thêm mới",
         description: err.message || "Không thể lưu chỉ số KPI mới.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleEditKpi = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedEditKpi) return;
+
+    const formData = new FormData(e.currentTarget);
+    
+    const perspective = formData.get("perspective") as string;
+    const objective = formData.get("objective") as string;
+    const kpiName = formData.get("kpiName") as string;
+    const targetText = formData.get("targetText") as string;
+    const target = parseFloat(formData.get("target") as string || "0");
+    const weightVal = parseFloat(formData.get("weight") as string || "0") / 100;
+    const formula = formData.get("formula") as string || "";
+    const unit = formData.get("unit") as string || "";
+    const responsibility = formData.get("responsibility") as string || "";
+    const notes = formData.get("notes") as string || "";
+    
+    const targetYear = formData.get("targetYear") as string || "";
+    const targetQ1 = formData.get("targetQ1") as string || "";
+    const targetQ2 = formData.get("targetQ2") as string || "";
+    const targetQ3 = formData.get("targetQ3") as string || "";
+    const targetQ4 = formData.get("targetQ4") as string || "";
+
+    try {
+      const currentDefs = configData?.definitions || FALLBACK_KPI_DEFINITIONS;
+      const deptKpis = currentDefs[selectedDept] || [];
+      
+      const updatedDeptKpis = deptKpis.map((k: any) => {
+        if (k.id === selectedEditKpi.id) {
+          return {
+            ...k,
+            perspective,
+            objective,
+            name: kpiName,
+            unit,
+            weight: weightVal,
+            formula,
+            responsibility,
+            notes,
+            target,
+            targetText,
+            targetYear: targetYear || targetText,
+            targetQ1,
+            targetQ2,
+            targetQ3,
+            targetQ4
+          };
+        }
+        return k;
+      });
+
+      const updatedDefinitions = {
+        ...currentDefs,
+        [selectedDept]: updatedDeptKpis
+      };
+
+      const { error: dbErr } = await supabase
+        .from("app_config")
+        .update({ value: JSON.stringify(updatedDefinitions) })
+        .eq("key", "bsc.kpis.definitions");
+
+      if (dbErr) throw dbErr;
+
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+      setIsEditKpiOpen(false);
+      setSelectedEditKpi(null);
+      toast({
+        title: "Cập nhật thành công",
+        description: `Chỉ số KPI "${objective}" đã được cập nhật.`,
+        variant: "default"
+      });
+    } catch (err: any) {
+      console.error("Edit KPI error:", err);
+      toast({
+        title: "Lỗi cập nhật",
+        description: err.message || "Không thể lưu thay đổi chỉ số KPI.",
         variant: "destructive"
       });
     }
@@ -2400,30 +2494,28 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     return (
       <div className="overflow-x-auto border border-border rounded-xl shadow-sm bg-surface">
         <table className="w-full border-collapse text-left font-sans text-xs min-w-[1250px]">
-          <thead className="bg-[#0f1b3d] text-white select-none font-heading">
+          <thead className="bg-[#0f1b3d] text-white select-none font-heading text-xs">
             <tr className="border-b border-slate-800">
-              <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '120px' }}>Viễn cảnh</th>
-              <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '40px' }}>STT</th>
-              <th className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800" style={{ width: '180px' }}>Mục tiêu (Objectives)</th>
-              <th className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800" style={{ width: '220px' }}>KPI (Key Performance Indicator)</th>
-              <th className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800" style={{ width: '180px' }}>Công thức đo</th>
-              <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '60px' }}>ĐVT</th>
-              <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '60px' }}>Tỷ trọng</th>
-              <th className="p-1 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '200px' }} colSpan={5}>
-                Chỉ tiêu
-                <div className="flex border-t border-slate-800 mt-1 font-normal text-[10px] text-slate-350">
-                  <div className="w-1/5 text-center py-0.5 border-r border-slate-800">Năm</div>
-                  <div className="w-1/5 text-center py-0.5 border-r border-slate-800">Q1</div>
-                  <div className="w-1/5 text-center py-0.5 border-r border-slate-800">Q2</div>
-                  <div className="w-1/5 text-center py-0.5 border-r border-slate-800">Q3</div>
-                  <div className="w-1/5 text-center py-0.5">Q4</div>
-                </div>
-              </th>
-              <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '100px' }}>Trách nhiệm</th>
-              <th className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800" style={{ width: '200px' }}>Ghi chú</th>
-              <th className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800" style={{ width: '220px' }}>Kết quả</th>
-              <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '60px' }}>Điểm</th>
-              <th className="p-3 font-semibold uppercase tracking-wider text-center print-hidden" style={{ width: '80px' }}>Thao tác</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '120px' }}>Viễn cảnh</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '40px' }}>STT</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '180px' }}>Mục tiêu (Objectives)</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '220px' }}>KPI (Key Performance Indicator)</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '180px' }}>Công thức đo</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '60px' }}>ĐVT</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '60px' }}>Tỷ trọng</th>
+              <th colSpan={5} className="p-2 font-semibold uppercase tracking-wider text-center border-r border-b border-slate-800" style={{ width: '200px' }}>Chỉ tiêu</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '100px' }}>Trách nhiệm</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '200px' }}>Ghi chú</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800 align-middle" style={{ width: '220px' }}>Kết quả</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800 align-middle" style={{ width: '60px' }}>Điểm</th>
+              <th rowSpan={2} className="p-3 font-semibold uppercase tracking-wider text-center print-hidden align-middle" style={{ width: '80px' }}>Thao tác</th>
+            </tr>
+            <tr className="border-b border-slate-800 text-[10px] text-slate-350 font-normal">
+              <th className="p-1.5 text-center border-r border-slate-800 font-normal">Năm</th>
+              <th className="p-1.5 text-center border-r border-slate-800 font-normal">Q1</th>
+              <th className="p-1.5 text-center border-r border-slate-800 font-normal">Q2</th>
+              <th className="p-1.5 text-center border-r border-slate-800 font-normal">Q3</th>
+              <th className="p-1.5 text-center font-normal border-r border-slate-800">Q4</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -2517,13 +2609,27 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                           {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                         </button>
                         {selectedDept === "IT" && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteKpi(kpi.id)}
-                            className="text-rose-500 hover:text-rose-700 p-1 rounded hover:bg-rose-50 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedEditKpi(kpi);
+                                setIsEditKpiOpen(true);
+                              }}
+                              className="text-primary hover:text-primary-hover p-1 rounded hover:bg-slate-100 transition-colors cursor-pointer"
+                              title="Chỉnh sửa KPI"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteKpi(kpi.id)}
+                              className="text-rose-500 hover:text-rose-700 p-1 rounded hover:bg-rose-50 transition-colors cursor-pointer"
+                              title="Xóa KPI"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         )}
                       </div>
                     </td>
@@ -2756,43 +2862,45 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                   Danh sách chi tiết mục tiêu & chỉ số BSC · Nhóm theo ngữ cảnh · thu gọn / mở rộng · thêm hoặc xóa KPI
                 </p>
               </div>
-              {selectedDept === "IT" && (
-                <Button 
-                  onClick={() => setIsAddKpiOpen(true)}
-                  className="bg-primary hover:bg-primary/95 text-slate-100 font-heading text-xs px-3 h-8 shadow-sm rounded-lg flex items-center gap-1.5"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Thêm KPI
-                </Button>
-              )}
-            </div>
+              <div className="flex items-center gap-3.5 print-hidden">
+                {/* View Mode Switcher */}
+                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/60 w-fit rounded-lg border border-slate-200/60 dark:border-slate-700/50 font-heading">
+                  <button
+                    type="button"
+                    onClick={() => setKpiViewMode("card")}
+                    className={`text-[11.5px] font-bold px-3 py-1 rounded-md transition-all flex items-center gap-1.5 border-none focus:outline-none cursor-pointer h-7 ${
+                      kpiViewMode === "card"
+                        ? "bg-white dark:bg-slate-900 text-primary dark:text-slate-100 shadow-sm border border-slate-200/50 dark:border-slate-850"
+                        : "text-muted-foreground hover:text-foreground bg-transparent"
+                    }`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    Dạng Thẻ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKpiViewMode("table")}
+                    className={`text-[11.5px] font-bold px-3 py-1 rounded-md transition-all flex items-center gap-1.5 border-none focus:outline-none cursor-pointer h-7 ${
+                      kpiViewMode === "table"
+                        ? "bg-white dark:bg-slate-900 text-primary dark:text-slate-100 shadow-sm border border-slate-200/50 dark:border-slate-850"
+                        : "text-muted-foreground hover:text-foreground bg-transparent"
+                    }`}
+                  >
+                    <Table2 className="h-3.5 w-3.5" />
+                    Dạng Bảng
+                  </button>
+                </div>
 
-            {/* View Mode Switcher */}
-            <div className="flex items-center gap-2 p-1 bg-slate-100 dark:bg-slate-800/60 w-fit rounded-lg border border-slate-200/60 dark:border-slate-700/50 font-heading print-hidden">
-              <button
-                type="button"
-                onClick={() => setKpiViewMode("card")}
-                className={`text-[11.5px] font-bold px-3.5 py-1.5 rounded-md transition-all flex items-center gap-1.5 border-none focus:outline-none cursor-pointer h-7 ${
-                  kpiViewMode === "card"
-                    ? "bg-white dark:bg-slate-900 text-primary dark:text-slate-100 shadow-sm border border-slate-200/50 dark:border-slate-850"
-                    : "text-muted-foreground hover:text-foreground bg-transparent"
-                }`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                Dạng Thẻ (Card View)
-              </button>
-              <button
-                type="button"
-                onClick={() => setKpiViewMode("table")}
-                className={`text-[11.5px] font-bold px-3.5 py-1.5 rounded-md transition-all flex items-center gap-1.5 border-none focus:outline-none cursor-pointer h-7 ${
-                  kpiViewMode === "table"
-                    ? "bg-white dark:bg-slate-900 text-primary dark:text-slate-100 shadow-sm border border-slate-200/50 dark:border-slate-850"
-                    : "text-muted-foreground hover:text-foreground bg-transparent"
-                }`}
-              >
-                <Table2 className="h-3.5 w-3.5" />
-                Dạng Bảng (Table View)
-              </button>
+                {selectedDept === "IT" && (
+                  <Button 
+                    onClick={() => setIsAddKpiOpen(true)}
+                    className="bg-primary hover:bg-primary/95 text-slate-100 font-heading text-xs px-3 h-8 shadow-sm rounded-lg flex items-center gap-1.5"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Thêm KPI
+                  </Button>
+                )}
+              </div>
             </div>
 
             {kpiViewMode === "card" ? (
@@ -3063,12 +3171,123 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                   </FormField>
                 </div>
               </FormSection>
+
+              <FormSection title="Chỉ tiêu các giai đoạn">
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+                  <FormField label="Cả Năm">
+                    <Input name="targetYear" placeholder="VD: 100%" />
+                  </FormField>
+                  <FormField label="Quý 1">
+                    <Input name="targetQ1" placeholder="VD: 100%" />
+                  </FormField>
+                  <FormField label="Quý 2">
+                    <Input name="targetQ2" placeholder="VD: 100%" />
+                  </FormField>
+                  <FormField label="Quý 3">
+                    <Input name="targetQ3" placeholder="VD: 100%" />
+                  </FormField>
+                  <FormField label="Quý 4">
+                    <Input name="targetQ4" placeholder="VD: 100%" />
+                  </FormField>
+                </div>
+              </FormSection>
               
               <div className="flex justify-end space-x-3 mt-6">
                 <Button type="button" variant="outline" onClick={() => setIsAddKpiOpen(false)}>Hủy</Button>
                 <Button type="submit">Lưu lại</Button>
               </div>
             </FormContainer>
+          </EnhancedDialog>
+
+          {/* Edit KPI Modal */}
+          <EnhancedDialog
+            open={isEditKpiOpen}
+            onOpenChange={setIsEditKpiOpen}
+            title="Chỉnh sửa chỉ số KPI"
+            description="Cập nhật mục tiêu chiến lược, chỉ tiêu và định nghĩa chỉ số đo lường hiệu suất BSC."
+          >
+            {selectedEditKpi && (
+              <FormContainer onSubmit={handleEditKpi}>
+                <FormSection title="Thông tin cơ bản">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField label="Ngữ cảnh BSC">
+                      <Select name="perspective" required defaultValue={selectedEditKpi.perspective}>
+                        <SelectTrigger className="w-full h-10 px-3 border border-input rounded-lg bg-background text-sm text-foreground focus:ring-1 focus:ring-accent">
+                          <SelectValue placeholder="Chọn ngữ cảnh BSC" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-surface border border-border rounded-lg shadow-md z-[9999] font-sans">
+                          <SelectItem value="Tài chính" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Tài chính</SelectItem>
+                          <SelectItem value="Khách hàng" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Khách hàng</SelectItem>
+                          <SelectItem value="Quy trình nội bộ" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Quy trình nội bộ</SelectItem>
+                          <SelectItem value="Học hỏi & Phát triển" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Học hỏi & Phát triển</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormField>
+                    
+                    <FormField label="Mục tiêu chiến lược (Objective)">
+                      <Input name="objective" defaultValue={selectedEditKpi.objective} placeholder="VD: Nâng cao hạ tầng mạng" required />
+                    </FormField>
+
+                    <FormField label="Định nghĩa chỉ số KPI (Name)">
+                      <Input name="kpiName" defaultValue={selectedEditKpi.name} placeholder="VD: Tỷ lệ uptime thiết bị core đạt 99.9%" required />
+                    </FormField>
+
+                    <FormField label="Đơn vị tính">
+                      <Input name="unit" defaultValue={selectedEditKpi.unit} placeholder="VD: %, Khóa học, Hệ thống" required />
+                    </FormField>
+
+                    <FormField label="Chỉ tiêu (Mục tiêu số lẻ)">
+                      <Input name="target" type="number" step="any" defaultValue={selectedEditKpi.target} placeholder="VD: 100 hoặc 8" required />
+                    </FormField>
+
+                    <FormField label="Chỉ tiêu hiển thị (Text)">
+                      <Input name="targetText" defaultValue={selectedEditKpi.targetText} placeholder="VD: 100% hoặc 8 workflow" required />
+                    </FormField>
+
+                    <FormField label="Trọng số KPI (%)">
+                      <Input name="weight" type="number" min="0" max="100" defaultValue={Math.round((selectedEditKpi.weight || 0) * 100)} placeholder="VD: 25" required />
+                    </FormField>
+
+                    <FormField label="Công thức tính quy đổi">
+                      <Input name="formula" defaultValue={selectedEditKpi.formula} placeholder="VD: (Số giờ hoạt động / Tổng số giờ) * 100" required />
+                    </FormField>
+
+                    <FormField label="Trách nhiệm thực hiện">
+                      <Input name="responsibility" defaultValue={selectedEditKpi.responsibility} placeholder="VD: IT & KHO" />
+                    </FormField>
+
+                    <FormField label="Ghi chú chi tiết">
+                      <Input name="notes" defaultValue={selectedEditKpi.notes} placeholder="Mô tả bổ sung hoặc điều khoản ngoại lệ" />
+                    </FormField>
+                  </div>
+                </FormSection>
+
+                <FormSection title="Chỉ tiêu các giai đoạn">
+                  <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+                    <FormField label="Cả Năm">
+                      <Input name="targetYear" defaultValue={selectedEditKpi.targetYear || selectedEditKpi.targetText || ""} placeholder="VD: 100%" />
+                    </FormField>
+                    <FormField label="Quý 1">
+                      <Input name="targetQ1" defaultValue={selectedEditKpi.targetQ1 || ""} placeholder="VD: 100%" />
+                    </FormField>
+                    <FormField label="Quý 2">
+                      <Input name="targetQ2" defaultValue={selectedEditKpi.targetQ2 || ""} placeholder="VD: 100%" />
+                    </FormField>
+                    <FormField label="Quý 3">
+                      <Input name="targetQ3" defaultValue={selectedEditKpi.targetQ3 || ""} placeholder="VD: 100%" />
+                    </FormField>
+                    <FormField label="Quý 4">
+                      <Input name="targetQ4" defaultValue={selectedEditKpi.targetQ4 || ""} placeholder="VD: 100%" />
+                    </FormField>
+                  </div>
+                </FormSection>
+                
+                <div className="flex justify-end space-x-3 mt-6">
+                  <Button type="button" variant="outline" onClick={() => { setIsEditKpiOpen(false); setSelectedEditKpi(null); }}>Hủy</Button>
+                  <Button type="submit">Lưu thay đổi</Button>
+                </div>
+              </FormContainer>
+            )}
           </EnhancedDialog>
         </div>
 
