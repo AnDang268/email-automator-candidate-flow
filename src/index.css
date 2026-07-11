@@ -468,3 +468,17 @@ html.global-theme-density table th {
   padding: var(--theme-table-padding, 8px 12px) !important;
 }
 
+/* 5. Global Border Radius */
+html.global-theme-radius .rounded-xl { border-radius: var(--theme-border-radius, 0.75rem) !important; }
+html.global-theme-radius .rounded-lg { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.75) !important; }
+html.global-theme-radius .rounded-md { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.5) !important; }
+html.global-theme-radius .rounded-sm { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.25) !important; }
+
+/* 6. Global Reduced Motion Mode */
+html.reduced-motion *,
+html.reduced-motion *::before,
+html.reduced-motion *::after {
+  transition: none !important;
+  animation: none !important;
+}
+

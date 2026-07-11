@@ -23,6 +23,7 @@ export interface ThemeConfig {
   scopeFontSize: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
   scopePrimaryColor: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
   scopeTableDensity: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
+  scopeBorderRadius: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
 }
 
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {
@@ -41,7 +42,8 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   scopeFontFamily: "Chỉ Báo cáo BOD",
   scopeFontSize: "Chỉ Báo cáo BOD",
   scopePrimaryColor: "Chỉ Báo cáo BOD",
-  scopeTableDensity: "Chỉ Báo cáo BOD"
+  scopeTableDensity: "Chỉ Báo cáo BOD",
+  scopeBorderRadius: "Chỉ Báo cáo BOD"
 };
 
 const STORAGE_KEY = "bod-report-theme-config";
@@ -124,6 +126,8 @@ export const applyThemeConfigToDOM = (config: ThemeConfig) => {
   toggleClass("global-theme-scale", config.scopeFontSize === "Toàn hệ thống");
   toggleClass("global-theme-color", config.scopePrimaryColor === "Toàn hệ thống");
   toggleClass("global-theme-density", config.scopeTableDensity === "Toàn hệ thống");
+  toggleClass("global-theme-radius", config.scopeBorderRadius === "Toàn hệ thống");
+  toggleClass("reduced-motion", config.animations === "Tối giản");
 };
 
 interface ThemeSettingsProps {
@@ -659,6 +663,29 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                         onClick={() => setTempConfig(prev => ({ ...prev, scopeTableDensity: scope as any }))}
                         className={`flex-1 h-10 px-2 text-xs font-semibold rounded-lg border cursor-pointer transition-all ${
                           tempConfig.scopeTableDensity === scope
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        {scope}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 4.5. Phạm vi Bo góc */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Áp dụng Bo góc
+                  </label>
+                  <div className="flex gap-2">
+                    {["Toàn hệ thống", "Chỉ Báo cáo BOD"].map((scope) => (
+                      <button
+                        key={scope}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, scopeBorderRadius: scope as any }))}
+                        className={`flex-1 h-10 px-2 text-xs font-semibold rounded-lg border cursor-pointer transition-all ${
+                          tempConfig.scopeBorderRadius === scope
                             ? "border-primary bg-primary/5 text-primary shadow-sm"
                             : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                         }`}
