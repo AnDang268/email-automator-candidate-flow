@@ -1289,17 +1289,17 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
   // KPI status lists for tooltip display on hover
   const achievedKpisList = kpiChartData
-    .filter((k: any) => k.progress !== null && k.status === "achieved")
-    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${k.progress.toFixed(0)}%)`)
+    .filter((k: any) => typeof k.progress === "number" && k.status === "achieved")
+    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${(k.progress as number).toFixed(0)}%)`)
     .join(", ");
   const warningKpisList = kpiChartData
-    .filter((k: any) => k.progress !== null && k.status === "warning")
-    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${k.progress.toFixed(0)}%)`)
+    .filter((k: any) => typeof k.progress === "number" && k.status === "warning")
+    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${(k.progress as number).toFixed(0)}%)`)
     .join(", ");
 
   const missedKpisList = kpiChartData
-    .filter((k: any) => k.progress !== null && k.status === "missed")
-    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${k.progress.toFixed(0)}%)`)
+    .filter((k: any) => typeof k.progress === "number" && k.status === "missed")
+    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${(k.progress as number).toFixed(0)}%)`)
     .join(", ");
 
   const itContributionData = [
@@ -1745,10 +1745,14 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               <div className="flex-1 space-y-2.5 w-full">
                 <div 
                   className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-2 cursor-help hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                  title="Danh sách KPI: IT-1, IT-2, IT-3, IT-4, IT-5, IT-6"
+                  title={
+                    selectedDept === "CTY" 
+                      ? "Danh sách KPI: CTY-1, CTY-2, CTY-3, CTY-4, CTY-5, CTY-6, CTY-7, CTY-8, CTY-9" 
+                      : "Danh sách KPI: IT-1, IT-2, IT-3, IT-4, IT-5, IT-6"
+                  }
                 >
                   <span className="flex items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary"></span> Số KPI</span>
-                  <span className="font-display text-sm font-bold text-primary num">6</span>
+                  <span className="font-display text-sm font-bold text-primary num">{kpiChartData.length}</span>
                 </div>
                 <div 
                   className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-2 cursor-help hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
