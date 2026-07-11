@@ -167,17 +167,18 @@ export const StatsCard = ({
   loading?: boolean
 }) => (
   <Card className={cn(
-    'transition-all duration-200 hover:shadow-lg',
-    onClick && 'cursor-pointer hover:scale-105'
+    'card-executive relative overflow-hidden transition-all duration-200 hover:shadow-lg',
+    onClick && 'cursor-pointer hover:scale-[1.02]'
   )} onClick={onClick}>
+    <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-      <CardTitle className="stats-card-title">
+      <CardTitle className="eyebrow truncate block w-full text-left">
         {title}
       </CardTitle>
-      {icon && <div className="h-5 w-5 text-muted-foreground">{icon}</div>}
+      {icon && <div className="h-5 w-5 text-muted-foreground shrink-0">{icon}</div>}
     </CardHeader>
-    <CardContent>
-      <div className="text-2xl font-bold">
+    <CardContent className="text-left">
+      <div className="text-3xl font-bold font-display text-primary num mt-1">
         {loading ? (
           <div className="h-8 w-16 bg-muted animate-pulse rounded" />
         ) : (
@@ -185,11 +186,11 @@ export const StatsCard = ({
         )}
       </div>
       {description && (
-        <p className="stats-card-description">{description}</p>
+        <p className="text-xs text-muted-foreground font-sans font-semibold mt-1.5">{description}</p>
       )}
       {trend && (
         <div className={cn(
-          'text-xs font-medium mt-1 flex items-center gap-1',
+          'text-xs font-semibold mt-1 flex items-center gap-1 w-fit',
           trend === 'up' ? 'text-green-600' : 
           trend === 'down' ? 'text-red-600' : 
           'text-blue-600'
