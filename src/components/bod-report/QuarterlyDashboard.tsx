@@ -2483,12 +2483,12 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                 </span>
                               </div>
                               
-                              <h4 className="text-sm font-black text-slate-900 dark:text-slate-50 font-heading line-clamp-2 leading-snug">
+                              <h4 className="text-base font-black text-slate-900 dark:text-slate-50 font-heading line-clamp-2 leading-snug">
                                 {definition?.objective || k.objective || k.name}
                               </h4>
                               
-                              <div className="space-y-1">
-                                <div className="h-1.2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-850">
+                              <div className="flex items-center gap-2">
+                                <div className="flex-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-850">
                                   <div 
                                     className={`h-full rounded-full transition-all ${
                                       k.status === "achieved" ? "bg-emerald-500" :
@@ -2497,11 +2497,9 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                     style={{ width: `${k.progress}%` }}
                                   ></div>
                                 </div>
-                                <div className="text-right">
-                                  <span className="text-[10px] font-extrabold text-slate-600 dark:text-slate-350 num">
-                                    {k.progress.toFixed(0)}%
-                                  </span>
-                                </div>
+                                <span className="text-[10px] font-black text-slate-700 dark:text-slate-350 num shrink-0">
+                                  {k.progress.toFixed(0)}%
+                                </span>
                               </div>
                               
                               <div className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-450 pt-1 border-t border-slate-100 dark:border-slate-800/80 font-sans">
