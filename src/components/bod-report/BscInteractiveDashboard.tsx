@@ -2887,7 +2887,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                             const savedRate = ((planned - spent) / planned) * 100;
                                             effText = savedRate > 0 ? ` (Tiết kiệm ${savedRate.toFixed(1)}%)` : " (Đạt dự toán)";
                                           } else {
-                                            const overspentRate = ((spent - planned) / planned * 100;
+                                            const overspentRate = ((spent - planned) / planned) * 100;
                                             effText = ` (Vượt dự toán ${overspentRate.toFixed(1)}%)`;
                                           }
                                           return `Thực chi: ${(spent / 1000000).toFixed(1)}M / ${(planned / 1000000).toFixed(1)}M${effText}`;
