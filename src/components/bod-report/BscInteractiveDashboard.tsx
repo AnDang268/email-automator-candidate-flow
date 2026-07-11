@@ -16,7 +16,8 @@ import {
   Building2, Cpu, TrendingUp, CheckCircle2, AlertTriangle, 
   ChevronDown, ChevronRight, FolderGit2, Activity, ClipboardCheck, 
   Terminal, Copy, Database, HelpCircle, FileText, RefreshCw, Maximize2, Minimize2,
-  ChevronLeft, X, Calendar, User, Image as ImageIcon, Trash2, Plus, Pencil, DollarSign
+  ChevronLeft, X, Calendar, User, Image as ImageIcon, Trash2, Plus, Pencil, DollarSign,
+  LayoutGrid, Table2
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,13 @@ import {
   FormField,
 } from "@/components/ui/enhanced-dialog";
 import { HelpTooltip } from "@/components/ui/help-tooltip";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
 
 // Full List of 12 Company KPIs for the Strategic Map (displays complete corporate goals sequentially)
 const COMPANY_MAP_NODES = [
@@ -282,6 +290,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
   // State filters
   const [activeView, setActiveView] = useState<"scorecard" | "map">(initialView || "scorecard");
+  const [kpiViewMode, setKpiViewMode] = useState<"card" | "table">("card");
   const [isAddKpiOpen, setIsAddKpiOpen] = useState(false);
 
   useEffect(() => {
@@ -2161,6 +2170,390 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
   const perspectives = ["Tài chính", "Khách hàng", "Quy trình nội bộ", "Học hỏi & Phát triển"];
 
+  const renderExpandedDetails = (kpi: any) => {
+    const hasTasks = selectedDept === "IT" && localTasks.some(t => t.kpiId === kpi.id);
+    const kpiTasks = localTasks.filter(t => t.kpiId === kpi.id);
+    return (
+      <div className="space-y-4 text-left">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50/60 p-4 rounded-xl border border-slate-200/50 font-sans text-xs">
+          <div>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Công thức đo</span>
+            <p className="mt-1 text-primary font-semibold leading-relaxed">
+              {kpi.formula || "N/A"}
+            </p>
+          </div>
+          <div>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">ĐVT</span>
+            <p className="mt-1 text-primary font-semibold">
+              {kpi.unit || "N/A"}
+            </p>
+          </div>
+          <div>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trách nhiệm</span>
+            <p className="mt-1 text-primary font-semibold">
+              {kpi.responsibility || (
+                kpi.id === "it-kpi-1" ? "IT" :
+                kpi.id === "it-kpi-2" ? "IT & MKT & KD" :
+                kpi.id === "it-kpi-3" ? "IT & KHO" :
+                kpi.id === "it-kpi-4" ? "IT & PP" :
+                kpi.id === "it-kpi-5" ? "IT" :
+                kpi.id === "it-kpi-6" ? "IT & HR" : "N/A"
+              )}
+            </p>
+          </div>
+          <div>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Ghi chú chi tiết</span>
+            <p className="mt-1 text-muted-foreground whitespace-pre-line leading-relaxed font-semibold">
+              {kpi.notes || (
+                kpi.id === "it-kpi-1" ? "tách: ổn định + đầu tư mới" :
+                kpi.id === "it-kpi-2" ? "- ZNS gửi thông báo qua Zalo cho khách hàng\n- Cổng thông tin đặt hàng trên CRM dành cho NPP\n- Email marketing / Tự động gửi Email/SMS chăm sóc KH\n- Báo cáo hiệu quả chăm sóc KH" :
+                kpi.id === "it-kpi-3" ? "Launching APP kho đúng thời hạn" :
+                kpi.id === "it-kpi-4" ? "Chi phí APP" :
+                kpi.id === "it-kpi-5" ? "Chi phí khóa học (nếu có)\nDùng để phân tích APP và phân tích project" :
+                kpi.id === "it-kpi-6" ? "- IT không chịu trách nhiệm thay thế hoặc thực hiện nghiệp vụ thay cho phòng ban.\n- Yêu cầu các bộ phận phối hợp test/nghiệm thu." : "N/A"
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div 
+          onPaste={(e) => handleEvidencePaste(kpi.id, e)}
+          tabIndex={0}
+          className="flex flex-col gap-2 bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans focus-within:border-accent/40 focus:outline-none focus:bg-accent-soft/5 transition-all cursor-pointer group/evidence"
+          title="Nhấp vào vùng này rồi nhấn Ctrl+V để dán ảnh minh chứng"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+              <FolderGit2 className="h-4 w-4 text-accent" />
+              Thư mục minh chứng ({kpi.evidence?.length || 0})
+              <span className="text-xs text-slate-400 font-normal normal-case border border-slate-200/60 bg-slate-100 px-1.5 py-0.5 rounded ml-2 group-focus-within/evidence:border-accent/30 group-focus-within/evidence:text-accent select-none transition-colors">Ctrl + V để dán</span>
+            </span>
+            
+            <label className="text-xs font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-1 border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-3 py-1 rounded-lg transition-all shadow-sm shrink-0 font-heading">
+              <Plus className="h-3.5 w-3.5" />
+              Thêm minh chứng
+              <input 
+                type="file" 
+                accept="image/*" 
+                className="hidden" 
+                onChange={(e) => handleEvidenceUpload(kpi.id, e)} 
+              />
+            </label>
+          </div>
+
+          {kpi.evidence && kpi.evidence.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-3 mt-2">
+              {kpi.evidence.map((ev: any, idx: number) => (
+                <div 
+                  key={idx}
+                  className="relative group h-14 w-24 rounded-lg overflow-hidden border border-border bg-surface shrink-0 cursor-pointer shadow-sm"
+                  onClick={() => openLightbox(kpi.objective, kpi.evidence, idx, kpi.id)}
+                  title={`${ev.caption} (Đăng bởi: ${ev.author})`}
+                >
+                  <img src={ev.src} alt={ev.caption} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                  <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs text-white font-bold">Xem</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground italic font-medium mt-1">
+              Chưa có hình ảnh minh chứng được tải lên. Sao chép ảnh và Ctrl+V vào vùng này để dán.
+            </p>
+          )}
+        </div>
+
+        {kpi.id === "it-kpi-1" && selectedDept === "IT" && (
+          <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <span className="text-xs font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 font-sans">
+                <DollarSign className="h-4 w-4 text-accent" />
+                Cập nhật Ngân sách & Thực chi (IT Cost Control)
+              </span>
+            </div>
+            <form 
+              onSubmit={(e) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                const planned = parseFloat(formData.get("planned") as string) * 1000000;
+                const spent = parseFloat(formData.get("spent") as string) * 1000000;
+                const progressOverrideRaw = formData.get("progressOverride") as string;
+                const progressOverride = progressOverrideRaw ? parseInt(progressOverrideRaw) : null;
+                updateBudgetMutation.mutate({ planned, spent, progressOverride });
+              }}
+              className="grid grid-cols-1 sm:grid-cols-4 gap-3.5 items-end"
+            >
+              <div>
+                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
+                  Ngân sách KH (Triệu VND)
+                </label>
+                <Input 
+                  name="planned" 
+                  type="number" 
+                  step="0.1"
+                  defaultValue={budgetData ? (budgetData.totalPlanned / 1000000).toFixed(1) : "300.0"}
+                  className="h-8 text-xs font-semibold font-mono"
+                  required 
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
+                  Thực chi (Triệu VND)
+                </label>
+                <Input 
+                  name="spent" 
+                  type="number" 
+                  step="0.1"
+                  defaultValue={budgetData ? (budgetData.actualSpent / 1000000).toFixed(1) : "210.4"}
+                  className="h-8 text-xs font-semibold font-mono"
+                  required 
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
+                  % Đạt điều chỉnh (BOD)
+                </label>
+                <Input 
+                  name="progressOverride" 
+                  type="number" 
+                  min="0"
+                  max="100"
+                  placeholder="Tự động"
+                  defaultValue={configData?.progressOverrides?.[selectedYear]?.[selectedPeriod]?.["it-kpi-1"] ?? ""}
+                  className="h-8 text-xs font-semibold font-mono placeholder:text-slate-400 placeholder:italic"
+                />
+              </div>
+              <Button 
+                type="submit" 
+                disabled={updateBudgetMutation.isPending}
+                className="h-8 text-xs gradient-navy text-white-force font-heading font-semibold"
+              >
+                Lưu dữ liệu
+              </Button>
+            </form>
+          </div>
+        )}
+
+        {hasTasks && (
+          <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <span className="text-xs font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 font-sans">
+                <ClipboardCheck className="h-4 w-4 text-accent" />
+                Bảng phân rã công việc WBS ({kpiTasks.length} nhiệm vụ)
+              </span>
+              <Badge variant="outline" className="text-xs bg-background font-bold border-border text-muted-foreground px-2 py-0.5 font-heading">
+                Kỳ {selectedPeriod}
+              </Badge>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {kpiTasks.map((task: any) => {
+                const parentReport = reports?.find(r => r.id === task.report_id);
+                const quarterText = parentReport ? `Quý ${parentReport.quarter}` : "";
+
+                return (
+                  <div key={task.id} className="bg-surface border border-border p-3.5 rounded-xl shadow-xs flex flex-col justify-between space-y-2.5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="text-left font-sans">
+                        <div className="flex items-center gap-2">
+                          <span className="bg-slate-100 text-slate-700 font-extrabold text-xs px-1.5 py-0.5 rounded-md font-heading">
+                            {task.code}
+                          </span>
+                          {quarterText && (
+                            <span className="bg-accent-soft text-accent font-extrabold text-xs px-1.5 py-0.5 rounded-md font-heading">
+                              {quarterText}
+                            </span>
+                          )}
+                          <span className="text-sm font-bold text-primary">{task.title}</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1.5 font-semibold">Sản phẩm bàn giao: {task.deliverable}</p>
+                        <p className="text-xs text-muted-foreground/80 mt-0.5">Phụ trách: {task.owner}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-3 w-60">
+                      <Slider 
+                        value={[task.progress]} 
+                        min={0} 
+                        max={100} 
+                        step={5} 
+                        onValueChange={(vals) => handleTaskProgressChange(task.id, vals[0])}
+                        onValueCommit={(vals) => handleTaskProgressCommit(task.id, vals[0])}
+                        className="flex-1 accent-accent" 
+                      />
+                      <span className="text-xs font-mono font-bold text-accent w-8 text-right font-heading">
+                        {task.progress}%
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const KpiTableView = () => {
+    const items = scorecardResult.items;
+
+    return (
+      <div className="overflow-x-auto border border-border rounded-xl shadow-sm bg-surface">
+        <table className="w-full border-collapse text-left font-sans text-xs min-w-[1250px]">
+          <thead className="bg-[#0f1b3d] text-white select-none">
+            <tr className="border-b border-slate-800">
+              <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '120px' }}>Viễn cảnh</th>
+              <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '40px' }}>STT</th>
+              <th className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800" style={{ width: '180px' }}>Mục tiêu (Objectives)</th>
+              <th className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800" style={{ width: '220px' }}>KPI (Key Performance Indicator)</th>
+              <th className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800" style={{ width: '180px' }}>Công thức đo</th>
+              <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '60px' }}>ĐVT</th>
+              <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '60px' }}>Tỷ trọng</th>
+              <th className="p-1 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '200px' }} colSpan={5}>
+                Chỉ tiêu
+                <div className="flex border-t border-slate-800 mt-1 font-normal text-[10px] text-slate-350">
+                  <div className="w-1/5 text-center py-0.5 border-r border-slate-800">Năm</div>
+                  <div className="w-1/5 text-center py-0.5 border-r border-slate-800">Q1</div>
+                  <div className="w-1/5 text-center py-0.5 border-r border-slate-800">Q2</div>
+                  <div className="w-1/5 text-center py-0.5 border-r border-slate-800">Q3</div>
+                  <div className="w-1/5 text-center py-0.5">Q4</div>
+                </div>
+              </th>
+              <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '100px' }}>Trách nhiệm</th>
+              <th className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800" style={{ width: '200px' }}>Ghi chú</th>
+              <th className="p-3 font-semibold uppercase tracking-wider border-r border-slate-800" style={{ width: '220px' }}>Kết quả</th>
+              <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '60px' }}>Điểm</th>
+              <th className="p-3 font-semibold uppercase tracking-wider text-center print-hidden" style={{ width: '80px' }}>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {perspectives.map((pers) => {
+              const kpisInPers = items.filter((k: any) => k.perspective === pers);
+              if (kpisInPers.length === 0) return null;
+
+              const getPersStyles = (p: string) => {
+                switch(p) {
+                  case "Tài chính":
+                    return "bg-emerald-500/[0.04] text-emerald-800 dark:text-emerald-400 font-bold border-r border-border";
+                  case "Khách hàng":
+                    return "bg-sky-500/[0.04] text-sky-800 dark:text-sky-400 font-bold border-r border-border";
+                  case "Quy trình nội bộ":
+                    return "bg-violet-500/[0.04] text-violet-800 dark:text-violet-400 font-bold border-r border-border";
+                  default: // Học hỏi & Phát triển
+                    return "bg-amber-500/[0.04] text-amber-800 dark:text-amber-400 font-bold border-r border-border";
+                }
+              };
+              const persClass = getPersStyles(pers);
+
+              return kpisInPers.map((kpi: any, idx: number) => {
+                const isExpanded = expandedKpi === kpi.id;
+                const results = getKpiQuarterlyResults(kpi.id, selectedPeriod);
+                const pctVal = kpi.pct !== null && kpi.pct !== undefined ? Math.round(kpi.pct) : 0;
+                const ragColor = kpi.status === "achieved" ? "text-emerald-600 dark:text-emerald-400" :
+                                 kpi.status === "warning" ? "text-amber-600 dark:text-amber-400" : "text-rose-600 dark:text-rose-400";
+
+                return (
+                  <tr key={kpi.id} className="hover:bg-slate-50/50 transition-colors" style={{ display: 'table-row' }}>
+                    {idx === 0 && (
+                      <td 
+                        rowSpan={kpisInPers.length} 
+                        className={`p-3 text-center align-middle font-heading ${persClass}`}
+                        style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                      >
+                        {pers}
+                      </td>
+                    )}
+                    <td className="p-3 text-center border-r border-border text-slate-500 font-mono font-medium">{kpi.stt || idx + 1}</td>
+                    <td className="p-3 border-r border-border font-heading font-extrabold text-primary" style={{ fontSize: '11.5px' }}>{kpi.objective}</td>
+                    <td className="p-3 border-r border-border text-slate-700 dark:text-slate-350 leading-relaxed font-semibold">{kpi.name}</td>
+                    <td className="p-3 border-r border-border text-slate-500 leading-normal font-medium">{kpi.formula || "—"}</td>
+                    <td className="p-3 text-center border-r border-border text-slate-600 dark:text-slate-400 font-semibold">{kpi.unit || "—"}</td>
+                    <td className="p-3 text-center border-r border-border font-mono font-bold text-slate-700 dark:text-slate-300">{(kpi.weight * 100).toFixed(0)}%</td>
+                    
+                    <td className="p-2 text-center border-r border-border font-mono text-slate-600 dark:text-slate-400 font-semibold">{kpi.targetYear || kpi.targetText || "—"}</td>
+                    <td className="p-2 text-center border-r border-border font-mono text-slate-600 dark:text-slate-400 font-semibold">{kpi.targetQ1 || "—"}</td>
+                    <td className="p-2 text-center border-r border-border font-mono text-slate-600 dark:text-slate-400 font-semibold">{kpi.targetQ2 || "—"}</td>
+                    <td className="p-2 text-center border-r border-border font-mono text-slate-600 dark:text-slate-400 font-semibold">{kpi.targetQ3 || "—"}</td>
+                    <td className="p-2 text-center border-r border-border font-mono text-slate-600 dark:text-slate-400 font-semibold">{kpi.targetQ4 || "—"}</td>
+                    
+                    <td className="p-3 text-center border-r border-border font-medium text-slate-600 dark:text-slate-400">{kpi.responsibility || "IT"}</td>
+                    <td className="p-3 border-r border-border text-slate-500 font-medium leading-relaxed max-w-[200px] break-words">
+                      {kpi.formulaMath && (
+                        <div className="font-mono text-[10px] text-rose-600 dark:text-rose-400 mb-1 font-semibold">
+                          {kpi.formulaMath}
+                        </div>
+                      )}
+                      <div className="whitespace-pre-line text-[10px] font-semibold">{kpi.notes}</div>
+                    </td>
+                    <td className="p-3 border-r border-border leading-relaxed min-w-[220px]">
+                      <div className="flex items-center gap-1.5 font-heading">
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${
+                          kpi.status === "achieved" ? "bg-emerald-500" :
+                          kpi.status === "warning" ? "bg-amber-500" : "bg-rose-500"
+                        }`} />
+                        <span className={`font-bold ${ragColor} text-[13px] font-mono`}>{pctVal}%</span>
+                        <span className="text-muted-foreground text-[10px]">({kpi.status === "achieved" ? "Đạt" : kpi.status === "warning" ? "Cảnh báo" : "Không đạt"})</span>
+                      </div>
+                      {results.length > 0 && (
+                        <div className="mt-1 space-y-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                          {results.filter(r => !r.trim().startsWith("Quý ")).slice(0, 3).map((res, rIdx) => (
+                            <div key={rIdx} className="flex items-start gap-1">
+                              <span className="text-slate-400 shrink-0">•</span>
+                              <span>{res.trim()}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-3 text-center border-r border-border font-mono font-bold text-amber-600 dark:text-amber-400 text-sm">{(kpi.score).toFixed(2)}%</td>
+                    
+                    <td className="p-3 text-center print-hidden">
+                      <div className="flex items-center justify-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedKpi(isExpanded ? null : kpi.id)}
+                          className="text-slate-400 hover:text-slate-600 p-1 rounded hover:bg-slate-100 transition-colors cursor-pointer"
+                        >
+                          {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                        </button>
+                        {selectedDept === "IT" && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteKpi(kpi.id)}
+                            className="text-rose-500 hover:text-rose-700 p-1 rounded hover:bg-rose-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              }).reduce((acc: any[], curr: any, kIdx: number, arr: any[]) => {
+                // If the item has details expanded, we render the item row followed by the details row.
+                // We map this properly by pushing the tr and the detail row if it is expanded.
+                const kpiItem = kpisInPers[kIdx];
+                const isExpanded = expandedKpi === kpiItem.id;
+                acc.push(curr);
+                if (isExpanded) {
+                  acc.push(
+                    <tr key={`${kpiItem.id}-details`} className="bg-slate-50/50 print-block" style={{ display: 'table-row' }}>
+                      <td className="print-hidden border-r border-border" />
+                      <td colSpan={13} className="p-5 text-left border-b border-border bg-slate-50/40">
+                        {renderExpandedDetails(kpiItem)}
+                      </td>
+                    </tr>
+                  );
+                }
+                return acc;
+              }, []);
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
   // Standard Dashboard Layout (scaled for different devices)
   return (
     <div 
@@ -2213,48 +2606,60 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           {activeView === "scorecard" && (
             <div className="flex items-center gap-1.5 text-left">
               <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Cấp báo cáo:</span>
-              <select 
+              <Select 
                 value={selectedDept} 
-                onChange={(e) => setSelectedDept(e.target.value as any)} 
-                className="bg-surface text-foreground border border-input rounded-lg h-9 px-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent font-semibold cursor-pointer shadow-sm"
+                onValueChange={(val) => setSelectedDept(val as any)}
               >
-                <option value="IT">Phòng IT</option>
-                <option value="CTY">Công ty</option>
-              </select>
+                <SelectTrigger className="w-[110px] h-9 text-xs font-semibold bg-surface border border-input rounded-lg px-2.5 shadow-sm text-foreground focus:ring-1 focus:ring-accent">
+                  <SelectValue placeholder="Cấp báo cáo" />
+                </SelectTrigger>
+                <SelectContent className="bg-surface border border-border rounded-lg shadow-md z-[9999] font-sans">
+                  <SelectItem value="IT" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Phòng IT</SelectItem>
+                  <SelectItem value="CTY" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Công ty</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           )}
           
           <div className="flex items-center gap-1.5 text-left">
             <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Năm:</span>
-            <select 
+            <Select 
               value={selectedYear} 
-              onChange={(e) => setSelectedYear(e.target.value)} 
-              className="bg-surface text-foreground border border-input rounded-lg h-9 px-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent font-semibold cursor-pointer shadow-sm"
+              onValueChange={(val) => setSelectedYear(val)}
             >
-              <option value="2025">Năm 2025</option>
-              <option value="2026">Năm 2026</option>
-              <option value="2027">Năm 2027</option>
-              <option value="2028">Năm 2028</option>
-            </select>
+              <SelectTrigger className="w-[110px] h-9 text-xs font-semibold bg-surface border border-input rounded-lg px-2.5 shadow-sm text-foreground focus:ring-1 focus:ring-accent">
+                <SelectValue placeholder="Năm" />
+              </SelectTrigger>
+              <SelectContent className="bg-surface border border-border rounded-lg shadow-md z-[9999] font-sans">
+                <SelectItem value="2025" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Năm 2025</SelectItem>
+                <SelectItem value="2026" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Năm 2026</SelectItem>
+                <SelectItem value="2027" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Năm 2027</SelectItem>
+                <SelectItem value="2028" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Năm 2028</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="flex items-center gap-1.5 text-left">
             <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Kỳ:</span>
-            <select 
+            <Select 
               value={selectedPeriod} 
-              onChange={(e) => setSelectedPeriod(e.target.value)} 
-              className="bg-surface text-foreground border border-input rounded-lg h-9 px-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent font-semibold cursor-pointer shadow-sm"
+              onValueChange={(val) => setSelectedPeriod(val)}
             >
-              <option value="Q1">Quý 1 (Q1)</option>
-              <option value="Q2">Quý 2 (Q2)</option>
-              <option value="Q3">Quý 3 (Q3)</option>
-              <option value="Q4">Quý 4 (Q4)</option>
-              <option value="Q1_Q2">Quý 1 ➔ Quý 2 (H1)</option>
-              <option value="Q1_Q3">Quý 1 ➔ Quý 3 (9 tháng)</option>
-              <option value="Q1_Q4">Quý 1 ➔ Quý 4 (Cả năm)</option>
-              <option value="Q2_Q3">Quý 2 ➔ Quý 3</option>
-              <option value="Q3_Q4">Quý 3 ➔ Quý 4 (H2)</option>
-            </select>
+              <SelectTrigger className="w-[180px] h-9 text-xs font-semibold bg-surface border border-input rounded-lg px-2.5 shadow-sm text-foreground focus:ring-1 focus:ring-accent">
+                <SelectValue placeholder="Kỳ báo cáo" />
+              </SelectTrigger>
+              <SelectContent className="bg-surface border border-border rounded-lg shadow-md z-[9999] font-sans">
+                <SelectItem value="Q1" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Quý 1 (Q1)</SelectItem>
+                <SelectItem value="Q2" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Quý 2 (Q2)</SelectItem>
+                <SelectItem value="Q3" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Quý 3 (Q3)</SelectItem>
+                <SelectItem value="Q4" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Quý 4 (Q4)</SelectItem>
+                <SelectItem value="Q1_Q2" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Quý 1 ➔ Quý 2 (H1)</SelectItem>
+                <SelectItem value="Q1_Q3" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Quý 1 ➔ Quý 3 (9 tháng)</SelectItem>
+                <SelectItem value="Q1_Q4" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Quý 1 ➔ Quý 4 (Cả năm)</SelectItem>
+                <SelectItem value="Q2_Q3" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Quý 2 ➔ Quý 3</SelectItem>
+                <SelectItem value="Q3_Q4" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Quý 3 ➔ Quý 4 (H2)</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </div>
@@ -2300,499 +2705,311 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                       scorecardResult.ragLabel === "Đạt yêu cầu" ? "bg-emerald-500" : 
                       scorecardResult.ragLabel === "Cảnh báo" ? "bg-amber-500" : "bg-rose-500"
                     }`} />
-                    {scorecardResult.ragLabel}
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-2 font-medium">
-                    {scorecardResult.ragLabel === "Đạt yêu cầu" ? "Điểm tích lũy ≥ 75% (Đạt mục tiêu đề ra)" : 
-                     scorecardResult.ragLabel === "Cảnh báo" ? "Điểm tích lũy 50% - 74% (Cần đẩy nhanh tiến độ)" : 
-                     "Điểm tích lũy < 50% (Chưa đạt kỳ vọng tối thiểu)"}
-                  </p>
-                </div>
-                <div className={`px-2.5 py-1 rounded-md text-xs font-bold border shadow-sm ${
-                  scorecardResult.ragLabel === "Đạt yêu cầu" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : 
-                  scorecardResult.ragLabel === "Cảnh báo" ? "bg-amber-500/10 text-amber-600 border-amber-500/20" : "bg-rose-500/10 text-rose-600 border-rose-500/20"
-                }`}>
-                  RAG
-                </div>
-              </div>
-              <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
+                          {/* View Mode Switcher */}
+            <div className="flex items-center gap-2 p-1 bg-slate-100 dark:bg-slate-800/60 w-fit rounded-lg border border-slate-200/60 dark:border-slate-700/50 font-heading print-hidden">
+              <button
+                type="button"
+                onClick={() => setKpiViewMode("card")}
+                className={`text-[11.5px] font-bold px-3.5 py-1.5 rounded-md transition-all flex items-center gap-1.5 border-none focus:outline-none cursor-pointer h-7 ${
+                  kpiViewMode === "card"
+                    ? "bg-white dark:bg-slate-900 text-primary dark:text-slate-100 shadow-sm border border-slate-200/50 dark:border-slate-850"
+                    : "text-muted-foreground hover:text-foreground bg-transparent"
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Dạng Thẻ (Card View)
+              </button>
+              <button
+                type="button"
+                onClick={() => setKpiViewMode("table")}
+                className={`text-[11.5px] font-bold px-3.5 py-1.5 rounded-md transition-all flex items-center gap-1.5 border-none focus:outline-none cursor-pointer h-7 ${
+                  kpiViewMode === "table"
+                    ? "bg-white dark:bg-slate-900 text-primary dark:text-slate-100 shadow-sm border border-slate-200/50 dark:border-slate-850"
+                    : "text-muted-foreground hover:text-foreground bg-transparent"
+                }`}
+              >
+                <Table2 className="h-3.5 w-3.5" />
+                Dạng Bảng (Table View)
+              </button>
             </div>
 
-            <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
-              <div className="flex items-center justify-between gap-4">
-                <div className="text-left">
-                  <p className="eyebrow flex items-center gap-1">
-                    Tiến độ công việc
-                    <HelpTooltip content="Ty le so dau viec con WBS da hoan thanh (tien do dat 100%) tren tong so dau viec." />
-                  </p>
-                  <h3 className="text-3xl font-bold text-accent mt-1.5 num">
-                    {scorecardResult.avgTaskProgress}%
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-2 font-medium font-sans">
-                    {scorecardResult.completedTasks} / {scorecardResult.totalTasks} nhiệm vụ hoàn thành
-                  </p>
-                </div>
-                <div className="p-3 bg-accent-soft text-accent rounded-xl border border-border shadow-sm">
-                  <ClipboardCheck className="h-5 w-5" />
-                </div>
-              </div>
-              <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
-            </div>
-          </div>
+            {kpiViewMode === "card" ? (
+              perspectives.map((pers) => {
+                const kpisInPers = scorecardResult.items.filter((k: any) => k.perspective === pers);
+                if (kpisInPers.length === 0) return null;
+                const totalWeight = kpisInPers.reduce((acc: number, curr: any) => acc + (curr.weight || 0), 0) * 100;
 
-          {/* Grouped Collapsible Scorecard Cards */}
-          <div className="space-y-6 text-left">
-            <div className="flex items-center justify-between pb-2 border-b border-border">
-              <div>
-                <h3 className="text-base font-bold text-primary flex items-center gap-2 font-heading">
-                  <Activity className="h-4.5 w-4.5 text-accent" />
-                  QUẢN LÝ KPI
-                </h3>
-                <p className="text-xs text-muted-foreground mt-0.5 font-sans">
-                  Danh sách chi tiết mục tiêu & chỉ số BSC · Nhóm theo ngữ cảnh · thu gọn / mở rộng · thêm hoặc xóa KPI
-                </p>
-              </div>
-              {selectedDept === "IT" && (
-                <Button 
-                  onClick={() => setIsAddKpiOpen(true)}
-                  className="bg-primary hover:bg-primary/95 text-slate-100 font-heading text-xs px-3 h-8 shadow-sm rounded-lg flex items-center gap-1.5"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Thêm KPI
-                </Button>
-              )}
-            </div>
+                const getPersStyles = (p: string) => {
+                  switch(p) {
+                    case "Tài chính":
+                      return {
+                        border: "border-l-4 border-l-emerald-500 border-y-border border-r-border",
+                        bg: "bg-emerald-500/[0.04] dark:bg-emerald-500/[0.02]",
+                        text: "text-emerald-650 dark:text-emerald-400"
+                      };
+                    case "Khách hàng":
+                      return {
+                        border: "border-l-4 border-l-sky-500 border-y-border border-r-border",
+                        bg: "bg-sky-500/[0.04] dark:bg-sky-500/[0.02]",
+                        text: "text-sky-650 dark:text-sky-400"
+                      };
+                    case "Quy trình nội bộ":
+                      return {
+                        border: "border-l-4 border-l-violet-500 border-y-border border-r-border",
+                        bg: "bg-violet-500/[0.04] dark:bg-violet-500/[0.02]",
+                        text: "text-violet-650 dark:text-violet-400"
+                      };
+                    default: // Học hỏi & Phát triển
+                      return {
+                        border: "border-l-4 border-l-amber-500 border-y-border border-r-border",
+                        bg: "bg-amber-500/[0.04] dark:bg-amber-500/[0.02]",
+                        text: "text-amber-650 dark:text-amber-400"
+                      };
+                  }
+                };
+                const style = getPersStyles(pers);
 
-            {perspectives.map((pers) => {
-              const kpisInPers = scorecardResult.items.filter((k: any) => k.perspective === pers);
-              if (kpisInPers.length === 0) return null;
-              const totalWeight = kpisInPers.reduce((acc: number, curr: any) => acc + (curr.weight || 0), 0) * 100;
-
-              const getPersStyles = (p: string) => {
-                switch(p) {
-                  case "Tài chính":
-                    return {
-                      border: "border-l-4 border-l-emerald-500 border-y-border border-r-border",
-                      bg: "bg-emerald-500/[0.04] dark:bg-emerald-500/[0.02]",
-                      text: "text-emerald-650 dark:text-emerald-400"
-                    };
-                  case "Khách hàng":
-                    return {
-                      border: "border-l-4 border-l-sky-500 border-y-border border-r-border",
-                      bg: "bg-sky-500/[0.04] dark:bg-sky-500/[0.02]",
-                      text: "text-sky-650 dark:text-sky-400"
-                    };
-                  case "Quy trình nội bộ":
-                    return {
-                      border: "border-l-4 border-l-violet-500 border-y-border border-r-border",
-                      bg: "bg-violet-500/[0.04] dark:bg-violet-500/[0.02]",
-                      text: "text-violet-650 dark:text-violet-400"
-                    };
-                  default: // Học hỏi & Phát triển
-                    return {
-                      border: "border-l-4 border-l-amber-500 border-y-border border-r-border",
-                      bg: "bg-amber-500/[0.04] dark:bg-amber-500/[0.02]",
-                      text: "text-amber-650 dark:text-amber-400"
-                    };
-                }
-              };
-              const style = getPersStyles(pers);
-
-              return (
-                <div key={pers} className="space-y-3">
-                  <div className={`border rounded-xl px-5 py-3.5 flex items-center justify-between shadow-sm transition-all ${style.border} ${style.bg}`}>
-                    <div className="flex items-center gap-3">
-                      <span className={`text-xs font-black tracking-wider uppercase font-heading ${style.text}`}>
-                        Ngữ cảnh: {pers.toUpperCase()}
-                      </span>
-                      <span className="text-xs text-muted-foreground font-bold font-sans">
-                        · {kpisInPers.length} chỉ số · Tổng tỷ trọng: {totalWeight.toFixed(0)}%
-                      </span>
+                return (
+                  <div key={pers} className="space-y-3">
+                    <div className={`border rounded-xl px-5 py-3.5 flex items-center justify-between shadow-sm transition-all ${style.border} ${style.bg}`}>
+                      <div className="flex items-center gap-3">
+                        <span className={`text-xs font-black tracking-wider uppercase font-heading ${style.text}`}>
+                          Ngữ cảnh: {pers.toUpperCase()}
+                        </span>
+                        <span className="text-xs text-muted-foreground font-bold font-sans">
+                          · {kpisInPers.length} chỉ số · Tổng tỷ trọng: {totalWeight.toFixed(0)}%
+                        </span>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="space-y-3">
-                    {kpisInPers.map((kpi: any) => {
-                      const isExpanded = expandedKpi === kpi.id;
-                      const hasTasks = selectedDept === "IT" && localTasks.some(t => t.kpiId === kpi.id);
-                      const kpiTasks = localTasks.filter(t => t.kpiId === kpi.id);
-                      return (
-                        <div key={kpi.id} className="bg-surface border border-border rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden text-left font-sans">
-                          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-                            
-                            {/* Left section: Collapse toggle, Code and Title */}
-                            <div className="flex items-start space-x-3 w-full xl:flex-1 xl:min-w-0">
-                              <button 
-                                type="button"
-                                onClick={() => setExpandedKpi(isExpanded ? null : kpi.id)}
-                                className="mt-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
-                              >
-                                {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                              </button>
+                    <div className="space-y-3">
+                      {kpisInPers.map((kpi: any) => {
+                        const isExpanded = expandedKpi === kpi.id;
+                        const hasTasks = selectedDept === "IT" && localTasks.some(t => t.kpiId === kpi.id);
+                        const kpiTasks = localTasks.filter(t => t.kpiId === kpi.id);
+                        return (
+                          <div key={kpi.id} className="bg-surface border border-border rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden text-left font-sans">
+                            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                               
-                              <div className="flex-1 text-left min-w-0">
-                                <div className="flex items-center flex-wrap gap-2">
-                                  {/* Code badge */}
-                                  <span 
-                                    className="bg-slate-900 text-slate-100 font-extrabold text-xs px-2.5 py-1 rounded-full uppercase tracking-wider font-heading shrink-0 text-white-force"
-                                  >
-                                    {kpi.code || kpi.id.replace("it-kpi-", "IT-").toUpperCase()}
-                                  </span>
-                                  
-                                  {/* Title & Weight Badge flow inline */}
-                                  <h4 className="font-extrabold text-base text-primary font-heading inline-block">
-                                    <span>{kpi.objective}</span>
-                                    <span className="bg-slate-100 text-slate-600 font-bold text-xs px-2.5 py-0.5 rounded-full shrink-0 font-sans font-semibold inline-block ml-2.5 align-middle">
-                                      {selectedDept === "CTY" ? `Trọng số Cty: ${(kpi.weight * 100).toFixed(0)}%` : `Tỷ trọng ${(kpi.weight * 100).toFixed(0)}%`}
-                                    </span>
-                                    {selectedDept === "CTY" && (() => {
-                                      const itWeight = kpi.id === "cty-kpi-11" ? kpi.weight * 0.6 : kpi.weight;
-                                      let rate = "100%";
-                                      if (kpi.id === "cty-kpi-11") rate = "60% (3/5 dự án)";
-                                      else if (["cty-kpi-2", "cty-kpi-7"].includes(kpi.id)) rate = "Gián tiếp";
-                                      else if (kpi.id === "cty-kpi-5") rate = "Hỗ trợ";
-                                      return (
-                                        <span className="bg-amber-100 text-amber-700 font-bold text-[10px] px-2.5 py-0.5 rounded-full shrink-0 font-sans inline-block ml-2 align-middle">
-                                          IT đóng góp: {rate} ({itWeight > 0 ? `${(itWeight * 100).toFixed(0)}%` : "0%"})
-                                        </span>
-                                      );
-                                    })()}
-                                  </h4>
-                                </div>
+                              {/* Left section: Collapse toggle, Code and Title */}
+                              <div className="flex items-start space-x-3 w-full xl:flex-1 xl:min-w-0">
+                                <button 
+                                  type="button"
+                                  onClick={() => setExpandedKpi(isExpanded ? null : kpi.id)}
+                                  className="mt-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+                                >
+                                  {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                </button>
                                 
-                                {/* Description */}
-                                <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed font-semibold font-sans">
-                                  {kpi.name}
-                                </p>
-
-                                {/* Metadata Row for easy reference during presentation */}
-                                <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400 font-sans font-medium">
-                                  <span>Đơn vị tính: <strong className="text-slate-600 dark:text-slate-300">{kpi.unit}</strong></span>
-                                  <span>Công thức: <strong className="text-slate-600 dark:text-slate-300">{kpi.formula}</strong></span>
-                                  <span>Trách nhiệm: <strong className="text-slate-600 dark:text-slate-300">{kpi.responsibility || "IT"}</strong></span>
-                                  {kpi.notes && (
-                                    <span className="max-w-[320px] lg:max-w-[450px] whitespace-normal break-words" title={kpi.notes}>
-                                      Ghi chú: <strong className="text-slate-600 dark:text-slate-300">{kpi.notes.replace(/\n/g, " | ")}</strong>
+                                <div className="flex-1 text-left min-w-0">
+                                  <div className="flex items-center flex-wrap gap-2">
+                                    {/* Code badge */}
+                                    <span 
+                                      className="bg-slate-900 text-slate-100 font-extrabold text-xs px-2.5 py-1 rounded-full uppercase tracking-wider font-heading shrink-0 text-white-force"
+                                    >
+                                      {kpi.code || kpi.id.replace("it-kpi-", "IT-").toUpperCase()}
                                     </span>
-                                  )}
-                                </div>
-
-                                {(kpi.id === "it-kpi-1" || kpi.id === "cty-kpi-2") && (
-                                  <div className="mt-2 text-xs font-bold text-accent bg-accent-soft/70 px-2.5 py-1.5 rounded-lg border border-accent/15 w-fit font-sans flex items-center gap-1.5 shadow-sm">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shrink-0" />
-                                    {(() => {
-                                      const planned = budgetData?.totalPlanned || 1;
-                                      const spent = budgetData?.actualSpent || 0;
-                                      const saving = planned > spent ? ((planned - spent) / planned * 100) : 0;
-                                      const calculated = 60 + saving / 2;
-                                      const currentPct = kpi.pct || 0;
-                                      return `(*) Giải trình nhanh BOD: 60% (Mốc H1) + (${saving.toFixed(1)}% Tiết kiệm / 2) ≈ ${Math.round(calculated)}% (Hiện tại đã chọn: ${Math.round(currentPct)}%)`;
-                                    })()}
+                                    
+                                    {/* Title & Weight Badge flow inline */}
+                                    <h4 className="font-extrabold text-base text-primary font-heading inline-block">
+                                      <span>{kpi.objective}</span>
+                                      <span className="bg-slate-100 text-slate-600 font-bold text-xs px-2.5 py-0.5 rounded-full shrink-0 font-sans font-semibold inline-block ml-2.5 align-middle">
+                                        {selectedDept === "CTY" ? `Trọng số Cty: ${(kpi.weight * 100).toFixed(0)}%` : `Tỷ trọng ${(kpi.weight * 100).toFixed(0)}%`}
+                                      </span>
+                                      {selectedDept === "CTY" && (() => {
+                                        const itWeight = kpi.id === "cty-kpi-11" ? kpi.weight * 0.6 : kpi.weight;
+                                        let rate = "100%";
+                                        if (kpi.id === "cty-kpi-11") rate = "60% (3/5 dự án)";
+                                        else if (["cty-kpi-2", "cty-kpi-7"].includes(kpi.id)) rate = "Gián tiếp";
+                                        else if (kpi.id === "cty-kpi-5") rate = "Hỗ trợ";
+                                        return (
+                                          <span className="bg-amber-100 text-amber-700 font-bold text-[10px] px-2.5 py-0.5 rounded-full shrink-0 font-sans inline-block ml-2 align-middle">
+                                            IT đóng góp: {rate} ({itWeight > 0 ? `${(itWeight * 100).toFixed(0)}%` : "0%"})
+                                          </span>
+                                        );
+                                      })()}
+                                    </h4>
                                   </div>
-                                )}
-                              </div>
-                            </div>
+                                  
+                                  {/* Description */}
+                                  <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed font-semibold font-sans">
+                                    {kpi.name}
+                                  </p>
 
-                            {/* Right section: Columns of data */}
-                            <div className="flex flex-wrap items-center gap-6 xl:gap-8 text-xs shrink-0 font-heading">
-                              
-                              {/* Chỉ tiêu */}
-                              <div className="text-center min-w-20">
-                                <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Chỉ tiêu</span>
-                                <span className="font-extrabold text-slate-700 mt-1 block">{kpi.targetText}</span>
-                              </div>
-
-                              {/* Tiến độ thực tế & bar */}
-                              <div className="text-left w-48 font-sans">
-                                <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider font-heading">Tiến độ</span>
-                                <div className="mt-1.5 space-y-1">
-                                  <div className="text-xs font-bold text-slate-700 whitespace-normal leading-relaxed">
-                                    {kpi.id === "it-kpi-1" && selectedDept === "IT" ? (
-                                      (() => {
-                                        const planned = budgetData?.totalPlanned || 1;
-                                        const spent = budgetData?.actualSpent || 0;
-                                        let effText = "";
-                                        if (spent <= planned) {
-                                          const savedRate = ((planned - spent) / planned) * 100;
-                                          effText = savedRate > 0 ? ` (Tiết kiệm ${savedRate.toFixed(1)}%)` : " (Đạt dự toán)";
-                                        } else {
-                                          const overspentRate = ((spent - planned) / planned) * 100;
-                                          effText = ` (Vượt dự toán ${overspentRate.toFixed(1)}%)`;
-                                        }
-                                        return `Thực chi: ${(spent / 1000000).toFixed(1)}M / ${(planned / 1000000).toFixed(1)}M${effText}`;
-                                      })()
-                                    ) : kpiTasks.length > 0 ? (
-                                      `${kpiTasks.filter((t: any) => t.progress === 100).length}/${kpiTasks.length} nhiệm vụ hoàn thành`
-                                    ) : (
-                                      kpi.pct !== null && kpi.pct !== undefined ? `Đạt ${kpi.pct.toFixed(0)}%` : "Chưa bắt đầu"
+                                  {/* Metadata Row for easy reference during presentation */}
+                                  <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400 font-sans font-medium">
+                                    <span>Đơn vị tính: <strong className="text-slate-600 dark:text-slate-300">{kpi.unit}</strong></span>
+                                    <span>Công thức: <strong className="text-slate-600 dark:text-slate-300">{kpi.formula}</strong></span>
+                                    <span>Trách nhiệm: <strong className="text-slate-600 dark:text-slate-300">{kpi.responsibility || "IT"}</strong></span>
+                                    {kpi.notes && (
+                                      <span className="max-w-[320px] lg:max-w-[450px] whitespace-normal break-words" title={kpi.notes}>
+                                        Ghi chú: <strong className="text-slate-600 dark:text-slate-300">{kpi.notes.replace(/\n/g, " | ")}</strong>
+                                      </span>
                                     )}
                                   </div>
-                                  {/* Spacer to prevent overlap in html2canvas */}
-                                  <div style={{ height: "10px", display: "block" }}></div>
-                                  <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden" style={{ height: "6px", display: "block" }}>
-                                    <div 
-                                      style={{ width: `${kpi.pct || 0}%`, height: "6px", display: "block" }}
-                                      className={`rounded-full ${
-                                        kpi.status === "achieved" ? "bg-emerald-500" :
-                                        kpi.status === "warning" ? "bg-amber-500" : "bg-rose-500"
-                                      }`}
-                                    />
-                                  </div>
+
+                                  {(kpi.id === "it-kpi-1" || kpi.id === "cty-kpi-2") && (
+                                    <div className="mt-2 text-xs font-bold text-accent bg-accent-soft/70 px-2.5 py-1.5 rounded-lg border border-accent/15 w-fit font-sans flex items-center gap-1.5 shadow-sm">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shrink-0" />
+                                      {(() => {
+                                        const planned = budgetData?.totalPlanned || 1;
+                                        const spent = budgetData?.actualSpent || 0;
+                                        const saving = planned > spent ? ((planned - spent) / planned * 100) : 0;
+                                        const calculated = 60 + saving / 2;
+                                        const currentPct = kpi.pct || 0;
+                                        return `(*) Giải trình nhanh BOD: 60% (Mốc H1) + (${saving.toFixed(1)}% Tiết kiệm / 2) ≈ ${Math.round(calculated)}% (Hiện tại đã chọn: ${Math.round(currentPct)}%)`;
+                                      })()}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
 
-                              {/* % Đạt */}
-                              <div className="text-center min-w-16">
-                                <span className="text-xs text-muted-foreground flex items-center justify-center gap-0.5 font-bold uppercase tracking-wider">
-                                  % Đạt
-                                  <HelpTooltip content={getKpiFormulaTooltip(kpi.id)} className="h-2.5 w-2.5" />
-                                </span>
-                                <span 
-                                  className="font-black mt-1 block text-2xl"
-                                  style={{
-                                    color: kpi.status === "achieved" ? "#10b981" : 
-                                           kpi.status === "warning" ? "#f59e0b" : 
-                                           "#f43f5e"
-                                  }}
-                                >
-                                  {kpi.pct !== null && kpi.pct !== undefined ? `${Math.round(kpi.pct)}%` : "0%"}
-                                </span>
-                              </div>
+                              {/* Right section: Columns of data */}
+                              <div className="flex flex-wrap items-center gap-6 xl:gap-8 text-xs shrink-0 font-heading">
+                                
+                                {/* Chỉ tiêu */}
+                                <div className="text-center min-w-20">
+                                  <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Chỉ tiêu</span>
+                                  <span className="font-extrabold text-slate-700 mt-1 block">{kpi.targetText}</span>
+                                </div>
 
-                              {/* Kết quả */}
-                              {selectedDept === "IT" && (
-                                <div className="text-left w-72 lg:w-96 font-sans">
-                                  <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider font-heading">Kết quả</span>
-                                  <div className="mt-1.5 space-y-1 max-h-[85px] overflow-y-auto pr-1">
-                                    {(() => {
-                                      const results = getKpiQuarterlyResults(kpi.id, selectedPeriod);
-                                      if (results.length === 0) {
-                                        return <span className="text-xs text-slate-400 italic">Chưa có kết quả ghi nhận</span>;
-                                      }
-                                      return results.map((res, idx) => {
-                                        const isHeader = res.trim().startsWith("Quý ");
-                                        if (isHeader) {
+                                {/* Tiến độ thực tế & bar */}
+                                <div className="text-left w-48 font-sans">
+                                  <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider font-heading">Tiến độ</span>
+                                  <div className="mt-1.5 space-y-1">
+                                    <div className="text-xs font-bold text-slate-700 whitespace-normal leading-relaxed">
+                                      {kpi.id === "it-kpi-1" && selectedDept === "IT" ? (
+                                        (() => {
+                                          const planned = budgetData?.totalPlanned || 1;
+                                          const spent = budgetData?.actualSpent || 0;
+                                          let effText = "";
+                                          if (spent <= planned) {
+                                            const savedRate = ((planned - spent) / planned) * 100;
+                                            effText = savedRate > 0 ? ` (Tiết kiệm ${savedRate.toFixed(1)}%)` : " (Đạt dự toán)";
+                                          } else {
+                                            const overspentRate = ((spent - planned) / planned * 100;
+                                            effText = ` (Vượt dự toán ${overspentRate.toFixed(1)}%)`;
+                                          }
+                                          return `Thực chi: ${(spent / 1000000).toFixed(1)}M / ${(planned / 1000000).toFixed(1)}M${effText}`;
+                                        })()
+                                      ) : kpiTasks.length > 0 ? (
+                                        `${kpiTasks.filter((t: any) => t.progress === 100).length}/${kpiTasks.length} nhiệm vụ hoàn thành`
+                                      ) : (
+                                        kpi.pct !== null && kpi.pct !== undefined ? `Đạt ${kpi.pct.toFixed(0)}%` : "Chưa bắt đầu"
+                                      )}
+                                    </div>
+                                    <div style={{ height: "10px", display: "block" }}></div>
+                                    <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden" style={{ height: "6px", display: "block" }}>
+                                      <div 
+                                        style={{ width: `${kpi.pct || 0}%`, height: "6px", display: "block" }}
+                                        className={`rounded-full ${
+                                          kpi.status === "achieved" ? "bg-emerald-500" :
+                                          kpi.status === "warning" ? "bg-amber-500" : "bg-rose-500"
+                                        }`}
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* % Đạt */}
+                                <div className="text-center min-w-16">
+                                  <span className="text-xs text-muted-foreground flex items-center justify-center gap-0.5 font-bold uppercase tracking-wider">
+                                    % Đạt
+                                    <HelpTooltip content={getKpiFormulaTooltip(kpi.id)} className="h-2.5 w-2.5" />
+                                  </span>
+                                  <span 
+                                    className="font-black mt-1 block text-2xl"
+                                    style={{
+                                      color: kpi.status === "achieved" ? "#10b981" : 
+                                             kpi.status === "warning" ? "#f59e0b" : 
+                                             "#f43f5e"
+                                    }}
+                                  >
+                                    {kpi.pct !== null && kpi.pct !== undefined ? `${Math.round(kpi.pct)}%` : "0%"}
+                                  </span>
+                                </div>
+
+                                {/* Kết quả */}
+                                {selectedDept === "IT" && (
+                                  <div className="text-left w-72 lg:w-96 font-sans">
+                                    <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider font-heading">Kết quả</span>
+                                    <div className="mt-1.5 space-y-1 max-h-[85px] overflow-y-auto pr-1">
+                                      {(() => {
+                                        const results = getKpiQuarterlyResults(kpi.id, selectedPeriod);
+                                        if (results.length === 0) {
+                                          return <span className="text-xs text-slate-400 italic">Chưa có kết quả ghi nhận</span>;
+                                        }
+                                        return results.map((res, idx) => {
+                                          const isHeader = res.trim().startsWith("Quý ");
+                                          if (isHeader) {
+                                            return (
+                                              <div key={idx} className="text-xs text-accent font-bold mt-1.5 first:mt-0 font-heading">
+                                                {res.trim()}
+                                              </div>
+                                            );
+                                          }
                                           return (
-                                            <div key={idx} className="text-xs text-accent font-bold mt-1.5 first:mt-0 font-heading">
-                                              {res.trim()}
+                                            <div key={idx} className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-start gap-1 leading-normal pl-2">
+                                              <span className="text-accent shrink-0 select-none">•</span>
+                                              <span>{res.trim()}</span>
                                             </div>
                                           );
-                                        }
-                                        return (
-                                          <div key={idx} className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-start gap-1 leading-normal pl-2">
-                                            <span className="text-accent shrink-0 select-none">•</span>
-                                            <span>{res.trim()}</span>
-                                          </div>
-                                        );
-                                      });
-                                    })()}
+                                        });
+                                      })()}
+                                    </div>
                                   </div>
-                                </div>
-                              )}
+                                )}
 
-                              {/* Điểm quy đổi */}
-                              <div className="text-center min-w-16">
-                                <span className="text-xs text-muted-foreground flex items-center justify-center gap-0.5 font-bold uppercase tracking-wider">
-                                  Điểm
-                                  <HelpTooltip 
-                                    content={selectedDept === "CTY" 
-                                      ? "Điểm đóng góp thực tế = % Đạt * Trọng số Cty * Tỷ lệ đóng góp của IT. Điểm này cộng dồn vào Điểm tổng BSC đóng góp của IT." 
-                                      : "Điểm quy đổi = % Đạt * Trọng số phòng ban. Điểm này cộng dồn trực tiếp vào Điểm tổng BSC của phòng ban (Tối đa 100%)."
-                                    } 
-                                    className="h-2.5 w-2.5" 
-                                  />
-                                </span>
-                                <span className="font-black text-amber-500 mt-1 block">{(kpi.score).toFixed(2)}%</span>
+                                {/* Điểm quy đổi */}
+                                <div className="text-center min-w-16">
+                                  <span className="text-xs text-muted-foreground flex items-center justify-center gap-0.5 font-bold uppercase tracking-wider">
+                                    Điểm
+                                    <HelpTooltip 
+                                      content={selectedDept === "CTY" 
+                                        ? "Điểm đóng góp thực tế = % Đạt * Trọng số Cty * Tỷ lệ đóng góp của IT. Điểm này cộng dồn vào Điểm tổng BSC đóng góp của IT." 
+                                        : "Điểm quy đổi = % Đạt * Trọng số phòng ban. Điểm này cộng dồn trực tiếp vào Điểm tổng BSC của phòng ban (Tối đa 100%)."
+                                      } 
+                                      className="h-2.5 w-2.5" 
+                                    />
+                                  </span>
+                                  <span className="font-black text-amber-500 mt-1 block">{(kpi.score).toFixed(2)}%</span>
+                                </div>
+
+                                {/* Actions */}
+                                {selectedDept === "IT" && (
+                                  <div className="text-center min-w-10 print-hidden">
+                                    <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Thao tác</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteKpi(kpi.id)}
+                                      className="mt-1 text-rose-500 hover:text-rose-700 cursor-pointer p-1 rounded hover:bg-rose-50 transition-colors"
+                                    >
+                                      <Trash2 className="h-4.5 w-4.5" />
+                                    </button>
+                                  </div>
+                                )}
+
                               </div>
+                            </div>
 
-                              {/* Actions */}
-                              {selectedDept === "IT" && (
-                                <div className="text-center min-w-10 print-hidden">
-                                  <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Thao tác</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteKpi(kpi.id)}
-                                    className="mt-1 text-rose-500 hover:text-rose-700 cursor-pointer p-1 rounded hover:bg-rose-50 transition-colors"
-                                  >
-                                    <Trash2 className="h-4.5 w-4.5" />
-                                  </button>
-                                </div>
-                              )}
-
+                            {/* Expanded details block */}
+                            <div 
+                              className={`mt-5 pt-5 border-t border-slate-100 space-y-4 print-block ${
+                                isExpanded ? "block" : "hidden"
+                              }`}
+                            >
+                              {renderExpandedDetails(kpi)}
                             </div>
                           </div>
-
-                          {/* Expanded evidence and tasks section */}
-                          <div 
-                            className={`mt-5 pt-5 border-t border-slate-100 space-y-4 print-block ${
-                              isExpanded ? "block" : "hidden"
-                            }`}
-                          >
-                               {/* Excel KPI Template details */}
-                               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50/60 p-4 rounded-xl border border-slate-200/50 font-sans text-xs">
-                                 <div>
-                                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Công thức đo</span>
-                                   <p className="mt-1 text-primary font-semibold leading-relaxed">
-                                     {kpi.formula || "N/A"}
-                                   </p>
-                                 </div>
-                                 <div>
-                                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">ĐVT</span>
-                                   <p className="mt-1 text-primary font-semibold">
-                                     {kpi.unit || "N/A"}
-                                   </p>
-                                 </div>
-                                 <div>
-                                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trách nhiệm</span>
-                                   <p className="mt-1 text-primary font-semibold">
-                                     {kpi.responsibility || (
-                                       kpi.id === "it-kpi-1" ? "IT" :
-                                       kpi.id === "it-kpi-2" ? "IT & MKT & KD" :
-                                       kpi.id === "it-kpi-3" ? "IT & KHO" :
-                                       kpi.id === "it-kpi-4" ? "IT & PP" :
-                                       kpi.id === "it-kpi-5" ? "IT" :
-                                       kpi.id === "it-kpi-6" ? "IT & HR" : "N/A"
-                                     )}
-                                   </p>
-                                 </div>
-                                 <div>
-                                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Ghi chú chi tiết</span>
-                                   <p className="mt-1 text-muted-foreground whitespace-pre-line leading-relaxed font-semibold">
-                                     {kpi.notes || (
-                                       kpi.id === "it-kpi-1" ? "tách: ổn định + đầu tư mới" :
-                                       kpi.id === "it-kpi-2" ? "- ZNS gửi thông báo qua Zalo cho khách hàng\n- Cổng thông tin đặt hàng trên CRM dành cho NPP\n- Email marketing / Tự động gửi Email/SMS chăm sóc KH\n- Báo cáo hiệu quả chăm sóc KH" :
-                                       kpi.id === "it-kpi-3" ? "Launching APP kho đúng thời hạn" :
-                                       kpi.id === "it-kpi-4" ? "Chi phí APP" :
-                                       kpi.id === "it-kpi-5" ? "Chi phí khóa học (nếu có)\nDùng để phân tích APP và phân tích project" :
-                                       kpi.id === "it-kpi-6" ? "- IT không chịu trách nhiệm thay thế hoặc thực hiện nghiệp vụ thay cho phòng ban.\n- Yêu cầu các bộ phận phối hợp test/nghiệm thu." : "N/A"
-                                     )}
-                                   </p>
-                                 </div>
-                               </div>
-
-                               <div 
-                                 onPaste={(e) => handleEvidencePaste(kpi.id, e)}
-                                 tabIndex={0}
-                                 className="flex flex-col gap-2 bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans focus-within:border-accent/40 focus:outline-none focus:bg-accent-soft/5 transition-all cursor-pointer group/evidence"
-                                 title="Nhấp vào vùng này rồi nhấn Ctrl+V để dán ảnh minh chứng"
-                               >
-                                 <div className="flex items-center justify-between">
-                                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                                     <FolderGit2 className="h-4 w-4 text-accent" />
-                                     Thư mục minh chứng ({kpi.evidence?.length || 0})
-                                     <span className="text-xs text-slate-400 font-normal normal-case border border-slate-200/60 bg-slate-100 px-1.5 py-0.5 rounded ml-2 group-focus-within/evidence:border-accent/30 group-focus-within/evidence:text-accent select-none transition-colors">Ctrl + V để dán</span>
-                                   </span>
-                                   
-                                   <label className="text-xs font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-1 border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-3 py-1 rounded-lg transition-all shadow-sm shrink-0 font-heading">
-                                     <Plus className="h-3.5 w-3.5" />
-                                     Thêm minh chứng
-                                     <input 
-                                       type="file" 
-                                       accept="image/*" 
-                                       className="hidden" 
-                                       onChange={(e) => handleEvidenceUpload(kpi.id, e)} 
-                                     />
-                                   </label>
-                                 </div>
-
-                                 {kpi.evidence && kpi.evidence.length > 0 ? (
-                                   <div className="flex flex-wrap items-center gap-3 mt-2">
-                                     {kpi.evidence.map((ev: any, idx: number) => (
-                                       <div 
-                                         key={idx}
-                                         className="relative group h-14 w-24 rounded-lg overflow-hidden border border-border bg-surface shrink-0 cursor-pointer shadow-sm"
-                                         onClick={() => openLightbox(kpi.objective, kpi.evidence, idx, kpi.id)}
-                                         title={`${ev.caption} (Đăng bởi: ${ev.author})`}
-                                       >
-                                         <img src={ev.src} alt={ev.caption} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
-                                         <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs text-white font-bold">Xem</div>
-                                       </div>
-                                     ))}
-                                   </div>
-                                 ) : (
-                                   <p className="text-xs text-muted-foreground italic font-medium mt-1">
-                                     Chưa có hình ảnh minh chứng được tải lên. Sao chép ảnh và Ctrl+V vào vùng này để dán.
-                                   </p>
-                                 )}
-                               </div>
-                              
-                              {kpi.id === "it-kpi-1" && selectedDept === "IT" && (
-                                <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">
-                                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                                    <span className="text-xs font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 font-sans">
-                                      <DollarSign className="h-4 w-4 text-accent" />
-                                      Cập nhật Ngân sách & Thực chi (IT Cost Control)
-                                    </span>
-                                  </div>
-                                  <form 
-                                    onSubmit={(e) => {
-                                      e.preventDefault();
-                                      const formData = new FormData(e.currentTarget);
-                                      const planned = parseFloat(formData.get("planned") as string) * 1000000;
-                                      const spent = parseFloat(formData.get("spent") as string) * 1000000;
-                                      const progressOverrideRaw = formData.get("progressOverride") as string;
-                                      const progressOverride = progressOverrideRaw ? parseInt(progressOverrideRaw) : null;
-                                      updateBudgetMutation.mutate({ planned, spent, progressOverride });
-                                    }}
-                                    className="grid grid-cols-1 sm:grid-cols-4 gap-3.5 items-end"
-                                  >
-                                    <div>
-                                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
-                                        Ngân sách KH (Triệu VND)
-                                      </label>
-                                      <Input 
-                                        name="planned" 
-                                        type="number" 
-                                        step="0.1"
-                                        defaultValue={budgetData ? (budgetData.totalPlanned / 1000000).toFixed(1) : "300.0"}
-                                        className="h-8 text-xs font-semibold font-mono"
-                                        required 
-                                      />
-                                    </div>
-                                    <div>
-                                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
-                                        Thực chi (Triệu VND)
-                                      </label>
-                                      <Input 
-                                        name="spent" 
-                                        type="number" 
-                                        step="0.1"
-                                        defaultValue={budgetData ? (budgetData.actualSpent / 1000000).toFixed(1) : "210.4"}
-                                        className="h-8 text-xs font-semibold font-mono"
-                                        required 
-                                      />
-                                    </div>
-                                    <div>
-                                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1 font-heading">
-                                        % Đạt điều chỉnh (BOD)
-                                      </label>
-                                      <Input 
-                                        name="progressOverride" 
-                                        type="number" 
-                                        min="0"
-                                        max="100"
-                                        placeholder="Tự động"
-                                        defaultValue={configData?.progressOverrides?.[selectedYear]?.[selectedPeriod]?.["it-kpi-1"] ?? ""}
-                                        className="h-8 text-xs font-semibold font-mono placeholder:text-slate-400 placeholder:italic"
-                                      />
-                                    </div>
-                                    <Button 
-                                      type="submit" 
-                                      disabled={updateBudgetMutation.isPending}
-                                      className="h-8 text-xs gradient-navy text-white-force font-heading font-semibold"
-                                    >
-                                      Lưu dữ liệu
-                                    </Button>
-                                  </form>
-                                </div>
-                              )}
-
-                              {/* WBS Tasks block */}
-                              {hasTasks && (
-                                <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">
-                                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                                    <span className="text-xs font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 font-sans">
-                                      <ClipboardCheck className="h-4 w-4 text-accent" />
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <KpiTableView />
+            )}ame="h-4 w-4 text-accent" />
                                       Bảng phân rã công việc WBS ({kpiTasks.length} nhiệm vụ)
                                     </span>
                                     <Badge variant="outline" className="text-xs bg-background font-bold border-border text-muted-foreground px-2 py-0.5 font-heading">
@@ -2865,16 +3082,17 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
               <FormSection title="Thông tin cơ bản">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField label="Ngữ cảnh BSC">
-                    <select 
-                      name="perspective" 
-                      required 
-                      className="w-full h-10 px-3 border border-input rounded-lg bg-background text-sm outline-none focus:border-accent"
-                    >
-                      <option value="Tài chính">Tài chính</option>
-                      <option value="Khách hàng">Khách hàng</option>
-                      <option value="Quy trình nội bộ">Quy trình nội bộ</option>
-                      <option value="Học hỏi & Phát triển">Học hỏi & Phát triển</option>
-                    </select>
+                    <Select name="perspective" required defaultValue="Tài chính">
+                      <SelectTrigger className="w-full h-10 px-3 border border-input rounded-lg bg-background text-sm text-foreground focus:ring-1 focus:ring-accent">
+                        <SelectValue placeholder="Chọn ngữ cảnh BSC" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-surface border border-border rounded-lg shadow-md z-[9999] font-sans">
+                        <SelectItem value="Tài chính" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Tài chính</SelectItem>
+                        <SelectItem value="Khách hàng" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Khách hàng</SelectItem>
+                        <SelectItem value="Quy trình nội bộ" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Quy trình nội bộ</SelectItem>
+                        <SelectItem value="Học hỏi & Phát triển" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Học hỏi & Phát triển</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </FormField>
                   
                   <FormField label="Mục tiêu chiến lược (Objective)">
