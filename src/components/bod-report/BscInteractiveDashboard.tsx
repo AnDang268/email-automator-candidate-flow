@@ -813,6 +813,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       if (dbErr) throw dbErr;
 
       queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-action-plan"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-editor"] });
       setIsAddKpiOpen(false);
       toast({
         title: "Thêm thành công",
@@ -893,6 +896,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       if (dbErr) throw dbErr;
 
       queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-action-plan"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-editor"] });
       setIsEditKpiOpen(false);
       setSelectedEditKpi(null);
       toast({
@@ -929,6 +935,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       if (dbErr) throw dbErr;
 
       queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-action-plan"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-editor"] });
       toast({
         title: "Xóa thành công",
         description: "Chỉ số KPI đã được loại bỏ.",
@@ -1000,6 +1009,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       if (dbErr) throw dbErr;
 
       queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-action-plan"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-editor"] });
 
       const updatedEvList = [...lightboxEvidences];
       updatedEvList[activeEvIdx] = {
@@ -1101,6 +1113,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       if (dbErr) throw dbErr;
 
       queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-action-plan"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-editor"] });
 
       toast({
         title: "Tải lên thành công",
@@ -1168,6 +1183,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       if (dbErr) throw dbErr;
 
       queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-action-plan"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-editor"] });
 
       toast({
         title: "Xóa thành công",
@@ -1226,6 +1244,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       if (dbErr) throw dbErr;
 
       queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-action-plan"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-editor"] });
 
       const updatedEvList = [...lightboxEvidences];
       updatedEvList[activeEvIdx] = {
@@ -2012,6 +2033,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       queryClient.invalidateQueries({ queryKey: ["bsc-budget-summary"] });
       queryClient.invalidateQueries({ queryKey: ["bod-dashboard-budget-summary"] });
       queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-action-plan"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-editor"] });
       toast({
         title: "Lưu ngân sách & tiến độ thành công",
         description: "Thông tin ngân sách kế hoạch, thực chi và % Đạt điều chỉnh đã được cập nhật.",
@@ -3114,10 +3138,11 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           <EnhancedDialog
             open={isAddKpiOpen}
             onOpenChange={setIsAddKpiOpen}
+            maxWidth="xl"
             title="Thêm chỉ số KPI mới"
             description="Tạo mục tiêu chiến lược và định nghĩa chỉ số đo lường hiệu suất BSC."
           >
-            <FormContainer onSubmit={handleAddKpi}>
+            <FormContainer onSubmit={handleAddKpi} onCancel={() => setIsAddKpiOpen(false)} submitText="Lưu lại">
               <FormSection title="Thông tin cơ bản">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField label="Ngữ cảnh BSC">
@@ -3191,11 +3216,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                   </FormField>
                 </div>
               </FormSection>
-              
-              <div className="flex justify-end space-x-3 mt-6">
-                <Button type="button" variant="outline" onClick={() => setIsAddKpiOpen(false)}>Hủy</Button>
-                <Button type="submit">Lưu lại</Button>
-              </div>
             </FormContainer>
           </EnhancedDialog>
 
@@ -3203,11 +3223,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           <EnhancedDialog
             open={isEditKpiOpen}
             onOpenChange={setIsEditKpiOpen}
+            maxWidth="xl"
             title="Chỉnh sửa chỉ số KPI"
             description="Cập nhật mục tiêu chiến lược, chỉ tiêu và định nghĩa chỉ số đo lường hiệu suất BSC."
           >
             {selectedEditKpi && (
-              <FormContainer onSubmit={handleEditKpi}>
+              <FormContainer onSubmit={handleEditKpi} onCancel={() => { setIsEditKpiOpen(false); setSelectedEditKpi(null); }} submitText="Lưu thay đổi">
                 <FormSection title="Thông tin cơ bản">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField label="Ngữ cảnh BSC">
@@ -3281,11 +3302,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                     </FormField>
                   </div>
                 </FormSection>
-                
-                <div className="flex justify-end space-x-3 mt-6">
-                  <Button type="button" variant="outline" onClick={() => { setIsEditKpiOpen(false); setSelectedEditKpi(null); }}>Hủy</Button>
-                  <Button type="submit">Lưu thay đổi</Button>
-                </div>
               </FormContainer>
             )}
           </EnhancedDialog>

@@ -496,7 +496,10 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
       if (dbErr) throw dbErr;
 
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
       queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-action-plan"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-editor"] });
 
       const updatedEvList = [...lightboxEvidences];
       updatedEvList[activeEvIdx] = {
@@ -551,7 +554,10 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
       if (dbErr) throw dbErr;
 
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
       queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-action-plan"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-editor"] });
 
       toast({
         title: "Xóa thành công",
@@ -641,7 +647,10 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
       if (dbErr) throw dbErr;
 
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config"] });
       queryClient.invalidateQueries({ queryKey: ["bsc-app-config-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-action-plan"] });
+      queryClient.invalidateQueries({ queryKey: ["bsc-app-config-editor"] });
 
       toast({
         title: "Tải lên thành công",
