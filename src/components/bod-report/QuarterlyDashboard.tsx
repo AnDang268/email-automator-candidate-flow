@@ -2558,7 +2558,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                   <span>Tiến độ thực tế</span>
                                   <span>{selectedKpi.progress.toFixed(0)}%</span>
                                 </div>
-                                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-end relative">
+                                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 relative">
                                   <div 
                                     className={`h-full rounded-full transition-all ${
                                       selectedKpi.status === "achieved" ? "bg-emerald-500" :
@@ -2614,45 +2614,44 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                     tabIndex={0}
                                   >
                                     {kpiEvidence.length > 0 ? (
-                                      <div className="grid gap-2">
+                                      <div className="flex flex-wrap gap-2 pt-1.5">
                                         {kpiEvidence.map((ev: any, idx: number) => (
                                           <div 
                                             key={idx}
-                                            className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between gap-3 shadow-sm hover:border-slate-350 dark:hover:border-slate-700 transition-colors cursor-pointer"
+                                            className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center gap-2 shadow-xs hover:border-slate-350 dark:hover:border-slate-700 transition-colors cursor-pointer select-none shrink-0"
                                             onClick={(e) => {
                                               if (ev.src !== "#") {
                                                 e.stopPropagation();
                                                 openLightbox(definition?.objective || selectedKpi.objective || selectedKpi.name, kpiEvidence, idx, selectedKpi.id);
                                               }
                                             }}
+                                            title={`${ev.caption} (${ev.size || "1.2 MB"} · ${ev.author || "IT Admin"})`}
                                           >
-                                            <div className="flex items-center gap-3 truncate">
-                                              {(() => {
-                                                const isImage = ev.src && (
-                                                  ev.src.toLowerCase().endsWith(".png") ||
-                                                  ev.src.toLowerCase().endsWith(".jpg") ||
-                                                  ev.src.toLowerCase().endsWith(".jpeg") ||
-                                                  ev.src.toLowerCase().endsWith(".webp") ||
-                                                  ev.src.toLowerCase().endsWith(".gif") ||
-                                                  ev.src.includes("storage/v1/object/public")
+                                            {(() => {
+                                              const isImage = ev.src && (
+                                                ev.src.toLowerCase().endsWith(".png") ||
+                                                ev.src.toLowerCase().endsWith(".jpg") ||
+                                                ev.src.toLowerCase().endsWith(".jpeg") ||
+                                                ev.src.toLowerCase().endsWith(".webp") ||
+                                                ev.src.toLowerCase().endsWith(".gif") ||
+                                                ev.src.includes("storage/v1/object/public")
+                                              );
+                                              
+                                              if (isImage) {
+                                                return (
+                                                  <div className="h-6 w-6 rounded border border-slate-200 dark:border-slate-850 overflow-hidden shrink-0 bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+                                                    <img src={ev.src} alt={ev.caption} className="h-full w-full object-cover" />
+                                                  </div>
                                                 );
-                                                
-                                                if (isImage) {
-                                                  return (
-                                                    <div className="h-10 w-10 rounded border border-slate-200 dark:border-slate-800 overflow-hidden shrink-0 bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
-                                                      <img src={ev.src} alt={ev.caption} className="h-full w-full object-cover" />
-                                                    </div>
-                                                  );
-                                                }
-                                                return <FileText className="h-4.5 w-4.5 text-accent shrink-0" />;
-                                              })()}
-                                              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate font-heading" title={ev.caption}>
-                                                {ev.caption}
-                                              </span>
-                                            </div>
-                                            <div className="text-[10px] text-slate-400 font-semibold shrink-0">
-                                              {ev.size || "1.2 MB"} · {ev.author || "IT Admin"}
-                                            </div>
+                                              }
+                                              return <FileText className="h-3.5 w-3.5 text-accent shrink-0" />;
+                                            })()}
+                                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 font-heading max-w-[150px] truncate">
+                                              {ev.caption}
+                                            </span>
+                                            <span className="text-[9px] text-slate-400 font-semibold shrink-0">
+                                              {ev.size || "1.2 MB"}
+                                            </span>
                                           </div>
                                         ))}
                                       </div>
