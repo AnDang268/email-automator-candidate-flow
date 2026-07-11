@@ -2483,7 +2483,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                 </span>
                               </div>
                               
-                              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 font-heading line-clamp-2">
+                              <h4 className="text-sm font-black text-slate-900 dark:text-slate-50 font-heading line-clamp-2 leading-snug">
                                 {definition?.objective || k.objective || k.name}
                               </h4>
                               
@@ -2541,7 +2541,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                       {ragText}
                                     </span>
                                   </div>
-                                  <h4 className="text-base font-extrabold text-slate-850 dark:text-slate-100 font-heading mt-2">
+                                  <h4 className="text-base font-black text-slate-900 dark:text-slate-50 font-heading mt-2 leading-snug">
                                     {definition?.objective || selectedKpi.objective || selectedKpi.name}
                                   </h4>
                                   <p className="text-xs text-muted-foreground leading-relaxed mt-1 font-semibold">
@@ -2685,8 +2685,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                                   <TrendingUp className="h-4.5 w-4.5 text-accent" />
                                                 )}
                                               </div>
-                                              <span className={`text-xs font-bold leading-relaxed text-slate-800 dark:text-slate-150 ${
-                                                isCompleted ? "line-through text-slate-400 font-semibold" : ""
+                                              <span className={`text-sm font-bold leading-relaxed text-slate-900 dark:text-slate-100 ${
+                                                isCompleted ? "line-through text-slate-450 font-semibold" : ""
                                               }`}>
                                                 {t.title}
                                               </span>
