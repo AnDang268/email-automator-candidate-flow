@@ -64,7 +64,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
   }, [config]);
 
   // Option lists
-  const fontFamilies = ["Plus Jakarta Sans", "Inter", "Outfit", "Roboto", "System UI"];
+  const fontFamilies = ["Plus Jakarta Sans", "Inter", "Outfit", "Roboto", "Montserrat", "System UI"];
   
   const baseFontSizes = [
     { label: "Siêu nhỏ", size: "11px" },
@@ -77,6 +77,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
   const borderRadii = ["Sắc cạnh", "Hơi bo", "Mặc định", "Bo nhiều"];
 
   const primaryColors = [
+    { label: "Đỏ Kiên Thành Tín", colorClass: "bg-[#9F0000]", hex: "#9F0000" },
     { label: "Xám tối giản", colorClass: "bg-slate-500", hex: "#475569" },
     { label: "Xanh lam", colorClass: "bg-blue-600", hex: "#2563eb" },
     { label: "Xanh lục bảo", colorClass: "bg-emerald-600", hex: "#059669" },
@@ -161,6 +162,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
       "Inter": "'Inter', sans-serif",
       "Outfit": "'Outfit', sans-serif",
       "Roboto": "'Roboto', sans-serif",
+      "Montserrat": "'Montserrat', sans-serif",
       "System UI": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     };
 
@@ -180,6 +182,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
     };
 
     const colors: Record<string, string> = {
+      "Đỏ Kiên Thành Tín": "#9F0000",
       "Xám tối giản": "#334155",
       "Xanh lam": "#0f1b3d",
       "Xanh lục bảo": "#064e3b",

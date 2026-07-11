@@ -148,6 +148,7 @@ export default function BODReport() {
       "Inter": "'Inter', sans-serif",
       "Outfit": "'Outfit', sans-serif",
       "Roboto": "'Roboto', sans-serif",
+      "Montserrat": "'Montserrat', sans-serif",
       "System UI": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
     };
 
@@ -169,6 +170,11 @@ export default function BODReport() {
     };
 
     const colors: Record<string, { primary: string; hover: string; gradient: string }> = {
+      "Đỏ Kiên Thành Tín": {
+        primary: "0 100% 31%",
+        hover: "0 100% 38%",
+        gradient: "linear-gradient(135deg, hsl(0 100% 31%), hsl(0 80% 45%))"
+      },
       "Xám tối giản": {
         primary: "215 25% 27%",
         hover: "215 25% 37%",
@@ -1081,7 +1087,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                 <div className="flex items-center gap-3">
                   <img 
                     src="https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png" 
-                    alt="Logo Kiến Thanh Tín" 
+                    alt="Logo Kiên Thành Tín" 
                     className="object-contain rounded-lg border border-slate-150 dark:border-slate-850 shadow-sm bg-white p-0.5"
                     style={{ width: '40px', height: '40px', minWidth: '40px', minHeight: '40px' }}
                   />
