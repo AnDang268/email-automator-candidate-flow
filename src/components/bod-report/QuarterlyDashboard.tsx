@@ -176,13 +176,13 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
   const [activeKpiId, setActiveKpiId] = useState<string | null>(null);
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
-  const [isEvidenceExpanded, setIsEvidenceExpanded] = useState(true);
+  const [isEvidenceExpanded, setIsEvidenceExpanded] = useState(false);
 
   // Reset active KPI selected in modal when modal changes
   useEffect(() => {
     setActiveKpiId(null);
     setExpandedTaskId(null);
-    setIsEvidenceExpanded(true);
+    setIsEvidenceExpanded(false);
   }, [selectedBscDetail]);
 
   const getGroupedTasks = () => {
@@ -2626,8 +2626,26 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                               }
                                             }}
                                           >
-                                            <div className="flex items-center gap-2.5 truncate">
-                                              <FileText className="h-4.5 w-4.5 text-accent shrink-0" />
+                                            <div className="flex items-center gap-3 truncate">
+                                              {(() => {
+                                                const isImage = ev.src && (
+                                                  ev.src.toLowerCase().endsWith(".png") ||
+                                                  ev.src.toLowerCase().endsWith(".jpg") ||
+                                                  ev.src.toLowerCase().endsWith(".jpeg") ||
+                                                  ev.src.toLowerCase().endsWith(".webp") ||
+                                                  ev.src.toLowerCase().endsWith(".gif") ||
+                                                  ev.src.includes("storage/v1/object/public")
+                                                );
+                                                
+                                                if (isImage) {
+                                                  return (
+                                                    <div className="h-10 w-10 rounded border border-slate-200 dark:border-slate-800 overflow-hidden shrink-0 bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+                                                      <img src={ev.src} alt={ev.caption} className="h-full w-full object-cover" />
+                                                    </div>
+                                                  );
+                                                }
+                                                return <FileText className="h-4.5 w-4.5 text-accent shrink-0" />;
+                                              })()}
                                               <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate font-heading" title={ev.caption}>
                                                 {ev.caption}
                                               </span>
