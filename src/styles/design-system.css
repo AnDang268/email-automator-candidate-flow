@@ -241,3 +241,44 @@ h1, h2, h3, h4, h5, h6 {
     @apply p-6;
   }
 }
+
+/* ========================================
+   💎 PREMIUM FORM CONTROLS THEME FOR DIALOGS
+   ======================================== */
+.enhanced-form-theme input,
+.enhanced-form-theme textarea,
+.enhanced-form-theme select,
+.enhanced-form-theme button[role="combobox"] {
+  height: 42px !important;
+  font-size: 0.875rem !important; /* 14px */
+  border-radius: 8px !important;
+  border-color: #e2e8f0 !important; /* Slate 200 base border */
+  background-color: #f8fafc !important; /* Slate 50 base bg */
+  color: #0f172a !important;
+  font-family: 'DM Sans', sans-serif !important;
+  font-weight: 500 !important;
+  transition: all 0.2s ease-in-out !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+}
+
+.enhanced-form-theme input:hover,
+.enhanced-form-theme textarea:hover,
+.enhanced-form-theme select:hover,
+.enhanced-form-theme button[role="combobox"]:hover {
+  border-color: #cbd5e1 !important; /* Slate 300 hover border */
+  background-color: #f1f5f9 !important; /* Slate 100 hover bg */
+}
+
+.enhanced-form-theme input:focus,
+.enhanced-form-theme textarea:focus,
+.enhanced-form-theme select:focus,
+.enhanced-form-theme button[role="combobox"]:focus,
+.enhanced-form-theme input:focus-visible,
+.enhanced-form-theme textarea:focus-visible,
+.enhanced-form-theme button[role="combobox"]:focus-visible {
+  border-color: #0f1b3d !important; /* Executive Navy focus border */
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(15, 27, 61, 0.12), inset 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+  outline: none !important;
+}
+

@@ -327,15 +327,21 @@ export const ManagerReportView = () => {
         title={t('bodReport.createNewReport')}
         description={t('bodReport.createNewReportDesc')}
       >
-        <FormContainer onSubmit={(e) => {
-          e.preventDefault();
-          const formData = new FormData(e.currentTarget);
-          createReportMutation.mutate({
-            year: parseInt(formData.get('year') as string),
-            quarter: parseInt(formData.get('quarter') as string),
-            department_id: formData.get('department_id') as string,
-          });
-        }}>
+        <FormContainer
+          onSubmit={(e) => {
+            e.preventDefault();
+            const formData = new FormData(e.currentTarget);
+            createReportMutation.mutate({
+              year: parseInt(formData.get('year') as string),
+              quarter: parseInt(formData.get('quarter') as string),
+              department_id: formData.get('department_id') as string,
+            });
+          }}
+          loading={createReportMutation.isPending}
+          onCancel={() => setIsCreateDialogOpen(false)}
+          submitText={t('bodReport.createReport')}
+          cancelText={t('common.cancel')}
+        >
           <FormSection title={t('bodReport.basicInfo')}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <FormField label={t('bodReport.year')}>
@@ -362,10 +368,6 @@ export const ManagerReportView = () => {
               </FormField>
             </div>
           </FormSection>
-          <div className="flex justify-end space-x-3 mt-6">
-            <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>{t('common.cancel')}</Button>
-            <Button type="submit" disabled={createReportMutation.isPending}>{t('bodReport.createReport')}</Button>
-          </div>
         </FormContainer>
       </EnhancedDialog>
     </div>

@@ -113,6 +113,27 @@ export function OperaStyleSidebar({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [allowPointerEvents, setAllowPointerEvents] = useState(false);
+  const [sidebarPin, setSidebarPin] = useState<"Pinned" | "Floating">(() => {
+    try {
+      const stored = localStorage.getItem("bod-theme-settings");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return parsed.sidebarPin || "Pinned";
+      }
+    } catch {}
+    return "Pinned";
+  });
+
+  useEffect(() => {
+    const handleThemeChange = (e: Event) => {
+      const config = (e as CustomEvent).detail;
+      if (config && config.sidebarPin) {
+        setSidebarPin(config.sidebarPin);
+      }
+    };
+    window.addEventListener("bod-theme-changed", handleThemeChange);
+    return () => window.removeEventListener("bod-theme-changed", handleThemeChange);
+  }, []);
 
   useEffect(() => {
     if (isDropdownOpen) {
@@ -610,7 +631,8 @@ export function OperaStyleSidebar({
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed left-0 top-0 h-[100dvh] bg-white border-r border-gray-200 shadow-lg transition-all duration-300 z-[100] flex flex-col",
+          "fixed left-0 top-0 h-[100dvh] bg-white border-r border-gray-200 transition-all duration-300 z-[100] flex flex-col",
+          sidebarPin === "Floating" ? "shadow-2xl border-r border-slate-200/50" : "shadow-lg",
           // Desktop behavior
           "hidden lg:flex",
           isExpanded ? "lg:w-72" : "lg:w-16",

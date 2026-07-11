@@ -139,6 +139,50 @@ All colors MUST be HSL.
   --sidebar-accent-foreground: 0 0% 100%;
   --sidebar-border: 220 79% 20%;
   --sidebar-ring: 210 47% 49%;
+
+  /* Detailed Typography scale variables */
+  --theme-h1-size: 2.25rem;
+  --theme-h1-weight: 700;
+  --theme-h1-lh: 1.2;
+  --theme-h1-ls: normal;
+
+  --theme-h2-size: 1.5rem;
+  --theme-h2-weight: 600;
+  --theme-h2-lh: 1.3;
+  --theme-h2-ls: normal;
+
+  --theme-h3-size: 1.25rem;
+  --theme-h3-weight: 600;
+  --theme-h3-lh: 1.35;
+  --theme-h3-ls: normal;
+
+  --theme-body-size: 0.8125rem;
+  --theme-body-weight: 400;
+  --theme-body-lh: 1.5;
+  --theme-body-ls: normal;
+
+  --theme-caption-size: 0.6875rem;
+  --theme-caption-weight: 400;
+  --theme-caption-lh: 1.4;
+  --theme-caption-ls: normal;
+
+  --theme-label-size: 0.6875rem;
+  --theme-label-weight: 700;
+  --theme-label-lh: 1.2;
+  --theme-label-ls: 0.1em;
+
+  /* Custom Spacing Scale */
+  --theme-spacing-multiplier: 1;
+
+  /* Container width */
+  --theme-container-max-width: 1440px;
+
+  /* Custom Component Variables */
+  --theme-btn-radius: var(--theme-border-radius, 0.75rem);
+  --theme-btn-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --theme-icon-size: 16px;
+  --theme-icon-fill: none;
+  --theme-icon-fill-opacity: 0.15;
 }
 .dark {
   --background: 222.2 84% 4.9%;
@@ -376,19 +420,98 @@ All colors MUST be HSL.
   font-size: calc(var(--theme-font-scale, 1) * 1rem) !important;
 }
 
-.bod-report-theme-root .text-[10px] { font-size: calc(var(--theme-font-scale, 1) * 0.625rem) !important; }
-.bod-report-theme-root .text-[11px] { font-size: calc(var(--theme-font-scale, 1) * 0.6875rem) !important; }
-.bod-report-theme-root .text-xs { font-size: calc(var(--theme-font-scale, 1) * 0.75rem) !important; }
-.bod-report-theme-root .text-sm { font-size: calc(var(--theme-font-scale, 1) * 0.875rem) !important; }
-.bod-report-theme-root .text-base { font-size: calc(var(--theme-font-scale, 1) * 1rem) !important; }
-.bod-report-theme-root .text-lg { font-size: calc(var(--theme-font-scale, 1) * 1.125rem) !important; }
-.bod-report-theme-root .text-xl { font-size: calc(var(--theme-font-scale, 1) * 1.25rem) !important; }
-.bod-report-theme-root .text-2xl { font-size: calc(var(--theme-font-scale, 1) * 1.5rem) !important; }
-.bod-report-theme-root .text-3xl { font-size: calc(var(--theme-font-scale, 1) * 1.875rem) !important; }
-.bod-report-theme-root .text-4xl { font-size: calc(var(--theme-font-scale, 1) * 2.25rem) !important; }
-.bod-report-theme-root .text-5xl { font-size: calc(var(--theme-font-scale, 1) * 3rem) !important; }
-.bod-report-theme-root .text-6xl { font-size: calc(var(--theme-font-scale, 1) * 3.75rem) !important; }
-.bod-report-theme-root .text-7xl { font-size: calc(var(--theme-font-scale, 1) * 4.5rem) !important; }
+/* Typography scales mapped to standard Tailwind font classes */
+.bod-report-theme-root .text-\[10px\],
+.bod-report-theme-root .text-\[11px\],
+.bod-report-theme-root .text-xs,
+.bod-report-theme-root .text-caption {
+  font-size: var(--theme-caption-size) !important;
+  font-weight: var(--theme-caption-weight, 400) !important;
+  line-height: var(--theme-caption-lh, 1.4) !important;
+  letter-spacing: var(--theme-caption-ls, normal) !important;
+}
+
+.bod-report-theme-root .text-sm,
+.bod-report-theme-root .text-base {
+  font-size: var(--theme-body-size) !important;
+  font-weight: var(--theme-body-weight, 400) !important;
+  line-height: var(--theme-body-lh, 1.5) !important;
+  letter-spacing: var(--theme-body-ls, normal) !important;
+}
+
+.bod-report-theme-root .text-lg,
+.bod-report-theme-root .text-xl,
+.bod-report-theme-root h3 {
+  font-size: var(--theme-h3-size) !important;
+  font-weight: var(--theme-h3-weight, 600) !important;
+  line-height: var(--theme-h3-lh, 1.35) !important;
+  letter-spacing: var(--theme-h3-ls, normal) !important;
+}
+
+.bod-report-theme-root .text-2xl,
+.bod-report-theme-root h2 {
+  font-size: var(--theme-h2-size) !important;
+  font-weight: var(--theme-h2-weight, 600) !important;
+  line-height: var(--theme-h2-lh, 1.3) !important;
+  letter-spacing: var(--theme-h2-ls, normal) !important;
+}
+
+.bod-report-theme-root .text-3xl,
+.bod-report-theme-root .text-4xl,
+.bod-report-theme-root .text-5xl,
+.bod-report-theme-root h1 {
+  font-size: var(--theme-h1-size) !important;
+  font-weight: var(--theme-h1-weight, 700) !important;
+  line-height: var(--theme-h1-lh, 1.2) !important;
+  letter-spacing: var(--theme-h1-ls, normal) !important;
+}
+
+.bod-report-theme-root .eyebrow,
+.bod-report-theme-root .text-label,
+.bod-report-theme-root label {
+  font-size: var(--theme-label-size) !important;
+  font-weight: var(--theme-label-weight, 700) !important;
+  line-height: var(--theme-label-lh, 1.2) !important;
+  letter-spacing: var(--theme-label-ls, 0.1em) !important;
+}
+
+/* Custom Spacing Scale - Margin and Padding Multipliers */
+.bod-report-theme-root .p-1 { padding: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .p-2 { padding: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .p-3 { padding: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .p-4 { padding: calc(1rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .p-5 { padding: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .p-6 { padding: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .p-8 { padding: calc(2rem * var(--theme-spacing-multiplier, 1)) !important; }
+
+.bod-report-theme-root .py-1 { padding-top: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important; padding-bottom: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .py-2 { padding-top: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important; padding-bottom: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .py-3 { padding-top: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important; padding-bottom: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .py-4 { padding-top: calc(1rem * var(--theme-spacing-multiplier, 1)) !important; padding-bottom: calc(1rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .py-5 { padding-top: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important; padding-bottom: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .py-6 { padding-top: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important; padding-bottom: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important; }
+
+.bod-report-theme-root .px-1 { padding-left: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important; padding-right: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .px-2 { padding-left: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important; padding-right: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .px-3 { padding-left: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important; padding-right: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .px-4 { padding-left: calc(1rem * var(--theme-spacing-multiplier, 1)) !important; padding-right: calc(1rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .px-5 { padding-left: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important; padding-right: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .px-6 { padding-left: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important; padding-right: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important; }
+
+.bod-report-theme-root .gap-1 { gap: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .gap-2 { gap: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .gap-3 { gap: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .gap-4 { gap: calc(1rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .gap-5 { gap: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .gap-6 { gap: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .gap-8 { gap: calc(2rem * var(--theme-spacing-multiplier, 1)) !important; }
+
+/* Container max width */
+.bod-report-theme-root .container,
+.bod-report-theme-root .max-w-7xl,
+.bod-report-theme-root .max-w-6xl {
+  max-width: var(--theme-container-max-width) !important;
+}
 
 /* Table cell padding override */
 .bod-report-theme-root table td,
@@ -401,6 +524,77 @@ All colors MUST be HSL.
 .bod-report-theme-root .rounded-lg { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.75) !important; }
 .bod-report-theme-root .rounded-md { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.5) !important; }
 .bod-report-theme-root .rounded-sm { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.25) !important; }
+
+/* Button overrides */
+.bod-report-theme-root button:not(.header-action-button),
+.bod-report-theme-root .btn,
+.bod-report-theme-root [role="button"] {
+  border-radius: var(--theme-btn-radius) !important;
+  box-shadow: var(--theme-btn-shadow) !important;
+}
+
+/* Icon overrides */
+.bod-report-theme-root svg:not(.recharts-surface) {
+  width: var(--theme-icon-size) !important;
+  height: var(--theme-icon-size) !important;
+  fill: var(--theme-icon-fill) !important;
+  fill-opacity: var(--theme-icon-fill-opacity) !important;
+}
+
+/* Table borderless */
+.bod-report-theme-root.table-borderless table,
+.bod-report-theme-root.table-borderless table th,
+.bod-report-theme-root.table-borderless table td,
+.bod-report-theme-root.table-borderless table tr,
+.bod-report-theme-root.table-borderless .border-b,
+.bod-report-theme-root.table-borderless .divide-y > * {
+  border-color: transparent !important;
+}
+
+/* Table zebra stripes */
+.bod-report-theme-root.table-zebra table tbody tr:nth-child(even) {
+  background-color: hsla(var(--foreground), 0.02) !important;
+}
+.bod-report-theme-root.dark.table-zebra table tbody tr:nth-child(even) {
+  background-color: hsla(0, 0%, 100%, 0.03) !important;
+}
+
+/* Tooltip & Popups Standardization */
+.bod-report-theme-root .recharts-default-tooltip {
+  background-color: hsl(var(--card)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: calc(var(--theme-border-radius, 8px) * 0.75) !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08) !important;
+}
+
+.dialog-content, 
+.popover-content, 
+.tooltip-content,
+[data-radix-popper-content-wrapper] {
+  font-family: var(--theme-font-family, inherit) !important;
+  border-radius: var(--theme-border-radius, 8px) !important;
+}
+
+.tooltip-content {
+  font-size: var(--theme-caption-size) !important;
+  font-weight: var(--theme-caption-weight) !important;
+  line-height: var(--theme-caption-lh) !important;
+}
+
+.dialog-header h2,
+.dialog-title {
+  font-size: var(--theme-h3-size) !important;
+  font-weight: var(--theme-h3-weight) !important;
+  line-height: var(--theme-h3-lh) !important;
+}
+
+.dialog-content p,
+.dialog-description,
+.dialog-content label {
+  font-size: var(--theme-body-size) !important;
+  font-weight: var(--theme-body-weight) !important;
+  line-height: var(--theme-body-lh) !important;
+}
 
 /* Performance-saving Reduced Motion Mode */
 .bod-report-theme-root.reduced-motion * {
@@ -455,22 +649,54 @@ html.global-theme-font textarea {
 }
 
 /* 2. Global Font Size Scaling */
-html.global-theme-scale {
-  font-size: calc(var(--theme-font-scale, 1) * 1rem) !important;
+html.global-theme-scale .text-\[10px\],
+html.global-theme-scale .text-\[11px\],
+html.global-theme-scale .text-xs,
+html.global-theme-scale .text-caption {
+  font-size: var(--theme-caption-size) !important;
+  font-weight: var(--theme-caption-weight, 400) !important;
+  line-height: var(--theme-caption-lh, 1.4) !important;
+  letter-spacing: var(--theme-caption-ls, normal) !important;
 }
-html.global-theme-scale .text-[10px] { font-size: calc(var(--theme-font-scale, 1) * 0.625rem) !important; }
-html.global-theme-scale .text-[11px] { font-size: calc(var(--theme-font-scale, 1) * 0.6875rem) !important; }
-html.global-theme-scale .text-xs { font-size: calc(var(--theme-font-scale, 1) * 0.75rem) !important; }
-html.global-theme-scale .text-sm { font-size: calc(var(--theme-font-scale, 1) * 0.875rem) !important; }
-html.global-theme-scale .text-base { font-size: calc(var(--theme-font-scale, 1) * 1rem) !important; }
-html.global-theme-scale .text-lg { font-size: calc(var(--theme-font-scale, 1) * 1.125rem) !important; }
-html.global-theme-scale .text-xl { font-size: calc(var(--theme-font-scale, 1) * 1.25rem) !important; }
-html.global-theme-scale .text-2xl { font-size: calc(var(--theme-font-scale, 1) * 1.5rem) !important; }
-html.global-theme-scale .text-3xl { font-size: calc(var(--theme-font-scale, 1) * 1.875rem) !important; }
-html.global-theme-scale .text-4xl { font-size: calc(var(--theme-font-scale, 1) * 2.25rem) !important; }
-html.global-theme-scale .text-5xl { font-size: calc(var(--theme-font-scale, 1) * 3rem) !important; }
-html.global-theme-scale .text-6xl { font-size: calc(var(--theme-font-scale, 1) * 3.75rem) !important; }
-html.global-theme-scale .text-7xl { font-size: calc(var(--theme-font-scale, 1) * 4.5rem) !important; }
+html.global-theme-scale .text-sm,
+html.global-theme-scale .text-base {
+  font-size: var(--theme-body-size) !important;
+  font-weight: var(--theme-body-weight, 400) !important;
+  line-height: var(--theme-body-lh, 1.5) !important;
+  letter-spacing: var(--theme-body-ls, normal) !important;
+}
+html.global-theme-scale .text-lg,
+html.global-theme-scale .text-xl,
+html.global-theme-scale h3 {
+  font-size: var(--theme-h3-size) !important;
+  font-weight: var(--theme-h3-weight, 600) !important;
+  line-height: var(--theme-h3-lh, 1.35) !important;
+  letter-spacing: var(--theme-h3-ls, normal) !important;
+}
+html.global-theme-scale .text-2xl,
+html.global-theme-scale h2 {
+  font-size: var(--theme-h2-size) !important;
+  font-weight: var(--theme-h2-weight, 600) !important;
+  line-height: var(--theme-h2-lh, 1.3) !important;
+  letter-spacing: var(--theme-h2-ls, normal) !important;
+}
+html.global-theme-scale .text-3xl,
+html.global-theme-scale .text-4xl,
+html.global-theme-scale .text-5xl,
+html.global-theme-scale h1 {
+  font-size: var(--theme-h1-size) !important;
+  font-weight: var(--theme-h1-weight, 700) !important;
+  line-height: var(--theme-h1-lh, 1.2) !important;
+  letter-spacing: var(--theme-h1-ls, normal) !important;
+}
+html.global-theme-scale .eyebrow,
+html.global-theme-scale .text-label,
+html.global-theme-scale label {
+  font-size: var(--theme-label-size) !important;
+  font-weight: var(--theme-label-weight, 700) !important;
+  line-height: var(--theme-label-lh, 1.2) !important;
+  letter-spacing: var(--theme-label-ls, 0.1em) !important;
+}
 
 /* 3. Global Primary Color */
 html.global-theme-color {
@@ -496,5 +722,31 @@ html.reduced-motion *::before,
 html.reduced-motion *::after {
   transition: none !important;
   animation: none !important;
+}
+
+/* 7. High Contrast Mode Styles */
+html.high-contrast {
+  --background: 0 0% 100% !important;
+  --foreground: 0 0% 0% !important;
+  --card: 0 0% 100% !important;
+  --border: 0 0% 0% !important;
+  --muted: 0 0% 90% !important;
+  --muted-foreground: 0 0% 10% !important;
+  --primary: 240 100% 20% !important;
+  --primary-foreground: 0 0% 100% !important;
+  --ring: 240 100% 20% !important;
+  --accent: 240 100% 20% !important;
+}
+html.high-contrast.dark {
+  --background: 0 0% 0% !important;
+  --foreground: 0 0% 100% !important;
+  --card: 0 0% 0% !important;
+  --border: 0 0% 100% !important;
+  --muted: 0 0% 15% !important;
+  --muted-foreground: 0 0% 90% !important;
+  --primary: 240 100% 80% !important;
+  --primary-foreground: 0 0% 0% !important;
+  --ring: 240 100% 80% !important;
+  --accent: 240 100% 80% !important;
 }
 

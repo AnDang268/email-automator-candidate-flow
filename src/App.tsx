@@ -148,6 +148,27 @@ const queryClient = new QueryClient();
 const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
   const { open: sidebarExpanded, setOpen: setSidebarExpanded } = useSidebar();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [sidebarPin, setSidebarPin] = useState<"Pinned" | "Floating">(() => {
+    try {
+      const stored = localStorage.getItem("bod-theme-settings");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return parsed.sidebarPin || "Pinned";
+      }
+    } catch {}
+    return "Pinned";
+  });
+
+  useEffect(() => {
+    const handleThemeChange = (e: Event) => {
+      const config = (e as CustomEvent).detail;
+      if (config && config.sidebarPin) {
+        setSidebarPin(config.sidebarPin);
+      }
+    };
+    window.addEventListener("bod-theme-changed", handleThemeChange);
+    return () => window.removeEventListener("bod-theme-changed", handleThemeChange);
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100 flex overflow-hidden">
@@ -189,8 +210,9 @@ const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
         onMobileMenuToggle={setIsMobileMenuOpen}
       />
       <div
-        className={`flex-1 transition-all duration-300 ease-in-out ${sidebarExpanded ? 'lg:ml-72' : 'lg:ml-16'
-          } ml-0 sidebar-content-area overflow-y-auto overflow-x-clip`}
+        className={`flex-1 transition-all duration-300 ease-in-out ${
+          sidebarPin === "Floating" ? "lg:ml-0" : (sidebarExpanded ? "lg:ml-72" : "lg:ml-16")
+        } ml-0 sidebar-content-area overflow-y-auto overflow-x-clip`}
         data-sidebar-expanded={sidebarExpanded}
       >
         <main className="w-full relative flex flex-col min-h-screen">

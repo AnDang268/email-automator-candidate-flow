@@ -2550,6 +2550,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 }
               };
               const persClass = getPersStyles(pers);
+              const totalRowsInPers = kpisInPers.length + kpisInPers.filter((k: any) => expandedKpi === k.id).length;
 
               return kpisInPers.map((kpi: any, idx: number) => {
                 const isExpanded = expandedKpi === kpi.id;
@@ -2562,7 +2563,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                   <tr key={kpi.id} className="hover:bg-slate-50/50 transition-colors" style={{ display: 'table-row' }}>
                     {idx === 0 && (
                       <td 
-                        rowSpan={kpisInPers.length} 
+                        rowSpan={totalRowsInPers} 
                         className={`p-3 text-center align-middle font-heading ${persClass}`}
                         style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em' }}
                       >

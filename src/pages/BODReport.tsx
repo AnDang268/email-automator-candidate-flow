@@ -195,6 +195,66 @@ export default function BODReport() {
 
     const colorScheme = colors[c.primaryColor] || colors["Xanh lam"];
 
+    const hexToHslStr = (hex: string) => {
+      if (!hex) return "0 0% 0%";
+      let hStr = hex.replace("#", "");
+      if (hStr.length === 3) {
+        hStr = hStr.split("").map(char => char + char).join("");
+      }
+      const r = parseInt(hStr.substring(0, 2), 16) || 0;
+      const g = parseInt(hStr.substring(2, 4), 16) || 0;
+      const b = parseInt(hStr.substring(4, 6), 16) || 0;
+      
+      const rNorm = r / 255;
+      const gNorm = g / 255;
+      const bNorm = b / 255;
+      const max = Math.max(rNorm, gNorm, bNorm);
+      const min = Math.min(rNorm, gNorm, bNorm);
+      let h = 0;
+      let s = 0;
+      const l = (max + min) / 2;
+
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case rNorm: h = (gNorm - bNorm) / d + (gNorm < bNorm ? 6 : 0); break;
+          case gNorm: h = (bNorm - rNorm) / d + 2; break;
+          case bNorm: h = (rNorm - gNorm) / d + 4; break;
+        }
+        h /= 6;
+      }
+      return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+    };
+
+    // Component mappings
+    const btnRadii: Record<string, string> = {
+      "Sắc cạnh": "0px",
+      "Hơi bo": "4px",
+      "Mặc định": radii[c.borderRadius] || radii["Mặc định"],
+      "Bo nhiều": "16px"
+    };
+
+    const btnShadows: Record<string, string> = {
+      "Không shadow": "none",
+      "Shadow nhẹ": "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+      "Shadow nổi": "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+      "Shadow phát quang (glow)": `0 0 15px hsla(${colorScheme.primary}, 0.35)`
+    };
+
+    const iconSizes: Record<string, string> = {
+      "Nhỏ (14px)": "14px",
+      "Vừa (16px)": "16px",
+      "Lớn (18px)": "18px"
+    };
+
+    const speeds: Record<string, string> = {
+      "Tắt": "9999s",
+      "0.5x": "2",
+      "1x": "1",
+      "1.5x": "0.67"
+    };
+
     return {
       "--theme-font-family": fonts[c.fontFamily] || fonts["Outfit"],
       "--theme-font-scale": scale.toString(),
@@ -205,6 +265,39 @@ export default function BODReport() {
       "--radius": radii[c.borderRadius] || radii["Mặc định"],
       "--theme-table-padding": densities[c.tableDensity] || densities["Cân bằng"],
       "--gradient-primary": colorScheme.gradient,
+
+      // Semantic HSL
+      "--theme-success": hexToHslStr(c.colorSuccess),
+      "--theme-warning": hexToHslStr(c.colorWarning),
+      "--theme-danger": hexToHslStr(c.colorDanger),
+      "--theme-info": hexToHslStr(c.colorInfo),
+
+      // Surfaces HSL
+      "--bg-page-custom-hsl": hexToHslStr(c.colorBgPage),
+      "--bg-card-custom-hsl": hexToHslStr(c.colorBgCard),
+      "--bg-hover-custom-hsl": hexToHslStr(c.colorBgHover),
+      "--bg-disabled-custom-hsl": hexToHslStr(c.colorBgDisabled),
+
+      // Texts HSL
+      "--text-primary-custom-hsl": hexToHslStr(c.colorTextPrimary),
+      "--text-secondary-custom-hsl": hexToHslStr(c.colorTextSecondary),
+      "--text-disabled-custom-hsl": hexToHslStr(c.colorTextDisabled),
+
+      // Typography overrides
+      "--h1-size": c.h1Size, "--h1-weight": c.h1Weight, "--h1-lh": c.h1LineHeight, "--h1-ls": c.h1LetterSpacing,
+      "--h2-size": c.h2Size, "--h2-weight": c.h2Weight, "--h2-lh": c.h2LineHeight, "--h2-ls": c.h2LetterSpacing,
+      "--h3-size": c.h3Size, "--h3-weight": c.h3Weight, "--h3-lh": c.h3LineHeight, "--h3-ls": c.h3LetterSpacing,
+      "--body-size": c.bodySize, "--body-weight": c.bodyWeight, "--body-lh": c.bodyLineHeight, "--body-ls": c.bodyLetterSpacing,
+      "--caption-size": c.captionSize, "--caption-weight": c.captionWeight, "--caption-lh": c.captionLineHeight, "--caption-ls": c.captionLetterSpacing,
+      "--label-size": c.labelSize, "--label-weight": c.labelWeight, "--label-lh": c.labelLineHeight, "--label-ls": c.labelLetterSpacing,
+
+      // Component level
+      "--theme-btn-radius": btnRadii[c.buttonRadius] || btnRadii["Mặc định"],
+      "--theme-btn-shadow": btnShadows[c.buttonShadow] || btnShadows["Shadow nhẹ"],
+      "--theme-icon-size": iconSizes[c.iconSize] || "16px",
+      "--theme-icon-fill": c.iconStyle === "Filled" ? "currentColor" : "none",
+      "--theme-icon-fill-opacity": c.iconStyle === "Filled" ? "0.15" : "0",
+      "--theme-animation-duration-factor": speeds[c.animationSpeed] || "1",
     } as React.CSSProperties;
   };
   
