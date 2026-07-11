@@ -3164,16 +3164,33 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                 </div>
 
                                 {/* Actions */}
-                                {selectedDept === "IT" && (
-                                  <div className="text-center min-w-10 print-hidden">
+                                {selectedDept !== "BOD" && (
+                                  <div className="text-center min-w-16 print-hidden">
                                     <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Thao tác</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteKpi(kpi.id)}
-                                      className="mt-1 text-rose-500 hover:text-rose-700 cursor-pointer p-1 rounded hover:bg-rose-50 transition-colors"
-                                    >
-                                      <Trash2 className="h-4.5 w-4.5" />
-                                    </button>
+                                    <div className="flex items-center justify-center gap-1 mt-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setSelectedEditKpi(kpi);
+                                          setTempContributions(kpi.contributions || []);
+                                          setIsEditKpiOpen(true);
+                                        }}
+                                        className="text-primary hover:text-primary-hover p-1 rounded hover:bg-slate-100 transition-colors cursor-pointer"
+                                        title="Chỉnh sửa KPI"
+                                      >
+                                        <Pencil className="h-4 w-4" />
+                                      </button>
+                                      {selectedDept === "IT" && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteKpi(kpi.id)}
+                                          className="text-rose-500 hover:text-rose-700 p-1 rounded hover:bg-rose-50 transition-colors cursor-pointer"
+                                          title="Xóa KPI"
+                                        >
+                                          <Trash2 className="h-4.5 w-4.5" />
+                                        </button>
+                                      )}
+                                    </div>
                                   </div>
                                 )}
 
