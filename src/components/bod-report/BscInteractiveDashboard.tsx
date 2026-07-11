@@ -1443,6 +1443,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     const items = activeKpis.map((kpi: any) => {
       const kpiTasks = localTasks.filter(t => t.kpiId === kpi.id);
       let pct: number | null = null;
+      let explanation = "";
 
       if (selectedDept === "CTY") {
         // Resolve company KPIs dynamically from IT KPI progress if they are linked
@@ -1454,11 +1455,20 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         };
 
         if (kpi.id === "cty-kpi-5") {
-          pct = getItProgress("it-kpi-2") * 0.5;
+          const itVal = getItProgress("it-kpi-2");
+          pct = itVal * 0.5;
+          explanation = `Từ IT-2: ${itVal.toFixed(0)}% × 50% = ${(itVal * 0.5).toFixed(1)}%`;
         } else if (kpi.id === "cty-kpi-6") {
-          pct = getItProgress("it-kpi-6") * 0.5;
+          const itVal = getItProgress("it-kpi-6");
+          pct = itVal * 0.5;
+          explanation = `Từ IT-6: ${itVal.toFixed(0)}% × 50% = ${(itVal * 0.5).toFixed(1)}%`;
         } else if (kpi.id === "cty-kpi-8") {
-          pct = ((getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3) * 0.6;
+          const it2Val = getItProgress("it-kpi-2");
+          const it3Val = getItProgress("it-kpi-3");
+          const it4Val = getItProgress("it-kpi-4");
+          const avgIt = (it2Val + it3Val + it4Val) / 3;
+          pct = avgIt * 0.6;
+          explanation = `Từ TB(IT-2,3,4): ${avgIt.toFixed(1)}% × 60% = ${(avgIt * 0.6).toFixed(1)}%`;
         } else {
           // Other company KPIs default to manual scores or fallbacks
           const scoreEntry = manualScores[kpi.id];
@@ -1596,7 +1606,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         pct,
         achievementRate,
         status,
-        score
+        score,
+        explanation
       };
     });
 
@@ -2557,6 +2568,11 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                             <span className={`font-bold ${ragColor} text-[13px] font-mono`}>{pctVal}%</span>
                             <span className="text-muted-foreground text-[10px]">({kpi.status === "achieved" ? "Đạt" : kpi.status === "warning" ? "Cảnh báo" : "Không đạt"})</span>
                           </div>
+                          {kpi.explanation && (
+                            <div className="mt-1 text-[10px] font-extrabold text-accent bg-accent-soft/30 dark:bg-accent-soft/10 px-1.5 py-0.5 rounded w-fit font-sans border border-accent/20">
+                              {kpi.explanation}
+                            </div>
+                          )}
                           {results.length > 0 && (
                             <div className="mt-1 space-y-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
                               {results.filter(r => !r.trim().startsWith("Quý ")).slice(0, 3).map((res, rIdx) => (
@@ -2574,7 +2590,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                       {kpi.pct === null ? (
                         <span className="text-slate-400 font-semibold font-sans">—</span>
                       ) : (
-                        `${(kpi.score).toFixed(2)}%`
+                        <div>
+                          <span>{(kpi.score).toFixed(2)}%</span>
+                          <span className="block text-[9px] text-muted-foreground font-sans font-semibold mt-0.5 whitespace-nowrap">
+                            ({(kpi.pct).toFixed(0)}% × {(kpi.weight * 100).toFixed(0)}%)
+                          </span>
+                        </div>
                       )}
                     </td>
                     
