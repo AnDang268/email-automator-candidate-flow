@@ -1280,13 +1280,37 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     .join(", ");
   const warningKpisList = kpiChartData
     .filter((k: any) => k.status === "warning")
-    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").toUpperCase()} (${k.progress}%)`)
+    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${k.progress.toFixed(0)}%)`)
     .join(", ");
 
   const missedKpisList = kpiChartData
     .filter((k: any) => k.status === "missed")
-    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").toUpperCase()} (${k.progress}%)`)
+    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${k.progress.toFixed(0)}%)`)
     .join(", ");
+
+  const itContributionData = [
+    {
+      name: "CRM (CTY-5)",
+      max: 50,
+      actual: parseFloat((getItProgress("it-kpi-2") * 0.5).toFixed(1)),
+      gap: parseFloat(Math.max(0, 50 - getItProgress("it-kpi-2") * 0.5).toFixed(1)),
+      itKpis: "IT-2 (CRM & NPP)"
+    },
+    {
+      name: "Tự động hóa (CTY-6)",
+      max: 50,
+      actual: parseFloat((getItProgress("it-kpi-6") * 0.5).toFixed(1)),
+      gap: parseFloat(Math.max(0, 50 - getItProgress("it-kpi-6") * 0.5).toFixed(1)),
+      itKpis: "IT-6 (Automation & n8n)"
+    },
+    {
+      name: "Dự án (CTY-8)",
+      max: 60,
+      actual: parseFloat((((getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3) * 0.6).toFixed(1)),
+      gap: parseFloat(Math.max(0, 60 - ((getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3) * 0.6).toFixed(1)),
+      itKpis: "IT-2, IT-3, IT-4"
+    }
+  ];
 
   const disbursementRate = budgetData && budgetData.totalPlanned > 0 
     ? parseFloat(((budgetData.actualSpent / budgetData.totalPlanned) * 100).toFixed(1)) 
@@ -2110,9 +2134,9 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             </div>
           </>
         ) : (
-          /* For CTY, render Radar Chart taking the full width of the row */
-          <div className="lg:col-span-2 flex justify-center">
-            <div className="card-executive p-6 w-full lg:w-2/3 bg-surface border border-border rounded-xl">
+          <>
+            {/* Card 1: Radar Chart */}
+            <div className="card-executive p-6 bg-surface border border-border rounded-xl">
               <div className="flex items-start justify-between">
                 <div className="text-left">
                   <p className="eyebrow">Hiệu suất tương đối</p>
@@ -2159,7 +2183,106 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 </ResponsiveContainer>
               </div>
             </div>
-          </div>
+
+            {/* Card 2: IT Contribution to Company KPIs Chart */}
+            <div className="card-executive p-6 bg-surface border border-border rounded-xl">
+              <div className="flex items-start justify-between">
+                <div className="text-left">
+                  <p className="eyebrow">Đóng góp của IT</p>
+                  <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">Đóng góp & Tiến độ IT trong KPI Công ty</h3>
+                  <p className="mt-1 text-sm text-muted-foreground font-sans">
+                    Biểu thị tỷ lệ điểm đóng góp tối đa và thực tế của các chỉ số IT vào các mục tiêu chiến lược của Công ty.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-5 h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={itContributionData}
+                    layout="vertical"
+                    margin={{ top: 10, right: 10, left: 10, bottom: 5 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
+                    <XAxis 
+                      type="number" 
+                      domain={[0, 60]} 
+                      ticks={[0, 10, 20, 30, 40, 50, 60]} 
+                      tick={{ fontSize: 10 }} 
+                      stroke="var(--border)" 
+                    />
+                    <YAxis 
+                      dataKey="name" 
+                      type="category" 
+                      tick={{ fontSize: 10, fontWeight: "bold" }} 
+                      stroke="var(--border)" 
+                      width={140}
+                    />
+                    <Tooltip 
+                      content={({ active, payload, label }) => {
+                        if (active && payload && payload.length) {
+                          const data = payload[0].payload;
+                          const actualVal = data.actual;
+                          const gapVal = data.gap;
+                          const maxVal = data.max;
+                          const progressPct = maxVal > 0 ? Math.round((actualVal / maxVal) * 100) : 0;
+                          
+                          return (
+                            <div className="card-executive p-3 bg-white dark:bg-slate-900 border border-border rounded-lg shadow-md font-sans text-xs max-w-sm text-left">
+                              <p className="font-bold text-primary font-heading border-b border-border pb-1 mb-1.5 flex items-center justify-between gap-4">
+                                <span>{label}</span>
+                                <span className="text-[10px] text-muted-foreground">Đóng góp tối đa {maxVal}%</span>
+                              </p>
+                              <div className="space-y-1 font-semibold">
+                                <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-450 gap-4">
+                                  <span>IT đã đạt:</span>
+                                  <span className="num font-mono">{actualVal}% ({progressPct}% của IT)</span>
+                                </div>
+                                <div className="flex justify-between items-center text-slate-500 gap-4">
+                                  <span>IT còn thiếu:</span>
+                                  <span className="num font-mono">{gapVal}% ({100 - progressPct}%)</span>
+                                </div>
+                                <div className="border-t border-dashed border-border pt-1 mt-1 text-[10px] text-muted-foreground font-sans">
+                                  Liên kết chỉ số: {data.itKpis}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Legend 
+                      verticalAlign="top" 
+                      align="right"
+                      height={32} 
+                      iconType="circle"
+                      iconSize={8}
+                      wrapperStyle={{ fontSize: '11px', fontWeight: '600', paddingBottom: '10px' }}
+                      formatter={(value) => {
+                        if (value === "actual") return "Điểm IT đóng góp";
+                        if (value === "gap") return "Điểm còn thiếu từ IT";
+                        return value;
+                      }}
+                    />
+                    <Bar dataKey="actual" stackId="a" name="actual" fill="#3b6fa0">
+                      {itContributionData.map((entry, index) => {
+                        const pct = entry.max > 0 ? (entry.actual / entry.max) * 100 : 0;
+                        let fill = "#f43f5e";
+                        if (pct >= 85) fill = "#10b981";
+                        else if (pct >= 70) fill = "#f59e0b";
+                        return <Cell key={`cell-${index}`} fill={fill} />;
+                      })}
+                    </Bar>
+                    <Bar dataKey="gap" stackId="a" name="gap" radius={[0, 4, 4, 0]} fill="rgba(148, 163, 184, 0.25)">
+                      {itContributionData.map((entry, index) => (
+                        <Cell key={`cell-gap-${index}`} fill="rgba(148, 163, 184, 0.25)" />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </>
         )}
       </div>
 

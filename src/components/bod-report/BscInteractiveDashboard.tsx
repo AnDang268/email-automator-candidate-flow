@@ -3326,6 +3326,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 </linearGradient>
               </defs>
               {mapPaths.map((path, idx) => {
+                const label = getConnectionLabel(path.ctyId, path.itId);
+                const isIndirect = label === "Gián tiếp" || label === "Hỗ trợ" || label === "Hỗ trợ kỹ thuật";
+
                 let strokeColor = "url(#line-gradient-default)";
                 let strokeWidth = 2.5;
                 let strokeDash = "none";
@@ -3343,16 +3346,21 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 if (path.isHighlighted) {
                   strokeColor = "url(#line-gradient-active)";
                   strokeWidth = 4.5;
-                  strokeDash = "8,4";
+                  strokeDash = isIndirect ? "4,4" : "8,4";
                   anim = "dash 1.2s linear infinite";
                   filter = "drop-shadow(0 0 8px rgba(37, 99, 235, 0.7))";
                   opacity = 1.0;
                 } else if (path.isDimmed) {
                   opacity = 0.12;
                   strokeWidth = 1.5;
+                  strokeDash = isIndirect ? "3,3" : "none";
+                } else {
+                  strokeDash = isIndirect ? "4,4" : "none";
+                  strokeColor = isIndirect ? "#94a3b8" : "url(#line-gradient-default)";
+                  strokeWidth = isIndirect ? 1.8 : 2.5;
+                  opacity = isIndirect ? 0.35 : 0.5;
                 }
 
-                const label = getConnectionLabel(path.ctyId, path.itId);
                 const isSelectedState = !!selectedMapNode;
 
                 return (
@@ -3613,6 +3621,19 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 </div>
               </div>
 
+            </div>
+
+            {/* Legend Map */}
+            <div className="absolute bottom-4 left-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur border border-border px-3.5 py-2.5 rounded-xl shadow-md text-[10px] space-y-2 font-sans font-medium text-slate-650 dark:text-slate-400 z-30 select-none">
+              <div className="font-bold text-slate-800 dark:text-slate-200 border-b border-border pb-1 mb-1 font-heading text-[10.5px]">Loại liên kết chiến lược</div>
+              <div className="flex items-center gap-2">
+                <span className="w-6 h-0.5 bg-[#475569] inline-block rounded-full"></span>
+                <span>Đóng góp trực tiếp (Có tỷ lệ % quy đổi điểm)</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-6 border-b border-dashed border-[#94a3b8] inline-block"></span>
+                <span>Đóng góp gián tiếp / Hỗ trợ (Hành vi bổ trợ)</span>
+              </div>
             </div>
           </div>
 
