@@ -2759,8 +2759,9 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                                   </div>
                                 )}
                               </div>
-                            );
-                          })()}
+                            </div>
+                          );
+                        })()}
                         </div>
                       </div>
                     </div>
