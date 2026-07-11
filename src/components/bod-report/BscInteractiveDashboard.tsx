@@ -91,7 +91,13 @@ const getKpiQuarterlyResults = (kpiId: string, period: string) => {
     const res = qMap[`Q${q}`] || [];
     if (res.length > 0) {
       combined.push(`Quý ${q}:`);
-    const FALLBACK_STRATEGIC_MAPPINGS: Record<string, any> = {
+      combined.push(...res.map(r => `  ${r}`));
+    }
+  }
+  return combined;
+};
+
+const FALLBACK_STRATEGIC_MAPPINGS: Record<string, any> = {
   "cty-kpi-5": {
     title: "CTY-5: Cải tiến hệ thống CRM (Chỉ số Công ty - Trọng số 5%)",
     desc: "Đảm bảo hạ tầng phần mềm CRM đáp ứng 100% nhu cầu quản lý doanh nghiệp.",
