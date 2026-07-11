@@ -2223,7 +2223,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           title="Nhấp vào vùng này rồi nhấn Ctrl+V để dán ảnh minh chứng"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5 font-heading">
               <FolderGit2 className="h-4 w-4 text-accent" />
               Thư mục minh chứng ({kpi.evidence?.length || 0})
               <span className="text-xs text-slate-400 font-normal normal-case border border-slate-200/60 bg-slate-100 px-1.5 py-0.5 rounded ml-2 group-focus-within/evidence:border-accent/30 group-focus-within/evidence:text-accent select-none transition-colors">Ctrl + V để dán</span>
@@ -2335,12 +2335,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
         {hasTasks && (
           <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-              <span className="text-xs font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 font-sans">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2 font-heading">
+              <span className="text-xs font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
                 <ClipboardCheck className="h-4 w-4 text-accent" />
                 Bảng phân rã công việc WBS ({kpiTasks.length} nhiệm vụ)
               </span>
-              <Badge variant="outline" className="text-xs bg-background font-bold border-border text-muted-foreground px-2 py-0.5 font-heading">
+              <Badge variant="outline" className="text-xs bg-background font-bold border-border text-muted-foreground px-2 py-0.5">
                 Kỳ {selectedPeriod}
               </Badge>
             </div>
@@ -2400,7 +2400,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     return (
       <div className="overflow-x-auto border border-border rounded-xl shadow-sm bg-surface">
         <table className="w-full border-collapse text-left font-sans text-xs min-w-[1250px]">
-          <thead className="bg-[#0f1b3d] text-white select-none">
+          <thead className="bg-[#0f1b3d] text-white select-none font-heading">
             <tr className="border-b border-slate-800">
               <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '120px' }}>Viễn cảnh</th>
               <th className="p-3 font-semibold uppercase tracking-wider text-center border-r border-slate-800" style={{ width: '40px' }}>STT</th>
@@ -2449,8 +2449,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 const isExpanded = expandedKpi === kpi.id;
                 const results = getKpiQuarterlyResults(kpi.id, selectedPeriod);
                 const pctVal = kpi.pct !== null && kpi.pct !== undefined ? Math.round(kpi.pct) : 0;
-                const ragColor = kpi.status === "achieved" ? "text-emerald-600 dark:text-emerald-400" :
-                                 kpi.status === "warning" ? "text-amber-600 dark:text-amber-400" : "text-rose-600 dark:text-rose-400";
+                const ragColor = kpi.status === "achieved" ? "text-emerald-650 dark:text-emerald-400" :
+                                 kpi.status === "warning" ? "text-amber-650 dark:text-amber-400" : "text-rose-650 dark:text-rose-400";
 
                 return (
                   <tr key={kpi.id} className="hover:bg-slate-50/50 transition-colors" style={{ display: 'table-row' }}>
@@ -2530,8 +2530,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                   </tr>
                 );
               }).reduce((acc: any[], curr: any, kIdx: number, arr: any[]) => {
-                // If the item has details expanded, we render the item row followed by the details row.
-                // We map this properly by pushing the tr and the detail row if it is expanded.
                 const kpiItem = kpisInPers[kIdx];
                 const isExpanded = expandedKpi === kpiItem.id;
                 acc.push(curr);
@@ -2553,6 +2551,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       </div>
     );
   };
+
 
   // Standard Dashboard Layout (scaled for different devices)
   return (
@@ -2705,7 +2704,70 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                       scorecardResult.ragLabel === "Đạt yêu cầu" ? "bg-emerald-500" : 
                       scorecardResult.ragLabel === "Cảnh báo" ? "bg-amber-500" : "bg-rose-500"
                     }`} />
-                          {/* View Mode Switcher */}
+                    {scorecardResult.ragLabel}
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-2 font-medium">
+                    {scorecardResult.ragLabel === "Đạt yêu cầu" ? "Điểm tích lũy ≥ 75% (Đạt mục tiêu đề ra)" : 
+                     scorecardResult.ragLabel === "Cảnh báo" ? "Điểm tích lũy 50% - 74% (Cần đẩy nhanh tiến độ)" : 
+                     "Điểm tích lũy < 50% (Chưa đạt kỳ vọng tối thiểu)"}
+                  </p>
+                </div>
+                <div className={`px-2.5 py-1 rounded-md text-xs font-bold border shadow-sm ${
+                  scorecardResult.ragLabel === "Đạt yêu cầu" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : 
+                  scorecardResult.ragLabel === "Cảnh báo" ? "bg-amber-500/10 text-amber-600 border-amber-500/20" : "bg-rose-500/10 text-rose-600 border-rose-500/20"
+                }`}>
+                  RAG
+                </div>
+              </div>
+              <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
+            </div>
+
+            <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
+              <div className="flex items-center justify-between gap-4">
+                <div className="text-left">
+                  <p className="eyebrow flex items-center gap-1">
+                    Tiến độ công việc
+                    <HelpTooltip content="Ty le so dau viec con WBS da hoan thanh (tien do dat 100%) tren tong so dau viec." />
+                  </p>
+                  <h3 className="text-3xl font-bold text-accent mt-1.5 num">
+                    {scorecardResult.avgTaskProgress}%
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-2 font-medium font-sans">
+                    {scorecardResult.completedTasks} / {scorecardResult.totalTasks} nhiệm vụ hoàn thành
+                  </p>
+                </div>
+                <div className="p-3 bg-accent-soft text-accent rounded-xl border border-border shadow-sm">
+                  <ClipboardCheck className="h-5 w-5" />
+                </div>
+              </div>
+              <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
+            </div>
+          </div>
+
+          {/* Grouped Collapsible Scorecard Cards */}
+          <div className="space-y-6 text-left">
+            <div className="flex items-center justify-between pb-2 border-b border-border">
+              <div>
+                <h3 className="text-base font-bold text-primary flex items-center gap-2 font-heading">
+                  <Activity className="h-4.5 w-4.5 text-accent" />
+                  QUẢN LÝ KPI
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5 font-sans">
+                  Danh sách chi tiết mục tiêu & chỉ số BSC · Nhóm theo ngữ cảnh · thu gọn / mở rộng · thêm hoặc xóa KPI
+                </p>
+              </div>
+              {selectedDept === "IT" && (
+                <Button 
+                  onClick={() => setIsAddKpiOpen(true)}
+                  className="bg-primary hover:bg-primary/95 text-slate-100 font-heading text-xs px-3 h-8 shadow-sm rounded-lg flex items-center gap-1.5"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Thêm KPI
+                </Button>
+              )}
+            </div>
+
+            {/* View Mode Switcher */}
             <div className="flex items-center gap-2 p-1 bg-slate-100 dark:bg-slate-800/60 w-fit rounded-lg border border-slate-200/60 dark:border-slate-700/50 font-heading print-hidden">
               <button
                 type="button"
@@ -2785,8 +2847,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                     <div className="space-y-3">
                       {kpisInPers.map((kpi: any) => {
                         const isExpanded = expandedKpi === kpi.id;
-                        const hasTasks = selectedDept === "IT" && localTasks.some(t => t.kpiId === kpi.id);
-                        const kpiTasks = localTasks.filter(t => t.kpiId === kpi.id);
                         return (
                           <div key={kpi.id} className="bg-surface border border-border rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden text-left font-sans">
                             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
@@ -2798,7 +2858,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                   onClick={() => setExpandedKpi(isExpanded ? null : kpi.id)}
                                   className="mt-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
                                 >
-                                  {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                  {isExpanded ? <ChevronDown className="h-4.5 w-4.5" /> : <ChevronRight className="h-4.5 w-4.5" />}
                                 </button>
                                 
                                 <div className="flex-1 text-left min-w-0">
@@ -2857,7 +2917,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                         const saving = planned > spent ? ((planned - spent) / planned * 100) : 0;
                                         const calculated = 60 + saving / 2;
                                         const currentPct = kpi.pct || 0;
-                                        return `(*) Giải trình nhanh BOD: 60% (Mốc H1) + (${saving.toFixed(1)}% Tiết kiệm / 2) ≈ ${Math.round(calculated)}% (Hiện tại đã chọn: ${Math.round(currentPct)}%)`;
+                                        return `(*) Giải trình nhanh BOD: 60% (Mốc H1) + (${saving.toFixed(1)}% Tiết kiệm / 2) \u2248 ${Math.round(calculated)}% (Hiện tại đã chọn: ${Math.round(currentPct)}%)`;
                                       })()}
                                     </div>
                                   )}
@@ -2871,44 +2931,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                 <div className="text-center min-w-20">
                                   <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Chỉ tiêu</span>
                                   <span className="font-extrabold text-slate-700 mt-1 block">{kpi.targetText}</span>
-                                </div>
-
-                                {/* Tiến độ thực tế & bar */}
-                                <div className="text-left w-48 font-sans">
-                                  <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider font-heading">Tiến độ</span>
-                                  <div className="mt-1.5 space-y-1">
-                                    <div className="text-xs font-bold text-slate-700 whitespace-normal leading-relaxed">
-                                      {kpi.id === "it-kpi-1" && selectedDept === "IT" ? (
-                                        (() => {
-                                          const planned = budgetData?.totalPlanned || 1;
-                                          const spent = budgetData?.actualSpent || 0;
-                                          let effText = "";
-                                          if (spent <= planned) {
-                                            const savedRate = ((planned - spent) / planned) * 100;
-                                            effText = savedRate > 0 ? ` (Tiết kiệm ${savedRate.toFixed(1)}%)` : " (Đạt dự toán)";
-                                          } else {
-                                            const overspentRate = ((spent - planned) / planned) * 100;
-                                            effText = ` (Vượt dự toán ${overspentRate.toFixed(1)}%)`;
-                                          }
-                                          return `Thực chi: ${(spent / 1000000).toFixed(1)}M / ${(planned / 1000000).toFixed(1)}M${effText}`;
-                                        })()
-                                      ) : kpiTasks.length > 0 ? (
-                                        `${kpiTasks.filter((t: any) => t.progress === 100).length}/${kpiTasks.length} nhiệm vụ hoàn thành`
-                                      ) : (
-                                        kpi.pct !== null && kpi.pct !== undefined ? `Đạt ${kpi.pct.toFixed(0)}%` : "Chưa bắt đầu"
-                                      )}
-                                    </div>
-                                    <div style={{ height: "10px", display: "block" }}></div>
-                                    <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden" style={{ height: "6px", display: "block" }}>
-                                      <div 
-                                        style={{ width: `${kpi.pct || 0}%`, height: "6px", display: "block" }}
-                                        className={`rounded-full ${
-                                          kpi.status === "achieved" ? "bg-emerald-500" :
-                                          kpi.status === "warning" ? "bg-amber-500" : "bg-rose-500"
-                                        }`}
-                                      />
-                                    </div>
-                                  </div>
                                 </div>
 
                                 {/* % Đạt */}
@@ -2928,37 +2950,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                     {kpi.pct !== null && kpi.pct !== undefined ? `${Math.round(kpi.pct)}%` : "0%"}
                                   </span>
                                 </div>
-
-                                {/* Kết quả */}
-                                {selectedDept === "IT" && (
-                                  <div className="text-left w-72 lg:w-96 font-sans">
-                                    <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider font-heading">Kết quả</span>
-                                    <div className="mt-1.5 space-y-1 max-h-[85px] overflow-y-auto pr-1">
-                                      {(() => {
-                                        const results = getKpiQuarterlyResults(kpi.id, selectedPeriod);
-                                        if (results.length === 0) {
-                                          return <span className="text-xs text-slate-400 italic">Chưa có kết quả ghi nhận</span>;
-                                        }
-                                        return results.map((res, idx) => {
-                                          const isHeader = res.trim().startsWith("Quý ");
-                                          if (isHeader) {
-                                            return (
-                                              <div key={idx} className="text-xs text-accent font-bold mt-1.5 first:mt-0 font-heading">
-                                                {res.trim()}
-                                              </div>
-                                            );
-                                          }
-                                          return (
-                                            <div key={idx} className="text-xs text-slate-600 dark:text-slate-400 font-semibold flex items-start gap-1 leading-normal pl-2">
-                                              <span className="text-accent shrink-0 select-none">•</span>
-                                              <span>{res.trim()}</span>
-                                            </div>
-                                          );
-                                        });
-                                      })()}
-                                    </div>
-                                  </div>
-                                )}
 
                                 {/* Điểm quy đổi */}
                                 <div className="text-center min-w-16">
@@ -3009,8 +3000,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
               })
             ) : (
               <KpiTableView />
-            )}
-          </div>
+            )}</div>
 
           {/* Add KPI Modal */}
           <EnhancedDialog
