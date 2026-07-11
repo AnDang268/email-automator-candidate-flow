@@ -3009,66 +3009,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
               })
             ) : (
               <KpiTableView />
-            )}ame="h-4 w-4 text-accent" />
-                                      Bảng phân rã công việc WBS ({kpiTasks.length} nhiệm vụ)
-                                    </span>
-                                    <Badge variant="outline" className="text-xs bg-background font-bold border-border text-muted-foreground px-2 py-0.5 font-heading">
-                                      Kỳ {selectedPeriod}
-                                    </Badge>
-                                  </div>
-                                  
-                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                                    {kpiTasks.map((task: any) => {
-                                      const parentReport = reports?.find(r => r.id === task.report_id);
-                                      const quarterText = parentReport ? `Quý ${parentReport.quarter}` : "";
-
-                                      return (
-                                        <div key={task.id} className="bg-surface border border-border p-3.5 rounded-xl shadow-xs flex flex-col justify-between space-y-2.5">
-                                          <div className="flex items-start justify-between gap-4">
-                                            <div className="text-left font-sans">
-                                              <div className="flex items-center gap-2">
-                                                <span className="bg-slate-100 text-slate-700 font-extrabold text-xs px-1.5 py-0.5 rounded-md font-heading">
-                                                  {task.code}
-                                                </span>
-                                                {quarterText && (
-                                                  <span className="bg-accent-soft text-accent font-extrabold text-xs px-1.5 py-0.5 rounded-md font-heading">
-                                                    {quarterText}
-                                                  </span>
-                                                )}
-                                                <span className="text-sm font-bold text-primary">{task.title}</span>
-                                              </div>
-                                            <p className="text-xs text-muted-foreground mt-1.5 font-semibold">Sản phẩm bàn giao: {task.deliverable}</p>
-                                            <p className="text-xs text-muted-foreground/80 mt-0.5">Phụ trách: {task.owner}</p>
-                                          </div>
-                                        </div>
-                                        
-                                        <div className="flex items-center space-x-3 w-60">
-                                          <Slider 
-                                            value={[task.progress]} 
-                                            min={0} 
-                                            max={100} 
-                                            step={5} 
-                                            onValueChange={(vals) => handleTaskProgressChange(task.id, vals[0])}
-                                            onValueCommit={(vals) => handleTaskProgressCommit(task.id, vals[0])}
-                                            className="flex-1 accent-accent" 
-                                          />
-                                          <span className="text-xs font-mono font-bold text-accent w-8 text-right font-heading">
-                                            {task.progress}%
-                                          </span>
-                                        </div>
-                                      </div>
-                                    )})}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
+            )}
           </div>
 
           {/* Add KPI Modal */}
