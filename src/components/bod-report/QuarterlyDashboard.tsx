@@ -1242,6 +1242,22 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     blockerCount = kpiChartData.filter((k: any) => k.progress < 70).length;
   }
 
+  const executiveNotes = selectedDept === "CTY" ? [
+    { code: "CTY-1", label: "Tổng doanh thu thuần", note: "Doanh thu lũy kế đạt 92% kế hoạch năm, cần bứt phá doanh số Sp mới trong nửa cuối năm." },
+    { code: "CTY-3", label: "Phân phối chính thức", note: "Hoàn thành ký kết hợp đồng phân phối chính thức cho Michelin và NTN vượt tiến độ." },
+    { code: "CTY-5", label: "Cải tiến CRM", note: "CRM đáp ứng 60% yêu cầu, đang chờ Misa đồng bộ dữ liệu bao/thùng từ Kho." },
+    { code: "CTY-6", label: "Tự động hóa", note: "Triển khai dời sang Q3, hiện đang hoàn thành khảo sát 6 luồng quy trình ưu tiên." },
+    { code: "CTY-8", label: "Dự án thành công", note: "Tỷ lệ dự án thành công (đạt 36%) chịu ảnh hưởng do thay đổi scope dự án AI mua hàng." },
+    { code: "CTY-9", label: "Nguồn nhân lực", note: "Tỷ lệ đáp ứng tuyển dụng đạt 90%, IDP của nhóm Leaders đang triển khai đào tạo." }
+  ] : [
+    { code: "IT-1", label: "Kiểm soát chi phí IT", note: "Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom." },
+    { code: "IT-2", label: "Cải tiến CRM", note: "Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM." },
+    { code: "IT-3", label: "App Kho & Vận hành", note: "Cần Kho phối hợp UAT bản mobile để đóng KPI." },
+    { code: "IT-4", label: "App dự báo mua hàng", note: "Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm." },
+    { code: "IT-5", label: "Phân tích data/ML", note: "Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân." },
+    { code: "IT-6", label: "Tự động hóa & N8N", note: "Rủi ro lớn nhất — trọng số 25% nhưng mới 20%. Quyết định dời kế hoạch triển khai và đào tạo tập trung sang Q3." }
+  ];
+
   // Gap Chart Data: Stacked horizontal bars (Score vs Gap)
   const gapChartData = kpiChartData.map((k: any) => {
     const maxVal = k.weight * 100;
