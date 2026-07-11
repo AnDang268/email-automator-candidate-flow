@@ -219,17 +219,28 @@ export default function BODReport() {
   const mergedBscRef = useRef<HTMLDivElement>(null);
   const mergedActionPlanRef = useRef<HTMLDivElement>(null);
 
-  // Fetch departments list
+  // Fetch departments list from reports to show only departments with declared reports
   const { data: departments } = useQuery({
     queryKey: ['departments-list'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data: reportsData, error: reportsError } = await supabase
+        .from('bod_quarterly_reports')
+        .select('department_id');
+      if (reportsError) throw reportsError;
+      
+      const activeDeptCodes = Array.from(new Set((reportsData || []).map(r => r.department_id).filter(Boolean)));
+      if (activeDeptCodes.length === 0) {
+        activeDeptCodes.push("IT", "CTY"); // ensure default fallback
+      }
+      
+      const { data: deptsData, error: deptsError } = await supabase
         .from('departments')
         .select('*')
-        .eq('is_active', true)
+        .in('code', activeDeptCodes)
         .order('sort_order');
-      if (error) throw error;
-      return data || [];
+      if (deptsError) throw deptsError;
+      
+      return deptsData || [];
     }
   });
   

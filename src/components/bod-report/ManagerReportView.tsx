@@ -174,6 +174,10 @@ export const ManagerReportView = () => {
     return <ReportEditor reportId={editingReportId} onBack={() => setEditingReportId(null)} />;
   }
 
+  const activeReportDepts = Array.from(
+    new Set((reports || []).map(r => r.department_id).filter(Boolean))
+  );
+
   if (isLoading) return <div className="h-64 flex items-center justify-center animate-pulse bg-slate-50 rounded-xl">{t('common.loading')}</div>;
 
   return (
@@ -208,8 +212,15 @@ export const ManagerReportView = () => {
             className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-border bg-surface text-primary focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer"
           >
             <option value="ALL">Tất cả bộ phận</option>
-            <option value="IT">Phòng IT</option>
-            <option value="CTY">Cấp Công ty</option>
+            {activeReportDepts.map((code: string) => {
+              const deptMeta = departments?.find((d: any) => d.code === code);
+              const label = code === "CTY" ? "Cấp Công ty" : (deptMeta ? `Phòng ${deptMeta.name}` : `Phòng ${code}`);
+              return (
+                <option key={code} value={code}>
+                  {label}
+                </option>
+              );
+            })}
           </select>
         </div>
       </div>

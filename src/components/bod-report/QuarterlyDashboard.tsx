@@ -276,17 +276,28 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     }
   });
 
-  // Fetch departments list
+  // Fetch departments list from reports to show only departments with declared reports
   const { data: departments } = useQuery({
     queryKey: ['departments-list'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data: reportsData, error: reportsError } = await supabase
+        .from('bod_quarterly_reports')
+        .select('department_id');
+      if (reportsError) throw reportsError;
+      
+      const activeDeptCodes = Array.from(new Set((reportsData || []).map(r => r.department_id).filter(Boolean)));
+      if (activeDeptCodes.length === 0) {
+        activeDeptCodes.push("IT", "CTY"); // ensure default fallback
+      }
+      
+      const { data: deptsData, error: deptsError } = await supabase
         .from('departments')
         .select('*')
-        .eq('is_active', true)
+        .in('code', activeDeptCodes)
         .order('sort_order');
-      if (error) throw error;
-      return data || [];
+      if (deptsError) throw deptsError;
+      
+      return deptsData || [];
     }
   });
 
@@ -1030,7 +1041,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
   const resolvedKpis = selectedDept === "CTY"
     ? (configData?.CTY || FALLBACK_KPI_DEFINITIONS.CTY)
-    : (configData?.IT || FALLBACK_KPI_DEFINITIONS.IT);
+    : (configData?.[selectedDept] || FALLBACK_KPI_DEFINITIONS[selectedDept] || []);
 
   const getKpiOverride = (kpiId: string) => {
     const overrides = configData?.progressOverrides;
@@ -1217,20 +1228,20 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
   const taskPct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   // Dynamic Highlights based on Selected Department
-  let highlightTitle = "Nâng cao hiệu quả quản lý & vận hành Kho";
-  let highlightValue = 70;
-  let highlightKpiCode = "IT-3";
-  let highlightWeight = "20%";
+  let highlightTitle = "Nâng cao hiệu quả quản lý & vận hành";
+  let highlightValue = 0;
+  let highlightKpiCode = "—";
+  let highlightWeight = "0%";
 
-  let riskTitle = "Tổ chức đào tạo N8N & triển khai Automation";
-  let riskValue = 20;
-  let riskKpiCode = "IT-6";
-  let riskWeight = "25%";
-  let riskGap = 80;
+  let riskTitle = "Chưa ghi nhận rủi ro lớn";
+  let riskValue = 0;
+  let riskKpiCode = "—";
+  let riskWeight = "0%";
+  let riskGap = 0;
 
-  let blockerCount = 6;
-  let blockerText = "6 KPI cần escalate hoặc điều chỉnh";
-  let blockerSubText = "Chờ đối tác / Scope BOD điều chỉnh";
+  let blockerCount = 0;
+  let blockerText = "Không có rủi ro nghiêm trọng";
+  let blockerSubText = "Tiến độ đạt yêu cầu";
 
   if (selectedDept === "CTY") {
     const cty3 = kpiChartData.find(k => k.id === "cty-kpi-3");
@@ -1249,7 +1260,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     blockerCount = kpiChartData.filter((k: any) => k.progress !== null && k.progress < 70).length;
     blockerText = `${blockerCount} chỉ số cần cải thiện tiến độ`;
     blockerSubText = "Cần tăng cường hỗ trợ liên phòng ban";
-  } else {
+  } else if (selectedDept === "IT") {
     const it3 = kpiChartData.find(k => k.id === "it-kpi-3");
     highlightTitle = it3 && it3.progress !== null ? it3.name : "Launching APP kho đúng thời hạn";
     highlightValue = it3 && it3.progress !== null ? it3.progress : 0;
@@ -1264,6 +1275,35 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     riskGap = 100 - riskValue;
 
     blockerCount = kpiChartData.filter((k: any) => k.progress !== null && k.progress < 70).length;
+    blockerText = `${blockerCount} KPI cần cải thiện hoặc điều chỉnh`;
+    blockerSubText = "Cần rà soát và hỗ trợ tháo gỡ";
+  } else {
+    // Generic adaptive logic for other departments (HR, SALES, etc.)
+    const sortedByProgress = [...kpiChartData].filter(k => k.progress !== null).sort((a, b) => b.progress! - a.progress!);
+    const sortedByGap = [...kpiChartData].filter(k => k.progress !== null).sort((a, b) => (100 - a.progress!) - (100 - b.progress!));
+
+    if (sortedByProgress.length > 0) {
+      const topKpi = sortedByProgress[0];
+      highlightTitle = topKpi.objective || topKpi.name;
+      highlightValue = topKpi.progress || 0;
+      const kpiIndex = kpiChartData.findIndex(k => k.id === topKpi.id) + 1;
+      highlightKpiCode = `${selectedDept}-${kpiIndex}`;
+      highlightWeight = `${(topKpi.weight * 100).toFixed(0)}%`;
+    }
+
+    if (sortedByGap.length > 0) {
+      const worstKpi = sortedByGap[0];
+      riskTitle = worstKpi.objective || worstKpi.name;
+      riskValue = worstKpi.progress || 0;
+      const kpiIndex = kpiChartData.findIndex(k => k.id === worstKpi.id) + 1;
+      riskKpiCode = `${selectedDept}-${kpiIndex}`;
+      riskWeight = `${(worstKpi.weight * 100).toFixed(0)}%`;
+      riskGap = 100 - riskValue;
+    }
+
+    blockerCount = kpiChartData.filter((k: any) => k.progress !== null && k.progress < 70).length;
+    blockerText = blockerCount > 0 ? `${blockerCount} KPI cần cải thiện` : "Không có rủi ro nghiêm trọng";
+    blockerSubText = blockerCount > 0 ? "Cần rà soát và hỗ trợ tháo gỡ" : "Tiến độ đạt yêu cầu";
   }
 
   const executiveNotes = selectedDept === "CTY" ? [
@@ -1273,14 +1313,20 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     { code: "CTY-6", label: "Tự động hóa", note: "Triển khai dời sang Q3, hiện đang hoàn thành khảo sát 6 luồng quy trình ưu tiên." },
     { code: "CTY-8", label: "Dự án thành công", note: "Tỷ lệ dự án thành công (đạt 36%) chịu ảnh hưởng do thay đổi scope dự án AI mua hàng." },
     { code: "CTY-9", label: "Nguồn nhân lực", note: "Tỷ lệ đáp ứng tuyển dụng đạt 90%, IDP của nhóm Leaders đang triển khai đào tạo." }
-  ] : [
+  ] : (selectedDept === "IT" ? [
     { code: "IT-1", label: "Kiểm soát chi phí IT", note: "Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom." },
     { code: "IT-2", label: "Cải tiến CRM", note: "Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM." },
     { code: "IT-3", label: "App Kho & Vận hành", note: "Cần Kho phối hợp UAT bản mobile để đóng KPI." },
     { code: "IT-4", label: "App dự báo mua hàng", note: "Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm." },
     { code: "IT-5", label: "Phân tích data/ML", note: "Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân." },
     { code: "IT-6", label: "Tự động hóa & N8N", note: "Rủi ro lớn nhất — trọng số 25% nhưng mới 20%. Quyết định dời kế hoạch triển khai và đào tạo tập trung sang Q3." }
-  ];
+  ] : kpiChartData.map((k: any, idx: number) => {
+    return {
+      code: `${selectedDept}-${k.stt || (idx + 1)}`,
+      label: k.objective || k.name,
+      note: k.notes || `Không có rào cản hay ghi chú đặc biệt cho chỉ số này.`
+    };
+  }));
 
   // Gap Chart Data: Stacked horizontal bars (Score vs Gap)
   const gapChartData = kpiChartData.map((k: any) => {
@@ -1594,7 +1640,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                     </span>
                     <HelpTooltip content={`Điểm đạt được = Tổng (Tiến độ KPI * Trọng số KPI trong ngữ cảnh). Tỷ lệ hoàn thành = Điểm đạt được / Trọng số tối đa của ngữ cảnh. Ngưỡng RAG của ngữ cảnh: Đạt >= 85%, Cảnh báo >= 70%, Chưa đạt < 70%.`} className="h-3 w-3 text-muted-foreground animate-pulse" />
                   </div>
-                  <span className="text-lg font-black text-primary mt-1 block num">
+                  <span className="text-lg font-black text-primary mt-1 block font-mono">
                     {p.achieved.toFixed(1)} / {p.maxWeight.toFixed(1)}
                   </span>
                 </div>
@@ -1615,7 +1661,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 </div>
                 <div className="flex justify-between text-xs text-muted-foreground font-semibold">
                   <span>{p.kpiCount} KPI · Trọng số {p.maxWeight}%</span>
-                  <span className="num font-bold">{p.progressRate.toFixed(0)}% hoàn thành</span>
+                  <span className="font-bold font-mono">{p.progressRate.toFixed(0)}% hoàn thành</span>
                 </div>
               </div>
             </div>

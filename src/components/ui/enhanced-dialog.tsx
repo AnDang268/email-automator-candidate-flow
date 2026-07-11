@@ -20,7 +20,7 @@ interface EnhancedDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
-  maxWidth?: "sm" | "md" | "lg" | "xl";
+  maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl";
   children: React.ReactNode;
 }
 
@@ -36,7 +36,11 @@ export function EnhancedDialog({
     sm: "sm:max-w-[450px]",
     md: "sm:max-w-[600px]",
     lg: "sm:max-w-[750px]",
-    xl: "sm:max-w-[900px]"
+    xl: "sm:max-w-[900px]",
+    "2xl": "sm:max-w-[1100px]",
+    "3xl": "sm:max-w-[1280px]",
+    "4xl": "sm:max-w-[1440px]",
+    "5xl": "sm:max-w-[1600px]"
   };
 
   return (

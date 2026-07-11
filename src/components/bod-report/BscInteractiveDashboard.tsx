@@ -326,17 +326,28 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     : rawActiveKpis;
   const activeMappings = configData?.mappings || FALLBACK_STRATEGIC_MAPPINGS;
 
-  // Fetch departments list
+  // Fetch departments list from reports to show only departments with declared reports
   const { data: departments } = useQuery({
     queryKey: ['departments-list'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data: reportsData, error: reportsError } = await supabase
+        .from('bod_quarterly_reports')
+        .select('department_id');
+      if (reportsError) throw reportsError;
+      
+      const activeDeptCodes = Array.from(new Set((reportsData || []).map(r => r.department_id).filter(Boolean)));
+      if (activeDeptCodes.length === 0) {
+        activeDeptCodes.push("IT", "CTY"); // ensure default fallback
+      }
+      
+      const { data: deptsData, error: deptsError } = await supabase
         .from('departments')
         .select('*')
-        .eq('is_active', true)
+        .in('code', activeDeptCodes)
         .order('sort_order');
-      if (error) throw error;
-      return data || [];
+      if (deptsError) throw deptsError;
+      
+      return deptsData || [];
     }
   });
 
@@ -3204,7 +3215,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           <EnhancedDialog
             open={isAddKpiOpen}
             onOpenChange={setIsAddKpiOpen}
-            maxWidth="xl"
+            maxWidth="3xl"
             title="Thêm chỉ số KPI mới"
             description="Tạo mục tiêu chiến lược và định nghĩa chỉ số đo lường hiệu suất BSC."
           >
@@ -3229,7 +3240,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                     <Input name="objective" placeholder="VD: Nâng cao hạ tầng mạng" required />
                   </FormField>
 
-                  <FormField label="Định nghĩa chỉ số KPI (Name)">
+                  <FormField label="Định nghĩa chỉ số KPI (Name)" fullWidth>
                     <Input name="kpiName" placeholder="VD: Tỷ lệ uptime thiết bị core đạt 99.9%" required />
                   </FormField>
 
@@ -3257,7 +3268,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                     <Input name="responsibility" placeholder="VD: IT & KHO" />
                   </FormField>
 
-                  <FormField label="Ghi chú chi tiết">
+                  <FormField label="Ghi chú chi tiết" fullWidth>
                     <Input name="notes" placeholder="Mô tả bổ sung hoặc điều khoản ngoại lệ" />
                   </FormField>
                 </div>
@@ -3289,7 +3300,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           <EnhancedDialog
             open={isEditKpiOpen}
             onOpenChange={setIsEditKpiOpen}
-            maxWidth="xl"
+            maxWidth="3xl"
             title="Chỉnh sửa chỉ số KPI"
             description="Cập nhật mục tiêu chiến lược, chỉ tiêu và định nghĩa chỉ số đo lường hiệu suất BSC."
           >
@@ -3315,7 +3326,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                       <Input name="objective" defaultValue={selectedEditKpi.objective} placeholder="VD: Nâng cao hạ tầng mạng" required />
                     </FormField>
 
-                    <FormField label="Định nghĩa chỉ số KPI (Name)">
+                    <FormField label="Định nghĩa chỉ số KPI (Name)" fullWidth>
                       <Input name="kpiName" defaultValue={selectedEditKpi.name} placeholder="VD: Tỷ lệ uptime thiết bị core đạt 99.9%" required />
                     </FormField>
 
@@ -3343,7 +3354,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                       <Input name="responsibility" defaultValue={selectedEditKpi.responsibility} placeholder="VD: IT & KHO" />
                     </FormField>
 
-                    <FormField label="Ghi chú chi tiết">
+                    <FormField label="Ghi chú chi tiết" fullWidth>
                       <Input name="notes" defaultValue={selectedEditKpi.notes} placeholder="Mô tả bổ sung hoặc điều khoản ngoại lệ" />
                     </FormField>
                   </div>
