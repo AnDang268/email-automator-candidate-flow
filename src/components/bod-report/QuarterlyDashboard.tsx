@@ -1742,8 +1742,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                       <stop offset="100%" stopColor="#94a3b8" stopOpacity={0.8} />
                     </linearGradient>
                     <linearGradient id="budgetSpent" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="#3b6fa0" />
-                      <stop offset="100%" stopColor="#1e3a5f" />
+                      <stop offset="0%" stopColor="hsl(var(--primary) / 0.7)" />
+                      <stop offset="100%" stopColor="hsl(var(--primary))" />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
@@ -1935,8 +1935,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 <Radar
                   name="Hiệu suất"
                   dataKey="A"
-                  stroke="#35C7C0"
-                  fill="#35C7C0"
+                  stroke="hsl(var(--primary))"
+                  fill="hsl(var(--primary))"
                   fillOpacity={0.15}
                 />
                 <Tooltip 

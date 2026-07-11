@@ -403,3 +403,10 @@ All colors MUST be HSL.
   animation: none !important;
 }
 
+/* Force font family on SVG elements (Recharts ticks, legends, tooltips) */
+.bod-report-theme-root svg text,
+.bod-report-theme-root .recharts-tooltip-wrapper,
+.bod-report-theme-root .recharts-legend-item-text {
+  font-family: var(--theme-font-family, inherit) !important;
+}
+
