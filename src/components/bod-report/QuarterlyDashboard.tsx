@@ -106,6 +106,7 @@ interface QuarterlyDashboardProps {
   setSelectedYear?: (year: string) => void;
   selectedPeriod?: string;
   setSelectedPeriod?: (period: string) => void;
+  selectedDept?: "IT" | "CTY";
 }
 
 const getTaskDeliverable = (code: string, title: string, description: string) => {
@@ -146,7 +147,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     presentationMode = false,
     setPresentationMode = () => {},
     exportPdfTrigger = 0,
-    exportPptxTrigger = 0
+    exportPptxTrigger = 0,
+    selectedDept = "IT"
   } = props;
   const { toast } = useToast();
   const { t } = useTranslation();
@@ -216,7 +218,16 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         "it-kpi-3": "IT-3: Nâng cao hiệu quả quản lý & vận hành Kho",
         "it-kpi-4": "IT-4: Nâng cao hiệu quả hoạt động mua hàng",
         "it-kpi-5": "IT-5: Nâng cao kỹ năng phân tích với Machine Learning",
-        "it-kpi-6": "IT-6: Tự động hóa & Đào tạo N8N"
+        "it-kpi-6": "IT-6: Tự động hóa & Đào tạo N8N",
+        "cty-kpi-1": "CTY-1: Doanh thu thuần",
+        "cty-kpi-2": "CTY-2: Doanh thu sản phẩm mới",
+        "cty-kpi-3": "CTY-3: Phân phối Michelin & NTN",
+        "cty-kpi-4": "CTY-4: Khách hàng mới kênh công nghiệp",
+        "cty-kpi-5": "CTY-5: Hệ thống CRM đáp ứng",
+        "cty-kpi-6": "CTY-6: Tự động hóa 30%",
+        "cty-kpi-7": "CTY-7: Nâng cao năng lực lãnh đạo",
+        "cty-kpi-8": "CTY-8: Năng lực triển khai dự án",
+        "cty-kpi-9": "CTY-9: Tuyển dụng nguồn lực"
       };
       
       filteredTasks.forEach((task: any) => {
@@ -265,7 +276,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     }
   });
 
-  // 2. QUERY: Fetch IT quarterly reports & tasks
+  // 2. QUERY: Fetch IT & CTY quarterly reports & tasks
   const { data: reports, isLoading: isLoadingReports } = useQuery({
     queryKey: ['bod-quarterly-dashboard-reports', selectedYear],
     refetchOnWindowFocus: false,
@@ -277,7 +288,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           department:departments(name),
           tasks:bod_quarterly_tasks(*)
         `)
-        .eq('department_id', 'IT')
+        .in('department_id', ['IT', 'CTY'])
         .eq('year', parseInt(selectedYear));
       
       if (error) throw error;
@@ -702,7 +713,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
     if (reports && reports.length > 0) {
       reports.forEach(r => {
-        if (r.quarter >= start && r.quarter <= end && r.tasks && r.tasks.length > 0) {
+        if ((r.department_id === "IT" || r.department_id === "CTY") && r.quarter >= start && r.quarter <= end && r.tasks && r.tasks.length > 0) {
           dbTasks.push(...r.tasks);
         }
       });
@@ -976,7 +987,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           })) : []
         };
         
-        await exportToPptx(exportData, `tong-quan-bsc-kpi-it-${selectedYear}-${selectedPeriod}.pptx`);
+        await exportToPptx(exportData, `tong-quan-bsc-kpi-${selectedDept.toLowerCase()}-${selectedYear}-${selectedPeriod}.pptx`);
       };
       runPptxExport();
     }
@@ -995,11 +1006,13 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
 
   const qNum = parseInt(selectedPeriod.replace("Q", ""));
-  const activeReport = reports?.find(r => r.quarter === qNum);
+  const activeReport = reports?.find(r => r.quarter === qNum && r.department_id === selectedDept);
   const dbTasks = activeReport?.tasks || [];
   const activeTasks = localTasks;
 
-  const resolvedKpis = configData?.IT || FALLBACK_KPI_DEFINITIONS.IT;
+  const resolvedKpis = selectedDept === "CTY"
+    ? (configData?.CTY || FALLBACK_KPI_DEFINITIONS.CTY)
+    : (configData?.IT || FALLBACK_KPI_DEFINITIONS.IT);
 
   const getKpiOverride = (kpiId: string) => {
     const overrides = configData?.progressOverrides;
@@ -1012,16 +1025,19 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     return undefined;
   };
 
-  const kpiChartData = resolvedKpis.map((kpi: any) => {
-    let kpiId = kpi.id;
+  // Always compute IT KPIs to resolve links for CTY
+  const itKpis = configData?.IT || FALLBACK_KPI_DEFINITIONS.IT;
+  const itKpiProgressMap = new Map<string, number>();
+
+  itKpis.forEach((kpi: any) => {
     const relatedTasks = activeTasks.filter((t: any) => {
       let taskKpiId = t.kpiId || t.kpi_id;
       if (!taskKpiId) {
         const desc = (t.description || t.deliverable || "").toLowerCase();
         const title = (t.title || "").toLowerCase();
-        if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+        if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation")) {
           taskKpiId = "it-kpi-6";
-        } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+        } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml")) {
           taskKpiId = "it-kpi-5";
         } else if (desc.includes("[kpi 4")) {
           taskKpiId = "it-kpi-4";
@@ -1031,93 +1047,84 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           taskKpiId = "it-kpi-2";
         } else if (desc.includes("[kpi 1")) {
           taskKpiId = "it-kpi-1";
-        } else {
-          const match = t.title.match(/^(\d+\.\d+)/);
-          const code = match ? match[1] : "";
-          if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
-          else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
-          else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
-          else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
-          else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
         }
       }
-      return taskKpiId === kpiId;
+      return taskKpiId === kpi.id;
     });
 
     let progress = 0;
-    const isBudgetKpi = kpi.id === "it-kpi-1";
-    let isOk = true;
-
     const overrideVal = getKpiOverride(kpi.id);
+    
     if (overrideVal !== undefined) {
       progress = overrideVal;
-    } else if (isBudgetKpi) {
+    } else if (kpi.id === "it-kpi-1") {
       const plan = budgetData?.totalPlanned;
       const spt = budgetData?.actualSpent;
-      
       if (plan === undefined || plan === 0) {
         const { end } = getQuarterRange(selectedPeriod);
-        let calculatedPct = 50;
-        if (end === 1) calculatedPct = 25;
-        else if (end === 2) calculatedPct = 50;
-        else if (end === 3) calculatedPct = 75;
-        else if (end === 4) calculatedPct = 100;
-        progress = calculatedPct;
+        progress = end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
       } else {
         const os = Math.max(0, spt - plan);
         const osRate = os / plan;
-        isOk = osRate <= 0.05;
-        if (!isOk) {
+        if (osRate > 0.05) {
           progress = 0;
         } else {
           const { end } = getQuarterRange(selectedPeriod);
-          let basePct = 50;
-          if (end === 1) basePct = 25;
-          else if (end === 2) basePct = 50;
-          else if (end === 3) basePct = 75;
-          else if (end === 4) basePct = 100;
-          
+          const basePct = end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
           const savingsRate = (plan - spt) / plan;
-          const calculatedPct = basePct + (savingsRate * 100 * (basePct / 100));
-          progress = Math.min(100, Math.max(0, Math.round(calculatedPct)));
+          progress = Math.min(100, Math.max(0, Math.round(basePct + (savingsRate * 100 * (basePct / 100)))));
         }
       }
     } else if (kpi.id === "it-kpi-5") {
-      progress = relatedTasks.length > 0 
+      progress = relatedTasks.length > 0
         ? relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length
         : 0;
     } else if (relatedTasks.length > 0) {
       progress = relatedTasks.reduce((acc: number, t: any) => acc + (t.progress || 0), 0) / relatedTasks.length;
     }
+    
+    itKpiProgressMap.set(kpi.id, progress);
+  });
 
-    // Determine status & achievementRate
+  const getItProgress = (id: string) => {
+    return itKpiProgressMap.get(id) || 0;
+  };
+
+  const kpiChartData = resolvedKpis.map((kpi: any) => {
+    let progress = 0;
+    const overrideVal = getKpiOverride(kpi.id);
+    
+    if (overrideVal !== undefined) {
+      progress = overrideVal;
+    } else if (selectedDept === "CTY") {
+      if (kpi.id === "cty-kpi-5") {
+        progress = getItProgress("it-kpi-2") * 0.5;
+      } else if (kpi.id === "cty-kpi-6") {
+        progress = getItProgress("it-kpi-6") * 0.5;
+      } else if (kpi.id === "cty-kpi-8") {
+        progress = ((getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3) * 0.6;
+      } else {
+        const defaultCtyPcts: Record<string, number> = {
+          "cty-kpi-1": 92,
+          "cty-kpi-2": 80,
+          "cty-kpi-3": 100,
+          "cty-kpi-4": 50,
+          "cty-kpi-7": 60,
+          "cty-kpi-9": 90
+        };
+        progress = defaultCtyPcts[kpi.id] !== undefined ? defaultCtyPcts[kpi.id] : 0;
+      }
+    } else {
+      progress = getItProgress(kpi.id);
+    }
+
     let achievementRate = progress;
     let status: "achieved" | "warning" | "missed" = "missed";
     
-    if (isBudgetKpi) {
+    if (selectedDept === "IT" && kpi.id === "it-kpi-1") {
       const { end } = getQuarterRange(selectedPeriod);
-      let targetProgress = 100;
-      if (end === 1) targetProgress = 25;
-      else if (end === 2) targetProgress = 50;
-      else if (end === 3) targetProgress = 75;
-      else if (end === 4) targetProgress = 100;
-
-      const plan = budgetData?.totalPlanned;
-      const spt = budgetData?.actualSpent;
-      const overrideVal = getKpiOverride(kpi.id);
-      
-      const actualProgressVal = overrideVal !== undefined ? overrideVal : (() => {
-        if (plan === undefined || plan === 0) return targetProgress;
-        const os = Math.max(0, spt - plan);
-        const osRate = os / plan;
-        if (osRate > 0.05) return 0;
-        
-        const savingsRate = (plan - spt) / plan;
-        const basePct = targetProgress;
-        return Math.min(100, Math.max(0, Math.round(basePct + (savingsRate * 100 * (basePct / 100)))));
-      })();
-
-      achievementRate = targetProgress > 0 ? (actualProgressVal / targetProgress) * 100 : 100;
+      const targetProgress = end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
+      achievementRate = targetProgress > 0 ? (progress / targetProgress) * 100 : 100;
       
       if (achievementRate >= 85) status = "achieved";
       else if (achievementRate >= 70) status = "warning";
@@ -1138,37 +1145,40 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       weight: kpi.weight,
       evidence: kpi.evidence || [],
       weightedScore: progress * kpi.weight,
-      targetVal: kpi.targetText || kpi.targetVal
+      targetVal: kpi.targetText || kpi.targetYear || kpi.targetVal
     };
   });
 
-  // Calculate perspectives breakdown dynamically
-  const perspectives = [
+  const perspectiveDefs = selectedDept === "CTY" ? [
+    { name: "Tài chính", maxWeight: 45, kpiCount: 2 },
+    { name: "Khách hàng", maxWeight: 10, kpiCount: 2 },
+    { name: "Quy trình nội bộ", maxWeight: 15, kpiCount: 2 },
+    { name: "Học hỏi & Phát triển", maxWeight: 30, kpiCount: 3 }
+  ] : [
     { name: "Tài chính", maxWeight: 5, kpiCount: 1 },
     { name: "Khách hàng", maxWeight: 20, kpiCount: 1 },
     { name: "Quy trình nội bộ", maxWeight: 45, kpiCount: 2 },
     { name: "Học hỏi & Phát triển", maxWeight: 30, kpiCount: 2 }
-  ].map(p => {
+  ];
+
+  // Calculate perspectives breakdown dynamically
+  const perspectives = perspectiveDefs.map(p => {
     const kpis = kpiChartData.filter((k: any) => {
       const definition = resolvedKpis.find((rk: any) => rk.id === k.id);
-      return definition?.perspective === p.name || definition?.perspective?.replace("Ngữ cảnh", "Ngữ cảnh") === p.name;
+      return definition?.perspective === p.name || definition?.perspective?.replace("Ngữ cảnh ", "") === p.name;
     });
     
     const achieved = kpis.reduce((sum: number, k: any) => sum + (k.progress * k.weight), 0);
-    
-    // For RAG status evaluation, use the weighted achievementRate in this perspective
-    const totalWeightInPers = kpis.reduce((sum: number, k: any) => sum + k.weight, 0);
-    const weightedAchievement = kpis.reduce((sum: number, k: any) => sum + (k.achievementRate * k.weight), 0);
-    const progressRate = totalWeightInPers > 0 ? (weightedAchievement / totalWeightInPers) : 0;
+    const progressRate = p.maxWeight > 0 ? (achieved / p.maxWeight) * 100 : 0;
     
     let RAG = "Chưa đạt";
-    let RAGColor = "bg-rose-500/10 text-rose-500 border-rose-500/25";
+    let RAGColor = "text-danger bg-danger-soft border-danger-soft/20";
     if (progressRate >= 85) {
       RAG = "Đạt";
-      RAGColor = "bg-emerald-500/10 text-emerald-500 border-emerald-500/25";
+      RAGColor = "text-success bg-success-soft border-success-soft/30";
     } else if (progressRate >= 70) {
       RAG = "Cảnh báo";
-      RAGColor = "bg-amber-500/10 text-amber-500 border-amber-500/25";
+      RAGColor = "text-warning bg-warning-soft border-warning-soft/30";
     }
     
     return {
@@ -1180,23 +1190,62 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     };
   });
 
-  const totalTasks = activeTasks.length;
-  const completedTasks = activeTasks.filter((t: any) => t.progress === 100).length;
-  const taskPct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
-
   const totalBscWeighted = kpiChartData.reduce((acc, k) => acc + (k.progress * k.weight), 0);
+  
+  // Dynamic Highlights based on Selected Department
+  let highlightTitle = "Nâng cao hiệu quả quản lý & vận hành Kho";
+  let highlightValue = 70;
+  let highlightKpiCode = "IT-3";
+  let highlightWeight = "20%";
 
-  // Dynamic progress values for executive summary cards
-  const it3Kpi = kpiChartData.find(k => k.id === "it-kpi-3");
-  const it6Kpi = kpiChartData.find(k => k.id === "it-kpi-6");
-  const it3Progress = it3Kpi ? it3Kpi.progress : 70;
-  const it6Progress = it6Kpi ? it6Kpi.progress : 10;
-  const it6Gap = 25 - (25 * it6Progress / 100);
+  let riskTitle = "Tổ chức đào tạo N8N & triển khai Automation";
+  let riskValue = 20;
+  let riskKpiCode = "IT-6";
+  let riskWeight = "25%";
+  let riskGap = 80;
+
+  let blockerCount = 6;
+  let blockerText = "6 KPI cần escalate hoặc điều chỉnh";
+  let blockerSubText = "Chờ đối tác / Scope BOD điều chỉnh";
+
+  if (selectedDept === "CTY") {
+    const cty3 = kpiChartData.find(k => k.id === "cty-kpi-3");
+    highlightTitle = cty3 ? cty3.name : "Đạt quyền phân phối Michelin & NTN";
+    highlightValue = cty3 ? cty3.progress : 100;
+    highlightKpiCode = "CTY-3";
+    highlightWeight = "5%";
+
+    const cty6 = kpiChartData.find(k => k.id === "cty-kpi-6");
+    riskTitle = cty6 ? cty6.name : "30% quy trình nội bộ được tự động hóa";
+    riskValue = cty6 ? cty6.progress : 10;
+    riskKpiCode = "CTY-6";
+    riskWeight = "10%";
+    riskGap = 30 - riskValue;
+
+    blockerCount = kpiChartData.filter((k: any) => k.progress < 70).length;
+    blockerText = `${blockerCount} chỉ số cần cải thiện tiến độ`;
+    blockerSubText = "Cần tăng cường hỗ trợ liên phòng ban";
+  } else {
+    const it3 = kpiChartData.find(k => k.id === "it-kpi-3");
+    highlightTitle = it3 ? it3.name : "Launching APP kho đúng thời hạn";
+    highlightValue = it3 ? it3.progress : 70;
+    highlightKpiCode = "IT-3";
+    highlightWeight = "20%";
+
+    const it6 = kpiChartData.find(k => k.id === "it-kpi-6");
+    riskTitle = it6 ? it6.name : "Tổ chức đào tạo N8N & triển khai Automation";
+    riskValue = it6 ? it6.progress : 20;
+    riskKpiCode = "IT-6";
+    riskWeight = "25%";
+    riskGap = 100 - riskValue;
+
+    blockerCount = kpiChartData.filter((k: any) => k.progress < 70).length;
+  }
 
   // Gap Chart Data: Stacked horizontal bars (Score vs Gap)
   const gapChartData = kpiChartData.map((k: any) => {
     const maxVal = k.weight * 100;
-    const scoreVal = k.weight * k.progress; // weight is e.g. 0.20, progress is e.g. 60. scoreVal is 12.0
+    const scoreVal = k.weight * k.progress;
     const gapVal = maxVal - scoreVal;
     
     // Determine color based on perspective
@@ -1209,7 +1258,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     else if (p === "Học hỏi & Phát triển") fill = "#FB923C";
 
     return {
-      code: k.code || k.id.replace("it-kpi-", "IT-").toUpperCase(),
+      code: k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase(),
       score: parseFloat(scoreVal.toFixed(1)),
       gap: parseFloat(gapVal.toFixed(1)),
       max: maxVal,
@@ -1227,9 +1276,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
   // KPI status lists for tooltip display on hover
   const achievedKpisList = kpiChartData
     .filter((k: any) => k.status === "achieved")
-    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").toUpperCase()} (${k.progress}%)`)
+    .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase()} (${k.progress.toFixed(0)}%)`)
     .join(", ");
-
   const warningKpisList = kpiChartData
     .filter((k: any) => k.status === "warning")
     .map((k: any) => `${k.code || k.id.replace("it-kpi-", "IT-").toUpperCase()} (${k.progress}%)`)
@@ -1388,23 +1436,23 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-3 gap-5 border-t lg:border-t-0 lg:border-l border-slate-700/50 pt-6 lg:pt-0 lg:pl-8">
             <div className="space-y-3 text-left">
               <span className="text-xs font-bold uppercase tracking-widest block font-heading" style={{ color: '#34d399' }}>★ Điểm sáng</span>
-              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">{it3Progress.toFixed(0)}%</div>
-              <p className="text-xs md:text-sm font-bold leading-snug insights-light-text">Nâng cao hiệu quả quản lý & vận hành Kho</p>
-              <p className="text-xs font-semibold insights-muted-text">IT-3 · Trọng số 20%</p>
+              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">{highlightValue.toFixed(0)}%</div>
+              <p className="text-xs md:text-sm font-bold leading-snug insights-light-text">{highlightTitle}</p>
+              <p className="text-xs font-semibold insights-muted-text">{highlightKpiCode} · Trọng số {highlightWeight}</p>
             </div>
 
             <div className="space-y-3 text-left">
               <span className="text-xs font-bold uppercase tracking-widest block font-heading" style={{ color: '#f87171' }}>▲ Rủi ro lớn nhất</span>
-              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">{it6Progress.toFixed(0)}%</div>
-              <p className="text-xs md:text-sm font-bold leading-snug insights-light-text">Nâng cao năng lực ứng dụng Automation (n8n)</p>
-              <p className="text-xs font-bold" style={{ color: '#f87171' }}>IT-6 · Trọng số 25% · Gap {it6Gap.toFixed(1)} điểm</p>
+              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">{riskValue.toFixed(0)}%</div>
+              <p className="text-xs md:text-sm font-bold leading-snug insights-light-text">{riskTitle}</p>
+              <p className="text-xs font-bold" style={{ color: '#f87171' }}>{riskKpiCode} · Trọng số {riskWeight} · Gap {riskGap.toFixed(1)} điểm</p>
             </div>
 
             <div className="space-y-3 text-left">
               <span className="text-xs font-bold uppercase tracking-widest block font-heading" style={{ color: '#fbbf24' }}>◆ Blocker & Thay đổi</span>
-              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">6</div>
-              <p className="text-xs md:text-sm font-bold leading-snug insights-light-text">6 KPI cần escalate hoặc điều chỉnh</p>
-              <p className="text-xs font-semibold insights-muted-text">Chờ đối tác / Scope BOD điều chỉnh</p>
+              <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">{blockerCount}</div>
+              <p className="text-xs md:text-sm font-bold leading-snug insights-light-text">{blockerText}</p>
+              <p className="text-xs font-semibold insights-muted-text">{blockerSubText}</p>
             </div>
           </div>
         </div>
@@ -1416,30 +1464,14 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             Ghi chú điều hành & Blocker chi tiết
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3.5 text-xs md:text-sm font-semibold insights-muted-text">
-            <div className="flex items-start gap-2.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-1 (Kiểm soát chi phí IT):</strong> Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.</span>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-2 (Cải tiến CRM):</strong> Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.</span>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-3 (App Kho & Vận hành):</strong> Cần Kho phối hợp UAT bản mobile để đóng KPI.</span>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-4 (App dự báo mua hàng):</strong> Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm.</span>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-5 (Phân tích data/ML):</strong> Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.</span>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
-              <span><strong className="insights-white-text">IT-6 (Tự động hóa & N8N):</strong> Rủi ro lớn nhất — trọng số 25% nhưng mới {it6Progress.toFixed(0)}%. Quyết định dời kế hoạch triển khai và đào tạo tập trung sang Quý 3.</span>
-            </div>
+            {executiveNotes.map((note) => (
+              <div key={note.code} className="flex items-start gap-2.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
+                <div>
+                  <span className="font-bold text-slate-200">{note.code} ({note.label}):</span> {note.note}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -1498,7 +1530,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       </div>
 
             {/* SECTION 1: TỔNG QUAN KẾT QUẢ */}
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4 font-heading">
+      <div className={`grid gap-5 sm:grid-cols-2 ${selectedDept === "CTY" ? "xl:grid-cols-3" : "xl:grid-cols-4"} font-heading`}>
         <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 text-left w-full">
@@ -1571,27 +1603,29 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
         </div>
 
-        <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0 text-left">
-              <div className="flex items-center gap-1.5">
-                <p className="eyebrow">Giải ngân ngân sách IT</p>
-                <HelpTooltip content="Tỷ lệ giải ngân ngân sách = Thực chi / Ngân sách kế hoạch. Sai số phát sinh ngoài ngân sách mục tiêu dưới 5%." className="h-3.5 w-3.5 text-muted-foreground animate-pulse" />
+        {selectedDept === "IT" && (
+          <div className="card-executive relative overflow-hidden p-5 bg-surface border border-border rounded-xl">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0 text-left">
+                <div className="flex items-center gap-1.5">
+                  <p className="eyebrow">Giải ngân ngân sách IT</p>
+                  <HelpTooltip content="Tỷ lệ giải ngân ngân sách = Thực chi / Ngân sách kế hoạch. Sai số phát sinh ngoài ngân sách mục tiêu dưới 5%." className="h-3.5 w-3.5 text-muted-foreground animate-pulse" />
+                </div>
+                <p className="mt-2 font-display text-3xl font-bold tracking-tight text-primary num">{disbursementRate}%</p>
+                <p className="mt-2 text-xs text-muted-foreground font-sans font-semibold">
+                  Thực chi: {(budgetData ? budgetData.actualSpent / 1000000 : 0).toFixed(1)}M/{(budgetData ? budgetData.totalPlanned / 1000000 : 0).toFixed(1)}M · <span className="text-emerald-600 dark:text-emerald-450 font-bold">Còn dư {(budgetData ? (budgetData.totalPlanned - budgetData.actualSpent) / 1000000 : 0).toFixed(1)}M</span>
+                </p>
               </div>
-              <p className="mt-2 font-display text-3xl font-bold tracking-tight text-primary num">{disbursementRate}%</p>
-              <p className="mt-2 text-xs text-muted-foreground font-sans font-semibold">
-                Thực chi: {(budgetData ? budgetData.actualSpent / 1000000 : 0).toFixed(1)}M/{(budgetData ? budgetData.totalPlanned / 1000000 : 0).toFixed(1)}M · <span className="text-emerald-600 dark:text-emerald-450 font-bold">Còn dư {(budgetData ? (budgetData.totalPlanned - budgetData.actualSpent) / 1000000 : 0).toFixed(1)}M</span>
-              </p>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent shadow-sm">
+                <DollarSign className="h-5 w-5" />
+              </div>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent shadow-sm">
-              <DollarSign className="h-5 w-5" />
+            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${disbursementRate}%` }}></div>
             </div>
+            <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
           </div>
-          <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${disbursementRate}%` }}></div>
-          </div>
-          <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
-        </div>
+        )}
 
         <div 
           onClick={() => setIsWbsModalOpen(true)}
@@ -1632,7 +1666,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               <div className="text-left">
                 <p className="eyebrow">Điểm tổng BSC</p>
                 <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">
-                  Kỳ {getPeriodDisplayName(selectedPeriod)} {selectedYear} · Phòng IT
+                  Kỳ {getPeriodDisplayName(selectedPeriod)} {selectedYear} · {selectedDept === "CTY" ? "Công ty" : "Phòng IT"}
                 </h3>
               </div>
               <span className={`rounded-full px-2.5 py-1 text-xs font-semibold border ${
@@ -1710,259 +1744,423 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           </div>
         </div>
 
-        {/* Chart 2: Budget Spent vs Planned (Col-span 3) */}
+        {/* Chart 2: Budget Spent vs Planned (Col-span 3) for IT / Gap Chart for CTY */}
         <div className="xl:col-span-3">
-          <div className="card-executive p-6 h-full bg-surface border border-border rounded-xl">
-            <div className="flex items-start justify-between">
-              <div className="text-left">
-                <p className="eyebrow">Cơ cấu ngân sách IT</p>
-                <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">Dự toán vs Thực chi lũy kế</h3>
+          {selectedDept === "CTY" ? (
+            /* Render Gap Chart here in SECTION 2 for CTY */
+            <div className="card-executive p-6 h-full bg-surface border border-border rounded-xl">
+              <div className="flex items-start justify-between">
+                <div className="text-left">
+                  <p className="eyebrow">Điểm kéo giảm KPI</p>
+                  <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">Điểm đạt được vs. điểm còn thiếu, theo KPI</h3>
+                  <p className="mt-1 text-sm text-muted-foreground font-sans">
+                    Mỗi thanh đại diện cho tổng điểm tối đa của KPI đó (theo trọng số). Phần có màu thể hiện điểm số đã đạt, phần xám nhạt thể hiện điểm còn thiếu.
+                  </p>
+                </div>
               </div>
-              <div className="flex items-center gap-4 text-xs font-sans font-semibold">
-                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-slate-300"></span>
-                  Dự toán cấp
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-accent"></span>
-                  Thực chi
-                </span>
-              </div>
-            </div>
-            <div className="mt-5 h-[380px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart 
-                  data={[...(budgetData?.items || [])].sort((a, b) => b.planned - a.planned)} 
-                  layout="vertical"
-                  margin={{ top: 10, right: 10, left: 10, bottom: 10 }}
-                >
-                  <defs>
-                    <linearGradient id="budgetPlanned" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="#cbd5e1" stopOpacity={0.8} />
-                      <stop offset="100%" stopColor="#94a3b8" stopOpacity={0.8} />
-                    </linearGradient>
-                    <linearGradient id="budgetSpent" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="hsl(var(--primary) / 0.7)" />
-                      <stop offset="100%" stopColor="hsl(var(--primary))" />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
-                  <XAxis 
-                    type="number" 
-                    stroke="var(--border)" 
-                    tick={{ fill: "#64748b", fontSize: 10 }} 
-                    tickFormatter={(val) => `${(val / 1000000).toFixed(0)}M`} 
-                  />
-                  <YAxis 
-                    dataKey="name" 
-                    type="category" 
-                    stroke="var(--border)" 
-                    tick={{ fill: "#0f1b3d", fontSize: 10, fontWeight: "bold" }} 
-                    width={130}
-                    tickFormatter={(val) => val.length > 20 ? `${val.substring(0, 18)}...` : val} 
-                  />
-                  <Tooltip 
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        const plan = data.planned || 0;
-                        const spent = data.spent || 0;
-                        const diff = plan - spent;
-                        const isUnder = diff >= 0;
-                        
-                        return (
-                          <div className="card-executive p-3.5 bg-white dark:bg-slate-900 border border-border rounded-xl shadow-lg font-sans text-xs max-w-sm">
-                            <p className="font-extrabold text-primary font-heading border-b border-border pb-1.5 mb-2 text-left">
-                              {data.name}
-                            </p>
-                            <div className="space-y-1.5 text-left font-semibold">
-                              <div className="flex justify-between items-center text-slate-500 gap-6">
-                                <span>Dự toán cấp:</span>
-                                <span className="num font-mono">{(plan / 1000000).toFixed(1)}M VNĐ</span>
-                              </div>
-                              <div className="flex justify-between items-center text-accent gap-6">
-                                <span>Thực chi:</span>
-                                <span className="num font-mono">{(spent / 1000000).toFixed(1)}M VNĐ</span>
-                              </div>
-                              <div className={`flex justify-between items-center border-t border-dashed border-border pt-1.5 mt-1.5 gap-6 ${
-                                isUnder ? "text-success" : "text-danger"
-                              }`}>
-                                <span>{isUnder ? "Còn dư:" : "Vượt mức:"}</span>
-                                <span className="num font-mono font-bold">{(Math.abs(diff) / 1000000).toFixed(1)}M VNĐ</span>
+              <div className="mt-5 h-[380px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={gapChartData}
+                    layout="vertical"
+                    margin={{ top: 10, right: 10, left: 10, bottom: 5 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
+                    <XAxis 
+                      type="number" 
+                      domain={[0, 40]} 
+                      ticks={[0, 10, 20, 30, 40]} 
+                      tick={{ fontSize: 10 }} 
+                      stroke="var(--border)" 
+                    />
+                    <YAxis 
+                      dataKey="code" 
+                      type="category" 
+                      tick={{ fontSize: 10, fontWeight: "bold" }} 
+                      stroke="var(--border)" 
+                      width={75}
+                      tickFormatter={(value) => {
+                        const kpi = kpiChartData.find(k => {
+                          const rkCode = k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase();
+                          return rkCode === value;
+                        });
+                        return kpi ? `${value} (${kpi.progress.toFixed(0)}%)` : value;
+                      }}
+                    />
+                    <Tooltip 
+                      content={({ active, payload, label }) => {
+                        if (active && payload && payload.length) {
+                          const kpiCode = label;
+                          const kpiDef = resolvedKpis.find((rk: any) => {
+                            const rkCode = rk.code || rk.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase();
+                            return rkCode === kpiCode;
+                          });
+                          const kpiName = kpiDef ? kpiDef.name : "";
+                          const kpiObj = kpiDef ? kpiDef.objective : "";
+                          
+                          const scoreVal = payload[0].value;
+                          const gapVal = payload[1] ? payload[1].value : 0;
+                          const totalVal = (scoreVal as number) + (gapVal as number);
+                          const progressPct = totalVal > 0 ? Math.round(((scoreVal as number) / totalVal) * 100) : 0;
+                          
+                          return (
+                            <div className="card-executive p-3 bg-white dark:bg-slate-900 border border-border rounded-lg shadow-md font-sans text-xs max-w-sm">
+                              <p className="font-bold text-primary font-heading border-b border-border pb-1 mb-1.5 flex items-center justify-between gap-4">
+                                <span>{kpiCode}: {kpiObj || kpiName}</span>
+                                <span className="text-[10px] text-muted-foreground">Trọng số {totalVal}%</span>
+                              </p>
+                              <div className="space-y-1 font-semibold text-left">
+                                <div className="flex justify-between items-center text-emerald-605 dark:text-emerald-400 gap-4">
+                                  <span>Đã đạt:</span>
+                                  <span className="num font-mono">{scoreVal} điểm ({progressPct}%)</span>
+                                </div>
+                                <div className="flex justify-between items-center text-slate-500 gap-4">
+                                  <span>Còn thiếu:</span>
+                                  <span className="num font-mono">{gapVal} điểm ({100 - progressPct}%)</span>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Bar dataKey="planned" name="Dự toán cấp" fill="url(#budgetPlanned)" barSize={10} radius={[0, 3, 3, 0]} />
-                  <Bar dataKey="spent" name="Thực chi" fill="url(#budgetSpent)" barSize={10} radius={[0, 3, 3, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Legend 
+                      verticalAlign="top" 
+                      align="right"
+                      height={32} 
+                      iconType="circle"
+                      iconSize={8}
+                      wrapperStyle={{ fontSize: '11px', fontWeight: '600', paddingBottom: '10px' }}
+                      formatter={(value) => {
+                        if (value === "score") return "Điểm đạt được";
+                        if (value === "gap") return "Điểm còn thiếu";
+                        return value;
+                      }}
+                    />
+                    <Bar dataKey="score" stackId="a" name="score" fill="#3b6fa0">
+                      {gapChartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Bar>
+                    <Bar dataKey="gap" stackId="a" name="gap" radius={[0, 4, 4, 0]} fill="#cbd5e1">
+                      {gapChartData.map((entry, index) => (
+                        <Cell key={`cell-gap-${index}`} fill="rgba(148, 163, 184, 0.25)" />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
-          </div>
+          ) : (
+            /* Render Budget Chart here for IT */
+            <div className="card-executive p-6 h-full bg-surface border border-border rounded-xl">
+              <div className="flex items-start justify-between">
+                <div className="text-left">
+                  <p className="eyebrow">Cơ cấu ngân sách IT</p>
+                  <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">Dự toán vs Thực chi lũy kế</h3>
+                </div>
+                <div className="flex items-center gap-4 text-xs font-sans font-semibold">
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-slate-300"></span>
+                    Dự toán cấp
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-accent"></span>
+                    Thực chi
+                  </span>
+                </div>
+              </div>
+              <div className="mt-5 h-[380px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart 
+                    data={[...(budgetData?.items || [])].sort((a, b) => b.planned - a.planned)} 
+                    layout="vertical"
+                    margin={{ top: 10, right: 10, left: 10, bottom: 10 }}
+                  >
+                    <defs>
+                      <linearGradient id="budgetPlanned" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#cbd5e1" stopOpacity={0.8} />
+                        <stop offset="100%" stopColor="#94a3b8" stopOpacity={0.8} />
+                      </linearGradient>
+                      <linearGradient id="budgetSpent" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="hsl(var(--primary) / 0.7)" />
+                        <stop offset="100%" stopColor="hsl(var(--primary))" />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
+                    <XAxis 
+                      type="number" 
+                      stroke="var(--border)" 
+                      tick={{ fill: "#64748b", fontSize: 10 }} 
+                      tickFormatter={(val) => `${(val / 1000000).toFixed(0)}M`} 
+                    />
+                    <YAxis 
+                      dataKey="name" 
+                      type="category" 
+                      stroke="var(--border)" 
+                      tick={{ fill: "#0f1b3d", fontSize: 10, fontWeight: "bold" }} 
+                      width={130}
+                      tickFormatter={(val) => val.length > 20 ? `${val.substring(0, 18)}...` : val} 
+                    />
+                    <Tooltip 
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          const data = payload[0].payload;
+                          const plan = data.planned || 0;
+                          const spent = data.spent || 0;
+                          const diff = plan - spent;
+                          const isUnder = diff >= 0;
+                          
+                          return (
+                            <div className="card-executive p-3.5 bg-white dark:bg-slate-900 border border-border rounded-xl shadow-lg font-sans text-xs max-w-sm">
+                              <p className="font-extrabold text-primary font-heading border-b border-border pb-1.5 mb-2 text-left">
+                                {data.name}
+                              </p>
+                              <div className="space-y-1.5 text-left font-semibold">
+                                <div className="flex justify-between items-center text-slate-500 gap-6">
+                                  <span>Dự toán cấp:</span>
+                                  <span className="num font-mono">{(plan / 1000000).toFixed(1)}M VNĐ</span>
+                                </div>
+                                <div className="flex justify-between items-center text-accent gap-6">
+                                  <span>Thực chi:</span>
+                                  <span className="num font-mono">{(spent / 1000000).toFixed(1)}M VNĐ</span>
+                                </div>
+                                <div className={`flex justify-between items-center border-t border-dashed border-border pt-1.5 mt-1.5 gap-6 ${
+                                  isUnder ? "text-success" : "text-danger"
+                                }`}>
+                                  <span>{isUnder ? "Còn dư:" : "Vượt mức:"}</span>
+                                  <span className="num font-mono font-bold">{(Math.abs(diff) / 1000000).toFixed(1)}M VNĐ</span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Bar dataKey="planned" name="Dự toán cấp" fill="url(#budgetPlanned)" barSize={10} radius={[0, 3, 3, 0]} />
+                    <Bar dataKey="spent" name="Thực chi" fill="url(#budgetSpent)" barSize={10} radius={[0, 3, 3, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
         </div>
 
       </div>
 
-      {/* SECTION 2: BIỂU ĐỒ PHÂN TÍCH CHUYÊN SÂU */}
+      {/* SECTION 3: BIỂU ĐỒ PHÂN TÍCH CHUYÊN SÂU */}
       <div className="grid gap-5 lg:grid-cols-2 text-left font-sans">
-        {/* Card 1: Gap Chart */}
-        <div className="card-executive p-6 bg-surface border border-border rounded-xl">
-          <div className="flex items-start justify-between">
-            <div className="text-left">
-              <p className="eyebrow">Điểm kéo giảm KPI</p>
-              <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">Điểm đạt được vs. điểm còn thiếu, theo KPI</h3>
-              <p className="mt-1 text-sm text-muted-foreground font-sans">
-                Mỗi thanh đại diện cho tổng điểm tối đa của KPI đó (theo trọng số). Phần có màu thể hiện điểm số đã đạt, phần xám nhạt thể hiện điểm còn thiếu.
-              </p>
+        {selectedDept === "IT" ? (
+          <>
+            {/* Card 1: Gap Chart */}
+            <div className="card-executive p-6 bg-surface border border-border rounded-xl">
+              <div className="flex items-start justify-between">
+                <div className="text-left">
+                  <p className="eyebrow">Điểm kéo giảm KPI</p>
+                  <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">Điểm đạt được vs. điểm còn thiếu, theo KPI</h3>
+                  <p className="mt-1 text-sm text-muted-foreground font-sans">
+                    Mỗi thanh đại diện cho tổng điểm tối đa của KPI đó (theo trọng số). Phần có màu thể hiện điểm số đã đạt, phần xám nhạt thể hiện điểm còn thiếu.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-5 h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={gapChartData}
+                    layout="vertical"
+                    margin={{ top: 10, right: 10, left: 10, bottom: 5 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
+                    <XAxis 
+                      type="number" 
+                      domain={[0, 25]} 
+                      ticks={[0, 5, 10, 15, 20, 25]} 
+                      tick={{ fontSize: 10 }} 
+                      stroke="var(--border)" 
+                    />
+                    <YAxis 
+                      dataKey="code" 
+                      type="category" 
+                      tick={{ fontSize: 10, fontWeight: "bold" }} 
+                      stroke="var(--border)" 
+                      width={75}
+                      tickFormatter={(value) => {
+                        const kpi = kpiChartData.find(k => {
+                          const rkCode = k.code || k.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase();
+                          return rkCode === value;
+                        });
+                        return kpi ? `${value} (${kpi.progress.toFixed(0)}%)` : value;
+                      }}
+                    />
+                    <Tooltip 
+                      content={({ active, payload, label }) => {
+                        if (active && payload && payload.length) {
+                          const kpiCode = label;
+                          const kpiDef = resolvedKpis.find((rk: any) => {
+                            const rkCode = rk.code || rk.id.replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase();
+                            return rkCode === kpiCode;
+                          });
+                          const kpiName = kpiDef ? kpiDef.name : "";
+                          const kpiObj = kpiDef ? kpiDef.objective : "";
+                          
+                          const scoreVal = payload[0].value;
+                          const gapVal = payload[1] ? payload[1].value : 0;
+                          const totalVal = (scoreVal as number) + (gapVal as number);
+                          const progressPct = totalVal > 0 ? Math.round(((scoreVal as number) / totalVal) * 100) : 0;
+                          
+                          return (
+                            <div className="card-executive p-3 bg-white dark:bg-slate-900 border border-border rounded-lg shadow-md font-sans text-xs max-w-sm">
+                              <p className="font-bold text-primary font-heading border-b border-border pb-1 mb-1.5 flex items-center justify-between gap-4">
+                                <span>{kpiCode}: {kpiObj || kpiName}</span>
+                                <span className="text-[10px] text-muted-foreground">Trọng số {totalVal}%</span>
+                              </p>
+                              <div className="space-y-1 font-semibold text-left">
+                                <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-450 gap-4">
+                                  <span>Đã đạt:</span>
+                                  <span className="num font-mono">{scoreVal} điểm ({progressPct}%)</span>
+                                </div>
+                                <div className="flex justify-between items-center text-slate-500 gap-4">
+                                  <span>Còn thiếu:</span>
+                                  <span className="num font-mono">{gapVal} điểm ({100 - progressPct}%)</span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Legend 
+                      verticalAlign="top" 
+                      align="right"
+                      height={32} 
+                      iconType="circle"
+                      iconSize={8}
+                      wrapperStyle={{ fontSize: '11px', fontWeight: '600', paddingBottom: '10px' }}
+                      formatter={(value) => {
+                        if (value === "score") return "Điểm đạt được";
+                        if (value === "gap") return "Điểm còn thiếu";
+                        return value;
+                      }}
+                    />
+                    <Bar dataKey="score" stackId="a" name="score" fill="#3b6fa0">
+                      {gapChartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Bar>
+                    <Bar dataKey="gap" stackId="a" name="gap" radius={[0, 4, 4, 0]} fill="#cbd5e1">
+                      {gapChartData.map((entry, index) => (
+                        <Cell key={`cell-gap-${index}`} fill="rgba(148, 163, 184, 0.25)" />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
-          </div>
-          <div className="mt-5 h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={gapChartData}
-                layout="vertical"
-                margin={{ top: 10, right: 10, left: 10, bottom: 5 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
-                <XAxis 
-                  type="number" 
-                  domain={[0, 25]} 
-                  ticks={[0, 5, 10, 15, 20, 25]} 
-                  tick={{ fontSize: 10 }} 
-                  stroke="var(--border)" 
-                />
-                <YAxis 
-                  dataKey="code" 
-                  type="category" 
-                  tick={{ fontSize: 10, fontWeight: "bold" }} 
-                  stroke="var(--border)" 
-                  width={75}
-                  tickFormatter={(value) => {
-                    const kpi = kpiChartData.find(k => {
-                      const rkCode = k.code || k.id.replace("it-kpi-", "IT-").toUpperCase();
-                      return rkCode === value;
-                    });
-                    return kpi ? `${value} (${kpi.progress.toFixed(0)}%)` : value;
-                  }}
-                />
-                <Tooltip 
-                  content={({ active, payload, label }) => {
-                    if (active && payload && payload.length) {
-                      const kpiCode = label;
-                      const kpiDef = resolvedKpis.find((rk: any) => {
-                        const rkCode = rk.code || rk.id.replace("it-kpi-", "IT-").toUpperCase();
-                        return rkCode === kpiCode;
-                      });
-                      const kpiName = kpiDef ? kpiDef.name : "";
-                      const kpiObj = kpiDef ? kpiDef.objective : "";
-                      
-                      const scoreVal = payload[0].value;
-                      const gapVal = payload[1] ? payload[1].value : 0;
-                      const totalVal = (scoreVal as number) + (gapVal as number);
-                      const progressPct = totalVal > 0 ? Math.round(((scoreVal as number) / totalVal) * 100) : 0;
-                      
-                      return (
-                        <div className="card-executive p-3 bg-white dark:bg-slate-900 border border-border rounded-lg shadow-md font-sans text-xs max-w-sm">
-                          <p className="font-bold text-primary font-heading border-b border-border pb-1 mb-1.5 flex items-center justify-between gap-4">
-                            <span>{kpiCode}: {kpiObj || kpiName}</span>
-                            <span className="text-[10px] text-muted-foreground">Trọng số {totalVal}%</span>
-                          </p>
-                          <div className="space-y-1 font-semibold text-left">
-                            <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-400 gap-4">
-                              <span>Đã đạt:</span>
-                              <span className="num font-mono">{scoreVal} điểm ({progressPct}%)</span>
-                            </div>
-                            <div className="flex justify-between items-center text-slate-500 gap-4">
-                              <span>Còn thiếu:</span>
-                              <span className="num font-mono">{gapVal} điểm ({100 - progressPct}%)</span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Legend 
-                  verticalAlign="top" 
-                  align="right"
-                  height={32} 
-                  iconType="circle"
-                  iconSize={8}
-                  wrapperStyle={{ fontSize: '11px', fontWeight: '600', paddingBottom: '10px' }}
-                  formatter={(value) => {
-                    if (value === "score") return "Điểm đạt được";
-                    if (value === "gap") return "Điểm còn thiếu";
-                    return value;
-                  }}
-                />
-                <Bar dataKey="score" stackId="a" name="score" fill="#3b6fa0">
-                  {gapChartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.fill} />
-                  ))}
-                </Bar>
-                <Bar dataKey="gap" stackId="a" name="gap" radius={[0, 4, 4, 0]} fill="#cbd5e1">
-                  {gapChartData.map((entry, index) => (
-                    <Cell key={`cell-gap-${index}`} fill="rgba(148, 163, 184, 0.25)" />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
 
-        {/* Card 2: Radar Chart */}
-        <div className="card-executive p-6 bg-surface border border-border rounded-xl">
-          <div className="flex items-start justify-between">
-            <div className="text-left">
-              <p className="eyebrow">Hiệu suất tương đối</p>
-              <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">Hiệu suất tương đối theo ngữ cảnh</h3>
-              <p className="mt-1 text-sm text-muted-foreground font-sans">
-                So sánh nhanh tỷ lệ hoàn thành trung bình của 4 ngữ cảnh trên biểu đồ Radar.
-              </p>
+            {/* Card 2: Radar Chart */}
+            <div className="card-executive p-6 bg-surface border border-border rounded-xl">
+              <div className="flex items-start justify-between">
+                <div className="text-left">
+                  <p className="eyebrow">Hiệu suất tương đối</p>
+                  <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">Hiệu suất tương đối theo ngữ cảnh</h3>
+                  <p className="mt-1 text-sm text-muted-foreground font-sans">
+                    So sánh nhanh tỷ lệ hoàn thành trung bình của 4 ngữ cảnh trên biểu đồ Radar.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-5 h-[300px] flex items-center justify-center">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart cx="50%" cy="50%" outerRadius="75%" data={radarChartData}>
+                    <PolarGrid stroke="var(--border)" />
+                    <PolarAngleAxis dataKey="subject" tick={{ fontSize: 10, fill: "var(--muted-foreground)", fontWeight: "semibold" }} />
+                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fontSize: 9 }} />
+                    <Radar
+                      name="Hiệu suất"
+                      dataKey="A"
+                      stroke="hsl(var(--primary))"
+                      fill="hsl(var(--primary))"
+                      fillOpacity={0.15}
+                    />
+                    <Tooltip 
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          const data = payload[0].payload;
+                          const cleanSubject = data.subject.split(" (")[0];
+                          return (
+                            <div className="card-executive p-3 bg-white dark:bg-slate-900 border border-border rounded-lg shadow-md font-sans text-xs">
+                              <p className="font-bold text-primary font-heading border-b border-border pb-1 mb-1.5">
+                                {cleanSubject}
+                              </p>
+                              <div className="flex justify-between items-center text-accent font-semibold gap-4">
+                                <span>Hiệu suất trung bình:</span>
+                                <span className="num font-mono">{data.A}%</span>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </>
+        ) : (
+          /* For CTY, render Radar Chart taking the full width of the row */
+          <div className="lg:col-span-2 flex justify-center">
+            <div className="card-executive p-6 w-full lg:w-2/3 bg-surface border border-border rounded-xl">
+              <div className="flex items-start justify-between">
+                <div className="text-left">
+                  <p className="eyebrow">Hiệu suất tương đối</p>
+                  <h3 className="mt-1 font-display text-lg font-semibold text-primary font-heading">Hiệu suất tương đối theo ngữ cảnh</h3>
+                  <p className="mt-1 text-sm text-muted-foreground font-sans">
+                    So sánh nhanh tỷ lệ hoàn thành trung bình của 4 ngữ cảnh trên biểu đồ Radar.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-5 h-[300px] flex items-center justify-center">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart cx="50%" cy="50%" outerRadius="75%" data={radarChartData}>
+                    <PolarGrid stroke="var(--border)" />
+                    <PolarAngleAxis dataKey="subject" tick={{ fontSize: 10, fill: "var(--muted-foreground)", fontWeight: "semibold" }} />
+                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fontSize: 9 }} />
+                    <Radar
+                      name="Hiệu suất"
+                      dataKey="A"
+                      stroke="hsl(var(--primary))"
+                      fill="hsl(var(--primary))"
+                      fillOpacity={0.15}
+                    />
+                    <Tooltip 
+                      content={({ active, payload }) => {
+                        if (active && payload && payload.length) {
+                          const data = payload[0].payload;
+                          const cleanSubject = data.subject.split(" (")[0];
+                          return (
+                            <div className="card-executive p-3 bg-white dark:bg-slate-900 border border-border rounded-lg shadow-md font-sans text-xs">
+                              <p className="font-bold text-primary font-heading border-b border-border pb-1 mb-1.5">
+                                {cleanSubject}
+                              </p>
+                              <div className="flex justify-between items-center text-accent font-semibold gap-4">
+                                <span>Hiệu suất trung bình:</span>
+                                <span className="num font-mono">{data.A}%</span>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </div>
-          <div className="mt-5 h-[300px] flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart cx="50%" cy="50%" outerRadius="75%" data={radarChartData}>
-                <PolarGrid stroke="var(--border)" />
-                <PolarAngleAxis dataKey="subject" tick={{ fontSize: 10, fill: "var(--muted-foreground)", fontWeight: "semibold" }} />
-                <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fontSize: 9 }} />
-                <Radar
-                  name="Hiệu suất"
-                  dataKey="A"
-                  stroke="hsl(var(--primary))"
-                  fill="hsl(var(--primary))"
-                  fillOpacity={0.15}
-                />
-                <Tooltip 
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const data = payload[0].payload;
-                      const cleanSubject = data.subject.split(" (")[0];
-                      return (
-                        <div className="card-executive p-3 bg-white dark:bg-slate-900 border border-border rounded-lg shadow-md font-sans text-xs">
-                          <p className="font-bold text-primary font-heading border-b border-border pb-1 mb-1.5">
-                            {cleanSubject}
-                          </p>
-                          <div className="flex justify-between items-center text-accent font-semibold gap-4">
-                            <span>Hiệu suất trung bình:</span>
-                            <span className="num font-mono">{data.A}%</span>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-              </RadarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* SECTION 3: BAN ĐIỀU HÀNH INSIGHTS LOG */}

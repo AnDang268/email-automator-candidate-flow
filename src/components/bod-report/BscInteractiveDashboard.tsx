@@ -1470,16 +1470,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             }
             pct = Math.min(100, Math.max(0, pct));
           } else {
-            // Fallback default CTY percentages
-            const defaultCtyPcts: Record<string, number> = {
-              "cty-kpi-1": 92,
-              "cty-kpi-2": 80,
-              "cty-kpi-3": 100,
-              "cty-kpi-4": 50,
-              "cty-kpi-7": 60,
-              "cty-kpi-9": 90
-            };
-            pct = defaultCtyPcts[kpi.id] !== undefined ? defaultCtyPcts[kpi.id] : 0;
+            // If no manual score, leave it empty (null)
+            pct = null;
           }
         }
       } else if (kpi.id === "it-kpi-1" && selectedDept === "IT") {
@@ -2553,26 +2545,38 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                       <div className="whitespace-pre-line text-[10px] font-semibold">{kpi.notes}</div>
                     </td>
                     <td className="p-3 border-r border-border leading-relaxed min-w-[220px]">
-                      <div className="flex items-center gap-1.5 font-heading">
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${
-                          kpi.status === "achieved" ? "bg-emerald-500" :
-                          kpi.status === "warning" ? "bg-amber-500" : "bg-rose-500"
-                        }`} />
-                        <span className={`font-bold ${ragColor} text-[13px] font-mono`}>{pctVal}%</span>
-                        <span className="text-muted-foreground text-[10px]">({kpi.status === "achieved" ? "Đạt" : kpi.status === "warning" ? "Cảnh báo" : "Không đạt"})</span>
-                      </div>
-                      {results.length > 0 && (
-                        <div className="mt-1 space-y-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                          {results.filter(r => !r.trim().startsWith("Quý ")).slice(0, 3).map((res, rIdx) => (
-                            <div key={rIdx} className="flex items-start gap-1">
-                              <span className="text-slate-400 shrink-0">•</span>
-                              <span>{res.trim()}</span>
+                      {kpi.pct === null ? (
+                        <span className="text-slate-400 font-semibold font-sans">—</span>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-1.5 font-heading">
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${
+                              kpi.status === "achieved" ? "bg-emerald-500" :
+                              kpi.status === "warning" ? "bg-amber-500" : "bg-rose-500"
+                            }`} />
+                            <span className={`font-bold ${ragColor} text-[13px] font-mono`}>{pctVal}%</span>
+                            <span className="text-muted-foreground text-[10px]">({kpi.status === "achieved" ? "Đạt" : kpi.status === "warning" ? "Cảnh báo" : "Không đạt"})</span>
+                          </div>
+                          {results.length > 0 && (
+                            <div className="mt-1 space-y-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                              {results.filter(r => !r.trim().startsWith("Quý ")).slice(0, 3).map((res, rIdx) => (
+                                <div key={rIdx} className="flex items-start gap-1">
+                                  <span className="text-slate-400 shrink-0">•</span>
+                                  <span>{res.trim()}</span>
+                                </div>
+                              ))}
                             </div>
-                          ))}
-                        </div>
+                          )}
+                        </>
                       )}
                     </td>
-                    <td className="p-3 text-center border-r border-border font-mono font-bold text-amber-600 dark:text-amber-400 text-sm">{(kpi.score).toFixed(2)}%</td>
+                    <td className="p-3 text-center border-r border-border font-mono font-bold text-amber-600 dark:text-amber-400 text-sm">
+                      {kpi.pct === null ? (
+                        <span className="text-slate-400 font-semibold font-sans">—</span>
+                      ) : (
+                        `${(kpi.score).toFixed(2)}%`
+                      )}
+                    </td>
                     
                     <td className="p-3 text-center print-hidden">
                       <div className="flex items-center justify-center gap-1">
@@ -3049,12 +3053,13 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                   <span 
                                     className="font-black mt-1 block text-2xl"
                                     style={{
-                                      color: kpi.status === "achieved" ? "#10b981" : 
+                                      color: kpi.pct === null ? "#94a3b8" : (
+                                             kpi.status === "achieved" ? "#10b981" : 
                                              kpi.status === "warning" ? "#f59e0b" : 
-                                             "#f43f5e"
+                                             "#f43f5e")
                                     }}
                                   >
-                                    {kpi.pct !== null && kpi.pct !== undefined ? `${Math.round(kpi.pct)}%` : "0%"}
+                                    {kpi.pct !== null && kpi.pct !== undefined ? `${Math.round(kpi.pct)}%` : "—"}
                                   </span>
                                 </div>
 
@@ -3070,7 +3075,13 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                       className="h-2.5 w-2.5" 
                                     />
                                   </span>
-                                  <span className="font-black text-amber-500 mt-1 block">{(kpi.score).toFixed(2)}%</span>
+                                  <span className="font-black text-amber-500 mt-1 block">
+                                    {kpi.pct === null ? (
+                                      <span className="text-slate-400 font-semibold font-sans">—</span>
+                                    ) : (
+                                      `${(kpi.score).toFixed(2)}%`
+                                    )}
+                                  </span>
                                 </div>
 
                                 {/* Actions */}
