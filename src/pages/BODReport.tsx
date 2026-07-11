@@ -59,6 +59,8 @@ import { BscInteractiveDashboard } from "@/components/bod-report/BscInteractiveD
 import { ActionPlanDashboard } from "@/components/bod-report/ActionPlanDashboard";
 import { exportMergedToPdf, getExportDateStr } from "@/utils/reportExportHelper";
 import { KpiAttachmentDialog } from "@/components/bod-report/KpiAttachmentDialog";
+import { ThemeSettings, ThemeConfig, DEFAULT_THEME_CONFIG } from "@/components/bod-report/ThemeSettings";
+import { Palette } from "lucide-react";
 
 export default function BODReport() {
   const { profile } = useAuth();
@@ -66,6 +68,101 @@ export default function BODReport() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
+  
+  // Theme configuration state
+  const [themeConfig, setThemeConfig] = useState<ThemeConfig>(() => {
+    try {
+      const stored = localStorage.getItem("bod-report-theme-config");
+      if (stored) {
+        return { ...DEFAULT_THEME_CONFIG, ...JSON.parse(stored) };
+      }
+    } catch (e) {
+      console.error("Failed to parse theme config:", e);
+    }
+    return DEFAULT_THEME_CONFIG;
+  });
+
+  // Listen to theme change events to sync tabs instantly
+  useEffect(() => {
+    const handleThemeChange = (e: Event) => {
+      const customEvent = e as CustomEvent<ThemeConfig>;
+      if (customEvent.detail) {
+        setThemeConfig(customEvent.detail);
+      }
+    };
+    window.addEventListener("bod-theme-changed", handleThemeChange);
+    return () => window.removeEventListener("bod-theme-changed", handleThemeChange);
+  }, []);
+
+  const getThemeStyles = (c: ThemeConfig) => {
+    const fonts: Record<string, string> = {
+      "Plus Jakarta Sans": "'Plus Jakarta Sans', sans-serif",
+      "Inter": "'Inter', sans-serif",
+      "Outfit": "'Outfit', sans-serif",
+      "Roboto": "'Roboto', sans-serif",
+      "System UI": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    };
+
+    const sizes: Record<string, string> = {
+      "11px": "11px",
+      "12px": "12px",
+      "13px": "13px",
+      "14px": "14px",
+      "15px": "15px"
+    };
+    const sizeVal = parseInt(sizes[c.baseFontSize] || "13px");
+    const scale = sizeVal / 13;
+
+    const radii: Record<string, string> = {
+      "Sắc cạnh": "0px",
+      "Hơi bo": "4px",
+      "Mặc định": "8px",
+      "Bo nhiều": "16px"
+    };
+
+    const colors: Record<string, { primary: string; hover: string; gradient: string }> = {
+      "Xám tối giản": {
+        primary: "215 25% 27%",
+        hover: "215 25% 37%",
+        gradient: "linear-gradient(135deg, hsl(215 25% 27%), hsl(215 15% 45%))"
+      },
+      "Xanh lam": {
+        primary: "220 79% 15%",
+        hover: "220 79% 25%",
+        gradient: "linear-gradient(135deg, hsl(220 79% 15%), hsl(210 47% 49%))"
+      },
+      "Xanh lục bảo": {
+        primary: "161 94% 20%",
+        hover: "161 94% 28%",
+        gradient: "linear-gradient(135deg, hsl(161 94% 20%), hsl(160 84% 35%))"
+      },
+      "Xanh chàm": {
+        primary: "243 75% 30%",
+        hover: "243 75% 40%",
+        gradient: "linear-gradient(135deg, hsl(243 75% 30%), hsl(240 60% 45%))"
+      }
+    };
+
+    const densities: Record<string, string> = {
+      "Siêu nén": "4px 8px",
+      "Cân bằng": "8px 12px",
+      "Rộng rãi": "12px 18px"
+    };
+
+    const colorScheme = colors[c.primaryColor] || colors["Xanh lam"];
+
+    return {
+      "--theme-font-family": fonts[c.fontFamily] || fonts["Outfit"],
+      "--theme-font-scale": scale.toString(),
+      "--theme-border-radius": radii[c.borderRadius] || radii["Mặc định"],
+      "--primary": colorScheme.primary,
+      "--primary-foreground": "0 0% 100%",
+      "--ring": colorScheme.primary,
+      "--radius": radii[c.borderRadius] || radii["Mặc định"],
+      "--theme-table-padding": densities[c.tableDensity] || densities["Cân bằng"],
+      "--gradient-primary": colorScheme.gradient,
+    } as React.CSSProperties;
+  };
   
   // Shared filter states lifted to parent for print synchronization
   const [selectedYear, setSelectedYear] = useState<string>("2026");
@@ -787,13 +884,14 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
 
   return (
     <div 
-      className={`page-container flex flex-col overflow-hidden bg-slate-50/40 dark:bg-[#060D17] ${
+      className={`page-container bod-report-theme-root flex flex-col overflow-hidden bg-slate-50/40 dark:bg-[#060D17] ${
         expandedMode 
           ? `fixed inset-y-0 right-0 z-50 h-screen bg-slate-50 dark:bg-[#060D17] text-slate-900 dark:text-slate-100 transition-all duration-300 !w-auto ${
               sidebarExpanded ? "left-72" : "left-16"
             }` 
           : "h-screen"
       }`}
+      style={getThemeStyles(themeConfig)}
     >
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full overflow-hidden">
         {/* Floating Presentation Dock (Visible only in expanded mode) */}
@@ -1090,6 +1188,13 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                 >
                   <FileText className="h-3.5 w-3.5" />
                   {i18n.language === 'vi' ? 'Tra cứu Công thức' : 'Formula Lookup'}
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="theme" 
+                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
+                >
+                  <Palette className="h-3.5 w-3.5" />
+                  {i18n.language === 'vi' ? 'Thiết kế' : 'Design'}
                 </TabsTrigger>
               </TabsList>
             </div>
@@ -1401,6 +1506,10 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                   </CardContent>
                 </Card>
               </div>
+            </TabsContent>
+
+            <TabsContent value="theme" className="mt-0 animate-in fade-in duration-300">
+              <ThemeSettings onThemeChange={setThemeConfig} />
             </TabsContent>
           </div>
         </div>

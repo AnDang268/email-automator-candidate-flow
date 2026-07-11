@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap');
 
 /* Import Design System - must come before @tailwind */
 @import "./styles/design-system.css";
@@ -345,4 +345,42 @@ All colors MUST be HSL.
     color: #94a3b8 !important;
   }
 }
+
+/* =================================================================
+   THEME STYLING FOR BOD REPORT (Giao diện & Thiết kế)
+   ================================================================= */
+.bod-report-theme-root {
+  font-family: var(--theme-font-family, inherit) !important;
+}
+
+.bod-report-theme-root h1, 
+.bod-report-theme-root h2, 
+.bod-report-theme-root h3, 
+.bod-report-theme-root h4, 
+.bod-report-theme-root h5, 
+.bod-report-theme-root h6, 
+.bod-report-theme-root .font-heading {
+  font-family: var(--theme-font-family, inherit) !important;
+}
+
+/* Base font scaling */
+.bod-report-theme-root .text-xs { font-size: calc(var(--theme-font-scale, 1) * 0.75rem) !important; }
+.bod-report-theme-root .text-sm { font-size: calc(var(--theme-font-scale, 1) * 0.875rem) !important; }
+.bod-report-theme-root .text-base { font-size: calc(var(--theme-font-scale, 1) * 1rem) !important; }
+.bod-report-theme-root .text-lg { font-size: calc(var(--theme-font-scale, 1) * 1.125rem) !important; }
+.bod-report-theme-root .text-xl { font-size: calc(var(--theme-font-scale, 1) * 1.25rem) !important; }
+.bod-report-theme-root .text-2xl { font-size: calc(var(--theme-font-scale, 1) * 1.5rem) !important; }
+.bod-report-theme-root .text-3xl { font-size: calc(var(--theme-font-scale, 1) * 1.875rem) !important; }
+
+/* Table cell padding override */
+.bod-report-theme-root table td,
+.bod-report-theme-root table th {
+  padding: var(--theme-table-padding, 8px 12px) !important;
+}
+
+/* Border radius override */
+.bod-report-theme-root .rounded-xl { border-radius: var(--theme-border-radius, 0.75rem) !important; }
+.bod-report-theme-root .rounded-lg { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.75) !important; }
+.bod-report-theme-root .rounded-md { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.5) !important; }
+.bod-report-theme-root .rounded-sm { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.25) !important; }
 
