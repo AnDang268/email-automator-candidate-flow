@@ -422,7 +422,8 @@ All colors MUST be HSL.
 .bod-report-theme-root .recharts-legend-item-text {
   font-size: calc(var(--theme-font-scale, 1) * 11px) !important;
 }
-.bod-report-theme-root .recharts-default-tooltip * {
+.bod-report-theme-root .recharts-default-tooltip *,
+.bod-report-theme-root .recharts-tooltip-wrapper * {
   font-size: calc(var(--theme-font-scale, 1) * 11px) !important;
 }
 .bod-report-theme-root .recharts-polar-angle-axis-tick-value {

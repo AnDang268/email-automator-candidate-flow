@@ -1642,12 +1642,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       }
 
       let itWeight = kpi.weight;
-      if (selectedDept === "CTY") {
-        const isItContributing = ["cty-kpi-5", "cty-kpi-6", "cty-kpi-8"].includes(kpi.id);
-        if (!isItContributing) {
-          itWeight = 0;
-        }
-      }
 
       const score = pct !== null ? (pct * itWeight) : 0;
       if (pct !== null) {
@@ -1671,19 +1665,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     let ragDotClass = "bg-slate-400";
     
     let maxBscScore = 100.0;
-    if (selectedDept === "CTY") {
-      let totalMax = 0;
-      activeKpis.forEach((k: any) => {
-        let rateNum = 0;
-        if (k.id === "cty-kpi-5") rateNum = 0.5;
-        else if (k.id === "cty-kpi-6") rateNum = 0.5;
-        else if (k.id === "cty-kpi-8") rateNum = 0.6;
-        else rateNum = 0.0;
-        
-        totalMax += k.weight * rateNum * 100;
-      });
-      maxBscScore = totalMax;
-    }
 
     if (validCount > 0) {
       const scaledScore = maxBscScore > 0 ? (bscTotal / maxBscScore) * 100 : 0;
@@ -2870,13 +2851,13 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 <div className="text-left">
                   <p className="eyebrow flex items-center gap-1">
                     Điểm tổng BSC
-                    <HelpTooltip content={selectedDept === "CTY" ? "Tổng điểm đóng góp của IT = Tổng (% Đạt của chỉ số Công ty * Trọng số đóng góp của IT)." : "Tong diem BSC = Tong (% Dat * Trong so) cua tat ca cac KPI. Phan anh muc do hoan thanh chien luoc trong so."} />
+                    <HelpTooltip content={selectedDept === "CTY" ? "Tổng điểm BSC Công ty = Tổng (% Đạt của chỉ số Công ty * Trọng số cấp Công ty)." : "Tong diem BSC = Tong (% Dat * Trong so) cua tat ca cac KPI. Phan anh muc do hoan thanh chien luoc trong so."} />
                   </p>
                   <h3 className="text-3xl font-bold text-primary mt-1.5 num">
-                    {selectedDept === "CTY" ? `${scorecardResult.bscTotalScore.toFixed(2)}% / ${scorecardResult.maxBscScore.toFixed(2)}%` : `${scorecardResult.bscTotalScore.toFixed(2)}%`}
+                    {selectedDept === "CTY" ? `${scorecardResult.bscTotalScore.toFixed(2)}% / 100.00%` : `${scorecardResult.bscTotalScore.toFixed(2)}%`}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-2 font-medium font-sans">
-                    {selectedDept === "CTY" ? `Tính theo tổng tỷ trọng đóng góp của IT (${scorecardResult.maxBscScore.toFixed(0)}%)` : `Tính theo tổng tỷ trọng KPI (${selectedDept === "IT" ? "100" : "90"}%)`}
+                    {selectedDept === "CTY" ? "Tính theo tổng tỷ trọng KPI Công ty (100%)" : `Tính theo tổng tỷ trọng KPI (${selectedDept === "IT" ? "100" : "90"}%)`}
                   </p>
                 </div>
                 <div className="h-12 w-12 rounded-xl border border-border flex items-center justify-center font-bold text-primary bg-primary-soft text-xs shadow-sm">

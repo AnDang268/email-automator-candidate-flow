@@ -1956,11 +1956,11 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                               <div className="space-y-1 font-semibold text-left">
                                 <div className="flex justify-between items-center text-emerald-605 dark:text-emerald-400 gap-4">
                                   <span>Đã đạt:</span>
-                                  <span className="num font-mono">{scoreVal} điểm ({progressPct}%)</span>
+                                  <span className="font-mono">{scoreVal} điểm ({progressPct}%)</span>
                                 </div>
                                 <div className="flex justify-between items-center text-slate-500 gap-4">
                                   <span>Còn thiếu:</span>
-                                  <span className="num font-mono">{gapVal} điểm ({100 - progressPct}%)</span>
+                                  <span className="font-mono">{gapVal} điểm ({100 - progressPct}%)</span>
                                 </div>
                               </div>
                             </div>
@@ -2064,17 +2064,17 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                               <div className="space-y-1.5 text-left font-semibold">
                                 <div className="flex justify-between items-center text-slate-500 gap-6">
                                   <span>Dự toán cấp:</span>
-                                  <span className="num font-mono">{(plan / 1000000).toFixed(1)}M VNĐ</span>
+                                  <span className="font-mono">{(plan / 1000000).toFixed(1)}M VNĐ</span>
                                 </div>
                                 <div className="flex justify-between items-center text-accent gap-6">
                                   <span>Thực chi:</span>
-                                  <span className="num font-mono">{(spent / 1000000).toFixed(1)}M VNĐ</span>
+                                  <span className="font-mono">{(spent / 1000000).toFixed(1)}M VNĐ</span>
                                 </div>
                                 <div className={`flex justify-between items-center border-t border-dashed border-border pt-1.5 mt-1.5 gap-6 ${
                                   isUnder ? "text-success" : "text-danger"
                                 }`}>
                                   <span>{isUnder ? "Còn dư:" : "Vượt mức:"}</span>
-                                  <span className="num font-mono font-bold">{(Math.abs(diff) / 1000000).toFixed(1)}M VNĐ</span>
+                                  <span className="font-mono font-bold">{(Math.abs(diff) / 1000000).toFixed(1)}M VNĐ</span>
                                 </div>
                               </div>
                             </div>
@@ -2163,11 +2163,11 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                               <div className="space-y-1 font-semibold text-left">
                                 <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-450 gap-4">
                                   <span>Đã đạt:</span>
-                                  <span className="num font-mono">{scoreVal} điểm ({progressPct}%)</span>
+                                  <span className="font-mono">{scoreVal} điểm ({progressPct}%)</span>
                                 </div>
                                 <div className="flex justify-between items-center text-slate-500 gap-4">
                                   <span>Còn thiếu:</span>
-                                  <span className="num font-mono">{gapVal} điểm ({100 - progressPct}%)</span>
+                                  <span className="font-mono">{gapVal} điểm ({100 - progressPct}%)</span>
                                 </div>
                               </div>
                             </div>
@@ -2240,7 +2240,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                               </p>
                               <div className="flex justify-between items-center text-accent font-semibold gap-4">
                                 <span>Hiệu suất trung bình:</span>
-                                <span className="num font-mono">{data.A}%</span>
+                                <span className="font-mono">{data.A}%</span>
                               </div>
                             </div>
                           );
@@ -2291,7 +2291,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                               </p>
                               <div className="flex justify-between items-center text-accent font-semibold gap-4">
                                 <span>Hiệu suất trung bình:</span>
-                                <span className="num font-mono">{data.A}%</span>
+                                <span className="font-mono">{data.A}%</span>
                               </div>
                             </div>
                           );
@@ -2355,11 +2355,11 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                               <div className="space-y-1 font-semibold">
                                 <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-450 gap-4">
                                   <span>IT đã đạt:</span>
-                                  <span className="num font-mono">{actualVal}% ({progressPct}% của IT)</span>
+                                  <span className="font-mono">{actualVal}% ({progressPct}% của IT)</span>
                                 </div>
                                 <div className="flex justify-between items-center text-slate-500 gap-4">
                                   <span>IT còn thiếu:</span>
-                                  <span className="num font-mono">{gapVal}% ({100 - progressPct}%)</span>
+                                  <span className="font-mono">{gapVal}% ({100 - progressPct}%)</span>
                                 </div>
                                 <div className="border-t border-dashed border-border pt-1 mt-1 text-[10px] text-muted-foreground font-sans">
                                   Liên kết chỉ số: {data.itKpis}
