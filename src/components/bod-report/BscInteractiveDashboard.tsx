@@ -36,23 +36,20 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 
-// Full List of 12 Company KPIs for the Strategic Map (displays complete corporate goals sequentially)
+// Full List of 9 Company KPIs for the Strategic Map (displays complete corporate goals sequentially)
 const COMPANY_MAP_NODES = [
   { id: "cty-kpi-1", stt: 1, perspective: "Tài chính", name: "CTY-1: Doanh thu thuần", target: "137 tỷ", hasLink: false },
-  { id: "cty-kpi-2", stt: 2, perspective: "Tài chính", name: "CTY-2: Tăng tỷ lệ lợi nhuận", target: "15%", hasLink: true },
-  { id: "cty-kpi-3", stt: 3, perspective: "Tài chính", name: "CTY-3: Doanh thu sản phẩm mới", target: "8 tỷ", hasLink: false },
+  { id: "cty-kpi-2", stt: 2, perspective: "Tài chính", name: "CTY-2: Doanh thu sản phẩm mới", target: "8 tỷ", hasLink: false },
   
-  { id: "cty-kpi-4", stt: 4, perspective: "Khách hàng", name: "CTY-4: Quyền phân phối Michelin & NTN", target: "2 nhãn", hasLink: false },
-  { id: "cty-kpi-5", stt: 5, perspective: "Khách hàng", name: "CTY-5: Tăng doanh thu bình quân KH", target: "Tăng trưởng +10%", hasLink: true },
-  { id: "cty-kpi-6", stt: 6, perspective: "Khách hàng", name: "CTY-6: Phát triển kênh công nghiệp", target: "8 KH mới", hasLink: false },
-  { id: "cty-kpi-7", stt: 7, perspective: "Khách hàng", name: "CTY-7: Tăng chất lượng hàng giao nhà máy", target: "Đạt 98%", hasLink: true },
+  { id: "cty-kpi-3", stt: 3, perspective: "Khách hàng", name: "CTY-3: Quyền phân phối Michelin & NTN", target: "2 nhãn", hasLink: false },
+  { id: "cty-kpi-4", stt: 4, perspective: "Khách hàng", name: "CTY-4: Phát triển kênh công nghiệp", target: "8 KH mới", hasLink: false },
   
-  { id: "cty-kpi-8", stt: 8, perspective: "Quy trình nội bộ", name: "CTY-8: Cải tiến hệ thống CRM", target: "CRM đáp ứng 100% yêu cầu", hasLink: true },
-  { id: "cty-kpi-9", stt: 9, perspective: "Quy trình nội bộ", name: "CTY-9: Tăng tự động hóa quy trình", target: "30% quy trình nội bộ", hasLink: true },
+  { id: "cty-kpi-5", stt: 5, perspective: "Quy trình nội bộ", name: "CTY-5: Cải tiến hệ thống CRM", target: "CRM đáp ứng 100% yêu cầu", hasLink: true },
+  { id: "cty-kpi-6", stt: 6, perspective: "Quy trình nội bộ", name: "CTY-6: Tăng tự động hóa quy trình", target: "30% quy trình nội bộ", hasLink: true },
   
-  { id: "cty-kpi-10", stt: 10, perspective: "Học hỏi & Phát triển", name: "CTY-10: Nâng cao năng lực lãnh đạo", target: "5 người", hasLink: false },
-  { id: "cty-kpi-11", stt: 11, perspective: "Học hỏi & Phát triển", name: "CTY-11: Nâng cao năng lực dự án", target: "Thành công 5 dự án lớn", hasLink: true },
-  { id: "cty-kpi-12", stt: 12, perspective: "Học hỏi & Phát triển", name: "CTY-12: Đáp ứng đủ nguồn nhân lực", target: "Tuyển dụng đạt 90%", hasLink: false }
+  { id: "cty-kpi-7", stt: 7, perspective: "Học hỏi & Phát triển", name: "CTY-7: Nâng cao năng lực lãnh đạo", target: "5 người", hasLink: false },
+  { id: "cty-kpi-8", stt: 8, perspective: "Học hỏi & Phát triển", name: "CTY-8: Nâng cao năng lực dự án", target: "Thành công 5 dự án lớn", hasLink: true },
+  { id: "cty-kpi-9", stt: 9, perspective: "Học hỏi & Phát triển", name: "CTY-9: Đáp ứng đủ nguồn nhân lực", target: "Tuyển dụng đạt 90%", hasLink: false }
 ];
 // KPI_RESULTS_BY_QUARTER imported from kpiConstants.ts
 
@@ -94,61 +91,27 @@ const getKpiQuarterlyResults = (kpiId: string, period: string) => {
     const res = qMap[`Q${q}`] || [];
     if (res.length > 0) {
       combined.push(`Quý ${q}:`);
-      combined.push(...res.map(r => `  ${r}`));
-    }
-  }
-  return combined;
-};
-// KPI_NOTES and FALLBACK_KPI_DEFINITIONS imported from kpiConstants.ts
-
-const FALLBACK_STRATEGIC_MAPPINGS: Record<string, any> = {
-  "cty-kpi-2": {
-    title: "CTY-2: Tăng tỷ lệ lợi nhuận (Chỉ số Công ty)",
-    desc: "Mục tiêu tối ưu hóa tỷ lệ lợi nhuận/ doanh thu trên 15%.",
-    impacts: ["it-kpi-1"],
-    explanation: "<strong>Liên kết gián tiếp:</strong> <ul><li class='mt-1.5'><strong>IT-1 (Kiểm soát chi phí IT):</strong> IT kiểm soát chặt chẽ các khoản chi hoạt động và chi mua sắm thiết bị ngoài ngân sách năm 2026 dưới 5%. Việc kiểm soát ngân sách IT giúp giữ đúng kế hoạch phân bổ tài chính chung, tránh lãng phí, đóng góp vào mục tiêu tỷ suất lợi nhuận 15% của toàn doanh nghiệp.</li></ul>",
-    contributions: {
-      "it-kpi-1": { rate: "Gián tiếp" }
-    }
-  },
+    const FALLBACK_STRATEGIC_MAPPINGS: Record<string, any> = {
   "cty-kpi-5": {
-    title: "CTY-5: Tăng doanh thu bình quân mỗi KH (Chỉ số Công ty)",
-    desc: "Tăng trưởng doanh số bán lẻ/phân phối trên từng khách hàng +10%.",
-    impacts: ["it-kpi-2"],
-    explanation: "<strong>Liên kết hỗ trợ kinh doanh:</strong> <ul><li class='mt-1.5'><strong>IT-2 (Cải tiến CRM):</strong> Hệ thống CRM được IT bổ sung tính năng quản trị lý do phễu online, đồng bộ luồng dữ liệu mua hàng và triển khai các kênh ZNS Zalo/SMS/Email tự động. Điều này giúp các phòng Sales chăm sóc khách hàng cá nhân hóa, gợi ý mua thêm, trực tiếp nâng giá trị giỏ hàng bình quân.</li></ul>",
-    contributions: {
-      "it-kpi-2": { rate: "Hỗ trợ" }
-    }
-  },
-  "cty-kpi-7": {
-    title: "CTY-7: Tăng chất lượng hàng giao nhà máy (Chỉ số Công ty)",
-    desc: "Đạt tỷ lệ sản phẩm đạt chuẩn giao cho nhà máy chế tạo > 98%.",
-    impacts: ["it-kpi-3"],
-    explanation: "<strong>Liên kết chất lượng Logistics:</strong> <ul><li class='mt-1.5'><strong>IT-3 (App Kho & LotNo):</strong> Giải pháp dán mã LotNo theo lô hàng và launching App Kho cho phép nhân viên quét mã vạch kiểm tra tức thì khi xuất kho. Việc này loại bỏ hoàn toàn các lỗi thủ công như giao nhầm chủng loại, nhầm số lô, nhầm số lượng cho đối tác nhà máy.</li></ul>",
-    contributions: {
-      "it-kpi-3": { rate: "50%" }
-    }
-  },
-  "cty-kpi-8": {
-    title: "CTY-8: Cải tiến hệ thống CRM (Chỉ số Công ty - Trọng số 5%)",
+    title: "CTY-5: Cải tiến hệ thống CRM (Chỉ số Công ty - Trọng số 5%)",
     desc: "Đảm bảo hạ tầng phần mềm CRM đáp ứng 100% nhu cầu quản lý doanh nghiệp.",
     impacts: ["it-kpi-2"],
-    explanation: "<strong>Liên kết TRỰC TIẾP (50%):</strong> <ul><li class='mt-1.5'><strong>IT-2 (Cải tiến CRM):</strong> Đây là nhiệm vụ trọng tâm hàng đầu của IT. Phòng IT trực tiếp lập trình cổng đặt hàng NPP và tích hợp các trường thông tin. Điểm số của IT-2 đóng góp 50% mức độ đạt của Công ty tại chỉ số CTY-8.</li></ul>",
+    explanation: "<strong>Liên kết TRỰC TIẾP (50%):</strong> <ul><li class='mt-1.5'><strong>IT-2 (Cải tiến CRM):</strong> Đây là nhiệm vụ trọng tâm hàng đầu của IT. Phòng IT trực tiếp lập trình cổng đặt hàng NPP và tích hợp các trường thông tin. Điểm số của IT-2 đóng góp 50% mức độ đạt của Công ty tại chỉ số CTY-5.</li></ul>",
     contributions: {
       "it-kpi-2": { rate: "50%" }
     }
   },
-  "cty-kpi-9": {
-    title: "CTY-9: Tăng tỷ lệ tự động hóa quy trình (Chỉ số Công ty - Trọng số 10%)",
+  "cty-kpi-6": {
+    title: "CTY-6: Tăng tỷ lệ tự động hóa quy trình (Chỉ số Công ty - Trọng số 10%)",
     desc: "Mục tiêu đưa tối thiểu 30% quy trình nội bộ vận hành tự động qua n8n/RPA.",
     impacts: ["it-kpi-6"],
-    explanation: "<strong>Liên kết TRỰC TIẾP (50%):</strong> <ul><li class='mt-1.5'><strong>IT-6 (Đào tạo & Triển khai Automation):</strong> IT tổ chức 3 lớp hướng dẫn sử dụng N8N và triển khai 6 luồng automation để tự động hóa công việc. IT hoàn thành đúng tiến độ sẽ đóng góp 50% vào chỉ số CTY-9 trên BSC Công ty.</li></ul>",
+    explanation: "<strong>Liên kết TRỰC TIẾP (50%):</strong> <ul><li class='mt-1.5'><strong>IT-6 (Đào tạo & Triển khai Automation):</strong> IT tổ chức 3 lớp hướng dẫn sử dụng N8N và triển khai 6 luồng automation để tự động hóa công việc. IT hoàn thành đúng tiến độ sẽ đóng góp 50% vào chỉ số CTY-6 trên BSC Công ty.</li></ul>",
     contributions: {
       "it-kpi-6": { rate: "50%" }
     }
   },
-  "cty-kpi-11": {
-    title: "CTY-11: Nâng cao năng lực triển khai dự án (Chỉ số Công ty - Trọng số 10%)",
+  "cty-kpi-8": {
+    title: "CTY-8: Nâng cao năng lực triển khai dự án (Chỉ số Công ty - Trọng số 10%)",
     desc: "Yêu cầu golive thành công tối thiểu 5 dự án trọng điểm toàn hệ thống.",
     impacts: ["it-kpi-2", "it-kpi-3", "it-kpi-4", "it-kpi-5"],
     explanation: "<strong>Đóng góp năng lực chuyển đổi số:</strong> <ul><li class='mt-1.5'>Trong số 5 dự án lớn toàn công ty được đăng ký năm nay, các dự án do IT chịu trách nhiệm đã chiếm **3 dự án** gồm: (1) CRM cổng đặt hàng NPP, (2) App Kho & quét nhãn LotNo, (3) Kho dữ liệu & App dự báo mua hàng (Machine Learning).</li><li class='mt-1'>Việc IT đảm bảo tiến độ triển khai các dự án này là yếu tố kiên quyết giúp Công ty đạt chỉ tiêu 5 dự án triển khai thành công.</li></ul>",
@@ -162,58 +125,54 @@ const FALLBACK_STRATEGIC_MAPPINGS: Record<string, any> = {
   "it-kpi-1": {
     title: "IT-1: Kiểm soát hiệu quả chi phí IT (Trọng số IT: 5%)",
     desc: "Đảm bảo chi phí phát sinh ngoài ngân sách không quá 5%. Double click để xem chi tiết trên hệ thống Ngân sách IT.",
-    impacts: ["cty-kpi-2"],
-    explanation: "<strong>Tác động lên Công ty:</strong> Hỗ trợ tối ưu hóa ngân sách vận hành, trực tiếp cải thiện biên lợi nhuận (<strong>CTY-2: Tăng tỷ lệ lợi nhuận</strong>).",
-    contributions: {
-      "cty-kpi-2": { rate: "Gián tiếp" }
-    }
+    impacts: [],
+    explanation: "<strong>Kiểm soát chi phí IT:</strong> IT kiểm soát chặt chẽ các khoản chi hoạt động và chi mua sắm thiết bị ngoài ngân sách năm 2026 dưới 5%. Việc kiểm soát ngân sách IT giúp giữ đúng kế hoạch phân bổ tài chính chung, tránh lãng phí.",
+    contributions: {}
   },
   "it-kpi-2": {
     title: "IT-2: Cải tiến hệ thống CRM (Trọng số IT: 20%)",
     desc: "Nâng cấp tính năng CRM và cổng đặt hàng NPP.",
-    impacts: ["cty-kpi-8", "cty-kpi-5", "cty-kpi-11"],
-    explanation: "<strong>Tác động lên Công ty:</strong> <ul><li><strong>Đóng góp trực tiếp:</strong> Đóng góp 50% chỉ số CRM Công ty (<strong>CTY-8</strong>).</li><li><strong>Hỗ trợ kinh doanh:</strong> Thúc đẩy gửi tin nhắn thông báo tự động (Zalo ZNS) nâng cao doanh thu khách hàng (<strong>CTY-5</strong>) và đóng góp 1 dự án thành công vào chỉ tiêu dự án lớn (<strong>CTY-11</strong>).</li></ul>",
+    impacts: ["cty-kpi-5", "cty-kpi-8"],
+    explanation: "<strong>Tác động lên Công ty:</strong> <ul><li><strong>Đóng góp trực tiếp:</strong> Đóng góp 50% chỉ số CRM Công ty (<strong>CTY-5</strong>).</li><li><strong>Tiến độ:</strong> Đóng góp 1 dự án golive thành công đúng hạn Q2 vào <strong>CTY-8</strong>.</li></ul>",
     contributions: {
-      "cty-kpi-8": { rate: "50%" },
-      "cty-kpi-5": { rate: "Hỗ trợ" },
-      "cty-kpi-11": { rate: "20%" }
+      "cty-kpi-5": { rate: "50%" },
+      "cty-kpi-8": { rate: "20%" }
     }
   },
   "it-kpi-3": {
     title: "IT-3: Quản lý & Vận hành Kho (App Kho) (Trọng số IT: 20%)",
     desc: "Giải pháp tem LotNo và nghiệm thu ứng dụng kho bãi.",
-    impacts: ["cty-kpi-7", "cty-kpi-11"],
-    explanation: "<strong>Tác động lên Công ty:</strong> <ul><li><strong>Chất lượng Logistics:</strong> Đóng góp 50% chỉ số chất lượng giao nhận cho nhà máy (<strong>CTY-7</strong>).</li><li><strong>Tiến độ:</strong> Đóng góp 1 dự án golive thành công đúng hạn Q2 vào <strong>CTY-11</strong>.</li></ul>",
+    impacts: ["cty-kpi-8"],
+    explanation: "<strong>Tác động lên Công ty:</strong> <ul><li><strong>Tiến độ:</strong> Đóng góp 1 dự án golive thành công đúng hạn Q2 vào <strong>CTY-8</strong>.</li></ul>",
     contributions: {
-      "cty-kpi-7": { rate: "50%" },
-      "cty-kpi-11": { rate: "20%" }
+      "cty-kpi-8": { rate: "20%" }
     }
   },
   "it-kpi-4": {
     title: "IT-4: Dự báo Mua hàng (Forecast App) (Trọng số IT: 25%)",
     desc: "Ứng dụng Machine Learning lập kế hoạch nhu cầu tồn kho.",
-    impacts: ["cty-kpi-11"],
-    explanation: "<strong>Tác động lên Công ty:</strong> Đóng góp 1 dự án công nghệ chuyển đổi số chiến lược (dự báo bằng ML) hoàn thành đúng hạn Q4 vào chỉ số dự án lớn của Công ty (<strong>CTY-11</strong>).",
+    impacts: ["cty-kpi-8"],
+    explanation: "<strong>Tác động lên Công ty:</strong> Đóng góp 1 dự án công nghệ chuyển đổi số chiến lược (dự báo bằng ML) hoàn thành đúng hạn Q4 vào chỉ số dự án lớn của Công ty (<strong>CTY-8</strong>).",
     contributions: {
-      "cty-kpi-11": { rate: "20%" }
+      "cty-kpi-8": { rate: "20%" }
     }
   },
   "it-kpi-5": {
     title: "IT-5: Đào tạo Machine Learning (Trọng số IT: 5%)",
     desc: "Huấn luyện kỹ năng phân tích sâu và tự chủ công nghệ thuật toán.",
-    impacts: ["cty-kpi-11"],
-    explanation: "<strong>Tác động lên Công ty:</strong> Nâng cao trình độ nhân sự R&D của IT, hỗ trợ triển khai thành công ứng dụng dự báo mua hàng (<strong>CTY-11</strong>).",
+    impacts: ["cty-kpi-8"],
+    explanation: "<strong>Tác động lên Công ty:</strong> Nâng cao trình độ nhân sự R&D của IT, hỗ trợ triển khai thành công ứng dụng dự báo mua hàng (<strong>CTY-8</strong>).",
     contributions: {
-      "cty-kpi-11": { rate: "Hỗ trợ" }
+      "cty-kpi-8": { rate: "Hỗ trợ" }
     }
   },
   "it-kpi-6": {
     title: "IT-6: Tự động hóa & Đào tạo N8N (Trọng số IT: 25%)",
     desc: "Triển khai 3 lớp hướng dẫn sử dụng N8N cho các phòng ban và 6 luồng automation tự động.",
-    impacts: ["cty-kpi-9"],
-    explanation: "<strong>Tác động lên Công ty:</strong> Đóng góp 50% vào mục tiêu tự động hóa 30% quy trình nội bộ của toàn doanh nghiệp (<strong>CTY-9</strong>).",
+    impacts: ["cty-kpi-6"],
+    explanation: "<strong>Tác động lên Công ty:</strong> Đóng góp 50% vào mục tiêu tự động hóa 30% quy trình nội bộ của toàn doanh nghiệp (<strong>CTY-6</strong>).",
     contributions: {
-      "cty-kpi-9": { rate: "50%" }
+      "cty-kpi-6": { rate: "50%" }
     }
   }
 };
@@ -301,6 +260,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     }
   }, [initialView]);
   const [selectedDept, setSelectedDept] = useState<"IT" | "CTY">("IT");
+  const [filterCompanyKpi, setFilterCompanyKpi] = useState<"all" | "it_contributed">("all");
   
   const [localYear, setLocalYear] = useState<string>("2026");
   const selectedYear = props.selectedYear ?? localYear;
@@ -344,7 +304,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   // Resolve KPIs and Mappings dynamically
   const rawActiveKpis = configData?.definitions?.[selectedDept] || FALLBACK_KPI_DEFINITIONS[selectedDept];
   const activeKpis = selectedDept === "CTY"
-    ? rawActiveKpis.filter((k: any) => ["cty-kpi-2", "cty-kpi-5", "cty-kpi-7", "cty-kpi-8", "cty-kpi-9", "cty-kpi-11"].includes(k.id))
+    ? (filterCompanyKpi === "it_contributed"
+        ? rawActiveKpis.filter((k: any) => ["cty-kpi-5", "cty-kpi-6", "cty-kpi-8"].includes(k.id))
+        : rawActiveKpis)
     : rawActiveKpis;
   const activeMappings = configData?.mappings || FALLBACK_STRATEGIC_MAPPINGS;
 
@@ -576,9 +538,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           else if (code.startsWith("7.")) taskKpiId = "cty-kpi-7";
           else if (code.startsWith("8.")) taskKpiId = "cty-kpi-8";
           else if (code.startsWith("9.")) taskKpiId = "cty-kpi-9";
-          else if (code.startsWith("10.")) taskKpiId = "cty-kpi-10";
-          else if (code.startsWith("11.")) taskKpiId = "cty-kpi-11";
-          else if (code.startsWith("12.")) taskKpiId = "cty-kpi-12";
         }
       }
       return { ...t, kpiId: taskKpiId };
@@ -1286,17 +1245,11 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
     // Dynamic resolution of Company KPIs from contributing IT KPIs
     if (dept === "CTY") {
-      if (kpiId === "cty-kpi-2") {
-        return getStrategicKpiProgress("it-kpi-1", "IT");
-      } else if (kpiId === "cty-kpi-5") {
-        return getStrategicKpiProgress("it-kpi-2", "IT");
-      } else if (kpiId === "cty-kpi-7") {
-        return getStrategicKpiProgress("it-kpi-3", "IT") * 0.5;
-      } else if (kpiId === "cty-kpi-8") {
+      if (kpiId === "cty-kpi-5") {
         return getStrategicKpiProgress("it-kpi-2", "IT") * 0.5;
-      } else if (kpiId === "cty-kpi-9") {
+      } else if (kpiId === "cty-kpi-6") {
         return getStrategicKpiProgress("it-kpi-6", "IT") * 0.5;
-      } else if (kpiId === "cty-kpi-11") {
+      } else if (kpiId === "cty-kpi-8") {
         return (
           (getStrategicKpiProgress("it-kpi-2", "IT") +
           getStrategicKpiProgress("it-kpi-3", "IT") +
@@ -1395,9 +1348,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             else if (code.startsWith("7.")) taskKpiId = "cty-kpi-7";
             else if (code.startsWith("8.")) taskKpiId = "cty-kpi-8";
             else if (code.startsWith("9.")) taskKpiId = "cty-kpi-9";
-            else if (code.startsWith("10.")) taskKpiId = "cty-kpi-10";
-            else if (code.startsWith("11.")) taskKpiId = "cty-kpi-11";
-            else if (code.startsWith("12.")) taskKpiId = "cty-kpi-12";
           }
         }
         return { ...t, kpiId: taskKpiId };
@@ -1421,17 +1371,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       "it-kpi-5": 100,
       "it-kpi-6": 100,
       "cty-kpi-1": 92,
-      "cty-kpi-2": 100,
-      "cty-kpi-3": 80,
-      "cty-kpi-4": 100,
-      "cty-kpi-5": 70,
-      "cty-kpi-6": 50,
-      "cty-kpi-7": 98,
-      "cty-kpi-8": 100,
-      "cty-kpi-9": 100,
-      "cty-kpi-10": 60,
-      "cty-kpi-11": 80,
-      "cty-kpi-12": 90
+      "cty-kpi-2": 80,
+      "cty-kpi-3": 100,
+      "cty-kpi-4": 50,
+      "cty-kpi-5": 75,
+      "cty-kpi-6": 30,
+      "cty-kpi-7": 60,
+      "cty-kpi-8": 80,
+      "cty-kpi-9": 90
     };
 
     const { end } = getQuarterRange(selectedPeriod);
@@ -1444,12 +1391,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   const getKpiFormulaTooltip = (kpiId: string): string => {
     if (selectedDept === "CTY") {
       const formulas: Record<string, string> = {
-        "cty-kpi-2": "Đồng bộ tự động = Tiến độ thực tế của IT-1 (% Đạt ngân sách).",
-        "cty-kpi-5": "Đồng bộ tự động = Tiến độ thực tế của IT-2 (Cải tiến CRM).",
-        "cty-kpi-7": "Đồng bộ tự động = Tiến độ thực tế của IT-3 (Vận hành kho NPP) × 50% (Tỷ lệ đóng góp IT).",
-        "cty-kpi-8": "Đồng bộ tự động = Tiến độ thực tế của IT-2 (Cải tiến CRM) × 50% (Tỷ lệ đóng góp IT).",
-        "cty-kpi-9": "Đồng bộ tự động = Tiến độ thực tế của IT-6 (Ứng dụng Automation) × 50% (Tỷ lệ đóng góp IT).",
-        "cty-kpi-11": "Đồng bộ tự động = Trung bình cộng tiến độ thực tế của IT-2, IT-3 và IT-4 × 60% (Tổng tỷ lệ đóng góp của 3 dự án IT)."
+        "cty-kpi-5": "Đồng bộ tự động = Tiến độ thực tế của IT-2 (Cải tiến CRM) × 50% (Tỷ lệ đóng góp IT).",
+        "cty-kpi-6": "Đồng bộ tự động = Tiến độ thực tế của IT-6 (Ứng dụng Automation) × 50% (Tỷ lệ đóng góp IT).",
+        "cty-kpi-8": "Đồng bộ tự động = Trung bình cộng tiến độ thực tế của IT-2, IT-3 và IT-4 × 60% (Tổng tỷ lệ đóng góp của 3 dự án IT)."
       };
       return formulas[kpiId] || "Tiến độ thực tế do Công ty ghi nhận.";
     } else {
@@ -1497,17 +1441,11 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           return getStrategicKpiProgress(id, "IT");
         };
 
-        if (kpi.id === "cty-kpi-2") {
-          pct = getItProgress("it-kpi-1");
-        } else if (kpi.id === "cty-kpi-5") {
-          pct = getItProgress("it-kpi-2");
-        } else if (kpi.id === "cty-kpi-7") {
-          pct = getItProgress("it-kpi-3") * 0.5;
-        } else if (kpi.id === "cty-kpi-8") {
+        if (kpi.id === "cty-kpi-5") {
           pct = getItProgress("it-kpi-2") * 0.5;
-        } else if (kpi.id === "cty-kpi-9") {
+        } else if (kpi.id === "cty-kpi-6") {
           pct = getItProgress("it-kpi-6") * 0.5;
-        } else if (kpi.id === "cty-kpi-11") {
+        } else if (kpi.id === "cty-kpi-8") {
           pct = ((getItProgress("it-kpi-2") + getItProgress("it-kpi-3") + getItProgress("it-kpi-4")) / 3) * 0.6;
         } else {
           // Other company KPIs default to manual scores or fallbacks
@@ -1523,11 +1461,11 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             // Fallback default CTY percentages
             const defaultCtyPcts: Record<string, number> = {
               "cty-kpi-1": 92,
-              "cty-kpi-3": 80,
-              "cty-kpi-4": 100,
-              "cty-kpi-6": 50,
-              "cty-kpi-10": 60,
-              "cty-kpi-12": 90
+              "cty-kpi-2": 80,
+              "cty-kpi-3": 100,
+              "cty-kpi-4": 50,
+              "cty-kpi-7": 60,
+              "cty-kpi-9": 90
             };
             pct = defaultCtyPcts[kpi.id] !== undefined ? defaultCtyPcts[kpi.id] : 0;
           }
@@ -1599,7 +1537,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       let achievementRate = pct || 0;
       let status: "achieved" | "warning" | "missed" = "missed";
       
-      const isBudgetControl = kpi.id === "it-kpi-1" || kpi.id === "cty-kpi-2";
+      const isBudgetControl = kpi.id === "it-kpi-1";
       if (isBudgetControl) {
         const { end } = getQuarterRange(selectedPeriod);
         let periodRatio = 1.0;
@@ -1611,7 +1549,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         const planned = budgetData?.totalPlanned;
         const spent = budgetData?.actualSpent;
         
-        const overrideVal = getKpiOverride(kpi.id === "cty-kpi-2" ? "it-kpi-1" : kpi.id);
+        const overrideVal = getKpiOverride(kpi.id);
         const progress = overrideVal !== undefined ? overrideVal : (() => {
           if (planned === undefined || planned === 0) return periodRatio * 100;
           const os = Math.max(0, spent - planned);
@@ -1634,7 +1572,13 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         else if (achievementRate >= 70) status = "warning";
       }
 
-      const itWeight = kpi.weight;
+      let itWeight = kpi.weight;
+      if (selectedDept === "CTY") {
+        const isItContributing = ["cty-kpi-5", "cty-kpi-6", "cty-kpi-8"].includes(kpi.id);
+        if (!isItContributing) {
+          itWeight = 0;
+        }
+      }
 
       const score = pct !== null ? (pct * itWeight) : 0;
       if (pct !== null) {
@@ -1661,12 +1605,10 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       let totalMax = 0;
       activeKpis.forEach((k: any) => {
         let rateNum = 0;
-        if (k.id === "cty-kpi-8") rateNum = 0.5;
-        else if (k.id === "cty-kpi-9") rateNum = 0.5;
-        else if (k.id === "cty-kpi-11") rateNum = 0.6;
-        else if (k.id === "cty-kpi-7") rateNum = 0.5;
-        else if (["cty-kpi-2", "cty-kpi-5", "cty-kpi-7"].includes(k.id)) rateNum = 0.0;
-        else rateNum = 1.0;
+        if (k.id === "cty-kpi-5") rateNum = 0.5;
+        else if (k.id === "cty-kpi-6") rateNum = 0.5;
+        else if (k.id === "cty-kpi-8") rateNum = 0.6;
+        else rateNum = 0.0;
         
         totalMax += k.weight * rateNum * 100;
       });
@@ -1720,19 +1662,16 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     }
 
     // 3. Fallback to hardcoded IT mappings if we match it-kpi
-    if (deptKpiId === "it-kpi-1" && ctyId === "cty-kpi-2") return "Gián tiếp";
     if (deptKpiId === "it-kpi-2") {
-      if (ctyId === "cty-kpi-8") return "50%";
-      if (ctyId === "cty-kpi-5") return "Hỗ trợ";
-      if (ctyId === "cty-kpi-11") return "20%";
+      if (ctyId === "cty-kpi-5") return "50%";
+      if (ctyId === "cty-kpi-8") return "20%";
     }
     if (deptKpiId === "it-kpi-3") {
-      if (ctyId === "cty-kpi-7") return "50%";
-      if (ctyId === "cty-kpi-11") return "20%";
+      if (ctyId === "cty-kpi-8") return "20%";
     }
-    if (deptKpiId === "it-kpi-4" && ctyId === "cty-kpi-11") return "20%";
-    if (deptKpiId === "it-kpi-5" && ctyId === "cty-kpi-11") return "Hỗ trợ";
-    if (deptKpiId === "it-kpi-6" && ctyId === "cty-kpi-9") return "50%";
+    if (deptKpiId === "it-kpi-4" && ctyId === "cty-kpi-8") return "20%";
+    if (deptKpiId === "it-kpi-5" && ctyId === "cty-kpi-8") return "Hỗ trợ";
+    if (deptKpiId === "it-kpi-6" && ctyId === "cty-kpi-6") return "50%";
 
     // 4. Default fallback if no metadata exists
     return "Liên kết";
@@ -1858,8 +1797,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
     if (contributions.length === 0) return null;
 
-    // Special logic for project-based KPI (like CTY-11)
-    if (ctyKpiId === "cty-kpi-11") {
+    // Special logic for project-based KPI (like CTY-8)
+    if (ctyKpiId === "cty-kpi-8") {
       let sum = 0;
       mapDeptKpis.forEach((kpi: any) => {
         const kpiId = kpi.id;
@@ -2749,6 +2688,24 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
               </Select>
             </div>
           )}
+
+          {selectedDept === "CTY" && activeView === "scorecard" && (
+            <div className="flex items-center gap-1.5 text-left animate-in fade-in duration-200">
+              <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Phạm vi:</span>
+              <Select 
+                value={filterCompanyKpi} 
+                onValueChange={(val) => setFilterCompanyKpi(val as any)}
+              >
+                <SelectTrigger className="w-[185px] h-9 text-xs font-semibold bg-surface border border-input rounded-lg px-2.5 shadow-sm text-foreground focus:ring-1 focus:ring-accent">
+                  <SelectValue placeholder="Phạm vi KPI" />
+                </SelectTrigger>
+                <SelectContent className="bg-surface border border-border rounded-lg shadow-md z-[9999] font-sans">
+                  <SelectItem value="all" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Tất cả KPI Công ty (9)</SelectItem>
+                  <SelectItem value="it_contributed" className="text-xs font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200">Chỉ KPI có IT đóng góp (3)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           
           <div className="flex items-center gap-1.5 text-left">
             <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Năm:</span>
@@ -3009,11 +2966,17 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                         {selectedDept === "CTY" ? `Trọng số Cty: ${(kpi.weight * 100).toFixed(0)}%` : `Tỷ trọng ${(kpi.weight * 100).toFixed(0)}%`}
                                       </span>
                                       {selectedDept === "CTY" && (() => {
-                                        const itWeight = kpi.id === "cty-kpi-11" ? kpi.weight * 0.6 : kpi.weight;
-                                        let rate = "100%";
-                                        if (kpi.id === "cty-kpi-11") rate = "60% (3/5 dự án)";
-                                        else if (["cty-kpi-2", "cty-kpi-7"].includes(kpi.id)) rate = "Gián tiếp";
-                                        else if (kpi.id === "cty-kpi-5") rate = "Hỗ trợ";
+                                        const isItContributing = ["cty-kpi-5", "cty-kpi-6", "cty-kpi-8"].includes(kpi.id);
+                                        if (!isItContributing) {
+                                          return (
+                                            <span className="bg-slate-100 text-slate-400 font-bold text-[10px] px-2.5 py-0.5 rounded-full shrink-0 font-sans inline-block ml-2 align-middle">
+                                              IT đóng góp: Không có (0%)
+                                            </span>
+                                          );
+                                        }
+                                        const itWeight = kpi.id === "cty-kpi-8" ? kpi.weight * 0.6 : kpi.weight * 0.5;
+                                        let rate = "50%";
+                                        if (kpi.id === "cty-kpi-8") rate = "60% (3/5 dự án)";
                                         return (
                                           <span className="bg-amber-100 text-amber-700 font-bold text-[10px] px-2.5 py-0.5 rounded-full shrink-0 font-sans inline-block ml-2 align-middle">
                                             IT đóng góp: {rate} ({itWeight > 0 ? `${(itWeight * 100).toFixed(0)}%` : "0%"})
@@ -3040,7 +3003,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                     )}
                                   </div>
 
-                                  {(kpi.id === "it-kpi-1" || kpi.id === "cty-kpi-2") && (
+                                  {kpi.id === "it-kpi-1" && (
                                     <div className="mt-2 text-xs font-bold text-accent bg-accent-soft/70 px-2.5 py-1.5 rounded-lg border border-accent/15 w-fit font-sans flex items-center gap-1.5 shadow-sm">
                                       <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shrink-0" />
                                       {(() => {
