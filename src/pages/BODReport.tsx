@@ -320,6 +320,7 @@ export default function BODReport() {
   const [selectedDept, setSelectedDept] = useState<string>("IT");
   const [isExportingMerged, setIsExportingMerged] = useState(false);
   const [mergedPdfPageSize, setMergedPdfPageSize] = useState<string>("A3_LANDSCAPE");
+  const [kpiViewMode, setKpiViewMode] = useState<"card" | "table">("card");
   const mergedOverviewRef = useRef<HTMLDivElement>(null);
   const mergedBscRef = useRef<HTMLDivElement>(null);
   const mergedActionPlanRef = useRef<HTMLDivElement>(null);
@@ -1443,6 +1444,8 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                  exportPdfTrigger={activeTab === "bsc" ? exportPdfTrigger : { count: 0, pageSize: "A4_LANDSCAPE" as const }}
                  exportPptxTrigger={activeTab === "bsc" ? exportPptxTrigger : 0}
                  initialView="scorecard"
+                 kpiViewMode={kpiViewMode}
+                 onKpiViewModeChange={setKpiViewMode}
                  selectedYear={selectedYear}
                  setSelectedYear={setSelectedYear}
                  selectedPeriod={selectedPeriod}
@@ -1758,6 +1761,8 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
               setSelectedPeriod={() => {}}
               selectedDept={selectedDept}
               setSelectedDept={setSelectedDept}
+              defaultKpiViewMode={kpiViewMode}
+              kpiViewMode={kpiViewMode}
             />
           </div>
           <div ref={mergedActionPlanRef} className="w-full">

@@ -739,7 +739,7 @@ export const ActionPlanDashboard = ({
         </div>
       )}
 
-      {(showAllSectionsForPrint || activeSubTab === "gaps") && (
+      {(showAllSectionsForPrint || activeSubTab === "gaps") && (laggingKpis.length > 0 || !showAllSectionsForPrint) && (
         /* SECTION 1: LAGGING KPIS & GAPS ACCORDION */
         <div className="card-executive p-6 bg-surface border border-border rounded-xl">
         <div className="flex items-start justify-between border-b border-border pb-3">

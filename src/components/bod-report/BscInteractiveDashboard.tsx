@@ -239,6 +239,9 @@ interface BscDashboardProps {
   setSelectedPeriod?: (period: string) => void;
   selectedDept?: "IT" | "CTY";
   setSelectedDept?: (dept: "IT" | "CTY") => void;
+  defaultKpiViewMode?: "card" | "table";
+  kpiViewMode?: "card" | "table";
+  onKpiViewModeChange?: (mode: "card" | "table") => void;
 }
 
 export const BscInteractiveDashboard = (props: BscDashboardProps) => {
@@ -248,7 +251,10 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     setPresentationMode = () => {},
     exportPdfTrigger = 0,
     exportPptxTrigger = 0,
-    initialView
+    initialView,
+    defaultKpiViewMode = "card",
+    kpiViewMode: propKpiViewMode,
+    onKpiViewModeChange
   } = props;
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -257,7 +263,18 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
   // State filters
   const [activeView, setActiveView] = useState<"scorecard" | "map">(initialView || "scorecard");
-  const [kpiViewMode, setKpiViewMode] = useState<"card" | "table">("card");
+  const [localKpiViewMode, setLocalKpiViewMode] = useState<"card" | "table">(defaultKpiViewMode);
+  
+  const kpiViewMode = propKpiViewMode !== undefined ? propKpiViewMode : localKpiViewMode;
+  
+  const changeKpiViewMode = (mode: "card" | "table") => {
+    if (onKpiViewModeChange) {
+      onKpiViewModeChange(mode);
+    } else {
+      setLocalKpiViewMode(mode);
+    }
+  };
+
   const [isAddKpiOpen, setIsAddKpiOpen] = useState(false);
   const [isEditKpiOpen, setIsEditKpiOpen] = useState(false);
   const [selectedEditKpi, setSelectedEditKpi] = useState<any>(null);
@@ -271,6 +288,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       setActiveView(initialView);
     }
   }, [initialView]);
+
+  useEffect(() => {
+    if (defaultKpiViewMode) {
+      changeKpiViewMode(defaultKpiViewMode);
+    }
+  }, [defaultKpiViewMode]);
 
   const [localDept, setLocalDept] = useState<"IT" | "CTY">("IT");
   const selectedDept = props.selectedDept ?? localDept;
@@ -2937,7 +2960,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/60 w-fit rounded-lg border border-slate-200/60 dark:border-slate-700/50 font-heading">
                   <button
                     type="button"
-                    onClick={() => setKpiViewMode("card")}
+                    onClick={() => changeKpiViewMode("card")}
                     className={`text-[11.5px] font-bold px-3 py-1 rounded-md transition-all flex items-center gap-1.5 border-none focus:outline-none cursor-pointer h-7 ${
                       kpiViewMode === "card"
                         ? "bg-white dark:bg-slate-900 text-primary dark:text-slate-100 shadow-sm border border-slate-200/50 dark:border-slate-850"
@@ -2949,7 +2972,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setKpiViewMode("table")}
+                    onClick={() => changeKpiViewMode("table")}
                     className={`text-[11.5px] font-bold px-3 py-1 rounded-md transition-all flex items-center gap-1.5 border-none focus:outline-none cursor-pointer h-7 ${
                       kpiViewMode === "table"
                         ? "bg-white dark:bg-slate-900 text-primary dark:text-slate-100 shadow-sm border border-slate-200/50 dark:border-slate-850"
