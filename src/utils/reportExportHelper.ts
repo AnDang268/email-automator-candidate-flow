@@ -23,7 +23,8 @@ export function getExportDateStr(): string {
 
 const PRINT_CSS = `
   .pdf-print-mode {
-    width: 1480px !important;
+    width: max-content !important;
+    min-width: 1480px !important;
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
