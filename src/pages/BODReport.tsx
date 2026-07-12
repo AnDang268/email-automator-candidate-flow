@@ -60,7 +60,7 @@ import { BscInteractiveDashboard } from "@/components/bod-report/BscInteractiveD
 import { ActionPlanDashboard } from "@/components/bod-report/ActionPlanDashboard";
 import { exportMergedToPdf, getExportDateStr } from "@/utils/reportExportHelper";
 import { KpiAttachmentDialog } from "@/components/bod-report/KpiAttachmentDialog";
-import { ThemeSettings, ThemeConfig, DEFAULT_THEME_CONFIG, applyThemeConfigToDOM } from "@/components/bod-report/ThemeSettings";
+import { ThemeSettings, ThemeConfig, DEFAULT_THEME_CONFIG, applyThemeConfigToDOM, getHeroBgStyle } from "@/components/bod-report/ThemeSettings";
 import { Palette } from "lucide-react";
 
 export default function BODReport() {
@@ -255,6 +255,8 @@ export default function BODReport() {
       "1.5x": "0.67"
     };
 
+    const { background: heroBg, isLight: isHeroLight } = getHeroBgStyle(c);
+
     return {
       "--theme-font-family": fonts[c.fontFamily] || fonts["Outfit"],
       "--theme-font-scale": scale.toString(),
@@ -265,6 +267,16 @@ export default function BODReport() {
       "--radius": radii[c.borderRadius] || radii["Mặc định"],
       "--theme-table-padding": densities[c.tableDensity] || densities["Cân bằng"],
       "--gradient-primary": colorScheme.gradient,
+
+      // Dashboard Hero Background variables
+      "--theme-hero-bg": heroBg,
+      "--theme-hero-border": isHeroLight ? "rgba(15, 23, 42, 0.12)" : "rgba(245, 158, 11, 0.25)",
+      "--theme-hero-divider": isHeroLight ? "rgba(15, 23, 42, 0.1)" : "rgba(51, 65, 85, 0.5)",
+      "--theme-hero-progress-bg": isHeroLight ? "rgba(15, 23, 42, 0.08)" : "rgba(15, 23, 42, 0.6)",
+      "--insights-text-white": isHeroLight ? "#0f172a" : "#ffffff",
+      "--insights-text-light": isHeroLight ? "#334155" : "#f8fafc",
+      "--insights-text-muted": isHeroLight ? "#64748b" : "#cbd5e1",
+      "--insights-text-dimmed": isHeroLight ? "#94a3b8" : "#94a3b8",
 
       // Semantic HSL
       "--theme-success": hexToHslStr(c.colorSuccess),

@@ -282,3 +282,16 @@ h1, h2, h3, h4, h5, h6 {
   outline: none !important;
 }
 
+/* EnhancedDialog responsive max-width overrides to bypass dialog-responsive.css !important values */
+@media (min-width: 768px) {
+  [role="dialog"].dialog-max-sm, [data-radix-dialog-content].dialog-max-sm { max-width: 450px !important; width: 90vw !important; }
+  [role="dialog"].dialog-max-md, [data-radix-dialog-content].dialog-max-md { max-width: 600px !important; width: 90vw !important; }
+  [role="dialog"].dialog-max-lg, [data-radix-dialog-content].dialog-max-lg { max-width: 750px !important; width: 90vw !important; }
+  [role="dialog"].dialog-max-xl, [data-radix-dialog-content].dialog-max-xl { max-width: 900px !important; width: 90vw !important; }
+  [role="dialog"].dialog-max-2xl, [data-radix-dialog-content].dialog-max-2xl { max-width: 1100px !important; width: 90vw !important; }
+  [role="dialog"].dialog-max-3xl, [data-radix-dialog-content].dialog-max-3xl { max-width: 1280px !important; width: 90vw !important; }
+  [role="dialog"].dialog-max-4xl, [data-radix-dialog-content].dialog-max-4xl { max-width: 1440px !important; width: 95vw !important; }
+  [role="dialog"].dialog-max-5xl, [data-radix-dialog-content].dialog-max-5xl { max-width: 1600px !important; width: 95vw !important; }
+}
+
+

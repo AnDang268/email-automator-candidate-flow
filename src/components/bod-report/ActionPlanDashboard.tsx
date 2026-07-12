@@ -1067,33 +1067,23 @@ export const ActionPlanDashboard = ({
       {(showAllSectionsForPrint || activeSubTab === "gaps") && (
       /* SECTION 3: INTERACTIVE STRATEGIC NOTES BUILDER */
       <div className="card-executive p-6 bg-surface border border-border rounded-xl space-y-4">
-        <div className="flex items-start justify-between border-b border-border pb-3">
-          <div className="text-left font-sans">
-            <span className="eyebrow uppercase tracking-widest text-slate-500 text-xs">Chỉ đạo chiến lược</span>
-            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mt-1 font-heading">
-              Ghi chú Kế hoạch Hành động Tổng thể (Kỳ {selectedPeriod} {selectedYear})
-            </h3>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Ghi lại kết luận, chỉ đạo cải thiện chung của Ban điều hành và Kế hoạch cho các quý tiếp theo.
-            </p>
-          </div>
-          {!expandedMode && (
-            <button
-              type="button"
-              disabled={saveNotesMutation.isPending}
-              onClick={() => saveNotesMutation.mutate()}
-              className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-heading text-sm font-bold px-4.5 py-2.5 rounded-lg cursor-pointer transition-all border-none disabled:opacity-50 print-hidden"
-            >
-              <Save className="h-4 w-4" />
-              {saveNotesMutation.isPending ? "Đang lưu..." : "Lưu kế hoạch"}
-            </button>
-          )}
-        </div>
-
         <div className="font-sans text-left space-y-2">
-          <label className="block text-sm font-extrabold text-slate-650 dark:text-slate-300 uppercase tracking-wider">
-            Kết luận Điểm cần cải thiện & Phân công trách nhiệm:
-          </label>
+          <div className="flex justify-between items-center">
+            <label className="block text-xs font-bold text-red-700 dark:text-red-400 uppercase tracking-wider">
+              Kết luận Điểm cần cải thiện & Phân công trách nhiệm:
+            </label>
+            {!expandedMode && (
+              <button
+                type="button"
+                disabled={saveNotesMutation.isPending}
+                onClick={() => saveNotesMutation.mutate()}
+                className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-heading text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition-all border-none disabled:opacity-50 print-hidden shadow-sm"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {saveNotesMutation.isPending ? "Đang lưu..." : "Lưu kế hoạch"}
+              </button>
+            )}
+          </div>
           {expandedMode ? (
             <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border/80 bg-slate-100/40 dark:bg-slate-900/25 min-h-[120px] leading-relaxed whitespace-pre-line text-left">
               {improvementNotes || getDefaultImprovementNotes() || "Chưa có kết luận chỉ đạo chiến lược cho kỳ này."}

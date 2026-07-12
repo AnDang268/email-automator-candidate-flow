@@ -382,16 +382,16 @@ All colors MUST be HSL.
 
   /* Helper classes for text contrast in dark hero banners */
   .insights-white-text {
-    color: #ffffff !important;
+    color: var(--insights-text-white, #ffffff) !important;
   }
   .insights-light-text {
-    color: #f8fafc !important;
+    color: var(--insights-text-light, #f8fafc) !important;
   }
   .insights-muted-text {
-    color: #cbd5e1 !important;
+    color: var(--insights-text-muted, #cbd5e1) !important;
   }
   .insights-dimmed-text {
-    color: #94a3b8 !important;
+    color: var(--insights-text-dimmed, #94a3b8) !important;
   }
 }
 

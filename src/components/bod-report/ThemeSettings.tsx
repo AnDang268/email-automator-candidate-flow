@@ -21,6 +21,10 @@ export interface ThemeConfig {
   language: "Tiếng Việt" | "English";
   numberFormat: "VN" | "US";
   dateFormat: "DD/MM/YYYY" | "YYYY-MM-DD";
+
+  dashboardHeroBg: string;
+  dashboardHeroBgColor1: string;
+  dashboardHeroBgColor2: string;
   
   // Scope settings to allow fine-tuning per page/area
   scopeFontFamily: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
@@ -81,6 +85,10 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   language: "Tiếng Việt",
   numberFormat: "VN",
   dateFormat: "DD/MM/YYYY",
+
+  dashboardHeroBg: "Mặc định (Navy)",
+  dashboardHeroBgColor1: "#0a192f",
+  dashboardHeroBgColor2: "#172a45",
   
   scopeFontFamily: "Chỉ Báo cáo BOD",
   scopeFontSize: "Chỉ Báo cáo BOD",
@@ -181,6 +189,63 @@ export function calculateContrast(hex1: string, hex2: string): number {
   const brightest = Math.max(l1, l2);
   const darkest = Math.min(l1, l2);
   return parseFloat(((brightest + 0.05) / (darkest + 0.05)).toFixed(2));
+}
+
+export function isHexColorLight(hex: string): boolean {
+  if (!hex) return false;
+  const cleanHex = hex.replace(/^#/, "");
+  if (cleanHex.length !== 6) return false;
+  const r = parseInt(cleanHex.substring(0, 2), 16);
+  const g = parseInt(cleanHex.substring(2, 4), 16);
+  const b = parseInt(cleanHex.substring(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6;
+}
+
+export function getHeroBgStyle(config: ThemeConfig): { background: string; isLight: boolean } {
+  let background = "linear-gradient(135deg, #0a192f 0%, #0f2a4a 50%, #172a45 100%)";
+  let isLight = false;
+
+  switch (config.dashboardHeroBg) {
+    case "Đỏ Kiên Thành":
+      background = "linear-gradient(135deg, #7f0000 0%, #9F0000 50%, #5f0000 100%)";
+      break;
+    case "Xám tối giản":
+      background = "linear-gradient(135deg, #334155 0%, #475569 50%, #1e293b 100%)";
+      break;
+    case "Xanh lục bảo":
+      background = "linear-gradient(135deg, #064e3b 0%, #047857 50%, #022c22 100%)";
+      break;
+    case "Xanh chàm":
+      background = "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #111827 100%)";
+      break;
+    case "Tối tối giản":
+      background = "linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #020617 100%)";
+      break;
+    case "Sáng tinh tế":
+      background = "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 50%, #e2e8f0 100%)";
+      isLight = true;
+      break;
+    case "Màu đơn sắc": {
+      const c1 = config.dashboardHeroBgColor1 || "#0a192f";
+      background = c1;
+      isLight = isHexColorLight(c1);
+      break;
+    }
+    case "Màu chuyển sắc": {
+      const c1 = config.dashboardHeroBgColor1 || "#0a192f";
+      const c2 = config.dashboardHeroBgColor2 || "#172a45";
+      background = `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`;
+      isLight = isHexColorLight(c1) && isHexColorLight(c2);
+      break;
+    }
+    default:
+      // "Mặc định (Navy)"
+      background = "linear-gradient(135deg, #0a192f 0%, #0f2a4a 50%, #172a45 100%)";
+      break;
+  }
+
+  return { background, isLight };
 }
 
 // Global DOM applicator for theme config, exported for App.tsx mount sync
@@ -297,6 +362,17 @@ export const applyThemeConfigToDOM = (config: ThemeConfig) => {
   // Apply Spacing & Layout
   root.style.setProperty("--theme-spacing-multiplier", (config.spacingMultiplier || 1.0).toString());
   root.style.setProperty("--theme-container-max-width", config.containerMaxWidth || "1440px");
+
+  // Apply Dashboard Hero Background variables
+  const { background: heroBg, isLight: isHeroLight } = getHeroBgStyle(config);
+  root.style.setProperty("--theme-hero-bg", heroBg);
+  root.style.setProperty("--theme-hero-border", isHeroLight ? "rgba(15, 23, 42, 0.12)" : "rgba(245, 158, 11, 0.25)");
+  root.style.setProperty("--theme-hero-divider", isHeroLight ? "rgba(15, 23, 42, 0.1)" : "rgba(51, 65, 85, 0.5)");
+  root.style.setProperty("--theme-hero-progress-bg", isHeroLight ? "rgba(15, 23, 42, 0.08)" : "rgba(15, 23, 42, 0.6)");
+  root.style.setProperty("--insights-text-white", isHeroLight ? "#0f172a" : "#ffffff");
+  root.style.setProperty("--insights-text-light", isHeroLight ? "#334155" : "#f8fafc");
+  root.style.setProperty("--insights-text-muted", isHeroLight ? "#64748b" : "#cbd5e1");
+  root.style.setProperty("--insights-text-dimmed", isHeroLight ? "#94a3b8" : "#94a3b8");
 
   // Apply Semantic & Surface Colors in HSL
   root.style.setProperty("--success-custom", hexToHslStr(config.colorSuccess || "#10b981"));
@@ -443,6 +519,18 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
     { label: "Xanh lam", colorClass: "bg-blue-600", hex: "#2563eb" },
     { label: "Xanh lục bảo", colorClass: "bg-emerald-600", hex: "#059669" },
     { label: "Xanh chàm", colorClass: "bg-indigo-600", hex: "#4f46e5" }
+  ];
+
+  const dashboardHeroBgPresets = [
+    { label: "Mặc định (Navy)", previewBg: "linear-gradient(135deg, #0a192f 0%, #172a45 100%)" },
+    { label: "Đỏ Kiên Thành", previewBg: "linear-gradient(135deg, #7f0000 0%, #5f0000 100%)" },
+    { label: "Xám tối giản", previewBg: "linear-gradient(135deg, #334155 0%, #1e293b 100%)" },
+    { label: "Xanh lục bảo", previewBg: "linear-gradient(135deg, #064e3b 0%, #022c22 100%)" },
+    { label: "Xanh chàm", previewBg: "linear-gradient(135deg, #1e1b4b 0%, #111827 100%)" },
+    { label: "Tối tối giản", previewBg: "linear-gradient(135deg, #0f172a 0%, #020617 100%)" },
+    { label: "Sáng tinh tế", previewBg: "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)" },
+    { label: "Màu đơn sắc", previewBg: "#4f46e5" },
+    { label: "Màu chuyển sắc", previewBg: "linear-gradient(135deg, #3b82f6 0%, #ec4899 100%)" }
   ];
 
   const tableDensities = ["Siêu nén", "Cân bằng", "Rộng rãi"];
@@ -848,14 +936,85 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                   </div>
                 </div>
 
-                {/* 1.6. Cấu hình Typography nâng cao (H1, H2, H3, Body, Caption, Label) */}
+                {/* 1.6. Màu nền Banner Dashboard */}
+                <div className="space-y-3 pt-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Màu nền Banner Dashboard (Hero Background)
+                  </label>
+                  
+                  {/* Preset Grid */}
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                    {dashboardHeroBgPresets.map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, dashboardHeroBg: preset.label }))}
+                        className={`h-11 px-3 rounded-lg border flex items-center gap-2.5 text-xs font-semibold cursor-pointer transition-all ${
+                          tempConfig.dashboardHeroBg === preset.label
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300"
+                        }`}
+                      >
+                        <span 
+                          className="w-3.5 h-3.5 rounded-full border border-black/10 shrink-0" 
+                          style={{ background: preset.previewBg }} 
+                        />
+                        <span className="flex-1 text-left truncate">{preset.label}</span>
+                        {tempConfig.dashboardHeroBg === preset.label && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Custom Pickers if Solid/Gradient custom selected */}
+                  {(tempConfig.dashboardHeroBg === "Màu đơn sắc" || tempConfig.dashboardHeroBg === "Màu chuyển sắc") && (
+                    <div className="p-3 border border-slate-100 dark:border-slate-800 rounded-lg bg-slate-50/50 dark:bg-slate-900/50 flex flex-wrap gap-4 items-center animate-in fade-in duration-200">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-slate-600 dark:text-slate-400">
+                          {tempConfig.dashboardHeroBg === "Màu đơn sắc" ? "Chọn màu nền:" : "Màu bắt đầu (Start):"}
+                        </span>
+                        <input
+                          type="color"
+                          value={tempConfig.dashboardHeroBgColor1 || "#0a192f"}
+                          onChange={(e) => setTempConfig(prev => ({ ...prev, dashboardHeroBgColor1: e.target.value }))}
+                          className="w-8 h-8 border rounded cursor-pointer p-0"
+                        />
+                        <input
+                          type="text"
+                          value={tempConfig.dashboardHeroBgColor1 || "#0a192f"}
+                          onChange={(e) => setTempConfig(prev => ({ ...prev, dashboardHeroBgColor1: e.target.value }))}
+                          className="w-20 h-8 border rounded text-[11px] px-1 text-center font-mono dark:bg-slate-950 dark:border-slate-800"
+                        />
+                      </div>
+
+                      {tempConfig.dashboardHeroBg === "Màu chuyển sắc" && (
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-slate-600 dark:text-slate-400">Màu kết thúc (End):</span>
+                          <input
+                            type="color"
+                            value={tempConfig.dashboardHeroBgColor2 || "#172a45"}
+                            onChange={(e) => setTempConfig(prev => ({ ...prev, dashboardHeroBgColor2: e.target.value }))}
+                            className="w-8 h-8 border rounded cursor-pointer p-0"
+                          />
+                          <input
+                            type="text"
+                            value={tempConfig.dashboardHeroBgColor2 || "#172a45"}
+                            onChange={(e) => setTempConfig(prev => ({ ...prev, dashboardHeroBgColor2: e.target.value }))}
+                            className="w-20 h-8 border rounded text-[11px] px-1 text-center font-mono dark:bg-slate-950 dark:border-slate-800"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* 1.7. Cấu hình Typography nâng cao (H1, H2, H3, Body, Caption, Label) */}
                 <div className="border border-slate-200 rounded-lg overflow-hidden bg-slate-50/50 dark:bg-slate-900/50">
                   <button
                     type="button"
                     onClick={() => setShowAdvancedTypo(!showAdvancedTypo)}
                     className="w-full h-11 px-4 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between hover:bg-slate-100/50 transition-colors"
                   >
-                    <span>1.6 Cấu hình chi tiết phông chữ (Typography Scale)</span>
+                    <span>1.7 Cấu hình chi tiết phông chữ (Typography Scale)</span>
                     <span className="text-muted-foreground">{showAdvancedTypo ? "▼ Thu gọn" : "▲ Mở rộng"}</span>
                   </button>
 
@@ -921,14 +1080,14 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                   )}
                 </div>
 
-                {/* 1.7. Bảng màu ngữ nghĩa & Các cấp nền (Semantic Colors & Surface Levels) */}
+                {/* 1.8. Bảng màu ngữ nghĩa & Các cấp nền (Semantic Colors & Surface Levels) */}
                 <div className="border border-slate-200 rounded-lg overflow-hidden bg-slate-50/50 dark:bg-slate-900/50">
                   <button
                     type="button"
                     onClick={() => setShowAdvancedColors(!showAdvancedColors)}
                     className="w-full h-11 px-4 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between hover:bg-slate-100/50 transition-colors"
                   >
-                    <span>1.7 Bảng màu ngữ nghĩa & Cấp độ nền (Colors & Contrast)</span>
+                    <span>1.8 Bảng màu ngữ nghĩa & Cấp độ nền (Colors & Contrast)</span>
                     <span className="text-muted-foreground">{showAdvancedColors ? "▼ Thu gọn" : "▲ Mở rộng"}</span>
                   </button>
 

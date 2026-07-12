@@ -33,14 +33,14 @@ export function EnhancedDialog({
   children
 }: EnhancedDialogProps) {
   const maxWidthClasses = {
-    sm: "sm:max-w-[450px]",
-    md: "sm:max-w-[600px]",
-    lg: "sm:max-w-[750px]",
-    xl: "sm:max-w-[900px]",
-    "2xl": "sm:max-w-[1100px]",
-    "3xl": "sm:max-w-[1280px]",
-    "4xl": "sm:max-w-[1440px]",
-    "5xl": "sm:max-w-[1600px]"
+    sm: "dialog-max-sm",
+    md: "dialog-max-md",
+    lg: "dialog-max-lg",
+    xl: "dialog-max-xl",
+    "2xl": "dialog-max-2xl",
+    "3xl": "dialog-max-3xl",
+    "4xl": "dialog-max-4xl",
+    "5xl": "dialog-max-5xl"
   };
 
   return (

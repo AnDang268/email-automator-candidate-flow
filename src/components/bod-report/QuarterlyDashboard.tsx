@@ -1545,7 +1545,14 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       </div>
 
       {/* SECTION 0: EXECUTIVE INSIGHTS HERO BANNER */}
-      <div className="bg-gradient-to-br from-[#0a192f] via-[#0f2a4a] to-[#172a45] border border-amber-500/25 rounded-3xl p-6 md:p-8 shadow-2xl text-left relative overflow-hidden">
+      <div 
+        className="rounded-3xl p-6 md:p-8 shadow-2xl text-left relative overflow-hidden transition-all duration-300"
+        style={{
+          background: "var(--theme-hero-bg, linear-gradient(to bottom right, #0a192f, #0f2a4a, #172a45))",
+          borderColor: "var(--theme-hero-border, rgba(245, 158, 11, 0.25))",
+          borderWidth: "1px"
+        }}
+      >
         {/* Background Subtle Light Effect */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-accent/5 rounded-full blur-3xl pointer-events-none"></div>
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-gold/5 rounded-full blur-3xl pointer-events-none"></div>
@@ -1572,7 +1579,13 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             
             {/* Gold Progress Bar */}
             <div className="space-y-2">
-              <div className="h-3 w-full overflow-hidden rounded-full bg-slate-900/60 border border-slate-800">
+              <div 
+                className="h-3 w-full overflow-hidden rounded-full border transition-all duration-300"
+                style={{
+                  backgroundColor: "var(--theme-hero-progress-bg, rgba(15, 23, 42, 0.6))",
+                  borderColor: "var(--theme-hero-border, #1e293b)"
+                }}
+              >
                 <div 
                   className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-600 transition-all shadow-[0_0_8px_rgba(245,158,11,0.5)]" 
                   style={{ width: `${totalBscWeighted}%` }}
@@ -1590,7 +1603,10 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           </div>
 
           {/* Right Block: 3 Column Insights Grid */}
-          <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-3 gap-5 border-t lg:border-t-0 lg:border-l border-slate-700/50 pt-6 lg:pt-0 lg:pl-8">
+          <div 
+            className="lg:col-span-7 grid grid-cols-1 md:grid-cols-3 gap-5 border-t lg:border-t-0 lg:border-l pt-6 lg:pt-0 lg:pl-8 transition-all duration-300"
+            style={{ borderColor: "var(--theme-hero-divider, rgba(51, 65, 85, 0.5))" }}
+          >
             <div className="space-y-3 text-left">
               <span className="text-xs font-bold uppercase tracking-widest block font-heading" style={{ color: '#34d399' }}>★ Điểm sáng</span>
               <div className="text-3xl md:text-4xl font-black num font-heading insights-white-text">{highlightValue.toFixed(0)}%</div>
@@ -1615,7 +1631,10 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         </div>
 
         {/* Bottom Block: Ghi chú điều hành (Executive Notes) */}
-        <div className="mt-8 pt-6 border-t border-slate-700/50">
+        <div 
+          className="mt-8 pt-6 border-t transition-all duration-300"
+          style={{ borderColor: "var(--theme-hero-divider, rgba(51, 65, 85, 0.5))" }}
+        >
           <div className="flex items-center gap-2 mb-4 text-xs md:text-sm font-bold uppercase tracking-wider font-heading" style={{ color: '#fbbf24' }}>
             <AlertTriangle className="h-4.5 w-4.5 text-amber-400" />
             Ghi chú điều hành & Blocker chi tiết
@@ -1625,7 +1644,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               <div key={note.code} className="flex items-start gap-2.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0 mt-1.5"></span>
                 <div>
-                  <span className="font-bold text-slate-200">{note.code} ({note.label}):</span> {note.note}
+                  <span className="font-bold insights-white-text">{note.code} ({note.label}):</span> {note.note}
                 </div>
               </div>
             ))}
