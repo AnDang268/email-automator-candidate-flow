@@ -171,7 +171,7 @@ const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100 flex overflow-hidden">
+    <div className="h-[100dvh] w-full bg-gradient-to-br from-slate-50 to-gray-100 flex overflow-hidden">
       {/* Mobile Menu Button */}
       <button
         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}

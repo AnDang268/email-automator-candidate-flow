@@ -500,6 +500,14 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
     setTempConfig(config);
   }, [config]);
 
+  // Apply temporary changes instantly to the DOM and parent state for real-time live preview
+  useEffect(() => {
+    applyThemeConfigToDOM(tempConfig);
+    if (onThemeChange) {
+      onThemeChange(tempConfig);
+    }
+  }, [tempConfig, onThemeChange]);
+
   // Option lists
   const fontFamilies = ["Plus Jakarta Sans", "Inter", "Outfit", "Roboto", "Montserrat", "System UI"];
   
@@ -787,6 +795,10 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                 </span>
               </div>
               
+              <div className="text-xs p-3.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 dark:border-amber-500/10 rounded-xl font-semibold leading-relaxed">
+                💡 <b>Xem trước trực quan (Live Preview):</b> Mọi thay đổi thiết kế sẽ hiển thị trực tiếp trên hệ thống ngay khi bấm chọn. Hãy nhấn nút <b>"Lưu cấu hình"</b> màu đỏ ở dưới cùng để lưu lại vĩnh viễn các tùy chỉnh này.
+              </div>
+              
               <div className="space-y-5">
                 {/* 1.1. Phông chữ */}
                 <div className="space-y-2">
@@ -948,7 +960,24 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                       <button
                         key={preset.label}
                         type="button"
-                        onClick={() => setTempConfig(prev => ({ ...prev, dashboardHeroBg: preset.label }))}
+                        onClick={() => {
+                          const colorsMap: Record<string, { c1: string; c2: string }> = {
+                            "Mặc định (Navy)": { c1: "#0a192f", c2: "#172a45" },
+                            "Đỏ Kiên Thành": { c1: "#7f0000", c2: "#5f0000" },
+                            "Xám tối giản": { c1: "#334155", c2: "#1e293b" },
+                            "Xanh lục bảo": { c1: "#064e3b", c2: "#022c22" },
+                            "Xanh chàm": { c1: "#1e1b4b", c2: "#111827" },
+                            "Tối tối giản": { c1: "#0f172a", c2: "#020617" },
+                            "Sáng tinh tế": { c1: "#f8fafc", c2: "#e2e8f0" }
+                          };
+                          const mapped = colorsMap[preset.label];
+                          setTempConfig(prev => ({
+                            ...prev,
+                            dashboardHeroBg: preset.label,
+                            dashboardHeroBgColor1: mapped ? mapped.c1 : prev.dashboardHeroBgColor1,
+                            dashboardHeroBgColor2: mapped ? mapped.c2 : prev.dashboardHeroBgColor2
+                          }));
+                        }}
                         className={`h-11 px-3 rounded-lg border flex items-center gap-2.5 text-xs font-semibold cursor-pointer transition-all ${
                           tempConfig.dashboardHeroBg === preset.label
                             ? "border-primary bg-primary/5 text-primary shadow-sm"
@@ -1005,6 +1034,77 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                       )}
                     </div>
                   )}
+
+                  {/* Real-time mini card preview */}
+                  <div className="pt-1.5 pb-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400 block mb-1.5">
+                      Xem trước thực tế (Real-time Preview)
+                    </span>
+                    {(() => {
+                      let background = "linear-gradient(135deg, #0a192f 0%, #172a45 100%)";
+                      let isLight = false;
+                      switch (tempConfig.dashboardHeroBg) {
+                        case "Đỏ Kiên Thành":
+                          background = "linear-gradient(135deg, #7f0000 0%, #5f0000 100%)";
+                          break;
+                        case "Xám tối giản":
+                          background = "linear-gradient(135deg, #334155 0%, #1e293b 100%)";
+                          break;
+                        case "Xanh lục bảo":
+                          background = "linear-gradient(135deg, #064e3b 0%, #022c22 100%)";
+                          break;
+                        case "Xanh chàm":
+                          background = "linear-gradient(135deg, #1e1b4b 0%, #111827 100%)";
+                          break;
+                        case "Tối tối giản":
+                          background = "linear-gradient(135deg, #0f172a 0%, #020617 100%)";
+                          break;
+                        case "Sáng tinh tế":
+                          background = "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)";
+                          isLight = true;
+                          break;
+                        case "Màu đơn sắc":
+                          background = tempConfig.dashboardHeroBgColor1 || "#0a192f";
+                          isLight = isHexColorLight(background);
+                          break;
+                        case "Màu chuyển sắc":
+                          background = `linear-gradient(135deg, ${tempConfig.dashboardHeroBgColor1 || "#0a192f"} 0%, ${tempConfig.dashboardHeroBgColor2 || "#172a45"} 100%)`;
+                          isLight = isHexColorLight(tempConfig.dashboardHeroBgColor1 || "#0a192f") && isHexColorLight(tempConfig.dashboardHeroBgColor2 || "#172a45");
+                          break;
+                        default:
+                          break;
+                      }
+                      return (
+                        <div 
+                          className="p-4 rounded-xl border flex flex-col justify-between h-28 relative overflow-hidden transition-all duration-300 font-heading shadow-inner"
+                          style={{
+                            background,
+                            borderColor: isLight ? "rgba(15, 23, 42, 0.12)" : "rgba(245, 158, 11, 0.25)",
+                            color: isLight ? "#0f172a" : "#ffffff"
+                          }}
+                        >
+                          <div className="absolute top-0 right-0 w-32 h-32 bg-accent/5 rounded-full blur-xl pointer-events-none"></div>
+                          <div className="flex justify-between items-start z-10">
+                            <span className="text-[9px] font-bold tracking-widest uppercase">★ BẢNG ĐIỂM ĐIỀU HÀNH BSC</span>
+                            <span className="px-2 py-0.5 rounded-full text-[8px] font-black tracking-wider uppercase border" style={{
+                              color: isLight ? "#0f172a" : "#fbbf24",
+                              borderColor: isLight ? "rgba(15, 23, 42, 0.2)" : "rgba(251, 191, 36, 0.4)",
+                              backgroundColor: isLight ? "rgba(15, 23, 42, 0.05)" : "rgba(251, 191, 36, 0.1)"
+                            }}>
+                              CẢNH BÁO
+                            </span>
+                          </div>
+                          <div className="flex items-baseline gap-2 z-10">
+                            <span className="text-3xl font-black tracking-tighter">58.4%</span>
+                            <span className="text-[10px] opacity-70">Khởi đầu → Mục tiêu 100%</span>
+                          </div>
+                          <div className="text-[10px] opacity-80 leading-snug z-10 truncate">
+                            Màu nền sẽ thay đổi thực tế trên Dashboard banner sau khi lưu cấu hình.
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
 
                 {/* 1.7. Cấu hình Typography nâng cao (H1, H2, H3, Body, Caption, Label) */}

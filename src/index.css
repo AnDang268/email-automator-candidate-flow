@@ -109,8 +109,8 @@ All colors MUST be HSL.
   --secondary-foreground: 222 59% 9%;
   --muted: 218 57% 97%;
   --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 210 47% 49%;
-  --accent-foreground: 0 0% 100%;
+  --accent: 210 100% 96%;
+  --accent-foreground: 220 79% 15%;
   --destructive: 359 71% 55%;
   --destructive-foreground: 0 0% 100%;
   --border: 216 20% 90%;
@@ -418,6 +418,19 @@ All colors MUST be HSL.
 /* Base font scaling */
 .bod-report-theme-root {
   font-size: calc(var(--theme-font-scale, 1) * 1rem) !important;
+  background-color: hsl(var(--bg-page-custom-hsl, 210 20% 98%)) !important;
+}
+
+.bod-report-theme-root .card-executive,
+.bod-report-theme-root .bg-surface {
+  background-color: hsl(var(--bg-card-custom-hsl, 0 0% 100%)) !important;
+}
+
+/* Defensive override for scorecard banner card (ensures color changes even if markup is cached) */
+.bod-report-theme-root .bg-gradient-to-br.from-\[\#0a192f\],
+.bod-report-theme-root .rounded-3xl.p-6.shadow-2xl.text-left {
+  background: var(--theme-hero-bg, linear-gradient(to bottom right, #0a192f, #0f2a4a, #172a45)) !important;
+  border-color: var(--theme-hero-border, rgba(245, 158, 11, 0.25)) !important;
 }
 
 /* Typography scales mapped to standard Tailwind font classes */

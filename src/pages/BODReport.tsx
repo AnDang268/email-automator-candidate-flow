@@ -1213,7 +1213,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                   <div>
                     <p className="eyebrow">Executive Reporting</p>
                     <h1 className="font-display text-lg font-semibold leading-tight text-slate-900 dark:text-slate-100">
-                      Báo cáo Quý — BSC & KPI {selectedDept === "CTY" ? "Công ty" : departments?.find(d => d.code === selectedDept)?.description || `Phòng ${selectedDept}`}
+                      Báo cáo Quý — BSC & KPI {departments?.find(d => d.code === selectedDept)?.name || selectedDept}
                     </h1>
                   </div>
                 </div>
@@ -1235,7 +1235,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                             value={dept.code} 
                             className="text-sm font-semibold py-2 px-3 rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
                           >
-                            {dept.code === "CTY" ? "Toàn Công ty" : `Phòng ${dept.code}`}
+                            {dept.name || dept.code}
                           </SelectItem>
                         ))
                       ) : (

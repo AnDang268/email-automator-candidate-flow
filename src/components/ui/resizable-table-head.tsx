@@ -74,7 +74,7 @@ export const ResizableTableHead = React.forwardRef<
             style={{ touchAction: 'none' }}
           >
             <div className={cn(
-              "w-0.5 h-8 bg-border rounded-full",
+              "w-[1px] h-5 bg-zinc-200 dark:bg-zinc-800 rounded-full transition-colors duration-150",
               "group-hover:bg-primary/50",
               isResizing && "bg-primary"
             )} />
