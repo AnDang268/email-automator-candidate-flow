@@ -306,11 +306,11 @@ export async function exportToPdf(
     let splitPoints: number[] = [];
     let totalPages = 1;
 
-    pdf = new jsPDF({
-      orientation: pdfOrientation,
-      unit: "mm",
-      format: autoHeight ? "a3" : pdfFormat
-    });
+    pdf = new jsPDF(
+      pdfOrientation,
+      "mm",
+      autoHeight ? "a3" : pdfFormat
+    );
     pageWidth = pdf.internal.pageSize.getWidth();
     pageHeight = pdf.internal.pageSize.getHeight();
     contentWidth = pageWidth - (margin * 2);
@@ -322,11 +322,11 @@ export async function exportToPdf(
       pageHeight = totalScaledHeight + headerHeight + footerHeight;
       contentHeight = totalScaledHeight;
       
-      pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: [pageWidth, pageHeight]
-      });
+      pdf = new jsPDF(
+        "portrait",
+        "mm",
+        [pageWidth, pageHeight]
+      );
       totalPages = 1;
       splitPoints = [0, canvas.height];
     } else if (forceSinglePage) {
@@ -537,11 +537,11 @@ export async function exportMergedToPdf(
         let splitPoints: number[] = [];
         let totalPages = 1;
 
-        const tempPdf = new jsPDF({
-          orientation: pdfOrientation,
-          unit: "mm",
-          format: autoHeight ? "a3" : pdfFormat
-        });
+        const tempPdf = new jsPDF(
+          pdfOrientation,
+          "mm",
+          autoHeight ? "a3" : pdfFormat
+        );
         pageWidth = tempPdf.internal.pageSize.getWidth();
         pageHeight = tempPdf.internal.pageSize.getHeight();
         contentWidth = pageWidth - (margin * 2);
@@ -568,11 +568,11 @@ export async function exportMergedToPdf(
         }
 
         if (!pdf) {
-          pdf = new jsPDF({
-            orientation: autoHeight ? "portrait" : pdfOrientation,
-            unit: "mm",
-            format: autoHeight ? [pageWidth, pageHeight] : pdfFormat
-          });
+          pdf = new jsPDF(
+            autoHeight ? "portrait" : pdfOrientation,
+            "mm",
+            autoHeight ? [pageWidth, pageHeight] : pdfFormat
+          );
         }
 
         const periodText = reportPeriod ? ` - ${reportPeriod}` : "";
