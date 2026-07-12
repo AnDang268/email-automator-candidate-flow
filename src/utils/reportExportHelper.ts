@@ -248,6 +248,20 @@ export async function exportToPdf(
 
   element.classList.add("pdf-print-mode");
 
+  const originalStyles: { el: any; className: string; styleOverflow: string; styleOverflowX: string }[] = [];
+  const overflowElms = element.querySelectorAll(".overflow-x-auto, .overflow-y-auto, [class*='overflow-']");
+  overflowElms.forEach((el: any) => {
+    originalStyles.push({
+      el,
+      className: el.className,
+      styleOverflow: el.style.overflow,
+      styleOverflowX: el.style.overflowX
+    });
+    el.classList.remove("overflow-x-auto", "overflow-y-auto", "overflow-auto", "overflow-hidden");
+    el.style.overflow = "visible";
+    el.style.overflowX = "visible";
+  });
+
   await new Promise((resolve) => setTimeout(resolve, 150));
 
   try {
@@ -429,6 +443,14 @@ export async function exportToPdf(
     
     pdf.save(filename);
   } finally {
+    originalStyles.forEach((item) => {
+      if (item.el) {
+        item.el.className = item.className;
+        item.el.style.overflow = item.styleOverflow;
+        item.el.style.overflowX = item.styleOverflowX;
+      }
+    });
+
     element.classList.remove("pdf-print-mode");
     const styleEl = document.getElementById(tempStyle.id);
     if (styleEl) styleEl.remove();
@@ -478,7 +500,21 @@ export async function exportMergedToPdf(
       }
 
       element.classList.add("pdf-print-mode");
-      
+
+      const originalStyles: { el: any; className: string; styleOverflow: string; styleOverflowX: string }[] = [];
+      const overflowElms = element.querySelectorAll(".overflow-x-auto, .overflow-y-auto, [class*='overflow-']");
+      overflowElms.forEach((el: any) => {
+        originalStyles.push({
+          el,
+          className: el.className,
+          styleOverflow: el.style.overflow,
+          styleOverflowX: el.style.overflowX
+        });
+        el.classList.remove("overflow-x-auto", "overflow-y-auto", "overflow-auto", "overflow-hidden");
+        el.style.overflow = "visible";
+        el.style.overflowX = "visible";
+      });
+
       await new Promise((resolve) => setTimeout(resolve, 150));
 
       try {
@@ -671,6 +707,14 @@ export async function exportMergedToPdf(
           pdf.text(`Trang ${i + 1} (Phan ${eIdx + 1})`, pageWidth - margin - 20, pageHeight - 5);
         }
       } finally {
+        originalStyles.forEach((item) => {
+          if (item.el) {
+            item.el.className = item.className;
+            item.el.style.overflow = item.styleOverflow;
+            item.el.style.overflowX = item.styleOverflowX;
+          }
+        });
+
         element.classList.remove("pdf-print-mode");
         if (scrollContainer) {
           scrollContainer.scrollTop = originalScrollTop;
