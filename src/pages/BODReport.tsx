@@ -1726,56 +1726,54 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
       </Tabs>
 
       {/* Hidden container for compiling the merged PDF report */}
-      {isExportingMerged && (
-        <div 
-          style={{ 
-            position: "absolute", 
-            top: "-9999px", 
-            left: "-9999px", 
-            width: "1920px", 
-            backgroundColor: "white",
-            pointerEvents: "none"
-          }}
-        >
-          <div ref={mergedOverviewRef} className="w-full">
-            <QuarterlyDashboard 
-              searchQuery=""
-              exportPdfTrigger={{ count: 0, pageSize: "A4_LANDSCAPE" }}
-              exportPptxTrigger={0}
-              selectedYear={selectedYear}
-              setSelectedYear={() => {}}
-              selectedPeriod={selectedPeriod}
-              setSelectedPeriod={() => {}}
-              selectedDept={selectedDept}
-            />
-          </div>
-          <div ref={mergedBscRef} className="w-full">
-            <BscInteractiveDashboard 
-              searchQuery=""
-              exportPdfTrigger={{ count: 0, pageSize: "A3_LANDSCAPE" }}
-              exportPptxTrigger={0}
-              initialView="scorecard"
-              selectedYear={selectedYear}
-              setSelectedYear={() => {}}
-              selectedPeriod={selectedPeriod}
-              setSelectedPeriod={() => {}}
-              selectedDept={selectedDept}
-              setSelectedDept={setSelectedDept}
-              defaultKpiViewMode="table"
-              kpiViewMode="table"
-            />
-          </div>
-          <div ref={mergedActionPlanRef} className="w-full">
-            <ActionPlanDashboard 
-              selectedYear={selectedYear}
-              selectedPeriod={selectedPeriod}
-              expandedMode={true}
-              showAllSectionsForPrint={true}
-              selectedDept={selectedDept}
-            />
-          </div>
+      <div 
+        style={{ 
+          position: "absolute", 
+          top: "-9999px", 
+          left: "-9999px", 
+          width: "1920px", 
+          backgroundColor: "white",
+          pointerEvents: "none"
+        }}
+      >
+        <div ref={mergedOverviewRef} className="w-full">
+          <QuarterlyDashboard 
+            searchQuery=""
+            exportPdfTrigger={{ count: 0, pageSize: "A4_LANDSCAPE" }}
+            exportPptxTrigger={0}
+            selectedYear={selectedYear}
+            setSelectedYear={() => {}}
+            selectedPeriod={selectedPeriod}
+            setSelectedPeriod={() => {}}
+            selectedDept={selectedDept}
+          />
         </div>
-      )}
+        <div ref={mergedBscRef} className="w-full">
+          <BscInteractiveDashboard 
+            searchQuery=""
+            exportPdfTrigger={{ count: 0, pageSize: "A3_LANDSCAPE" }}
+            exportPptxTrigger={0}
+            initialView="scorecard"
+            selectedYear={selectedYear}
+            setSelectedYear={() => {}}
+            selectedPeriod={selectedPeriod}
+            setSelectedPeriod={() => {}}
+            selectedDept={selectedDept}
+            setSelectedDept={setSelectedDept}
+            defaultKpiViewMode="table"
+            kpiViewMode="table"
+          />
+        </div>
+        <div ref={mergedActionPlanRef} className="w-full">
+          <ActionPlanDashboard 
+            selectedYear={selectedYear}
+            selectedPeriod={selectedPeriod}
+            expandedMode={true}
+            showAllSectionsForPrint={true}
+            selectedDept={selectedDept}
+          />
+        </div>
+      </div>
 
       {/* KPI Attachment & Original Tables Dialog */}
       <KpiAttachmentDialog 
