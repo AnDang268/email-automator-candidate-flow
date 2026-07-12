@@ -239,9 +239,26 @@ export function getHeroBgStyle(config: ThemeConfig): { background: string; isLig
       isLight = isHexColorLight(c1) && isHexColorLight(c2);
       break;
     }
+    case "Mặc định (Navy)":
     default:
-      // "Mặc định (Navy)"
-      background = "linear-gradient(135deg, #0a192f 0%, #0f2a4a 50%, #172a45 100%)";
+      // Dynamically match primary brand color if Mặc định is chosen
+      switch (config?.primaryColor) {
+        case "Đỏ Kiên Thành Tín":
+          background = "linear-gradient(135deg, #7f0000 0%, #9F0000 50%, #5f0000 100%)";
+          break;
+        case "Xám tối giản":
+          background = "linear-gradient(135deg, #334155 0%, #475569 50%, #1e293b 100%)";
+          break;
+        case "Xanh lục bảo":
+          background = "linear-gradient(135deg, #064e3b 0%, #047857 50%, #022c22 100%)";
+          break;
+        case "Xanh chàm":
+          background = "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #111827 100%)";
+          break;
+        default:
+          background = "linear-gradient(135deg, #0a192f 0%, #0f2a4a 50%, #172a45 100%)";
+          break;
+      }
       break;
   }
 
