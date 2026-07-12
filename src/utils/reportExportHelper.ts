@@ -31,8 +31,10 @@ const PRINT_CSS = `
     background-color: #ffffff !important;
   }
   .pdf-print-mode [class*="overflow-y-auto"], 
+  .pdf-print-mode [class*="overflow-x-auto"], 
   .pdf-print-mode [class*="overflow-auto"], 
   .pdf-print-mode .overflow-y-auto, 
+  .pdf-print-mode .overflow-x-auto, 
   .pdf-print-mode .overflow-auto {
     max-height: none !important;
     height: auto !important;
