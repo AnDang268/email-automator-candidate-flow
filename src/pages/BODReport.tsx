@@ -1761,8 +1761,8 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
               setSelectedPeriod={() => {}}
               selectedDept={selectedDept}
               setSelectedDept={setSelectedDept}
-              defaultKpiViewMode={kpiViewMode}
-              kpiViewMode={kpiViewMode}
+              defaultKpiViewMode="table"
+              kpiViewMode="table"
             />
           </div>
           <div ref={mergedActionPlanRef} className="w-full">
