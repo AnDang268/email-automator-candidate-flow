@@ -34,6 +34,8 @@ export const ManagerReportView = () => {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingReportId, setEditingReportId] = useState<string | null>(null);
   const [deptFilter, setDeptFilter] = useState<string>("ALL");
+  const [yearFilter, setYearFilter] = useState<string>("ALL");
+  const [quarterFilter, setQuarterFilter] = useState<string>("ALL");
 
   // Fetch departments list
   const { data: departments } = useQuery({
@@ -86,8 +88,10 @@ export const ManagerReportView = () => {
   });
 
   const filteredReports = reports?.filter(report => {
-    if (deptFilter === "ALL") return true;
-    return report.department_id === deptFilter;
+    if (deptFilter !== "ALL" && report.department_id !== deptFilter) return false;
+    if (yearFilter !== "ALL" && report.year.toString() !== yearFilter) return false;
+    if (quarterFilter !== "ALL" && report.quarter.toString() !== quarterFilter) return false;
+    return true;
   }) || [];
 
   // Create report mutation
@@ -178,6 +182,10 @@ export const ManagerReportView = () => {
     new Set((reports || []).map(r => r.department_id).filter(Boolean))
   );
 
+  const activeReportYears = Array.from(
+    new Set((reports || []).map(r => r.year).filter(Boolean))
+  ).sort((a, b) => b - a);
+
   if (isLoading) return <div className="h-64 flex items-center justify-center animate-pulse bg-slate-50 rounded-xl">{t('common.loading')}</div>;
 
   return (
@@ -203,7 +211,7 @@ export const ManagerReportView = () => {
       </Card>
 
       {/* Filters Bar */}
-      <div className="card-executive p-3.5 flex flex-wrap items-center justify-between gap-4 bg-surface border border-border rounded-xl shadow-sm">
+      <div className="card-executive p-3.5 flex flex-wrap items-center gap-6 bg-surface border border-border rounded-xl shadow-sm">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-muted-foreground uppercase">Bộ phận:</span>
           <select 
@@ -223,94 +231,159 @@ export const ManagerReportView = () => {
             })}
           </select>
         </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-muted-foreground uppercase">Năm:</span>
+          <select 
+            value={yearFilter}
+            onChange={(e) => setYearFilter(e.target.value)}
+            className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-border bg-surface text-primary focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer"
+          >
+            <option value="ALL">Tất cả năm</option>
+            {activeReportYears.map((year: number) => (
+              <option key={year} value={year.toString()}>
+                Năm {year}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-muted-foreground uppercase">Quý:</span>
+          <select 
+            value={quarterFilter}
+            onChange={(e) => setQuarterFilter(e.target.value)}
+            className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-border bg-surface text-primary focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer"
+          >
+            <option value="ALL">Tất cả quý</option>
+            <option value="1">Quý 1</option>
+            <option value="2">Quý 2</option>
+            <option value="3">Quý 3</option>
+            <option value="4">Quý 4</option>
+          </select>
+        </div>
       </div>
 
-      {filteredReports.length > 0 ? (
-        <div className="grid grid-cols-1 gap-4">
-          {filteredReports.map((report) => (
-            <Card key={report.id} className="card-executive hover:border-accent/40 bg-surface border border-border rounded-xl transition-all hover:shadow-sm">
-              <CardContent className="p-6">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex items-center space-x-4">
-                    <div className="h-12 w-12 rounded-xl bg-primary-soft flex items-center justify-center text-primary border border-primary/10">
-                      <FileText className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <h4 className="font-heading font-bold text-primary text-base">{t('bodReport.quarterLabel', { quarter: report.quarter, year: report.year })}</h4>
-                      <div className="mt-1 flex items-center">
-                        {report.department?.name === 'Công ty' || report.department?.name === 'CTY' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-150 dark:border-blue-900/60 font-sans tracking-wide">
-                            <Building2 className="h-3.5 w-3.5" />
-                            KPI CẤP CÔNG TY
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-150 dark:border-emerald-900/60 font-sans tracking-wide">
-                            <Users className="h-3.5 w-3.5" />
-                            KPI BỘ PHẬN: {report.department?.name || t('bodReport.unknownDept')}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+      {filteredReports.length > 0 ? (() => {
+        // Group reports by Year & Quarter to support clean group-by dashboard representation
+        const groupKeys: string[] = [];
+        const groupedReports: Record<string, typeof filteredReports> = {};
 
-                  <div className="flex items-center space-x-3">
-                    <div className="text-right hidden md:block">
-                      <span className="eyebrow block">{t('common.status')}</span>
-                      <Badge 
-                        className={`mt-1 font-heading text-[10px] tracking-wider uppercase text-white border-none shrink-0 ${
-                          report.status === 'COMPLETED' ? 'bg-emerald-600 hover:bg-emerald-600' :
-                          report.status === 'SUBMITTED' ? 'bg-indigo-600 hover:bg-indigo-600' :
-                          'bg-slate-500 hover:bg-slate-500'
-                        }`}
-                      >
-                        {report.status}
-                      </Badge>
-                    </div>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="border-border hover:bg-muted font-heading font-semibold text-xs"
-                      onClick={() => setEditingReportId(report.id)}
-                    >
-                      <Edit className="h-4 w-4 mr-2" />
-                      {t('bodReport.details')}
-                    </Button>
-                    <Button 
-                      size="sm" 
-                      onClick={() => toggleSubmitMutation.mutate({ reportId: report.id, currentStatus: report.status })}
-                      disabled={toggleSubmitMutation.isPending}
-                      className="gradient-navy hover:opacity-95 text-white-force font-heading font-semibold text-xs"
-                    >
-                      <Send className="h-4 w-4 mr-2 text-white-force" />
-                      <span className="text-white-force">
-                        {report.status === 'SUBMITTED' ? "Hủy gửi duyệt" : t('bodReport.submitApproval')}
-                      </span>
-                    </Button>
-                  </div>
-                </div>
+        filteredReports.forEach(report => {
+          const key = `Quý ${report.quarter}, Năm ${report.year}`;
+          if (!groupedReports[key]) {
+            groupedReports[key] = [];
+            groupKeys.push(key);
+          }
+          groupedReports[key].push(report);
+        });
 
-                {/* Quick stats for tasks */}
-                <div className="mt-6 pt-6 border-t border-border grid grid-cols-2 md:grid-cols-4 gap-4 font-sans">
-                  <div className="p-3 rounded-lg bg-surface-2 flex items-center space-x-3 border border-border/50">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <span className="eyebrow block">{t('bodReport.tasks')}</span>
-                      <p className="text-sm font-bold text-primary mt-0.5 num">{report.tasks?.length || 0}</p>
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-lg bg-surface-2 flex items-center space-x-3 border border-border/50">
-                    <CheckCircle2 className="h-4 w-4 text-success" />
-                    <div>
-                      <span className="eyebrow block">{t('bodReport.statusCompleted')}</span>
-                      <p className="text-sm font-bold text-success mt-0.5 num">{report.tasks?.filter((t: any) => t.status === 'COMPLETED').length || 0}</p>
-                    </div>
-                  </div>
+        return (
+          <div className="space-y-8">
+            {groupKeys.map((groupKey) => (
+              <div key={groupKey} className="space-y-4">
+                <div className="flex items-center gap-2 border-b border-border/80 pb-2">
+                  <span className="text-sm font-extrabold text-primary font-heading tracking-tight flex items-center gap-1.5">
+                    <span className="w-1.5 h-3 bg-accent rounded-full inline-block"></span>
+                    {groupKey}
+                  </span>
+                  <Badge variant="secondary" className="text-[10px] py-0 px-2 font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-full border-none">
+                    {groupedReports[groupKey].length} báo cáo
+                  </Badge>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : (
+                <div className="grid grid-cols-1 gap-4">
+                  {groupedReports[groupKey].map((report) => (
+                    <Card key={report.id} className="card-executive hover:border-accent/40 bg-surface border border-border rounded-xl transition-all hover:shadow-sm">
+                      <CardContent className="p-6">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                          <div className="flex items-center space-x-4">
+                            <div className="h-12 w-12 rounded-xl bg-primary-soft flex items-center justify-center text-primary border border-primary/10">
+                              <FileText className="h-6 w-6" />
+                            </div>
+                            <div>
+                              <h4 className="font-heading font-bold text-primary text-base">
+                                {report.department?.name === 'Công ty' || report.department?.name === 'CTY' 
+                                  ? 'Báo cáo Cấp Công ty' 
+                                  : `Báo cáo Phòng: ${report.department?.name || t('bodReport.unknownDept')}`}
+                              </h4>
+                              <div className="mt-1 flex items-center">
+                                {report.department?.name === 'Công ty' || report.department?.name === 'CTY' ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-150 dark:border-blue-900/60 font-sans tracking-wide">
+                                    <Building2 className="h-3.5 w-3.5" />
+                                    KPI CẤP CÔNG TY
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-150 dark:border-emerald-900/60 font-sans tracking-wide">
+                                    <Users className="h-3.5 w-3.5" />
+                                    KPI BỘ PHẬN
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center space-x-3">
+                            <div className="text-right hidden md:block">
+                              <span className="eyebrow block">{t('common.status')}</span>
+                              <Badge 
+                                className={`mt-1 font-heading text-[10px] tracking-wider uppercase text-white border-none shrink-0 ${
+                                  report.status === 'COMPLETED' ? 'bg-emerald-600 hover:bg-emerald-600' :
+                                  report.status === 'SUBMITTED' ? 'bg-indigo-600 hover:bg-indigo-600' :
+                                  'bg-slate-500 hover:bg-slate-500'
+                                }`}
+                              >
+                                {report.status}
+                              </Badge>
+                            </div>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="border-border hover:bg-muted font-heading font-semibold text-xs"
+                              onClick={() => setEditingReportId(report.id)}
+                            >
+                              <Edit className="h-4 w-4 mr-2" />
+                              {t('bodReport.details')}
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              onClick={() => toggleSubmitMutation.mutate({ reportId: report.id, currentStatus: report.status })}
+                              disabled={toggleSubmitMutation.isPending}
+                              className="gradient-navy hover:opacity-95 text-white-force font-heading font-semibold text-xs"
+                            >
+                              <Send className="h-4 w-4 mr-2 text-white-force" />
+                              <span className="text-white-force">
+                                {report.status === 'SUBMITTED' ? "Hủy gửi duyệt" : t('bodReport.submitApproval')}
+                              </span>
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Quick stats for tasks */}
+                        <div className="mt-6 pt-6 border-t border-border grid grid-cols-2 md:grid-cols-4 gap-4 font-sans">
+                          <div className="p-3 rounded-lg bg-surface-2 flex items-center space-x-3 border border-border/50">
+                            <Clock className="h-4 w-4 text-muted-foreground" />
+                            <div>
+                              <span className="eyebrow block">{t('bodReport.tasks')}</span>
+                              <p className="text-sm font-bold text-primary mt-0.5 num">{report.tasks?.length || 0}</p>
+                            </div>
+                          </div>
+                          <div className="p-3 rounded-lg bg-surface-2 flex items-center space-x-3 border border-border/50">
+                            <CheckCircle2 className="h-4 w-4 text-success" />
+                            <div>
+                              <span className="eyebrow block">{t('bodReport.statusCompleted')}</span>
+                              <p className="text-sm font-bold text-success mt-0.5 num">{report.tasks?.filter((t: any) => t.status === 'COMPLETED').length || 0}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      })() : (
         <div className="text-center py-20 bg-white border border-dashed border-slate-300 rounded-2xl">
           <FileText className="h-16 w-16 mx-auto mb-4 text-slate-200" />
           <h3 className="text-xl font-bold text-slate-700">{t('bodReport.noReportsYet')}</h3>
