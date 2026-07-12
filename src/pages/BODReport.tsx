@@ -1732,8 +1732,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
             position: "absolute", 
             top: "-9999px", 
             left: "-9999px", 
-            width: "max-content",
-            minWidth: "1480px", 
+            width: "1920px", 
             backgroundColor: "white",
             pointerEvents: "none"
           }}
