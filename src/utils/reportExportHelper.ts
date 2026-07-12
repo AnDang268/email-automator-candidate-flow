@@ -337,7 +337,7 @@ export async function exportToPdf(
       contentHeight = totalScaledHeight;
       
       pdf = new jsPDF(
-        "portrait",
+        pageWidth > pageHeight ? "landscape" : "portrait",
         "mm",
         [pageWidth, pageHeight]
       );
@@ -605,7 +605,7 @@ export async function exportMergedToPdf(
 
         if (!pdf) {
           pdf = new jsPDF(
-            autoHeight ? "portrait" : pdfOrientation,
+            autoHeight ? (pageWidth > pageHeight ? "landscape" : "portrait") : pdfOrientation,
             "mm",
             autoHeight ? [pageWidth, pageHeight] : pdfFormat
           );
@@ -614,10 +614,10 @@ export async function exportMergedToPdf(
         const periodText = reportPeriod ? ` - ${reportPeriod}` : "";
 
         for (let i = 0; i < totalPages; i++) {
-          if (!isFirstPage) {
+            if (!isFirstPage) {
             pdf.addPage(
               autoHeight ? [pageWidth, pageHeight] : pdfFormat, 
-              autoHeight ? "portrait" : pdfOrientation
+              autoHeight ? (pageWidth > pageHeight ? "landscape" : "portrait") : pdfOrientation
             );
           }
           isFirstPage = false;
