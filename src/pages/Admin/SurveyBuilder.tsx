@@ -675,32 +675,12 @@ const SurveyBuilder: React.FC = () => {
           <span>Đang tải thông tin khảo sát...</span>
         </div>
       ) : (
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4 flex-1 flex flex-col">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="survey-builder-tabs mt-4 flex-1 flex flex-col">
           <TabsList className="grid w-full max-w-xl grid-cols-4 bg-slate-200/80">
-            <TabsTrigger 
-              value="design" 
-              className={`transition-all ${activeTab === "design" ? "!bg-[#0f1b3d] !text-white" : "text-slate-600"}`}
-            >
-              Thiết kế
-            </TabsTrigger>
-            <TabsTrigger 
-              value="settings" 
-              className={`transition-all ${activeTab === "settings" ? "!bg-[#0f1b3d] !text-white" : "text-slate-600"}`}
-            >
-              Cài đặt
-            </TabsTrigger>
-            <TabsTrigger 
-              value="responses" 
-              className={`transition-all ${activeTab === "responses" ? "!bg-[#0f1b3d] !text-white" : "text-slate-600"}`}
-            >
-              Thống kê kết quả
-            </TabsTrigger>
-            <TabsTrigger 
-              value="respondents" 
-              className={`transition-all ${activeTab === "respondents" ? "!bg-[#0f1b3d] !text-white" : "text-slate-600"}`}
-            >
-              Danh sách phản hồi
-            </TabsTrigger>
+            <TabsTrigger value="design">Thiết kế</TabsTrigger>
+            <TabsTrigger value="settings">Cài đặt</TabsTrigger>
+            <TabsTrigger value="responses">Thống kê kết quả</TabsTrigger>
+            <TabsTrigger value="respondents">Danh sách phản hồi</TabsTrigger>
           </TabsList>
 
           {/* TAB 1: DESIGN (BUILDER) */}

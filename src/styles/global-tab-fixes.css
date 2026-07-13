@@ -255,3 +255,24 @@
   font-weight: 500 !important;
   color: #6b7280 !important;
 }
+
+/* Specific Overrides for Survey Builder Tabs */
+.survey-builder-tabs [data-radix-tabs-trigger] {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  padding: 10px 16px !important;
+  border-radius: 8px !important;
+}
+
+.survey-builder-tabs [data-radix-tabs-trigger][data-state="active"] {
+  background-color: #0f1b3d !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(15, 27, 61, 0.15) !important;
+  border: 1px solid #0f1b3d !important;
+}
+
+.survey-builder-tabs [data-radix-tabs-trigger]:not([data-state="active"]) {
+  color: #4b5563 !important; /* gray-600 */
+  background-color: transparent !important;
+  border: 1px solid transparent !important;
+}
