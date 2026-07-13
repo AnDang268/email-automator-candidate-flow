@@ -302,7 +302,7 @@ const SurveyBuilder: React.FC = () => {
       });
     });
 
-    const threshold = 3.5;
+    const threshold = surveySettings?.passing_threshold ?? 3.5;
 
     return Object.entries(sectionMap)
       .map(([name, data]) => {
@@ -772,6 +772,27 @@ const SurveyBuilder: React.FC = () => {
                   </div>
                 )}
 
+                {/* Passing threshold settings */}
+                <div className="space-y-2">
+                  <Label htmlFor="passing-threshold">Ngưỡng điểm đánh giá Đạt (Likert 1-5)</Label>
+                  <Input 
+                    id="passing-threshold"
+                    type="number"
+                    min={1.0}
+                    max={5.0}
+                    step={0.1}
+                    value={surveySettings.passing_threshold ?? 3.5}
+                    onChange={(e) => setSurveySettings({ 
+                      ...surveySettings, 
+                      passing_threshold: parseFloat(e.target.value) || 3.5 
+                    })}
+                    className="max-w-xs"
+                  />
+                  <p className="text-xs text-slate-400 mt-1">
+                    * Các tiêu chí có điểm trung bình từ ngưỡng này trở lên sẽ được tự động xếp loại là ĐẠT.
+                  </p>
+                </div>
+
                 {/* Copy Link Interface */}
                 {isPublished && (
                   <div className="p-4 bg-blue-50 border border-blue-200 rounded text-[var(--global-theme-primary,#0f1b3d)]">
@@ -870,7 +891,7 @@ const SurveyBuilder: React.FC = () => {
                     <Card className="border border-slate-200 mt-6">
                       <CardHeader className="pb-3">
                         <CardTitle className="text-sm font-bold text-[var(--global-theme-primary,#0f1b3d)]">
-                          Đánh giá hiệu suất theo tiêu chí (Ngưỡng đạt: 3.5 / 5.0)
+                          Đánh giá hiệu suất theo tiêu chí (Ngưỡng đạt: ${(surveySettings?.passing_threshold ?? 3.5).toFixed(1)} / 5.0)
                         </CardTitle>
                         <CardDescription>
                           Tổng hợp kết quả đánh giá trung bình và trạng thái ĐẠT / KHÔNG ĐẠT theo từng phần khảo sát

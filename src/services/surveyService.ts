@@ -8,6 +8,7 @@ export interface Survey {
     duplicate_check: 'none' | 'email' | 'phone' | 'both';
     paging: 'all' | 'pagination' | 'section';
     questions_per_page: number;
+    passing_threshold?: number;
   };
   is_published: boolean;
   created_at: string;
