@@ -195,7 +195,7 @@ export class SurveyService {
   }
 
   // Submit survey response
-  static async submitResponse(response: Omit<SurveyResponse, 'id' | 'submitted_at'>): Promise<SurveyResponse> {
+  static async submitResponse(response: Omit<SurveyResponse, 'id' | 'submitted_at'>): Promise<void> {
     // 1. Check duplicate if rules require
     const survey = await this.fetchSurveyById(response.survey_id);
     const rule = survey.settings.duplicate_check;
@@ -211,7 +211,7 @@ export class SurveyService {
     }
 
     // 2. Insert response
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('survey_responses')
       .insert([{
         survey_id: response.survey_id,
@@ -219,12 +219,9 @@ export class SurveyService {
         phone: response.phone || null,
         respondent_info: response.respondent_info,
         answers: response.answers
-      }])
-      .select()
-      .single();
+      }]);
 
     if (error) throw error;
-    return data;
   }
 
   // Fetch all responses for a survey (Admin view)
