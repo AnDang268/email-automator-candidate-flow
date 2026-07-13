@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { 
   Plus, Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save, 
-  ChevronLeft, BarChart3, Settings, ClipboardList, Check, Eye, Download, FileText 
+  ChevronLeft, BarChart3, Settings, ClipboardList, Check, Eye, Download, FileText, FileSpreadsheet
 } from "lucide-react";
 import { SurveyService, Survey, SurveyQuestion, SurveyResponse } from "@/services/surveyService";
 import { PageHeader } from "@/components/ui/responsive-layout";
@@ -78,7 +78,7 @@ const SurveyBuilder: React.FC = () => {
   const { data: responses, isLoading: loadingResponses } = useQuery<SurveyResponse[]>({
     queryKey: ["survey_responses", id],
     queryFn: () => SurveyService.fetchResponses(id!),
-    enabled: !!id && activeTab === "responses"
+    enabled: !!id && (activeTab === "responses" || activeTab === "respondents")
   });
 
   // Sync DB survey to local state
@@ -237,14 +237,14 @@ const SurveyBuilder: React.FC = () => {
 
   // Export responses to CSV
   const handleExportData = () => {
-    if (!responses || responses.length === 0 || !dbQuestions) return;
+    if (!filteredResps || filteredResps.length === 0 || !dbQuestions) return;
 
     // Header row
     const headers = ["STT", "Thời gian gửi", "Họ tên", "Bộ phận", "Email", "Số điện thoại", "Tổng điểm Likert", "Điểm trung bình Likert"];
     dbQuestions.forEach(q => headers.push(q.title));
 
     // Data rows
-    const rows = responses.map((r, idx) => {
+    const rows = filteredResps.map((r, idx) => {
       // Calculate scores
       const likertQs = dbQuestions.filter(q => q.type === 'likert');
       let sum = 0;
@@ -1240,16 +1240,25 @@ const SurveyBuilder: React.FC = () => {
                         <CardContent>
                           {/* Radio & Checkbox distributions */}
                           {(q.type === 'radio' || q.type === 'checkbox' || q.type === 'select') && Array.isArray(stats) && (
-                            <div className="h-64 mt-2">
-                              <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={stats} layout="vertical" margin={{ left: 50, right: 30 }}>
-                                  <CartesianGrid strokeDasharray="3 3" horizontal={false} opacity={0.4} />
-                                  <XAxis type="number" />
-                                  <YAxis dataKey="name" type="category" width={100} tick={{ fontSize: 11 }} />
-                                  <Tooltip />
-                                  <Bar dataKey="value" fill="#3b6fa0" radius={[0, 4, 4, 0]} />
-                                </BarChart>
-                              </ResponsiveContainer>
+                            <div className="mt-3 space-y-3.5">
+                              {stats.map((item: any, itemIdx) => {
+                                const total = filteredResps.length;
+                                const percent = total > 0 ? (item.value / total) * 100 : 0;
+                                return (
+                                  <div key={itemIdx} className="space-y-1.5">
+                                    <div className="flex justify-between items-start text-xs font-semibold gap-4">
+                                      <span className="text-slate-700 break-words">{item.name}</span>
+                                      <span className="text-slate-500 font-mono shrink-0">{item.value} ({percent.toFixed(0)}%)</span>
+                                    </div>
+                                    <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                                      <div 
+                                        className="bg-[#3b6fa0] h-full rounded-full transition-all" 
+                                        style={{ width: `${percent}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                );
+                              })}
                             </div>
                           )}
 
@@ -1374,7 +1383,7 @@ const SurveyBuilder: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-sm">
-                        {responses.map((r) => {
+                        {filteredResps.map((r) => {
                           // Calculate Likert score
                           const likertQs = dbQuestions?.filter(q => q.type === 'likert') || [];
                           let sum = 0;
@@ -1463,8 +1472,19 @@ const SurveyBuilder: React.FC = () => {
                       </button>
                     </div>
                   </div>
-                  <div className="text-xs text-slate-500 font-mono">
-                    Đang hiển thị: <strong className="text-[var(--global-theme-primary,#0f1b3d)]">{filteredResps.length}</strong> dòng x <strong className="text-[var(--global-theme-primary,#0f1b3d)]">{dbQuestions?.length || 0}</strong> cột câu hỏi
+                  <div className="flex items-center gap-4">
+                    <div className="text-xs text-slate-500 font-mono">
+                      Đang hiển thị: <strong className="text-[var(--global-theme-primary,#0f1b3d)]">{filteredResps.length}</strong> dòng x <strong className="text-[var(--global-theme-primary,#0f1b3d)]">{dbQuestions?.length || 0}</strong> cột câu hỏi
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={handleExportData}
+                      className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 text-xs font-bold h-8"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5 mr-1" />
+                      Xuất Excel
+                    </Button>
                   </div>
                 </div>
 

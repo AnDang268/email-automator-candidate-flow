@@ -143,38 +143,67 @@ export class SurveyService {
     if (error) throw error;
   }
 
-  // Save survey questions (deletes existing and inserts new ones)
-  static async saveQuestions(surveyId: string, questions: Omit<SurveyQuestion, 'id'>[]): Promise<SurveyQuestion[]> {
+  // Save survey questions (updates existing, inserts new ones, deletes removed ones)
+  static async saveQuestions(surveyId: string, questions: SurveyQuestion[]): Promise<SurveyQuestion[]> {
     try {
-      // 1. Delete all existing questions for this survey
-      const { error: deleteError } = await supabase
+      // 1. Fetch current questions in database to identify deletions
+      const { data: existingData, error: fetchError } = await supabase
         .from('survey_questions')
-        .delete()
+        .select('id')
         .eq('survey_id', surveyId);
 
-      if (deleteError) throw deleteError;
+      if (fetchError) throw fetchError;
+      
+      const existingIds = (existingData ?? []).map(q => q.id);
+      const incomingIds = questions.map(q => q.id).filter(Boolean) as string[];
+
+      // 2. Identify questions to delete
+      const idsToDelete = existingIds.filter(id => !incomingIds.includes(id));
+      if (idsToDelete.length > 0) {
+        const { error: deleteError } = await supabase
+          .from('survey_questions')
+          .delete()
+          .in('id', idsToDelete);
+        if (deleteError) throw deleteError;
+      }
 
       if (questions.length === 0) return [];
 
-      // 2. Insert new questions
-      const formattedQuestions = questions.map((q, idx) => ({
-        survey_id: surveyId,
-        title: q.title,
-        hint: q.hint || null,
-        type: q.type,
-        options: q.options ? (typeof q.options === 'string' ? q.options : JSON.stringify(q.options)) : null,
-        required: q.required,
-        sort_order: idx + 1,
-        section_title: q.section_title || null
-      }));
+      // 3. Upsert incoming questions
+      const formattedQuestions = questions.map((q, idx) => {
+        const item: any = {
+          survey_id: surveyId,
+          title: q.title,
+          hint: q.hint || null,
+          type: q.type,
+          options: q.options ? (typeof q.options === 'string' ? q.options : JSON.stringify(q.options)) : null,
+          required: q.required,
+          sort_order: idx + 1,
+          section_title: q.section_title || null
+        };
+        if (q.id) {
+          item.id = q.id;
+        }
+        return item;
+      });
 
-      const { data, error: insertError } = await supabase
+      const { data, error: upsertError } = await supabase
         .from('survey_questions')
-        .insert(formattedQuestions)
+        .upsert(formattedQuestions)
         .select();
 
-      if (insertError) throw insertError;
-      return (data ?? []).map(q => ({
+      if (upsertError) throw upsertError;
+
+      // Re-fetch sorted to ensure order
+      const { data: sortedData, error: sortError } = await supabase
+        .from('survey_questions')
+        .select('*')
+        .eq('survey_id', surveyId)
+        .order('sort_order', { ascending: true });
+
+      if (sortError) throw sortError;
+
+      return (sortedData ?? []).map(q => ({
         ...q,
         options: typeof q.options === 'string' ? JSON.parse(q.options) : q.options
       }));
