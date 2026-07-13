@@ -26,6 +26,7 @@ const SurveyBuilder: React.FC = () => {
   const [filterType, setFilterType] = useState<string>("all");
   const [selectedDept, setSelectedDept] = useState<string>("all");
   const [viewMode, setViewMode] = useState<'summary' | 'pivot'>('summary');
+  const [selectedResponse, setSelectedResponse] = useState<SurveyResponse | null>(null);
 
   const getSurveyTypeLabel = (type?: string) => {
     const labels: Record<string, string> = {
@@ -1524,7 +1525,11 @@ const SurveyBuilder: React.FC = () => {
                           {filteredResps.map((r) => (
                             <tr key={r.id} className="hover:bg-slate-50/50">
                               {/* Sticky frozen pane columns */}
-                              <td className="py-2.5 px-4 font-semibold text-[var(--global-theme-primary,#0f1b3d)] sticky left-0 bg-white z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] truncate border-r">
+                              <td 
+                                className="py-2.5 px-4 font-semibold text-[var(--global-theme-primary,#0f1b3d)] sticky left-0 bg-white z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] truncate border-r cursor-pointer hover:underline hover:text-blue-600"
+                                onClick={() => setSelectedResponse(r)}
+                                title="Click để xem chi tiết phiếu câu hỏi"
+                              >
                                 {r.respondent_info.name || "Nặc danh"}
                               </td>
                               <td className="py-2.5 px-4 text-slate-600 sticky left-[160px] bg-white z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] truncate border-r">
@@ -1633,6 +1638,15 @@ const SurveyBuilder: React.FC = () => {
                                   {new Date(r.submitted_at).toLocaleString('vi-VN')}
                                 </td>
                                 <td className="py-3 px-4 text-right">
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon"
+                                    className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 mr-1"
+                                    onClick={() => setSelectedResponse(r)}
+                                    title="Xem chi tiết câu trả lời"
+                                  >
+                                    <Eye className="w-4 h-4" />
+                                  </Button>
                                   <Button 
                                     variant="ghost" 
                                     size="icon"
@@ -1903,6 +1917,116 @@ const SurveyBuilder: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* RESPONSE DETAILS MODAL */}
+      {selectedResponse && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 transition-all">
+          <Card className="w-full max-w-2xl max-h-[85vh] flex flex-col bg-white border border-slate-200 shadow-2xl rounded-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <CardHeader className="bg-slate-50/50 border-b pb-4 flex flex-row justify-between items-center">
+              <div>
+                <CardTitle className="text-base font-bold text-[var(--global-theme-primary,#0f1b3d)]">
+                  Chi tiết phiếu khảo sát của nhân viên
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Gửi lúc: {new Date(selectedResponse.submitted_at).toLocaleString('vi-VN')}
+                </CardDescription>
+              </div>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-8 w-8 p-0 text-slate-500 hover:text-slate-800"
+                onClick={() => setSelectedResponse(null)}
+              >
+                ✕
+              </Button>
+            </CardHeader>
+            
+            <CardContent className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* Respondent info details */}
+              <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-100 text-xs">
+                <div>
+                  <span className="text-slate-400 block mb-0.5">Họ và tên nhân viên:</span>
+                  <strong className="text-slate-800 text-sm">{selectedResponse.respondent_info.name || "Nặc danh"}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block mb-0.5">Bộ phận / Nhóm công tác:</span>
+                  <strong className="text-slate-800 text-sm">{selectedResponse.respondent_info.department || "-"}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 block mb-0.5">Địa chỉ Email:</span>
+                  <span className="font-mono text-slate-700">{selectedResponse.email || "-"}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block mb-0.5">Số điện thoại:</span>
+                  <span className="font-mono text-slate-700">{selectedResponse.phone || "-"}</span>
+                </div>
+              </div>
+
+              {/* Answers List */}
+              <div className="space-y-4">
+                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Câu trả lời chi tiết</h3>
+                <div className="divide-y divide-slate-100">
+                  {dbQuestions?.map((q, idx) => {
+                    const ans = selectedResponse.answers[q.id || ""];
+                    let displayVal = "-";
+                    if (ans !== undefined && ans !== null) {
+                      displayVal = Array.isArray(ans) ? ans.join(", ") : ans.toString();
+                    }
+
+                    return (
+                      <div key={q.id} className="py-3.5 first:pt-0">
+                        <div className="text-xs font-semibold text-slate-800 mb-1.5 flex items-start gap-1">
+                          <span className="text-slate-400 font-mono">Q{idx + 1}:</span>
+                          <span>{q.title}</span>
+                        </div>
+                        
+                        <div className="pl-6">
+                          {q.type === 'likert' && (
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-sm font-bold text-[#3b6fa0]">{displayVal} Sao</span>
+                              <div className="flex text-amber-400 text-xs">
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                  <span key={i}>{i < parseInt(displayVal) ? "★" : "☆"}</span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {q.type === 'nps' && (
+                            <div className="flex items-center gap-2">
+                              <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-mono font-bold rounded text-xs">
+                                NPS: {displayVal} / 10
+                              </span>
+                              <span className="text-xs text-slate-500">
+                                {parseInt(displayVal) >= 9 ? "(Promoter)" : parseInt(displayVal) >= 7 ? "(Passive)" : "(Detractor)"}
+                              </span>
+                            </div>
+                          )}
+                          
+                          {q.type !== 'likert' && q.type !== 'nps' && (
+                            <p className="text-slate-600 text-sm whitespace-pre-wrap leading-relaxed font-sans italic bg-slate-50/30 p-2.5 rounded border border-slate-100/50">
+                              {displayVal}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </CardContent>
+
+            <div className="bg-slate-50 p-4 border-t flex justify-end">
+              <Button 
+                className="bg-[var(--global-theme-primary,#0f1b3d)] text-white hover:opacity-90"
+                onClick={() => setSelectedResponse(null)}
+              >
+                Đóng chi tiết
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 };
