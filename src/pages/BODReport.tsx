@@ -1725,15 +1725,15 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
         </div>
       </Tabs>
 
-      {/* Hidden container for compiling the merged PDF report */}
       <div 
         style={{ 
           position: "absolute", 
-          top: "-9999px", 
-          left: "-9999px", 
+          top: isExportingMerged ? "0px" : "-9999px", 
+          left: isExportingMerged ? "0px" : "-9999px", 
           width: "1920px", 
           backgroundColor: "white",
-          pointerEvents: "none"
+          pointerEvents: "none",
+          zIndex: isExportingMerged ? -9999 : "auto"
         }}
       >
         <div ref={mergedOverviewRef} className="w-full">

@@ -523,7 +523,7 @@ export async function exportMergedToPdf(
           backgroundColor: "#ffffff",
           useCORS: true,
           logging: false,
-          windowWidth: 2500
+          windowWidth: 1920
         });
 
         const imgData = canvas.toDataURL("image/jpeg", 0.95);
