@@ -679,29 +679,25 @@ const SurveyBuilder: React.FC = () => {
           <TabsList className="grid w-full max-w-xl grid-cols-4 bg-slate-200/80">
             <TabsTrigger 
               value="design" 
-              style={activeTab === "design" ? { backgroundColor: "#0f1b3d", color: "#ffffff" } : {}}
-              className="transition-all"
+              className={`transition-all ${activeTab === "design" ? "!bg-[#0f1b3d] !text-white" : "text-slate-600"}`}
             >
               Thiết kế
             </TabsTrigger>
             <TabsTrigger 
               value="settings" 
-              style={activeTab === "settings" ? { backgroundColor: "#0f1b3d", color: "#ffffff" } : {}}
-              className="transition-all"
+              className={`transition-all ${activeTab === "settings" ? "!bg-[#0f1b3d] !text-white" : "text-slate-600"}`}
             >
               Cài đặt
             </TabsTrigger>
             <TabsTrigger 
               value="responses" 
-              style={activeTab === "responses" ? { backgroundColor: "#0f1b3d", color: "#ffffff" } : {}}
-              className="transition-all"
+              className={`transition-all ${activeTab === "responses" ? "!bg-[#0f1b3d] !text-white" : "text-slate-600"}`}
             >
               Thống kê kết quả
             </TabsTrigger>
             <TabsTrigger 
               value="respondents" 
-              style={activeTab === "respondents" ? { backgroundColor: "#0f1b3d", color: "#ffffff" } : {}}
-              className="transition-all"
+              className={`transition-all ${activeTab === "respondents" ? "!bg-[#0f1b3d] !text-white" : "text-slate-600"}`}
             >
               Danh sách phản hồi
             </TabsTrigger>
