@@ -1222,6 +1222,90 @@ const SurveyBuilder: React.FC = () => {
                   );
                 })()}
 
+                {/* Individual Criteria Performance Matrix Table */}
+                {(() => {
+                  const likertQs = dbQuestions?.filter(q => q.type === 'likert') || [];
+                  const criteriaNames = Array.from(
+                    new Set(likertQs.map(q => q.section_title || "Tiêu chí chung"))
+                  );
+                  if (criteriaNames.length === 0 || !filteredResps || filteredResps.length === 0) return null;
+                  const threshold = surveySettings?.passing_threshold ?? 3.5;
+
+                  return (
+                    <Card className="border border-slate-200 mt-6 overflow-hidden bg-white shadow-sm">
+                      <CardHeader className="pb-3 bg-slate-50/50 border-b">
+                        <CardTitle className="text-sm font-bold text-[var(--global-theme-primary,#0f1b3d)]">
+                          Bảng tổng hợp điểm tiêu chí theo từng cán bộ nhân viên
+                        </CardTitle>
+                        <CardDescription>
+                          Điểm số trung bình và trạng thái ĐẠT / KHÔNG ĐẠT của từng người đối với mỗi tiêu chí (Ngưỡng đạt: {threshold.toFixed(1)})
+                        </CardDescription>
+                      </CardHeader>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                          <thead>
+                            <tr className="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 border-b border-slate-200">
+                              <th className="py-3 px-4 w-[180px]">Họ và tên</th>
+                              <th className="py-3 px-4 w-[130px] border-r">Bộ phận</th>
+                              {criteriaNames.map((name, idx) => (
+                                <th key={idx} className="py-3 px-4 border-r max-w-[200px] truncate" title={name}>
+                                  {name}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {filteredResps.map((r) => (
+                              <tr key={r.id} className="hover:bg-slate-50/50">
+                                <td className="py-2.5 px-4 font-semibold text-[var(--global-theme-primary,#0f1b3d)] truncate">
+                                  {r.respondent_info.name || "Nặc danh"}
+                                </td>
+                                <td className="py-2.5 px-4 text-slate-600 border-r truncate">
+                                  {r.respondent_info.department || "-"}
+                                </td>
+                                {criteriaNames.map((critName, idx) => {
+                                  const qsInCriteria = likertQs.filter(q => (q.section_title || "Tiêu chí chung") === critName);
+                                  let sum = 0;
+                                  let count = 0;
+                                  qsInCriteria.forEach(q => {
+                                    const ans = r.answers[q.id || ""];
+                                    const val = parseInt(ans);
+                                    if (!isNaN(val)) {
+                                      sum += val;
+                                      count++;
+                                    }
+                                  });
+                                  const avg = count > 0 ? sum / count : 0;
+                                  const isPassed = avg >= threshold;
+                                  const displayVal = count > 0 ? `${avg.toFixed(2)}` : "-";
+                                  const cellBg = count > 0 
+                                    ? (isPassed ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700") 
+                                    : "";
+
+                                  return (
+                                    <td key={idx} className={`py-2.5 px-4 border-r font-semibold ${cellBg}`}>
+                                      {count > 0 ? (
+                                        <div className="flex items-center justify-between gap-2">
+                                          <span>{displayVal}</span>
+                                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                                            isPassed ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                          }`}>
+                                            {isPassed ? 'ĐẠT' : 'K.ĐẠT'}
+                                          </span>
+                                        </div>
+                                      ) : "-"}
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </Card>
+                  );
+                })()}
+
                 {/* Analytical Charts for each question */}
                 <h3 className="text-base font-bold text-[var(--global-theme-primary,#0f1b3d)] mt-6">Phân tích chi tiết từng câu hỏi</h3>
                 <div className="space-y-6">
