@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { 
   Plus, Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save, 
-  ChevronLeft, BarChart3, Settings, ClipboardList, Check, Eye, Download 
+  ChevronLeft, BarChart3, Settings, ClipboardList, Check, Eye, Download, FileText 
 } from "lucide-react";
 import { SurveyService, Survey, SurveyQuestion, SurveyResponse } from "@/services/surveyService";
 import { PageHeader } from "@/components/ui/responsive-layout";
@@ -284,6 +284,85 @@ const SurveyBuilder: React.FC = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  // Export executive summary report as PDF
+  const handleExportPDF = async () => {
+    const element = document.getElementById("survey-pdf-report-root");
+    if (!element) return;
+
+    // Show the printable element temporarily
+    element.style.display = "block";
+    toast.info("Đang tạo tệp báo cáo PDF tổng hợp...");
+
+    try {
+      // Import libraries dynamically
+      const html2canvas = (await import("html2canvas")).default;
+      const { jsPDF } = await import("jspdf");
+
+      // Temporarily remove overflow scroll tags to prevent clipping as per pdf-html-export rules
+      const originalStyles: { el: any; className: string; styleOverflow: string; styleOverflowX: string }[] = [];
+      const overflowElms = element.querySelectorAll(".overflow-x-auto, .overflow-y-auto, [class*='overflow-']");
+      
+      overflowElms.forEach((el: any) => {
+        originalStyles.push({
+          el,
+          className: el.className,
+          styleOverflow: el.style.overflow,
+          styleOverflowX: el.style.overflowX
+        });
+        el.classList.remove("overflow-x-auto", "overflow-y-auto", "overflow-auto", "overflow-hidden");
+        el.style.overflow = "visible";
+        el.style.overflowX = "visible";
+      });
+
+      // Render canvas
+      const canvas = await html2canvas(element, {
+        scale: 2, // High resolution
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        logging: false
+      });
+
+      // Restore original styles
+      originalStyles.forEach((item) => {
+        if (item.el) {
+          item.el.className = item.className;
+          item.el.style.overflow = item.styleOverflow;
+          item.el.style.overflowX = item.styleOverflowX;
+        }
+      });
+
+      // Calculate A4 size
+      const imgData = canvas.toDataURL("image/png");
+      const imgWidth = 210; // A4 width in mm
+      const pageHeight = 295; // A4 height in mm
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      // Positional args for jsPDF compatibility
+      const pdf = new jsPDF("p", "mm", "a4");
+
+      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+
+      while (heightLeft >= 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+      }
+
+      pdf.save(`Bao_cao_tong_hop_khao_sat_${id}.pdf`);
+      toast.success("Đã xuất báo cáo PDF thành công!");
+    } catch (err) {
+      console.error("PDF Export Error:", err);
+      toast.error("Lỗi khi xuất PDF: " + (err as Error).message);
+    } finally {
+      // Hide back the printable element
+      element.style.display = "none";
+    }
   };
 
   // Get performance metrics by section/criteria
@@ -1028,6 +1107,14 @@ const SurveyBuilder: React.FC = () => {
                         </Button>
                         <Button 
                           variant="outline" 
+                          className="w-full text-slate-800 border-slate-200 hover:bg-slate-50" 
+                          onClick={handleExportPDF}
+                        >
+                          <FileText className="w-4 h-4 mr-2 text-red-600" />
+                          Xuất Báo cáo Tổng hợp (PDF)
+                        </Button>
+                        <Button 
+                          variant="outline" 
                           className="w-full text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200 hover:border-red-300" 
                           onClick={() => {
                             if (confirm("CẢNH BÁO: Hành động này sẽ XÓA SẠCH TOÀN BỘ PHẢN HỒI của cuộc khảo sát này và không thể phục hồi. Bạn có chắc chắn muốn tiếp tục?")) {
@@ -1401,6 +1488,242 @@ const SurveyBuilder: React.FC = () => {
           </TabsContent>
         </Tabs>
       )}
+
+      {/* HIDDEN PRINTABLE EXECUTIVE REPORT */}
+      <div 
+        id="survey-pdf-report-root" 
+        style={{ 
+          display: 'none', 
+          width: '900px', 
+          backgroundColor: '#ffffff', 
+          color: '#0f1b3d', 
+          padding: '50px 60px',
+          fontFamily: "'DM Sans', 'Be Vietnam Pro', system-ui, -apple-system, sans-serif"
+        }}
+      >
+        {/* Header Block */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '3px solid #0f1b3d', paddingBottom: '20px' }}>
+          <div>
+            <img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style={{ height: '45px', objectFit: 'contain' }} />
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <span style={{ fontSize: '10px', fontWeight: 'bold', letterSpacing: '0.1em', color: '#c9a84c', textTransform: 'uppercase' }}>Báo cáo nội bộ</span>
+            <div style={{ fontSize: '11px', color: '#555555', marginTop: '4px' }}>Ngày xuất: {new Date().toLocaleDateString('vi-VN')}</div>
+          </div>
+        </div>
+
+        {/* Report Title */}
+        <div style={{ marginTop: '40px', marginBottom: '30px', textAlign: 'center' }}>
+          <h1 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '26px', fontWeight: 'bold', textTransform: 'uppercase', color: '#0f1b3d', margin: 0 }}>
+            Báo cáo tổng hợp kết quả khảo sát
+          </h1>
+          <p style={{ fontSize: '16px', fontWeight: '600', color: '#3b6fa0', marginTop: '8px', marginBottom: 0 }}>
+            {surveyTitle || "Khảo sát ý kiến nhân viên"}
+          </p>
+          <div style={{ width: '80px', height: '4px', backgroundColor: '#c9a84c', margin: '15px auto 0 auto', borderRadius: '2px' }}></div>
+        </div>
+
+        {/* Survey Info Summary Grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '30px', backgroundColor: '#f8fafc', padding: '25px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '30px' }}>
+          <div>
+            <h3 style={{ fontSize: '13px', fontWeight: 'bold', color: '#1e3a5f', textTransform: 'uppercase', margin: '0 0 10px 0' }}>Mô tả cuộc khảo sát</h3>
+            <p style={{ fontSize: '13px', color: '#475569', lineHeight: '1.6', margin: 0 }}>{surveyDesc || "Chưa có mô tả chi tiết."}</p>
+          </div>
+          <div style={{ borderLeft: '1px solid #cbd5e1', paddingLeft: '25px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div>
+              <span style={{ fontSize: '11px', color: '#64748b', display: 'block' }}>Phân loại:</span>
+              <strong style={{ fontSize: '13px', color: '#0f1b3d' }}>{getSurveyTypeLabel(surveySettings.survey_type)}</strong>
+            </div>
+            <div>
+              <span style={{ fontSize: '11px', color: '#64748b', display: 'block' }}>Tổng số phản hồi:</span>
+              <strong style={{ fontSize: '13px', color: '#0f1b3d' }}>{responses?.length || 0} nhân viên</strong>
+            </div>
+            <div>
+              <span style={{ fontSize: '11px', color: '#64748b', display: 'block' }}>Ngưỡng đạt tiêu chí:</span>
+              <strong style={{ fontSize: '13px', color: '#0f1b3d' }}>{(surveySettings.passing_threshold ?? 3.5).toFixed(1)} / 5.0</strong>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 1: KPI Summary */}
+        <div style={{ marginBottom: '40px' }}>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '16px', fontWeight: 'bold', textTransform: 'uppercase', color: '#0f1b3d', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px', marginBottom: '15px' }}>
+            1. Đánh giá hiệu suất theo tiêu chí (KPIs)
+          </h2>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+            {getCriteriaPerformance().map((c, idx) => (
+              <div key={idx} style={{ padding: '15px', border: '1px solid #e2e8f0', borderRadius: '6px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', backgroundColor: '#fafbfc' }}>
+                <div>
+                  <h4 style={{ fontSize: '13px', fontWeight: 'bold', color: '#334155', margin: 0 }}>{c.name}</h4>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '15px' }}>
+                  <div>
+                    <span style={{ fontSize: '18px', fontWeight: 'bold', color: '#0f1b3d' }}>{c.average.toFixed(2)}</span>
+                    <span style={{ fontSize: '11px', color: '#64748b' }}> / 5.0</span>
+                  </div>
+                  <span style={{ 
+                    fontSize: '10px', 
+                    fontWeight: 'bold', 
+                    padding: '3px 8px', 
+                    borderRadius: '12px',
+                    backgroundColor: c.status === 'ĐẠT' ? '#dcfce7' : '#fee2e2',
+                    color: c.status === 'ĐẠT' ? '#15803d' : '#b91c1c',
+                    border: `1px solid ${c.status === 'ĐẠT' ? '#bbf7d0' : '#fecaca'}`
+                  }}>
+                    {c.status}
+                  </span>
+                </div>
+                <div style={{ width: '100%', height: '4px', backgroundColor: '#e2e8f0', borderRadius: '2px', overflow: 'hidden', marginTop: '8px' }}>
+                  <div style={{ width: `${(c.average / 5) * 100}%`, height: '100%', backgroundColor: c.status === 'ĐẠT' ? '#22c55e' : '#ef4444' }}></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Section 2: Detailed Questions Breakdown */}
+        <div style={{ marginBottom: '40px' }}>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '16px', fontWeight: 'bold', textTransform: 'uppercase', color: '#0f1b3d', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px', marginBottom: '20px' }}>
+            2. Kết quả chi tiết từng câu hỏi đánh giá
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
+            {dbQuestions?.filter(q => q.type === 'likert' || q.type === 'nps' || q.type === 'radio' || q.type === 'checkbox' || q.type === 'select').map((q, qIdx) => {
+              const stats = getQuestionAnalytics(q) as any;
+              if (!stats) return null;
+
+              return (
+                <div key={q.id} style={{ padding: '15px 20px', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+                  <h4 style={{ fontSize: '13px', fontWeight: 'bold', color: '#0f1b3d', margin: '0 0 12px 0' }}>
+                    {qIdx + 1}. {q.title}
+                  </h4>
+
+                  {/* Likert rendering */}
+                  {q.type === 'likert' && (
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
+                        <span style={{ fontSize: '11px', color: '#64748b' }}>Điểm trung bình:</span>
+                        <strong style={{ fontSize: '14px', color: '#0f1b3d' }}>{stats.average.toFixed(2)} / 5.0</strong>
+                      </div>
+                      <div style={{ width: '100%', height: '5px', backgroundColor: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }}>
+                        <div style={{ width: `${(stats.average / 5) * 100}%`, height: '100%', backgroundColor: '#3b6fa0' }}></div>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '10px', marginTop: '15px' }}>
+                        {[1, 2, 3, 4, 5].map(score => {
+                          const count = stats.distribution?.[score] || 0;
+                          const pct = stats.totalCount > 0 ? Math.round((count / stats.totalCount) * 100) : 0;
+                          return (
+                            <div key={score} style={{ textAlign: 'center', padding: '8px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px' }}>
+                              <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 'bold' }}>{score} Sao</div>
+                              <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#0f1b3d', marginTop: '4px' }}>{count}</div>
+                              <div style={{ fontSize: '9px', color: '#94a3b8' }}>{pct}%</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* NPS rendering */}
+                  {q.type === 'nps' && (
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <span style={{ fontSize: '11px', color: '#64748b' }}>Chỉ số giới thiệu (NPS):</span>
+                        <strong style={{ fontSize: '15px', color: '#0f1b3d' }}>{stats.score > 0 ? `+${stats.score}` : stats.score}</strong>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+                        {Object.entries(stats.distribution).map(([score, count]: [string, any]) => {
+                          const numScore = parseInt(score);
+                          const pct = stats.total > 0 ? Math.round((count / stats.total) * 100) : 0;
+                          let bg = '#f8fafc';
+                          let border = '#e2e8f0';
+                          if (count > 0) {
+                            if (numScore >= 9) { bg = '#dcfce7'; border = '#bbf7d0'; }
+                            else if (numScore >= 7) { bg = '#fef9c3'; border = '#fef08a'; }
+                            else { bg = '#fee2e2'; border = '#fecaca'; }
+                          }
+                          return (
+                            <div key={score} style={{ flex: 1, textAlign: 'center', padding: '4px', backgroundColor: bg, border: `1px solid ${border}`, borderRadius: '4px' }}>
+                              <div style={{ fontSize: '9px', color: '#475569', fontWeight: 'bold' }}>{score}</div>
+                              <div style={{ fontSize: '11px', fontWeight: 'bold', color: '#0f1b3d' }}>{count}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Radio / Checkbox / Select rendering */}
+                  {(q.type === 'radio' || q.type === 'checkbox' || q.type === 'select') && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {Array.isArray(stats) && stats.map((item: any, itemIdx: number) => {
+                        const total = stats.reduce((acc: number, curr: any) => acc + curr.value, 0);
+                        const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
+                        return (
+                          <div key={itemIdx}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#475569', marginBottom: '3px' }}>
+                              <span>{item.name}</span>
+                              <strong>{item.value} ({pct}%)</strong>
+                            </div>
+                            <div style={{ width: '100%', height: '5px', backgroundColor: '#e2e8f0', borderRadius: '2.5px', overflow: 'hidden' }}>
+                              <div style={{ width: `${pct}%`, height: '100%', backgroundColor: '#3b6fa0' }}></div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Section 3: Text Comments / Feedback */}
+        <div>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '16px', fontWeight: 'bold', textTransform: 'uppercase', color: '#0f1b3d', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px', marginBottom: '15px' }}>
+            3. Ý kiến đóng góp & đề xuất của cán bộ nhân viên
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+            {dbQuestions?.filter(q => q.type === 'text' || q.type === 'paragraph').slice(0, 3).map((q, qIdx) => {
+              const comments = getQuestionAnalytics(q) as any[];
+              if (!comments || comments.length === 0) return null;
+
+              return (
+                <div key={q.id} style={{ border: '1px solid #e2e8f0', borderRadius: '6px', padding: '15px' }}>
+                  <h4 style={{ fontSize: '12px', fontWeight: 'bold', color: '#1e3a5f', textTransform: 'uppercase', margin: '0 0 10px 0' }}>
+                    {q.title}
+                  </h4>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {comments.map((c, cIdx) => (
+                      <div key={cIdx} style={{ padding: '10px', backgroundColor: '#f8fafc', borderLeft: '3px solid #c9a84c', borderRadius: '0 4px 4px 0' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#64748b', marginBottom: '4px' }}>
+                          <strong>{c.name}</strong>
+                          <span>{c.dept || "Chưa phân bộ phận"}</span>
+                        </div>
+                        <p style={{ fontSize: '12px', color: '#334155', margin: 0, lineHeight: '1.5' }}>{c.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Footer Page Signatures */}
+        <div style={{ marginTop: '60px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '40px', textAlign: 'center', fontSize: '13px' }}>
+          <div>
+            <span style={{ fontStyle: 'italic', color: '#64748b' }}>Người lập báo cáo</span>
+            <div style={{ height: '60px' }}></div>
+            <strong style={{ color: '#0f1b3d', display: 'block' }}>Bộ phận IT / Nhân sự</strong>
+          </div>
+          <div>
+            <span style={{ fontStyle: 'italic', color: '#64748b' }}>Ban Giám Đốc phê duyệt</span>
+            <div style={{ height: '60px' }}></div>
+            <strong style={{ color: '#0f1b3d', display: 'block' }}>Kiên Thành Tín BOD</strong>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
