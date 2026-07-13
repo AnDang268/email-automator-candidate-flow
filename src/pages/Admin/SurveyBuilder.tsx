@@ -806,11 +806,12 @@ const SurveyBuilder: React.FC = () => {
                       <SelectItem value="none">Không kiểm tra (cho phép điền nhiều lần)</SelectItem>
                       <SelectItem value="email">Chặn trùng theo địa chỉ Email</SelectItem>
                       <SelectItem value="phone">Chặn trùng theo Số điện thoại</SelectItem>
-                      <SelectItem value="both">Chặn trùng theo cả Email và Số điện thoại</SelectItem>
+                      <SelectItem value="both">Chặn trùng theo Email hoặc Số điện thoại</SelectItem>
+                      <SelectItem value="all">Chặn trùng theo tổ hợp: Email + Họ tên + SĐT</SelectItem>
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-slate-400 mt-1">
-                    * Lưu ý: Khi bật chặn trùng, khách vãng lai chỉ cần cung cấp Email hoặc SĐT ở bước nhập liệu, hệ thống tự đối chiếu và chặn trước khi lưu gửi.
+                    * Lưu ý: Khi bật chặn trùng, khách vãng lai cần cung cấp thông tin tương ứng ở bước nhập liệu, hệ thống tự đối chiếu và chặn trước khi lưu gửi.
                   </p>
                 </div>
 

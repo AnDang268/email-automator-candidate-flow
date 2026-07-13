@@ -5,7 +5,7 @@ export interface Survey {
   title: string;
   description: string | null;
   settings: {
-    duplicate_check: 'none' | 'email' | 'phone' | 'both';
+    duplicate_check: 'none' | 'email' | 'phone' | 'both' | 'all';
     paging: 'all' | 'pagination' | 'section';
     questions_per_page: number;
     passing_threshold?: number;
@@ -184,11 +184,19 @@ export class SurveyService {
   }
 
   // Check if a respondent has already taken the survey (using RPC)
-  static async checkDuplicate(surveyId: string, email: string | null, phone: string | null): Promise<boolean> {
+  static async checkDuplicate(
+    surveyId: string, 
+    email: string | null, 
+    phone: string | null,
+    name: string | null = null,
+    rule: string = 'both'
+  ): Promise<boolean> {
     const { data, error } = await supabase.rpc('check_survey_duplicate', {
       p_survey_id: surveyId,
       p_email: email || null,
-      p_phone: phone || null
+      p_phone: phone || null,
+      p_name: name || null,
+      p_rule: rule
     });
 
     if (error) throw error;
@@ -204,8 +212,9 @@ export class SurveyService {
     if (rule !== 'none') {
       const email = response.email;
       const phone = response.phone;
+      const name = response.respondent_info?.name || null;
       
-      const isDup = await this.checkDuplicate(response.survey_id, email, phone);
+      const isDup = await this.checkDuplicate(response.survey_id, email, phone, name, rule);
       if (isDup) {
         throw new Error('Duplicate submission detected.');
       }

@@ -20,6 +20,7 @@ const PublicSurveyForm: React.FC = () => {
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
   const [validationError, setValidationError] = useState<string>("");
   const [touchedQuestions, setTouchedQuestions] = useState<Record<string, boolean>>({});
+  const [nameVal, setNameVal] = useState<string>("");
 
   // Fetch survey configuration
   const { data: survey, isLoading: loadingSurvey, error: surveyError } = useQuery<Survey>({
@@ -50,14 +51,14 @@ const PublicSurveyForm: React.FC = () => {
 
       // Extract respondent name/department from answers if they exist
       // We search for questions containing keywords 'họ và tên', 'họ tên', 'tên', 'bộ phận', 'phòng ban'
-      let name = "";
+      let name = nameVal.trim();
       let department = "";
 
       questions?.forEach(q => {
         const titleLower = q.title.toLowerCase();
         const val = answers[q.id || ""];
         if (val) {
-          if (titleLower.includes("họ và tên") || titleLower.includes("họ tên") || (titleLower.includes("tên") && !name)) {
+          if ((titleLower.includes("họ và tên") || titleLower.includes("họ tên") || titleLower.includes("tên")) && !name) {
             name = val;
           }
           if (titleLower.includes("bộ phận") || titleLower.includes("phòng ban") || titleLower.includes("nhóm")) {
@@ -166,12 +167,15 @@ const PublicSurveyForm: React.FC = () => {
 
   // Validations for current page
   const isPageValid = () => {
-    // If it is page 0 and duplicate check is required, validate email/phone first
+    // If it is page 0 and duplicate check is required, validate email/phone/name first
     if (currentPage === 0) {
-      if ((dupCheckRule === 'email' || dupCheckRule === 'both') && (!emailVal || !emailVal.includes("@"))) {
+      if ((dupCheckRule === 'email' || dupCheckRule === 'both' || dupCheckRule === 'all') && (!emailVal || !emailVal.includes("@"))) {
         return false;
       }
-      if ((dupCheckRule === 'phone' || dupCheckRule === 'both') && !phoneVal) {
+      if ((dupCheckRule === 'phone' || dupCheckRule === 'both' || dupCheckRule === 'all') && !phoneVal) {
+        return false;
+      }
+      if (dupCheckRule === 'all' && !nameVal.trim()) {
         return false;
       }
     }
@@ -206,10 +210,13 @@ const PublicSurveyForm: React.FC = () => {
     });
 
     if (currentPage === 0) {
-      if ((dupCheckRule === 'email' || dupCheckRule === 'both') && (!emailVal || !emailVal.includes("@"))) {
+      if ((dupCheckRule === 'email' || dupCheckRule === 'both' || dupCheckRule === 'all') && (!emailVal || !emailVal.includes("@"))) {
         hasPageError = true;
       }
-      if ((dupCheckRule === 'phone' || dupCheckRule === 'both') && !phoneVal) {
+      if ((dupCheckRule === 'phone' || dupCheckRule === 'both' || dupCheckRule === 'all') && !phoneVal) {
+        hasPageError = true;
+      }
+      if (dupCheckRule === 'all' && !nameVal.trim()) {
         hasPageError = true;
       }
     }
@@ -255,10 +262,13 @@ const PublicSurveyForm: React.FC = () => {
     });
 
     if (currentPage === 0) {
-      if ((dupCheckRule === 'email' || dupCheckRule === 'both') && (!emailVal || !emailVal.includes("@"))) {
+      if ((dupCheckRule === 'email' || dupCheckRule === 'both' || dupCheckRule === 'all') && (!emailVal || !emailVal.includes("@"))) {
         hasPageError = true;
       }
-      if ((dupCheckRule === 'phone' || dupCheckRule === 'both') && !phoneVal) {
+      if ((dupCheckRule === 'phone' || dupCheckRule === 'both' || dupCheckRule === 'all') && !phoneVal) {
+        hasPageError = true;
+      }
+      if (dupCheckRule === 'all' && !nameVal.trim()) {
         hasPageError = true;
       }
     }
@@ -360,7 +370,23 @@ const PublicSurveyForm: React.FC = () => {
                 <CardDescription>Cung cấp thông tin để hệ thống kiểm tra tránh gửi trùng phiếu</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                {(dupCheckRule === 'email' || dupCheckRule === 'both') && (
+                {dupCheckRule === 'all' && (
+                  <div className="space-y-2">
+                    <Label htmlFor="c-name" className="font-semibold text-slate-700">
+                      Họ và tên của bạn <span className="text-red-500">*</span>
+                    </Label>
+                    <Input 
+                      id="c-name"
+                      type="text"
+                      required
+                      value={nameVal}
+                      onChange={(e) => setNameVal(e.target.value)}
+                      placeholder="VD: Nguyễn Văn A"
+                      className="bg-white border-slate-200"
+                    />
+                  </div>
+                )}
+                {(dupCheckRule === 'email' || dupCheckRule === 'both' || dupCheckRule === 'all') && (
                   <div className="space-y-2">
                     <Label htmlFor="c-email" className="font-semibold text-slate-700">
                       Địa chỉ Email của bạn <span className="text-red-500">*</span>
@@ -376,7 +402,7 @@ const PublicSurveyForm: React.FC = () => {
                     />
                   </div>
                 )}
-                {(dupCheckRule === 'phone' || dupCheckRule === 'both') && (
+                {(dupCheckRule === 'phone' || dupCheckRule === 'both' || dupCheckRule === 'all') && (
                   <div className="space-y-2">
                     <Label htmlFor="c-phone" className="font-semibold text-slate-700">
                       Số điện thoại di động <span className="text-red-500">*</span>

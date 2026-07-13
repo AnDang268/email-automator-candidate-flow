@@ -110,7 +110,9 @@ USING (true);
 CREATE OR REPLACE FUNCTION public.check_survey_duplicate(
     p_survey_id UUID,
     p_email TEXT,
-    p_phone TEXT
+    p_phone TEXT,
+    p_name TEXT DEFAULT NULL,
+    p_rule TEXT DEFAULT 'both'
 )
 RETURNS BOOLEAN
 LANGUAGE plpgsql
@@ -120,16 +122,37 @@ AS $$
 DECLARE
     v_exists BOOLEAN;
 BEGIN
-    SELECT EXISTS (
-        SELECT 1 
-        FROM public.survey_responses
-        WHERE survey_id = p_survey_id
-          AND (
-              (p_email IS NOT NULL AND p_email <> '' AND LOWER(email) = LOWER(p_email))
-              OR 
-              (p_phone IS NOT NULL AND p_phone <> '' AND phone = p_phone)
-          )
-    ) INTO v_exists;
+    IF p_rule = 'email' THEN
+        SELECT EXISTS (
+            SELECT 1 FROM public.survey_responses
+            WHERE survey_id = p_survey_id
+              AND p_email IS NOT NULL AND p_email <> '' AND LOWER(email) = LOWER(p_email)
+        ) INTO v_exists;
+    ELSIF p_rule = 'phone' THEN
+        SELECT EXISTS (
+            SELECT 1 FROM public.survey_responses
+            WHERE survey_id = p_survey_id
+              AND p_phone IS NOT NULL AND p_phone <> '' AND phone = p_phone
+        ) INTO v_exists;
+    ELSIF p_rule = 'all' THEN
+        SELECT EXISTS (
+            SELECT 1 FROM public.survey_responses
+            WHERE survey_id = p_survey_id
+              AND p_email IS NOT NULL AND p_email <> '' AND LOWER(email) = LOWER(p_email)
+              AND p_phone IS NOT NULL AND p_phone <> '' AND phone = p_phone
+              AND p_name IS NOT NULL AND p_name <> '' AND LOWER(respondent_info->>'name') = LOWER(p_name)
+        ) INTO v_exists;
+    ELSE -- 'both' (default)
+        SELECT EXISTS (
+            SELECT 1 FROM public.survey_responses
+            WHERE survey_id = p_survey_id
+              AND (
+                  (p_email IS NOT NULL AND p_email <> '' AND LOWER(email) = LOWER(p_email))
+                  OR 
+                  (p_phone IS NOT NULL AND p_phone <> '' AND phone = p_phone)
+              )
+        ) INTO v_exists;
+    END IF;
     
     RETURN v_exists;
 END;
@@ -163,7 +186,7 @@ INSERT INTO public.survey_questions (survey_id, title, hint, type, options, requ
 ('a1ba2fa5-87bd-460d-8523-28956557cb2b', 'AI Agent giúp ích cụ thể ở điểm nào? (chọn tất cả đáp ứng đúng)', NULL, 'checkbox', '["Tạo đơn hàng nhanh hơn so với nhập tay", "Giảm sai sót khi nhập liệu (số lượng, mã hàng, khách hàng...)", "Xử lý được đơn hàng ngoài giờ / khi đang bận tiếp khách khác", "Giảm phụ thuộc vào việc phải tự gõ tay từng đơn", "Không giúp ích đáng kể so với cách làm cũ"]'::jsonb, true, 5, 'Phần B: AI Agent hỗ trợ công việc thế nào'),
 ('a1ba2fa5-87bd-460d-8523-28956557cb2b', 'Ước tính bao nhiêu % khối lượng công việc tạo đơn hàng hiện nay do AI Agent đảm nhiệm', NULL, 'radio', '["Dưới 20%", "20–50%", "50–80%", "Trên 80%"]'::jsonb, true, 6, 'Phần B: AI Agent hỗ trợ công việc thế nào'),
 ('a1ba2fa5-87bd-460d-8523-28956557cb2b', 'Nếu ngày mai AI Agent này bị gỡ bỏ hoàn toàn, anh/chị sẽ...', 'Đây là câu hỏi quan trọng nhất để đánh giá mức độ "cần thiết thật sự" của công cụ.', 'radio', '["Rất khó khăn — ảnh hưởng lớn đến công việc hằng ngày", "Hơi bất tiện, nhưng vẫn xoay sở được", "Không ảnh hưởng gì nhiều, quay lại làm thủ công cũng ổn"]'::jsonb, true, 7, 'Phần B: AI Agent hỗ trợ công việc thế nào'),
-('a1ba2fa5-87bd-460d-8523-28956557cb2b', 'Lý do cho lựa chọn trên (không bắt buộc)', 'VD: vì khối lượng đơn hàng của tôi hằng ngày rất lớn, không thể nhập tay kịp...', 'paragraph', NULL, false, 8, 'Phần B: AI Agent hỗ trợ công việc thế nào'),
+('a1ba2fa5-87bd-460d-8523-28956557cb2b', 'Lý do cho lựa chọn trên', 'VD: vì khối lượng đơn hàng của tôi hằng ngày rất lớn, không thể nhập tay kịp...', 'paragraph', NULL, true, 8, 'Phần B: AI Agent hỗ trợ công việc thế nào'),
 ('a1ba2fa5-87bd-460d-8523-28956557cb2b', 'Nếu phải quay lại làm thủ công 100%, thời gian xử lý đơn hàng của anh/chị sẽ', NULL, 'radio', '["Không đổi đáng kể", "Tăng nhẹ", "Tăng đáng kể", "Tăng rất nhiều (gấp đôi trở lên)"]'::jsonb, false, 9, 'Phần B: AI Agent hỗ trợ công việc thế nào');
 
 -- Phần C: Lỗi & sự cố gặp phải
@@ -175,7 +198,7 @@ INSERT INTO public.survey_questions (survey_id, title, hint, type, options, requ
 -- Phần D: Ý định sử dụng tiếp
 INSERT INTO public.survey_questions (survey_id, title, hint, type, options, required, sort_order, section_title) VALUES
 ('a1ba2fa5-87bd-460d-8523-28956557cb2b', 'Anh/chị có muốn tiếp tục sử dụng AI Agent này không?', NULL, 'radio', '["Chắc chắn muốn tiếp tục", "Muốn tiếp tục, nhưng cần cải thiện", "Còn phân vân", "Muốn ngừng sử dụng"]'::jsonb, true, 13, 'Phần D: Ý định sử dụng tiếp'),
-('a1ba2fa5-87bd-460d-8523-28956557cb2b', 'Lý do cho lựa chọn trên (không bắt buộc)', 'VD: cần cải thiện độ chính xác trước khi dùng lâu dài...', 'paragraph', NULL, false, 14, 'Phần D: Ý định sử dụng tiếp'),
+('a1ba2fa5-87bd-460d-8523-28956557cb2b', 'Lý do cho lựa chọn trên', 'VD: cần cải thiện độ chính xác trước khi dùng lâu dài...', 'paragraph', NULL, true, 14, 'Phần D: Ý định sử dụng tiếp'),
 ('a1ba2fa5-87bd-460d-8523-28956557cb2b', 'Khả năng anh/chị giới thiệu / đề xuất dùng AI Agent này cho đồng nghiệp khác (0 = chắc chắn không, 10 = chắc chắn có)', 'Thang điểm từ 0 (Chắc chắn không) đến 10 (Chắc chắn có)', 'nps', '{"min_label": "Chắc chắn không", "max_label": "Chắc chắn có", "min_value": 0, "max_value": 10}'::jsonb, false, 15, 'Phần D: Ý định sử dụng tiếp');
 
 -- Phần E: Thang điểm đánh giá
