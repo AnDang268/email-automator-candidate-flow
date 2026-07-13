@@ -222,18 +222,35 @@ const SurveyBuilder: React.FC = () => {
     if (!responses || responses.length === 0 || !dbQuestions) return;
 
     // Header row
-    const headers = ["STT", "Thời gian gửi", "Họ tên", "Bộ phận", "Email", "Số điện thoại"];
+    const headers = ["STT", "Thời gian gửi", "Họ tên", "Bộ phận", "Email", "Số điện thoại", "Tổng điểm Likert", "Điểm trung bình Likert"];
     dbQuestions.forEach(q => headers.push(q.title));
 
     // Data rows
     const rows = responses.map((r, idx) => {
+      // Calculate scores
+      const likertQs = dbQuestions.filter(q => q.type === 'likert');
+      let sum = 0;
+      let count = 0;
+      likertQs.forEach(q => {
+        const ans = r.answers[q.id || ""];
+        const val = parseInt(ans);
+        if (!isNaN(val)) {
+          sum += val;
+          count++;
+        }
+      });
+      const average = count > 0 ? (sum / count).toFixed(2) : "0";
+      const totalPossible = count * 5;
+
       const row = [
         (idx + 1).toString(),
         new Date(r.submitted_at).toLocaleString('vi-VN'),
         r.respondent_info.name || r.respondent_info.employee_name || "",
         r.respondent_info.department || "",
         r.email || "",
-        r.phone || ""
+        r.phone || "",
+        `${sum}/${totalPossible}`,
+        average
       ];
       dbQuestions.forEach(q => {
         const val = r.answers[q.id || ""] || "";
@@ -905,38 +922,57 @@ const SurveyBuilder: React.FC = () => {
                           <th className="py-3 px-4">Bộ phận</th>
                           <th className="py-3 px-4">Email</th>
                           <th className="py-3 px-4">Số điện thoại</th>
+                          <th className="py-3 px-4">Điểm số (Likert)</th>
                           <th className="py-3 px-4">Thời gian gửi</th>
                           <th className="py-3 px-4 text-right">Thao tác</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-sm">
-                        {responses.map((r) => (
-                          <tr key={r.id} className="hover:bg-slate-50/50">
-                            <td className="py-3 px-4 font-medium text-[var(--global-theme-primary,#0f1b3d)]">
-                              {r.respondent_info.name || r.respondent_info.employee_name || "Nặc danh"}
-                            </td>
-                            <td className="py-3 px-4 text-slate-600">{r.respondent_info.department || "-"}</td>
-                            <td className="py-3 px-4 text-slate-600 font-mono text-xs">{r.email || "-"}</td>
-                            <td className="py-3 px-4 text-slate-600 font-mono text-xs">{r.phone || "-"}</td>
-                            <td className="py-3 px-4 text-slate-500 text-xs">
-                              {new Date(r.submitted_at).toLocaleString('vi-VN')}
-                            </td>
-                            <td className="py-3 px-4 text-right">
-                              <Button 
-                                variant="ghost" 
-                                size="icon"
-                                className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                                onClick={() => {
-                                  if (confirm("Bạn có chắc chắn muốn xóa phản hồi này?")) {
-                                    deleteResponseMutation.mutate(r.id);
-                                  }
-                                }}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </td>
-                          </tr>
-                        ))}
+                        {responses.map((r) => {
+                          // Calculate Likert score
+                          const likertQs = dbQuestions?.filter(q => q.type === 'likert') || [];
+                          let sum = 0;
+                          let count = 0;
+                          likertQs.forEach(q => {
+                            const ans = r.answers[q.id || ""];
+                            const val = parseInt(ans);
+                            if (!isNaN(val)) {
+                              sum += val;
+                              count++;
+                            }
+                          });
+                          const totalPossible = count * 5;
+                          const scoreDisplay = count > 0 ? `${sum}/${totalPossible} (TB: ${(sum / count).toFixed(2)}/5)` : "-";
+
+                          return (
+                            <tr key={r.id} className="hover:bg-slate-50/50">
+                              <td className="py-3 px-4 font-medium text-[var(--global-theme-primary,#0f1b3d)]">
+                                {r.respondent_info.name || r.respondent_info.employee_name || "Nặc danh"}
+                              </td>
+                              <td className="py-3 px-4 text-slate-600">{r.respondent_info.department || "-"}</td>
+                              <td className="py-3 px-4 text-slate-600 font-mono text-xs">{r.email || "-"}</td>
+                              <td className="py-3 px-4 text-slate-600 font-mono text-xs">{r.phone || "-"}</td>
+                              <td className="py-3 px-4 font-mono font-bold text-xs text-slate-700">{scoreDisplay}</td>
+                              <td className="py-3 px-4 text-slate-500 text-xs">
+                                {new Date(r.submitted_at).toLocaleString('vi-VN')}
+                              </td>
+                              <td className="py-3 px-4 text-right">
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon"
+                                  className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                  onClick={() => {
+                                    if (confirm("Bạn có chắc chắn muốn xóa phản hồi này?")) {
+                                      deleteResponseMutation.mutate(r.id);
+                                    }
+                                  }}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
