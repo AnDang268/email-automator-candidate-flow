@@ -340,6 +340,15 @@ export function OperaStyleSidebar({
             requirePermission: { resource: 'bod_report' as any }
           };
 
+          const surveyItem = {
+            title: 'Quản lý Khảo sát',
+            url: '/surveys',
+            icon: ClipboardList,
+            description: 'Thiết kế & quản lý khảo sát trực tuyến',
+            adminOnly: true,
+            color: 'text-blue-600'
+          };
+
           // Do NOT inject a new Danh mục group - use the existing one from DB
           // (which is already inside Quản trị section)
 
@@ -376,13 +385,16 @@ export function OperaStyleSidebar({
             if (!grp.items.some(i => 'url' in i && i.url === '/bod-report')) {
               grp.items.push(bodReportItem);
             }
+            if (!grp.items.some(i => 'url' in i && i.url === '/surveys')) {
+              grp.items.push(surveyItem);
+            }
           } else {
             // Create group if missing
             transformedMenu.push({
               group: "Tiện ích",
               collapsible: true,
               defaultCollapsed: false,
-              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem, saleOrderItem, misaMasterDataItem, bodReportItem]
+              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem, saleOrderItem, misaMasterDataItem, bodReportItem, surveyItem]
             });
           }
 

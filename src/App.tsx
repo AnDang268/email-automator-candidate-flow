@@ -113,6 +113,8 @@ const WikiDetail = lazy(() => import("./pages/Wiki/WikiDetail").catch(() => {
 // User Pages
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const SurveyBuilder = lazy(() => import("./pages/Admin/SurveyBuilder"));
+const PublicSurveyForm = lazy(() => import("./pages/PublicSurveyForm"));
 
 // Warehouse Management (Used as component)
 // const WarehouseManagement = lazy(() => import("./pages/WarehouseManagement"));
@@ -584,6 +586,40 @@ const App = () => {
                       <ProtectedRoute>
                         <SettingsPage />
                       </ProtectedRoute>
+                    }
+                  />
+                  
+                  {/* Survey Builder & Take Survey Routes */}
+                  <Route
+                    path="/surveys"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải danh sách khảo sát..." />}>
+                            <SurveyBuilder />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/surveys/:id"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense fallback={<PageLoading message="Đang tải trình thiết kế khảo sát..." />}>
+                            <SurveyBuilder />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/survey/take/:id"
+                    element={
+                      <Suspense fallback={<PageLoading message="Đang tải trang khảo sát..." />}>
+                        <PublicSurveyForm />
+                      </Suspense>
                     }
                   />
                   {/* ========== END WIKI ROUTES ========== */}

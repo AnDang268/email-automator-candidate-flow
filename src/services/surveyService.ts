@@ -1,0 +1,265 @@
+import { supabase } from '@/integrations/supabase/client';
+
+export interface Survey {
+  id: string;
+  title: string;
+  description: string | null;
+  settings: {
+    duplicate_check: 'none' | 'email' | 'phone' | 'both';
+    paging: 'all' | 'pagination' | 'section';
+    questions_per_page: number;
+  };
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+  created_by: string | null;
+  response_count?: number;
+}
+
+export interface SurveyQuestion {
+  id?: string;
+  survey_id: string;
+  title: string;
+  hint: string | null;
+  type: 'text' | 'paragraph' | 'radio' | 'checkbox' | 'likert' | 'nps';
+  options: any; // string[] for choices, or { min_label, max_label, min_value, max_value } for scales
+  required: boolean;
+  sort_order: number;
+  section_title: string | null;
+}
+
+export interface SurveyResponse {
+  id: string;
+  survey_id: string;
+  email: string | null;
+  phone: string | null;
+  respondent_info: {
+    name?: string;
+    department?: string;
+    [key: string]: any;
+  };
+  answers: Record<string, any>; // { question_id: value }
+  submitted_at: string;
+}
+
+export class SurveyService {
+  // Fetch all surveys with response counts
+  static async fetchSurveys(): Promise<Survey[]> {
+    const { data: surveys, error: surveysError } = await supabase
+      .from('surveys')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (surveysError) throw surveysError;
+
+    // Get response counts
+    const { data: counts, error: countsError } = await supabase
+      .from('survey_responses')
+      .select('survey_id');
+
+    if (countsError) throw countsError;
+
+    const countMap = (counts ?? []).reduce((acc: Record<string, number>, item) => {
+      acc[item.survey_id] = (acc[item.survey_id] || 0) + 1;
+      return acc;
+    }, {});
+
+    return (surveys ?? []).map(survey => ({
+      ...survey,
+      settings: typeof survey.settings === 'string' ? JSON.parse(survey.settings) : survey.settings,
+      response_count: countMap[survey.id] || 0
+    }));
+  }
+
+  // Fetch a single survey details
+  static async fetchSurveyById(id: string): Promise<Survey> {
+    const { data, error } = await supabase
+      .from('surveys')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (error) throw error;
+    return {
+      ...data,
+      settings: typeof data.settings === 'string' ? JSON.parse(data.settings) : data.settings
+    };
+  }
+
+  // Fetch all questions for a survey
+  static async fetchQuestions(surveyId: string): Promise<SurveyQuestion[]> {
+    const { data, error } = await supabase
+      .from('survey_questions')
+      .select('*')
+      .eq('survey_id', surveyId)
+      .order('sort_order', { ascending: true });
+
+    if (error) throw error;
+    return (data ?? []).map(q => ({
+      ...q,
+      options: typeof q.options === 'string' ? JSON.parse(q.options) : q.options
+    }));
+  }
+
+  // Create a new survey
+  static async createSurvey(survey: Omit<Survey, 'id' | 'created_at' | 'updated_at' | 'created_by'>): Promise<Survey> {
+    const { data, error } = await supabase
+      .from('surveys')
+      .insert([survey])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return {
+      ...data,
+      settings: typeof data.settings === 'string' ? JSON.parse(data.settings) : data.settings
+    };
+  }
+
+  // Update survey details/settings
+  static async updateSurvey(id: string, survey: Partial<Omit<Survey, 'id' | 'created_at' | 'updated_at'>>): Promise<Survey> {
+    const { data, error } = await supabase
+      .from('surveys')
+      .update(survey)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return {
+      ...data,
+      settings: typeof data.settings === 'string' ? JSON.parse(data.settings) : data.settings
+    };
+  }
+
+  // Delete a survey
+  static async deleteSurvey(id: string): Promise<void> {
+    const { error } = await supabase
+      .from('surveys')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+  }
+
+  // Save survey questions (deletes existing and inserts new ones)
+  static async saveQuestions(surveyId: string, questions: Omit<SurveyQuestion, 'id'>[]): Promise<SurveyQuestion[]> {
+    try {
+      // 1. Delete all existing questions for this survey
+      const { error: deleteError } = await supabase
+        .from('survey_questions')
+        .delete()
+        .eq('survey_id', surveyId);
+
+      if (deleteError) throw deleteError;
+
+      if (questions.length === 0) return [];
+
+      // 2. Insert new questions
+      const formattedQuestions = questions.map((q, idx) => ({
+        survey_id: surveyId,
+        title: q.title,
+        hint: q.hint || null,
+        type: q.type,
+        options: q.options ? (typeof q.options === 'string' ? q.options : JSON.stringify(q.options)) : null,
+        required: q.required,
+        sort_order: idx + 1,
+        section_title: q.section_title || null
+      }));
+
+      const { data, error: insertError } = await supabase
+        .from('survey_questions')
+        .insert(formattedQuestions)
+        .select();
+
+      if (insertError) throw insertError;
+      return (data ?? []).map(q => ({
+        ...q,
+        options: typeof q.options === 'string' ? JSON.parse(q.options) : q.options
+      }));
+    } catch (err) {
+      throw new Error('Failed to save questions: ' + (err as Error).message);
+    }
+  }
+
+  // Check if a respondent has already taken the survey (using RPC)
+  static async checkDuplicate(surveyId: string, email: string | null, phone: string | null): Promise<boolean> {
+    const { data, error } = await supabase.rpc('check_survey_duplicate', {
+      p_survey_id: surveyId,
+      p_email: email || null,
+      p_phone: phone || null
+    });
+
+    if (error) throw error;
+    return !!data;
+  }
+
+  // Submit survey response
+  static async submitResponse(response: Omit<SurveyResponse, 'id' | 'submitted_at'>): Promise<SurveyResponse> {
+    // 1. Check duplicate if rules require
+    const survey = await this.fetchSurveyById(response.survey_id);
+    const rule = survey.settings.duplicate_check;
+    
+    if (rule !== 'none') {
+      const email = response.email;
+      const phone = response.phone;
+      
+      const isDup = await this.checkDuplicate(response.survey_id, email, phone);
+      if (isDup) {
+        throw new Error('Duplicate submission detected.');
+      }
+    }
+
+    // 2. Insert response
+    const { data, error } = await supabase
+      .from('survey_responses')
+      .insert([{
+        survey_id: response.survey_id,
+        email: response.email || null,
+        phone: response.phone || null,
+        respondent_info: response.respondent_info,
+        answers: response.answers
+      }])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  // Fetch all responses for a survey (Admin view)
+  static async fetchResponses(surveyId: string): Promise<SurveyResponse[]> {
+    const { data, error } = await supabase
+      .from('survey_responses')
+      .select('*')
+      .eq('survey_id', surveyId)
+      .order('submitted_at', { ascending: false });
+
+    if (error) throw error;
+    return (data ?? []).map(r => ({
+      ...r,
+      respondent_info: typeof r.respondent_info === 'string' ? JSON.parse(r.respondent_info) : r.respondent_info,
+      answers: typeof r.answers === 'string' ? JSON.parse(r.answers) : r.answers
+    }));
+  }
+
+  // Delete a single survey response
+  static async deleteResponse(id: string): Promise<void> {
+    const { error } = await supabase
+      .from('survey_responses')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+  }
+
+  // Delete all responses for a survey (Reset survey)
+  static async resetResponses(surveyId: string): Promise<void> {
+    const { error } = await supabase
+      .from('survey_responses')
+      .delete()
+      .eq('survey_id', surveyId);
+
+    if (error) throw error;
+  }
+}

@@ -1,0 +1,960 @@
+import React, { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
+import { 
+  Plus, Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save, 
+  ChevronLeft, BarChart3, Settings, ClipboardList, Check, Eye, Download 
+} from "lucide-react";
+import { SurveyService, Survey, SurveyQuestion, SurveyResponse } from "@/services/surveyService";
+import { PageHeader } from "@/components/ui/responsive-layout";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+
+const SurveyBuilder: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [activeTab, setActiveTab] = useState<string>("design");
+
+  // Local state for survey under edit
+  const [surveyTitle, setSurveyTitle] = useState<string>("");
+  const [surveyDesc, setSurveyDesc] = useState<string>("");
+  const [surveySettings, setSurveySettings] = useState<Survey['settings']>({
+    duplicate_check: 'none',
+    paging: 'all',
+    questions_per_page: 2
+  });
+  const [isPublished, setIsPublished] = useState<boolean>(true);
+  const [questions, setQuestions] = useState<Omit<SurveyQuestion, 'id'>[]>([]);
+
+  // Fetch all surveys (for list view)
+  const { data: surveys, isLoading: loadingList } = useQuery<Survey[]>({
+    queryKey: ["surveys"],
+    queryFn: SurveyService.fetchSurveys,
+    enabled: !id
+  });
+
+  // Fetch single survey (for builder view)
+  const { data: currentSurvey, isLoading: loadingSurvey } = useQuery<Survey>({
+    queryKey: ["survey", id],
+    queryFn: () => SurveyService.fetchSurveyById(id!),
+    enabled: !!id
+  });
+
+  // Fetch survey questions
+  const { data: dbQuestions, isLoading: loadingQuestions } = useQuery<SurveyQuestion[]>({
+    queryKey: ["survey_questions", id],
+    queryFn: () => SurveyService.fetchQuestions(id!),
+    enabled: !!id
+  });
+
+  // Fetch survey responses
+  const { data: responses, isLoading: loadingResponses } = useQuery<SurveyResponse[]>({
+    queryKey: ["survey_responses", id],
+    queryFn: () => SurveyService.fetchResponses(id!),
+    enabled: !!id && activeTab === "responses"
+  });
+
+  // Sync DB survey to local state
+  useEffect(() => {
+    if (currentSurvey) {
+      setSurveyTitle(currentSurvey.title);
+      setSurveyDesc(currentSurvey.description || "");
+      setSurveySettings(currentSurvey.settings);
+      setIsPublished(currentSurvey.is_published);
+    }
+  }, [currentSurvey]);
+
+  // Sync DB questions to local state
+  useEffect(() => {
+    if (dbQuestions) {
+      setQuestions(dbQuestions);
+    }
+  }, [dbQuestions]);
+
+  // Mutations
+  const createMutation = useMutation({
+    mutationFn: SurveyService.createSurvey,
+    onSuccess: (data) => {
+      qc.invalidateQueries({ queryKey: ["surveys"] });
+      toast.success("Đã tạo khảo sát mới thành công!");
+      navigate(`/surveys/${data.id}`);
+    },
+    onError: (error) => toast.error("Lỗi tạo khảo sát: " + error.message)
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      if (!id) return;
+      await SurveyService.updateSurvey(id, {
+        title: surveyTitle,
+        description: surveyDesc,
+        settings: surveySettings,
+        is_published: isPublished
+      });
+      await SurveyService.saveQuestions(id, questions);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["survey", id] });
+      qc.invalidateQueries({ queryKey: ["survey_questions", id] });
+      toast.success("Đã lưu thiết lập khảo sát thành công!");
+    },
+    onError: (error) => toast.error("Lỗi khi lưu: " + error.message)
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: SurveyService.deleteSurvey,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["surveys"] });
+      toast.success("Đã xóa khảo sát thành công!");
+      navigate("/surveys");
+    },
+    onError: (error) => toast.error("Lỗi xóa khảo sát: " + error.message)
+  });
+
+  const deleteResponseMutation = useMutation({
+    mutationFn: SurveyService.deleteResponse,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["survey_responses", id] });
+      qc.invalidateQueries({ queryKey: ["surveys"] });
+      toast.success("Đã xóa phản hồi thành công!");
+    },
+    onError: (error) => toast.error("Lỗi xóa phản hồi: " + error.message)
+  });
+
+  const resetMutation = useMutation({
+    mutationFn: SurveyService.resetResponses,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["survey_responses", id] });
+      qc.invalidateQueries({ queryKey: ["surveys"] });
+      toast.success("Đã xóa sạch toàn bộ phản hồi khảo sát!");
+    },
+    onError: (error) => toast.error("Lỗi xóa phản hồi: " + error.message)
+  });
+
+  // Builder handlers
+  const handleAddQuestion = () => {
+    const newQ: Omit<SurveyQuestion, 'id'> = {
+      survey_id: id || "",
+      title: "Câu hỏi mới",
+      hint: "",
+      type: "text",
+      options: [],
+      required: false,
+      sort_order: questions.length + 1,
+      section_title: questions.length > 0 ? questions[questions.length - 1].section_title : "Phần A"
+    };
+    setQuestions([...questions, newQ]);
+  };
+
+  const handleUpdateQuestion = (index: number, fields: Partial<SurveyQuestion>) => {
+    const updated = [...questions];
+    updated[index] = { ...updated[index], ...fields };
+    setQuestions(updated);
+  };
+
+  const handleDeleteQuestion = (index: number) => {
+    const updated = questions.filter((_, idx) => idx !== index).map((q, idx) => ({
+      ...q,
+      sort_order: idx + 1
+    }));
+    setQuestions(updated);
+  };
+
+  const handleMoveQuestion = (index: number, direction: 'up' | 'down') => {
+    if (direction === 'up' && index === 0) return;
+    if (direction === 'down' && index === questions.length - 1) return;
+
+    const targetIdx = direction === 'up' ? index - 1 : index + 1;
+    const updated = [...questions];
+    
+    // Swap
+    const temp = updated[index];
+    updated[index] = updated[targetIdx];
+    updated[targetIdx] = temp;
+
+    // Fix sort orders
+    const reordered = updated.map((q, idx) => ({
+      ...q,
+      sort_order: idx + 1
+    }));
+
+    setQuestions(reordered);
+  };
+
+  const handleAddOption = (qIndex: number) => {
+    const q = questions[qIndex];
+    const opts = Array.isArray(q.options) ? [...q.options] : [];
+    opts.push(`Tùy chọn ${opts.length + 1}`);
+    handleUpdateQuestion(qIndex, { options: opts });
+  };
+
+  const handleUpdateOption = (qIndex: number, optIndex: number, value: string) => {
+    const q = questions[qIndex];
+    const opts = Array.isArray(q.options) ? [...q.options] : [];
+    opts[optIndex] = value;
+    handleUpdateQuestion(qIndex, { options: opts });
+  };
+
+  const handleDeleteOption = (qIndex: number, optIndex: number) => {
+    const q = questions[qIndex];
+    const opts = Array.isArray(q.options) ? [...q.options] : [];
+    const filtered = opts.filter((_, idx) => idx !== optIndex);
+    handleUpdateQuestion(qIndex, { options: filtered });
+  };
+
+  const copyPublicLink = () => {
+    const publicUrl = `${window.location.origin}/survey/take/${id}`;
+    navigator.clipboard.writeText(publicUrl);
+    toast.success("Đã copy đường dẫn khảo sát công khai!");
+  };
+
+  // Export responses to CSV
+  const handleExportData = () => {
+    if (!responses || responses.length === 0 || !dbQuestions) return;
+
+    // Header row
+    const headers = ["STT", "Thời gian gửi", "Họ tên", "Bộ phận", "Email", "Số điện thoại"];
+    dbQuestions.forEach(q => headers.push(q.title));
+
+    // Data rows
+    const rows = responses.map((r, idx) => {
+      const row = [
+        (idx + 1).toString(),
+        new Date(r.submitted_at).toLocaleString('vi-VN'),
+        r.respondent_info.name || r.respondent_info.employee_name || "",
+        r.respondent_info.department || "",
+        r.email || "",
+        r.phone || ""
+      ];
+      dbQuestions.forEach(q => {
+        const val = r.answers[q.id || ""] || "";
+        row.push(Array.isArray(val) ? val.join(", ") : val.toString());
+      });
+      return row;
+    });
+
+    // Generate CSV content
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(e => e.map(val => `"${val.replace(/"/g, '""')}"`).join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `Ket_qua_khao_sat_${id}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Compile analytics for responses
+  const getQuestionAnalytics = (q: SurveyQuestion) => {
+    if (!responses || responses.length === 0) return null;
+
+    if (q.type === 'radio' || q.type === 'checkbox') {
+      const counts: Record<string, number> = {};
+      const optionsArray = Array.isArray(q.options) ? q.options : [];
+      optionsArray.forEach(opt => { counts[opt] = 0; });
+
+      responses.forEach(r => {
+        const ans = r.answers[q.id || ""];
+        if (ans) {
+          const arr = Array.isArray(ans) ? ans : [ans];
+          arr.forEach(val => {
+            counts[val] = (counts[val] || 0) + 1;
+          });
+        }
+      });
+
+      return Object.entries(counts).map(([name, value]) => ({ name, value }));
+    }
+
+    if (q.type === 'likert') {
+      const scores = responses.map(r => parseInt(r.answers[q.id || ""])).filter(v => !isNaN(v));
+      const avg = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+      return { average: avg, totalCount: scores.length };
+    }
+
+    if (q.type === 'nps') {
+      const scores = responses.map(r => parseInt(r.answers[q.id || ""])).filter(v => !isNaN(v));
+      if (scores.length === 0) return { score: 0, promoters: 0, passives: 0, detractors: 0 };
+      const promoters = scores.filter(v => v >= 9).length;
+      const detractors = scores.filter(v => v <= 6).length;
+      const score = Math.round(((promoters - detractors) / scores.length) * 100);
+      return {
+        score,
+        promoters: Math.round((promoters / scores.length) * 100),
+        detractors: Math.round((detractors / scores.length) * 100),
+        passives: Math.round(((scores.length - promoters - detractors) / scores.length) * 100),
+        total: scores.length
+      };
+    }
+
+    if (q.type === 'text' || q.type === 'paragraph') {
+      return responses.map(r => ({
+        name: r.respondent_info.name || r.respondent_info.employee_name || "Nặc danh",
+        dept: r.respondent_info.department || "",
+        text: r.answers[q.id || ""]
+      })).filter(r => r.text);
+    }
+
+    return null;
+  };
+
+  // --- RENDERS ---
+
+  // 1. Survey List View
+  if (!id) {
+    return (
+      <div className="bod-report-theme-root min-h-screen bg-slate-50/50 p-6 flex-1">
+        <PageHeader 
+          title="Quản lý Khảo sát" 
+          description="Thiết kế các cuộc khảo sát ý kiến nhân viên giống Google Forms và phân tích kết quả"
+          badge="SURVEYS"
+          actions={
+            <Button 
+              className="bg-[#0f1b3d] hover:bg-[#1e3a5f] text-white"
+              onClick={() => createMutation.mutate({
+                title: "Khảo sát ý kiến nhân viên mới",
+                description: "Nhập mô tả ngắn cho cuộc khảo sát này...",
+                settings: { duplicate_check: "email", paging: "pagination", questions_per_page: 2 },
+                is_published: false
+              })}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Tạo khảo sát
+            </Button>
+          }
+        />
+
+        {loadingList ? (
+          <div className="flex items-center justify-center h-64">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0f1b3d] mr-2"></div>
+            <span>Đang tải danh sách...</span>
+          </div>
+        ) : (surveys ?? []).length > 0 ? (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mt-6">
+            {surveys?.map((survey) => (
+              <Card key={survey.id} className="border border-slate-200 hover:shadow-md transition-shadow">
+                <CardHeader className="pb-3">
+                  <div className="flex justify-between items-start">
+                    <span className={`text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded ${
+                      survey.is_published ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-800'
+                    }`}>
+                      {survey.is_published ? 'Hoạt động' : 'Bản nháp'}
+                    </span>
+                    <span className="text-xs text-slate-500 font-mono">
+                      {new Date(survey.created_at).toLocaleDateString('vi-VN')}
+                    </span>
+                  </div>
+                  <CardTitle className="text-lg font-bold text-[#0f1b3d] mt-2 line-clamp-1">
+                    {survey.title}
+                  </CardTitle>
+                  <CardDescription className="line-clamp-2 min-h-[40px]">
+                    {survey.description || "Chưa có mô tả."}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-0 border-t border-slate-100 mt-4 flex items-center justify-between py-3">
+                  <span className="text-xs font-medium text-slate-600">
+                    Phản hồi: <strong className="text-[#0f1b3d] text-sm font-mono">{survey.response_count}</strong>
+                  </span>
+                  <div className="flex gap-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => navigate(`/surveys/${survey.id}`)}
+                    >
+                      Thiết kế
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      onClick={() => {
+                        if (confirm("Bạn có chắc chắn muốn xóa cuộc khảo sát này cùng toàn bộ câu hỏi và phản hồi liên quan?")) {
+                          deleteMutation.mutate(survey.id);
+                        }
+                      }}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-16 bg-white border rounded-xl mt-6">
+            <ClipboardList className="mx-auto h-12 w-12 text-slate-400 mb-3" />
+            <h3 className="text-lg font-bold text-[#0f1b3d]">Chưa có khảo sát nào</h3>
+            <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">
+              Bắt đầu tạo cuộc khảo sát đầu tiên của bạn để thu thập ý kiến từ nhân viên kinh doanh.
+            </p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 2. Survey Builder/Editor View
+  return (
+    <div className="bod-report-theme-root min-h-screen bg-slate-50/50 p-6 flex-1 flex flex-col">
+      <PageHeader 
+        title="Trình thiết kế Khảo sát" 
+        description={surveyTitle}
+        badge="BUILDER"
+        breadcrumbs={[
+          { label: "Khảo sát", href: "/surveys" },
+          { label: "Trình thiết kế", href: `/surveys/${id}` }
+        ]}
+        actions={
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => navigate("/surveys")}>
+              <ChevronLeft className="w-4 h-4 mr-2" />
+              Danh sách
+            </Button>
+            <Button variant="outline" onClick={copyPublicLink} disabled={!isPublished}>
+              <Eye className="w-4 h-4 mr-2" />
+              Xem link công khai
+            </Button>
+            <Button 
+              className="bg-[#0f1b3d] hover:bg-[#1e3a5f] text-white"
+              onClick={() => saveMutation.mutate()}
+              disabled={saveMutation.isPending}
+            >
+              <Save className="w-4 h-4 mr-2" />
+              {saveMutation.isPending ? "Đang lưu..." : "Lưu thiết lập"}
+            </Button>
+          </div>
+        }
+      />
+
+      {loadingSurvey || loadingQuestions ? (
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0f1b3d] mr-2"></div>
+          <span>Đang tải thông tin khảo sát...</span>
+        </div>
+      ) : (
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4 flex-1 flex flex-col">
+          <TabsList className="grid w-full max-w-md grid-cols-3 bg-slate-200/80">
+            <TabsTrigger value="design" className="data-[state=active]:bg-[#0f1b3d] data-[state=active]:text-white">Thiết kế</TabsTrigger>
+            <TabsTrigger value="settings" className="data-[state=active]:bg-[#0f1b3d] data-[state=active]:text-white">Cài đặt</TabsTrigger>
+            <TabsTrigger value="responses" className="data-[state=active]:bg-[#0f1b3d] data-[state=active]:text-white">Kết quả</TabsTrigger>
+          </TabsList>
+
+          {/* TAB 1: DESIGN (BUILDER) */}
+          <TabsContent value="design" className="space-y-6 mt-4 flex-1">
+            {/* Header Settings Card */}
+            <Card className="border border-slate-200">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-[#0f1b3d] font-bold">Thông tin chung khảo sát</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="s-title">Tiêu đề khảo sát</Label>
+                  <Input 
+                    id="s-title" 
+                    value={surveyTitle} 
+                    onChange={(e) => setSurveyTitle(e.target.value)}
+                    className="text-lg font-bold" 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="s-desc">Mô tả khảo sát</Label>
+                  <Textarea 
+                    id="s-desc" 
+                    value={surveyDesc} 
+                    onChange={(e) => setSurveyDesc(e.target.value)}
+                    rows={3} 
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Questions List */}
+            <div className="space-y-4">
+              {questions.map((q, qIdx) => (
+                <Card key={qIdx} className="border border-slate-200 relative group">
+                  <CardHeader className="pb-3 flex flex-row items-center justify-between">
+                    <span className="text-xs uppercase tracking-widest text-[#1e3a5f] font-bold">
+                      Câu hỏi {qIdx + 1}
+                    </span>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleMoveQuestion(qIdx, 'up')} disabled={qIdx === 0}>
+                        <ArrowUp className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleMoveQuestion(qIdx, 'down')} disabled={qIdx === questions.length - 1}>
+                        <ArrowDown className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDeleteQuestion(qIdx)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid gap-4 md:grid-cols-3">
+                      {/* Question Title */}
+                      <div className="md:col-span-2 space-y-2">
+                        <Label>Nội dung câu hỏi</Label>
+                        <Input 
+                          value={q.title} 
+                          onChange={(e) => handleUpdateQuestion(qIdx, { title: e.target.value })} 
+                        />
+                      </div>
+                      {/* Question Type */}
+                      <div className="space-y-2">
+                        <Label>Loại câu hỏi</Label>
+                        <Select 
+                          value={q.type} 
+                          onValueChange={(val: any) => {
+                            const defaults: Record<string, any> = {
+                              radio: ["Có", "Không"],
+                              checkbox: ["Lựa chọn 1", "Lựa chọn 2"],
+                              likert: { min_label: "Rất kém", max_label: "Rất tốt", min_value: 1, max_value: 5 },
+                              nps: { min_label: "Chắc chắn không", max_label: "Chắc chắn có", min_value: 0, max_value: 10 }
+                            };
+                            handleUpdateQuestion(qIdx, { 
+                              type: val, 
+                              options: defaults[val] || null 
+                            });
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="text">Nhập văn bản ngắn (Text)</SelectItem>
+                            <SelectItem value="paragraph">Nhập văn bản dài (Paragraph)</SelectItem>
+                            <SelectItem value="radio">Chọn một (Radio Pill)</SelectItem>
+                            <SelectItem value="checkbox">Chọn nhiều (Checkboxes)</SelectItem>
+                            <SelectItem value="likert">Thang điểm 1-5 (Likert)</SelectItem>
+                            <SelectItem value="nps">Chỉ số giới thiệu 0-10 (NPS)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {/* Hint text */}
+                      <div className="space-y-2">
+                        <Label>Gợi ý nhập liệu (nếu có)</Label>
+                        <Input 
+                          value={q.hint || ""} 
+                          onChange={(e) => handleUpdateQuestion(qIdx, { hint: e.target.value || null })} 
+                          placeholder="Nhận xét ví dụ..."
+                        />
+                      </div>
+                      {/* Section Heading Group */}
+                      <div className="space-y-2">
+                        <Label>Nhóm câu hỏi (Phân trang)</Label>
+                        <Input 
+                          value={q.section_title || ""} 
+                          onChange={(e) => handleUpdateQuestion(qIdx, { section_title: e.target.value || null })} 
+                          placeholder="VD: Phần A: Thông tin chung"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Question Specific options (Multiple choice options / Likert Labels) */}
+                    {(q.type === 'radio' || q.type === 'checkbox') && (
+                      <div className="space-y-2 bg-slate-50 p-4 rounded border border-slate-100">
+                        <Label className="block mb-2">Các tùy chọn lựa chọn</Label>
+                        <div className="space-y-2">
+                          {(Array.isArray(q.options) ? q.options : []).map((opt, oIdx) => (
+                            <div key={oIdx} className="flex items-center gap-2">
+                              <Input 
+                                value={opt} 
+                                onChange={(e) => handleUpdateOption(qIdx, oIdx, e.target.value)} 
+                                className="h-8 bg-white"
+                              />
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600" onClick={() => handleDeleteOption(qIdx, oIdx)}>
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </div>
+                          ))}
+                          <Button variant="outline" size="sm" className="mt-2" onClick={() => handleAddOption(qIdx)}>
+                            <Plus className="w-3.5 h-3.5 mr-1" /> Thêm tùy chọn
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    {(q.type === 'likert' || q.type === 'nps') && (
+                      <div className="grid gap-4 md:grid-cols-2 bg-slate-50 p-4 rounded border border-slate-100">
+                        <div className="space-y-2">
+                          <Label>Nhãn mô tả điểm thấp nhất</Label>
+                          <Input 
+                            value={q.options?.min_label || ""} 
+                            onChange={(e) => handleUpdateQuestion(qIdx, { 
+                              options: { ...q.options, min_label: e.target.value } 
+                            })} 
+                            placeholder="VD: Rất kém"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Nhãn mô tả điểm cao nhất</Label>
+                          <Input 
+                            value={q.options?.max_label || ""} 
+                            onChange={(e) => handleUpdateQuestion(qIdx, { 
+                              options: { ...q.options, max_label: e.target.value } 
+                            })} 
+                            placeholder="VD: Rất tốt"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Question Settings (Required) */}
+                    <div className="flex items-center gap-2 pt-2">
+                      <Switch 
+                        id={`req-${qIdx}`} 
+                        checked={q.required} 
+                        onCheckedChange={(checked) => handleUpdateQuestion(qIdx, { required: checked })} 
+                      />
+                      <Label htmlFor={`req-${qIdx}`}>Bắt buộc người dùng phải điền câu này</Label>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            {/* Add Question Button */}
+            <Button variant="outline" className="w-full border-dashed py-6" onClick={handleAddQuestion}>
+              <Plus className="w-4 h-4 mr-2" />
+              Thêm câu hỏi mới
+            </Button>
+          </TabsContent>
+
+          {/* TAB 2: SETTINGS */}
+          <TabsContent value="settings" className="space-y-6 mt-4 flex-1">
+            <Card className="border border-slate-200">
+              <CardHeader>
+                <CardTitle className="text-[#0f1b3d]">Cấu hình quy tắc & Phân trang</CardTitle>
+                <CardDescription>Thiết lập kiểm tra trùng lắp và cấu hình hiển thị khảo sát</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Published status toggle */}
+                <div className="flex items-center justify-between p-4 bg-slate-50 rounded border border-slate-100">
+                  <div className="space-y-0.5">
+                    <Label className="text-base font-bold text-[#0f1b3d]">Trạng thái khảo sát</Label>
+                    <p className="text-sm text-slate-500">Mở link để người dùng có thể bắt đầu khảo sát</p>
+                  </div>
+                  <Switch 
+                    checked={isPublished} 
+                    onCheckedChange={setIsPublished} 
+                  />
+                </div>
+
+                {/* Duplicate checks settings */}
+                <div className="space-y-2">
+                  <Label>Kiểm tra trùng khi gửi phiếu</Label>
+                  <Select 
+                    value={surveySettings.duplicate_check} 
+                    onValueChange={(val: any) => setSurveySettings({ ...surveySettings, duplicate_check: val })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Không kiểm tra (cho phép điền nhiều lần)</SelectItem>
+                      <SelectItem value="email">Chặn trùng theo địa chỉ Email</SelectItem>
+                      <SelectItem value="phone">Chặn trùng theo Số điện thoại</SelectItem>
+                      <SelectItem value="both">Chặn trùng theo cả Email và Số điện thoại</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-slate-400 mt-1">
+                    * Lưu ý: Khi bật chặn trùng, khách vãng lai chỉ cần cung cấp Email hoặc SĐT ở bước nhập liệu, hệ thống tự đối chiếu và chặn trước khi lưu gửi.
+                  </p>
+                </div>
+
+                {/* Pagination Settings */}
+                <div className="space-y-2">
+                  <Label>Cấu hình chia màn hình (Phân trang)</Label>
+                  <Select 
+                    value={surveySettings.paging} 
+                    onValueChange={(val: any) => setSurveySettings({ ...surveySettings, paging: val })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Hiển thị toàn bộ câu hỏi trên 1 trang duy nhất</SelectItem>
+                      <SelectItem value="pagination">Phân trang tự động (Số câu chỉ định mỗi trang)</SelectItem>
+                      <SelectItem value="section">Phân trang theo tiêu đề nhóm câu hỏi (Phần A, Phần B...)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {surveySettings.paging === 'pagination' && (
+                  <div className="space-y-2 pl-4 border-l-2 border-[#0f1b3d]">
+                    <Label htmlFor="q-per-page">Số câu hỏi hiển thị trên mỗi màn hình</Label>
+                    <Input 
+                      id="q-per-page"
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={surveySettings.questions_per_page}
+                      onChange={(e) => setSurveySettings({ ...surveySettings, questions_per_page: parseInt(e.target.value) || 2 })}
+                      className="max-w-xs"
+                    />
+                  </div>
+                )}
+
+                {/* Copy Link Interface */}
+                {isPublished && (
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded text-[#0f1b3d]">
+                    <Label className="font-bold block mb-1">Đường dẫn khảo sát công khai</Label>
+                    <p className="text-sm text-slate-600 mb-2">Sao chép link này gửi cho người khảo sát (họ không cần tài khoản đăng nhập):</p>
+                    <div className="flex gap-2">
+                      <Input 
+                        value={`${window.location.origin}/survey/take/${id}`} 
+                        readOnly 
+                        className="bg-white"
+                      />
+                      <Button variant="outline" onClick={copyPublicLink}>
+                        <Copy className="w-4 h-4" />
+                      </Button>
+                      <Button variant="outline" onClick={() => window.open(`/survey/take/${id}`, '_blank')}>
+                        <ExternalLink className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* TAB 3: RESPONSES (RESULTS) */}
+          <TabsContent value="responses" className="space-y-6 mt-4 flex-1">
+            {loadingResponses ? (
+              <div className="flex items-center justify-center h-48">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0f1b3d] mr-2"></div>
+                <span>Đang tải danh sách kết quả phản hồi...</span>
+              </div>
+            ) : responses && responses.length > 0 ? (
+              <>
+                {/* Total Stats Banner */}
+                <div className="grid gap-4 md:grid-cols-3">
+                  <Card className="border border-slate-200 bg-[#0f1b3d] text-white">
+                    <CardContent className="pt-6">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#c9a84c]">Số phản hồi</span>
+                      <div className="text-4xl font-bold font-mono mt-1">{responses.length}</div>
+                      <p className="text-xs text-slate-300 mt-2">Tổng số lượt nhân viên tham gia khảo sát</p>
+                    </CardContent>
+                  </Card>
+
+                  {/* NPS score if NPS question exists */}
+                  {(() => {
+                    const npsQ = dbQuestions?.find(q => q.type === 'nps');
+                    if (!npsQ) return null;
+                    const stats = getQuestionAnalytics(npsQ) as any;
+                    if (!stats) return null;
+
+                    return (
+                      <Card key={npsQ.id} className="border border-slate-200">
+                        <CardContent className="pt-6">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Chỉ số giới thiệu (NPS)</span>
+                          <div className="text-4xl font-bold font-mono mt-1 text-[#0f1b3d]">{stats.score}</div>
+                          <p className="text-xs text-slate-500 mt-2">
+                            Promoters: {stats.promoters}% | Detractors: {stats.detractors}%
+                          </p>
+                        </CardContent>
+                      </Card>
+                    );
+                  })()}
+
+                  <Card className="border border-slate-200">
+                    <CardContent className="pt-6">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Lưu trữ kết quả</span>
+                      <div className="mt-3 flex flex-col gap-2">
+                        <Button variant="outline" className="w-full text-[#0f1b3d]" onClick={handleExportData}>
+                          <Download className="w-4 h-4 mr-2" />
+                          Xuất dữ liệu Excel/CSV
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          className="w-full text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200 hover:border-red-300" 
+                          onClick={() => {
+                            if (confirm("CẢNH BÁO: Hành động này sẽ XÓA SẠCH TOÀN BỘ PHẢN HỒI của cuộc khảo sát này và không thể phục hồi. Bạn có chắc chắn muốn tiếp tục?")) {
+                              resetMutation.mutate(id!);
+                            }
+                          }}
+                          disabled={resetMutation.isPending}
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          {resetMutation.isPending ? "Đang xóa..." : "Xóa sạch kết quả (Reset)"}
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Analytical Charts for each question */}
+                <h3 className="text-base font-bold text-[#0f1b3d] mt-6">Phân tích chi tiết từng câu hỏi</h3>
+                <div className="space-y-6">
+                  {dbQuestions?.map((q, qIdx) => {
+                    const stats = getQuestionAnalytics(q);
+                    if (!stats) return null;
+
+                    return (
+                      <Card key={q.id} className="border border-slate-200">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-sm font-bold text-[#0f1b3d]">
+                            {qIdx + 1}. {q.title}
+                          </CardTitle>
+                          {q.hint && <CardDescription>{q.hint}</CardDescription>}
+                        </CardHeader>
+                        <CardContent>
+                          {/* Radio & Checkbox distributions */}
+                          {(q.type === 'radio' || q.type === 'checkbox') && Array.isArray(stats) && (
+                            <div className="h-64 mt-2">
+                              <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={stats} layout="vertical" margin={{ left: 50, right: 30 }}>
+                                  <CartesianGrid strokeDasharray="3 3" horizontal={false} opacity={0.4} />
+                                  <XAxis type="number" />
+                                  <YAxis dataKey="name" type="category" width={100} tick={{ fontSize: 11 }} />
+                                  <Tooltip />
+                                  <Bar dataKey="value" fill="#3b6fa0" radius={[0, 4, 4, 0]} />
+                                </BarChart>
+                              </ResponsiveContainer>
+                            </div>
+                          )}
+
+                          {/* Likert Scale ratings */}
+                          {q.type === 'likert' && (stats as any).average !== undefined && (
+                            <div className="mt-2 space-y-2">
+                              <div className="flex justify-between items-center">
+                                <span className="text-xs text-slate-500">Điểm số trung bình:</span>
+                                <span className="text-lg font-bold text-[#0f1b3d]">{(stats as any).average.toFixed(2)} / 5</span>
+                              </div>
+                              <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                                <div 
+                                  className="bg-[#3b6fa0] h-full rounded-full" 
+                                  style={{ width: `${((stats as any).average / 5) * 100}%` }}
+                                />
+                              </div>
+                              <div className="flex justify-between text-[10px] text-slate-400">
+                                <span>{q.options?.min_label || "Rất kém"}</span>
+                                <span>{q.options?.max_label || "Rất tốt"}</span>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* NPS Breakdown */}
+                          {q.type === 'nps' && (stats as any).score !== undefined && (
+                            <div className="mt-4 space-y-4">
+                              <div className="flex justify-between items-center">
+                                <span className="text-xs text-slate-500">Điểm NPS:</span>
+                                <span className="text-lg font-bold text-[#0f1b3d]">{(stats as any).score > 0 ? `+${(stats as any).score}` : (stats as any).score}</span>
+                              </div>
+                              <div className="h-4 flex rounded overflow-hidden">
+                                <div className="bg-red-500 text-white text-[9px] flex items-center justify-center font-bold" style={{ width: `${(stats as any).detractors}%` }}>
+                                  {(stats as any).detractors > 10 && `Detractors: ${(stats as any).detractors}%`}
+                                </div>
+                                <div className="bg-yellow-500 text-white text-[9px] flex items-center justify-center font-bold" style={{ width: `${(stats as any).passives}%` }}>
+                                  {(stats as any).passives > 10 && `Passives: ${(stats as any).passives}%`}
+                                </div>
+                                <div className="bg-green-500 text-white text-[9px] flex items-center justify-center font-bold" style={{ width: `${(stats as any).promoters}%` }}>
+                                  {(stats as any).promoters > 10 && `Promoters: ${(stats as any).promoters}%`}
+                                </div>
+                              </div>
+                              <div className="flex justify-between text-[10px] text-slate-400">
+                                <span>{q.options?.min_label || "Chắc chắn không"} (0-6)</span>
+                                <span>Passives (7-8)</span>
+                                <span>{q.options?.max_label || "Chắc chắn có"} (9-10)</span>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Text/Paragraph responses */}
+                          {(q.type === 'text' || q.type === 'paragraph') && Array.isArray(stats) && (
+                            <div className="max-h-60 overflow-y-auto space-y-3 mt-2 divide-y divide-slate-100 pr-2">
+                              {stats.map((fb: any, fbIdx: number) => (
+                                <div key={fbIdx} className="pt-3 first:pt-0">
+                                  <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+                                    <span className="font-bold text-[#1e3a5f]">{fb.name}</span>
+                                    <span>{fb.dept}</span>
+                                  </div>
+                                  <p className="text-sm text-slate-700 bg-slate-50 p-2.5 rounded border border-slate-100">{fb.text}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+
+                {/* Respondents detailed spreadsheet view */}
+                <h3 className="text-base font-bold text-[#0f1b3d] mt-6">Danh sách phản hồi chi tiết</h3>
+                <Card className="border border-slate-200 overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 tracking-wider border-b border-slate-200">
+                          <th className="py-3 px-4">Họ và tên</th>
+                          <th className="py-3 px-4">Bộ phận</th>
+                          <th className="py-3 px-4">Email</th>
+                          <th className="py-3 px-4">Số điện thoại</th>
+                          <th className="py-3 px-4">Thời gian gửi</th>
+                          <th className="py-3 px-4 text-right">Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-sm">
+                        {responses.map((r) => (
+                          <tr key={r.id} className="hover:bg-slate-50/50">
+                            <td className="py-3 px-4 font-medium text-[#0f1b3d]">
+                              {r.respondent_info.name || r.respondent_info.employee_name || "Nặc danh"}
+                            </td>
+                            <td className="py-3 px-4 text-slate-600">{r.respondent_info.department || "-"}</td>
+                            <td className="py-3 px-4 text-slate-600 font-mono text-xs">{r.email || "-"}</td>
+                            <td className="py-3 px-4 text-slate-600 font-mono text-xs">{r.phone || "-"}</td>
+                            <td className="py-3 px-4 text-slate-500 text-xs">
+                              {new Date(r.submitted_at).toLocaleString('vi-VN')}
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                onClick={() => {
+                                  if (confirm("Bạn có chắc chắn muốn xóa phản hồi này?")) {
+                                    deleteResponseMutation.mutate(r.id);
+                                  }
+                                }}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </>
+            ) : (
+              <div className="text-center py-16 bg-white border border-slate-200 rounded-xl mt-4">
+                <BarChart3 className="mx-auto h-12 w-12 text-slate-400 mb-3" />
+                <h3 className="text-lg font-bold text-[#0f1b3d]">Chưa có phản hồi nào</h3>
+                <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">
+                  Khảo sát này chưa nhận được câu trả lời nào từ nhân viên. Hãy chia sẻ đường dẫn khảo sát để bắt đầu thu thập dữ liệu.
+                </p>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      )}
+    </div>
+  );
+};
+
+export default SurveyBuilder;

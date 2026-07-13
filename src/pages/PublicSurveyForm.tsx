@@ -1,0 +1,542 @@
+import React, { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+import { ClipboardList, CheckCircle2, ChevronRight, ChevronLeft, Send, AlertCircle } from "lucide-react";
+import { SurveyService, Survey, SurveyQuestion } from "@/services/surveyService";
+
+const PublicSurveyForm: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const [currentPage, setCurrentPage] = useState<number>(0);
+  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [emailVal, setEmailVal] = useState<string>("");
+  const [phoneVal, setPhoneVal] = useState<string>("");
+  const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const [validationError, setValidationError] = useState<string>("");
+
+  // Fetch survey configuration
+  const { data: survey, isLoading: loadingSurvey, error: surveyError } = useQuery<Survey>({
+    queryKey: ["public_survey", id],
+    queryFn: () => SurveyService.fetchSurveyById(id!),
+    enabled: !!id,
+    retry: 1
+  });
+
+  // Fetch survey questions
+  const { data: questions, isLoading: loadingQuestions } = useQuery<SurveyQuestion[]>({
+    queryKey: ["public_survey_questions", id],
+    queryFn: () => SurveyService.fetchQuestions(id!),
+    enabled: !!id
+  });
+
+  // Automatically adjust document title
+  useEffect(() => {
+    if (survey) {
+      document.title = `${survey.title} - Phiếu khảo sát`;
+    }
+  }, [survey]);
+
+  // Submit response mutation
+  const submitMutation = useMutation({
+    mutationFn: async () => {
+      if (!id || !survey) return;
+
+      // Extract respondent name/department from answers if they exist
+      // We search for questions containing keywords 'họ và tên', 'họ tên', 'tên', 'bộ phận', 'phòng ban'
+      let name = "";
+      let department = "";
+
+      questions?.forEach(q => {
+        const titleLower = q.title.toLowerCase();
+        const val = answers[q.id || ""];
+        if (val) {
+          if (titleLower.includes("họ và tên") || titleLower.includes("họ tên") || (titleLower.includes("tên") && !name)) {
+            name = val;
+          }
+          if (titleLower.includes("bộ phận") || titleLower.includes("phòng ban") || titleLower.includes("nhóm")) {
+            department = val;
+          }
+        }
+      });
+
+      const responsePayload = {
+        survey_id: id,
+        email: emailVal.trim() || null,
+        phone: phoneVal.trim() || null,
+        respondent_info: {
+          name: name || "Nặc danh",
+          department: department || "Mặc định",
+          browser: navigator.userAgent
+        },
+        answers
+      };
+
+      await SurveyService.submitResponse(responsePayload);
+    },
+    onSuccess: () => {
+      setIsSubmitted(true);
+      toast.success("Cảm ơn anh/chị đã hoàn thành khảo sát!");
+    },
+    onError: (error) => {
+      if (error.message.includes("Duplicate")) {
+        setValidationError("Email hoặc số điện thoại này đã được sử dụng để thực hiện khảo sát trước đó.");
+        toast.error("Gửi phản hồi thất bại: Bạn đã làm khảo sát này rồi.");
+      } else {
+        toast.error("Lỗi khi gửi phiếu khảo sát: " + error.message);
+      }
+    }
+  });
+
+  if (loadingSurvey || loadingQuestions) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0f1b3d] mx-auto mb-4"></div>
+          <p className="text-slate-600 font-medium">Đang tải biểu mẫu khảo sát...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (surveyError || !survey || !survey.is_published) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+        <Card className="w-full max-w-md border border-slate-200 shadow-sm">
+          <CardHeader className="text-center">
+            <AlertCircle className="w-12 h-12 text-yellow-600 mx-auto mb-3" />
+            <CardTitle className="text-xl font-bold text-[#0f1b3d]">Khảo sát không hoạt động</CardTitle>
+            <CardDescription className="mt-2">
+              Biểu mẫu khảo sát này hiện chưa được mở hoặc đã đóng nhận phản hồi. Vui lòng liên hệ với IT Department để biết thêm chi tiết.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
+  const dupCheckRule = survey.settings.duplicate_check;
+  const questionsList = questions ?? [];
+
+  // Group questions into pages based on paging configuration
+  const getPages = () => {
+    if (survey.settings.paging === 'all') {
+      return [questionsList];
+    }
+    
+    if (survey.settings.paging === 'section') {
+      const pageMap: Record<string, SurveyQuestion[]> = {};
+      questionsList.forEach(q => {
+        const sec = q.section_title || "Thông tin chung";
+        if (!pageMap[sec]) pageMap[sec] = [];
+        pageMap[sec].push(q);
+      });
+      return Object.values(pageMap);
+    }
+    
+    // Default pagination: split by questions_per_page
+    const perPage = survey.settings.questions_per_page || 2;
+    const pages: SurveyQuestion[][] = [];
+    for (let i = 0; i < questionsList.length; i += perPage) {
+      pages.push(questionsList.slice(i, i + perPage));
+    }
+    return pages;
+  };
+
+  const pages = getPages();
+  const totalPages = pages.length;
+
+  // Answers handlers
+  const handleAnswerChange = (qId: string, val: any) => {
+    setAnswers(prev => ({
+      ...prev,
+      [qId]: val
+    }));
+  };
+
+  // Validations for current page
+  const isPageValid = () => {
+    // If it is page 0 and duplicate check is required, validate email/phone first
+    if (currentPage === 0) {
+      if ((dupCheckRule === 'email' || dupCheckRule === 'both') && (!emailVal || !emailVal.includes("@"))) {
+        return false;
+      }
+      if ((dupCheckRule === 'phone' || dupCheckRule === 'both') && !phoneVal) {
+        return false;
+      }
+    }
+
+    const currentQuestions = pages[currentPage] || [];
+    return currentQuestions.every(q => {
+      if (!q.required) return true;
+      const ans = answers[q.id || ""];
+      if (q.type === 'checkbox') {
+        return Array.isArray(ans) && ans.length > 0;
+      }
+      return ans !== undefined && ans !== null && ans.toString().trim() !== "";
+    });
+  };
+
+  const handleNext = () => {
+    if (!isPageValid()) {
+      toast.error("Vui lòng điền đầy đủ các thông tin bắt buộc trước khi tiếp tục.");
+      return;
+    }
+    if (currentPage < totalPages - 1) {
+      setValidationError("");
+      setCurrentPage(currentPage + 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleBack = () => {
+    if (currentPage > 0) {
+      setValidationError("");
+      setCurrentPage(currentPage - 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isPageValid()) {
+      toast.error("Vui lòng điền đầy đủ các thông tin bắt buộc.");
+      return;
+    }
+
+    setValidationError("");
+    submitMutation.mutate();
+  };
+
+  // Render Thank You View
+  if (isSubmitted) {
+    return (
+      <div className="bod-report-theme-root min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <Card className="w-full max-w-xl border border-slate-200 shadow-md text-center py-10 px-6">
+          <CheckCircle2 className="w-16 h-16 text-green-600 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-[#0f1b3d]">Đã ghi nhận phản hồi</h2>
+          <p className="text-slate-600 mt-3 max-w-md mx-auto">
+            Cảm ơn anh/chị đã dành thời gian đánh giá. Dữ liệu sẽ được IT tổng hợp để cải thiện hệ thống.
+          </p>
+          <div className="mt-8 flex justify-center gap-4">
+            <Button 
+              variant="outline"
+              onClick={() => {
+                setAnswers({});
+                setEmailVal("");
+                setPhoneVal("");
+                setCurrentPage(0);
+                setIsSubmitted(false);
+              }}
+            >
+              Điền phiếu khác
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  const currentQuestions = pages[currentPage] || [];
+  const sectionTitle = currentQuestions[0]?.section_title || `Trang ${currentPage + 1}`;
+
+  return (
+    <div className="bod-report-theme-root min-h-screen bg-slate-50/50 pb-20 flex flex-col font-sans">
+      {/* Header Banner */}
+      <header className="bg-[#0f1b3d] text-white py-10 px-6 text-center border-b-2 border-[#c9a84c] shadow-lg">
+        <div className="max-w-2xl mx-auto space-y-3">
+          <p className="text-[11px] font-bold tracking-widest text-[#c9a84c] uppercase">
+            KIÊN THÀNH TÍN · IT DEPARTMENT
+          </p>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight uppercase">
+            {survey.title}
+          </h1>
+          {survey.description && (
+            <p className="text-slate-300 text-sm max-w-lg mx-auto font-normal leading-relaxed">
+              {survey.description}
+            </p>
+          )}
+
+          {/* Progress bar */}
+          <div className="pt-4 max-w-md mx-auto space-y-2">
+            <div className="flex justify-between items-center text-xs text-slate-300">
+              <span className="font-medium">Tiến trình khảo sát</span>
+              <span className="font-mono">{currentPage + 1} / {totalPages} trang</span>
+            </div>
+            <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden border border-slate-700">
+              <div 
+                className="bg-[#3b6fa0] h-full rounded-full transition-all duration-300"
+                style={{ width: `${((currentPage + 1) / totalPages) * 100}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Form Container */}
+      <main className="flex-1 max-w-2xl w-full mx-auto px-4 mt-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          
+          {validationError && (
+            <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3 text-red-800 text-sm">
+              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Lỗi trùng lập dữ liệu:</span> {validationError}
+              </div>
+            </div>
+          )}
+
+          {/* Section A: Contact Details (Only injected on Page 0 if check rules are enabled) */}
+          {currentPage === 0 && dupCheckRule !== 'none' && (
+            <Card className="border border-slate-200 shadow-sm">
+              <CardHeader className="pb-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[#3b6fa0]">Xác thực thông tin</span>
+                <CardTitle className="text-lg font-bold text-[#0f1b3d] mt-1">Thông tin liên hệ</CardTitle>
+                <CardDescription>Cung cấp thông tin để hệ thống kiểm tra tránh gửi trùng phiếu</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {(dupCheckRule === 'email' || dupCheckRule === 'both') && (
+                  <div className="space-y-2">
+                    <Label htmlFor="c-email" className="font-semibold text-slate-700">
+                      Địa chỉ Email của bạn <span className="text-red-500">*</span>
+                    </Label>
+                    <Input 
+                      id="c-email"
+                      type="email"
+                      required
+                      value={emailVal}
+                      onChange={(e) => setEmailVal(e.target.value)}
+                      placeholder="VD: nv.a@kienthanhtin.com"
+                      className="bg-white border-slate-200"
+                    />
+                  </div>
+                )}
+                {(dupCheckRule === 'phone' || dupCheckRule === 'both') && (
+                  <div className="space-y-2">
+                    <Label htmlFor="c-phone" className="font-semibold text-slate-700">
+                      Số điện thoại di động <span className="text-red-500">*</span>
+                    </Label>
+                    <Input 
+                      id="c-phone"
+                      type="tel"
+                      required
+                      value={phoneVal}
+                      onChange={(e) => setPhoneVal(e.target.value)}
+                      placeholder="VD: 0912345678"
+                      className="bg-white border-slate-200"
+                    />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Active Page Questions */}
+          <Card className="border border-slate-200 shadow-sm">
+            <CardHeader className="pb-3 bg-slate-50/50 border-b border-slate-100 rounded-t-lg">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#3b6fa0]">
+                Phần hiện tại
+              </span>
+              <CardTitle className="text-base font-bold text-[#0f1b3d] mt-1">
+                {sectionTitle}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-6">
+              {currentQuestions.map((q, idx) => {
+                const value = answers[q.id || ""];
+
+                return (
+                  <div key={q.id} className="space-y-3">
+                    <Label className="text-sm font-bold text-[#0f1b3d] flex flex-wrap gap-1 leading-relaxed">
+                      {q.title}
+                      {q.required && <span className="text-red-500 font-bold">*</span>}
+                    </Label>
+                    {q.hint && (
+                      <p className="text-xs text-slate-500 -mt-1 leading-relaxed italic">{q.hint}</p>
+                    )}
+
+                    {/* Text input */}
+                    {q.type === 'text' && (
+                      <Input 
+                        value={value || ""} 
+                        onChange={(e) => handleAnswerChange(q.id || "", e.target.value)}
+                        placeholder="Câu trả lời của bạn"
+                        className="bg-white border-slate-200"
+                      />
+                    )}
+
+                    {/* Paragraph input */}
+                    {q.type === 'paragraph' && (
+                      <Textarea 
+                        value={value || ""} 
+                        onChange={(e) => handleAnswerChange(q.id || "", e.target.value)}
+                        placeholder="Nhập nội dung chi tiết..."
+                        className="bg-white border-slate-200"
+                        rows={3}
+                      />
+                    )}
+
+                    {/* Radio Pill input */}
+                    {q.type === 'radio' && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {(Array.isArray(q.options) ? q.options : []).map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            className={`px-4 py-2 text-xs font-semibold border rounded transition-all ${
+                              value === opt
+                                ? 'bg-[#0f1b3d] border-[#0f1b3d] text-white shadow-sm'
+                                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                            }`}
+                            onClick={() => handleAnswerChange(q.id || "", opt)}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Checkbox input */}
+                    {q.type === 'checkbox' && (
+                      <div className="flex flex-col gap-2 pt-1">
+                        {(Array.isArray(q.options) ? q.options : []).map((opt) => {
+                          const isChecked = Array.isArray(value) && value.includes(opt);
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              className={`flex items-start text-left px-4 py-3 border rounded transition-all text-xs font-semibold ${
+                                isChecked
+                                  ? 'border-[#0f1b3d] bg-blue-50/20 text-[#0f1b3d]'
+                                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                              }`}
+                              onClick={() => {
+                                const currentArr = Array.isArray(value) ? [...value] : [];
+                                if (isChecked) {
+                                  handleAnswerChange(q.id || "", currentArr.filter(v => v !== opt));
+                                } else {
+                                  currentArr.push(opt);
+                                  handleAnswerChange(q.id || "", currentArr);
+                                }
+                              }}
+                            >
+                              <input 
+                                type="checkbox" 
+                                checked={isChecked} 
+                                readOnly 
+                                className="mr-3 mt-0.5 accent-[#0f1b3d]" 
+                              />
+                              <span>{opt}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Likert 1-5 input */}
+                    {q.type === 'likert' && (
+                      <div className="space-y-2 pt-1">
+                        <div className="flex gap-2 flex-nowrap items-end">
+                          {[1, 2, 3, 4, 5].map((num) => (
+                            <button
+                              key={num}
+                              type="button"
+                              className={`flex-1 text-center py-3 border font-mono font-bold text-sm rounded transition-all ${
+                                value === num
+                                  ? 'bg-[#3b6fa0] border-[#3b6fa0] text-white shadow-sm'
+                                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                              }`}
+                              onClick={() => handleAnswerChange(q.id || "", num)}
+                            >
+                              {num}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex justify-between text-[11px] text-slate-500 font-medium px-1">
+                          <span>{q.options?.min_label || "Rất kém"}</span>
+                          <span>{q.options?.max_label || "Rất tốt"}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* NPS 0-10 input */}
+                    {q.type === 'nps' && (
+                      <div className="space-y-2 pt-1">
+                        <div className="flex gap-1 flex-nowrap items-end overflow-x-auto pb-1">
+                          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+                            <button
+                              key={num}
+                              type="button"
+                              className={`flex-1 min-w-[28px] text-center py-2.5 border font-mono font-bold text-xs rounded transition-all ${
+                                value === num
+                                  ? 'bg-[#0f1b3d] border-[#0f1b3d] text-white shadow-sm'
+                                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                              }`}
+                              onClick={() => handleAnswerChange(q.id || "", num)}
+                            >
+                              {num}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex justify-between text-[11px] text-slate-500 font-medium px-1">
+                          <span>{q.options?.min_label || "Chắc chắn không"}</span>
+                          <span>{q.options?.max_label || "Chắc chắn có"}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {idx < currentQuestions.length - 1 && (
+                      <hr className="border-slate-100 my-6" />
+                    )}
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+
+          {/* Navigation Buttons Row */}
+          <div className="flex justify-between items-center gap-4">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={currentPage === 0}
+              onClick={handleBack}
+              className="px-6 border-slate-200 text-slate-700 hover:bg-slate-50"
+            >
+              <ChevronLeft className="w-4 h-4 mr-2" />
+              Quay lại
+            </Button>
+
+            {currentPage < totalPages - 1 ? (
+              <Button
+                type="button"
+                onClick={handleNext}
+                disabled={!isPageValid()}
+                className="px-6 bg-[#0f1b3d] hover:bg-[#1e3a5f] text-white"
+              >
+                Tiếp tục
+                <ChevronRight className="w-4 h-4 ml-2" />
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                disabled={!isPageValid() || submitMutation.isPending}
+                className="px-8 bg-green-600 hover:bg-green-700 text-white font-bold"
+              >
+                <Send className="w-4 h-4 mr-2" />
+                {submitMutation.isPending ? "Đang gửi phiếu..." : "Gửi phiếu đánh giá"}
+              </Button>
+            )}
+          </div>
+
+        </form>
+      </main>
+    </div>
+  );
+};
+
+export default PublicSurveyForm;
