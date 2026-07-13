@@ -1916,7 +1916,7 @@ const SurveyBuilder: React.FC = () => {
 
       {/* RESPONSE DETAILS MODAL */}
       {selectedResponse && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 transition-all">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[99999] p-4 transition-all">
           <Card className="w-full max-w-2xl max-h-[85vh] flex flex-col bg-white border border-slate-200 shadow-2xl rounded-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <CardHeader className="bg-slate-50/50 border-b pb-4 flex flex-row justify-between items-center">
               <div>
