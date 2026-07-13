@@ -22,7 +22,7 @@ export interface SurveyQuestion {
   survey_id: string;
   title: string;
   hint: string | null;
-  type: 'text' | 'paragraph' | 'radio' | 'checkbox' | 'likert' | 'nps';
+  type: 'text' | 'paragraph' | 'radio' | 'checkbox' | 'likert' | 'nps' | 'select';
   options: any; // string[] for choices, or { min_label, max_label, min_value, max_value } for scales
   required: boolean;
   sort_order: number;

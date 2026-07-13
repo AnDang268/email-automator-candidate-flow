@@ -323,7 +323,7 @@ const SurveyBuilder: React.FC = () => {
   const getQuestionAnalytics = (q: SurveyQuestion) => {
     if (!responses || responses.length === 0) return null;
 
-    if (q.type === 'radio' || q.type === 'checkbox') {
+    if (q.type === 'radio' || q.type === 'checkbox' || q.type === 'select') {
       const counts: Record<string, number> = {};
       const optionsArray = Array.isArray(q.options) ? q.options : [];
       optionsArray.forEach(opt => { counts[opt] = 0; });
@@ -592,6 +592,7 @@ const SurveyBuilder: React.FC = () => {
                             const defaults: Record<string, any> = {
                               radio: ["Có", "Không"],
                               checkbox: ["Lựa chọn 1", "Lựa chọn 2"],
+                              select: ["Lựa chọn 1", "Lựa chọn 2"],
                               likert: { min_label: "Rất kém", max_label: "Rất tốt", min_value: 1, max_value: 5 },
                               nps: { min_label: "Chắc chắn không", max_label: "Chắc chắn có", min_value: 0, max_value: 10 }
                             };
@@ -609,6 +610,7 @@ const SurveyBuilder: React.FC = () => {
                             <SelectItem value="paragraph">Nhập văn bản dài (Paragraph)</SelectItem>
                             <SelectItem value="radio">Chọn một (Radio Pill)</SelectItem>
                             <SelectItem value="checkbox">Chọn nhiều (Checkboxes)</SelectItem>
+                            <SelectItem value="select">Chọn từ danh sách (Dropdown)</SelectItem>
                             <SelectItem value="likert">Thang điểm 1-5 (Likert)</SelectItem>
                             <SelectItem value="nps">Chỉ số giới thiệu 0-10 (NPS)</SelectItem>
                           </SelectContent>
@@ -676,7 +678,7 @@ const SurveyBuilder: React.FC = () => {
                     </div>
 
                     {/* Question Specific options (Multiple choice options / Likert Labels) */}
-                    {(q.type === 'radio' || q.type === 'checkbox') && (
+                    {(q.type === 'radio' || q.type === 'checkbox' || q.type === 'select') && (
                       <div className="space-y-2 bg-slate-50 p-4 rounded border border-slate-100">
                         <div className="flex items-center justify-between mb-2">
                           <Label className="block font-semibold text-slate-700">Các tùy chọn lựa chọn</Label>
@@ -1024,7 +1026,7 @@ const SurveyBuilder: React.FC = () => {
                         </CardHeader>
                         <CardContent>
                           {/* Radio & Checkbox distributions */}
-                          {(q.type === 'radio' || q.type === 'checkbox') && Array.isArray(stats) && (
+                          {(q.type === 'radio' || q.type === 'checkbox' || q.type === 'select') && Array.isArray(stats) && (
                             <div className="h-64 mt-2">
                               <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={stats} layout="vertical" margin={{ left: 50, right: 30 }}>

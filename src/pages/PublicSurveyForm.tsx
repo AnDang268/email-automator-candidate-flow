@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { ClipboardList, CheckCircle2, ChevronRight, ChevronLeft, Send, AlertCircle } from "lucide-react";
 import { SurveyService, Survey, SurveyQuestion } from "@/services/surveyService";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const PublicSurveyForm: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -444,6 +445,25 @@ const PublicSurveyForm: React.FC = () => {
                         className={`bg-white border-slate-200 ${hasError ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
                         rows={3}
                       />
+                    )}
+
+                    {/* Select Dropdown input */}
+                    {q.type === 'select' && (
+                      <Select 
+                        value={value || ""} 
+                        onValueChange={(val) => handleAnswerChange(q.id || "", val)}
+                      >
+                        <SelectTrigger className={`bg-white border-slate-200 ${hasError ? 'border-red-500 focus-visible:ring-red-500' : ''}`}>
+                          <SelectValue placeholder="Chọn một phương án từ danh sách..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(Array.isArray(q.options) ? q.options : []).map((opt) => (
+                            <SelectItem key={opt} value={opt}>
+                              {opt}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     )}
 
                     {/* Radio Pill input */}
