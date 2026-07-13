@@ -18,6 +18,7 @@ const PublicSurveyForm: React.FC = () => {
   const [phoneVal, setPhoneVal] = useState<string>("");
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
   const [validationError, setValidationError] = useState<string>("");
+  const [touchedQuestions, setTouchedQuestions] = useState<Record<string, boolean>>({});
 
   // Fetch survey configuration
   const { data: survey, isLoading: loadingSurvey, error: surveyError } = useQuery<Survey>({
@@ -156,6 +157,10 @@ const PublicSurveyForm: React.FC = () => {
       ...prev,
       [qId]: val
     }));
+    setTouchedQuestions(prev => ({
+      ...prev,
+      [qId]: false
+    }));
   };
 
   // Validations for current page
@@ -182,10 +187,38 @@ const PublicSurveyForm: React.FC = () => {
   };
 
   const handleNext = () => {
-    if (!isPageValid()) {
+    const currentQuestions = pages[currentPage] || [];
+    const newTouched = { ...touchedQuestions };
+    let hasPageError = false;
+
+    currentQuestions.forEach(q => {
+      if (q.required) {
+        const ans = answers[q.id || ""];
+        const isEmpty = q.type === 'checkbox'
+          ? (!Array.isArray(ans) || ans.length === 0)
+          : (ans === undefined || ans === null || ans.toString().trim() === "");
+        if (isEmpty) {
+          newTouched[q.id || ""] = true;
+          hasPageError = true;
+        }
+      }
+    });
+
+    if (currentPage === 0) {
+      if ((dupCheckRule === 'email' || dupCheckRule === 'both') && (!emailVal || !emailVal.includes("@"))) {
+        hasPageError = true;
+      }
+      if ((dupCheckRule === 'phone' || dupCheckRule === 'both') && !phoneVal) {
+        hasPageError = true;
+      }
+    }
+
+    if (hasPageError) {
+      setTouchedQuestions(newTouched);
       toast.error("Vui lòng điền đầy đủ các thông tin bắt buộc trước khi tiếp tục.");
       return;
     }
+
     if (currentPage < totalPages - 1) {
       setValidationError("");
       setCurrentPage(currentPage + 1);
@@ -203,7 +236,34 @@ const PublicSurveyForm: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isPageValid()) {
+    const currentQuestions = pages[currentPage] || [];
+    const newTouched = { ...touchedQuestions };
+    let hasPageError = false;
+
+    currentQuestions.forEach(q => {
+      if (q.required) {
+        const ans = answers[q.id || ""];
+        const isEmpty = q.type === 'checkbox'
+          ? (!Array.isArray(ans) || ans.length === 0)
+          : (ans === undefined || ans === null || ans.toString().trim() === "");
+        if (isEmpty) {
+          newTouched[q.id || ""] = true;
+          hasPageError = true;
+        }
+      }
+    });
+
+    if (currentPage === 0) {
+      if ((dupCheckRule === 'email' || dupCheckRule === 'both') && (!emailVal || !emailVal.includes("@"))) {
+        hasPageError = true;
+      }
+      if ((dupCheckRule === 'phone' || dupCheckRule === 'both') && !phoneVal) {
+        hasPageError = true;
+      }
+    }
+
+    if (hasPageError) {
+      setTouchedQuestions(newTouched);
       toast.error("Vui lòng điền đầy đủ các thông tin bắt buộc.");
       return;
     }
@@ -348,6 +408,12 @@ const PublicSurveyForm: React.FC = () => {
             <CardContent className="pt-6 space-y-6">
               {currentQuestions.map((q, idx) => {
                 const value = answers[q.id || ""];
+                const hasError = q.required && touchedQuestions[q.id || ""] && (
+                  value === undefined || 
+                  value === null || 
+                  value.toString().trim() === "" ||
+                  (q.type === 'checkbox' && (!Array.isArray(value) || value.length === 0))
+                );
 
                 return (
                   <div key={q.id} className="space-y-3">
@@ -365,7 +431,7 @@ const PublicSurveyForm: React.FC = () => {
                         value={value || ""} 
                         onChange={(e) => handleAnswerChange(q.id || "", e.target.value)}
                         placeholder="Câu trả lời của bạn"
-                        className="bg-white border-slate-200"
+                        className={`bg-white border-slate-200 ${hasError ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
                       />
                     )}
 
@@ -375,7 +441,7 @@ const PublicSurveyForm: React.FC = () => {
                         value={value || ""} 
                         onChange={(e) => handleAnswerChange(q.id || "", e.target.value)}
                         placeholder="Nhập nội dung chi tiết..."
-                        className="bg-white border-slate-200"
+                        className={`bg-white border-slate-200 ${hasError ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
                         rows={3}
                       />
                     )}
@@ -487,6 +553,12 @@ const PublicSurveyForm: React.FC = () => {
                           <span>{q.options?.max_label || "Chắc chắn có"}</span>
                         </div>
                       </div>
+                    )}
+
+                    {hasError && (
+                      <p className="text-xs text-red-500 font-semibold mt-2 animate-pulse">
+                        * Vui lòng điền câu hỏi bắt buộc này.
+                      </p>
                     )}
 
                     {idx < currentQuestions.length - 1 && (
