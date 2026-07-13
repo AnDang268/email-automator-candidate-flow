@@ -320,7 +320,7 @@ const SurveyBuilder: React.FC = () => {
           badge="SURVEYS"
           actions={
             <Button 
-              className="bg-[#0f1b3d] hover:bg-[#1e3a5f] text-white"
+              className="bg-[var(--global-theme-primary,#0f1b3d)] hover:opacity-90 text-white"
               onClick={() => createMutation.mutate({
                 title: "Khảo sát ý kiến nhân viên mới",
                 description: "Nhập mô tả ngắn cho cuộc khảo sát này...",
@@ -336,7 +336,7 @@ const SurveyBuilder: React.FC = () => {
 
         {loadingList ? (
           <div className="flex items-center justify-center h-64">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0f1b3d] mr-2"></div>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--global-theme-primary,#0f1b3d)] mr-2"></div>
             <span>Đang tải danh sách...</span>
           </div>
         ) : (surveys ?? []).length > 0 ? (
@@ -354,7 +354,7 @@ const SurveyBuilder: React.FC = () => {
                       {new Date(survey.created_at).toLocaleDateString('vi-VN')}
                     </span>
                   </div>
-                  <CardTitle className="text-lg font-bold text-[#0f1b3d] mt-2 line-clamp-1">
+                  <CardTitle className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)] mt-2 line-clamp-1">
                     {survey.title}
                   </CardTitle>
                   <CardDescription className="line-clamp-2 min-h-[40px]">
@@ -363,12 +363,13 @@ const SurveyBuilder: React.FC = () => {
                 </CardHeader>
                 <CardContent className="pt-0 border-t border-slate-100 mt-4 flex items-center justify-between py-3">
                   <span className="text-xs font-medium text-slate-600">
-                    Phản hồi: <strong className="text-[#0f1b3d] text-sm font-mono">{survey.response_count}</strong>
+                    Phản hồi: <strong className="text-[var(--global-theme-primary,#0f1b3d)] text-sm font-mono">{survey.response_count}</strong>
                   </span>
                   <div className="flex gap-2">
                     <Button 
                       variant="outline" 
                       size="sm"
+                      className="border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-800 hover:border-slate-300"
                       onClick={() => navigate(`/surveys/${survey.id}`)}
                     >
                       Thiết kế
@@ -393,7 +394,7 @@ const SurveyBuilder: React.FC = () => {
         ) : (
           <div className="text-center py-16 bg-white border rounded-xl mt-6">
             <ClipboardList className="mx-auto h-12 w-12 text-slate-400 mb-3" />
-            <h3 className="text-lg font-bold text-[#0f1b3d]">Chưa có khảo sát nào</h3>
+            <h3 className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)]">Chưa có khảo sát nào</h3>
             <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">
               Bắt đầu tạo cuộc khảo sát đầu tiên của bạn để thu thập ý kiến từ nhân viên kinh doanh.
             </p>
@@ -416,16 +417,16 @@ const SurveyBuilder: React.FC = () => {
         ]}
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => navigate("/surveys")}>
+            <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-800 hover:border-slate-300" onClick={() => navigate("/surveys")}>
               <ChevronLeft className="w-4 h-4 mr-2" />
               Danh sách
             </Button>
-            <Button variant="outline" onClick={copyPublicLink} disabled={!isPublished}>
+            <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-800 hover:border-slate-300" onClick={copyPublicLink} disabled={!isPublished}>
               <Eye className="w-4 h-4 mr-2" />
               Xem link công khai
             </Button>
             <Button 
-              className="bg-[#0f1b3d] hover:bg-[#1e3a5f] text-white"
+              className="bg-[var(--global-theme-primary,#0f1b3d)] hover:opacity-90 text-white"
               onClick={() => saveMutation.mutate()}
               disabled={saveMutation.isPending}
             >
@@ -438,15 +439,15 @@ const SurveyBuilder: React.FC = () => {
 
       {loadingSurvey || loadingQuestions ? (
         <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0f1b3d] mr-2"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--global-theme-primary,#0f1b3d)] mr-2"></div>
           <span>Đang tải thông tin khảo sát...</span>
         </div>
       ) : (
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4 flex-1 flex flex-col">
           <TabsList className="grid w-full max-w-md grid-cols-3 bg-slate-200/80">
-            <TabsTrigger value="design" className="data-[state=active]:bg-[#0f1b3d] data-[state=active]:text-white">Thiết kế</TabsTrigger>
-            <TabsTrigger value="settings" className="data-[state=active]:bg-[#0f1b3d] data-[state=active]:text-white">Cài đặt</TabsTrigger>
-            <TabsTrigger value="responses" className="data-[state=active]:bg-[#0f1b3d] data-[state=active]:text-white">Kết quả</TabsTrigger>
+            <TabsTrigger value="design" className="data-[state=active]:!bg-[var(--global-theme-primary,#0f1b3d)] data-[state=active]:!text-white">Thiết kế</TabsTrigger>
+            <TabsTrigger value="settings" className="data-[state=active]:!bg-[var(--global-theme-primary,#0f1b3d)] data-[state=active]:!text-white">Cài đặt</TabsTrigger>
+            <TabsTrigger value="responses" className="data-[state=active]:!bg-[var(--global-theme-primary,#0f1b3d)] data-[state=active]:!text-white">Kết quả</TabsTrigger>
           </TabsList>
 
           {/* TAB 1: DESIGN (BUILDER) */}
@@ -454,7 +455,7 @@ const SurveyBuilder: React.FC = () => {
             {/* Header Settings Card */}
             <Card className="border border-slate-200">
               <CardHeader className="pb-4">
-                <CardTitle className="text-[#0f1b3d] font-bold">Thông tin chung khảo sát</CardTitle>
+                <CardTitle className="text-[var(--global-theme-primary,#0f1b3d)] font-bold">Thông tin chung khảo sát</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
@@ -579,7 +580,7 @@ const SurveyBuilder: React.FC = () => {
                               </Button>
                             </div>
                           ))}
-                          <Button variant="outline" size="sm" className="mt-2" onClick={() => handleAddOption(qIdx)}>
+                          <Button variant="outline" size="sm" className="mt-2 border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-800 hover:border-slate-300" onClick={() => handleAddOption(qIdx)}>
                             <Plus className="w-3.5 h-3.5 mr-1" /> Thêm tùy chọn
                           </Button>
                         </div>
@@ -626,7 +627,7 @@ const SurveyBuilder: React.FC = () => {
             </div>
 
             {/* Add Question Button */}
-            <Button variant="outline" className="w-full border-dashed py-6" onClick={handleAddQuestion}>
+            <Button variant="outline" className="w-full border-dashed border-slate-300 py-6 text-slate-600 hover:bg-slate-50 hover:text-slate-700 hover:border-slate-400" onClick={handleAddQuestion}>
               <Plus className="w-4 h-4 mr-2" />
               Thêm câu hỏi mới
             </Button>
@@ -636,14 +637,14 @@ const SurveyBuilder: React.FC = () => {
           <TabsContent value="settings" className="space-y-6 mt-4 flex-1">
             <Card className="border border-slate-200">
               <CardHeader>
-                <CardTitle className="text-[#0f1b3d]">Cấu hình quy tắc & Phân trang</CardTitle>
+                <CardTitle className="text-[var(--global-theme-primary,#0f1b3d)]">Cấu hình quy tắc & Phân trang</CardTitle>
                 <CardDescription>Thiết lập kiểm tra trùng lắp và cấu hình hiển thị khảo sát</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 {/* Published status toggle */}
                 <div className="flex items-center justify-between p-4 bg-slate-50 rounded border border-slate-100">
                   <div className="space-y-0.5">
-                    <Label className="text-base font-bold text-[#0f1b3d]">Trạng thái khảo sát</Label>
+                    <Label className="text-base font-bold text-[var(--global-theme-primary,#0f1b3d)]">Trạng thái khảo sát</Label>
                     <p className="text-sm text-slate-500">Mở link để người dùng có thể bắt đầu khảo sát</p>
                   </div>
                   <Switch 
@@ -693,7 +694,7 @@ const SurveyBuilder: React.FC = () => {
                 </div>
 
                 {surveySettings.paging === 'pagination' && (
-                  <div className="space-y-2 pl-4 border-l-2 border-[#0f1b3d]">
+                  <div className="space-y-2 pl-4 border-l-2 border-[var(--global-theme-primary,#0f1b3d)]">
                     <Label htmlFor="q-per-page">Số câu hỏi hiển thị trên mỗi màn hình</Label>
                     <Input 
                       id="q-per-page"
@@ -709,7 +710,7 @@ const SurveyBuilder: React.FC = () => {
 
                 {/* Copy Link Interface */}
                 {isPublished && (
-                  <div className="p-4 bg-blue-50 border border-blue-200 rounded text-[#0f1b3d]">
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded text-[var(--global-theme-primary,#0f1b3d)]">
                     <Label className="font-bold block mb-1">Đường dẫn khảo sát công khai</Label>
                     <p className="text-sm text-slate-600 mb-2">Sao chép link này gửi cho người khảo sát (họ không cần tài khoản đăng nhập):</p>
                     <div className="flex gap-2">
@@ -718,10 +719,10 @@ const SurveyBuilder: React.FC = () => {
                         readOnly 
                         className="bg-white"
                       />
-                      <Button variant="outline" onClick={copyPublicLink}>
+                      <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-800 hover:border-slate-300" onClick={copyPublicLink}>
                         <Copy className="w-4 h-4" />
                       </Button>
-                      <Button variant="outline" onClick={() => window.open(`/survey/take/${id}`, '_blank')}>
+                      <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-800 hover:border-slate-300" onClick={() => window.open(`/survey/take/${id}`, '_blank')}>
                         <ExternalLink className="w-4 h-4" />
                       </Button>
                     </div>
@@ -735,14 +736,14 @@ const SurveyBuilder: React.FC = () => {
           <TabsContent value="responses" className="space-y-6 mt-4 flex-1">
             {loadingResponses ? (
               <div className="flex items-center justify-center h-48">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0f1b3d] mr-2"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--global-theme-primary,#0f1b3d)] mr-2"></div>
                 <span>Đang tải danh sách kết quả phản hồi...</span>
               </div>
             ) : responses && responses.length > 0 ? (
               <>
                 {/* Total Stats Banner */}
                 <div className="grid gap-4 md:grid-cols-3">
-                  <Card className="border border-slate-200 bg-[#0f1b3d] text-white">
+                  <Card className="border border-slate-200 bg-[var(--global-theme-primary,#0f1b3d)] text-white">
                     <CardContent className="pt-6">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-[#c9a84c]">Số phản hồi</span>
                       <div className="text-4xl font-bold font-mono mt-1">{responses.length}</div>
@@ -761,7 +762,7 @@ const SurveyBuilder: React.FC = () => {
                       <Card key={npsQ.id} className="border border-slate-200">
                         <CardContent className="pt-6">
                           <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Chỉ số giới thiệu (NPS)</span>
-                          <div className="text-4xl font-bold font-mono mt-1 text-[#0f1b3d]">{stats.score}</div>
+                          <div className="text-4xl font-bold font-mono mt-1 text-[var(--global-theme-primary,#0f1b3d)]">{stats.score}</div>
                           <p className="text-xs text-slate-500 mt-2">
                             Promoters: {stats.promoters}% | Detractors: {stats.detractors}%
                           </p>
@@ -774,7 +775,7 @@ const SurveyBuilder: React.FC = () => {
                     <CardContent className="pt-6">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Lưu trữ kết quả</span>
                       <div className="mt-3 flex flex-col gap-2">
-                        <Button variant="outline" className="w-full text-[#0f1b3d]" onClick={handleExportData}>
+                        <Button variant="outline" className="w-full text-[var(--global-theme-primary,#0f1b3d)]" onClick={handleExportData}>
                           <Download className="w-4 h-4 mr-2" />
                           Xuất dữ liệu Excel/CSV
                         </Button>
@@ -797,7 +798,7 @@ const SurveyBuilder: React.FC = () => {
                 </div>
 
                 {/* Analytical Charts for each question */}
-                <h3 className="text-base font-bold text-[#0f1b3d] mt-6">Phân tích chi tiết từng câu hỏi</h3>
+                <h3 className="text-base font-bold text-[var(--global-theme-primary,#0f1b3d)] mt-6">Phân tích chi tiết từng câu hỏi</h3>
                 <div className="space-y-6">
                   {dbQuestions?.map((q, qIdx) => {
                     const stats = getQuestionAnalytics(q);
@@ -806,7 +807,7 @@ const SurveyBuilder: React.FC = () => {
                     return (
                       <Card key={q.id} className="border border-slate-200">
                         <CardHeader className="pb-2">
-                          <CardTitle className="text-sm font-bold text-[#0f1b3d]">
+                          <CardTitle className="text-sm font-bold text-[var(--global-theme-primary,#0f1b3d)]">
                             {qIdx + 1}. {q.title}
                           </CardTitle>
                           {q.hint && <CardDescription>{q.hint}</CardDescription>}
@@ -832,7 +833,7 @@ const SurveyBuilder: React.FC = () => {
                             <div className="mt-2 space-y-2">
                               <div className="flex justify-between items-center">
                                 <span className="text-xs text-slate-500">Điểm số trung bình:</span>
-                                <span className="text-lg font-bold text-[#0f1b3d]">{(stats as any).average.toFixed(2)} / 5</span>
+                                <span className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)]">{(stats as any).average.toFixed(2)} / 5</span>
                               </div>
                               <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
                                 <div 
@@ -852,7 +853,7 @@ const SurveyBuilder: React.FC = () => {
                             <div className="mt-4 space-y-4">
                               <div className="flex justify-between items-center">
                                 <span className="text-xs text-slate-500">Điểm NPS:</span>
-                                <span className="text-lg font-bold text-[#0f1b3d]">{(stats as any).score > 0 ? `+${(stats as any).score}` : (stats as any).score}</span>
+                                <span className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)]">{(stats as any).score > 0 ? `+${(stats as any).score}` : (stats as any).score}</span>
                               </div>
                               <div className="h-4 flex rounded overflow-hidden">
                                 <div className="bg-red-500 text-white text-[9px] flex items-center justify-center font-bold" style={{ width: `${(stats as any).detractors}%` }}>
@@ -894,7 +895,7 @@ const SurveyBuilder: React.FC = () => {
                 </div>
 
                 {/* Respondents detailed spreadsheet view */}
-                <h3 className="text-base font-bold text-[#0f1b3d] mt-6">Danh sách phản hồi chi tiết</h3>
+                <h3 className="text-base font-bold text-[var(--global-theme-primary,#0f1b3d)] mt-6">Danh sách phản hồi chi tiết</h3>
                 <Card className="border border-slate-200 overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
@@ -911,7 +912,7 @@ const SurveyBuilder: React.FC = () => {
                       <tbody className="divide-y divide-slate-100 text-sm">
                         {responses.map((r) => (
                           <tr key={r.id} className="hover:bg-slate-50/50">
-                            <td className="py-3 px-4 font-medium text-[#0f1b3d]">
+                            <td className="py-3 px-4 font-medium text-[var(--global-theme-primary,#0f1b3d)]">
                               {r.respondent_info.name || r.respondent_info.employee_name || "Nặc danh"}
                             </td>
                             <td className="py-3 px-4 text-slate-600">{r.respondent_info.department || "-"}</td>
@@ -944,7 +945,7 @@ const SurveyBuilder: React.FC = () => {
             ) : (
               <div className="text-center py-16 bg-white border border-slate-200 rounded-xl mt-4">
                 <BarChart3 className="mx-auto h-12 w-12 text-slate-400 mb-3" />
-                <h3 className="text-lg font-bold text-[#0f1b3d]">Chưa có phản hồi nào</h3>
+                <h3 className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)]">Chưa có phản hồi nào</h3>
                 <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">
                   Khảo sát này chưa nhận được câu trả lời nào từ nhân viên. Hãy chia sẻ đường dẫn khảo sát để bắt đầu thu thập dữ liệu.
                 </p>

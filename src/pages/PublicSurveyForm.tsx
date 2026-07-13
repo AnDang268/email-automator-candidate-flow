@@ -96,7 +96,7 @@ const PublicSurveyForm: React.FC = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0f1b3d] mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--global-theme-primary,#0f1b3d)] mx-auto mb-4"></div>
           <p className="text-slate-600 font-medium">Đang tải biểu mẫu khảo sát...</p>
         </div>
       </div>
@@ -109,7 +109,7 @@ const PublicSurveyForm: React.FC = () => {
         <Card className="w-full max-w-md border border-slate-200 shadow-sm">
           <CardHeader className="text-center">
             <AlertCircle className="w-12 h-12 text-yellow-600 mx-auto mb-3" />
-            <CardTitle className="text-xl font-bold text-[#0f1b3d]">Khảo sát không hoạt động</CardTitle>
+            <CardTitle className="text-xl font-bold text-[var(--global-theme-primary,#0f1b3d)]">Khảo sát không hoạt động</CardTitle>
             <CardDescription className="mt-2">
               Biểu mẫu khảo sát này hiện chưa được mở hoặc đã đóng nhận phản hồi. Vui lòng liên hệ với IT Department để biết thêm chi tiết.
             </CardDescription>
@@ -218,7 +218,7 @@ const PublicSurveyForm: React.FC = () => {
       <div className="bod-report-theme-root min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <Card className="w-full max-w-xl border border-slate-200 shadow-md text-center py-10 px-6">
           <CheckCircle2 className="w-16 h-16 text-green-600 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-[#0f1b3d]">Đã ghi nhận phản hồi</h2>
+          <h2 className="text-2xl font-bold text-[var(--global-theme-primary,#0f1b3d)]">Đã ghi nhận phản hồi</h2>
           <p className="text-slate-600 mt-3 max-w-md mx-auto">
             Cảm ơn anh/chị đã dành thời gian đánh giá. Dữ liệu sẽ được IT tổng hợp để cải thiện hệ thống.
           </p>
@@ -247,7 +247,7 @@ const PublicSurveyForm: React.FC = () => {
   return (
     <div className="bod-report-theme-root min-h-screen bg-slate-50/50 pb-20 flex flex-col font-sans">
       {/* Header Banner */}
-      <header className="bg-[#0f1b3d] text-white py-10 px-6 text-center border-b-2 border-[#c9a84c] shadow-lg">
+      <header className="bg-[var(--global-theme-primary,#0f1b3d)] text-white py-10 px-6 text-center border-b-2 border-[#c9a84c] shadow-lg">
         <div className="max-w-2xl mx-auto space-y-3">
           <p className="text-[11px] font-bold tracking-widest text-[#c9a84c] uppercase">
             KIÊN THÀNH TÍN · IT DEPARTMENT
@@ -269,7 +269,7 @@ const PublicSurveyForm: React.FC = () => {
             </div>
             <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden border border-slate-700">
               <div 
-                className="bg-[#3b6fa0] h-full rounded-full transition-all duration-300"
+                className="bg-[var(--global-theme-primary,#3b6fa0)] h-full rounded-full transition-all duration-300"
                 style={{ width: `${((currentPage + 1) / totalPages) * 100}%` }}
               />
             </div>
@@ -294,8 +294,8 @@ const PublicSurveyForm: React.FC = () => {
           {currentPage === 0 && dupCheckRule !== 'none' && (
             <Card className="border border-slate-200 shadow-sm">
               <CardHeader className="pb-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#3b6fa0]">Xác thực thông tin</span>
-                <CardTitle className="text-lg font-bold text-[#0f1b3d] mt-1">Thông tin liên hệ</CardTitle>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--global-theme-primary,#3b6fa0)]">Xác thực thông tin</span>
+                <CardTitle className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)] mt-1">Thông tin liên hệ</CardTitle>
                 <CardDescription>Cung cấp thông tin để hệ thống kiểm tra tránh gửi trùng phiếu</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -338,10 +338,10 @@ const PublicSurveyForm: React.FC = () => {
           {/* Active Page Questions */}
           <Card className="border border-slate-200 shadow-sm">
             <CardHeader className="pb-3 bg-slate-50/50 border-b border-slate-100 rounded-t-lg">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#3b6fa0]">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--global-theme-primary,#3b6fa0)]">
                 Phần hiện tại
               </span>
-              <CardTitle className="text-base font-bold text-[#0f1b3d] mt-1">
+              <CardTitle className="text-base font-bold text-[var(--global-theme-primary,#0f1b3d)] mt-1">
                 {sectionTitle}
               </CardTitle>
             </CardHeader>
@@ -351,7 +351,7 @@ const PublicSurveyForm: React.FC = () => {
 
                 return (
                   <div key={q.id} className="space-y-3">
-                    <Label className="text-sm font-bold text-[#0f1b3d] flex flex-wrap gap-1 leading-relaxed">
+                    <Label className="text-sm font-bold text-[var(--global-theme-primary,#0f1b3d)] flex flex-wrap gap-1 leading-relaxed">
                       {q.title}
                       {q.required && <span className="text-red-500 font-bold">*</span>}
                     </Label>
@@ -389,7 +389,7 @@ const PublicSurveyForm: React.FC = () => {
                             type="button"
                             className={`px-4 py-2 text-xs font-semibold border rounded transition-all ${
                               value === opt
-                                ? 'bg-[#0f1b3d] border-[#0f1b3d] text-white shadow-sm'
+                                ? 'bg-[var(--global-theme-primary,#0f1b3d)] border-[var(--global-theme-primary,#0f1b3d)] text-white shadow-sm'
                                 : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                             }`}
                             onClick={() => handleAnswerChange(q.id || "", opt)}
@@ -411,7 +411,7 @@ const PublicSurveyForm: React.FC = () => {
                               type="button"
                               className={`flex items-start text-left px-4 py-3 border rounded transition-all text-xs font-semibold ${
                                 isChecked
-                                  ? 'border-[#0f1b3d] bg-blue-50/20 text-[#0f1b3d]'
+                                  ? 'border-[var(--global-theme-primary,#0f1b3d)] bg-blue-50/20 text-[var(--global-theme-primary,#0f1b3d)]'
                                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                               }`}
                               onClick={() => {
@@ -428,7 +428,7 @@ const PublicSurveyForm: React.FC = () => {
                                 type="checkbox" 
                                 checked={isChecked} 
                                 readOnly 
-                                className="mr-3 mt-0.5 accent-[#0f1b3d]" 
+                                className="mr-3 mt-0.5 accent-[var(--global-theme-primary,#0f1b3d)]" 
                               />
                               <span>{opt}</span>
                             </button>
@@ -447,7 +447,7 @@ const PublicSurveyForm: React.FC = () => {
                               type="button"
                               className={`flex-1 text-center py-3 border font-mono font-bold text-sm rounded transition-all ${
                                 value === num
-                                  ? 'bg-[#3b6fa0] border-[#3b6fa0] text-white shadow-sm'
+                                  ? 'bg-[var(--global-theme-primary,#3b6fa0)] border-[var(--global-theme-primary,#3b6fa0)] text-white shadow-sm'
                                   : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                               }`}
                               onClick={() => handleAnswerChange(q.id || "", num)}
@@ -473,7 +473,7 @@ const PublicSurveyForm: React.FC = () => {
                               type="button"
                               className={`flex-1 min-w-[28px] text-center py-2.5 border font-mono font-bold text-xs rounded transition-all ${
                                 value === num
-                                  ? 'bg-[#0f1b3d] border-[#0f1b3d] text-white shadow-sm'
+                                  ? 'bg-[var(--global-theme-primary,#0f1b3d)] border-[var(--global-theme-primary,#0f1b3d)] text-white shadow-sm'
                                   : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                               }`}
                               onClick={() => handleAnswerChange(q.id || "", num)}
@@ -516,7 +516,7 @@ const PublicSurveyForm: React.FC = () => {
                 type="button"
                 onClick={handleNext}
                 disabled={!isPageValid()}
-                className="px-6 bg-[#0f1b3d] hover:bg-[#1e3a5f] text-white"
+                className="px-6 bg-[var(--global-theme-primary,#0f1b3d)] hover:bg-[#1e3a5f] text-white"
               >
                 Tiếp tục
                 <ChevronRight className="w-4 h-4 ml-2" />
