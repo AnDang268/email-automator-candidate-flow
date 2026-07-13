@@ -23,6 +23,19 @@ const SurveyBuilder: React.FC = () => {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState<string>("design");
+  const [filterType, setFilterType] = useState<string>("all");
+
+  const getSurveyTypeLabel = (type?: string) => {
+    const labels: Record<string, string> = {
+      ai_agent: "Đánh giá AI Agent",
+      employee_opinion: "Khảo sát nhân viên",
+      process_eval: "Đánh giá quy trình",
+      service_quality: "Chất lượng dịch vụ",
+      kpi_eval: "Hiệu suất (KPIs)",
+      other: "Khảo sát chung"
+    };
+    return labels[type || ""] || "Khảo sát chung";
+  };
 
   // Local state for survey under edit
   const [surveyTitle, setSurveyTitle] = useState<string>("");
@@ -30,7 +43,8 @@ const SurveyBuilder: React.FC = () => {
   const [surveySettings, setSurveySettings] = useState<Survey['settings']>({
     duplicate_check: 'none',
     paging: 'all',
-    questions_per_page: 2
+    questions_per_page: 2,
+    survey_type: 'other'
   });
   const [isPublished, setIsPublished] = useState<boolean>(true);
   const [questions, setQuestions] = useState<Omit<SurveyQuestion, 'id'>[]>([]);
@@ -400,6 +414,10 @@ const SurveyBuilder: React.FC = () => {
 
   // 1. Survey List View
   if (!id) {
+    const filteredSurveys = (surveys ?? []).filter(
+      s => filterType === 'all' || (s.settings?.survey_type || 'other') === filterType
+    );
+
     return (
       <div className="bod-report-theme-root min-h-screen bg-slate-50/50 p-6 flex-1">
         <PageHeader 
@@ -412,7 +430,7 @@ const SurveyBuilder: React.FC = () => {
               onClick={() => createMutation.mutate({
                 title: "Khảo sát ý kiến nhân viên mới",
                 description: "Nhập mô tả ngắn cho cuộc khảo sát này...",
-                settings: { duplicate_check: "email", paging: "pagination", questions_per_page: 2 },
+                settings: { duplicate_check: "email", paging: "pagination", questions_per_page: 2, survey_type: "other" },
                 is_published: false
               })}
             >
@@ -422,22 +440,51 @@ const SurveyBuilder: React.FC = () => {
           }
         />
 
+        {/* Filtering Row */}
+        <div className="flex justify-between items-center gap-4 bg-white p-4 border border-slate-200 rounded-lg mt-6 shadow-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-slate-500">Lọc theo loại:</span>
+            <Select value={filterType} onValueChange={setFilterType}>
+              <SelectTrigger className="w-[200px] h-9 bg-slate-50 border-slate-200">
+                <SelectValue placeholder="Tất cả các loại" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả các loại</SelectItem>
+                <SelectItem value="ai_agent">Đánh giá AI Agent</SelectItem>
+                <SelectItem value="employee_opinion">Khảo sát nhân viên</SelectItem>
+                <SelectItem value="process_eval">Đánh giá quy trình</SelectItem>
+                <SelectItem value="service_quality">Chất lượng dịch vụ</SelectItem>
+                <SelectItem value="kpi_eval">Hiệu suất (KPIs)</SelectItem>
+                <SelectItem value="other">Khảo sát chung</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <span className="text-xs text-slate-500 font-mono">
+            Hiển thị: <strong>{filteredSurveys.length}</strong> / {(surveys ?? []).length} khảo sát
+          </span>
+        </div>
+
         {loadingList ? (
-          <div className="flex items-center justify-center h-64">
+          <div className="flex items-center justify-center h-64 mt-6">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--global-theme-primary,#0f1b3d)] mr-2"></div>
             <span>Đang tải danh sách...</span>
           </div>
-        ) : (surveys ?? []).length > 0 ? (
+        ) : filteredSurveys.length > 0 ? (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mt-6">
-            {surveys?.map((survey) => (
+            {filteredSurveys.map((survey) => (
               <Card key={survey.id} className="border border-slate-200 hover:shadow-md transition-shadow">
                 <CardHeader className="pb-3">
                   <div className="flex justify-between items-start">
-                    <span className={`text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded ${
-                      survey.is_published ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-800'
-                    }`}>
-                      {survey.is_published ? 'Hoạt động' : 'Bản nháp'}
-                    </span>
+                    <div className="flex gap-1.5">
+                      <span className={`text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded ${
+                        survey.is_published ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-800'
+                      }`}>
+                        {survey.is_published ? 'Hoạt động' : 'Bản nháp'}
+                      </span>
+                      <span className="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded">
+                        {getSurveyTypeLabel(survey.settings?.survey_type)}
+                      </span>
+                    </div>
                     <span className="text-xs text-slate-500 font-mono">
                       {new Date(survey.created_at).toLocaleDateString('vi-VN')}
                     </span>
@@ -827,6 +874,30 @@ const SurveyBuilder: React.FC = () => {
                   </Select>
                   <p className="text-xs text-slate-400 mt-1">
                     * Lưu ý: Khi bật chặn trùng, khách vãng lai cần cung cấp thông tin tương ứng ở bước nhập liệu, hệ thống tự đối chiếu và chặn trước khi lưu gửi.
+                  </p>
+                </div>
+
+                {/* Survey Type Settings */}
+                <div className="space-y-2">
+                  <Label htmlFor="survey-type">Loại khảo sát (Phân loại)</Label>
+                  <Select 
+                    value={surveySettings.survey_type || "other"} 
+                    onValueChange={(val) => setSurveySettings({ ...surveySettings, survey_type: val })}
+                  >
+                    <SelectTrigger className="max-w-xs bg-white">
+                      <SelectValue placeholder="Chọn loại khảo sát..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ai_agent">Đánh giá AI Agent</SelectItem>
+                      <SelectItem value="employee_opinion">Khảo sát nhân viên</SelectItem>
+                      <SelectItem value="process_eval">Đánh giá quy trình / sự cố</SelectItem>
+                      <SelectItem value="service_quality">Khảo sát chất lượng dịch vụ</SelectItem>
+                      <SelectItem value="kpi_eval">Hiệu suất (KPIs)</SelectItem>
+                      <SelectItem value="other">Khác (Chung)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-slate-400 mt-1">
+                    * Phân loại khảo sát giúp quản lý và lọc danh sách khảo sát dễ dàng hơn ở màn hình chính.
                   </p>
                 </div>
 
