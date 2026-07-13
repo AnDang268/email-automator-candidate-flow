@@ -24,6 +24,7 @@ const SurveyBuilder: React.FC = () => {
   const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState<string>("design");
   const [filterType, setFilterType] = useState<string>("all");
+  const [selectedDept, setSelectedDept] = useState<string>("all");
 
   const getSurveyTypeLabel = (type?: string) => {
     const labels: Record<string, string> = {
@@ -365,9 +366,79 @@ const SurveyBuilder: React.FC = () => {
     }
   };
 
-  // Get performance metrics by section/criteria
+
+
+  // Compile analytics for responses
+  const getQuestionAnalytics = (q: SurveyQuestion) => {
+    if (!filteredResps || filteredResps.length === 0) return null;
+
+    if (q.type === 'radio' || q.type === 'checkbox' || q.type === 'select') {
+      const counts: Record<string, number> = {};
+      const optionsArray = Array.isArray(q.options) ? q.options : [];
+      optionsArray.forEach(opt => { counts[opt] = 0; });
+
+      filteredResps.forEach(r => {
+        const ans = r.answers[q.id || ""];
+        if (ans) {
+          const arr = Array.isArray(ans) ? ans : [ans];
+          arr.forEach(val => {
+            counts[val] = (counts[val] || 0) + 1;
+          });
+        }
+      });
+
+      return Object.entries(counts).map(([name, value]) => ({ name, value }));
+    }
+
+    if (q.type === 'likert') {
+      const scores = filteredResps.map(r => parseInt(r.answers[q.id || ""])).filter(v => !isNaN(v));
+      const avg = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+      
+      const distribution: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+      scores.forEach(s => {
+        if (s >= 1 && s <= 5) distribution[s]++;
+      });
+
+      return { average: avg, totalCount: scores.length, distribution };
+    }
+
+    if (q.type === 'nps') {
+      const scores = filteredResps.map(r => parseInt(r.answers[q.id || ""])).filter(v => !isNaN(v));
+      
+      const distribution: Record<number, number> = {};
+      for (let i = 0; i <= 10; i++) distribution[i] = 0;
+      scores.forEach(s => {
+        if (s >= 0 && s <= 10) distribution[s]++;
+      });
+
+      if (scores.length === 0) return { score: 0, promoters: 0, passives: 0, detractors: 0, total: 0, distribution };
+      const promoters = scores.filter(v => v >= 9).length;
+      const detractors = scores.filter(v => v <= 6).length;
+      const score = Math.round(((promoters - detractors) / scores.length) * 100);
+      return {
+        score,
+        promoters: Math.round((promoters / scores.length) * 100),
+        detractors: Math.round((detractors / scores.length) * 100),
+        passives: Math.round(((scores.length - promoters - detractors) / scores.length) * 100),
+        total: scores.length,
+        distribution
+      };
+    }
+
+    if (q.type === 'text' || q.type === 'paragraph') {
+      return filteredResps.map(r => ({
+        name: r.respondent_info.name || r.respondent_info.employee_name || "Nặc danh",
+        dept: r.respondent_info.department || "",
+        text: r.answers[q.id || ""]
+      })).filter(r => r.text);
+    }
+
+    return null;
+  };
+
+  // Get performance metrics by section/criteria using filtered responses
   const getCriteriaPerformance = () => {
-    if (!responses || responses.length === 0 || !dbQuestions) return [];
+    if (!filteredResps || filteredResps.length === 0 || !dbQuestions) return [];
 
     // Group Likert questions by section
     const sectionMap: Record<string, { sum: number; count: number; qIds: string[] }> = {};
@@ -383,7 +454,7 @@ const SurveyBuilder: React.FC = () => {
     });
 
     // Sum answers
-    responses.forEach(r => {
+    filteredResps.forEach(r => {
       Object.entries(sectionMap).forEach(([sec, data]) => {
         data.qIds.forEach(qId => {
           const ans = r.answers[qId];
@@ -412,74 +483,6 @@ const SurveyBuilder: React.FC = () => {
       .filter(item => item.totalScores > 0);
   };
 
-  // Compile analytics for responses
-  const getQuestionAnalytics = (q: SurveyQuestion) => {
-    if (!responses || responses.length === 0) return null;
-
-    if (q.type === 'radio' || q.type === 'checkbox' || q.type === 'select') {
-      const counts: Record<string, number> = {};
-      const optionsArray = Array.isArray(q.options) ? q.options : [];
-      optionsArray.forEach(opt => { counts[opt] = 0; });
-
-      responses.forEach(r => {
-        const ans = r.answers[q.id || ""];
-        if (ans) {
-          const arr = Array.isArray(ans) ? ans : [ans];
-          arr.forEach(val => {
-            counts[val] = (counts[val] || 0) + 1;
-          });
-        }
-      });
-
-      return Object.entries(counts).map(([name, value]) => ({ name, value }));
-    }
-
-    if (q.type === 'likert') {
-      const scores = responses.map(r => parseInt(r.answers[q.id || ""])).filter(v => !isNaN(v));
-      const avg = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
-      
-      const distribution: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-      scores.forEach(s => {
-        if (s >= 1 && s <= 5) distribution[s]++;
-      });
-
-      return { average: avg, totalCount: scores.length, distribution };
-    }
-
-    if (q.type === 'nps') {
-      const scores = responses.map(r => parseInt(r.answers[q.id || ""])).filter(v => !isNaN(v));
-      
-      const distribution: Record<number, number> = {};
-      for (let i = 0; i <= 10; i++) distribution[i] = 0;
-      scores.forEach(s => {
-        if (s >= 0 && s <= 10) distribution[s]++;
-      });
-
-      if (scores.length === 0) return { score: 0, promoters: 0, passives: 0, detractors: 0, total: 0, distribution };
-      const promoters = scores.filter(v => v >= 9).length;
-      const detractors = scores.filter(v => v <= 6).length;
-      const score = Math.round(((promoters - detractors) / scores.length) * 100);
-      return {
-        score,
-        promoters: Math.round((promoters / scores.length) * 100),
-        detractors: Math.round((detractors / scores.length) * 100),
-        passives: Math.round(((scores.length - promoters - detractors) / scores.length) * 100),
-        total: scores.length,
-        distribution
-      };
-    }
-
-    if (q.type === 'text' || q.type === 'paragraph') {
-      return responses.map(r => ({
-        name: r.respondent_info.name || r.respondent_info.employee_name || "Nặc danh",
-        dept: r.respondent_info.department || "",
-        text: r.answers[q.id || ""]
-      })).filter(r => r.text);
-    }
-
-    return null;
-  };
-
   // Calculate unique existing section titles
   const existingSections = Array.from(
     new Set(
@@ -488,6 +491,19 @@ const SurveyBuilder: React.FC = () => {
         .filter((title): title is string => !!title)
     )
   );
+
+  // Calculate unique existing departments and filtered responses list
+  const uniqueDepts = Array.from(
+    new Set(
+      responses
+        ?.map(r => r.respondent_info?.department)
+        .filter((d): d is string => !!d)
+    )
+  ).sort();
+
+  const filteredResps = responses
+    ? responses.filter(r => selectedDept === 'all' || r.respondent_info?.department === selectedDept)
+    : [];
 
   // --- RENDERS ---
 
@@ -1067,12 +1083,33 @@ const SurveyBuilder: React.FC = () => {
               </div>
             ) : responses && responses.length > 0 ? (
               <>
+                {/* Department filter row */}
+                <div className="bg-white p-4 border border-slate-200 rounded-lg flex flex-wrap justify-between items-center gap-4 shadow-sm">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-slate-500">Lọc theo Bộ phận:</span>
+                    <Select value={selectedDept} onValueChange={setSelectedDept}>
+                      <SelectTrigger className="w-[180px] bg-slate-50 border-slate-200">
+                        <SelectValue placeholder="Tất cả bộ phận" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Tất cả bộ phận</SelectItem>
+                        {uniqueDepts.map(d => (
+                          <SelectItem key={d} value={d}>{d}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="text-xs text-slate-500 font-mono">
+                    Số phiếu được lọc: <strong className="text-[var(--global-theme-primary,#0f1b3d)] text-sm">{filteredResps.length}</strong> / {responses.length} phản hồi
+                  </div>
+                </div>
+
                 {/* Total Stats Banner */}
                 <div className="grid gap-4 md:grid-cols-3">
                   <Card className="border border-slate-200 bg-[var(--global-theme-primary,#0f1b3d)] text-white">
                     <CardContent className="pt-6">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-[#c9a84c]">Số phản hồi</span>
-                      <div className="text-4xl font-bold font-mono mt-1">{responses.length}</div>
+                      <div className="text-4xl font-bold font-mono mt-1">{filteredResps.length}</div>
                       <p className="text-xs text-slate-300 mt-2">Tổng số lượt nhân viên tham gia khảo sát</p>
                     </CardContent>
                   </Card>
@@ -1536,7 +1573,7 @@ const SurveyBuilder: React.FC = () => {
             </div>
             <div>
               <span style={{ fontSize: '11px', color: '#64748b', display: 'block' }}>Tổng số phản hồi:</span>
-              <strong style={{ fontSize: '13px', color: '#0f1b3d' }}>{responses?.length || 0} nhân viên</strong>
+              <strong style={{ fontSize: '13px', color: '#0f1b3d' }}>{filteredResps.length} nhân viên</strong>
             </div>
             <div>
               <span style={{ fontSize: '11px', color: '#64748b', display: 'block' }}>Ngưỡng đạt tiêu chí:</span>
