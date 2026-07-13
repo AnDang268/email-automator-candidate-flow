@@ -1053,6 +1053,41 @@ const SurveyBuilder: React.FC = () => {
                 </div>
 
                 {/* Copy Link Interface */}
+                {/* Theme Color Picker settings */}
+                <div className="space-y-2 pt-4 border-t border-slate-100">
+                  <Label className="text-sm font-semibold text-slate-700">Màu sắc chủ đạo giao diện khảo sát</Label>
+                  <div className="flex flex-wrap gap-3 mt-1.5">
+                    {[
+                      { name: "Navy", hex: "#0f1b3d", label: "Xanh Navy" },
+                      { name: "Đỏ", hex: "#ef4444", label: "Đỏ Thương hiệu" },
+                      { name: "Xanh lá", hex: "#10b981", label: "Xanh Lá cây" },
+                      { name: "Cam", hex: "#f97316", label: "Cam năng động" },
+                      { name: "Xanh dương", hex: "#3b82f6", label: "Xanh Dương" },
+                      { name: "Tím", hex: "#8b5cf6", label: "Tím mộng mơ" }
+                    ].map(color => (
+                      <button
+                        key={color.hex}
+                        type="button"
+                        onClick={() => setSurveySettings(prev => ({ ...prev, theme_color: color.hex }))}
+                        className="w-8 h-8 rounded-full border-2 transition-all relative flex items-center justify-center hover:scale-105"
+                        style={{ 
+                          backgroundColor: color.hex, 
+                          borderColor: (surveySettings?.theme_color ?? "#0f1b3d") === color.hex ? "#000000" : "transparent",
+                          boxShadow: (surveySettings?.theme_color ?? "#0f1b3d") === color.hex ? "0 0 0 2px #ffffff, 0 0 0 4px #0f1b3d" : "none"
+                        }}
+                        title={color.label}
+                      >
+                        {(surveySettings?.theme_color ?? "#0f1b3d") === color.hex && (
+                          <Check className="w-4 h-4 text-white" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1">
+                    * Chọn màu sắc chủ đạo để áp dụng lên tiêu đề, nút bấm và các điểm nhấn trên trang làm khảo sát công khai của nhân viên.
+                  </p>
+                </div>
+
                 {isPublished && (
                   <div className="p-4 bg-blue-50 border border-blue-200 rounded text-[var(--global-theme-primary,#0f1b3d)]">
                     <Label className="font-bold block mb-1">Đường dẫn khảo sát công khai</Label>

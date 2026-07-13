@@ -316,7 +316,12 @@ const PublicSurveyForm: React.FC = () => {
   const sectionTitle = currentQuestions[0]?.section_title || `Trang ${currentPage + 1}`;
 
   return (
-    <div className="bod-report-theme-root min-h-screen bg-slate-50/50 pb-20 flex flex-col font-sans">
+    <div 
+      className="bod-report-theme-root min-h-screen bg-slate-50/50 pb-20 flex flex-col font-sans"
+      style={{
+        "--global-theme-primary": survey?.settings?.theme_color || "#0f1b3d",
+      } as React.CSSProperties}
+    >
       {/* Header Banner */}
       <header className="bg-[var(--global-theme-primary,#0f1b3d)] text-white py-10 px-6 text-center border-b-2 border-[#c9a84c] shadow-lg">
         <div className="max-w-2xl mx-auto space-y-3">
@@ -634,7 +639,7 @@ const PublicSurveyForm: React.FC = () => {
                 type="button"
                 onClick={handleNext}
                 disabled={!isPageValid()}
-                className="px-6 bg-[var(--global-theme-primary,#0f1b3d)] hover:bg-[#1e3a5f] text-white"
+                className="px-6 bg-[var(--global-theme-primary,#0f1b3d)] hover:opacity-90 text-white transition-all"
               >
                 Tiếp tục
                 <ChevronRight className="w-4 h-4 ml-2" />
