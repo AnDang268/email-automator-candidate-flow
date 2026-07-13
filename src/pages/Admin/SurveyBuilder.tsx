@@ -271,6 +271,53 @@ const SurveyBuilder: React.FC = () => {
     document.body.removeChild(link);
   };
 
+  // Get performance metrics by section/criteria
+  const getCriteriaPerformance = () => {
+    if (!responses || responses.length === 0 || !dbQuestions) return [];
+
+    // Group Likert questions by section
+    const sectionMap: Record<string, { sum: number; count: number; qIds: string[] }> = {};
+
+    dbQuestions.forEach(q => {
+      if (q.type === 'likert') {
+        const sec = q.section_title || "Chưa phân nhóm";
+        if (!sectionMap[sec]) {
+          sectionMap[sec] = { sum: 0, count: 0, qIds: [] };
+        }
+        sectionMap[sec].qIds.push(q.id || "");
+      }
+    });
+
+    // Sum answers
+    responses.forEach(r => {
+      Object.entries(sectionMap).forEach(([sec, data]) => {
+        data.qIds.forEach(qId => {
+          const ans = r.answers[qId];
+          const val = parseInt(ans);
+          if (!isNaN(val)) {
+            data.sum += val;
+            data.count++;
+          }
+        });
+      });
+    });
+
+    const threshold = 3.5;
+
+    return Object.entries(sectionMap)
+      .map(([name, data]) => {
+        const avg = data.count > 0 ? data.sum / data.count : 0;
+        const status = avg >= threshold ? "ĐẠT" : "KHÔNG ĐẠT";
+        return {
+          name,
+          average: avg,
+          status,
+          totalScores: data.count
+        };
+      })
+      .filter(item => item.totalScores > 0);
+  };
+
   // Compile analytics for responses
   const getQuestionAnalytics = (q: SurveyQuestion) => {
     if (!responses || responses.length === 0) return null;
@@ -813,6 +860,58 @@ const SurveyBuilder: React.FC = () => {
                     </CardContent>
                   </Card>
                 </div>
+
+                {/* Criteria / KPI Performance Card */}
+                {(() => {
+                  const criteriaPerformance = getCriteriaPerformance();
+                  if (criteriaPerformance.length === 0) return null;
+
+                  return (
+                    <Card className="border border-slate-200 mt-6">
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-sm font-bold text-[var(--global-theme-primary,#0f1b3d)]">
+                          Đánh giá hiệu suất theo tiêu chí (Ngưỡng đạt: 3.5 / 5.0)
+                        </CardTitle>
+                        <CardDescription>
+                          Tổng hợp kết quả đánh giá trung bình và trạng thái ĐẠT / KHÔNG ĐẠT theo từng phần khảo sát
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          {criteriaPerformance.map((c, idx) => (
+                            <div key={idx} className="p-4 border border-slate-100 rounded-lg bg-slate-50/50 flex flex-col justify-between">
+                              <div>
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Tiêu chí</span>
+                                <h4 className="text-sm font-bold text-slate-800 line-clamp-1 mt-0.5" title={c.name}>
+                                  {c.name}
+                                </h4>
+                              </div>
+                              <div className="flex items-end justify-between mt-4">
+                                <div>
+                                  <span className="text-2xl font-mono font-bold text-slate-800">{c.average.toFixed(2)}</span>
+                                  <span className="text-xs text-slate-400"> / 5.0</span>
+                                </div>
+                                <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+                                  c.status === 'ĐẠT' 
+                                    ? 'bg-green-100 text-green-800 border border-green-200' 
+                                    : 'bg-red-100 text-red-800 border border-red-200'
+                                }`}>
+                                  {c.status}
+                                </span>
+                              </div>
+                              <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-3">
+                                <div 
+                                  className={`h-full rounded-full transition-all duration-500 ${c.status === 'ĐẠT' ? 'bg-green-500' : 'bg-red-500'}`}
+                                  style={{ width: `${(c.average / 5) * 100}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })()}
 
                 {/* Analytical Charts for each question */}
                 <h3 className="text-base font-bold text-[var(--global-theme-primary,#0f1b3d)] mt-6">Phân tích chi tiết từng câu hỏi</h3>
