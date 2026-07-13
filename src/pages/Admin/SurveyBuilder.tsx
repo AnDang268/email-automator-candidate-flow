@@ -34,6 +34,7 @@ const SurveyBuilder: React.FC = () => {
   });
   const [isPublished, setIsPublished] = useState<boolean>(true);
   const [questions, setQuestions] = useState<Omit<SurveyQuestion, 'id'>[]>([]);
+  const [customSectionActive, setCustomSectionActive] = useState<Record<number, boolean>>({});
 
   // Fetch all surveys (for list view)
   const { data: surveys, isLoading: loadingList } = useQuery<Survey[]>({
@@ -372,6 +373,15 @@ const SurveyBuilder: React.FC = () => {
     return null;
   };
 
+  // Calculate unique existing section titles
+  const existingSections = Array.from(
+    new Set(
+      questions
+        .map(q => q.section_title)
+        .filter((title): title is string => !!title)
+    )
+  );
+
   // --- RENDERS ---
 
   // 1. Survey List View
@@ -619,18 +629,81 @@ const SurveyBuilder: React.FC = () => {
                       {/* Section Heading Group */}
                       <div className="space-y-2">
                         <Label>Nhóm câu hỏi (Phân trang)</Label>
-                        <Input 
-                          value={q.section_title || ""} 
-                          onChange={(e) => handleUpdateQuestion(qIdx, { section_title: e.target.value || null })} 
-                          placeholder="VD: Phần A: Thông tin chung"
-                        />
+                        {customSectionActive[qIdx] || !existingSections.includes(q.section_title || "") ? (
+                          <div className="flex gap-2">
+                            <Input 
+                              value={q.section_title || ""} 
+                              onChange={(e) => handleUpdateQuestion(qIdx, { section_title: e.target.value || null })} 
+                              placeholder="VD: Phần B: Tính ổn định & Tốc độ"
+                              className="flex-1"
+                            />
+                            {existingSections.length > 0 && (
+                              <Button 
+                                type="button" 
+                                variant="outline" 
+                                size="sm" 
+                                className="border-slate-200 text-slate-600 hover:bg-slate-50"
+                                onClick={() => setCustomSectionActive(prev => ({ ...prev, [qIdx]: false }))}
+                              >
+                                Chọn nhóm cũ
+                              </Button>
+                            )}
+                          </div>
+                        ) : (
+                          <Select 
+                            value={q.section_title || ""} 
+                            onValueChange={(val) => {
+                              if (val === "__new__") {
+                                setCustomSectionActive(prev => ({ ...prev, [qIdx]: true }));
+                                handleUpdateQuestion(qIdx, { section_title: "" });
+                              } else {
+                                handleUpdateQuestion(qIdx, { section_title: val });
+                              }
+                            }}
+                          >
+                            <SelectTrigger className="bg-white">
+                              <SelectValue placeholder="Chọn nhóm câu hỏi..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {existingSections.map((sec, sIdx) => (
+                                <SelectItem key={sIdx} value={sec}>{sec}</SelectItem>
+                              ))}
+                              <SelectItem value="__new__" className="text-blue-600 font-medium">+ Tạo nhóm mới...</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )}
                       </div>
                     </div>
 
                     {/* Question Specific options (Multiple choice options / Likert Labels) */}
                     {(q.type === 'radio' || q.type === 'checkbox') && (
                       <div className="space-y-2 bg-slate-50 p-4 rounded border border-slate-100">
-                        <Label className="block mb-2">Các tùy chọn lựa chọn</Label>
+                        <div className="flex items-center justify-between mb-2">
+                          <Label className="block font-semibold text-slate-700">Các tùy chọn lựa chọn</Label>
+                          <Select 
+                            onValueChange={(val) => {
+                              const templates: Record<string, string[]> = {
+                                yes_no: ["Có", "Không"],
+                                true_false: ["Đúng", "Sai"],
+                                satisfaction: ["Rất hài lòng", "Hài lòng", "Bình thường", "Không hài lòng", "Rất không hài lòng"],
+                                agreement: ["Rất đồng ý", "Đồng ý", "Bình thường", "Không đồng ý", "Rất không đồng ý"]
+                              };
+                              if (templates[val]) {
+                                handleUpdateQuestion(qIdx, { options: templates[val] });
+                              }
+                            }}
+                          >
+                            <SelectTrigger className="h-7 text-xs max-w-[160px] bg-white border-slate-200">
+                              <SelectValue placeholder="Chọn mẫu nhanh..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="yes_no">Có / Không</SelectItem>
+                              <SelectItem value="true_false">Đúng / Sai</SelectItem>
+                              <SelectItem value="satisfaction">Mức độ hài lòng</SelectItem>
+                              <SelectItem value="agreement">Mức độ đồng ý</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
                         <div className="space-y-2">
                           {(Array.isArray(q.options) ? q.options : []).map((opt, oIdx) => (
                             <div key={oIdx} className="flex items-center gap-2">
