@@ -344,12 +344,25 @@ const SurveyBuilder: React.FC = () => {
     if (q.type === 'likert') {
       const scores = responses.map(r => parseInt(r.answers[q.id || ""])).filter(v => !isNaN(v));
       const avg = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
-      return { average: avg, totalCount: scores.length };
+      
+      const distribution: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+      scores.forEach(s => {
+        if (s >= 1 && s <= 5) distribution[s]++;
+      });
+
+      return { average: avg, totalCount: scores.length, distribution };
     }
 
     if (q.type === 'nps') {
       const scores = responses.map(r => parseInt(r.answers[q.id || ""])).filter(v => !isNaN(v));
-      if (scores.length === 0) return { score: 0, promoters: 0, passives: 0, detractors: 0 };
+      
+      const distribution: Record<number, number> = {};
+      for (let i = 0; i <= 10; i++) distribution[i] = 0;
+      scores.forEach(s => {
+        if (s >= 0 && s <= 10) distribution[s]++;
+      });
+
+      if (scores.length === 0) return { score: 0, promoters: 0, passives: 0, detractors: 0, total: 0, distribution };
       const promoters = scores.filter(v => v >= 9).length;
       const detractors = scores.filter(v => v <= 6).length;
       const score = Math.round(((promoters - detractors) / scores.length) * 100);
@@ -358,7 +371,8 @@ const SurveyBuilder: React.FC = () => {
         promoters: Math.round((promoters / scores.length) * 100),
         detractors: Math.round((detractors / scores.length) * 100),
         passives: Math.round(((scores.length - promoters - detractors) / scores.length) * 100),
-        total: scores.length
+        total: scores.length,
+        distribution
       };
     }
 
@@ -518,10 +532,11 @@ const SurveyBuilder: React.FC = () => {
         </div>
       ) : (
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4 flex-1 flex flex-col">
-          <TabsList className="grid w-full max-w-md grid-cols-3 bg-slate-200/80">
+          <TabsList className="grid w-full max-w-xl grid-cols-4 bg-slate-200/80">
             <TabsTrigger value="design" className="data-[state=active]:!bg-[var(--global-theme-primary,#0f1b3d)] data-[state=active]:!text-white">Thiết kế</TabsTrigger>
             <TabsTrigger value="settings" className="data-[state=active]:!bg-[var(--global-theme-primary,#0f1b3d)] data-[state=active]:!text-white">Cài đặt</TabsTrigger>
-            <TabsTrigger value="responses" className="data-[state=active]:!bg-[var(--global-theme-primary,#0f1b3d)] data-[state=active]:!text-white">Kết quả</TabsTrigger>
+            <TabsTrigger value="responses" className="data-[state=active]:!bg-[var(--global-theme-primary,#0f1b3d)] data-[state=active]:!text-white">Thống kê kết quả</TabsTrigger>
+            <TabsTrigger value="respondents" className="data-[state=active]:!bg-[var(--global-theme-primary,#0f1b3d)] data-[state=active]:!text-white">Danh sách phản hồi</TabsTrigger>
           </TabsList>
 
           {/* TAB 1: DESIGN (BUILDER) */}
@@ -1043,7 +1058,7 @@ const SurveyBuilder: React.FC = () => {
 
                           {/* Likert Scale ratings */}
                           {q.type === 'likert' && (stats as any).average !== undefined && (
-                            <div className="mt-2 space-y-2">
+                            <div className="mt-2 space-y-4">
                               <div className="flex justify-between items-center">
                                 <span className="text-xs text-slate-500">Điểm số trung bình:</span>
                                 <span className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)]">{(stats as any).average.toFixed(2)} / 5</span>
@@ -1057,6 +1072,21 @@ const SurveyBuilder: React.FC = () => {
                               <div className="flex justify-between text-[10px] text-slate-400">
                                 <span>{q.options?.min_label || "Rất kém"}</span>
                                 <span>{q.options?.max_label || "Rất tốt"}</span>
+                              </div>
+
+                              {/* Sum Group by Score */}
+                              <div className="grid grid-cols-5 gap-2 mt-4 pt-3 border-t border-slate-100 text-center">
+                                {[1, 2, 3, 4, 5].map(score => {
+                                  const count = (stats as any).distribution?.[score] || 0;
+                                  const percent = (stats as any).totalCount > 0 ? Math.round((count / (stats as any).totalCount) * 100) : 0;
+                                  return (
+                                    <div key={score} className="p-2 bg-slate-50/50 rounded border border-slate-100 flex flex-col justify-between">
+                                      <div className="text-[10px] font-bold text-slate-500">{score} Sao</div>
+                                      <div className="text-base font-mono font-bold text-slate-800 mt-1">{count}</div>
+                                      <div className="text-[9px] text-slate-400 mt-0.5">{percent}%</div>
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </div>
                           )}
@@ -1083,6 +1113,29 @@ const SurveyBuilder: React.FC = () => {
                                 <span>{q.options?.min_label || "Chắc chắn không"} (0-6)</span>
                                 <span>Passives (7-8)</span>
                                 <span>{q.options?.max_label || "Chắc chắn có"} (9-10)</span>
+                              </div>
+
+                              {/* Sum Group by Score */}
+                              <div className="grid grid-cols-11 gap-1 mt-4 pt-3 border-t border-slate-100 text-center">
+                                {Array.from({ length: 11 }, (_, i) => i).map(score => {
+                                  const count = (stats as any).distribution?.[score] || 0;
+                                  const percent = (stats as any).total > 0 ? Math.round((count / (stats as any).total) * 100) : 0;
+                                  
+                                  let colorClass = "bg-slate-50/50 border-slate-100 text-slate-600";
+                                  if (count > 0) {
+                                    if (score >= 9) colorClass = "bg-green-50 border-green-200 text-green-800 font-bold";
+                                    else if (score >= 7) colorClass = "bg-yellow-50 border-yellow-200 text-yellow-800 font-bold";
+                                    else colorClass = "bg-red-50 border-red-200 text-red-800 font-bold";
+                                  }
+                                  
+                                  return (
+                                    <div key={score} className={`p-1 border rounded flex flex-col justify-between min-h-[50px] ${colorClass}`}>
+                                      <div className="text-[9px] opacity-70">{score}</div>
+                                      <div className="text-sm font-mono mt-0.5">{count}</div>
+                                      <div className="text-[8px] opacity-60 mt-0.5">{percent}%</div>
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </div>
                           )}
@@ -1180,6 +1233,97 @@ const SurveyBuilder: React.FC = () => {
                 <h3 className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)]">Chưa có phản hồi nào</h3>
                 <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">
                   Khảo sát này chưa nhận được câu trả lời nào từ nhân viên. Hãy chia sẻ đường dẫn khảo sát để bắt đầu thu thập dữ liệu.
+                </p>
+              </div>
+            )}
+          </TabsContent>
+
+          {/* TAB 4: RESPONDENTS SPREADSHEET */}
+          <TabsContent value="respondents" className="space-y-6 mt-4 flex-1">
+            {loadingResponses ? (
+              <div className="flex items-center justify-center h-48">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--global-theme-primary,#0f1b3d)] mr-2"></div>
+                <span>Đang tải danh sách phản hồi...</span>
+              </div>
+            ) : responses && responses.length > 0 ? (
+              <Card className="border border-slate-200 overflow-hidden bg-white">
+                <CardHeader>
+                  <CardTitle className="text-sm font-bold text-[var(--global-theme-primary,#0f1b3d)]">
+                    Danh sách phản hồi chi tiết
+                  </CardTitle>
+                  <CardDescription>
+                    Xem chi tiết từng phiếu khảo sát và điểm tổng hợp tương ứng
+                  </CardDescription>
+                </CardHeader>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 tracking-wider border-b border-slate-200">
+                        <th className="py-3 px-4">Họ và tên</th>
+                        <th className="py-3 px-4">Bộ phận</th>
+                        <th className="py-3 px-4">Email</th>
+                        <th className="py-3 px-4">Số điện thoại</th>
+                        <th className="py-3 px-4">Điểm số (Likert)</th>
+                        <th className="py-3 px-4">Thời gian gửi</th>
+                        <th className="py-3 px-4 text-right">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {responses.map((r) => {
+                        // Calculate Likert score
+                        const likertQs = dbQuestions?.filter(q => q.type === 'likert') || [];
+                        let sum = 0;
+                        let count = 0;
+                        likertQs.forEach(q => {
+                          const ans = r.answers[q.id || ""];
+                          const val = parseInt(ans);
+                          if (!isNaN(val)) {
+                            sum += val;
+                            count++;
+                          }
+                        });
+                        const totalPossible = count * 5;
+                        const scoreDisplay = count > 0 ? `${sum}/${totalPossible} (TB: ${(sum / count).toFixed(2)}/5)` : "-";
+
+                        return (
+                          <tr key={r.id} className="hover:bg-slate-50/50">
+                            <td className="py-3 px-4 font-medium text-[var(--global-theme-primary,#0f1b3d)]">
+                              {r.respondent_info.name || r.respondent_info.employee_name || "Nặc danh"}
+                            </td>
+                            <td className="py-3 px-4 text-slate-600">{r.respondent_info.department || "-"}</td>
+                            <td className="py-3 px-4 text-slate-600 font-mono text-xs">{r.email || "-"}</td>
+                            <td className="py-3 px-4 text-slate-600 font-mono text-xs">{r.phone || "-"}</td>
+                            <td className="py-3 px-4 font-mono font-bold text-xs text-slate-700">{scoreDisplay}</td>
+                            <td className="py-3 px-4 text-slate-500 text-xs">
+                              {new Date(r.submitted_at).toLocaleString('vi-VN')}
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                onClick={() => {
+                                  if (confirm("Bạn có chắc chắn muốn xóa phản hồi này?")) {
+                                    deleteResponseMutation.mutate(r.id);
+                                  }
+                                }}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            ) : (
+              <div className="text-center py-16 bg-white border border-slate-200 rounded-xl mt-4">
+                <BarChart3 className="mx-auto h-12 w-12 text-slate-400 mb-3" />
+                <h3 className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)]">Chưa có phản hồi nào</h3>
+                <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">
+                  Khảo sát này chưa nhận được câu trả lời nào từ nhân viên.
                 </p>
               </div>
             )}
