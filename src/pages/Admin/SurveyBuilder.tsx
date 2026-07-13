@@ -676,10 +676,34 @@ const SurveyBuilder: React.FC = () => {
       ) : (
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4 flex-1 flex flex-col">
           <TabsList className="grid w-full max-w-xl grid-cols-4 bg-slate-200/80">
-            <TabsTrigger value="design" className="data-[state=active]:!bg-[var(--global-theme-primary,#0f1b3d)] data-[state=active]:!text-white">Thiết kế</TabsTrigger>
-            <TabsTrigger value="settings" className="data-[state=active]:!bg-[var(--global-theme-primary,#0f1b3d)] data-[state=active]:!text-white">Cài đặt</TabsTrigger>
-            <TabsTrigger value="responses" className="data-[state=active]:!bg-[var(--global-theme-primary,#0f1b3d)] data-[state=active]:!text-white">Thống kê kết quả</TabsTrigger>
-            <TabsTrigger value="respondents" className="data-[state=active]:!bg-[var(--global-theme-primary,#0f1b3d)] data-[state=active]:!text-white">Danh sách phản hồi</TabsTrigger>
+            <TabsTrigger 
+              value="design" 
+              style={activeTab === "design" ? { backgroundColor: "#0f1b3d", color: "#ffffff" } : {}}
+              className="transition-all"
+            >
+              Thiết kế
+            </TabsTrigger>
+            <TabsTrigger 
+              value="settings" 
+              style={activeTab === "settings" ? { backgroundColor: "#0f1b3d", color: "#ffffff" } : {}}
+              className="transition-all"
+            >
+              Cài đặt
+            </TabsTrigger>
+            <TabsTrigger 
+              value="responses" 
+              style={activeTab === "responses" ? { backgroundColor: "#0f1b3d", color: "#ffffff" } : {}}
+              className="transition-all"
+            >
+              Thống kê kết quả
+            </TabsTrigger>
+            <TabsTrigger 
+              value="respondents" 
+              style={activeTab === "respondents" ? { backgroundColor: "#0f1b3d", color: "#ffffff" } : {}}
+              className="transition-all"
+            >
+              Danh sách phản hồi
+            </TabsTrigger>
           </TabsList>
 
           {/* TAB 1: DESIGN (BUILDER) */}
