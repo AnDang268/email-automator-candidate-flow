@@ -25,6 +25,7 @@ const SurveyBuilder: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>("design");
   const [filterType, setFilterType] = useState<string>("all");
   const [selectedDept, setSelectedDept] = useState<string>("all");
+  const [viewMode, setViewMode] = useState<'summary' | 'pivot'>('summary');
 
   const getSurveyTypeLabel = (type?: string) => {
     const labels: Record<string, string> = {
@@ -1434,85 +1435,202 @@ const SurveyBuilder: React.FC = () => {
           </TabsContent>
 
           {/* TAB 4: RESPONDENTS SPREADSHEET */}
-          <TabsContent value="respondents" className="space-y-6 mt-4 flex-1">
+          <TabsContent value="respondents" className="space-y-4 mt-4 flex-1">
             {loadingResponses ? (
               <div className="flex items-center justify-center h-48">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--global-theme-primary,#0f1b3d)] mr-2"></div>
                 <span>Đang tải danh sách phản hồi...</span>
               </div>
             ) : responses && responses.length > 0 ? (
-              <Card className="border border-slate-200 overflow-hidden bg-white">
-                <CardHeader>
-                  <CardTitle className="text-sm font-bold text-[var(--global-theme-primary,#0f1b3d)]">
-                    Danh sách phản hồi chi tiết
-                  </CardTitle>
-                  <CardDescription>
-                    Xem chi tiết từng phiếu khảo sát và điểm tổng hợp tương ứng
-                  </CardDescription>
-                </CardHeader>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 tracking-wider border-b border-slate-200">
-                        <th className="py-3 px-4">Họ và tên</th>
-                        <th className="py-3 px-4">Bộ phận</th>
-                        <th className="py-3 px-4">Email</th>
-                        <th className="py-3 px-4">Số điện thoại</th>
-                        <th className="py-3 px-4">Điểm số (Likert)</th>
-                        <th className="py-3 px-4">Thời gian gửi</th>
-                        <th className="py-3 px-4 text-right">Thao tác</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-sm">
-                      {responses.map((r) => {
-                        // Calculate Likert score
-                        const likertQs = dbQuestions?.filter(q => q.type === 'likert') || [];
-                        let sum = 0;
-                        let count = 0;
-                        likertQs.forEach(q => {
-                          const ans = r.answers[q.id || ""];
-                          const val = parseInt(ans);
-                          if (!isNaN(val)) {
-                            sum += val;
-                            count++;
-                          }
-                        });
-                        const totalPossible = count * 5;
-                        const scoreDisplay = count > 0 ? `${sum}/${totalPossible} (TB: ${(sum / count).toFixed(2)}/5)` : "-";
-
-                        return (
-                          <tr key={r.id} className="hover:bg-slate-50/50">
-                            <td className="py-3 px-4 font-medium text-[var(--global-theme-primary,#0f1b3d)]">
-                              {r.respondent_info.name || r.respondent_info.employee_name || "Nặc danh"}
-                            </td>
-                            <td className="py-3 px-4 text-slate-600">{r.respondent_info.department || "-"}</td>
-                            <td className="py-3 px-4 text-slate-600 font-mono text-xs">{r.email || "-"}</td>
-                            <td className="py-3 px-4 text-slate-600 font-mono text-xs">{r.phone || "-"}</td>
-                            <td className="py-3 px-4 font-mono font-bold text-xs text-slate-700">{scoreDisplay}</td>
-                            <td className="py-3 px-4 text-slate-500 text-xs">
-                              {new Date(r.submitted_at).toLocaleString('vi-VN')}
-                            </td>
-                            <td className="py-3 px-4 text-right">
-                              <Button 
-                                variant="ghost" 
-                                size="icon"
-                                className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                                onClick={() => {
-                                  if (confirm("Bạn có chắc chắn muốn xóa phản hồi này?")) {
-                                    deleteResponseMutation.mutate(r.id);
-                                  }
-                                }}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+              <>
+                {/* View Mode Toggle Card */}
+                <div className="bg-white p-4 border border-slate-200 rounded-lg flex flex-wrap justify-between items-center gap-4 shadow-sm">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-slate-500">Chế độ xem báo cáo:</span>
+                    <div className="flex bg-slate-100 p-1 rounded-md">
+                      <button 
+                        onClick={() => setViewMode('summary')}
+                        className={`px-3 py-1 text-xs font-semibold rounded transition-all ${viewMode === 'summary' ? 'bg-white text-[var(--global-theme-primary,#0f1b3d)] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                      >
+                        Tóm tắt điểm số
+                      </button>
+                      <button 
+                        onClick={() => setViewMode('pivot')}
+                        className={`px-3 py-1 text-xs font-semibold rounded transition-all ${viewMode === 'pivot' ? 'bg-white text-[var(--global-theme-primary,#0f1b3d)] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                      >
+                        Bảng Pivot (Excel Matrix)
+                      </button>
+                    </div>
+                  </div>
+                  <div className="text-xs text-slate-500 font-mono">
+                    Đang hiển thị: <strong className="text-[var(--global-theme-primary,#0f1b3d)]">{filteredResps.length}</strong> dòng x <strong className="text-[var(--global-theme-primary,#0f1b3d)]">{dbQuestions?.length || 0}</strong> cột câu hỏi
+                  </div>
                 </div>
-              </Card>
+
+                {viewMode === 'pivot' ? (
+                  <Card className="border border-slate-200 overflow-hidden bg-white shadow-sm">
+                    <CardHeader className="pb-3 bg-slate-50/50 border-b">
+                      <CardTitle className="text-sm font-bold text-[var(--global-theme-primary,#0f1b3d)]">
+                        Ma trận kết quả khảo sát (Pivot Table)
+                      </CardTitle>
+                      <CardDescription>
+                        Bảng tổng hợp đa chiều: Dòng là từng Người khảo sát, Cột là Nội dung câu hỏi. Tế bào hiển thị kết quả trả lời chi tiết. Cuộn ngang để xem tất cả câu hỏi.
+                      </CardDescription>
+                    </CardHeader>
+                    <div className="overflow-x-auto max-h-[650px] overflow-y-auto">
+                      <table className="w-full text-left border-collapse table-fixed min-w-[1200px]">
+                        <thead>
+                          <tr className="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 border-b border-slate-200 sticky top-0 z-20">
+                            <th className="py-3 px-4 w-[160px] sticky left-0 bg-slate-50 z-30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] border-r">Họ và tên</th>
+                            <th className="py-3 px-4 w-[130px] sticky left-[160px] bg-slate-50 z-30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] border-r">Bộ phận</th>
+                            <th className="py-3 px-4 w-[180px] border-r">Email</th>
+                            <th className="py-3 px-4 w-[120px] border-r">Số điện thoại</th>
+                            {dbQuestions?.map((q, idx) => (
+                              <th 
+                                key={q.id} 
+                                className="py-3 px-3 w-[220px] border-r text-xs font-semibold lowercase first-letter:uppercase truncate"
+                                title={`Câu hỏi ${idx + 1}: ${q.title}`}
+                              >
+                                Q{idx + 1}: {q.title}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-xs">
+                          {filteredResps.map((r) => (
+                            <tr key={r.id} className="hover:bg-slate-50/50">
+                              {/* Sticky frozen pane columns */}
+                              <td className="py-2.5 px-4 font-semibold text-[var(--global-theme-primary,#0f1b3d)] sticky left-0 bg-white z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] truncate border-r">
+                                {r.respondent_info.name || "Nặc danh"}
+                              </td>
+                              <td className="py-2.5 px-4 text-slate-600 sticky left-[160px] bg-white z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] truncate border-r">
+                                {r.respondent_info.department || "-"}
+                              </td>
+                              <td className="py-2.5 px-4 text-slate-500 font-mono truncate border-r">
+                                {r.email || "-"}
+                              </td>
+                              <td className="py-2.5 px-4 text-slate-500 font-mono truncate border-r">
+                                {r.phone || "-"}
+                              </td>
+                              
+                              {/* Dynamic survey questions answers */}
+                              {dbQuestions?.map((q) => {
+                                const ans = r.answers[q.id || ""];
+                                let displayVal = "-";
+                                let cellBg = "";
+                                
+                                if (ans !== undefined && ans !== null) {
+                                  displayVal = Array.isArray(ans) ? ans.join(", ") : ans.toString();
+                                }
+                                
+                                // Excel style conditional formatting for Likert and NPS scores
+                                if (q.type === 'likert' || q.type === 'nps') {
+                                  const num = parseInt(displayVal);
+                                  if (!isNaN(num)) {
+                                    if (q.type === 'likert') {
+                                      if (num >= 4) cellBg = "bg-green-50 text-green-700 font-semibold";
+                                      else if (num <= 2) cellBg = "bg-red-50 text-red-700 font-semibold";
+                                      else cellBg = "bg-yellow-50 text-yellow-700 font-semibold";
+                                    } else {
+                                      if (num >= 9) cellBg = "bg-green-50 text-green-700 font-semibold";
+                                      else if (num <= 6) cellBg = "bg-red-50 text-red-700 font-semibold";
+                                      else cellBg = "bg-yellow-50 text-yellow-700 font-semibold";
+                                    }
+                                  }
+                                }
+                                
+                                return (
+                                  <td 
+                                    key={q.id} 
+                                    className={`py-2.5 px-3 border-r truncate text-slate-700 ${cellBg}`}
+                                    title={displayVal}
+                                    style={{ width: '220px', maxWidth: '220px' }}
+                                  >
+                                    {displayVal}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </Card>
+                ) : (
+                  <Card className="border border-slate-200 overflow-hidden bg-white shadow-sm">
+                    <CardHeader>
+                      <CardTitle className="text-sm font-bold text-[var(--global-theme-primary,#0f1b3d)]">
+                        Danh sách phản hồi chi tiết
+                      </CardTitle>
+                      <CardDescription>
+                        Xem chi tiết từng phiếu khảo sát và điểm tổng hợp tương ứng
+                      </CardDescription>
+                    </CardHeader>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 tracking-wider border-b border-slate-200">
+                            <th className="py-3 px-4">Họ và tên</th>
+                            <th className="py-3 px-4">Bộ phận</th>
+                            <th className="py-3 px-4">Email</th>
+                            <th className="py-3 px-4">Số điện thoại</th>
+                            <th className="py-3 px-4">Điểm số (Likert)</th>
+                            <th className="py-3 px-4">Thời gian gửi</th>
+                            <th className="py-3 px-4 text-right">Thao tác</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-sm">
+                          {filteredResps.map((r) => {
+                            // Calculate Likert score
+                            const likertQs = dbQuestions?.filter(q => q.type === 'likert') || [];
+                            let sum = 0;
+                            let count = 0;
+                            likertQs.forEach(q => {
+                              const ans = r.answers[q.id || ""];
+                              const val = parseInt(ans);
+                              if (!isNaN(val)) {
+                                sum += val;
+                                count++;
+                              }
+                            });
+                            const totalPossible = count * 5;
+                            const scoreDisplay = count > 0 ? `${sum}/${totalPossible} (TB: ${(sum / count).toFixed(2)}/5)` : "-";
+
+                            return (
+                              <tr key={r.id} className="hover:bg-slate-50/50">
+                                <td className="py-3 px-4 font-medium text-[var(--global-theme-primary,#0f1b3d)]">
+                                  {r.respondent_info.name || r.respondent_info.employee_name || "Nặc danh"}
+                                </td>
+                                <td className="py-3 px-4 text-slate-600">{r.respondent_info.department || "-"}</td>
+                                <td className="py-3 px-4 text-slate-600 font-mono text-xs">{r.email || "-"}</td>
+                                <td className="py-3 px-4 text-slate-600 font-mono text-xs">{r.phone || "-"}</td>
+                                <td className="py-3 px-4 font-mono font-bold text-xs text-slate-700">{scoreDisplay}</td>
+                                <td className="py-3 px-4 text-slate-500 text-xs">
+                                  {new Date(r.submitted_at).toLocaleString('vi-VN')}
+                                </td>
+                                <td className="py-3 px-4 text-right">
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon"
+                                    className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                    onClick={() => {
+                                      if (confirm("Bạn có chắc chắn muốn xóa phản hồi này?")) {
+                                        deleteResponseMutation.mutate(r.id);
+                                      }
+                                    }}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </Card>
+                )}
+              </>
             ) : (
               <div className="text-center py-16 bg-white border border-slate-200 rounded-xl mt-4">
                 <BarChart3 className="mx-auto h-12 w-12 text-slate-400 mb-3" />
