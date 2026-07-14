@@ -9,6 +9,8 @@ export interface Survey {
     paging: 'all' | 'pagination' | 'section';
     questions_per_page: number;
     passing_threshold?: number;
+    theme_color?: string;
+    background_image?: string;
   };
   is_published: boolean;
   created_at: string;

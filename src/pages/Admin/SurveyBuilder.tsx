@@ -1310,6 +1310,60 @@ const SurveyBuilder: React.FC = () => {
                   </p>
                 </div>
 
+                {/* Background Image Picker settings */}
+                <div className="space-y-4 pt-4 border-t border-slate-100">
+                  <Label className="text-sm font-semibold text-slate-700">Hình nền giao diện khảo sát</Label>
+                  
+                  {/* Preset Background Options */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+                    {[
+                      { name: "Mặc định", value: "", preview: "bg-slate-50 border border-slate-200" },
+                      { name: "Xanh - Tím", value: "linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%)", preview: "bg-gradient-to-br from-[#e0eafc] to-[#cfdef3]" },
+                      { name: "Hồng - Cam", value: "linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)", preview: "bg-gradient-to-br from-[#ffecd2] to-[#fcb69f]" },
+                      { name: "Văn phòng", value: "https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=600", preview: "bg-cover bg-center", style: { backgroundImage: "url('https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=100')" } },
+                      { name: "Mềm mại", value: "https://images.unsplash.com/photo-1557683316-973673baf926?q=80&w=600", preview: "bg-cover bg-center", style: { backgroundImage: "url('https://images.unsplash.com/photo-1557683316-973673baf926?q=80&w=100')" } },
+                      { name: "Đa giác", value: "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?q=80&w=600", preview: "bg-cover bg-center", style: { backgroundImage: "url('https://images.unsplash.com/photo-1508739773434-c26b3d09e071?q=80&w=100')" } }
+                    ].map(bg => (
+                      <button
+                        key={bg.name}
+                        type="button"
+                        onClick={() => setSurveySettings(prev => ({ ...prev, background_image: bg.value }))}
+                        className="h-12 rounded-lg border-2 transition-all relative flex items-center justify-center overflow-hidden hover:scale-105 shadow-sm"
+                        style={{
+                          borderColor: (surveySettings?.background_image ?? "") === bg.value ? "#0f1b3d" : "transparent",
+                          boxShadow: (surveySettings?.background_image ?? "") === bg.value ? "0 0 0 2px #ffffff, 0 0 0 4px #0f1b3d" : "none"
+                        }}
+                      >
+                        {/* Background preview inside button */}
+                        <div 
+                          className={`absolute inset-0 z-0 ${bg.preview}`} 
+                          style={bg.style}
+                        />
+                        <span className="relative z-10 text-[10px] font-bold text-slate-800 bg-white/80 px-1.5 py-0.5 rounded shadow-sm">
+                          {bg.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Custom Background URL input */}
+                  <div className="space-y-1.5 max-w-lg">
+                    <Label htmlFor="custom-bg-url" className="text-xs text-slate-500 font-medium">Hoặc dán đường dẫn hình nền tùy chỉnh của riêng bạn:</Label>
+                    <Input
+                      id="custom-bg-url"
+                      type="text"
+                      placeholder="https://example.com/your-background-image.jpg"
+                      value={surveySettings?.background_image || ""}
+                      onChange={(e) => setSurveySettings(prev => ({ ...prev, background_image: e.target.value }))}
+                      className="bg-white"
+                    />
+                  </div>
+                  
+                  <p className="text-xs text-slate-400 mt-1">
+                    * Cấu hình này sẽ được áp dụng trực tiếp làm hình nền bao phủ bên ngoài nội dung của trang khảo sát công khai.
+                  </p>
+                </div>
+
                 {isPublished && (
                   <div className="p-4 bg-blue-50 border border-blue-200 rounded text-[var(--global-theme-primary,#0f1b3d)]">
                     <Label className="font-bold block mb-1">Đường dẫn khảo sát công khai</Label>

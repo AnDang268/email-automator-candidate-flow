@@ -107,9 +107,23 @@ const PublicSurveyForm: React.FC = () => {
   }
 
   if (surveyError || !survey || !survey.is_published) {
+    const bgImage = survey?.settings?.background_image;
+    const hasBgImage = !!bgImage;
+    const isGradient = bgImage?.startsWith("linear-gradient");
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-        <Card className="w-full max-w-md border border-slate-200 shadow-sm">
+      <div 
+        className={`min-h-screen flex items-center justify-center p-4 ${
+          hasBgImage ? 'bg-transparent' : 'bg-slate-50'
+        }`}
+        style={{
+          "--global-theme-primary": survey?.settings?.theme_color || "#0f1b3d",
+          background: hasBgImage
+            ? (isGradient ? bgImage : `url(${bgImage}) no-repeat center center fixed`)
+            : undefined,
+          backgroundSize: hasBgImage && !isGradient ? "cover" : undefined
+        } as React.CSSProperties}
+      >
+        <Card className="w-full max-w-md border border-slate-200 shadow-lg bg-white/95 backdrop-blur-sm">
           <CardHeader className="text-center">
             <AlertCircle className="w-12 h-12 text-yellow-600 mx-auto mb-3" />
             <CardTitle className="text-xl font-bold text-[var(--global-theme-primary,#0f1b3d)]">Khảo sát không hoạt động</CardTitle>
@@ -285,9 +299,23 @@ const PublicSurveyForm: React.FC = () => {
 
   // Render Thank You View
   if (isSubmitted) {
+    const bgImage = survey?.settings?.background_image;
+    const hasBgImage = !!bgImage;
+    const isGradient = bgImage?.startsWith("linear-gradient");
     return (
-      <div className="bod-report-theme-root min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <Card className="w-full max-w-xl border border-slate-200 shadow-md text-center py-10 px-6">
+      <div 
+        className={`bod-report-theme-root min-h-screen flex items-center justify-center p-4 ${
+          hasBgImage ? 'bg-transparent' : 'bg-slate-50'
+        }`}
+        style={{
+          "--global-theme-primary": survey?.settings?.theme_color || "#0f1b3d",
+          background: hasBgImage
+            ? (isGradient ? bgImage : `url(${bgImage}) no-repeat center center fixed`)
+            : undefined,
+          backgroundSize: hasBgImage && !isGradient ? "cover" : undefined
+        } as React.CSSProperties}
+      >
+        <Card className="w-full max-w-xl border border-slate-200 shadow-md text-center py-10 px-6 bg-white/95 backdrop-blur-sm">
           <CheckCircle2 className="w-16 h-16 text-green-600 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-[var(--global-theme-primary,#0f1b3d)]">Đã ghi nhận phản hồi</h2>
           <p className="text-slate-600 mt-3 max-w-md mx-auto">
@@ -315,11 +343,21 @@ const PublicSurveyForm: React.FC = () => {
   const currentQuestions = pages[currentPage] || [];
   const sectionTitle = currentQuestions[0]?.section_title || `Trang ${currentPage + 1}`;
 
+  const bgImage = survey?.settings?.background_image;
+  const hasBgImage = !!bgImage;
+  const isGradient = bgImage?.startsWith("linear-gradient");
+
   return (
     <div 
-      className="bod-report-theme-root min-h-screen bg-slate-50/50 pb-20 flex flex-col font-sans"
+      className={`bod-report-theme-root min-h-screen pb-20 flex flex-col font-sans ${
+        hasBgImage ? 'bg-transparent' : 'bg-slate-50/50'
+      }`}
       style={{
         "--global-theme-primary": survey?.settings?.theme_color || "#0f1b3d",
+        background: hasBgImage
+          ? (isGradient ? bgImage : `url(${bgImage}) no-repeat center center fixed`)
+          : undefined,
+        backgroundSize: hasBgImage && !isGradient ? "cover" : undefined
       } as React.CSSProperties}
     >
       {/* Header Banner */}
@@ -368,7 +406,7 @@ const PublicSurveyForm: React.FC = () => {
 
           {/* Section A: Contact Details (Only injected on Page 0 if check rules are enabled) */}
           {currentPage === 0 && dupCheckRule !== 'none' && (
-            <Card className="border border-slate-200 shadow-sm">
+            <Card className="border border-slate-200 shadow-md bg-white/95 backdrop-blur-sm">
               <CardHeader className="pb-3">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--global-theme-primary,#3b6fa0)]">Xác thực thông tin</span>
                 <CardTitle className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)] mt-1">Thông tin liên hệ</CardTitle>
@@ -428,7 +466,7 @@ const PublicSurveyForm: React.FC = () => {
           )}
 
           {/* Active Page Questions */}
-          <Card className="border border-slate-200 shadow-sm">
+          <Card className="border border-slate-200 shadow-md bg-white/95 backdrop-blur-sm">
             <CardHeader className="pb-3 bg-slate-50/50 border-b border-slate-100 rounded-t-lg">
               <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--global-theme-primary,#3b6fa0)]">
                 Phần hiện tại
