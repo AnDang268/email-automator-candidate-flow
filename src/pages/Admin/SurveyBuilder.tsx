@@ -18,6 +18,21 @@ import { SurveyService, Survey, SurveyQuestion, SurveyResponse } from "@/service
 import { PageHeader } from "@/components/ui/responsive-layout";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
+// Helper to identify duplicate or redundant column fields
+const isDuplicateQuestion = (title: string): boolean => {
+  const t = title.toLowerCase().trim();
+  return (
+    t === "họ tên" ||
+    t === "họ và tên" ||
+    t === "bộ phận" ||
+    t === "bộ phận/nhóm kinh doanh" ||
+    t === "bộ phận / nhóm kinh doanh" ||
+    t.includes("nhân viên đánh giá") ||
+    t.includes("họ và tên nhân viên") ||
+    t.includes("họ tên nhân viên")
+  );
+};
+
 const SurveyBuilder: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -235,58 +250,140 @@ const SurveyBuilder: React.FC = () => {
     toast.success("Đã copy đường dẫn khảo sát công khai!");
   };
 
-  // Export responses to CSV
-  const handleExportData = () => {
+  // Export responses to formatted Excel (XLSX) using exceljs
+  const handleExportData = async () => {
     if (!filteredResps || filteredResps.length === 0 || !dbQuestions) return;
 
-    // Header row
-    const headers = ["STT", "Thời gian gửi", "Họ tên", "Bộ phận", "Email", "Số điện thoại", "Tổng điểm Likert", "Điểm trung bình Likert"];
-    dbQuestions.forEach(q => headers.push(q.title));
+    toast.info("Đang tạo tệp Excel định dạng...");
 
-    // Data rows
-    const rows = filteredResps.map((r, idx) => {
-      // Calculate scores
-      const likertQs = dbQuestions.filter(q => q.type === 'likert');
-      let sum = 0;
-      let count = 0;
-      likertQs.forEach(q => {
-        const ans = r.answers[q.id || ""];
-        const val = parseInt(ans);
-        if (!isNaN(val)) {
-          sum += val;
-          count++;
-        }
-      });
-      const average = count > 0 ? (sum / count).toFixed(2) : "0";
-      const totalPossible = count * 5;
+    try {
+      // Import exceljs dynamically to keep bundle size small
+      const ExcelJS = (await import("exceljs")).default;
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet("Kết quả khảo sát");
 
-      const row = [
-        (idx + 1).toString(),
-        new Date(r.submitted_at).toLocaleString('vi-VN'),
-        r.respondent_info.name || r.respondent_info.employee_name || "",
-        r.respondent_info.department || "",
-        r.email || "",
-        r.phone || "",
-        `${sum}/${totalPossible}`,
-        average
+      // Filter questions to exclude duplicates
+      const exportQuestions = dbQuestions.filter(q => !isDuplicateQuestion(q.title));
+
+      // Header row
+      const headers = [
+        "STT", 
+        "Thời gian gửi", 
+        "Họ tên", 
+        "Bộ phận", 
+        "Email", 
+        "Số điện thoại", 
+        "Tổng điểm Likert", 
+        "Điểm trung bình Likert",
+        ...exportQuestions.map(q => q.title)
       ];
-      dbQuestions.forEach(q => {
-        const val = r.answers[q.id || ""] || "";
-        row.push(Array.isArray(val) ? val.join(", ") : val.toString());
-      });
-      return row;
-    });
 
-    // Generate CSV content
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(e => e.map(val => `"${val.replace(/"/g, '""')}"`).join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `Ket_qua_khao_sat_${id}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+      // Add and format the header row
+      const headerRow = worksheet.addRow(headers);
+      headerRow.height = 32;
+      headerRow.eachCell((cell) => {
+        cell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FF0F1B3D" } // Primary theme navy blue
+        };
+        cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+        cell.border = {
+          top: { style: "thin", color: { argb: "FF1E293B" } },
+          left: { style: "thin", color: { argb: "FF1E293B" } },
+          bottom: { style: "medium", color: { argb: "FF1E293B" } },
+          right: { style: "thin", color: { argb: "FF1E293B" } }
+        };
+      });
+
+      // Data rows
+      filteredResps.forEach((r, idx) => {
+        // Calculate scores
+        const likertQs = dbQuestions.filter(q => q.type === "likert");
+        let sum = 0;
+        let count = 0;
+        likertQs.forEach(q => {
+          const ans = r.answers[q.id || ""];
+          const val = parseInt(ans);
+          if (!isNaN(val)) {
+            sum += val;
+            count++;
+          }
+        });
+        const average = count > 0 ? (sum / count).toFixed(2) : "0.00";
+        const totalPossible = count * 5;
+
+        const rowData: any[] = [
+          idx + 1,
+          new Date(r.submitted_at).toLocaleString("vi-VN"),
+          r.respondent_info.name || r.respondent_info.employee_name || "",
+          r.respondent_info.department || "",
+          r.email || "",
+          r.phone || "",
+          `${sum}/${totalPossible}`,
+          parseFloat(average),
+        ];
+
+        exportQuestions.forEach(q => {
+          const val = r.answers[q.id || ""] || "";
+          rowData.push(Array.isArray(val) ? val.join(", ") : val.toString());
+        });
+
+        const dataRow = worksheet.addRow(rowData);
+        dataRow.height = 24; // breathable row height
+        
+        // Format cells
+        dataRow.eachCell((cell, colNumber) => {
+          cell.font = { name: "Arial", size: 10 };
+          cell.border = {
+            top: { style: "thin", color: { argb: "FFE2E8F0" } },
+            left: { style: "thin", color: { argb: "FFE2E8F0" } },
+            bottom: { style: "thin", color: { argb: "FFE2E8F0" } },
+            right: { style: "thin", color: { argb: "FFE2E8F0" } }
+          };
+          
+          // Alignments based on columns
+          if (colNumber === 1 || colNumber === 2 || colNumber === 6 || colNumber === 7) {
+            cell.alignment = { vertical: "middle", horizontal: "center" };
+          } else if (colNumber === 8) {
+            cell.alignment = { vertical: "middle", horizontal: "right" };
+            cell.numFmt = "0.00";
+          } else {
+            cell.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+          }
+        });
+      });
+
+      // Autofit Column Widths
+      worksheet.columns.forEach((column) => {
+        let maxLen = 0;
+        column.eachCell({ includeEmpty: true }, (cell) => {
+          const valStr = cell.value ? cell.value.toString() : "";
+          if (valStr.length > maxLen) {
+            maxLen = valStr.length;
+          }
+        });
+        column.width = Math.min(Math.max(maxLen + 4, 12), 40);
+      });
+
+      // Write buffer and download
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Ket_qua_khao_sat_${id}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success("Xuất tệp Excel thành công!");
+    } catch (error) {
+      console.error("Export Excel failed:", error);
+      toast.error("Lỗi xuất Excel. Vui lòng thử lại!");
+    }
   };
 
   // Export executive summary report as PDF
@@ -1530,7 +1627,7 @@ const SurveyBuilder: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-xs text-slate-500 font-mono">
-                      Đang hiển thị: <strong className="text-[var(--global-theme-primary,#0f1b3d)]">{filteredResps.length}</strong> dòng x <strong className="text-[var(--global-theme-primary,#0f1b3d)]">{dbQuestions?.length || 0}</strong> cột câu hỏi
+                      Đang hiển thị: <strong className="text-[var(--global-theme-primary,#0f1b3d)]">{filteredResps.length}</strong> dòng x <strong className="text-[var(--global-theme-primary,#0f1b3d)]">{(dbQuestions?.filter(q => !isDuplicateQuestion(q.title)).length || 0)}</strong> cột câu hỏi
                     </div>
                     <Button 
                       variant="outline" 
@@ -1562,7 +1659,7 @@ const SurveyBuilder: React.FC = () => {
                             <th className="py-3 px-4 w-[130px] sticky left-[160px] bg-slate-50 z-30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] border-r">Bộ phận</th>
                             <th className="py-3 px-4 w-[180px] border-r">Email</th>
                             <th className="py-3 px-4 w-[120px] border-r">Số điện thoại</th>
-                            {dbQuestions?.map((q, idx) => (
+                            {(dbQuestions?.filter(q => !isDuplicateQuestion(q.title)) || []).map((q, idx) => (
                               <th 
                                 key={q.id} 
                                 className="py-3 px-3 w-[220px] border-r text-xs font-semibold lowercase first-letter:uppercase truncate"
@@ -1595,7 +1692,7 @@ const SurveyBuilder: React.FC = () => {
                               </td>
                               
                               {/* Dynamic survey questions answers */}
-                              {dbQuestions?.map((q) => {
+                              {(dbQuestions?.filter(q => !isDuplicateQuestion(q.title)) || []).map((q) => {
                                 const ans = r.answers[q.id || ""];
                                 let displayVal = "-";
                                 let cellBg = "";
@@ -1629,8 +1726,8 @@ const SurveyBuilder: React.FC = () => {
                                   >
                                     {displayVal}
                                   </td>
-                                );
-                              })}
+                                  );
+                                })}
                             </tr>
                           ))}
                         </tbody>
