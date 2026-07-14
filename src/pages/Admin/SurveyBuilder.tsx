@@ -352,6 +352,70 @@ const SurveyBuilder: React.FC = () => {
           } else {
             cell.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
           }
+
+          // Apply Excel style conditional formatting for Likert and NPS scores
+          if (colNumber >= 9) {
+            const q = exportQuestions[colNumber - 9];
+            if (q.type === 'likert' || q.type === 'nps') {
+              const num = parseInt(cell.value ? cell.value.toString() : "");
+              if (!isNaN(num)) {
+                let cellBgColor = "";
+                let cellFontColor = "";
+                
+                if (q.type === 'likert') {
+                  const isNegative = q.title.toLowerCase().includes("lỗi") || 
+                                     q.title.toLowerCase().includes("sự cố") || 
+                                     q.title.toLowerCase().includes("ảnh hưởng") || 
+                                     (q.section_title || "").toLowerCase().includes("lỗi") || 
+                                     (q.section_title || "").toLowerCase().includes("sự cố") || 
+                                     (q.section_title || "").toLowerCase().includes("ảnh hưởng");
+                  if (isNegative) {
+                    if (num <= 2) {
+                      cellBgColor = "FFE6F4EA"; // Light Green
+                      cellFontColor = "FF137333"; // Dark Green
+                    } else if (num >= 4) {
+                      cellBgColor = "FFFCE8E6"; // Light Red
+                      cellFontColor = "FFC5221F"; // Dark Red
+                    } else {
+                      cellBgColor = "FFFEF7E0"; // Light Yellow
+                      cellFontColor = "FFB06000"; // Dark Yellow
+                    }
+                  } else {
+                    if (num >= 4) {
+                      cellBgColor = "FFE6F4EA"; // Light Green
+                      cellFontColor = "FF137333"; // Dark Green
+                    } else if (num <= 2) {
+                      cellBgColor = "FFFCE8E6"; // Light Red
+                      cellFontColor = "FFC5221F"; // Dark Red
+                    } else {
+                      cellBgColor = "FFFEF7E0"; // Light Yellow
+                      cellFontColor = "FFB06000"; // Dark Yellow
+                    }
+                  }
+                } else { // NPS
+                  if (num >= 9) {
+                    cellBgColor = "FFE6F4EA";
+                    cellFontColor = "FF137333";
+                  } else if (num <= 6) {
+                    cellBgColor = "FFFCE8E6";
+                    cellFontColor = "FFC5221F";
+                  } else {
+                    cellBgColor = "FFFEF7E0";
+                    cellFontColor = "FFB06000";
+                  }
+                }
+                
+                if (cellBgColor && cellFontColor) {
+                  cell.fill = {
+                    type: "pattern",
+                    pattern: "solid",
+                    fgColor: { argb: cellBgColor }
+                  };
+                  cell.font = { name: "Arial", size: 10, bold: true, color: { argb: cellFontColor } };
+                }
+              }
+            }
+          }
         });
       });
 
@@ -1706,9 +1770,21 @@ const SurveyBuilder: React.FC = () => {
                                   const num = parseInt(displayVal);
                                   if (!isNaN(num)) {
                                     if (q.type === 'likert') {
-                                      if (num >= 4) cellBg = "bg-green-50 text-green-700 font-semibold";
-                                      else if (num <= 2) cellBg = "bg-red-50 text-red-700 font-semibold";
-                                      else cellBg = "bg-yellow-50 text-yellow-700 font-semibold";
+                                      const isNegative = q.title.toLowerCase().includes("lỗi") || 
+                                                         q.title.toLowerCase().includes("sự cố") || 
+                                                         q.title.toLowerCase().includes("ảnh hưởng") || 
+                                                         (q.section_title || "").toLowerCase().includes("lỗi") || 
+                                                         (q.section_title || "").toLowerCase().includes("sự cố") || 
+                                                         (q.section_title || "").toLowerCase().includes("ảnh hưởng");
+                                      if (isNegative) {
+                                        if (num <= 2) cellBg = "bg-green-50 text-green-700 font-semibold";
+                                        else if (num >= 4) cellBg = "bg-red-50 text-red-700 font-semibold";
+                                        else cellBg = "bg-yellow-50 text-yellow-700 font-semibold";
+                                      } else {
+                                        if (num >= 4) cellBg = "bg-green-50 text-green-700 font-semibold";
+                                        else if (num <= 2) cellBg = "bg-red-50 text-red-700 font-semibold";
+                                        else cellBg = "bg-yellow-50 text-yellow-700 font-semibold";
+                                      }
                                     } else {
                                       if (num >= 9) cellBg = "bg-green-50 text-green-700 font-semibold";
                                       else if (num <= 6) cellBg = "bg-red-50 text-red-700 font-semibold";
