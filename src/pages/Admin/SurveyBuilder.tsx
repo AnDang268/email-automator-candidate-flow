@@ -474,7 +474,9 @@ const SurveyBuilder: React.FC = () => {
     return Object.entries(sectionMap)
       .map(([name, data]) => {
         const avg = data.count > 0 ? data.sum / data.count : 0;
-        const status = avg >= threshold ? "ĐẠT" : "KHÔNG ĐẠT";
+        const isNegative = name.toLowerCase().includes("lỗi") || name.toLowerCase().includes("sự cố") || name.toLowerCase().includes("ảnh hưởng");
+        const isPassed = isNegative ? avg <= threshold : avg >= threshold;
+        const status = isPassed ? "ĐẠT" : "KHÔNG ĐẠT";
         return {
           name,
           average: avg,
@@ -1311,7 +1313,8 @@ const SurveyBuilder: React.FC = () => {
                                     }
                                   });
                                   const avg = count > 0 ? sum / count : 0;
-                                  const isPassed = avg >= threshold;
+                                  const isNegative = critName.toLowerCase().includes("lỗi") || critName.toLowerCase().includes("sự cố") || critName.toLowerCase().includes("ảnh hưởng");
+                                  const isPassed = isNegative ? avg <= threshold : avg >= threshold;
                                   const displayVal = count > 0 ? `${avg.toFixed(2)}` : "-";
                                   const cellBg = count > 0 
                                     ? (isPassed ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700") 
