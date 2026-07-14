@@ -18,6 +18,16 @@ import { SurveyService, Survey, SurveyQuestion, SurveyResponse } from "@/service
 import { PageHeader } from "@/components/ui/responsive-layout";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
+// Helper to identify if a metric/question is negative (where lower score is better)
+const checkIsNegativeMetric = (text: string): boolean => {
+  const t = text.toLowerCase();
+  // "ít lỗi" or "ổn định" means higher score is better (positive metric)
+  if (t.includes("ít lỗi") || t.includes("ổn định")) {
+    return false;
+  }
+  return t.includes("lỗi") || t.includes("sự cố") || t.includes("ảnh hưởng");
+};
+
 // Helper to identify duplicate or redundant column fields
 const isDuplicateQuestion = (title: string): boolean => {
   const t = title.toLowerCase().trim();
@@ -363,12 +373,7 @@ const SurveyBuilder: React.FC = () => {
                 let cellFontColor = "";
                 
                 if (q.type === 'likert') {
-                  const isNegative = q.title.toLowerCase().includes("lỗi") || 
-                                     q.title.toLowerCase().includes("sự cố") || 
-                                     q.title.toLowerCase().includes("ảnh hưởng") || 
-                                     (q.section_title || "").toLowerCase().includes("lỗi") || 
-                                     (q.section_title || "").toLowerCase().includes("sự cố") || 
-                                     (q.section_title || "").toLowerCase().includes("ảnh hưởng");
+                  const isNegative = checkIsNegativeMetric(q.title) || checkIsNegativeMetric(q.section_title || "");
                   if (isNegative) {
                     if (num <= 2) {
                       cellBgColor = "FFE6F4EA"; // Light Green
@@ -630,12 +635,14 @@ const SurveyBuilder: React.FC = () => {
       });
     });
 
-    const threshold = surveySettings?.passing_threshold ?? 3.5;
+    const globalThreshold = surveySettings?.passing_threshold ?? 3.5;
 
     return Object.entries(sectionMap)
       .map(([name, data]) => {
         const avg = data.count > 0 ? data.sum / data.count : 0;
-        const isNegative = name.toLowerCase().includes("lỗi") || name.toLowerCase().includes("sự cố") || name.toLowerCase().includes("ảnh hưởng");
+        const customThreshold = surveySettings?.section_thresholds?.[name];
+        const threshold = (customThreshold !== undefined && customThreshold !== null) ? customThreshold : globalThreshold;
+        const isNegative = checkIsNegativeMetric(name);
         const isPassed = isNegative ? avg <= threshold : avg >= threshold;
         const status = isPassed ? "ĐẠT" : "KHÔNG ĐẠT";
         return {
@@ -1215,6 +1222,58 @@ const SurveyBuilder: React.FC = () => {
                   </p>
                 </div>
 
+                {/* Custom Section Thresholds */}
+                {(() => {
+                  const likertQs = questions?.filter(q => q.type === 'likert') || [];
+                  const sections = Array.from(new Set(likertQs.map(q => q.section_title || "Tiêu chí chung")));
+                  if (sections.length === 0) return null;
+
+                  return (
+                    <div className="space-y-3 pt-4 border-t border-slate-100 max-w-md">
+                      <Label className="text-sm font-semibold text-slate-700">Ngưỡng điểm đạt riêng cho từng Phần</Label>
+                      <p className="text-xs text-slate-400">
+                        * Thiết lập ngưỡng điểm đạt riêng cho từng phần khảo sát (1.0 đến 5.0). Nếu để trống, hệ thống sẽ sử dụng ngưỡng điểm chung phía trên.
+                      </p>
+                      <div className="space-y-3 mt-2">
+                        {sections.map((secName) => {
+                          const currentVal = surveySettings.section_thresholds?.[secName] ?? "";
+                          return (
+                            <div key={secName} className="flex items-center justify-between gap-4">
+                              <span className="text-xs font-semibold text-slate-600 truncate max-w-[260px]" title={secName}>
+                                {secName}
+                              </span>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <Input
+                                  type="number"
+                                  min={1.0}
+                                  max={5.0}
+                                  step={0.1}
+                                  placeholder={`${(surveySettings.passing_threshold ?? 3.5).toFixed(1)} (Chung)`}
+                                  value={currentVal}
+                                  onChange={(e) => {
+                                    const val = e.target.value === "" ? null : parseFloat(e.target.value);
+                                    const nextThresholds = { ...surveySettings.section_thresholds };
+                                    if (val === null || isNaN(val)) {
+                                      delete nextThresholds[secName];
+                                    } else {
+                                      nextThresholds[secName] = val;
+                                    }
+                                    setSurveySettings({
+                                      ...surveySettings,
+                                      section_thresholds: nextThresholds
+                                    });
+                                  }}
+                                  className="w-24 h-8 text-xs font-semibold"
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {/* Copy Link Interface */}
                 {/* Theme Color Picker settings */}
                 <div className="space-y-2 pt-4 border-t border-slate-100">
@@ -1474,8 +1533,10 @@ const SurveyBuilder: React.FC = () => {
                                     }
                                   });
                                   const avg = count > 0 ? sum / count : 0;
-                                  const isNegative = critName.toLowerCase().includes("lỗi") || critName.toLowerCase().includes("sự cố") || critName.toLowerCase().includes("ảnh hưởng");
-                                  const isPassed = isNegative ? avg <= threshold : avg >= threshold;
+                                  const customThreshold = surveySettings?.section_thresholds?.[critName];
+                                  const sectionThreshold = (customThreshold !== undefined && customThreshold !== null) ? customThreshold : threshold;
+                                  const isNegative = checkIsNegativeMetric(critName);
+                                  const isPassed = isNegative ? avg <= sectionThreshold : avg >= sectionThreshold;
                                   const displayVal = count > 0 ? `${avg.toFixed(2)}` : "-";
                                   const cellBg = count > 0 
                                     ? (isPassed ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700") 
@@ -1770,12 +1831,7 @@ const SurveyBuilder: React.FC = () => {
                                   const num = parseInt(displayVal);
                                   if (!isNaN(num)) {
                                     if (q.type === 'likert') {
-                                      const isNegative = q.title.toLowerCase().includes("lỗi") || 
-                                                         q.title.toLowerCase().includes("sự cố") || 
-                                                         q.title.toLowerCase().includes("ảnh hưởng") || 
-                                                         (q.section_title || "").toLowerCase().includes("lỗi") || 
-                                                         (q.section_title || "").toLowerCase().includes("sự cố") || 
-                                                         (q.section_title || "").toLowerCase().includes("ảnh hưởng");
+                                      const isNegative = checkIsNegativeMetric(q.title) || checkIsNegativeMetric(q.section_title || "");
                                       if (isNegative) {
                                         if (num <= 2) cellBg = "bg-green-50 text-green-700 font-semibold";
                                         else if (num >= 4) cellBg = "bg-red-50 text-red-700 font-semibold";
