@@ -300,4 +300,14 @@ export class SurveyService {
 
     if (error) throw error;
   }
+
+  // Update survey settings (dynamic settings column)
+  static async updateSettings(id: string, settings: Survey['settings']): Promise<void> {
+    const { error } = await supabase
+      .from('surveys')
+      .update({ settings })
+      .eq('id', id);
+
+    if (error) throw error;
+  }
 }

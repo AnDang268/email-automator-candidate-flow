@@ -10,9 +10,9 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { 
   Plus, Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save, 
-  ChevronLeft, BarChart3, Settings, ClipboardList, Check, Eye, Download, FileText, FileSpreadsheet
+  ChevronLeft, BarChart3, Settings, ClipboardList, Check, Eye, Download, FileText, FileSpreadsheet,
+  Sparkles, Brain, Loader2
 } from "lucide-react";
 import { SurveyService, Survey, SurveyQuestion, SurveyResponse } from "@/services/surveyService";
 import { PageHeader } from "@/components/ui/responsive-layout";
@@ -77,6 +77,14 @@ const SurveyBuilder: React.FC = () => {
   const [isPublished, setIsPublished] = useState<boolean>(true);
   const [questions, setQuestions] = useState<Omit<SurveyQuestion, 'id'>[]>([]);
   const [customSectionActive, setCustomSectionActive] = useState<Record<number, boolean>>({});
+  
+  // AI Insights States
+  const [aiReport, setAiReport] = useState<{ content: string; generated_at: string } | null>(null);
+  const [isGeneratingAiReport, setIsGeneratingAiReport] = useState<boolean>(false);
+  const [aiStep, setAiStep] = useState<string>("");
+  const [customApiKey, setCustomApiKey] = useState<string>("");
+  const [systemGeminiKey, setSystemGeminiKey] = useState<string>("");
+  const [systemGeminiModel, setSystemGeminiModel] = useState<string>("gemini-2.5-flash");
 
   // Fetch all surveys (for list view)
   const { data: surveys, isLoading: loadingList } = useQuery<Survey[]>({
@@ -113,6 +121,11 @@ const SurveyBuilder: React.FC = () => {
       setSurveyDesc(currentSurvey.description || "");
       setSurveySettings(currentSurvey.settings);
       setIsPublished(currentSurvey.is_published);
+      if (currentSurvey.settings?.ai_report) {
+        setAiReport(currentSurvey.settings.ai_report);
+      } else {
+        setAiReport(null);
+      }
     }
   }, [currentSurvey]);
 
@@ -122,6 +135,32 @@ const SurveyBuilder: React.FC = () => {
       setQuestions(dbQuestions);
     }
   }, [dbQuestions]);
+
+  // Load system AI configuration from app_config on mount
+  useEffect(() => {
+    const fetchSystemConfig = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('app_config')
+          .select('key, value, encrypted_value, is_encrypted')
+          .in('key', ['ai.gemini.api_key', 'ai.gemini.model']);
+
+        if (!error && data) {
+          const configMap = new Map(
+            data.map(row => {
+              const val = row.is_encrypted && row.encrypted_value ? row.encrypted_value : row.value;
+              return [row.key, val];
+            })
+          );
+          setSystemGeminiKey(String(configMap.get('ai.gemini.api_key') || ''));
+          setSystemGeminiModel(String(configMap.get('ai.gemini.model') || 'gemini-2.5-flash'));
+        }
+      } catch (err) {
+        console.error("Error loading system AI config:", err);
+      }
+    };
+    fetchSystemConfig();
+  }, []);
 
   // Mutations
   const createMutation = useMutation({
@@ -182,6 +221,144 @@ const SurveyBuilder: React.FC = () => {
     },
     onError: (error) => toast.error("Lỗi xóa phản hồi: " + error.message)
   });
+
+  const handleGenerateAiReport = async () => {
+    const keyToUse = customApiKey.trim() || systemGeminiKey.trim();
+    if (!keyToUse) {
+      toast.error("Vui lòng thiết lập API Key của Gemini để chạy phân tích!");
+      return;
+    }
+
+    if (!dbQuestions || dbQuestions.length === 0) {
+      toast.error("Không tìm thấy câu hỏi khảo sát để phân tích.");
+      return;
+    }
+
+    if (!responses || responses.length === 0) {
+      toast.error("Không tìm thấy phản hồi nào để phân tích.");
+      return;
+    }
+
+    setIsGeneratingAiReport(true);
+    setAiStep("Tổng hợp dữ liệu khảo sát...");
+
+    try {
+      // 1. Format questions structure
+      const formattedQs = dbQuestions.map((q, idx) => {
+        return `Q${idx + 1}: ${q.title} | Loại câu hỏi: ${q.type} | Phân nhóm: ${q.section_title || "Chung"}`;
+      }).join("\n");
+
+      // 2. Format responses data
+      const formattedResps = responses.map((r, idx) => {
+        const answersStr = dbQuestions.map((q) => {
+          const ans = r.answers[q.id || ""];
+          const displayVal = Array.isArray(ans) ? ans.join(", ") : String(ans || "Chưa trả lời");
+          return `  - ${q.title}: ${displayVal}`;
+        }).join("\n");
+
+        return `Respondent #${idx + 1} (${r.respondent_info?.name || "Nặc danh"} - Bộ phận: ${r.respondent_info?.department || "Không xác định"}):
+${answersStr}
+  - Thời gian gửi: ${new Date(r.submitted_at).toLocaleString('vi-VN')}
+`;
+      }).join("\n---\n");
+
+      setAiStep("Đang kết nối API và truyền dữ liệu phân tích...");
+
+      const promptText = `Bạn là một chuyên gia phân tích dữ liệu và tư vấn quyết định cấp cao (Senior Data Analyst & Decision Scientist).
+Nhiệm vụ của bạn là phân tích báo cáo khảo sát một cách hoàn toàn khách quan, không cảm tính, dựa hoàn toàn vào dữ liệu thực tế được cung cấp dưới đây.
+
+THÔNG TIN KHẢO SÁT:
+Tiêu đề: ${surveyTitle}
+Mô tả: ${surveyDesc}
+Ngưỡng điểm đạt: ${(surveySettings?.passing_threshold ?? 3.5).toFixed(1)}/5.0
+
+CẤU TRÚC CÂU HỎI KHẢO SÁT:
+${formattedQs}
+
+TẬP HỢP TOÀN BỘ CÂU TRẢ LỜI CỦA NGƯỜI THAM GIA:
+${formattedResps}
+
+YÊU CẦU:
+Báo cáo phân tích phải được viết bằng tiếng Việt, cấu trúc rõ ràng, mạch lạc bằng định dạng Markdown tiêu chuẩn (sử dụng dấu thăng # cho tiêu đề, ** cho in đậm, dấu gạch đầu dòng cho danh sách, v.v.). Báo cáo phải bao gồm đầy đủ 5 phần sau:
+
+1. 📊 **TỔNG QUAN CHỈ SỐ (EXECUTIVE SUMMARY)**:
+   - Tóm tắt tổng thể về quy mô cuộc khảo sát (tổng số người tham gia, cơ cấu phòng ban).
+   - Đánh giá tổng quan về chỉ số hài lòng trung bình (Overall Average Score) và chỉ số NPS (nếu có câu hỏi NPS).
+
+2. 📈 **PHÂN TÍCH ĐỊNH LƯỢNG THEO TIÊU CHÍ (QUANTITATIVE ANALYSIS)**:
+   - Chỉ ra các tiêu chí (Section) đạt điểm cao nhất (Điểm mạnh cốt lõi).
+   - Chỉ ra các tiêu chí có điểm trung bình thấp dưới ngưỡng đạt (Điểm yếu/Rủi ro cần khắc phục ngay).
+
+3. 💬 **PHÂN TÍCH ĐỊNH TÍNH & Ý KIẾN TỰ DO (QUALITATIVE HIGHLIGHTS)**:
+   - Tổng hợp, phân loại các ý kiến đóng góp tự do của nhân viên thành các nhóm chủ đề chính.
+   - Trích dẫn các phản hồi tiêu biểu hoặc các cảnh báo rủi ro quan trọng từ nhân viên.
+
+4. 💡 **CÁC INSIGHT CHÌA KHÓA (CORE INSIGHTS)**:
+   - Đưa ra tối thiểu 3 phát hiện sâu sắc đằng sau các số liệu (các mối tương quan, nguyên nhân tiềm ẩn hoặc mẫu hành vi đằng sau kết quả thấp).
+
+5. 🎯 **ĐỀ XUẤT RA QUYẾT ĐỊNH & HÀNH ĐỘNG (DECISION-MAKING PROPOSAL)**:
+   - Đưa ra các hành động cụ thể, khách quan, không cảm tính, kèm mức độ ưu tiên (Cao/Trung bình/Thấp).
+   - Mỗi đề xuất cần chỉ rõ dựa trên dữ liệu hoặc ý kiến nào từ khảo sát.
+
+Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ ngữ chung chung, chỉ tập trung giải quyết vấn đề của cuộc khảo sát này.`;
+
+      setAiStep("Chuyên gia AI đang phân tích dữ liệu và thiết lập báo cáo... (Có thể mất 10-15 giây)");
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${systemGeminiModel}:generateContent?key=${keyToUse}`;
+      const apiResponse = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [{ text: promptText }]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.15
+          }
+        })
+      });
+
+      if (!apiResponse.ok) {
+        const errData = await apiResponse.json().catch(() => ({}));
+        throw new Error(errData.error?.message || `API Error (HTTP ${apiResponse.status})`);
+      }
+
+      const resJson = await apiResponse.json();
+      const reportContent = resJson.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      if (!reportContent) {
+        throw new Error("Không thể trích xuất nội dung báo cáo từ phản hồi AI.");
+      }
+
+      setAiStep("Đang lưu trữ báo cáo phân tích vào cơ sở dữ liệu...");
+
+      const newReport = {
+        content: reportContent,
+        generated_at: new Date().toISOString()
+      };
+
+      const updatedSettings = {
+        ...surveySettings,
+        ai_report: newReport
+      };
+
+      await SurveyService.updateSettings(id!, updatedSettings);
+      setSurveySettings(updatedSettings);
+      setAiReport(newReport);
+      
+      toast.success("Đã hoàn thành phân tích AI thành công!");
+    } catch (err) {
+      console.error("AI Analysis error:", err);
+      toast.error("Lỗi phân tích AI: " + (err as Error).message);
+    } finally {
+      setIsGeneratingAiReport(false);
+      setAiStep("");
+    }
+  };
 
   // Builder handlers
   const handleAddQuestion = () => {
@@ -846,11 +1023,15 @@ const SurveyBuilder: React.FC = () => {
         </div>
       ) : (
         <Tabs value={activeTab} onValueChange={setActiveTab} className="survey-builder-tabs mt-4 flex-1 flex flex-col">
-          <TabsList className="grid w-full max-w-xl grid-cols-4 bg-slate-200/80">
+          <TabsList className="grid w-full max-w-3xl grid-cols-5 bg-slate-200/80">
             <TabsTrigger value="design">Thiết kế</TabsTrigger>
             <TabsTrigger value="settings">Cài đặt</TabsTrigger>
             <TabsTrigger value="responses">Thống kê kết quả</TabsTrigger>
             <TabsTrigger value="respondents">Danh sách phản hồi</TabsTrigger>
+            <TabsTrigger value="ai_insights" className="flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-yellow-600 animate-pulse" />
+              Báo cáo & Insight AI
+            </TabsTrigger>
           </TabsList>
 
           {/* TAB 1: DESIGN (BUILDER) */}
@@ -2014,6 +2195,166 @@ const SurveyBuilder: React.FC = () => {
               </div>
             )}
           </TabsContent>
+
+          {/* TAB 5: AI INSIGHTS & REPORT */}
+          <TabsContent value="ai_insights" className="space-y-6 mt-4 flex-1">
+            {isGeneratingAiReport ? (
+              <Card className="border border-slate-200 py-16 text-center bg-white shadow-sm flex flex-col items-center justify-center min-h-[350px]">
+                <Loader2 className="h-12 w-12 text-[#0f1b3d] animate-spin mb-4" />
+                <h3 className="text-lg font-bold text-[#0f1b3d]">Chuyên gia AI đang phân tích dữ liệu...</h3>
+                <div className="mt-3 flex items-center justify-center gap-2">
+                  <span className="inline-block w-2.5 h-2.5 bg-yellow-500 rounded-full animate-ping" />
+                  <p className="text-sm font-medium text-slate-500 animate-pulse">{aiStep}</p>
+                </div>
+              </Card>
+            ) : !responses || responses.length === 0 ? (
+              <div className="text-center py-16 bg-white border border-slate-200 rounded-xl mt-4">
+                <Brain className="mx-auto h-12 w-12 text-slate-300 mb-3" />
+                <h3 className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)]">Chưa đủ dữ liệu để phân tích AI</h3>
+                <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">
+                  Cần có ít nhất 1 phiếu phản hồi khảo sát được gửi lên để kích hoạt tính năng phân tích và lập báo cáo insight tự động.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {/* AI Configuration Status Panel */}
+                {!aiReport && (
+                  <Card className="border border-slate-200 shadow-sm bg-white overflow-hidden">
+                    <CardHeader className="pb-4 bg-slate-50/50 border-b">
+                      <div className="flex items-center gap-2">
+                        <Brain className="w-5 h-5 text-[var(--global-theme-primary,#0f1b3d)]" />
+                        <CardTitle className="text-base font-bold text-[var(--global-theme-primary,#0f1b3d)]">
+                          Hệ thống phân tích & Lập báo cáo tự động bằng AI
+                        </CardTitle>
+                      </div>
+                      <CardDescription className="mt-1">
+                        Hệ thống sẽ tổng hợp số liệu định lượng (Likert, NPS), phân loại ý kiến đóng góp định tính của toàn bộ người khảo sát để đưa ra các insight chìa khóa và đề xuất quyết định hành động khách quan.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="pt-6 space-y-6">
+                      {/* API Key configuration info if missing */}
+                      {!systemGeminiKey && (
+                        <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg space-y-3">
+                          <h4 className="text-xs font-bold text-amber-800 uppercase tracking-wider">Cấu hình API Key (Tạm thời)</h4>
+                          <p className="text-xs text-amber-700">
+                            Chưa tìm thấy Gemini API Key trong hệ thống. Để thực hiện phân tích ngay, vui lòng dán Gemini API Key của bạn vào bên dưới:
+                          </p>
+                          <Input
+                            type="password"
+                            placeholder="AIzaSy..."
+                            value={customApiKey}
+                            onChange={(e) => setCustomApiKey(e.target.value)}
+                            className="bg-white border-amber-300 text-slate-800 text-xs"
+                          />
+                          <p className="text-[10px] text-amber-600">
+                            * Lưu ý: API Key dán tạm thời này chỉ được lưu trữ trong bộ nhớ tạm của trình duyệt hiện tại và sẽ không bị lưu lại trong cơ sở dữ liệu.
+                          </p>
+                        </div>
+                      )}
+
+                      <div className="flex flex-col items-center justify-center py-8 bg-slate-50/50 border border-dashed rounded-lg">
+                        <Sparkles className="w-12 h-12 text-yellow-600 mb-3 animate-pulse" />
+                        <h4 className="font-bold text-slate-800 text-sm">Phân tích sẵn sàng cho {responses.length} phản hồi</h4>
+                        <p className="text-xs text-slate-500 max-w-md text-center mt-1.5 mb-6">
+                          Dữ liệu khảo sát bao gồm {dbQuestions?.length || 0} cột câu hỏi và các phản hồi tự do sẽ được mã hóa và chuyển sang mô hình chuyên gia AI để lập báo cáo.
+                        </p>
+                        <Button 
+                          onClick={handleGenerateAiReport}
+                          className="bg-[var(--global-theme-primary,#0f1b3d)] hover:opacity-90 text-white font-bold text-sm px-6 py-2 shadow-md flex items-center gap-2"
+                        >
+                          <Brain className="w-4 h-4" />
+                          Bắt đầu phân tích & Đề xuất Insight
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* AI Analysis Report Card */}
+                {aiReport && (
+                  <Card className="border border-slate-200 shadow-md bg-white overflow-hidden">
+                    <CardHeader className="pb-4 bg-slate-50/50 border-b flex flex-row flex-wrap justify-between items-center gap-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <Brain className="w-5 h-5 text-[var(--global-theme-primary,#0f1b3d)]" />
+                          <CardTitle className="text-base font-bold text-[var(--global-theme-primary,#0f1b3d)]">
+                            Báo cáo Phân tích Khảo sát & Insight Đề xuất Quyết định
+                          </CardTitle>
+                        </div>
+                        <CardDescription className="text-xs">
+                          Báo cáo được chuyên gia AI lập lúc: {new Date(aiReport.generated_at).toLocaleString('vi-VN')}
+                        </CardDescription>
+                      </div>
+                      
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            navigator.clipboard.writeText(aiReport.content);
+                            toast.success("Đã sao chép nội dung báo cáo AI vào bộ nhớ tạm!");
+                          }}
+                          className="border-slate-200 text-slate-700 hover:bg-slate-50 text-xs"
+                        >
+                          <Copy className="w-3.5 h-3.5 mr-1" />
+                          Sao chép báo cáo
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const printWin = window.open("", "_blank");
+                            if (printWin) {
+                              printWin.document.write(`
+                                <html>
+                                  <head>
+                                    <title>Báo cáo Phân tích AI - ${surveyTitle}</title>
+                                    <style>
+                                      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; padding: 40px; color: #334155; }
+                                      h1, h2, h3, h4 { color: #0f1b3d; }
+                                      h1 { border-bottom: 2px solid #0f1b3d; padding-bottom: 8px; }
+                                      h2 { border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-top: 30px; }
+                                      ul, ol { padding-left: 20px; }
+                                      blockquote { border-left: 4px solid #f59e0b; padding-left: 16px; font-style: italic; color: #475569; background-color: #f8fafc; padding: 12px; margin: 16px 0; }
+                                      strong { color: #0f1b3d; }
+                                      .meta { font-size: 12px; color: #64748b; margin-bottom: 30px; }
+                                    </style>
+                                  </head>
+                                  <body>
+                                    <h1>Báo cáo Phân tích Khảo sát: ${surveyTitle}</h1>
+                                    <div class="meta">Được khởi tạo tự động bằng AI vào lúc: ${new Date(aiReport.generated_at).toLocaleString('vi-VN')}</div>
+                                    <div>${aiReport.content.replace(/\\n/g, '<br>').replace(/\\*\\*(.*?)\\*\\*/g, '<strong>$1</strong>')}</div>
+                                    <script>window.print();</script>
+                                  </body>
+                                </html>
+                              `);
+                              printWin.document.close();
+                            }
+                          }}
+                          className="border-slate-200 text-slate-700 hover:bg-slate-50 text-xs"
+                        >
+                          <FileText className="w-3.5 h-3.5 mr-1 text-red-600" />
+                          Xuất Bản In / PDF
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleGenerateAiReport}
+                          className="border-slate-200 text-yellow-700 hover:bg-amber-50 text-xs font-semibold"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 mr-1 text-yellow-600 animate-spin" style={{ animationDuration: '3s' }} />
+                          Phân tích lại
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-6 md:p-8 bg-slate-50/20 max-h-[70vh] overflow-y-auto border-b">
+                      {renderMarkdown(aiReport.content)}
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            )}
+          </TabsContent>
         </Tabs>
       )}
 
@@ -2367,3 +2708,86 @@ const SurveyBuilder: React.FC = () => {
 };
 
 export default SurveyBuilder;
+
+// --- CUSTOM LIGHTWEIGHT MARKDOWN PARSER FOR AI REPORTS ---
+const renderMarkdown = (text: string) => {
+  if (!text) return null;
+  const lines = text.split("\n");
+  return (
+    <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
+      {lines.map((line, idx) => {
+        let cleanLine = line.trim();
+        if (!cleanLine) return <div key={idx} className="h-2" />;
+
+        // Header 3
+        if (cleanLine.startsWith("### ")) {
+          return (
+            <h4 key={idx} className="text-sm font-bold text-[#0f1b3d] mt-5 mb-2 border-b pb-1 flex items-center gap-1.5">
+              {parseBold(cleanLine.substring(4))}
+            </h4>
+          );
+        }
+        // Header 2
+        if (cleanLine.startsWith("## ")) {
+          return (
+            <h3 key={idx} className="text-base font-bold text-[#0f1b3d] mt-6 mb-3 border-b pb-1 flex items-center gap-2">
+              {parseBold(cleanLine.substring(3))}
+            </h3>
+          );
+        }
+        // Header 1
+        if (cleanLine.startsWith("# ")) {
+          return (
+            <h2 key={idx} className="text-lg font-bold text-[#0f1b3d] mt-8 mb-4 border-b pb-1.5 flex items-center gap-2">
+              {parseBold(cleanLine.substring(2))}
+            </h2>
+          );
+        }
+        // List item
+        if (cleanLine.startsWith("- ") || cleanLine.startsWith("* ")) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-4 my-1">
+              <span className="text-[var(--global-theme-primary,#0f1b3d)] mt-1.5">•</span>
+              <span className="flex-1">{parseBold(cleanLine.substring(2))}</span>
+            </div>
+          );
+        }
+        // Numbered list item
+        const numMatch = cleanLine.match(/^(\d+)\.\s(.*)/);
+        if (numMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-4 my-1">
+              <span className="font-bold text-[var(--global-theme-primary,#0f1b3d)] shrink-0 min-w-[18px]">{numMatch[1]}.</span>
+              <span className="flex-1">{parseBold(numMatch[2])}</span>
+            </div>
+          );
+        }
+        // Blockquote
+        if (cleanLine.startsWith("> ")) {
+          return (
+            <blockquote key={idx} className="border-l-4 border-amber-500 pl-4 italic text-slate-600 my-2 bg-slate-50 p-3 rounded-r">
+              {parseBold(cleanLine.substring(2))}
+            </blockquote>
+          );
+        }
+
+        // Paragraph
+        return (
+          <p key={idx} className="my-1">
+            {parseBold(cleanLine)}
+          </p>
+        );
+      })}
+    </div>
+  );
+};
+
+const parseBold = (text: string) => {
+  const parts = text.split(/\*\*(.*?)\*\*/g);
+  return parts.map((part, i) => {
+    if (i % 2 === 1) {
+      return <strong key={i} className="font-bold text-slate-900">{part}</strong>;
+    }
+    return part;
+  });
+};
