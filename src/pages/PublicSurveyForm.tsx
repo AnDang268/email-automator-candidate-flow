@@ -8,9 +8,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { ClipboardList, CheckCircle2, ChevronRight, ChevronLeft, Send, AlertCircle } from "lucide-react";
-import { SurveyService, Survey, SurveyQuestion } from "@/services/surveyService";
+import { SurveyService, Survey, SurveyQuestion, SurveyResponse } from "@/services/surveyService";
 import { UnifiedEmailService } from "@/services/unifiedEmailService";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
 
 const PublicSurveyForm: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -36,6 +37,32 @@ const PublicSurveyForm: React.FC = () => {
     queryKey: ["public_survey_questions", id],
     queryFn: () => SurveyService.fetchQuestions(id!),
     enabled: !!id
+  });
+
+  // Fetch company info based on survey settings
+  const { data: companyInfo } = useQuery({
+    queryKey: ["survey_company", survey?.settings?.company_id],
+    queryFn: async () => {
+      if (survey?.settings?.company_id) {
+        const { data, error } = await supabase
+          .from("company_info")
+          .select("*")
+          .eq("id", survey.settings.company_id)
+          .maybeSingle();
+        if (!error && data) return data;
+      }
+      
+      // Fallback: Default company
+      const { data, error } = await supabase
+        .from("company_info")
+        .select("*")
+        .eq("is_default", true)
+        .maybeSingle();
+      if (!error && data) return data;
+      
+      return null;
+    },
+    enabled: !!survey
   });
 
   // Automatically adjust document title
@@ -144,7 +171,7 @@ const PublicSurveyForm: React.FC = () => {
           hasBgImage ? 'bg-transparent' : 'bg-slate-50'
         }`}
         style={{
-          "--global-theme-primary": survey?.settings?.theme_color || "#0f1b3d",
+          "--global-theme-primary": survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d",
           background: hasBgImage
             ? (isGradient ? bgImage : `url(${bgImage}) no-repeat center center fixed`)
             : undefined,
@@ -336,7 +363,7 @@ const PublicSurveyForm: React.FC = () => {
           hasBgImage ? 'bg-transparent' : 'bg-slate-50'
         }`}
         style={{
-          "--global-theme-primary": survey?.settings?.theme_color || "#0f1b3d",
+          "--global-theme-primary": survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d",
           background: hasBgImage
             ? (isGradient ? bgImage : `url(${bgImage}) no-repeat center center fixed`)
             : undefined,
@@ -381,7 +408,7 @@ const PublicSurveyForm: React.FC = () => {
         hasBgImage ? 'bg-transparent' : 'bg-slate-50/50'
       }`}
       style={{
-        "--global-theme-primary": survey?.settings?.theme_color || "#0f1b3d",
+        "--global-theme-primary": survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d",
         background: hasBgImage
           ? (isGradient ? bgImage : `url(${bgImage}) no-repeat center center fixed`)
           : undefined,
@@ -391,8 +418,36 @@ const PublicSurveyForm: React.FC = () => {
       {/* Header Banner */}
       <header className="bg-[var(--global-theme-primary,#0f1b3d)] text-white py-10 px-6 text-center border-b-2 border-[#c9a84c] shadow-lg">
         <div className="max-w-2xl mx-auto space-y-3">
+          {/* Company Logo rendering */}
+          {(companyInfo?.company_logo_url || companyInfo?.logo_url) && (
+            <div className="flex justify-center mb-3">
+              <div className="bg-white p-2.5 rounded-xl shadow-md border border-white/20 max-w-[130px] max-h-[55px] flex items-center justify-center overflow-hidden">
+                <img 
+                  src={companyInfo.company_logo_url || companyInfo.logo_url} 
+                  alt={companyInfo.company_name || "Logo"} 
+                  className="max-h-[38px] max-w-full object-contain"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = "/logo-ktt-do.png";
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Dynamic Department / Brand Label */}
           <p className="text-[11px] font-bold tracking-widest text-[#c9a84c] uppercase">
-            KIÊN THÀNH TÍN · IT DEPARTMENT
+            {companyInfo?.company_name || "KIÊN THÀNH TÍN"} · {
+              (() => {
+                const type = survey?.settings?.survey_type;
+                if (type === 'ai_agent' || type === 'process_eval') {
+                  return "IT DEPARTMENT";
+                } else if (type === 'employee_opinion' || type === 'kpi_eval') {
+                  return "HUMAN RESOURCES";
+                } else {
+                  return "BOARD OF DIRECTORS";
+                }
+              })()
+            }
           </p>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight uppercase">
             {survey.title}

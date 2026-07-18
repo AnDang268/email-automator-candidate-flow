@@ -12,6 +12,8 @@ export interface Survey {
     theme_color?: string;
     background_image?: string;
     survey_type?: string;
+    company_id?: string;
+    use_system_theme?: boolean;
     email_notifications?: {
       enabled: boolean;
       subject: string;

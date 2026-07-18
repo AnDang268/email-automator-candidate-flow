@@ -13,8 +13,9 @@ import { toast } from "sonner";
 import { 
   Plus, Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save, 
   ChevronLeft, BarChart3, Settings, ClipboardList, Check, Eye, Download, FileText, FileSpreadsheet,
-  Sparkles, Brain, Loader2
+  Sparkles, Brain, Loader2, Paintbrush, Palette
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { SurveyService, Survey, SurveyQuestion, SurveyResponse } from "@/services/surveyService";
 import { PageHeader } from "@/components/ui/responsive-layout";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
@@ -78,6 +79,31 @@ const SurveyBuilder: React.FC = () => {
   const [isPublished, setIsPublished] = useState<boolean>(true);
   const [questions, setQuestions] = useState<Omit<SurveyQuestion, 'id'>[]>([]);
   const [customSectionActive, setCustomSectionActive] = useState<Record<number, boolean>>({});
+
+  // Get active BOD theme color
+  const getBODPrimaryColor = (): string => {
+    try {
+      const stored = localStorage.getItem("bod-report-theme-config");
+      if (stored) {
+        const config = JSON.parse(stored);
+        const colors: Record<string, string> = {
+          "Đỏ Kiên Thành Tín": "#9F0000",
+          "Xám tối giản": "#334155",
+          "Xanh lam": "#0f1b3d",
+          "Xanh lục bảo": "#064e3b",
+          "Xanh chàm": "#312e81"
+        };
+        if (config.primaryColor && colors[config.primaryColor]) {
+          return colors[config.primaryColor];
+        }
+      }
+    } catch (e) {
+      console.error("Error reading BOD theme config:", e);
+    }
+    return "#0f1b3d"; // Default
+  };
+
+  const activeBODColor = getBODPrimaryColor();
   
   // AI Insights States
   const [aiReport, setAiReport] = useState<{ content: string; generated_at: string } | null>(null);
@@ -86,6 +112,19 @@ const SurveyBuilder: React.FC = () => {
   const [customApiKey, setCustomApiKey] = useState<string>("");
   const [systemGeminiKey, setSystemGeminiKey] = useState<string>("");
   const [systemGeminiModel, setSystemGeminiModel] = useState<string>("gemini-2.5-flash");
+
+  // Fetch active companies (for branding settings)
+  const { data: companies } = useQuery({
+    queryKey: ["companies_branding"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("company_info")
+        .select("*")
+        .eq("is_active", true);
+      if (error) throw error;
+      return data || [];
+    }
+  });
 
   // Fetch all surveys (for list view)
   const { data: surveys, isLoading: loadingList } = useQuery<Survey[]>({
@@ -1457,17 +1496,32 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                 })()}
 
                 {/* Copy Link Interface */}
-                {/* Theme Color Picker settings */}
-                <div className="space-y-2 pt-4 border-t border-slate-100">
-                  <Label className="text-sm font-semibold text-slate-700">Màu sắc chủ đạo giao diện khảo sát</Label>
-                  <div className="flex flex-wrap gap-3 mt-1.5">
+                {/* Theme Color Picker settings (BOD Sync & Custom) */}
+                <div className="space-y-4 pt-4 border-t border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-semibold text-slate-700">Màu sắc chủ đạo giao diện khảo sát</Label>
+                    
+                    {/* Sync BOD Theme Action */}
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setSurveySettings(prev => ({ ...prev, theme_color: activeBODColor }));
+                        toast.success(`Đồng bộ màu sắc với thiết kế BOD thành công (${activeBODColor})!`);
+                      }}
+                      className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 h-7 text-[10px] px-2 rounded flex items-center gap-1 transition-all"
+                    >
+                      <Paintbrush className="w-3 h-3 animate-pulse" style={{ color: activeBODColor }} />
+                      Đồng bộ thiết kế BOD ({activeBODColor === "#9F0000" ? "Đỏ KTT" : activeBODColor === "#334155" ? "Xám tối giản" : activeBODColor === "#0f1b3d" ? "Xanh lam" : activeBODColor === "#064e3b" ? "Xanh lục" : "Xanh chàm"})
+                    </Button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 mt-1">
                     {[
-                      { name: "Navy", hex: "#0f1b3d", label: "Xanh Navy" },
-                      { name: "Đỏ", hex: "#ef4444", label: "Đỏ Thương hiệu" },
-                      { name: "Xanh lá", hex: "#10b981", label: "Xanh Lá cây" },
-                      { name: "Cam", hex: "#f97316", label: "Cam năng động" },
-                      { name: "Xanh dương", hex: "#3b82f6", label: "Xanh Dương" },
-                      { name: "Tím", hex: "#8b5cf6", label: "Tím mộng mơ" }
+                      { name: "Xanh lam (BOD)", hex: "#0f1b3d", label: "Xanh lam (Navy)" },
+                      { name: "Đỏ Kiên Thành Tín (BOD)", hex: "#9F0000", label: "Đỏ Kiên Thành Tín" },
+                      { name: "Xanh lục bảo (BOD)", hex: "#064e3b", label: "Xanh lục bảo" },
+                      { name: "Xanh chàm (BOD)", hex: "#312e81", label: "Xanh chàm" },
+                      { name: "Xám tối giản (BOD)", hex: "#334155", label: "Xám tối giản" }
                     ].map(color => (
                       <button
                         key={color.hex}
@@ -1486,10 +1540,238 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                         )}
                       </button>
                     ))}
+
+                    {/* Custom Color Picker */}
+                    {(() => {
+                      const isCustomColorSelected = surveySettings?.theme_color && ![
+                        "#0f1b3d",
+                        "#9F0000",
+                        "#064e3b",
+                        "#312e81",
+                        "#334155"
+                      ].includes(surveySettings.theme_color);
+
+                      return (
+                        <div className="relative flex items-center">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              document.getElementById("custom-theme-color-input")?.click();
+                            }}
+                            className="w-8 h-8 rounded-full border-2 transition-all relative flex items-center justify-center hover:scale-105"
+                            style={{
+                              background: "linear-gradient(135deg, #ff007f 0%, #7f00ff 50%, #00f0ff 100%)",
+                              borderColor: isCustomColorSelected ? "#000000" : "transparent",
+                              boxShadow: isCustomColorSelected ? "0 0 0 2px #ffffff, 0 0 0 4px #0f1b3d" : "none"
+                            }}
+                            title="Màu tùy chọn tự do"
+                          >
+                            <Palette className="w-4 h-4 text-white drop-shadow-sm" />
+                          </button>
+                          <input
+                            id="custom-theme-color-input"
+                            type="color"
+                            value={surveySettings?.theme_color || "#0f1b3d"}
+                            onChange={(e) => setSurveySettings(prev => ({ ...prev, theme_color: e.target.value }))}
+                            className="sr-only absolute w-0 h-0"
+                          />
+                          {isCustomColorSelected && (
+                            <span className="ml-2 text-xs font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                              {surveySettings?.theme_color}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">
-                    * Chọn màu sắc chủ đạo để áp dụng lên tiêu đề, nút bấm và các điểm nhấn trên trang làm khảo sát công khai của nhân viên.
+                  
+                  <p className="text-xs text-slate-400">
+                    * Chọn màu chủ đạo đồng bộ với bảng màu thiết kế BOD hoặc tự chọn màu tùy chỉnh phù hợp.
                   </p>
+                </div>
+
+                {/* Associated Company Selector & Logo Color extraction */}
+                <div className="space-y-3 pt-4 border-t border-slate-100">
+                  <div className="flex flex-col gap-0.5">
+                    <Label className="text-sm font-semibold text-slate-700">Công ty liên kết (Branding & Setting mẫu)</Label>
+                    <p className="text-xs text-slate-400">Liên kết khảo sát với công ty để áp dụng logo và thiết lập màu mẫu riêng.</p>
+                  </div>
+                  
+                  <div className="flex flex-wrap gap-4 items-center">
+                    <Select
+                      value={surveySettings?.company_id || "none"}
+                      onValueChange={(val) => {
+                        const companyId = val === "none" ? undefined : val;
+                        // Find company code
+                        const selectedComp = companies?.find((c: any) => c.id === companyId);
+                        setSurveySettings(prev => ({ 
+                          ...prev, 
+                          company_id: companyId,
+                          company_code: selectedComp?.code || undefined
+                        }));
+                        
+                        // Auto apply company color theme if it has one
+                        if (companyId && companies) {
+                          const company = companies.find((c: any) => c.id === companyId);
+                          if (company?.color_theme) {
+                            setSurveySettings(prev => ({ 
+                              ...prev, 
+                              company_id: companyId,
+                              company_code: company.code,
+                              theme_color: company.color_theme 
+                            }));
+                            toast.success(`Đã tự động áp dụng màu thương hiệu mẫu của ${company.company_name} (${company.color_theme})`);
+                          }
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="w-56 bg-white text-xs h-9">
+                        <SelectValue placeholder="Chọn công ty..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none" className="text-xs">Không liên kết (Mặc định hệ thống)</SelectItem>
+                        {companies?.map((company: any) => (
+                          <SelectItem key={company.id} value={company.id} className="text-xs">
+                            {company.company_name} ({company.code})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    
+                    {surveySettings?.company_id && companies && (() => {
+                      const selectedCompany = companies.find((c: any) => c.id === surveySettings.company_id);
+                      if (!selectedCompany) return null;
+                      
+                      const logoUrl = selectedCompany.company_logo_url || selectedCompany.logo_url;
+                      const themeColor = selectedCompany.color_theme || "#0f1b3d";
+                      
+                      // Dynamic color extraction function
+                      const handleExtractColorFromLogo = async () => {
+                        if (!logoUrl) {
+                          toast.error("Công ty chưa thiết lập Logo!");
+                          return;
+                        }
+                        
+                        toast.info("Đang phân tích màu sắc logo...");
+                        
+                        // Safe mapping to prevent CORS on default domain
+                        const getLocalSafeUrl = (url: string) => {
+                          if (url.includes("kienthanhtin.com")) {
+                            return "/logo-ktt-do.png";
+                          }
+                          return url;
+                        };
+                        
+                        const img = new Image();
+                        img.crossOrigin = "Anonymous";
+                        img.src = getLocalSafeUrl(logoUrl);
+                        
+                        img.onload = () => {
+                          try {
+                            const canvas = document.createElement("canvas");
+                            const ctx = canvas.getContext("2d");
+                            if (!ctx) {
+                              setSurveySettings(prev => ({ ...prev, theme_color: themeColor }));
+                              toast.success(`Không thể phân tích, áp dụng màu thiết lập mẫu: ${themeColor}`);
+                              return;
+                            }
+                            
+                            canvas.width = 10;
+                            canvas.height = 10;
+                            ctx.drawImage(img, 0, 0, 10, 10);
+                            const data = ctx.getImageData(0, 0, 10, 10).data;
+                            
+                            let rSum = 0, gSum = 0, bSum = 0, count = 0;
+                            for (let i = 0; i < data.length; i += 4) {
+                              const r = data[i];
+                              const g = data[i+1];
+                              const b = data[i+2];
+                              const a = data[i+3];
+                              
+                              if (a < 50) continue; // transparent
+                              
+                              // Filter out close to white/black
+                              const isWhite = r > 240 && g > 240 && b > 240;
+                              const isBlack = r < 20 && g < 20 && b < 20;
+                              if (isWhite || isBlack) continue;
+                              
+                              rSum += r;
+                              gSum += g;
+                              bSum += b;
+                              count++;
+                            }
+                            
+                            let extractedColor = themeColor;
+                            if (count > 0) {
+                              const rAvg = Math.round(rSum / count);
+                              const gAvg = Math.round(gSum / count);
+                              const bAvg = Math.round(bSum / count);
+                              const toHex = (c: number) => c.toString(16).padStart(2, '0');
+                              extractedColor = `#${toHex(rAvg)}${toHex(gAvg)}${toHex(bAvg)}`;
+                            }
+                            
+                            setSurveySettings(prev => ({ ...prev, theme_color: extractedColor }));
+                            toast.success(`Đã trích xuất màu thành công từ logo: ${extractedColor}`);
+                          } catch (err) {
+                            console.error("CORS error, falling back:", err);
+                            setSurveySettings(prev => ({ ...prev, theme_color: themeColor }));
+                            toast.success(`Sử dụng màu thiết lập mẫu: ${themeColor}`);
+                          }
+                        };
+                        
+                        img.onerror = () => {
+                          setSurveySettings(prev => ({ ...prev, theme_color: themeColor }));
+                          toast.success(`Sử dụng màu thiết lập mẫu: ${themeColor}`);
+                        };
+                      };
+                      
+                      return (
+                        <div className="flex items-center gap-3 bg-slate-50 p-2 rounded-lg border border-slate-100 animate-in fade-in duration-200">
+                          {logoUrl ? (
+                            <img 
+                              src={logoUrl} 
+                              alt="Logo" 
+                              className="h-8 max-w-[80px] object-contain bg-white p-1 border rounded shadow-sm"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = "/logo-ktt-do.png";
+                              }}
+                            />
+                          ) : (
+                            <div className="h-8 w-8 rounded bg-slate-200 flex items-center justify-center text-[10px] text-slate-400">
+                              No Logo
+                            </div>
+                          )}
+                          
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-[11px] font-bold text-slate-700 truncate max-w-[120px]" title={selectedCompany.company_name}>
+                              {selectedCompany.company_name}
+                            </span>
+                            <div className="flex gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSurveySettings(prev => ({ ...prev, theme_color: themeColor }));
+                                  toast.success(`Đã áp dụng màu thiết lập mẫu: ${themeColor}`);
+                                }}
+                                className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 h-5 text-[9px] px-1.5 rounded flex items-center gap-0.5"
+                              >
+                                <div className="w-2 h-2 rounded-full border border-slate-300" style={{ backgroundColor: themeColor }} />
+                                Mẫu
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleExtractColorFromLogo}
+                                className="border border-slate-200 bg-white text-indigo-600 hover:bg-indigo-50/30 h-5 text-[9px] px-1.5 rounded flex items-center gap-0.5"
+                              >
+                                <Sparkles className="w-2.5 h-2.5" />
+                                Lấy màu
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
 
                 {/* Background Image Picker settings */}
