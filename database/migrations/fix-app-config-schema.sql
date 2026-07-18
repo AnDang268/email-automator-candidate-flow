@@ -143,7 +143,7 @@ VALUES
   ('smtp_username', 'nhansu@kienthanhtin.com', 'SMTP username', 'email', 'string', false, true),
   ('smtp_password', 'zkhc fsfr hpwi osrg', 'SMTP password', 'email', 'string', false, true),
   ('smtp_from_email', 'nhansu@kienthanhtin.com', 'From email address', 'email', 'string', false, true),
-  ('smtp_from_name', 'Kiên Thành Tín HR', 'From name', 'email', 'string', false, true)
+  ('smtp_from_name', 'Kiên Thành Tín Portal', 'From name', 'email', 'string', false, true)
 ON CONFLICT (key) DO UPDATE SET
   value = EXCLUDED.value,
   updated_at = NOW();

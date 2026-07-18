@@ -9,7 +9,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -34,6 +34,8 @@ import {
   Wrench,
   FileText,
   Database,
+  Palette,
+  FileQuestion,
 } from 'lucide-react';
 
 import { PageHeader } from '@/components/ui/responsive-layout';
@@ -70,6 +72,7 @@ import { Link2 } from 'lucide-react';
 const SystemAdministration = () => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   
   // States
   const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'ocr' | 'calendar' | 'sharelink' | 'misa'>(() => {
@@ -356,6 +359,22 @@ const SystemAdministration = () => {
                           >
                             <FileText className="h-4 w-4 mr-2" />
                             {t('systemAdmin.ocrBtn')}
+                          </Button>
+                          <Button
+                            className="w-full justify-start text-blue-700 hover:text-blue-800 hover:bg-blue-50/50"
+                            variant="outline"
+                            onClick={() => navigate('/bod-report?tab=theme')}
+                          >
+                            <Palette className="h-4 w-4 mr-2 text-blue-600" />
+                            {t('systemAdmin.bodThemeBtn', 'Cấu hình Giao diện BOD Report')}
+                          </Button>
+                          <Button
+                            className="w-full justify-start text-purple-700 hover:text-purple-800 hover:bg-purple-50/50"
+                            variant="outline"
+                            onClick={() => navigate('/surveys')}
+                          >
+                            <FileQuestion className="h-4 w-4 mr-2 text-purple-600" />
+                            {t('systemAdmin.surveysBtn', 'Quản lý Khảo sát (Survey)')}
                           </Button>
                         </CardContent>
                       </Card>

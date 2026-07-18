@@ -3,7 +3,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "@/styles/email-fix.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 // import { useAuthDebug } from "@/hooks/useAuthDebug"; // Debug mode available
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -324,6 +325,24 @@ const BulkQrRoute = () => {
 };
 
 
+// Component to dynamically sync browser tab title with i18n systemTitle on route/lang change
+const TitleUpdater = () => {
+  const { t, i18n } = useTranslation();
+  const location = useLocation();
+
+  useEffect(() => {
+    const path = location.pathname;
+    
+    // Only update default title for general portal pages and auth
+    if (path === '/' || path === '/auth' || path === '/hr' || path === '/settings' || path === '/profile') {
+      document.title = t('auth.systemTitle');
+    }
+  }, [location.pathname, t, i18n.language]);
+
+  return null;
+};
+
+
 const App = () => {
   // Run AI migration and start scheduled email worker on app startup
   useEffect(() => {
@@ -432,6 +451,7 @@ const App = () => {
           <Sonner />
           <AuthProvider>
             <BrowserRouter>
+              <TitleUpdater />
               <Suspense fallback={<PageLoading message="Đang tải..." />}>
                 <Routes>
                   <Route

@@ -44,7 +44,7 @@ VALUES
 ('smtp_username', 'nhansu@kienthanhtin.com', 'SMTP username', 'email', 'string', false, false, true),
 ('smtp_password', 'dywf pumi yofk tpbv', 'SMTP password', 'email', 'string', false, false, true),
 ('smtp_from_email', 'nhansu@kienthanhtin.com', 'From email address', 'email', 'string', false, false, true),
-('smtp_from_name', 'Kiên Thành Tín HR', 'From name', 'email', 'string', false, false, true)
+('smtp_from_name', 'Kiên Thành Tín Portal', 'From name', 'email', 'string', false, false, true)
 ON CONFLICT (key) DO NOTHING;  -- Không ghi đè nếu đã có
 
 -- =====================================================

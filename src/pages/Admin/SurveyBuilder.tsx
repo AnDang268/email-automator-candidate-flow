@@ -928,7 +928,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
           badge="SURVEYS"
           actions={
             <Button 
-              className="bg-[var(--global-theme-primary,#0f1b3d)] hover:opacity-90 text-white"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-md"
               onClick={() => createMutation.mutate({
                 title: "Khảo sát ý kiến nhân viên mới",
                 description: "Nhập mô tả ngắn cho cuộc khảo sát này...",
@@ -1063,7 +1063,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
               Xem link công khai
             </Button>
             <Button 
-              className="bg-[var(--global-theme-primary,#0f1b3d)] hover:opacity-90 text-white"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-md"
               onClick={() => saveMutation.mutate()}
               disabled={saveMutation.isPending}
             >
@@ -2005,7 +2005,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
 
                 {/* Total Stats Banner */}
                 <div className="grid gap-4 md:grid-cols-3">
-                  <Card className="border border-slate-200 bg-[var(--global-theme-primary,#0f1b3d)] text-white">
+                  <Card className="border border-slate-200 bg-primary text-primary-foreground">
                     <CardContent className="pt-6">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-[#c9a84c]">Số phản hồi</span>
                       <div className="text-4xl font-bold font-mono mt-1">{filteredResps.length}</div>
@@ -2665,7 +2665,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                         </p>
                         <Button 
                           onClick={handleGenerateAiReport}
-                          className="bg-[var(--global-theme-primary,#0f1b3d)] hover:opacity-90 text-white font-bold text-sm px-6 py-2 shadow-md flex items-center gap-2"
+                          className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm px-6 py-2 shadow-md flex items-center gap-2"
                         >
                           <Brain className="w-4 h-4" />
                           Bắt đầu phân tích & Đề xuất Insight
@@ -3099,7 +3099,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
 
             <div className="bg-slate-50 p-4 border-t flex justify-end">
               <Button 
-                className="bg-[var(--global-theme-primary,#0f1b3d)] text-white hover:opacity-90"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground"
                 onClick={() => setSelectedResponse(null)}
               >
                 Đóng chi tiết

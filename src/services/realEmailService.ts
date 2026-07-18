@@ -3,6 +3,7 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
+import { APP_INFO } from "@/config/constants";
 
 export interface RealEmailPayload {
   to: string;
@@ -39,7 +40,7 @@ export class RealEmailService {
         console.warn("⚠️ Using fallback email config");
         this.emailConfig = {
           smtp_from_email: "nhansu@kienthanhtin.com",
-          smtp_from_name: "Kiên Thành Tín HR"
+          smtp_from_name: APP_INFO.DEFAULT_FROM_NAME
         };
       } else {
         this.emailConfig = data[0];
@@ -51,7 +52,7 @@ export class RealEmailService {
       console.error("❌ Error loading email config:", error);
       return {
         smtp_from_email: "nhansu@kienthanhtin.com",
-        smtp_from_name: "Kiên Thành Tín HR"
+        smtp_from_name: APP_INFO.DEFAULT_FROM_NAME
       };
     }
   }
@@ -184,7 +185,7 @@ export class RealEmailService {
       htmlContent: htmlContent,
       textContent: content,
       from: {
-        name: config.smtp_from_name || "Kiên Thành Tín HR",
+        name: config.smtp_from_name || APP_INFO.DEFAULT_FROM_NAME,
         email: config.smtp_from_email || "nhansu@kienthanhtin.com"
       }
     });

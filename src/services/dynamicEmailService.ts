@@ -3,6 +3,7 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
+import { APP_INFO } from "@/config/constants";
 
 interface SMTPConfig {
   host: string;
@@ -70,7 +71,7 @@ export class DynamicEmailService {
       });
 
       // Add default from_name
-      config.from_name = "Kiên Thành Tín HR";
+      config.from_name = APP_INFO.DEFAULT_FROM_NAME;
 
       // Validate config
       if (!config.host || !config.user || !config.password) {
@@ -160,7 +161,7 @@ export class DynamicEmailService {
       port: 587,
       user: "nhansu@kienthanhtin.com",
       password: "dywf pumi yofk tpbv", // Keep as fallback
-      from_name: "Kiên Thành Tín HR",
+      from_name: APP_INFO.DEFAULT_FROM_NAME,
       from_email: "nhansu@kienthanhtin.com"
     };
   }

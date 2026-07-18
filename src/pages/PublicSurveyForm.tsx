@@ -215,7 +215,7 @@ const PublicSurveyForm: React.FC = () => {
                 backgroundSize: "cover",
                 filter: isGradient ? "none" : "blur(45px) saturate(1.3)",
                 transform: isGradient ? "none" : "scale(1.15)",
-                opacity: isGradient ? 0.8 : 0.22,
+                opacity: isGradient ? 1 : 0.3,
               }}
             />
           ) : (
@@ -226,7 +226,18 @@ const PublicSurveyForm: React.FC = () => {
               }}
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-tr from-slate-50/60 via-white/80 to-slate-100/60" />
+          {/* Soft overlay grid/color texture - only show very subtle overlay if NOT gradient */}
+          <div 
+            className="absolute inset-0 transition-all duration-300"
+            style={{
+              background: isGradient 
+                ? "transparent" 
+                : "linear-gradient(to top right, rgba(248, 250, 252, 0.45), rgba(255, 255, 255, 0.65), rgba(241, 245, 249, 0.45))",
+              backgroundColor: isGradient 
+                ? "transparent"
+                : `${survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d"}02`
+            }}
+          />
         </div>
 
         <Card className="relative z-10 w-full max-w-md border border-slate-200/80 shadow-xl shadow-slate-100/40 bg-white/95 backdrop-blur-sm rounded-2xl border-t-8 border-t-[var(--global-theme-primary)]">
@@ -458,7 +469,7 @@ const PublicSurveyForm: React.FC = () => {
                 backgroundSize: "cover",
                 filter: isGradient ? "none" : "blur(45px) saturate(1.3)",
                 transform: isGradient ? "none" : "scale(1.15)",
-                opacity: isGradient ? 0.8 : 0.22,
+                opacity: isGradient ? 1 : 0.3,
               }}
             />
           ) : (
@@ -469,7 +480,18 @@ const PublicSurveyForm: React.FC = () => {
               }}
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-tr from-slate-50/60 via-white/80 to-slate-100/60" />
+          {/* Soft overlay grid/color texture - only show very subtle overlay if NOT gradient */}
+          <div 
+            className="absolute inset-0 transition-all duration-300"
+            style={{
+              background: isGradient 
+                ? "transparent" 
+                : "linear-gradient(to top right, rgba(248, 250, 252, 0.45), rgba(255, 255, 255, 0.65), rgba(241, 245, 249, 0.45))",
+              backgroundColor: isGradient 
+                ? "transparent"
+                : `${survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d"}02`
+            }}
+          />
         </div>
 
         <Card className="relative z-10 w-full max-w-xl border border-slate-200/80 shadow-xl shadow-slate-100/40 text-center py-12 px-8 bg-white/95 backdrop-blur-sm rounded-2xl border-t-8 border-t-[var(--global-theme-primary)]">
@@ -554,7 +576,7 @@ const PublicSurveyForm: React.FC = () => {
               backgroundSize: "cover",
               filter: isGradient ? "none" : "blur(45px) saturate(1.3)",
               transform: isGradient ? "none" : "scale(1.15)",
-              opacity: isGradient ? 0.8 : 0.22,
+              opacity: isGradient ? 1 : 0.3,
             }}
           />
         ) : (
@@ -566,41 +588,46 @@ const PublicSurveyForm: React.FC = () => {
             }}
           />
         )}
-        {/* Soft overlay grid/color texture */}
+        {/* Soft overlay grid/color texture - only show very subtle overlay if NOT gradient */}
         <div 
-          className="absolute inset-0 bg-gradient-to-tr from-slate-50/60 via-white/80 to-slate-100/60"
+          className="absolute inset-0 transition-all duration-300"
           style={{
-            backgroundColor: `${survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d"}03`
+            background: isGradient 
+              ? "transparent" 
+              : "linear-gradient(to top right, rgba(248, 250, 252, 0.45), rgba(255, 255, 255, 0.65), rgba(241, 245, 249, 0.45))",
+            backgroundColor: isGradient 
+              ? "transparent"
+              : `${survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d"}02`
           }}
         />
       </div>
 
       {/* 2. Top Branding Header Bar (Floating, Minimalist) */}
-      <header className="relative z-10 w-full max-w-2xl mx-auto px-4 pt-6 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <header className="relative z-10 w-full max-w-2xl mx-auto px-4 pt-6 flex items-center justify-between border-b border-slate-200/40 pb-4">
+        <div className="flex items-center gap-3">
           {(companyInfo?.company_logo_url || companyInfo?.logo_url) && (
             <img 
               src={companyInfo.company_logo_url || companyInfo.logo_url} 
               alt="Logo" 
-              className="h-6 w-auto object-contain max-w-[120px]" 
+              className="h-8 w-auto object-contain max-w-[140px] transition-all duration-300" 
               onError={(e) => {
                 (e.target as HTMLImageElement).src = "/logo-ktt-do.png";
               }}
             />
           )}
-          <span className="text-[10px] font-extrabold tracking-wider text-slate-500 uppercase">
+          <span className="text-xs md:text-sm font-extrabold tracking-tight text-slate-700 uppercase">
             {companyInfo?.company_name || "KIÊN THÀNH TÍN"}
           </span>
         </div>
-        <span className="text-[9px] font-extrabold tracking-widest text-slate-400 uppercase bg-slate-100/80 px-2 py-0.5 rounded-full border border-slate-200/50">
+        <span className="text-[10px] md:text-xs font-black tracking-widest text-slate-500 uppercase bg-slate-100/80 px-3 py-1 rounded-full border border-slate-200/60 shadow-sm">
           {(() => {
             const type = survey?.settings?.survey_type;
-            if (type === 'ai_agent') return "ĐÁNH GIÁ AI AGENT";
-            if (type === 'process_eval') return "ĐÁNH GIÁ QUY TRÌNH";
-            if (type === 'employee_opinion') return "Ý KIẾN NHÂN VIÊN";
-            if (type === 'kpi_eval') return "HIỆU SUẤT (KPI)";
-            if (type === 'service_quality') return "CHẤT LƯỢNG DỊCH VỤ";
-            return "BAN GIÁM ĐỐC";
+            if (type === 'ai_agent') return "Đánh giá AI Agent";
+            if (type === 'process_eval') return "Đánh giá quy trình";
+            if (type === 'employee_opinion') return "Ý kiến nhân viên";
+            if (type === 'kpi_eval') return "Hiệu suất (KPI)";
+            if (type === 'service_quality') return "Chất lượng dịch vụ";
+            return "Ban Giám Đốc";
           })()}
         </span>
       </header>
@@ -635,7 +662,7 @@ const PublicSurveyForm: React.FC = () => {
 
                 {/* Progress bar integrated in Survey Header */}
                 <div className="pt-2 border-t border-slate-100/80 space-y-1.5">
-                  <div className="flex justify-between items-center text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                  <div className="flex justify-between items-center text-xs text-slate-500 font-bold uppercase tracking-wider">
                     <span>Tiến trình hoàn thành</span>
                     <span className="font-mono text-xs">{currentPage + 1} / {totalPages} trang</span>
                   </div>
@@ -653,11 +680,11 @@ const PublicSurveyForm: React.FC = () => {
           {/* For pages > 0, render a smaller sticky progress indicator at the top if needed */}
           {currentPage > 0 && (
             <Card className="border border-slate-200/60 shadow-md bg-white/90 backdrop-blur-sm py-3 px-4 rounded-xl flex items-center justify-between gap-4 animate-in slide-in-from-top-2 duration-300">
-              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest truncate max-w-[280px]">
+              <span className="text-xs font-bold text-slate-600 uppercase tracking-widest truncate max-w-[280px]">
                 {survey.title}
               </span>
               <div className="flex items-center gap-3 shrink-0">
-                <span className="font-mono text-[10px] font-bold text-slate-400">{currentPage + 1} / {totalPages} trang</span>
+                <span className="font-mono text-xs font-bold text-slate-500">{currentPage + 1} / {totalPages} trang</span>
                 <div className="w-24 bg-slate-100 h-1.5 rounded-full overflow-hidden border border-slate-200/50">
                   <div 
                     className="bg-[var(--global-theme-primary,#0f1b3d)] h-full rounded-full transition-all duration-500"
@@ -672,7 +699,7 @@ const PublicSurveyForm: React.FC = () => {
           {currentPage === 0 && dupCheckRule !== 'none' && (
             <Card className="border border-slate-200/80 shadow-lg shadow-slate-100/30 bg-white/95 backdrop-blur-sm rounded-2xl">
               <CardHeader className="pb-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--global-theme-primary,#3b6fa0)]">Xác thực thông tin</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-[var(--global-theme-primary,#3b6fa0)]">Xác định thông tin</span>
                 <CardTitle className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)] mt-1">Thông tin liên hệ</CardTitle>
                 <CardDescription>Cung cấp thông tin để hệ thống kiểm tra tránh gửi trùng phiếu</CardDescription>
               </CardHeader>
@@ -732,7 +759,7 @@ const PublicSurveyForm: React.FC = () => {
           {/* Active Page Questions */}
           <Card className="border border-slate-200/80 shadow-lg shadow-slate-100/30 bg-white/95 backdrop-blur-sm rounded-2xl overflow-hidden">
             <CardHeader className="pb-3 bg-slate-50/50 border-b border-slate-100/50">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--global-theme-primary,#3b6fa0)]">
+              <span className="text-xs font-bold uppercase tracking-widest text-[var(--global-theme-primary,#3b6fa0)]">
                 Phần hiện tại
               </span>
               <CardTitle className="text-base font-bold text-[var(--global-theme-primary,#0f1b3d)] mt-1">

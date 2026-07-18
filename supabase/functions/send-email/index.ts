@@ -65,7 +65,7 @@ serve(async (req) => {
     const SMTP_USERNAME = Deno.env.get('SMTP_USERNAME')
     const SMTP_PASSWORD = Deno.env.get('SMTP_PASSWORD')
     const DEFAULT_FROM_EMAIL = Deno.env.get('DEFAULT_FROM_EMAIL') || 'hr@kienthanhtin.com'
-    const DEFAULT_FROM_NAME = Deno.env.get('DEFAULT_FROM_NAME') || 'Kiên Thành Tín HR'
+    const DEFAULT_FROM_NAME = Deno.env.get('DEFAULT_FROM_NAME') || 'Kiên Thành Tín Portal'
 
     if (!SMTP_USERNAME || !SMTP_PASSWORD) {
       return new Response(JSON.stringify({

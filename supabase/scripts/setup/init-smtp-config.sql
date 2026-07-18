@@ -21,7 +21,7 @@ VALUES
 
 -- Email headers
 ('smtp_from_email', 'nhansu@kienthanhtin.com', 'From email address', 'email', 'string', false, false, true, NOW(), NOW()),
-('smtp_from_name', 'Kiên Thành Tín HR', 'From display name', 'email', 'string', false, false, true, NOW(), NOW());
+('smtp_from_name', 'Kiên Thành Tín Portal', 'From display name', 'email', 'string', false, false, true, NOW(), NOW());
 
 -- Verify the configuration
 SELECT 

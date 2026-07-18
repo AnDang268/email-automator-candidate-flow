@@ -66,7 +66,19 @@ import { Palette } from "lucide-react";
 export default function BODReport() {
   const { profile } = useAuth();
   const { can } = usePermissions();
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab");
+      const validTabs = ["dashboard", "bsc", "action-plan", "manage", "history", "formulas", "theme"];
+      if (tabParam && validTabs.includes(tabParam)) {
+        return tabParam;
+      }
+    } catch (e) {
+      console.warn("Failed to parse URL tab parameter:", e);
+    }
+    return "dashboard";
+  });
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
