@@ -800,11 +800,12 @@ html.global-theme-radius [role="tab"] {
    GLOBAL BUTTON STYLING OVERRIDES (ACTIVATED VIA html.global-theme-buttons)
    ======================================================================== */
 
-/* Border radius & Shadow overrides */
-html.global-theme-buttons button:not(.header-action-button):not(.rounded-full):not([role="switch"]):not([class*="rdp-"]),
+/* Border radius, Shadow & Text Size overrides */
+html.global-theme-buttons button:not(.rounded-full):not([role="switch"]):not([class*="rdp-"]),
 html.global-theme-buttons .btn:not(.rounded-full) {
   border-radius: var(--theme-btn-radius) !important;
   box-shadow: var(--theme-btn-shadow) !important;
+  font-size: calc(0.875rem * var(--theme-btn-scale-multiplier, 1)) !important;
 }
 
 /* Background & Text color overrides for primary default buttons */
@@ -821,5 +822,17 @@ html.global-theme-buttons .h-10:not(.w-10) { height: calc(2.5rem * var(--theme-b
 html.global-theme-buttons .h-9:not(.w-9) { height: calc(2.25rem * var(--theme-btn-scale-multiplier, 1)) !important; }
 html.global-theme-buttons .h-11:not(.w-11) { height: calc(2.75rem * var(--theme-btn-scale-multiplier, 1)) !important; }
 html.global-theme-buttons .h-12:not(.w-12) { height: calc(3rem * var(--theme-btn-scale-multiplier, 1)) !important; }
+
+/* Force exact Font Family for inputs and buttons under dynamic fonts settings */
+html.global-theme-font button,
+html.global-theme-font input,
+html.global-theme-font select,
+html.global-theme-font textarea,
+.bod-report-theme-root button,
+.bod-report-theme-root input,
+.bod-report-theme-root select,
+.bod-report-theme-root textarea {
+  font-family: var(--global-font-family), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
 
 
