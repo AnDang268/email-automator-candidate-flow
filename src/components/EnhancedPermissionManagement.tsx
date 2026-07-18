@@ -1415,7 +1415,7 @@ const EnhancedPermissionManagement: React.FC = () => {
         <TabsContent value="users">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Quản lý người dùng và quyền ({users.length} người dùng)</CardTitle>
+              <CardTitle className="text-lg font-bold text-slate-800">Danh sách tài khoản ({users.length})</CardTitle>
               <div className="flex items-center gap-2">
                 <Popover open={openUserFilterCombobox} onOpenChange={setOpenUserFilterCombobox}>
                   <PopoverTrigger asChild>
