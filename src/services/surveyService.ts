@@ -14,6 +14,9 @@ export interface Survey {
     survey_type?: string;
     company_id?: string;
     use_system_theme?: boolean;
+    font_family?: string;
+    base_font_size?: string;
+    border_radius?: string;
     email_notifications?: {
       enabled: boolean;
       subject: string;

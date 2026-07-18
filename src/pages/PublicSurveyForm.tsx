@@ -165,24 +165,75 @@ const PublicSurveyForm: React.FC = () => {
     const bgImage = survey?.settings?.background_image;
     const hasBgImage = !!bgImage;
     const isGradient = bgImage?.startsWith("linear-gradient");
+    
+    // Load config properties for typography
+    const fonts: Record<string, string> = {
+      "Plus Jakarta Sans": "'Plus Jakarta Sans', sans-serif",
+      "Inter": "'Inter', sans-serif",
+      "Outfit": "'Outfit', sans-serif",
+      "Roboto": "'Roboto', sans-serif",
+      "Montserrat": "'Montserrat', sans-serif",
+      "System UI": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    };
+    
+    const sizes: Record<string, string> = {
+      "11px": "11px",
+      "12px": "12px",
+      "13px": "13px",
+      "14px": "14px",
+      "15px": "15px"
+    };
+    const sizeVal = parseInt(sizes[survey?.settings?.base_font_size || ""] || "13px");
+    const scale = sizeVal / 13;
+    
+    const radii: Record<string, string> = {
+      "Sắc cạnh": "0px",
+      "Hơi bo": "4px",
+      "Mặc định": "8px",
+      "Bo nhiều": "16px"
+    };
+    const radiusVal = radii[survey?.settings?.border_radius || ""] || radii["Mặc định"];
+    const fontVal = fonts[survey?.settings?.font_family || ""] || fonts["Outfit"];
+
     return (
       <div 
-        className={`min-h-screen flex items-center justify-center p-4 ${
-          hasBgImage ? 'bg-transparent' : 'bg-slate-50'
-        }`}
+        className="bod-report-theme-root min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
         style={{
           "--global-theme-primary": survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d",
-          background: hasBgImage
-            ? (isGradient ? bgImage : `url(${bgImage}) no-repeat center center fixed`)
-            : undefined,
-          backgroundSize: hasBgImage && !isGradient ? "cover" : undefined
+          "--theme-font-family": fontVal,
+          "--theme-font-scale": scale.toString(),
+          "--theme-border-radius": radiusVal,
         } as React.CSSProperties}
       >
-        <Card className="w-full max-w-md border border-slate-200 shadow-lg bg-white/95 backdrop-blur-sm">
-          <CardHeader className="text-center">
-            <AlertCircle className="w-12 h-12 text-yellow-600 mx-auto mb-3" />
-            <CardTitle className="text-xl font-bold text-[var(--global-theme-primary,#0f1b3d)]">Khảo sát không hoạt động</CardTitle>
-            <CardDescription className="mt-2">
+        {/* Backdrop Fixed Ambient Blur Background */}
+        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none">
+          {hasBgImage ? (
+            <div 
+              className="absolute inset-0 transition-all duration-700 ease-out"
+              style={{
+                background: isGradient ? bgImage : `url(${bgImage}) no-repeat center center`,
+                backgroundSize: "cover",
+                filter: isGradient ? "none" : "blur(45px) saturate(1.3)",
+                transform: isGradient ? "none" : "scale(1.15)",
+                opacity: isGradient ? 0.8 : 0.22,
+              }}
+            />
+          ) : (
+            <div 
+              className="absolute inset-0 bg-slate-50/50"
+              style={{
+                backgroundImage: `radial-gradient(at 0% 0%, ${(survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d")}08 0px, transparent 50%), radial-gradient(at 100% 100%, ${(survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d")}08 0px, transparent 50%)`
+              }}
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-tr from-slate-50/60 via-white/80 to-slate-100/60" />
+        </div>
+
+        <Card className="relative z-10 w-full max-w-md border border-slate-200/80 shadow-xl shadow-slate-100/40 bg-white/95 backdrop-blur-sm rounded-2xl border-t-8 border-t-[var(--global-theme-primary)]">
+          <CardHeader className="text-center py-8">
+            <AlertCircle className="w-12 h-12 text-yellow-600 mx-auto mb-4 animate-bounce" />
+            <CardTitle className="text-xl font-black text-slate-800 uppercase tracking-tight">Khảo sát không hoạt động</CardTitle>
+            <CardDescription className="mt-3 text-slate-500 leading-relaxed text-sm">
               Biểu mẫu khảo sát này hiện chưa được mở hoặc đã đóng nhận phản hồi. Vui lòng liên hệ với IT Department để biết thêm chi tiết.
             </CardDescription>
           </CardHeader>
@@ -357,23 +408,74 @@ const PublicSurveyForm: React.FC = () => {
     const bgImage = survey?.settings?.background_image;
     const hasBgImage = !!bgImage;
     const isGradient = bgImage?.startsWith("linear-gradient");
+    
+    // Load config properties for typography
+    const fonts: Record<string, string> = {
+      "Plus Jakarta Sans": "'Plus Jakarta Sans', sans-serif",
+      "Inter": "'Inter', sans-serif",
+      "Outfit": "'Outfit', sans-serif",
+      "Roboto": "'Roboto', sans-serif",
+      "Montserrat": "'Montserrat', sans-serif",
+      "System UI": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    };
+    
+    const sizes: Record<string, string> = {
+      "11px": "11px",
+      "12px": "12px",
+      "13px": "13px",
+      "14px": "14px",
+      "15px": "15px"
+    };
+    const sizeVal = parseInt(sizes[survey?.settings?.base_font_size || ""] || "13px");
+    const scale = sizeVal / 13;
+    
+    const radii: Record<string, string> = {
+      "Sắc cạnh": "0px",
+      "Hơi bo": "4px",
+      "Mặc định": "8px",
+      "Bo nhiều": "16px"
+    };
+    const radiusVal = radii[survey?.settings?.border_radius || ""] || radii["Mặc định"];
+    const fontVal = fonts[survey?.settings?.font_family || ""] || fonts["Outfit"];
+
     return (
       <div 
-        className={`bod-report-theme-root min-h-screen flex items-center justify-center p-4 ${
-          hasBgImage ? 'bg-transparent' : 'bg-slate-50'
-        }`}
+        className="bod-report-theme-root min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
         style={{
           "--global-theme-primary": survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d",
-          background: hasBgImage
-            ? (isGradient ? bgImage : `url(${bgImage}) no-repeat center center fixed`)
-            : undefined,
-          backgroundSize: hasBgImage && !isGradient ? "cover" : undefined
+          "--theme-font-family": fontVal,
+          "--theme-font-scale": scale.toString(),
+          "--theme-border-radius": radiusVal,
         } as React.CSSProperties}
       >
-        <Card className="w-full max-w-xl border border-slate-200 shadow-md text-center py-10 px-6 bg-white/95 backdrop-blur-sm">
-          <CheckCircle2 className="w-16 h-16 text-green-600 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-[var(--global-theme-primary,#0f1b3d)]">Đã ghi nhận phản hồi</h2>
-          <p className="text-slate-600 mt-3 max-w-md mx-auto">
+        {/* Backdrop Fixed Ambient Blur Background */}
+        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none">
+          {hasBgImage ? (
+            <div 
+              className="absolute inset-0 transition-all duration-700 ease-out"
+              style={{
+                background: isGradient ? bgImage : `url(${bgImage}) no-repeat center center`,
+                backgroundSize: "cover",
+                filter: isGradient ? "none" : "blur(45px) saturate(1.3)",
+                transform: isGradient ? "none" : "scale(1.15)",
+                opacity: isGradient ? 0.8 : 0.22,
+              }}
+            />
+          ) : (
+            <div 
+              className="absolute inset-0 bg-slate-50/50"
+              style={{
+                backgroundImage: `radial-gradient(at 0% 0%, ${(survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d")}08 0px, transparent 50%), radial-gradient(at 100% 100%, ${(survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d")}08 0px, transparent 50%)`
+              }}
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-tr from-slate-50/60 via-white/80 to-slate-100/60" />
+        </div>
+
+        <Card className="relative z-10 w-full max-w-xl border border-slate-200/80 shadow-xl shadow-slate-100/40 text-center py-12 px-8 bg-white/95 backdrop-blur-sm rounded-2xl border-t-8 border-t-[var(--global-theme-primary)]">
+          <CheckCircle2 className="w-16 h-16 text-green-600 mx-auto mb-5 drop-shadow-sm" />
+          <h2 className="text-2xl font-black text-slate-800 uppercase tracking-tight">Đã ghi nhận phản hồi</h2>
+          <p className="text-slate-500 mt-4 max-w-md mx-auto leading-relaxed text-sm">
             Cảm ơn anh/chị đã dành thời gian đánh giá. Dữ liệu sẽ được IT tổng hợp để cải thiện hệ thống.
           </p>
           <div className="mt-8 flex justify-center gap-4">
@@ -386,6 +488,7 @@ const PublicSurveyForm: React.FC = () => {
                 setCurrentPage(0);
                 setIsSubmitted(false);
               }}
+              className="border-slate-200 hover:bg-slate-50 text-slate-700 h-9 text-xs px-4"
             >
               Điền phiếu khác
             </Button>
@@ -402,84 +505,109 @@ const PublicSurveyForm: React.FC = () => {
   const hasBgImage = !!bgImage;
   const isGradient = bgImage?.startsWith("linear-gradient");
 
+  // Load fonts, baseFontSize, and borderRadius configuration from survey settings
+  const fonts: Record<string, string> = {
+    "Plus Jakarta Sans": "'Plus Jakarta Sans', sans-serif",
+    "Inter": "'Inter', sans-serif",
+    "Outfit": "'Outfit', sans-serif",
+    "Roboto": "'Roboto', sans-serif",
+    "Montserrat": "'Montserrat', sans-serif",
+    "System UI": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+  };
+  
+  const sizes: Record<string, string> = {
+    "11px": "11px",
+    "12px": "12px",
+    "13px": "13px",
+    "14px": "14px",
+    "15px": "15px"
+  };
+  const sizeVal = parseInt(sizes[survey?.settings?.base_font_size || ""] || "13px");
+  const scale = sizeVal / 13;
+  
+  const radii: Record<string, string> = {
+    "Sắc cạnh": "0px",
+    "Hơi bo": "4px",
+    "Mặc định": "8px",
+    "Bo nhiều": "16px"
+  };
+  const radiusVal = radii[survey?.settings?.border_radius || ""] || radii["Mặc định"];
+  const fontVal = fonts[survey?.settings?.font_family || ""] || fonts["Outfit"];
+
   return (
     <div 
-      className={`bod-report-theme-root min-h-screen pb-20 flex flex-col font-sans ${
-        hasBgImage ? 'bg-transparent' : 'bg-slate-50/50'
-      }`}
+      className="bod-report-theme-root min-h-screen pb-20 flex flex-col font-sans relative overflow-hidden"
       style={{
         "--global-theme-primary": survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d",
-        background: hasBgImage
-          ? (isGradient ? bgImage : `url(${bgImage}) no-repeat center center fixed`)
-          : undefined,
-        backgroundSize: hasBgImage && !isGradient ? "cover" : undefined
+        "--theme-font-family": fontVal,
+        "--theme-font-scale": scale.toString(),
+        "--theme-border-radius": radiusVal,
       } as React.CSSProperties}
     >
-      {/* Header Banner */}
-      <header className="bg-[var(--global-theme-primary,#0f1b3d)] text-white py-10 px-6 text-center border-b-2 border-[#c9a84c] shadow-lg">
-        <div className="max-w-2xl mx-auto space-y-3">
-          {/* Company Logo rendering */}
+      {/* 1. Backdrop Fixed Ambient Blur Background */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none">
+        {hasBgImage ? (
+          <div 
+            className="absolute inset-0 transition-all duration-700 ease-out"
+            style={{
+              background: isGradient ? bgImage : `url(${bgImage}) no-repeat center center`,
+              backgroundSize: "cover",
+              filter: isGradient ? "none" : "blur(45px) saturate(1.3)",
+              transform: isGradient ? "none" : "scale(1.15)",
+              opacity: isGradient ? 0.8 : 0.22,
+            }}
+          />
+        ) : (
+          // Dynamic mesh ambient gradient based on theme primary color
+          <div 
+            className="absolute inset-0 bg-slate-50/50"
+            style={{
+              backgroundImage: `radial-gradient(at 0% 0%, ${(survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d")}08 0px, transparent 50%), radial-gradient(at 100% 100%, ${(survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d")}08 0px, transparent 50%)`
+            }}
+          />
+        )}
+        {/* Soft overlay grid/color texture */}
+        <div 
+          className="absolute inset-0 bg-gradient-to-tr from-slate-50/60 via-white/80 to-slate-100/60"
+          style={{
+            backgroundColor: `${survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d"}03`
+          }}
+        />
+      </div>
+
+      {/* 2. Top Branding Header Bar (Floating, Minimalist) */}
+      <header className="relative z-10 w-full max-w-2xl mx-auto px-4 pt-6 flex items-center justify-between">
+        <div className="flex items-center gap-2">
           {(companyInfo?.company_logo_url || companyInfo?.logo_url) && (
-            <div className="flex justify-center mb-3">
-              <div className="bg-white p-2.5 rounded-xl shadow-md border border-white/20 max-w-[130px] max-h-[55px] flex items-center justify-center overflow-hidden">
-                <img 
-                  src={companyInfo.company_logo_url || companyInfo.logo_url} 
-                  alt={companyInfo.company_name || "Logo"} 
-                  className="max-h-[38px] max-w-full object-contain"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = "/logo-ktt-do.png";
-                  }}
-                />
-              </div>
-            </div>
+            <img 
+              src={companyInfo.company_logo_url || companyInfo.logo_url} 
+              alt="Logo" 
+              className="h-6 object-contain bg-white/70 backdrop-blur-sm px-1.5 py-0.5 rounded shadow-sm border border-slate-100" 
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = "/logo-ktt-do.png";
+              }}
+            />
           )}
-
-          {/* Dynamic Department / Brand Label */}
-          <p className="text-[11px] font-bold tracking-widest text-[#c9a84c] uppercase">
-            {companyInfo?.company_name || "KIÊN THÀNH TÍN"} · {
-              (() => {
-                const type = survey?.settings?.survey_type;
-                if (type === 'ai_agent' || type === 'process_eval') {
-                  return "IT DEPARTMENT";
-                } else if (type === 'employee_opinion' || type === 'kpi_eval') {
-                  return "HUMAN RESOURCES";
-                } else {
-                  return "BOARD OF DIRECTORS";
-                }
-              })()
-            }
-          </p>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight uppercase">
-            {survey.title}
-          </h1>
-          {survey.description && (
-            <p className="text-slate-300 text-sm max-w-lg mx-auto font-normal leading-relaxed">
-              {survey.description}
-            </p>
-          )}
-
-          {/* Progress bar */}
-          <div className="pt-4 max-w-md mx-auto space-y-2">
-            <div className="flex justify-between items-center text-xs text-slate-300">
-              <span className="font-medium">Tiến trình khảo sát</span>
-              <span className="font-mono">{currentPage + 1} / {totalPages} trang</span>
-            </div>
-            <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden border border-slate-700">
-              <div 
-                className="bg-[var(--global-theme-primary,#3b6fa0)] h-full rounded-full transition-all duration-300"
-                style={{ width: `${((currentPage + 1) / totalPages) * 100}%` }}
-              />
-            </div>
-          </div>
+          <span className="text-[10px] font-extrabold tracking-wider text-slate-500 uppercase">
+            {companyInfo?.company_name || "KIÊN THÀNH TÍN"}
+          </span>
         </div>
+        <span className="text-[9px] font-extrabold tracking-widest text-slate-400 uppercase bg-slate-100/80 px-2 py-0.5 rounded-full border border-slate-200/50">
+          {(() => {
+            const type = survey?.settings?.survey_type;
+            if (type === 'ai_agent' || type === 'process_eval') return "IT DEPARTMENT";
+            if (type === 'employee_opinion' || type === 'kpi_eval') return "HUMAN RESOURCES";
+            return "BOARD OF DIRECTORS";
+          })()}
+        </span>
       </header>
 
-      {/* Form Container */}
-      <main className="flex-1 max-w-2xl w-full mx-auto px-4 mt-6">
+      {/* 3. Main Form Container */}
+      <main className="relative z-10 flex-1 max-w-2xl w-full mx-auto px-4 mt-6">
         <form onSubmit={handleSubmit} className="space-y-6">
           
           {validationError && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3 text-red-800 text-sm">
+            <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3 text-red-800 text-sm shadow-sm animate-in fade-in duration-200">
               <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
               <div>
                 <span className="font-bold">Lỗi trùng lập dữ liệu:</span> {validationError}
@@ -487,9 +615,59 @@ const PublicSurveyForm: React.FC = () => {
             </div>
           )}
 
+          {/* Survey Header Card: Merged Survey Info Card */}
+          {currentPage === 0 && (
+            <Card className="border border-slate-200/80 shadow-xl shadow-slate-100/40 bg-white/95 backdrop-blur-sm border-t-8 border-t-[var(--global-theme-primary)] overflow-hidden rounded-2xl transition-all duration-300">
+              <CardHeader className="space-y-4 pb-6">
+                <div className="space-y-2">
+                  <h1 className="text-xl md:text-2xl font-black tracking-tight text-slate-800 uppercase leading-snug">
+                    {survey.title}
+                  </h1>
+                  {survey.description && (
+                    <p className="text-slate-500 text-sm font-normal leading-relaxed">
+                      {survey.description}
+                    </p>
+                  )}
+                </div>
+
+                {/* Progress bar integrated in Survey Header */}
+                <div className="pt-2 border-t border-slate-100/80 space-y-1.5">
+                  <div className="flex justify-between items-center text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                    <span>Tiến trình hoàn thành</span>
+                    <span className="font-mono text-xs">{currentPage + 1} / {totalPages} trang</span>
+                  </div>
+                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200/40">
+                    <div 
+                      className="bg-[var(--global-theme-primary,#0f1b3d)] h-full rounded-full transition-all duration-500 ease-out"
+                      style={{ width: `${((currentPage + 1) / totalPages) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              </CardHeader>
+            </Card>
+          )}
+
+          {/* For pages > 0, render a smaller sticky progress indicator at the top if needed */}
+          {currentPage > 0 && (
+            <Card className="border border-slate-200/60 shadow-md bg-white/90 backdrop-blur-sm py-3 px-4 rounded-xl flex items-center justify-between gap-4 animate-in slide-in-from-top-2 duration-300">
+              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest truncate max-w-[280px]">
+                {survey.title}
+              </span>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="font-mono text-[10px] font-bold text-slate-400">{currentPage + 1} / {totalPages} trang</span>
+                <div className="w-24 bg-slate-100 h-1.5 rounded-full overflow-hidden border border-slate-200/50">
+                  <div 
+                    className="bg-[var(--global-theme-primary,#0f1b3d)] h-full rounded-full transition-all duration-500"
+                    style={{ width: `${((currentPage + 1) / totalPages) * 100}%` }}
+                  />
+                </div>
+              </div>
+            </Card>
+          )}
+
           {/* Section A: Contact Details (Only injected on Page 0 if check rules are enabled) */}
           {currentPage === 0 && dupCheckRule !== 'none' && (
-            <Card className="border border-slate-200 shadow-md bg-white/95 backdrop-blur-sm">
+            <Card className="border border-slate-200/80 shadow-lg shadow-slate-100/30 bg-white/95 backdrop-blur-sm rounded-2xl">
               <CardHeader className="pb-3">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--global-theme-primary,#3b6fa0)]">Xác thực thông tin</span>
                 <CardTitle className="text-lg font-bold text-[var(--global-theme-primary,#0f1b3d)] mt-1">Thông tin liên hệ</CardTitle>
@@ -549,8 +727,8 @@ const PublicSurveyForm: React.FC = () => {
           )}
 
           {/* Active Page Questions */}
-          <Card className="border border-slate-200 shadow-md bg-white/95 backdrop-blur-sm">
-            <CardHeader className="pb-3 bg-slate-50/50 border-b border-slate-100 rounded-t-lg">
+          <Card className="border border-slate-200/80 shadow-lg shadow-slate-100/30 bg-white/95 backdrop-blur-sm rounded-2xl overflow-hidden">
+            <CardHeader className="pb-3 bg-slate-50/50 border-b border-slate-100/50">
               <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--global-theme-primary,#3b6fa0)]">
                 Phần hiện tại
               </span>

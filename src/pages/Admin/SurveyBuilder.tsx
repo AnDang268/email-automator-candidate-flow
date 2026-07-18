@@ -216,10 +216,28 @@ const SurveyBuilder: React.FC = () => {
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!id) return;
+      
+      // Sync active BOD theme config to survey settings on save
+      let updatedSettings = { ...surveySettings };
+      try {
+        const storedTheme = localStorage.getItem("bod-report-theme-config");
+        if (storedTheme) {
+          const config = JSON.parse(storedTheme);
+          updatedSettings = {
+            ...updatedSettings,
+            font_family: config.fontFamily || undefined,
+            base_font_size: config.baseFontSize || undefined,
+            border_radius: config.borderRadius || undefined
+          };
+        }
+      } catch (err) {
+        console.error("Error reading BOD theme config during save:", err);
+      }
+
       await SurveyService.updateSurvey(id, {
         title: surveyTitle,
         description: surveyDesc,
-        settings: surveySettings,
+        settings: updatedSettings,
         is_published: isPublished
       });
       await SurveyService.saveQuestions(id, questions);
@@ -1824,7 +1842,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                   </div>
                   
                   <p className="text-xs text-slate-400 mt-1">
-                    * Cấu hình này sẽ được áp dụng trực tiếp làm hình nền bao phủ bên ngoài nội dung của trang khảo sát công khai.
+                    * Cấu hình này sẽ được áp dụng làm nền. Hệ thống tự động làm mờ sâu và giảm độ sáng (Ambient Blur Overlay) để đảm bảo độ tương phản đọc chữ chuyên nghiệp nhất.
                   </p>
                 </div>
 
