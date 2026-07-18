@@ -239,6 +239,63 @@ export default function SettingsPage() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
+                            {/* Màu chủ đạo & Độ đậm tiêu đề */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50/50 dark:bg-slate-900 p-4 rounded-xl border border-slate-200/60 shadow-sm">
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-bold flex items-center gap-1.5 text-slate-700">
+                                        <span>🎨 Màu chủ đạo Hệ thống</span>
+                                    </Label>
+                                    <select
+                                        value={tempConfig.primaryColor || "Xanh lam"}
+                                        onChange={(e) => {
+                                            const newColor = e.target.value;
+                                            handleTempConfigChange(prev => ({ 
+                                                ...prev, 
+                                                primaryColor: newColor 
+                                            }));
+                                        }}
+                                        className="w-full h-10 border rounded px-3 text-sm bg-white text-slate-800"
+                                    >
+                                        <option value="Đỏ Kiên Thành Tín">Đỏ Kiên Thành Tín (Mặc định)</option>
+                                        <option value="Xanh lam">Xanh lam (Blue)</option>
+                                        <option value="Xanh ngọc">Xanh ngọc (Teal)</option>
+                                        <option value="Tím">Tím (Purple)</option>
+                                        <option value="Cam">Cam (Orange)</option>
+                                        <option value="Hồng">Hồng (Pink)</option>
+                                    </select>
+                                    <p className="text-[10px] text-slate-500">Màu sắc chủ đạo cho thanh menu, nút nhấn chính và các điểm nhấn thương hiệu.</p>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-bold flex items-center gap-1.5 text-slate-700">
+                                        <span>✍️ Độ đậm của Tiêu đề (Title Boldness)</span>
+                                    </Label>
+                                    <select
+                                        value={tempConfig.h1Weight === "900" ? "Siêu đậm" : tempConfig.h1Weight === "600" ? "Mặc định" : "Tô đậm"}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            let weight = "700";
+                                            if (val === "Siêu đậm") weight = "900";
+                                            if (val === "Mặc định") weight = "600";
+                                            handleTempConfigChange(prev => ({
+                                                ...prev,
+                                                h1Weight: weight,
+                                                h2Weight: weight,
+                                                h3Weight: weight
+                                            }));
+                                        }}
+                                        className="w-full h-10 border rounded px-3 text-sm bg-white text-slate-800"
+                                    >
+                                        <option value="Mặc định">Mặc định (Semi-bold - 600)</option>
+                                        <option value="Tô đậm">Tô đậm (Bold - 700)</option>
+                                        <option value="Siêu đậm">Siêu đậm (Extra Bold - 900)</option>
+                                    </select>
+                                    <p className="text-[10px] text-slate-500">Cấu hình độ dày nét chữ cho các thẻ tiêu đề (H1, H2, H3, H4) trên toàn hệ thống.</p>
+                                </div>
+                            </div>
+
+                            <Separator />
+
                             {/* Color settings */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div className="space-y-2">
