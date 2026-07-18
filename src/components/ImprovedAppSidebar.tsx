@@ -25,6 +25,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useWikiPermissions } from "@/hooks/useWikiPermissions";
 import { useState, useEffect } from "react";
 import { DashboardStatsService, DashboardStats } from "@/services/dashboardStatsService";
+import { APP_INFO } from "@/config/constants";
 
 // Menu configuration with permission-based access control
 const menuConfig = [
@@ -443,7 +444,7 @@ export function ImprovedAppSidebar() {
                   <Zap className="h-6 w-6 text-red-600" />
                 </div>
                 <div className="text-gray-900">
-                  <h1 className="font-bold text-lg">HR System</h1>
+                  <h1 className="font-bold text-lg">{APP_INFO.SHORT_NAME}</h1>
                   <p className="text-xs text-gray-600">Kiên Thành Tín</p>
                 </div>
               </div>

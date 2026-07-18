@@ -15,6 +15,7 @@ import { Home, Users, LogOut, Shield, Vote, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
+import { APP_INFO } from "@/config/constants";
 
 const menuItems = [
   {
@@ -95,7 +96,7 @@ export function AppSidebar() {
                 alt="Kiên Thành Tín Logo"
                 className="h-8 w-auto"
               />
-              <span className="font-semibold text-lg text-primary">HR System</span>
+              <span className="font-semibold text-lg text-primary">{APP_INFO.SHORT_NAME}</span>
             </div>
           ) : (
             <img

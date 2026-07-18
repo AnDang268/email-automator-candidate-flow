@@ -9,6 +9,8 @@
 export const APP_INFO = {
   SYSTEM_TITLE: 'Cổng Thông Tin Tích Hợp Nội Bộ',
   SYSTEM_TITLE_EN: 'Internal Integrated Portal',
+  SHORT_NAME: 'KTT Portal',
+  SHORT_NAME_UPPER: 'KTT PORTAL',
   DEFAULT_FROM_NAME: 'Kiên Thành Tín Portal',
   DOMAIN: 'portal.kienthanhtin.com'
 } as const;

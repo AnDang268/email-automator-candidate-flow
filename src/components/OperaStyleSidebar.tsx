@@ -15,6 +15,7 @@ import ChangePasswordDialog from "./ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { APP_INFO } from "@/config/constants";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -727,7 +728,7 @@ export function OperaStyleSidebar({
                 <Zap className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h1 className="font-bold text-sm text-gray-800">HR System</h1>
+                <h1 className="font-bold text-sm text-gray-800">{APP_INFO.SHORT_NAME}</h1>
                 <p className="text-xs text-gray-500">Kiên Thành Tín</p>
               </div>
             </div>
