@@ -567,8 +567,8 @@ export function EmployeeManagement() {
       <div className="page-body p-6 overflow-y-auto">
         <div className="container mx-auto max-w-[1400px] space-y-6">
           {/* Search & Filters Section - Redesigned using Grid for better control */}
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-            <div className="lg:col-span-2 relative group-focus-within:ring-2 group-focus-within:ring-red-500/20 rounded-xl transition-all">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+            <div className="sm:col-span-2 lg:col-span-2 relative group-focus-within:ring-2 group-focus-within:ring-red-500/20 rounded-xl transition-all">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                 <Search className="h-5 w-5 text-gray-400 group-focus-within:text-red-500 transition-colors" />
               </div>
@@ -580,8 +580,7 @@ export function EmployeeManagement() {
               />
             </div>
             
-            <div className="lg:col-span-1 flex items-center gap-3">
-              <div className="text-xs font-bold text-gray-500 uppercase tracking-widest whitespace-nowrap hidden xl:block">{t('common.filter', 'Lọc')}:</div>
+            <div className="col-span-1 flex items-center gap-3">
               <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
                 <SelectTrigger className="w-full h-12 bg-gray-50 hover:bg-white focus:bg-white border-gray-200 focus:border-red-500 focus:ring-0 rounded-xl transition-all shadow-sm">
                   <span className="flex items-center gap-2">
@@ -600,7 +599,25 @@ export function EmployeeManagement() {
               </Select>
             </div>
 
-            <div className="lg:col-span-1 flex items-center gap-2">
+            <div className="col-span-1 flex items-center gap-3">
+              <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                <SelectTrigger className="w-full h-12 bg-gray-50 hover:bg-white focus:bg-white border-gray-200 focus:border-red-500 focus:ring-0 rounded-xl transition-all shadow-sm">
+                  <span className="flex items-center gap-2">
+                    <Filter className="h-4 w-4 text-gray-400" />
+                    <SelectValue placeholder={t('employees.allStatuses', 'Tất cả trạng thái')} />
+                  </span>
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-gray-200 shadow-2xl">
+                  <SelectItem value="all" className="font-medium">💼 {t('employees.allStatuses', 'Tất cả trạng thái')}</SelectItem>
+                  <SelectItem value="ACTIVE">Đang làm</SelectItem>
+                  <SelectItem value="INACTIVE">Không hoạt động</SelectItem>
+                  <SelectItem value="ON_LEAVE">Nghỉ phép</SelectItem>
+                  <SelectItem value="TERMINATED">Đã nghỉ</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="col-span-1 sm:col-span-2 lg:col-span-1 flex items-center gap-2">
               <Button 
                 variant="outline" 
                 onClick={loadEmployees}
