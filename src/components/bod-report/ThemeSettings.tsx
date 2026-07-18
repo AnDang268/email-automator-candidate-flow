@@ -73,7 +73,7 @@ export interface ThemeConfig {
 }
 
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {
-  fontFamily: "Outfit",
+  fontFamily: "Montserrat",
   baseFontSize: "13px",
   borderRadius: "Mặc định",
   primaryColor: "Xanh lam",
@@ -322,7 +322,7 @@ export const applyThemeConfigToDOM = (config: ThemeConfig) => {
     "Xanh chàm": "243 75% 30%"
   };
   
-  const fontVal = fonts[config.fontFamily] || fonts["Outfit"];
+  const fontVal = fonts[config.fontFamily] || fonts["Montserrat"];
   const radiusVal = radii[config.borderRadius] || radii["Mặc định"];
   const densityVal = densities[config.tableDensity] || densities["Cân bằng"];
   const primaryVal = colors[config.primaryColor] || colors["Xanh lam"];

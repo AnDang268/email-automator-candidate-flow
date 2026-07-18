@@ -193,11 +193,11 @@ const PublicSurveyForm: React.FC = () => {
       "Bo nhiều": "16px"
     };
     const radiusVal = radii[survey?.settings?.border_radius || ""] || radii["Mặc định"];
-    const fontVal = fonts[survey?.settings?.font_family || ""] || fonts["Outfit"];
+    const fontVal = fonts[survey?.settings?.font_family || ""] || fonts["Montserrat"];
 
     return (
       <div 
-        className="bod-report-theme-root min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
+        className="bod-report-theme-root survey-public-page min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
         style={{
           "--global-theme-primary": survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d",
           "--theme-font-family": fontVal,
@@ -205,8 +205,8 @@ const PublicSurveyForm: React.FC = () => {
           "--theme-border-radius": radiusVal,
         } as React.CSSProperties}
       >
-        {/* Backdrop Fixed Ambient Blur Background */}
-        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none">
+        {/* Backdrop Absolute Ambient Blur Background */}
+        <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden select-none">
           {hasBgImage ? (
             <div 
               className="absolute inset-0 transition-all duration-700 ease-out"
@@ -447,11 +447,11 @@ const PublicSurveyForm: React.FC = () => {
       "Bo nhiều": "16px"
     };
     const radiusVal = radii[survey?.settings?.border_radius || ""] || radii["Mặc định"];
-    const fontVal = fonts[survey?.settings?.font_family || ""] || fonts["Outfit"];
+    const fontVal = fonts[survey?.settings?.font_family || ""] || fonts["Montserrat"];
 
     return (
       <div 
-        className="bod-report-theme-root min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
+        className="bod-report-theme-root survey-public-page min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
         style={{
           "--global-theme-primary": survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d",
           "--theme-font-family": fontVal,
@@ -459,8 +459,8 @@ const PublicSurveyForm: React.FC = () => {
           "--theme-border-radius": radiusVal,
         } as React.CSSProperties}
       >
-        {/* Backdrop Fixed Ambient Blur Background */}
-        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none">
+        {/* Backdrop Absolute Ambient Blur Background */}
+        <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden select-none">
           {hasBgImage ? (
             <div 
               className="absolute inset-0 transition-all duration-700 ease-out"
@@ -554,11 +554,11 @@ const PublicSurveyForm: React.FC = () => {
     "Bo nhiều": "16px"
   };
   const radiusVal = radii[survey?.settings?.border_radius || ""] || radii["Mặc định"];
-  const fontVal = fonts[survey?.settings?.font_family || ""] || fonts["Outfit"];
+  const fontVal = fonts[survey?.settings?.font_family || ""] || fonts["Montserrat"];
 
   return (
     <div 
-      className="bod-report-theme-root min-h-screen pb-20 flex flex-col font-sans relative overflow-hidden"
+      className="bod-report-theme-root survey-public-page min-h-screen pb-20 flex flex-col font-sans relative overflow-hidden"
       style={{
         "--global-theme-primary": survey?.settings?.theme_color || companyInfo?.color_theme || "#0f1b3d",
         "--theme-font-family": fontVal,
@@ -566,8 +566,8 @@ const PublicSurveyForm: React.FC = () => {
         "--theme-border-radius": radiusVal,
       } as React.CSSProperties}
     >
-      {/* 1. Backdrop Fixed Ambient Blur Background */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none">
+      {/* 1. Backdrop Absolute Ambient Blur Background */}
+      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden select-none">
         {hasBgImage ? (
           <div 
             className="absolute inset-0 transition-all duration-700 ease-out"

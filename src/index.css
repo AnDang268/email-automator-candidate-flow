@@ -343,7 +343,7 @@ All colors MUST be HSL.
     -webkit-text-fill-color: #ffffff !important;
   }
   .eyebrow {
-    font-family: 'Space Grotesk', sans-serif !important;
+    font-family: var(--theme-font-family, 'Space Grotesk', sans-serif) !important;
     letter-spacing: var(--theme-card-title-tracking, 0.12em) !important;
     text-transform: uppercase !important;
     color: hsl(var(--muted-foreground)) !important;
@@ -355,7 +355,7 @@ All colors MUST be HSL.
     font-feature-settings: "tnum" !important;
   }
   .font-display {
-    font-family: 'Space Grotesk', sans-serif !important;
+    font-family: var(--theme-font-family, 'Space Grotesk', sans-serif) !important;
   }
   .card-executive .font-display,
   .card-executive .num {
@@ -424,6 +424,10 @@ All colors MUST be HSL.
 .bod-report-theme-root {
   font-size: calc(var(--theme-font-scale, 1) * 1rem) !important;
   background-color: hsl(var(--bg-page-custom-hsl, 210 20% 98%)) !important;
+}
+
+.bod-report-theme-root.survey-public-page {
+  background-color: transparent !important;
 }
 
 .bod-report-theme-root .card-executive,

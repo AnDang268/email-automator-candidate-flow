@@ -270,7 +270,7 @@ export default function BODReport() {
     const { background: heroBg, isLight: isHeroLight } = getHeroBgStyle(c);
 
     return {
-      "--theme-font-family": fonts[c.fontFamily] || fonts["Outfit"],
+      "--theme-font-family": fonts[c.fontFamily] || fonts["Montserrat"],
       "--theme-font-scale": scale.toString(),
       "--theme-border-radius": radii[c.borderRadius] || radii["Mặc định"],
       "--primary": colorScheme.primary,

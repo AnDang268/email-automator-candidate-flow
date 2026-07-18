@@ -255,7 +255,7 @@ h1, h2, h3, h4, h5, h6 {
   border-color: #e2e8f0 !important; /* Slate 200 base border */
   background-color: #f8fafc !important; /* Slate 50 base bg */
   color: #0f172a !important;
-  font-family: 'DM Sans', sans-serif !important;
+  font-family: var(--global-font-family, 'DM Sans', sans-serif) !important;
   font-weight: 500 !important;
   transition: all 0.2s ease-in-out !important;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02) !important;
