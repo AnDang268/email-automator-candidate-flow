@@ -604,18 +604,18 @@ const PublicSurveyForm: React.FC = () => {
 
       {/* 2. Top Branding Header Bar (Floating, Minimalist) */}
       <header className="relative z-10 w-full max-w-2xl mx-auto px-4 pt-6 flex items-center justify-between border-b border-slate-200/40 pb-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           {(companyInfo?.company_logo_url || companyInfo?.logo_url) && (
             <img 
               src={companyInfo.company_logo_url || companyInfo.logo_url} 
               alt="Logo" 
-              className="h-8 w-auto object-contain max-w-[140px] transition-all duration-300" 
+              className="h-11 w-auto object-contain max-w-[180px] transition-all duration-300 drop-shadow-sm" 
               onError={(e) => {
                 (e.target as HTMLImageElement).src = "/logo-ktt-do.png";
               }}
             />
           )}
-          <span className="text-xs md:text-sm font-extrabold tracking-tight text-slate-700 uppercase">
+          <span className="text-sm md:text-base font-black tracking-tight text-slate-800 uppercase">
             {companyInfo?.company_name || "KIÊN THÀNH TÍN"}
           </span>
         </div>
