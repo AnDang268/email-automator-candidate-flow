@@ -650,7 +650,7 @@ export default function WikiDetail() {
   }
 
   return (
-    <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50 select-none">
+    <div className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden bg-slate-50 select-none">
       <div className="page-header-wrapper sticky top-0 z-[50] bg-white border-b flex-shrink-0">
         <PageHeader
           title={post.title}

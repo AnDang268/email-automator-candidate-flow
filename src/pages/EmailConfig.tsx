@@ -241,7 +241,7 @@ const EmailConfigPage = () => {
   }
 
   return (
-    <div className="page-container flex flex-col h-screen overflow-hidden">
+    <div className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
           title={t('emailConfig.title')}

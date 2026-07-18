@@ -254,7 +254,7 @@ const SystemAdministration = () => {
 
   return (
     <ErrorBoundaryWrapper>
-      <div className="page-container flex flex-col h-screen overflow-hidden">
+      <div className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden">
         <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
           <PageHeader
             title={t('systemAdmin.title')}

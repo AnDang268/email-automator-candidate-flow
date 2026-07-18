@@ -96,7 +96,7 @@ export default function EvaluationFormPage() {
   }
 
   return (
-    <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50/50">
+    <div className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden bg-slate-50/50">
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
           title="Đánh giá ứng viên"

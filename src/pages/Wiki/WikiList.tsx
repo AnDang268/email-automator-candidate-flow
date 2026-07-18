@@ -390,7 +390,7 @@ export default function WikiList() {
   }
 
   return (
-    <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50">
+    <div className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden bg-slate-50">
       {/* Pull to Refresh Spinner - Adjusted for page-body */}
       <div
         id="ptr-spinner"
