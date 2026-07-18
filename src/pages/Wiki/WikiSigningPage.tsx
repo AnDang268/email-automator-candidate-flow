@@ -17,6 +17,7 @@ import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import DOMPurify from 'dompurify';
 import { configService } from '@/services/configService';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function WikiSigningPage() {
   const { documentId } = useParams<{ documentId: string }>();
@@ -66,10 +67,21 @@ export default function WikiSigningPage() {
         const [info] = await Promise.all([
           configService.getCompanyInfo()
         ]);
+        
+        let logo = '/logo-ktt.png';
+        const { data: company } = await supabase
+          .from('company_info')
+          .select('company_logo_url')
+          .eq('code', 'KTT')
+          .maybeSingle();
+        if (company?.company_logo_url) {
+          logo = company.company_logo_url;
+        }
+
         setCompanyInfo({
           name: info.name,
           subName: 'Silent Rotation - Super Solution',
-          logoUrl: '/logo-ktt.png'
+          logoUrl: logo
         });
       } catch (err) {
         console.error('Error loading company info:', err);
@@ -544,10 +556,10 @@ export default function WikiSigningPage() {
             <tbody>
               <tr>
                 <td style={{ border: '1pt solid #111', width: '21%', textAlign: 'center', padding: '8px' }}>
-                  <img src="/logo-ktt.png" style={{ maxHeight: '45px', width: 'auto' }} alt="Logo" />
+                  <img src={companyInfo.logoUrl} style={{ maxHeight: '45px', width: 'auto' }} alt="Logo" />
                 </td>
                 <td style={{ border: '1pt solid #111', width: '30%', padding: '8px', verticalAlign: 'middle' }}>
-                  <div style={{ fontSize: '9pt', fontWeight: 'bold' }}>CÔNG TY TNHH KIÊN THÀNH TÍN</div>
+                  <div style={{ fontSize: '9pt', fontWeight: 'bold' }}>{companyInfo.name}</div>
                 </td>
                 <td style={{ border: '1pt solid #111', width: '49%', padding: '0' }}>
                    <div style={{ padding: '4px 8px', fontSize: '8pt', borderBottom: '0.1pt solid #111', textAlign: 'center' }}>{docData.title}</div>

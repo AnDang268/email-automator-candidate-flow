@@ -3489,7 +3489,9 @@ export const UserResourcesManager = () => {
                     // Merge and avoid double show if it already exists in DB
                     const hasTflex = dbTemplates.some(c => 
                         (c.company_name || c.name || '').toUpperCase().includes('TFLEX') || 
-                        (c.code || c.company_code || '').toUpperCase() === 'TFLEX'
+                        (c.company_name || c.name || '').toUpperCase().includes('T-FLEX') || 
+                        (c.code || c.company_code || '').toUpperCase() === 'TFLEX' ||
+                        (c.code || c.company_code || '').toUpperCase() === 'TFL'
                     );
                     
                     const list = hasTflex ? dbTemplates : [...dbTemplates, staticTflex];

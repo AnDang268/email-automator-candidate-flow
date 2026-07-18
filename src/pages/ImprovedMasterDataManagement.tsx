@@ -78,6 +78,8 @@ import {
   Search,
   Phone,
   Pencil,
+  Upload,
+  Loader2,
 } from "lucide-react";
 import SimplePositionsManagement from "@/components/SimplePositionsManagement";
 import { CreateInterviewerFromEmployeeDialog } from "@/components/CreateInterviewerFromEmployeeDialog";
@@ -129,6 +131,51 @@ const ImprovedMasterDataManagement = () => {
   const [selectedCompanyInfo, setSelectedCompanyInfo] = useState<any | null>(null);
   const [isCompanyInfoDialogOpen, setIsCompanyInfoDialogOpen] = useState(false);
   const [companyInfoFormData, setCompanyInfoFormData] = useState<any>({});
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Lỗi định dạng",
+        description: "Chỉ chấp nhận file ảnh",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    try {
+      setUploadingLogo(true);
+      const ext = file.name.split('.').pop();
+      const codePart = companyInfoFormData.code?.trim().toLowerCase() || 'company';
+      const path = `company-logos/${codePart}-logo-${Date.now()}.${ext}`;
+      
+      const { error: upErr } = await supabase.storage.from('handover-docs').upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      
+      const { data: urlData } = supabase.storage.from('handover-docs').getPublicUrl(path);
+      
+      setCompanyInfoFormData((prev: any) => ({
+        ...prev,
+        logo_url: urlData.publicUrl
+      }));
+      
+      toast({
+        title: "Thành công",
+        description: "Đã tải lên logo thành công!"
+      });
+    } catch (err) {
+      console.error('Error uploading logo:', err);
+      toast({
+        title: "Lỗi tải lên",
+        description: "Có lỗi xảy ra khi tải lên logo",
+        variant: "destructive"
+      });
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
 
   // Debug candidate sources state changes
   useEffect(() => {
@@ -3905,14 +3952,39 @@ const ImprovedMasterDataManagement = () => {
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="company-logo">Logo Link (URL)</Label>
-                <div className="flex gap-2">
+                <Label htmlFor="company-logo">Logo Link (URL) hoặc Tải lên tệp</Label>
+                <div className="flex gap-2 items-center">
                   <Input
                     id="company-logo"
+                    className="flex-1"
                     value={companyInfoFormData.logo_url || ""}
                     onChange={(e) => setCompanyInfoFormData((prev: any) => ({ ...prev, logo_url: e.target.value }))}
                     placeholder="https://example.com/logo.png"
                   />
+                  <div className="relative">
+                    <input
+                      type="file"
+                      id="company-logo-upload"
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handleLogoUpload}
+                      disabled={uploadingLogo}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={uploadingLogo}
+                      onClick={() => document.getElementById('company-logo-upload')?.click()}
+                      className="flex items-center gap-2"
+                    >
+                      {uploadingLogo ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Upload className="h-4 w-4" />
+                      )}
+                      <span>Tải lên</span>
+                    </Button>
+                  </div>
                 </div>
                 {companyInfoFormData.logo_url && (
                   <div className="mt-2 p-2 border rounded-lg bg-gray-50 flex justify-center">

@@ -169,10 +169,19 @@ export function WikiDocComposer({
   const loadCompanyConfig = async () => {
     try {
       const info = await configService.getCompanyInfo();
+      let logo = '/logo-ktt.png';
+      const { data: company } = await supabase
+        .from('company_info')
+        .select('company_logo_url')
+        .eq('code', 'KTT')
+        .maybeSingle();
+      if (company?.company_logo_url) {
+        logo = company.company_logo_url;
+      }
       setCompanyInfo({
         name: info.name,
         subName: 'Silent Rotation - Super Solution',
-        logoUrl: '/logo-ktt.png'
+        logoUrl: logo
       });
     } catch (err) {
       console.error('Error loading company info:', err);

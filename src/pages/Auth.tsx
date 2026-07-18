@@ -39,6 +39,36 @@ const Auth = () => {
   // Otherwise, redirect to main dashboard
   const from = (location.state as any)?.from?.pathname || '/';
 
+  const [logoUrl, setLogoUrl] = useState("/logo-ktt-do.png");
+
+  useEffect(() => {
+    const fetchLogo = async () => {
+      try {
+        const { data: company } = await supabase
+          .from('company_info')
+          .select('company_logo_url')
+          .eq('code', 'KTT')
+          .maybeSingle();
+
+        if (company?.company_logo_url) {
+          setLogoUrl(company.company_logo_url);
+        } else {
+          const { data: setting } = await supabase
+            .from('system_settings')
+            .select('value')
+            .eq('key', 'ktt_logo_url')
+            .maybeSingle();
+          if (setting?.value) {
+            setLogoUrl(setting.value);
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching KTT logo for Auth page:", err);
+      }
+    };
+    fetchLogo();
+  }, []);
+
   useEffect(() => {
     // Only redirect if user is definitely authenticated and auth is not loading
     if (!authLoading && user) {
@@ -247,12 +277,17 @@ const Auth = () => {
             <div className="text-center space-y-8">
               <div className="space-y-4">
                 <img
-                  src="/logo-ktt-do.png"
+                  src={logoUrl}
                   alt="Kiên Thành Tín Logo"
                   className="h-16 mx-auto"
                   onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                    document.getElementById('logo-fallback-left')!.style.display = 'block';
+                    if (logoUrl !== "/logo-ktt-do.png") {
+                      setLogoUrl("/logo-ktt-do.png");
+                    } else {
+                      e.currentTarget.style.display = 'none';
+                      const fallback = document.getElementById('logo-fallback-left');
+                      if (fallback) fallback.style.display = 'block';
+                    }
                   }}
                 />
                 <div id="logo-fallback-left" className="text-3xl font-bold text-red-600 hidden">
@@ -294,12 +329,17 @@ const Auth = () => {
             <div className="text-center lg:hidden">
               <div className="flex justify-center items-center mb-4">
                 <img
-                  src="/logo-ktt-do.png"
+                  src={logoUrl}
                   alt="Kiên Thành Tín Logo"
                   className="h-12"
                   onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                    document.getElementById('logo-fallback-mobile')!.style.display = 'block';
+                    if (logoUrl !== "/logo-ktt-do.png") {
+                      setLogoUrl("/logo-ktt-do.png");
+                    } else {
+                      e.currentTarget.style.display = 'none';
+                      const fallback = document.getElementById('logo-fallback-mobile');
+                      if (fallback) fallback.style.display = 'block';
+                    }
                   }}
                 />
                 <div id="logo-fallback-mobile" className="text-xl font-bold text-red-600 hidden">

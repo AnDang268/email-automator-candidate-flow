@@ -1,0 +1,109 @@
+BÁO CÁO PHÂN TÍCH KHẢO SÁT
+Hiệu quả sử dụng AI Agent KamiMind trong quy trình tạo đơn hàng
+Cơ sở dữ liệu ra quyết định: tiếp tục / cải thiện / dừng triển khai & thời gian chuyển đổi
+⚠ Lưu ý về cỡ mẫu
+Khảo sát ghi nhận n = 7 phản hồi. Đây là cỡ mẫu rất nhỏ — các tỷ lệ % trong báo cáo mang tính chỉ báo xu hướng nội bộ, KHÔNG đủ ý nghĩa thống kê để suy rộng cho toàn bộ người dùng. Khuyến nghị cuối báo cáo được đưa ra có điều kiện, đi kèm đề xuất mở rộng khảo sát trước khi ra quyết định cuối cùng có tính bất khả nghịch (ví dụ: dừng hẳn KamiMind).
+
+1. Tổng quan khảo sát
+Khảo sát được thực hiện nhằm đánh giá mức độ hiệu quả, sự phụ thuộc và mức độ hài lòng của người dùng nội bộ đối với AI Agent KamiMind — công cụ hỗ trợ tạo đơn hàng từ ảnh/file — làm cơ sở cho quyết định tiếp tục đầu tư, cải thiện, hoặc dừng triển khai.
+Tiêu chí
+Kết quả
+Số phản hồi hợp lệ
+7 / 7 (100% hoàn thành)
+Thời gian thu thập
+13/7/2026 – 14/7/2026
+Bộ phận tham gia
+Kênh đại lý (5), Kinh Doanh (1), Kênh nhà máy (1)
+Điểm Likert trung bình tổng thể
+3.45 / 5
+Tỷ lệ muốn tiếp tục sử dụng (toàn phần hoặc có điều kiện)
+5 / 7 (71%)
+
+Điểm đáng chú ý: 71% người phản hồi (chủ yếu Kênh đại lý) là nhóm sử dụng hằng ngày và có khối lượng đơn hàng lớn — đây là nhóm phụ thuộc cao vào công cụ và chịu tác động mạnh nhất nếu có thay đổi.
+2. Hồ sơ & hành vi sử dụng
+2.1 Bộ phận & tần suất sử dụng
+5/7 người trả lời thuộc Kênh đại lý — nhóm có khối lượng đơn hàng/ngày lớn nhất và sử dụng KamiMind với tần suất cao nhất (hằng ngày). Ngược lại, Kinh Doanh và Kênh nhà máy sử dụng ít hơn (vài lần/tháng, hiếm khi) do đặc thù đơn hàng ít SKU hoặc phụ thuộc vào mã hàng chưa được số hóa.
+Bộ phận
+Số người
+Tần suất phổ biến
+% khối lượng do AI đảm nhiệm
+Kênh đại lý
+5
+Hằng ngày (4/5)
+20% – 80%
+Kinh Doanh
+1
+Vài lần/tháng
+Dưới 20%
+Kênh nhà máy
+1
+Hiếm khi
+50% – 80%*
+* Cá biệt: dù ít dùng nhưng khi dùng thì khối lượng xử lý qua AI khá cao — cho thấy công cụ vẫn hữu ích cho các đơn hàng có mã sẵn tại kênh này.
+2.2 Mức độ phụ thuộc: nếu AI Agent bị gỡ bỏ ngay ngày mai
+
+Hình 1 — Phản ứng nếu AI Agent bị ngừng đột ngột (n=7)
+57% (4/7) cho biết sẽ "hơi bất tiện nhưng vẫn xoay sở được", 29% (2/7) "không ảnh hưởng nhiều", nhưng có 1 trường hợp (Kênh đại lý, khối lượng đơn hàng lớn) đánh giá "rất khó khăn — ảnh hưởng lớn đến công việc hằng ngày". Đây là nhóm rủi ro cần phương án chuyển đổi riêng nếu công cụ bị dừng.
+3. Mức độ hài lòng theo từng tiêu chí
+
+Hình 2 — Điểm trung bình theo 5 tiêu chí đánh giá (thang 1–5, n=7)
+Tiêu chí
+Điểm TB
+Nhận định
+Mức độ dễ sử dụng
+4.14
+Cao nhất — công cụ dễ tiếp cận, không phải rào cản
+Tốc độ xử lý đơn hàng
+4.00
+Tốt — lợi ích cốt lõi được ghi nhận rõ
+Mức độ hữu ích tổng thể
+3.57
+Khá — giá trị sử dụng được công nhận
+Độ chính xác đọc ảnh/file
+3.43
+Trung bình — điểm nghẽn chính
+Độ ổn định / ít lỗi
+3.00
+Thấp nhất — cần cải thiện ưu tiên
+
+Insight: Khoảng cách giữa "Dễ sử dụng" (4.14) và "Độ ổn định" (3.00) là 1.14 điểm — khoảng cách lớn nhất trong bộ tiêu chí. Điều này cho thấy vấn đề không nằm ở trải nghiệm/giao diện mà nằm ở chất lượng xử lý lõi (nhận diện dữ liệu, đồng bộ hệ thống). Đây là tín hiệu rõ ràng: công cụ có concept đúng, nhưng thực thi kỹ thuật chưa đạt ngưỡng tin cậy.
+4. Các loại lỗi và tần suất
+
+Hình 3 — Loại lỗi từng gặp (n=7, có thể chọn nhiều đáp án)
+6/7 người (86%) từng gặp lỗi "AI đọc sai thông tin từ ảnh/file" (khách hàng, số lượng, mã hàng) — đây là lỗi phổ biến và mang tính hệ thống, không phải cá biệt. 100% người trả lời cho biết tần suất gặp lỗi ở mức "thỉnh thoảng" (không ai chọn "thường xuyên" hay "chưa từng"), và mức độ ảnh hưởng đến đơn hàng/khách hàng thực tế được đánh giá thấp–trung bình (điểm 2–4/5, phần lớn ở mức 2).
+Insight: Lỗi xảy ra thường xuyên về mặt hiện diện (86% từng gặp) nhưng chưa gây hậu quả nghiêm trọng — nghĩa là con người vẫn đang kiểm soát/soát lỗi thủ công trước khi ảnh hưởng đến khách hàng. Đây là chi phí ẩn (thời gian kiểm tra lại) chưa được đo lường trong khảo sát này, và nên được làm rõ ở vòng khảo sát tiếp theo.
+5. Ý định tiếp tục sử dụng
+
+Hình 4 — Ý định tiếp tục sử dụng AI Agent (n=7)
+Không có ai chọn "muốn dừng hẳn" — toàn bộ 7/7 phản hồi nằm ở nhóm tiếp tục (có/không điều kiện) hoặc phân vân. Cụ thể: 2 người "chắc chắn muốn tiếp tục", 3 người "muốn tiếp tục nhưng cần cải thiện", và 2 người "còn phân vân" (thuộc nhóm ít sử dụng — Kinh Doanh và 1 đại lý có khối lượng đơn thấp).
+Insight: Sự "phân vân" không xuất phát từ việc công cụ tệ, mà từ việc nhu cầu sử dụng thực tế của 2 bộ phận này thấp (đơn hàng ít SKU, có thể xử lý tay nhanh hơn). Đây là vấn đề fit-to-use-case, không phải vấn đề chất lượng sản phẩm.
+6. Thời gian chuyển đổi nếu dừng KamiMind
+Khi được hỏi về thời gian gia hạn cần thiết để chuyển đổi nếu dừng sử dụng KamiMind:
+Thời gian đề xuất
+Số người
+Đặc điểm nhóm
+3 tháng
+5 (71%)
+Đa số Kênh đại lý + Kinh Doanh
+6 tháng
+2 (29%)
+1 Kênh đại lý (khối lượng đơn lớn, dùng hằng ngày) + 1 Kênh nhà máy
+
+Insight quan trọng: Người đề xuất 6 tháng không hoàn toàn trùng với nhóm dùng nhiều nhất — cho thấy nhu cầu gia hạn phụ thuộc vào đặc thù quy trình từng bộ phận hơn là mức độ phụ thuộc chung. Mức 3 tháng là đủ cho phần lớn (71%), nhưng áp dụng cứng một mốc thời gian cho tất cả có thể gây rủi ro vận hành cho nhóm thiểu số phụ thuộc cao.
+7. Tổng hợp Insight chính
+Sản phẩm đúng hướng, thực thi chưa đạt: Điểm "dễ dùng" và "tốc độ" cao (4.0+) nhưng "độ ổn định" thấp nhất (3.0) — vấn đề nằm ở tầng kỹ thuật OCR/đồng bộ dữ liệu, không phải ở giá trị sử dụng.
+86% từng gặp lỗi đọc sai dữ liệu ảnh — đây là lỗi mang tính hệ thống (root cause), lặp lại ở phần lớn người dùng, cần ưu tiên khắc phục số 1.
+Không ai muốn dừng hẳn — 71% muốn tiếp tục (có/không điều kiện). Việc dừng triển khai hoàn toàn hiện chưa có cơ sở từ chính người dùng.
+Mức độ phụ thuộc phân hóa rõ theo bộ phận: Kênh đại lý (khối lượng đơn lớn, nhiều SKU) phụ thuộc cao; Kinh Doanh & một phần Kênh nhà máy (đơn ít SKU, mã hàng chưa số hóa) phụ thuộc thấp — không nên áp dụng chính sách đồng nhất cho mọi bộ phận.
+Chi phí ẩn chưa được đo: lỗi "thỉnh thoảng" xảy ra ở 100% người dùng nhưng ảnh hưởng thực tế thấp — ngụ ý nhân sự đang tốn thời gian kiểm tra/soát lỗi thủ công mà khảo sát chưa lượng hóa được.
+8. Khuyến nghị hành động
+8.1 Quyết định đề xuất: Tiếp tục có điều kiện (Continue-and-fix), không dừng ngay
+Dữ liệu hiện tại không ủng hộ việc dừng hẳn KamiMind: không có phản hồi tiêu cực tuyệt đối, điểm hữu ích/tốc độ tốt, và phần lớn người dùng chủ động muốn tiếp tục. Vấn đề là chất lượng xử lý (độ chính xác, đồng bộ CRM), có thể khắc phục bằng kỹ thuật thay vì phải loại bỏ công cụ.
+8.2 Ưu tiên hành động
+Ưu tiên 1 (0–1 tháng): Khắc phục lỗi đọc sai dữ liệu từ ảnh/file — nguyên nhân số 1 gây giảm độ ổn định (86% người gặp phải).
+Ưu tiên 2 (1–2 tháng): Xử lý lỗi đồng bộ sang MISA CRM và tình trạng phản hồi chậm/treo (2/7 người gặp — ảnh hưởng trực tiếp đến quy trình vận hành).
+Ưu tiên 3: Nếu vẫn quyết định dừng triển khai, áp dụng thời gian chuyển đổi phân tầng theo mức độ phụ thuộc — tối thiểu 3 tháng cho nhóm ít phụ thuộc, 6 tháng cho nhóm phụ thuộc cao (Kênh đại lý khối lượng lớn, Kênh nhà máy) — thay vì một mốc chung.
+Ưu tiên 4: Khảo sát bổ sung với cỡ mẫu lớn hơn (toàn bộ người dùng KamiMind, không chỉ 7 người) và đo lường thêm "thời gian thao tác thủ công để soát lỗi" — để lượng hóa chi phí ẩn trước khi ra quyết định đầu tư/dừng đầu tư chính thức.
+8.3 Giới hạn của báo cáo
+Lưu ý
+Với n=7, mọi kết luận trong báo cáo này là chỉ báo định hướng (directional), phù hợp để đưa vào cuộc họp ra quyết định sơ bộ, nhưng KHÔNG nên là căn cứ duy nhất cho quyết định dừng đầu tư dài hạn hoặc ký/hủy hợp đồng với nhà cung cấp công nghệ. Nên đối chiếu thêm với dữ liệu vận hành khách quan (log lỗi hệ thống, thời gian xử lý đơn thực tế, chi phí công cụ) trước khi chốt phương án cuối cùng.

@@ -401,21 +401,21 @@ export default function HandoverSigningPage() {
                                         <tr style={{ height: '35px' }}>
                                             <td rowSpan={4} style={cell({ width: '22%', textAlign: 'center', padding: '5px' })}>
                                                 <img
-                                                    src={companyInfo?.company_logo_url || (handoverData.template_type === 'TFLEX' ? "/logo-tflex.png" : "/logo-ktt-do.png")}
+                                                    src={companyInfo?.company_logo_url || (handoverData.template_type === 'TFLEX' || handoverData.template_type === 'TFL' ? "/logo-tflex.png" : "/logo-ktt-do.png")}
                                                     alt="Logo"
                                                     style={{ maxWidth: '90%', height: 'auto', display: 'block', margin: '0 auto' }}
                                                     onError={e => { 
                                                         const img = e.target as HTMLImageElement;
                                                         img.style.display = 'none';
-                                                    }}
+                                                     }}
                                                 />
                                             </td>
                                             <td rowSpan={2} style={cell({ width: '40%', textAlign: 'center', fontWeight: 'bold', fontSize: '10.5pt', verticalAlign: 'middle', color: companyInfo?.color_theme || 'inherit' })}>
-                                                {companyInfo?.company_full_name || (handoverData.template_type === 'TFLEX' ? "T-FLEX ENGINEERING CO. LTD" : "CTY TNHH KIÊN THÀNH TÍN")}
+                                                {companyInfo?.company_full_name || (handoverData.template_type === 'TFLEX' || handoverData.template_type === 'TFL' ? "T-FLEX ENGINEERING CO. LTD" : "CTY TNHH KIÊN THÀNH TÍN")}
                                             </td>
                                             <td style={cell({ width: '19.76%', fontSize: '9pt', color: '#1a1a1a', padding: '2px 4px' })}>Mã tài liệu:</td>
                                             <td style={cell({ width: '18.24%', fontWeight: 'bold', fontSize: '9pt', padding: '2px 4px' })}>
-                                                {companyInfo?.doc_prefix || (handoverData.template_type === 'TFLEX' ? "TFX-P.NSHC-QT01-F06" : "KTT-P.NSHC-QT01-F06")}
+                                                {companyInfo?.doc_prefix || (handoverData.template_type === 'TFLEX' || handoverData.template_type === 'TFL' ? "TFX-P.NSHC-QT01-F06" : "KTT-P.NSHC-QT01-F06")}
                                             </td>
                                         </tr>
                                         <tr style={{ height: '35px' }}>
