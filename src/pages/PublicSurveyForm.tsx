@@ -582,7 +582,7 @@ const PublicSurveyForm: React.FC = () => {
             <img 
               src={companyInfo.company_logo_url || companyInfo.logo_url} 
               alt="Logo" 
-              className="h-6 object-contain bg-white/70 backdrop-blur-sm px-1.5 py-0.5 rounded shadow-sm border border-slate-100" 
+              className="h-6 w-auto object-contain max-w-[120px]" 
               onError={(e) => {
                 (e.target as HTMLImageElement).src = "/logo-ktt-do.png";
               }}
@@ -595,9 +595,12 @@ const PublicSurveyForm: React.FC = () => {
         <span className="text-[9px] font-extrabold tracking-widest text-slate-400 uppercase bg-slate-100/80 px-2 py-0.5 rounded-full border border-slate-200/50">
           {(() => {
             const type = survey?.settings?.survey_type;
-            if (type === 'ai_agent' || type === 'process_eval') return "IT DEPARTMENT";
-            if (type === 'employee_opinion' || type === 'kpi_eval') return "HUMAN RESOURCES";
-            return "BOARD OF DIRECTORS";
+            if (type === 'ai_agent') return "ĐÁNH GIÁ AI AGENT";
+            if (type === 'process_eval') return "ĐÁNH GIÁ QUY TRÌNH";
+            if (type === 'employee_opinion') return "Ý KIẾN NHÂN VIÊN";
+            if (type === 'kpi_eval') return "HIỆU SUẤT (KPI)";
+            if (type === 'service_quality') return "CHẤT LƯỢNG DỊCH VỤ";
+            return "BAN GIÁM ĐỐC";
           })()}
         </span>
       </header>
