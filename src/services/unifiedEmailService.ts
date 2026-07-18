@@ -221,10 +221,26 @@ export class UnifiedEmailService {
         candidateName: payload.candidateName
       });
 
+      // 🎯 Automatically merge dynamic company info variables if not already present
+      let variables = { ...payload.variables };
+      if (!variables.companyName || !variables.hrManagerName) {
+        try {
+          const companyVariablesResult = await companyInfoService.getEmailVariables();
+          if (companyVariablesResult.success && companyVariablesResult.data) {
+            variables = {
+              ...companyVariablesResult.data,
+              ...variables
+            };
+          }
+        } catch (companyError) {
+          console.warn('⚠️ Failed to load company info for unified email:', companyError);
+        }
+      }
+
       // 1. Process email content with unified formatting
       const processResult = await this.processEmailContent(
         payload.templateCode,
-        payload.variables,
+        variables,
         payload.customContent,
         payload.customSubject
       );

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { ClipboardList, CheckCircle2, ChevronRight, ChevronLeft, Send, AlertCircle } from "lucide-react";
 import { SurveyService, Survey, SurveyQuestion } from "@/services/surveyService";
+import { UnifiedEmailService } from "@/services/unifiedEmailService";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const PublicSurveyForm: React.FC = () => {
@@ -80,6 +81,33 @@ const PublicSurveyForm: React.FC = () => {
       };
 
       await SurveyService.submitResponse(responsePayload);
+
+      // 📧 Send auto email notification if enabled and email is provided
+      if (emailVal.trim() && survey.settings?.email_notifications?.enabled) {
+        try {
+          console.log("Enqueuing automatic survey response email...");
+          const subject = survey.settings.email_notifications.subject || `Cảm ơn bạn đã hoàn thành khảo sát: ${survey.title}`;
+          const content = survey.settings.email_notifications.content || `Cảm ơn bạn đã thực hiện khảo sát.`;
+
+          await UnifiedEmailService.sendUnifiedEmail({
+            to: emailVal.trim(),
+            candidateName: name || "Anh/Chị",
+            templateCode: 'TEMPLATE_SURVEY_RESPONSE',
+            variables: {
+              respondent_name: name || "Anh/Chị",
+              survey_title: survey.title,
+              respondent_department: department || "Mặc định",
+              submitted_at: new Date().toLocaleString('vi-VN')
+            },
+            customSubject: subject,
+            customContent: content
+          });
+          console.log("✅ Automatic survey response email enqueued successfully.");
+        } catch (emailError) {
+          console.error("❌ Failed to send automatic survey response email:", emailError);
+          // Do not fail the survey submission if the email fails to send
+        }
+      }
     },
     onSuccess: () => {
       setIsSubmitted(true);

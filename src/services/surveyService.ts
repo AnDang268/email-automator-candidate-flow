@@ -11,6 +11,12 @@ export interface Survey {
     passing_threshold?: number;
     theme_color?: string;
     background_image?: string;
+    survey_type?: string;
+    email_notifications?: {
+      enabled: boolean;
+      subject: string;
+      content: string;
+    };
   };
   is_published: boolean;
   created_at: string;

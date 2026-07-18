@@ -41,19 +41,7 @@ export class EmailFormatConverter {
     // Import environment config for dynamic URL loading
     // Use dynamic import to avoid circular dependencies
     const getLogoUrl = () => {
-      // Production URL for email images (always accessible)
-      const PRODUCTION_URL = 'https://hrflow.kienthanhtin.com';
-
-      if (typeof window !== 'undefined') {
-        const currentOrigin = window.location.origin;
-        // If on localhost, use production URL for email images
-        if (currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1')) {
-          return `${PRODUCTION_URL}/logo-ktt-do.png`;
-        }
-        return `${currentOrigin}/logo-ktt-do.png`;
-      } else {
-        return `${PRODUCTION_URL}/logo-ktt-do.png`;
-      }
+      return 'https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png';
     };
 
     const fallbackLogoUrl = getLogoUrl();

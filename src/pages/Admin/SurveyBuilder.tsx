@@ -1567,6 +1567,110 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                 )}
               </CardContent>
             </Card>
+
+            {/* Email Auto-response settings */}
+            <Card className="border border-slate-200 mt-6">
+              <CardHeader>
+                <CardTitle className="text-[var(--global-theme-primary,#0f1b3d)] flex items-center gap-2">
+                  <span>📧 Gửi Email Phản Hồi Tự Động</span>
+                </CardTitle>
+                <CardDescription>Cấu hình tự động gửi email cám ơn và xác nhận khi người thực hiện hoàn thành khảo sát</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between p-4 bg-slate-50 rounded border border-slate-100">
+                  <div className="space-y-0.5">
+                    <Label className="text-base font-bold text-[var(--global-theme-primary,#0f1b3d)]">Tự động gửi email</Label>
+                    <p className="text-sm text-slate-500">Gửi mail cám ơn kèm nội dung phản hồi cho người đánh giá</p>
+                  </div>
+                  <Switch 
+                    checked={surveySettings?.email_notifications?.enabled || false} 
+                    onCheckedChange={(val) => {
+                      const prevEmailNotif = surveySettings?.email_notifications || { enabled: false, subject: '', content: '' };
+                      let sub = prevEmailNotif.subject;
+                      let cnt = prevEmailNotif.content;
+                      if (val && !sub && !cnt) {
+                        sub = `Cảm ơn bạn đã hoàn thành khảo sát: {{survey_title}}`;
+                        cnt = `Xin chào {{respondent_name}},\n\nCảm ơn bạn đã dành thời gian hoàn thành phiếu khảo sát "{{survey_title}}".\n\nÝ kiến đóng góp của bạn đã được ghi nhận vào hệ thống.\n\nTrân trọng,\nBan Nhân sự.`;
+                      }
+                      setSurveySettings({
+                        ...surveySettings,
+                        email_notifications: {
+                          ...prevEmailNotif,
+                          enabled: val,
+                          subject: sub,
+                          content: cnt
+                        }
+                      });
+                    }} 
+                    style={{
+                      backgroundColor: (surveySettings?.email_notifications?.enabled) ? (surveySettings.theme_color || "#0f1b3d") : undefined
+                    } as React.CSSProperties}
+                  />
+                </div>
+
+                {surveySettings?.email_notifications?.enabled && (
+                  <div className="space-y-4 pt-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                    <div className="space-y-2">
+                      <Label htmlFor="email-subject">Tiêu đề email</Label>
+                      <Input
+                        id="email-subject"
+                        type="text"
+                        placeholder="Cảm ơn bạn đã hoàn thành khảo sát"
+                        value={surveySettings?.email_notifications?.subject || ""}
+                        onChange={(e) => {
+                          const prev = surveySettings?.email_notifications || { enabled: true, subject: '', content: '' };
+                          setSurveySettings({
+                            ...surveySettings,
+                            email_notifications: {
+                              ...prev,
+                              subject: e.target.value
+                            }
+                          });
+                        }}
+                        className="bg-white"
+                        style={{
+                          borderColor: surveySettings.theme_color ? `${surveySettings.theme_color}40` : undefined
+                        }}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="email-content">Nội dung email phản hồi (Markdown/Text)</Label>
+                      <Textarea
+                        id="email-content"
+                        placeholder="Nội dung chi tiết..."
+                        rows={6}
+                        value={surveySettings?.email_notifications?.content || ""}
+                        onChange={(e) => {
+                          const prev = surveySettings?.email_notifications || { enabled: true, subject: '', content: '' };
+                          setSurveySettings({
+                            ...surveySettings,
+                            email_notifications: {
+                              ...prev,
+                              content: e.target.value
+                            }
+                          });
+                        }}
+                        className="bg-white font-mono text-sm"
+                        style={{
+                          borderColor: surveySettings.theme_color ? `${surveySettings.theme_color}40` : undefined
+                        }}
+                      />
+                      <div className="p-3 bg-slate-50 rounded border border-slate-100 text-xs text-slate-500 space-y-1">
+                        <p className="font-bold text-slate-700">Các biến có thể sử dụng (hệ thống sẽ tự động thay thế khi gửi):</p>
+                        <ul className="list-disc pl-4 space-y-0.5">
+                          <li><code>{"{{respondent_name}}"}</code>: Tên của người điền khảo sát (nếu có câu hỏi Họ và tên)</li>
+                          <li><code>{"{{survey_title}}"}</code>: Tiêu đề của khảo sát</li>
+                          <li><code>{"{{respondent_department}}"}</code>: Bộ phận / phòng ban của người điền</li>
+                          <li><code>{"{{submitted_at}}"}</code>: Thời gian gửi phản hồi</li>
+                        </ul>
+                        <p className="text-slate-400 mt-1">* Lưu ý: Phần chữ ký chính thức của công ty và logo sẽ tự động được thêm vào cuối email (sau phần "Trân trọng,").</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* TAB 3: RESPONSES (RESULTS) */}
