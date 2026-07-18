@@ -1505,7 +1505,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                       <div key={user.id} className="border rounded-lg p-4">
                         <div className="flex items-center justify-between mb-3">
                           <div>
-                            <h3 className="font-medium">{user.full_name || user.email}</h3>
+                            <div className="text-base font-semibold text-slate-900 dark:text-white leading-snug">{user.full_name || user.email}</div>
                             <p className="text-sm text-gray-600">{user.email}</p>
                           </div>
                           <DropdownMenu>
