@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { ClipboardList, CheckCircle2, ChevronRight, ChevronLeft, Send, AlertCircle } from "lucide-react";
 import { SurveyService, Survey, SurveyQuestion, SurveyResponse } from "@/services/surveyService";
 import { UnifiedEmailService } from "@/services/unifiedEmailService";
+import { BrandingHeader } from "@/components/BrandingHeader";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -603,34 +604,18 @@ const PublicSurveyForm: React.FC = () => {
       </div>
 
       {/* 2. Top Branding Header Bar (Floating, Minimalist) */}
-      <header className="relative z-10 w-full max-w-2xl mx-auto px-4 pt-6 flex items-center justify-between border-b border-slate-200/40 pb-4">
-        <div className="flex items-center gap-4">
-          {(companyInfo?.company_logo_url || companyInfo?.logo_url) && (
-            <img 
-              src={companyInfo.company_logo_url || companyInfo.logo_url} 
-              alt="Logo" 
-              className="h-11 w-auto object-contain max-w-[180px] transition-all duration-300 drop-shadow-sm" 
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = "/logo-ktt-do.png";
-              }}
-            />
-          )}
-          <span className="text-sm md:text-base font-black tracking-tight text-slate-800 uppercase">
-            {companyInfo?.company_name || "KIÊN THÀNH TÍN"}
-          </span>
-        </div>
-        <span className="text-[10px] md:text-xs font-black tracking-widest text-slate-500 uppercase bg-slate-100/80 px-3 py-1 rounded-full border border-slate-200/60 shadow-sm">
-          {(() => {
-            const type = survey?.settings?.survey_type;
-            if (type === 'ai_agent') return "Đánh giá AI Agent";
-            if (type === 'process_eval') return "Đánh giá quy trình";
-            if (type === 'employee_opinion') return "Ý kiến nhân viên";
-            if (type === 'kpi_eval') return "Hiệu suất (KPI)";
-            if (type === 'service_quality') return "Chất lượng dịch vụ";
-            return "Ban Giám Đốc";
-          })()}
-        </span>
-      </header>
+      <BrandingHeader 
+        companyId={survey?.settings?.company_id}
+        badgeText={(() => {
+          const type = survey?.settings?.survey_type;
+          if (type === 'ai_agent') return "Đánh giá AI Agent";
+          if (type === 'process_eval') return "Đánh giá quy trình";
+          if (type === 'employee_opinion') return "Ý kiến nhân viên";
+          if (type === 'kpi_eval') return "Hiệu suất (KPI)";
+          if (type === 'service_quality') return "Chất lượng dịch vụ";
+          return "Ban Giám Đốc";
+        })()}
+      />
 
       {/* 3. Main Form Container */}
       <main className="relative z-10 flex-1 max-w-2xl w-full mx-auto px-4 mt-6">
