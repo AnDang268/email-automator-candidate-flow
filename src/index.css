@@ -548,12 +548,26 @@ All colors MUST be HSL.
 .bod-report-theme-root .rounded-sm { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.25) !important; }
 
 /* Button overrides */
-.bod-report-theme-root button:not(.header-action-button),
-.bod-report-theme-root .btn,
-.bod-report-theme-root [role="button"] {
+.bod-report-theme-root button:not(.header-action-button):not(.rounded-full):not([role="switch"]):not([class*="rdp-"]),
+.bod-report-theme-root .btn:not(.rounded-full) {
   border-radius: var(--theme-btn-radius) !important;
   box-shadow: var(--theme-btn-shadow) !important;
 }
+
+.bod-report-theme-root .bg-primary {
+  background-color: var(--theme-btn-bg-custom, hsl(var(--primary))) !important;
+  color: var(--theme-btn-text-custom, hsl(var(--primary-foreground))) !important;
+}
+
+.bod-report-theme-root .bg-primary:hover {
+  filter: brightness(0.92) !important;
+}
+
+/* Button size scale overrides (excluding square/icon buttons) */
+.bod-report-theme-root .h-10:not(.w-10) { height: calc(2.5rem * var(--theme-btn-scale-multiplier, 1)) !important; }
+.bod-report-theme-root .h-9:not(.w-9) { height: calc(2.25rem * var(--theme-btn-scale-multiplier, 1)) !important; }
+.bod-report-theme-root .h-11:not(.w-11) { height: calc(2.75rem * var(--theme-btn-scale-multiplier, 1)) !important; }
+.bod-report-theme-root .h-12:not(.w-12) { height: calc(3rem * var(--theme-btn-scale-multiplier, 1)) !important; }
 
 /* Icon overrides */
 .bod-report-theme-root svg:not(.recharts-surface) {
@@ -771,4 +785,41 @@ html.high-contrast.dark {
   --ring: 240 100% 80% !important;
   --accent: 240 100% 80% !important;
 }
+
+/* Custom Tabs Border Radius Overrides */
+.bod-report-theme-root [role="tablist"],
+html.global-theme-radius [role="tablist"] {
+  border-radius: var(--theme-border-radius, 0.75rem) !important;
+}
+.bod-report-theme-root [role="tab"],
+html.global-theme-radius [role="tab"] {
+  border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.75) !important;
+}
+
+/* ========================================================================
+   GLOBAL BUTTON STYLING OVERRIDES (ACTIVATED VIA html.global-theme-buttons)
+   ======================================================================== */
+
+/* Border radius & Shadow overrides */
+html.global-theme-buttons button:not(.header-action-button):not(.rounded-full):not([role="switch"]):not([class*="rdp-"]),
+html.global-theme-buttons .btn:not(.rounded-full) {
+  border-radius: var(--theme-btn-radius) !important;
+  box-shadow: var(--theme-btn-shadow) !important;
+}
+
+/* Background & Text color overrides for primary default buttons */
+html.global-theme-buttons .bg-primary {
+  background-color: var(--theme-btn-bg-custom, hsl(var(--primary))) !important;
+  color: var(--theme-btn-text-custom, hsl(var(--primary-foreground))) !important;
+}
+html.global-theme-buttons .bg-primary:hover {
+  filter: brightness(0.92) !important;
+}
+
+/* Size Scale overrides (excluding square/icon buttons) */
+html.global-theme-buttons .h-10:not(.w-10) { height: calc(2.5rem * var(--theme-btn-scale-multiplier, 1)) !important; }
+html.global-theme-buttons .h-9:not(.w-9) { height: calc(2.25rem * var(--theme-btn-scale-multiplier, 1)) !important; }
+html.global-theme-buttons .h-11:not(.w-11) { height: calc(2.75rem * var(--theme-btn-scale-multiplier, 1)) !important; }
+html.global-theme-buttons .h-12:not(.w-12) { height: calc(3rem * var(--theme-btn-scale-multiplier, 1)) !important; }
+
 

@@ -371,13 +371,15 @@ export const AssetLabelDesigner = ({ assetsForPrint = [], onClose }: AssetLabelD
                     </div>
 
                     <Tabs defaultValue="content" className="w-full">
-                        <TabsList className="w-full justify-start rounded-none border-b bg-transparent h-12 px-2 gap-2">
-                            <TabsTrigger value="content" className="data-[state=active]:bg-zinc-100 gap-1.5"><ListChecks className="w-4 h-4"/> Nội dung</TabsTrigger>
-                            <TabsTrigger value="qr" className="data-[state=active]:bg-zinc-100 gap-1.5"><QrCode className="w-4 h-4"/> QR/Barcode</TabsTrigger>
-                            <TabsTrigger value="style" className="data-[state=active]:bg-zinc-100 gap-1.5"><Palette className="w-4 h-4"/> Màu sắc</TabsTrigger>
-                            <TabsTrigger value="font" className="data-[state=active]:bg-zinc-100 gap-1.5"><Type className="w-4 h-4"/> Font chữ</TabsTrigger>
-                            <TabsTrigger value="page" className="data-[state=active]:bg-zinc-100 gap-1.5"><FileType className="w-4 h-4"/> Khổ giấy</TabsTrigger>
-                        </TabsList>
+                        <div className="px-6 py-3 border-b bg-white/50 backdrop-blur flex-shrink-0">
+                            <TabsList className="flex gap-1 p-1 bg-slate-100/80 dark:bg-slate-800/50 rounded-xl border border-slate-200/40 dark:border-slate-800/50 w-fit h-auto shadow-sm overflow-x-auto no-scrollbar justify-start">
+                                <TabsTrigger value="content" className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-slate-900 data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"><ListChecks className="w-4 h-4"/> Nội dung</TabsTrigger>
+                                <TabsTrigger value="qr" className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-slate-900 data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"><QrCode className="w-4 h-4"/> QR/Barcode</TabsTrigger>
+                                <TabsTrigger value="style" className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-slate-900 data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"><Palette className="w-4 h-4"/> Màu sắc</TabsTrigger>
+                                <TabsTrigger value="font" className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-slate-900 data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"><Type className="w-4 h-4"/> Font chữ</TabsTrigger>
+                                <TabsTrigger value="page" className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-slate-900 data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"><FileType className="w-4 h-4"/> Khổ giấy</TabsTrigger>
+                            </TabsList>
+                        </div>
 
                         <div className="p-6">
                             <TabsContent value="content" className="space-y-6 mt-0">

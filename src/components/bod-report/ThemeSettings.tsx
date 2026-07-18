@@ -60,8 +60,12 @@ export interface ThemeConfig {
   sidebarPin: "Pinned" | "Floating";
 
   // Component level settings
-  buttonRadius: "Sắc cạnh" | "Hơi bo" | "Mặc định" | "Bo nhiều";
+  buttonRadius: "Sắc cạnh" | "Hơi bo" | "Mặc định" | "Bo nhiều" | "Tròn (Pill)";
   buttonShadow: "Không shadow" | "Shadow nhẹ" | "Shadow nổi" | "Shadow phát quang (glow)";
+  buttonBgColor: string;
+  buttonTextColor: string;
+  buttonSize: "Nhỏ (Compact)" | "Mặc định (Standard)" | "Lớn (Spacious)";
+  scopeButtonStyles: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
   iconStyle: "Outline" | "Filled";
   iconSize: "Nhỏ (14px)" | "Vừa (16px)" | "Lớn (18px)";
   tableBorders: "Có viền" | "Không viền";
@@ -76,7 +80,7 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   fontFamily: "Montserrat",
   baseFontSize: "13px",
   borderRadius: "Mặc định",
-  primaryColor: "Xanh lam",
+  primaryColor: "Đỏ Kiên Thành Tín",
   tableDensity: "Cân bằng",
   dashboardCardSize: "Cân bằng",
   themeMode: "Sáng",
@@ -92,7 +96,7 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   
   scopeFontFamily: "Chỉ Báo cáo BOD",
   scopeFontSize: "Chỉ Báo cáo BOD",
-  scopePrimaryColor: "Chỉ Báo cáo BOD",
+  scopePrimaryColor: "Toàn hệ thống",
   scopeTableDensity: "Chỉ Báo cáo BOD",
   scopeBorderRadius: "Chỉ Báo cáo BOD",
 
@@ -125,6 +129,10 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   // Component level settings
   buttonRadius: "Mặc định",
   buttonShadow: "Shadow nhẹ",
+  buttonBgColor: "#9F0000",
+  buttonTextColor: "#ffffff",
+  buttonSize: "Mặc định (Standard)",
+  scopeButtonStyles: "Toàn hệ thống",
   iconStyle: "Outline",
   iconSize: "Vừa (16px)",
   tableBorders: "Có viền",
@@ -164,6 +172,22 @@ export function hexToHslStr(hex: string): string {
     h /= 6;
   }
   return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+}
+
+// Helper to determine the best contrast color (White or Dark Slate) for a hex background color
+export function getContrastColor(hex: string): string {
+  if (!hex) return "#ffffff";
+  let cleanHex = hex.replace(/^#/, "");
+  if (cleanHex.length === 3) {
+    cleanHex = cleanHex[0] + cleanHex[0] + cleanHex[1] + cleanHex[1] + cleanHex[2] + cleanHex[2];
+  }
+  if (cleanHex.length !== 6) return "#ffffff";
+  const r = parseInt(cleanHex.substring(0, 2), 16);
+  const g = parseInt(cleanHex.substring(2, 4), 16);
+  const b = parseInt(cleanHex.substring(4, 6), 16);
+  // YIQ luminance formula
+  const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+  return yiq >= 128 ? "#0f172a" : "#ffffff";
 }
 
 // Relative luminance for WCAG compliance checking
@@ -411,7 +435,8 @@ export const applyThemeConfigToDOM = (config: ThemeConfig) => {
     "Sắc cạnh": "0px",
     "Hơi bo": "4px",
     "Mặc định": radiusVal,
-    "Bo nhiều": "16px"
+    "Bo nhiều": "16px",
+    "Tròn (Pill)": "9999px"
   };
   const btnShadows: Record<string, string> = {
     "Không shadow": "none",
@@ -421,6 +446,27 @@ export const applyThemeConfigToDOM = (config: ThemeConfig) => {
   };
   root.style.setProperty("--theme-btn-radius", btnRadii[config.buttonRadius] || btnRadii["Mặc định"]);
   root.style.setProperty("--theme-btn-shadow", btnShadows[config.buttonShadow] || btnShadows["Shadow nhẹ"]);
+
+  // Apply custom button colors
+  if (config.buttonBgColor) {
+    root.style.setProperty("--theme-btn-bg-custom", config.buttonBgColor);
+  } else {
+    root.style.removeProperty("--theme-btn-bg-custom");
+  }
+
+  if (config.buttonTextColor) {
+    root.style.setProperty("--theme-btn-text-custom", config.buttonTextColor);
+  } else {
+    root.style.removeProperty("--theme-btn-text-custom");
+  }
+
+  // Apply button size scale multiplier
+  const btnScaleMultipliers: Record<string, string> = {
+    "Nhỏ (Compact)": "0.85",
+    "Mặc định (Standard)": "1.0",
+    "Lớn (Spacious)": "1.15"
+  };
+  root.style.setProperty("--theme-btn-scale-multiplier", btnScaleMultipliers[config.buttonSize] || "1.0");
 
   // Apply Icons
   const iconSizes: Record<string, string> = {
@@ -443,6 +489,7 @@ export const applyThemeConfigToDOM = (config: ThemeConfig) => {
   toggleClass("global-theme-color", config.scopePrimaryColor === "Toàn hệ thống");
   toggleClass("global-theme-density", config.scopeTableDensity === "Toàn hệ thống");
   toggleClass("global-theme-radius", config.scopeBorderRadius === "Toàn hệ thống");
+  toggleClass("global-theme-buttons", config.scopeButtonStyles === "Toàn hệ thống");
   toggleClass("reduced-motion", config.animations === "Tối giản");
 
   // Table styling modifiers
@@ -1407,12 +1454,13 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                           <select
                             value={tempConfig.buttonRadius}
                             onChange={(e) => setTempConfig(prev => ({ ...prev, buttonRadius: e.target.value as any }))}
-                            className="w-full h-9 border rounded px-2"
+                            className="w-full h-9 border rounded px-2 bg-white text-slate-800"
                           >
                             <option value="Sắc cạnh">Sắc cạnh</option>
                             <option value="Hơi bo">Hơi bo</option>
                             <option value="Mặc định">Đồng bộ Card</option>
                             <option value="Bo nhiều">Bo nhiều</option>
+                            <option value="Tròn (Pill)">Bo tròn hoàn toàn (Pill)</option>
                           </select>
                         </div>
                         <div className="space-y-1.5">
@@ -1420,13 +1468,114 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                           <select
                             value={tempConfig.buttonShadow}
                             onChange={(e) => setTempConfig(prev => ({ ...prev, buttonShadow: e.target.value as any }))}
-                            className="w-full h-9 border rounded px-2"
+                            className="w-full h-9 border rounded px-2 bg-white text-slate-800"
                           >
                             <option value="Không shadow">Không shadow</option>
                             <option value="Shadow nhẹ">Shadow nhẹ</option>
                             <option value="Shadow nổi">Shadow nổi</option>
                             <option value="Shadow phát quang (glow)">Phát quang màu chủ đạo (glow)</option>
                           </select>
+                        </div>
+                      </div>
+
+                      {/* New Button Color & Size Settings */}
+                      <div className="grid grid-cols-3 gap-4">
+                        <div className="space-y-1.5">
+                          <label className="font-bold text-slate-700 block">Cỡ nút bấm (Button Size)</label>
+                          <select
+                            value={tempConfig.buttonSize || "Mặc định (Standard)"}
+                            onChange={(e) => setTempConfig(prev => ({ ...prev, buttonSize: e.target.value as any }))}
+                            className="w-full h-9 border rounded px-2 bg-white text-slate-800"
+                          >
+                            <option value="Nhỏ (Compact)">Nhỏ gọn (Compact)</option>
+                            <option value="Mặc định (Standard)">Cân bằng (Standard)</option>
+                            <option value="Lớn (Spacious)">Rộng rãi (Spacious)</option>
+                          </select>
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="font-bold text-slate-700 block flex items-center justify-between">
+                            <span>Màu nền nút chính</span>
+                            {tempConfig.buttonBgColor && (
+                              <button 
+                                type="button" 
+                                className="text-[10px] text-red-500 font-bold hover:underline"
+                                onClick={() => setTempConfig(prev => ({ ...prev, buttonBgColor: "" }))}
+                              >
+                                Xóa
+                              </button>
+                            )}
+                          </label>
+                          <div className="flex gap-1.5 items-center">
+                            <input
+                              type="color"
+                              value={tempConfig.buttonBgColor || "#0f172a"}
+                              onChange={(e) => {
+                                const newBg = e.target.value;
+                                setTempConfig(prev => {
+                                  const contrastColor = getContrastColor(newBg);
+                                  return {
+                                    ...prev,
+                                    buttonBgColor: newBg,
+                                    buttonTextColor: prev.buttonTextColor || contrastColor
+                                  };
+                                });
+                              }}
+                              className="w-9 h-9 p-0.5 border rounded cursor-pointer"
+                            />
+                            <input
+                              type="text"
+                              value={tempConfig.buttonBgColor}
+                              placeholder="Mặc định (Primary)"
+                              onChange={(e) => setTempConfig(prev => ({ ...prev, buttonBgColor: e.target.value }))}
+                              className="flex-1 h-9 border rounded px-2 text-[11px] bg-white text-slate-800"
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="font-bold text-slate-700 block flex items-center justify-between">
+                            <span>Màu chữ nút chính</span>
+                            {tempConfig.buttonTextColor && (
+                              <button 
+                                type="button" 
+                                className="text-[10px] text-red-500 font-bold hover:underline"
+                                onClick={() => setTempConfig(prev => ({ ...prev, buttonTextColor: "" }))}
+                              >
+                                Xóa
+                              </button>
+                            )}
+                          </label>
+                          <div className="flex gap-1.5 items-center">
+                            <input
+                              type="color"
+                              value={tempConfig.buttonTextColor || "#ffffff"}
+                              onChange={(e) => setTempConfig(prev => ({ ...prev, buttonTextColor: e.target.value }))}
+                              className="w-9 h-9 p-0.5 border rounded cursor-pointer"
+                            />
+                            <div className="flex-1 flex flex-col gap-0.5">
+                              <input
+                                type="text"
+                                value={tempConfig.buttonTextColor}
+                                placeholder="Mặc định (Trắng)"
+                                onChange={(e) => setTempConfig(prev => ({ ...prev, buttonTextColor: e.target.value }))}
+                                className="w-full h-9 border rounded px-2 text-[11px] bg-white text-slate-800"
+                              />
+                            </div>
+                          </div>
+                          {tempConfig.buttonBgColor && (
+                            <div className="text-[10px] text-slate-500 flex gap-1 items-center mt-0.5">
+                              <span>Khuyên dùng:</span>
+                              <button
+                                type="button"
+                                className="font-bold underline text-blue-600 hover:text-blue-800"
+                                onClick={() => {
+                                  const rec = getContrastColor(tempConfig.buttonBgColor);
+                                  setTempConfig(prev => ({ ...prev, buttonTextColor: rec }));
+                                }}
+                              >
+                                {getContrastColor(tempConfig.buttonBgColor) === "#ffffff" ? "Màu Trắng (#FFF)" : "Màu Tối (#0F)"}
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -1736,6 +1885,29 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                         onClick={() => setTempConfig(prev => ({ ...prev, scopeBorderRadius: scope as any }))}
                         className={`flex-1 h-10 px-2 text-xs font-semibold rounded-lg border cursor-pointer transition-all ${
                           tempConfig.scopeBorderRadius === scope
+                            ? "border-primary bg-primary/5 text-primary shadow-sm"
+                            : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        {scope}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 4.6. Phạm vi Nút bấm */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Áp dụng Nút bấm (Colors, Radius, Shadows, Size)
+                  </label>
+                  <div className="flex gap-2">
+                    {["Toàn hệ thống", "Chỉ Báo cáo BOD"].map((scope) => (
+                      <button
+                        key={scope}
+                        type="button"
+                        onClick={() => setTempConfig(prev => ({ ...prev, scopeButtonStyles: scope as any }))}
+                        className={`flex-1 h-10 px-2 text-xs font-semibold rounded-lg border cursor-pointer transition-all ${
+                          tempConfig.scopeButtonStyles === scope
                             ? "border-primary bg-primary/5 text-primary shadow-sm"
                             : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                         }`}

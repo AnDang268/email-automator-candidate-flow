@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import { 
   Dialog, 
   DialogContent, 
@@ -69,6 +70,7 @@ export const AssetFormDialog = ({
   saving,
   departments = []
 }: AssetFormDialogProps) => {
+  const { t } = useTranslation();
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = React.useState(false);
   const [openDepartmentCombobox, setOpenDepartmentCombobox] = React.useState(false);
 
@@ -86,10 +88,10 @@ export const AssetFormDialog = ({
               </div>
               <div>
                 <DialogTitle className="text-xl font-bold tracking-tight">
-                  {editingAsset ? 'Chỉnh sửa tài sản' : 'Thêm tài sản mới'}
+                  {editingAsset ? t('assets.form.editTitle') : t('assets.form.addTitle')}
                 </DialogTitle>
                 <DialogDescription>
-                  {editingAsset ? 'Cập nhật thông tin chi tiết cho tài sản hiện có' : 'Nhập thông tin để thêm tài sản mới vào hệ thống'}
+                  {editingAsset ? t('assets.form.editDesc') : t('assets.form.addDesc')}
                 </DialogDescription>
               </div>
             </div>
@@ -98,26 +100,26 @@ export const AssetFormDialog = ({
           <div className="p-6 pt-2">
             <Tabs defaultValue="basic" className="w-full">
               <TabsList className="flex w-full mb-6 bg-slate-100/50 p-1 rounded-xl overflow-x-auto">
-                <TabsTrigger value="basic" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">📋 Cơ bản</TabsTrigger>
+                <TabsTrigger value="basic" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">{t('assets.form.tabBasic')}</TabsTrigger>
                 
                 {(['IT', 'COMPUTER', 'SERVER', 'MOBILE', 'PRINTER', 'CAMERA', 'MEETING_EQUIPMENT'].includes(formData.category)) && (
-                  <TabsTrigger value="spec" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">💻 Kỹ thuật</TabsTrigger>
+                  <TabsTrigger value="spec" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">{t('assets.form.tabSpec')}</TabsTrigger>
                 )}
 
                 {formData.category === 'SOFTWARE' && (
-                  <TabsTrigger value="software" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">💿 Phần mềm</TabsTrigger>
+                  <TabsTrigger value="software" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">{t('assets.form.tabSoftware')}</TabsTrigger>
                 )}
 
-                <TabsTrigger value="purchase" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">💰 Mua sắm</TabsTrigger>
+                <TabsTrigger value="purchase" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">{t('assets.form.tabPurchase')}</TabsTrigger>
                 
                 {formData.category === 'MOBILE' && (
-                  <TabsTrigger value="network" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">🌐 Mạng/SIM</TabsTrigger>
+                  <TabsTrigger value="network" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">{t('assets.form.tabNetwork')}</TabsTrigger>
                 )}
                 
-                <TabsTrigger value="other" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">⚙️ Khác</TabsTrigger>
+                <TabsTrigger value="other" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">{t('assets.form.tabOther')}</TabsTrigger>
                 
                 {editingAsset && (
-                  <TabsTrigger value="liquidation" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm text-red-600 data-[state=active]:text-red-700">⚖️ Thanh lý</TabsTrigger>
+                  <TabsTrigger value="liquidation" className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm text-red-600 data-[state=active]:text-red-700">{t('assets.form.tabLiquidation')}</TabsTrigger>
                 )}
               </TabsList>
 
@@ -125,10 +127,10 @@ export const AssetFormDialog = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
                   <div className="flex flex-col gap-1.5">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Package className="w-4 h-4 text-slate-400 shrink-0" /> Tên tài sản <span className="text-red-500">*</span>
+                      <Package className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.assetName')} <span className="text-red-500">*</span>
                     </Label>
                     <Input
-                      placeholder="VD: MacBook Pro 14 M3..."
+                      placeholder={t('assets.form.assetNamePlaceholder')}
                       value={formData.asset_name}
                       onChange={(e) => setFormData({ ...formData, asset_name: e.target.value })}
                       required
@@ -137,10 +139,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Hash className="w-4 h-4 text-slate-400 shrink-0" /> Mã tài sản (Hệ thống) <span className="text-red-500">*</span>
+                      <Hash className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.assetCode')} <span className="text-red-500">*</span>
                     </Label>
                     <Input
-                      placeholder="VD: LAP-001..."
+                      placeholder={t('assets.form.assetCodePlaceholder')}
                       value={formData.asset_code}
                       onChange={(e) => setFormData({ ...formData, asset_code: e.target.value })}
                       required
@@ -149,10 +151,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label className="text-sm font-bold flex items-center gap-2 text-blue-700 min-h-[1.5rem]">
-                      <QrCode className="w-4 h-4 text-blue-400 shrink-0" /> Mã tài sản (Tem dán)
+                      <QrCode className="w-4 h-4 text-blue-400 shrink-0" /> {t('assets.form.labelAssetCode')}
                     </Label>
                     <Input
-                      placeholder="Tự động hoặc nhập tay..."
+                      placeholder={t('assets.form.labelAssetCodePlaceholder')}
                       value={formData.label_asset_code}
                       onChange={(e) => setFormData({ ...formData, label_asset_code: e.target.value })}
                       className="h-10 rounded-lg border-blue-200 bg-blue-50/50 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all font-mono"
@@ -160,21 +162,21 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Layers className="w-4 h-4 text-slate-400 shrink-0" /> Loại tài sản <span className="text-red-500">*</span>
+                      <Layers className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.category')} <span className="text-red-500">*</span>
                     </Label>
                     <Select
                       value={formData.category}
                       onValueChange={(value) => setFormData({ ...formData, category: value })}
                     >
                       <SelectTrigger className="h-10 rounded-lg border-slate-200 bg-white shadow-sm">
-                        <SelectValue placeholder="Chọn loại" />
+                        <SelectValue placeholder={t('assets.form.selectCategory')} />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl border-slate-200 shadow-xl">
                         {categoryOptions.map((opt) => (
                           <SelectItem key={opt.value} value={opt.value} className="py-2">
                             <span className="flex items-center gap-2">
                               <span>{opt.icon}</span>
-                              <span>{opt.label}</span>
+                              <span>{t(`assets.categories.${opt.value}`, opt.label)}</span>
                             </span>
                           </SelectItem>
                         ))}
@@ -183,7 +185,7 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="flex flex-col lg:col-span-1 gap-1.5">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> Bộ phận sử dụng
+                      <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.department')}
                     </Label>
                     <div className="flex gap-2">
                         <Popover open={openDepartmentCombobox} onOpenChange={setOpenDepartmentCombobox}>
@@ -195,7 +197,7 @@ export const AssetFormDialog = ({
                               className="flex-grow justify-between h-10 rounded-lg border-slate-200 text-left font-normal bg-white"
                             >
                               <span className="truncate">
-                                {formData.department || "Chọn bộ phận..."}
+                                {formData.department || t('assets.form.selectDepartment')}
                               </span>
                               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
@@ -230,8 +232,6 @@ export const AssetFormDialog = ({
                                   <CommandItem
                                     className="border-t border-slate-100 mt-1 pt-3 text-blue-600 font-bold justify-center"
                                     onSelect={() => {
-                                      // Logic to add new might be too complex here, 
-                                      // but we allow manual override via Input if needed
                                       setOpenDepartmentCombobox(false);
                                     }}
                                   >
@@ -254,10 +254,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <MapPin className="w-4 h-4 text-slate-400 shrink-0" /> Vị trí
+                      <MapPin className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.location')}
                     </Label>
                     <Input
-                      placeholder="VD: Tầng 3, Phòng họp A..."
+                      placeholder={t('assets.form.locationPlaceholder')}
                       value={formData.location}
                       onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                       className="h-10 rounded-lg border-slate-200 focus:ring-2 focus:ring-blue-500 transition-all bg-white"
@@ -267,7 +267,7 @@ export const AssetFormDialog = ({
 
                 <div className="space-y-2">
                   <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                    <User className="w-4 h-4 text-slate-400 shrink-0" /> Người sử dụng
+                    <User className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.user')}
                   </Label>
                   <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
                     <PopoverTrigger asChild>
@@ -279,7 +279,7 @@ export const AssetFormDialog = ({
                       >
                         {formData.employee_id
                           ? employees.find((emp) => emp.id === formData.employee_id)?.full_name
-                          : "Chọn nhân viên..."}
+                          : t('assets.form.selectUser')}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
@@ -298,7 +298,7 @@ export const AssetFormDialog = ({
                               className="py-3"
                             >
                               <Check className={cn("mr-2 h-4 w-4", !formData.employee_id ? "opacity-100" : "opacity-0")} />
-                              Không có (Trong kho)
+                              {t('assets.form.noUser')}
                             </CommandItem>
                             {employees.map((emp) => (
                               <CommandItem
@@ -329,10 +329,10 @@ export const AssetFormDialog = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> Hãng sản xuất
+                      <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.manufacturer')}
                     </Label>
                     <Input
-                      placeholder="VD: Apple, Dell, HP..."
+                      placeholder={t('assets.form.manufacturerPlaceholder')}
                       value={formData.manufacturer || ''}
                       onChange={(e) => setFormData({ ...formData, manufacturer: e.target.value })}
                       className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
@@ -340,10 +340,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Package className="w-4 h-4 text-slate-400 shrink-0" /> Model / Đời máy
+                      <Package className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.model')}
                     </Label>
                     <Input
-                      placeholder="VD: MacBook Pro 2023..."
+                      placeholder={t('assets.form.modelPlaceholder')}
                       value={formData.model || ''}
                       onChange={(e) => setFormData({ ...formData, model: e.target.value })}
                       className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
@@ -351,10 +351,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Cpu className="w-4 h-4 text-slate-400 shrink-0" /> Bộ vi xử lý (CPU)
+                      <Cpu className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.cpu')}
                     </Label>
                     <Input
-                      placeholder="VD: Apple M3 Max..."
+                      placeholder={t('assets.form.cpuPlaceholder')}
                       value={formData.cpu || ''}
                       onChange={(e) => setFormData({ ...formData, cpu: e.target.value })}
                       className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
@@ -362,10 +362,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Database className="w-4 h-4 text-slate-400 shrink-0" /> Dung lượng RAM
+                      <Database className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.ram')}
                     </Label>
                     <Input
-                      placeholder="VD: 16GB, 32GB..."
+                      placeholder={t('assets.form.ramPlaceholder')}
                       value={formData.ram || ''}
                       onChange={(e) => setFormData({ ...formData, ram: e.target.value })}
                       className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
@@ -373,10 +373,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <HardDrive className="w-4 h-4 text-slate-400 shrink-0" /> Ổ cứng (Storage)
+                      <HardDrive className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.storage')}
                     </Label>
                     <Input
-                      placeholder="VD: 512GB SSD..."
+                      placeholder={t('assets.form.storagePlaceholder')}
                       value={formData.storage || ''}
                       onChange={(e) => setFormData({ ...formData, storage: e.target.value })}
                       className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
@@ -384,10 +384,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Monitor className="w-4 h-4 text-slate-400 shrink-0" /> Card đồ họa (GPU)
+                      <Monitor className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.gpu')}
                     </Label>
                     <Input
-                      placeholder="VD: RTX 4060..."
+                      placeholder={t('assets.form.gpuPlaceholder')}
                       value={formData.gpu || ''}
                       onChange={(e) => setFormData({ ...formData, gpu: e.target.value })}
                       className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
@@ -395,10 +395,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Disc className="w-4 h-4 text-slate-400 shrink-0" /> Hệ điều hành
+                      <Disc className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.os')}
                     </Label>
                     <Input
-                      placeholder="VD: Windows, macOS..."
+                      placeholder={t('assets.form.osPlaceholder')}
                       value={formData.os || ''}
                       onChange={(e) => setFormData({ ...formData, os: e.target.value })}
                       className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
@@ -406,10 +406,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Info className="w-4 h-4 text-slate-400 shrink-0" /> Phiên bản OS
+                      <Info className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.osVersion')}
                     </Label>
                     <Input
-                      placeholder="VD: 11 Pro, Sonoma 14..."
+                      placeholder={t('assets.form.osVersionPlaceholder')}
                       value={formData.os_version || ''}
                       onChange={(e) => setFormData({ ...formData, os_version: e.target.value })}
                       className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
@@ -422,10 +422,10 @@ export const AssetFormDialog = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" /> Mã bản quyền (License Key)
+                      <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.licenseKey')}
                     </Label>
                     <Input
-                      placeholder="VD: XXXX-YYYY-ZZZZ..."
+                      placeholder={t('assets.form.licenseKeyPlaceholder')}
                       value={formData.software_license_id || ''}
                       onChange={(e) => setFormData({ ...formData, software_license_id: e.target.value })}
                       className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
@@ -433,7 +433,7 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-slate-400" /> Số lượng Seat / User
+                      <Layers className="w-4 h-4 text-slate-400" /> {t('assets.form.seatCount')}
                     </Label>
                     <Input
                       type="number"
@@ -444,16 +444,16 @@ export const AssetFormDialog = ({
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Nhà cung cấp phần mềm</Label>
+                    <Label className="text-sm font-semibold flex items-center gap-2">{t('assets.form.vendorName')}</Label>
                     <Input
-                      placeholder="VD: Microsoft, Adobe..."
+                      placeholder={t('assets.form.vendorNamePlaceholder')}
                       value={formData.vendor_name || ''}
                       onChange={(e) => setFormData({ ...formData, vendor_name: e.target.value })}
                       className="h-10 rounded-lg border-slate-200"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Loại hình cấp phép</Label>
+                    <Label className="text-sm font-semibold flex items-center gap-2">{t('assets.form.licensingType')}</Label>
                     <Select
                       value={formData.licensing_type || 'SUBSCRIPTION'}
                       onValueChange={(value) => setFormData({ ...formData, licensing_type: value })}
@@ -462,14 +462,14 @@ export const AssetFormDialog = ({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl border-slate-200 shadow-xl">
-                        <SelectItem value="SUBSCRIPTION">Thuê bao (Subscription)</SelectItem>
-                        <SelectItem value="PERPETUAL">Vĩnh viễn (Perpetual)</SelectItem>
-                        <SelectItem value="OPEN_SOURCE">Mã nguồn mở</SelectItem>
+                        <SelectItem value="SUBSCRIPTION">{t('assets.form.licensingTypeSubscription')}</SelectItem>
+                        <SelectItem value="PERPETUAL">{t('assets.form.licensingTypePerpetual')}</SelectItem>
+                        <SelectItem value="OPEN_SOURCE">{t('assets.form.licensingTypeOpenSource')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Chu kỳ thanh toán</Label>
+                    <Label className="text-sm font-semibold flex items-center gap-2">{t('assets.form.billingCycle')}</Label>
                     <Select
                       value={formData.billing_cycle || 'YEARLY'}
                       onValueChange={(value) => setFormData({ ...formData, billing_cycle: value })}
@@ -478,14 +478,14 @@ export const AssetFormDialog = ({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl border-slate-200 shadow-xl">
-                        <SelectItem value="MONTHLY">Hàng tháng</SelectItem>
-                        <SelectItem value="YEARLY">Hàng năm</SelectItem>
-                        <SelectItem value="ONCE">Một lần</SelectItem>
+                        <SelectItem value="MONTHLY">{t('assets.form.billingCycleMonthly')}</SelectItem>
+                        <SelectItem value="YEARLY">{t('assets.form.billingCycleYearly')}</SelectItem>
+                        <SelectItem value="ONCE">{t('assets.form.billingCycleOnce')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Ngày gia hạn tiếp theo</Label>
+                    <Label className="text-sm font-semibold flex items-center gap-2">{t('assets.form.nextRenewDate')}</Label>
                     <Input
                       type="date"
                       value={formData.subscription_renew_date || ''}
@@ -500,7 +500,7 @@ export const AssetFormDialog = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Calendar className="w-4 h-4 text-slate-400 shrink-0" /> Ngày mua
+                      <Calendar className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.purchaseDate')}
                     </Label>
                     <Input
                       type="date"
@@ -511,7 +511,7 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <CircleDollarSign className="w-4 h-4 text-slate-400 shrink-0" /> Giá mua (VNĐ)
+                      <CircleDollarSign className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.purchasePrice')}
                     </Label>
                     <Input
                       type="number"
@@ -523,7 +523,7 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" /> Hạn bảo hành
+                      <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.warrantyEndDate')}
                     </Label>
                     <Input
                       type="date"
@@ -534,10 +534,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> Nhà cung cấp
+                      <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.supplier')}
                     </Label>
                     <Input
-                      placeholder="VD: Phong Vũ, FPT..."
+                      placeholder={t('assets.form.supplierPlaceholder')}
                       value={formData.supplier}
                       onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
                       className="h-10 rounded-lg border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 transition-all bg-white"
@@ -545,17 +545,17 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2 md:col-span-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Link className="w-4 h-4 text-slate-400 shrink-0" /> Liên kết Ngân sách (Budget Item)
+                      <Link className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.budgetLink')}
                     </Label>
                     <Select
                       value={formData.budget_item_id || 'none'}
                       onValueChange={(value) => setFormData({ ...formData, budget_item_id: value === 'none' ? null : value })}
                     >
                       <SelectTrigger className="h-10 rounded-lg border-slate-200">
-                        <SelectValue placeholder="Chọn khoản ngân sách" />
+                        <SelectValue placeholder={t('assets.form.selectBudget')} />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl border-slate-200 shadow-xl max-h-[300px]">
-                        <SelectItem value="none">Không liên kết</SelectItem>
+                        <SelectItem value="none">{t('assets.form.noBudget')}</SelectItem>
                         {budgetItems.map((item) => (
                           <SelectItem key={item.id} value={item.id}>
                             <div className="flex flex-col">
@@ -566,7 +566,7 @@ export const AssetFormDialog = ({
                         ))}
                       </SelectContent>
                     </Select>
-                    <p className="text-[10px] text-zinc-500 italic">Liên kết này để theo dõi tiến độ chi tiêu thực tế so với ngân sách đã duyệt.</p>
+                    <p className="text-[10px] text-zinc-500 italic">{t('assets.form.budgetLinkDesc')}</p>
                   </div>
                 </div>
               </TabsContent>
@@ -575,10 +575,10 @@ export const AssetFormDialog = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold flex items-center gap-2">
-                      <Globe className="w-4 h-4 text-slate-400" /> Hostname
+                      <Globe className="w-4 h-4 text-slate-400" /> {t('assets.form.hostname')}
                     </Label>
                     <Input
-                      placeholder="VD: LAPTOP-IT-01..."
+                      placeholder={t('assets.form.hostnamePlaceholder')}
                       value={formData.hostname || ''}
                       onChange={(e) => setFormData({ ...formData, hostname: e.target.value })}
                       className="h-10 rounded-lg border-slate-200"
@@ -586,19 +586,19 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold flex items-center gap-2">
-                      <Wifi className="w-4 h-4 text-slate-400" /> Địa chỉ IP
+                      <Wifi className="w-4 h-4 text-slate-400" /> {t('assets.form.ipAddress')}
                     </Label>
                     <Input
-                      placeholder="VD: 192.168.1.15..."
+                      placeholder={t('assets.form.ipAddressPlaceholder')}
                       value={formData.ip_address || ''}
                       onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })}
                       className="h-10 rounded-lg border-slate-200"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Địa chỉ MAC</Label>
+                    <Label className="text-sm font-semibold flex items-center gap-2">{t('assets.form.macAddress')}</Label>
                     <Input
-                      placeholder="VD: AA:BB:CC:DD:EE:FF..."
+                      placeholder={t('assets.form.macAddressPlaceholder')}
                       value={formData.mac_address || ''}
                       onChange={(e) => setFormData({ ...formData, mac_address: e.target.value })}
                       className="h-10 rounded-lg border-slate-200"
@@ -606,37 +606,37 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold flex items-center gap-2">
-                      <Smartphone className="w-4 h-4 text-slate-400" /> Số điện thoại / SIM
+                      <Smartphone className="w-4 h-4 text-slate-400" /> {t('assets.form.phoneNumber')}
                     </Label>
                     <Input
-                      placeholder="VD: 090xxxxxxx..."
+                      placeholder={t('assets.form.phoneNumberPlaceholder')}
                       value={formData.phone_number || ''}
                       onChange={(e) => setFormData({ ...formData, phone_number: e.target.value })}
                       className="h-10 rounded-lg border-slate-200"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">IMEI / Serial SIM</Label>
+                    <Label className="text-sm font-semibold flex items-center gap-2">{t('assets.form.imei')}</Label>
                     <Input
-                      placeholder="VD: 861234..."
+                      placeholder={t('assets.form.imeiPlaceholder')}
                       value={formData.imei || ''}
                       onChange={(e) => setFormData({ ...formData, imei: e.target.value })}
                       className="h-10 rounded-lg border-slate-200"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Nhà mạng</Label>
+                    <Label className="text-sm font-semibold flex items-center gap-2">{t('assets.form.carrier')}</Label>
                     <Input
-                      placeholder="VD: Viettel, Mobifone..."
+                      placeholder={t('assets.form.carrierPlaceholder')}
                       value={formData.carrier || ''}
                       onChange={(e) => setFormData({ ...formData, carrier: e.target.value })}
                       className="h-10 rounded-lg border-slate-200"
                     />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <Label className="text-sm font-semibold flex items-center gap-2">Gói cước dữ liệu</Label>
+                    <Label className="text-sm font-semibold flex items-center gap-2">{t('assets.form.dataPlan')}</Label>
                     <Input
-                      placeholder="VD: V120, 4G Unlimited..."
+                      placeholder={t('assets.form.dataPlanPlaceholder')}
                       value={formData.data_plan || ''}
                       onChange={(e) => setFormData({ ...formData, data_plan: e.target.value })}
                       className="h-10 rounded-lg border-slate-200"
@@ -649,14 +649,14 @@ export const AssetFormDialog = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <RefreshCw className="w-4 h-4 text-slate-400 shrink-0" /> Trạng thái <span className="text-red-500">*</span>
+                      <RefreshCw className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.status')} <span className="text-red-500">*</span>
                     </Label>
                     <Select
                       value={formData.status}
                       onValueChange={(value: any) => setFormData({ ...formData, status: value })}
                     >
                       <SelectTrigger className="h-10 rounded-lg border-slate-200">
-                        <SelectValue placeholder="Chọn trạng thái" />
+                        <SelectValue placeholder={t('assets.form.selectStatus')} />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl border-slate-200 shadow-xl">
                         {statusOptions.map((opt) => (
@@ -672,21 +672,21 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Info className="w-4 h-4 text-slate-400 shrink-0" /> Tình trạng <span className="text-red-500">*</span>
+                      <Info className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.condition')} <span className="text-red-500">*</span>
                     </Label>
                     <Select
                       value={formData.condition}
                       onValueChange={(value: any) => setFormData({ ...formData, condition: value })}
                     >
                       <SelectTrigger className="h-10 rounded-lg border-slate-200">
-                        <SelectValue placeholder="Chọn tình trạng" />
+                        <SelectValue placeholder={t('assets.form.selectCondition')} />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl border-slate-200 shadow-xl">
                         {conditionOptions.map((opt) => (
                           <SelectItem key={opt.value} value={opt.value} className="py-2">
                             <span className="flex items-center gap-2">
                               <span>{opt.icon}</span>
-                              <Badge variant="outline" className={cn("text-[10px]", opt.color)}>{opt.label}</Badge>
+                              <Badge variant="outline" className={cn("text-[10px]", opt.color)}>{t(`assets.conditions.${opt.value}`, opt.label)}</Badge>
                             </span>
                           </SelectItem>
                         ))}
@@ -695,7 +695,7 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Layers className="w-4 h-4 text-slate-400 shrink-0" /> Số lượng (mặc định 1)
+                      <Layers className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.quantity')}
                     </Label>
                     <Input
                       type="number"
@@ -707,10 +707,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Hash className="w-4 h-4 text-slate-400 shrink-0" /> Số Serial / IMEI
+                      <Hash className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.serialNumber')}
                     </Label>
                     <Input
-                      placeholder="VD: SN123456789..."
+                      placeholder={t('assets.form.serialNumberPlaceholder')}
                       value={formData.serial_number}
                       onChange={(e) => setFormData({ ...formData, serial_number: e.target.value })}
                       className="h-10 rounded-lg border-slate-200"
@@ -718,9 +718,9 @@ export const AssetFormDialog = ({
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold">Ghi chú</Label>
+                  <Label className="text-sm font-semibold">{t('assets.form.notes')}</Label>
                   <Textarea
-                    placeholder="Thông tin bổ sung về tài sản..."
+                    placeholder={t('assets.form.notesPlaceholder')}
                     value={formData.notes || ''}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     className="min-h-[100px] rounded-xl border-slate-200 resize-none"
@@ -732,9 +732,9 @@ export const AssetFormDialog = ({
                 <div className="bg-red-50 border border-red-100 p-4 rounded-xl flex items-start gap-3 mb-4">
                   <AlertTriangle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-sm font-bold text-red-800">Lưu ý quan trọng về Thanh lý</h4>
+                    <h4 className="text-sm font-bold text-red-800">{t('assets.form.liquidationWarnTitle')}</h4>
                     <p className="text-xs text-red-700 leading-relaxed mt-1">
-                      Việc chuyển trạng thái sang <strong>Đã thanh lý</strong> đồng nghĩa với việc tài sản này không còn thuộc quyền quản lý hiện tại của công ty và sẽ được hạch toán giảm tài sản. Hành động này thường đi kèm với Biên bản thanh lý cho phòng kế toán.
+                      {t('assets.form.liquidationWarnDesc')}
                     </p>
                   </div>
                 </div>
@@ -742,7 +742,7 @@ export const AssetFormDialog = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Calendar className="w-4 h-4 text-slate-400 shrink-0" /> Ngày thanh lý
+                      <Calendar className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.disposalDate')}
                     </Label>
                     <Input
                       type="date"
@@ -753,7 +753,7 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <CircleDollarSign className="w-4 h-4 text-slate-400 shrink-0" /> Giá thu hồi (VNĐ)
+                      <CircleDollarSign className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.disposalPrice')}
                     </Label>
                     <Input
                       type="number"
@@ -765,10 +765,10 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <User className="w-4 h-4 text-slate-400 shrink-0" /> Người/Đơn vị nhận
+                      <User className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.disposalRecipient')}
                     </Label>
                     <Input
-                      placeholder="VD: Công ty phế liệu, Nhân viên mua lại..."
+                      placeholder={t('assets.form.disposalRecipientPlaceholder')}
                       value={formData.disposal_recipient || ''}
                       onChange={(e) => setFormData({ ...formData, disposal_recipient: e.target.value })}
                       className="h-10 rounded-lg border-slate-200"
@@ -776,7 +776,7 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Gavel className="w-4 h-4 text-slate-400 shrink-0" /> Hình thức thanh lý
+                      <Gavel className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.disposalMethod')}
                     </Label>
                     <Select
                       value={formData.disposal_method || 'SOLD'}
@@ -786,19 +786,19 @@ export const AssetFormDialog = ({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl border-slate-200 shadow-xl">
-                        <SelectItem value="SOLD">Bán thanh lý</SelectItem>
-                        <SelectItem value="SCRAP">Bán phế liệu / Hủy bỏ</SelectItem>
-                        <SelectItem value="DONATED">Tặng / Quyên góp</SelectItem>
-                        <SelectItem value="LOST">Mất mát / Thất lạc</SelectItem>
+                        <SelectItem value="SOLD">{t('assets.form.disposalMethodSold')}</SelectItem>
+                        <SelectItem value="SCRAP">{t('assets.form.disposalMethodScrap')}</SelectItem>
+                        <SelectItem value="DONATED">{t('assets.form.disposalMethodDonated')}</SelectItem>
+                        <SelectItem value="LOST">{t('assets.form.disposalMethodLost')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2 md:col-span-2">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <FileText className="w-4 h-4 text-slate-400 shrink-0" /> Lý do chi tiết
+                      <FileText className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.disposalReason')}
                     </Label>
                     <Input
-                      placeholder="VD: Máy hỏng mainboard, chi phí sửa chữa quá cao..."
+                      placeholder={t('assets.form.disposalReasonPlaceholder')}
                       value={formData.disposal_reason || ''}
                       onChange={(e) => setFormData({ ...formData, disposal_reason: e.target.value })}
                       className="h-10 rounded-lg border-slate-200"
@@ -816,7 +816,7 @@ export const AssetFormDialog = ({
               onClick={onClose}
               className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto rounded-xl hover:bg-slate-100 transition-all border-slate-200 text-slate-600 font-semibold"
             >
-              <X className="w-4 h-4 mr-2" /> Hủy bỏ
+              <X className="w-4 h-4 mr-2" /> {t('common.cancel', 'Hủy bỏ')}
             </Button>
             <Button 
               type="submit" 
@@ -826,12 +826,12 @@ export const AssetFormDialog = ({
               {saving ? (
                 <>
                   <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                  Đang xử lý...
+                  {t('common.saving', 'Đang xử lý...')}
                 </>
               ) : (
                 <>
                   <Save className="mr-2 h-4 w-4" />
-                  {editingAsset ? 'Cập nhật tài sản' : 'Lưu tài sản'}
+                  {editingAsset ? t('common.saveChanges', 'Cập nhật') : t('common.save', 'Lưu')}
                 </>
               )}
             </Button>

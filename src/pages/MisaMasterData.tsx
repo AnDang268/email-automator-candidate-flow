@@ -55,6 +55,44 @@ const BoolBadge = ({ val, trueLabel = 'Active', falseLabel = 'Inactive' }: { val
 
 export default function MisaMasterData() {
   const { t, i18n } = useTranslation();
+
+  const [themeConfig, setThemeConfig] = useState<any>(() => {
+    try {
+      const stored = localStorage.getItem("bod-report-theme-config");
+      return stored ? JSON.parse(stored) : { borderRadius: "Mặc định", primaryColor: "Xanh lam" };
+    } catch {
+      return { borderRadius: "Mặc định", primaryColor: "Xanh lam" };
+    }
+  });
+
+  useEffect(() => {
+    const handleThemeChange = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      if (customEvent.detail) {
+        setThemeConfig(customEvent.detail);
+      }
+    };
+    window.addEventListener("bod-theme-changed", handleThemeChange);
+    return () => window.removeEventListener("bod-theme-changed", handleThemeChange);
+  }, []);
+
+  const radii: Record<string, string> = {
+    "Sắc cạnh": "0px",
+    "Hơi bo": "6px",
+    "Mặc định": "12px",
+    "Bo nhiều": "24px"
+  };
+
+  const colors: Record<string, { primary: string; gradient: string }> = {
+    "Đỏ Kiên Thành Tín": { primary: "0 100% 31%", gradient: "linear-gradient(135deg, #990000 0%, #660000 100%)" },
+    "Xám tối giản": { primary: "215 25% 27%", gradient: "linear-gradient(135deg, #334155 0%, #1e293b 100%)" },
+    "Xanh lam": { primary: "220 79% 15%", gradient: "linear-gradient(135deg, #0f1b3d 0%, #0a1026 100%)" },
+    "Xanh lục bảo": { primary: "161 94% 20%", gradient: "linear-gradient(135deg, #064e3b 0%, #022c22 100%)" },
+    "Xanh chàm": { primary: "243 75% 30%", gradient: "linear-gradient(135deg, #312e81 0%, #1e1b4b 100%)" }
+  };
+
+  const themeRadius = radii[themeConfig.borderRadius] || radii["Mặc định"];
+  const colorScheme = colors[themeConfig.primaryColor] || colors["Xanh lam"];
   const { toast } = useToast();
   const { can } = usePermissions();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -359,7 +397,17 @@ export default function MisaMasterData() {
 
   return (
     <ErrorBoundaryWrapper>
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="page-container flex flex-col h-screen overflow-hidden font-['Be_Vietnam_Pro'] animate-in fade-in duration-500">
+      <Tabs 
+        value={activeTab} 
+        onValueChange={handleTabChange} 
+        className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden font-['Be_Vietnam_Pro'] animate-in fade-in duration-500"
+        style={{
+          "--theme-border-radius": themeRadius,
+          "--radius": themeRadius,
+          "--primary": colorScheme.primary,
+          "--ring": colorScheme.primary,
+        } as React.CSSProperties}
+      >
         <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b flex-shrink-0">
           <PageHeader
             title={t('misa.title')}
@@ -367,8 +415,8 @@ export default function MisaMasterData() {
             badge="MISA"
           />
           
-          <div className="bg-white/95 backdrop-blur px-4 sm:px-6 border-t border-gray-100">
-            <TabsList className="flex flex-wrap h-auto bg-transparent border-none p-0 gap-2 overflow-x-auto no-scrollbar justify-start">
+          <div className="bg-white/95 backdrop-blur px-4 sm:px-6 py-3 border-t border-gray-100 flex-shrink-0">
+            <TabsList className="flex flex-wrap gap-1 p-1 bg-slate-100/80 dark:bg-slate-800/50 rounded-xl border border-slate-200/40 dark:border-slate-800/50 w-fit h-auto shadow-sm overflow-x-auto no-scrollbar justify-start">
               {[
                 { id: 'customers', label: t('misa.tabs.customers'), icon: <Users className="h-4 w-4" /> },
                 { id: 'products', label: t('misa.tabs.products'), icon: <Box className="h-4 w-4" /> },
@@ -381,8 +429,8 @@ export default function MisaMasterData() {
                   key={tab.id} 
                   value={tab.id}
                   className={cn(
-                    "flex items-center gap-2 px-4 py-3 border-b-2 border-transparent data-[state=active]:border-[#be123c] data-[state=active]:text-[#be123c] rounded-none bg-transparent hover:text-[#be123c] transition-all",
-                    "text-sm font-medium whitespace-nowrap"
+                    "flex items-center gap-2 px-4.5 py-2 rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading",
+                    "text-sm font-semibold whitespace-nowrap"
                   )}
                 >
                   {tab.icon}

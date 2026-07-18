@@ -83,6 +83,44 @@ interface AppCategory {
 export function BudgetManager() {
   const { toast } = useToast();
   const { t } = useTranslation();
+
+  const [themeConfig, setThemeConfig] = useState<any>(() => {
+    try {
+      const stored = localStorage.getItem("bod-report-theme-config");
+      return stored ? JSON.parse(stored) : { borderRadius: "Mặc định", primaryColor: "Xanh lam" };
+    } catch {
+      return { borderRadius: "Mặc định", primaryColor: "Xanh lam" };
+    }
+  });
+
+  useEffect(() => {
+    const handleThemeChange = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      if (customEvent.detail) {
+        setThemeConfig(customEvent.detail);
+      }
+    };
+    window.addEventListener("bod-theme-changed", handleThemeChange);
+    return () => window.removeEventListener("bod-theme-changed", handleThemeChange);
+  }, []);
+
+  const radii: Record<string, string> = {
+    "Sắc cạnh": "0px",
+    "Hơi bo": "6px",
+    "Mặc định": "12px",
+    "Bo nhiều": "24px"
+  };
+
+  const colors: Record<string, { primary: string; gradient: string }> = {
+    "Đỏ Kiên Thành Tín": { primary: "0 100% 31%", gradient: "linear-gradient(135deg, #990000 0%, #660000 100%)" },
+    "Xám tối giản": { primary: "215 25% 27%", gradient: "linear-gradient(135deg, #334155 0%, #1e293b 100%)" },
+    "Xanh lam": { primary: "220 79% 15%", gradient: "linear-gradient(135deg, #0f1b3d 0%, #0a1026 100%)" },
+    "Xanh lục bảo": { primary: "161 94% 20%", gradient: "linear-gradient(135deg, #064e3b 0%, #022c22 100%)" },
+    "Xanh chàm": { primary: "243 75% 30%", gradient: "linear-gradient(135deg, #312e81 0%, #1e1b4b 100%)" }
+  };
+
+  const themeRadius = radii[themeConfig.borderRadius] || radii["Mặc định"];
+  const colorScheme = colors[themeConfig.primaryColor] || colors["Xanh lam"];
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [items, setItems] = useState<BudgetItem[]>([]);
@@ -963,7 +1001,17 @@ export function BudgetManager() {
 
       <input type="file" ref={fileInputRef} onChange={handleImportExcel} accept=".xlsx,.xls" className="hidden" />
 
-      <Tabs value={activeTab} onValueChange={(v: string) => setActiveTab(v as TabType)} className="space-y-6">
+      <Tabs 
+        value={activeTab} 
+        onValueChange={(v: string) => setActiveTab(v as TabType)} 
+        className="space-y-6 bod-report-theme-root"
+        style={{
+          "--theme-border-radius": themeRadius,
+          "--radius": themeRadius,
+          "--primary": colorScheme.primary,
+          "--ring": colorScheme.primary,
+        } as React.CSSProperties}
+      >
         {/* Full Header Navigation */}
         <div className="bg-white border-b -mx-6 -mt-6 px-6 pt-4 space-y-4 no-print">
           <div className="flex items-center justify-between border-b pb-4 mb-4">
@@ -980,7 +1028,7 @@ export function BudgetManager() {
           </div>
 
           <div className="flex items-center justify-between">
-            <TabsList className="bg-transparent border-b h-auto p-0 rounded-none gap-8">
+            <TabsList className="flex gap-1.5 p-1 bg-slate-100/80 dark:bg-slate-800/50 rounded-xl border border-slate-200/40 dark:border-slate-800/50 w-fit h-auto shadow-sm my-3 flex-shrink-0">
               {[
                 { id: 'overview', label: t('budget.tabs.overview'), icon: FileText },
                 { id: 'edit', label: t('budget.tabs.edit'), icon: Edit },
@@ -991,7 +1039,7 @@ export function BudgetManager() {
                 <TabsTrigger 
                   key={tab.id} 
                   value={tab.id}
-                  className="px-0 py-3 text-sm font-medium transition-all border-b-2 border-transparent data-[state=active]:border-[#1A6B3C] data-[state=active]:text-[#1A6B3C] rounded-none bg-transparent shadow-none"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-[#1A6B3C] data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
                 >
                   <div className="flex items-center gap-2"><tab.icon className="w-4 h-4" />{tab.label}</div>
                 </TabsTrigger>

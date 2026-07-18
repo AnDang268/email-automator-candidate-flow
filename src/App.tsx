@@ -144,7 +144,7 @@ const TemplateAdmin = lazy(() => import("./pages/Wiki/TemplateAdmin").catch(() =
 
 // BOD Quarterly Report
 const BODReport = lazy(() => import("./pages/BODReport"));
-import { applyThemeConfigToDOM } from "@/components/bod-report/ThemeSettings";
+import { applyThemeConfigToDOM, DEFAULT_THEME_CONFIG } from "@/components/bod-report/ThemeSettings";
 
 const queryClient = new QueryClient();
 
@@ -412,9 +412,25 @@ const App = () => {
     // Sync theme config on mount
     try {
       const stored = localStorage.getItem("bod-report-theme-config");
+      let config;
       if (stored) {
-        applyThemeConfigToDOM(JSON.parse(stored));
+        config = JSON.parse(stored);
+        // Force upgrade/update to Kiên Thành Tín Red defaults if not customized
+        if (config.buttonBgColor === undefined || config.buttonBgColor === "" || config.buttonBgColor === "#9F0000") {
+          config.primaryColor = "Đỏ Kiên Thành Tín";
+          config.scopePrimaryColor = "Toàn hệ thống";
+          config.buttonBgColor = "#9F0000";
+          config.buttonTextColor = "#ffffff";
+          config.buttonSize = "Mặc định (Standard)";
+          config.scopeButtonStyles = "Toàn hệ thống";
+          localStorage.setItem("bod-report-theme-config", JSON.stringify(config));
+        }
+      } else {
+        // First time initialization, load from our new KTT Red DEFAULT_THEME_CONFIG
+        config = DEFAULT_THEME_CONFIG;
+        localStorage.setItem("bod-report-theme-config", JSON.stringify(config));
       }
+      applyThemeConfigToDOM(config);
     } catch (e) {
       console.error("Failed to sync theme config on mount:", e);
     }

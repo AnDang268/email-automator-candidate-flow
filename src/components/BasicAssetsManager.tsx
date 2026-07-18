@@ -1398,11 +1398,19 @@ export const BasicAssetsManager = () => {
   };
 
   const getConditionInfo = (condition: string) => {
-    return conditionOptions.find(opt => opt.value === condition) || conditionOptions[1];
+    const opt = conditionOptions.find(opt => opt.value === condition) || conditionOptions[1];
+    return {
+      ...opt,
+      label: t(`assets.conditions.${opt.value}`, opt.label)
+    };
   };
 
   const getCategoryInfo = (category: string) => {
-    return categoryOptions.find(opt => opt.value === category) || categoryOptions[categoryOptions.length - 1];
+    const opt = categoryOptions.find(opt => opt.value === category) || categoryOptions[categoryOptions.length - 1];
+    return {
+      ...opt,
+      label: t(`assets.categories.${opt.value}`, opt.label)
+    };
   };
 
   const filterOptions: FilterOption[] = [
@@ -1551,7 +1559,7 @@ export const BasicAssetsManager = () => {
                           <span className="truncate">
                             {categoryFilter === 'all' 
                               ? t('assets.allCategories') 
-                              : (categoryOptions.find(opt => opt.value === categoryFilter)?.label || t('assets.columns.category') + "...")}
+                              : t(`assets.categories.${categoryFilter}`, categoryOptions.find(opt => opt.value === categoryFilter)?.label || t('assets.columns.category') + "...")}
                           </span>
                         </div>
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -1574,12 +1582,12 @@ export const BasicAssetsManager = () => {
                             {categoryOptions.map((opt) => (
                               <CommandItem
                                 key={opt.value}
-                                value={opt.label}
+                                value={t(`assets.categories.${opt.value}`, opt.label)}
                                 onSelect={() => setCategoryFilter(opt.value)}
                                 className="cursor-pointer"
                               >
                                 <Check className={cn("mr-2 h-4 w-4", categoryFilter === opt.value ? "opacity-100" : "opacity-0")} />
-                                {opt.icon} {opt.label}
+                                {opt.icon} {t(`assets.categories.${opt.value}`, opt.label)}
                               </CommandItem>
                             ))}
                           </CommandGroup>

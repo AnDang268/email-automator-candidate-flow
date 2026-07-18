@@ -45,6 +45,7 @@ export function EmployeeManagement() {
   const [filteredEmployees, setFilteredEmployees] = useState<Employee[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState<string>('all');
+  const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [loading, setLoading] = useState(true);
   const [showDialog, setShowDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
@@ -82,7 +83,7 @@ export function EmployeeManagement() {
 
   useEffect(() => {
     filterEmployees();
-  }, [searchTerm, selectedDepartment, employees, sortConfig]);
+  }, [searchTerm, selectedDepartment, selectedStatus, employees, sortConfig]);
 
   const loadDepartments = async () => {
     try {
@@ -176,6 +177,13 @@ export function EmployeeManagement() {
     if (selectedDepartment && selectedDepartment !== 'all') {
       filtered = filtered.filter(emp => 
         emp.department?.toLowerCase().trim() === selectedDepartment.toLowerCase().trim()
+      );
+    }
+
+    // Filter by status
+    if (selectedStatus && selectedStatus !== 'all') {
+      filtered = filtered.filter(emp => 
+        (emp.employment_status || 'ACTIVE') === selectedStatus
       );
     }
 

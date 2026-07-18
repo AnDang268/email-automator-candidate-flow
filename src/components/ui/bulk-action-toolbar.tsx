@@ -7,6 +7,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Trash2, CheckCircle, XCircle, Printer } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 interface BulkActionToolbarProps {
   selectedCount: number;
@@ -30,9 +31,12 @@ export function BulkActionToolbar({
   onBulkEnable,
   onBulkDisable,
   onPrint,
-  itemName = "mục",
+  itemName,
   actions,
 }: BulkActionToolbarProps) {
+  const { t } = useTranslation();
+  const defaultItemName = itemName || t('common.none', 'mục');
+
   if (totalCount === 0) return null;
 
   return (
@@ -47,8 +51,8 @@ export function BulkActionToolbar({
         />
         <span className="text-muted-foreground">
           {selectedCount > 0
-            ? `Đã chọn ${selectedCount} / ${totalCount} ${itemName}`
-            : `Chọn tất cả ${totalCount} ${itemName}`}
+            ? t('common.selectedCount', { count: selectedCount, total: totalCount, item: defaultItemName, defaultValue: `Đã chọn ${selectedCount} / ${totalCount} ${defaultItemName}` })
+            : t('common.selectAllCount', { count: totalCount, item: defaultItemName, defaultValue: `Chọn tất cả ${totalCount} ${defaultItemName}` })}
         </span>
       </div>
 
@@ -63,7 +67,7 @@ export function BulkActionToolbar({
               className="min-h-[44px] md:min-h-[40px] font-bold shadow-md"
             >
               <Trash2 className="h-4 w-4 mr-2" />
-              Xóa {selectedCount} {itemName}
+              {t('common.deleteCount', { count: selectedCount, item: defaultItemName, defaultValue: `Xóa ${selectedCount} ${defaultItemName}` })}
             </Button>
           )}
 
@@ -75,7 +79,7 @@ export function BulkActionToolbar({
               className="min-h-[44px] md:min-h-[40px]"
             >
               <CheckCircle className="h-4 w-4 mr-2" />
-              Bật {selectedCount} {itemName}
+              {t('common.enableCount', { count: selectedCount, item: defaultItemName, defaultValue: `Bật ${selectedCount} ${defaultItemName}` })}
             </Button>
           )}
 
@@ -87,7 +91,7 @@ export function BulkActionToolbar({
               className="min-h-[44px] md:min-h-[40px]"
             >
               <XCircle className="h-4 w-4 mr-2" />
-              Tắt {selectedCount} {itemName}
+              {t('common.disableCount', { count: selectedCount, item: defaultItemName, defaultValue: `Tắt ${selectedCount} ${defaultItemName}` })}
             </Button>
           )}
 
@@ -99,7 +103,7 @@ export function BulkActionToolbar({
               className="bg-blue-600 hover:bg-blue-700 text-white border-none gap-2 min-h-[44px] md:min-h-[40px] px-4 font-bold shadow-md"
             >
               <Printer className="h-4 w-4" />
-              In {selectedCount} {itemName}
+              {t('common.printCount', { count: selectedCount, item: defaultItemName, defaultValue: `In ${selectedCount} ${defaultItemName}` })}
             </Button>
           )}
 

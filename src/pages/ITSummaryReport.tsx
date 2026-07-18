@@ -159,6 +159,44 @@ export default function ITSummaryReport() {
     const [activeTab, setActiveTab] = useState("overview");
     const { t, i18n } = useTranslation();
 
+    const [themeConfig, setThemeConfig] = useState<any>(() => {
+        try {
+            const stored = localStorage.getItem("bod-report-theme-config");
+            return stored ? JSON.parse(stored) : { borderRadius: "Mặc định", primaryColor: "Xanh lam" };
+        } catch {
+            return { borderRadius: "Mặc định", primaryColor: "Xanh lam" };
+        }
+    });
+
+    useEffect(() => {
+        const handleThemeChange = (e: Event) => {
+            const customEvent = e as CustomEvent;
+            if (customEvent.detail) {
+                setThemeConfig(customEvent.detail);
+            }
+        };
+        window.addEventListener("bod-theme-changed", handleThemeChange);
+        return () => window.removeEventListener("bod-theme-changed", handleThemeChange);
+    }, []);
+
+    const radii: Record<string, string> = {
+        "Sắc cạnh": "0px",
+        "Hơi bo": "6px",
+        "Mặc định": "12px",
+        "Bo nhiều": "24px"
+    };
+
+    const colors: Record<string, { primary: string; gradient: string }> = {
+        "Đỏ Kiên Thành Tín": { primary: "0 100% 31%", gradient: "linear-gradient(135deg, #990000 0%, #660000 100%)" },
+        "Xám tối giản": { primary: "215 25% 27%", gradient: "linear-gradient(135deg, #334155 0%, #1e293b 100%)" },
+        "Xanh lam": { primary: "220 79% 15%", gradient: "linear-gradient(135deg, #0f1b3d 0%, #0a1026 100%)" },
+        "Xanh lục bảo": { primary: "161 94% 20%", gradient: "linear-gradient(135deg, #064e3b 0%, #022c22 100%)" },
+        "Xanh chàm": { primary: "243 75% 30%", gradient: "linear-gradient(135deg, #312e81 0%, #1e1b4b 100%)" }
+    };
+
+    const themeRadius = radii[themeConfig.borderRadius] || radii["Mặc định"];
+    const colorScheme = colors[themeConfig.primaryColor] || colors["Xanh lam"];
+
     // Unified Data State
     const [assets, setAssets] = useState<AssetData[]>([]);
     const [resources, setResources] = useState<DigitalResourceData[]>([]);
@@ -495,7 +533,15 @@ export default function ITSummaryReport() {
     }
 
     return (
-        <div className="page-container flex flex-col h-screen overflow-hidden bg-slate-50/50">
+        <div 
+            className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden bg-slate-50/50"
+            style={{
+                "--theme-border-radius": themeRadius,
+                "--radius": themeRadius,
+                "--primary": colorScheme.primary,
+                "--ring": colorScheme.primary,
+            } as React.CSSProperties}
+        >
             <div className="page-header-wrapper sticky top-0 z-[50] shadow-sm border-b flex-shrink-0">
                 <PageHeader
                     title={t('reports.itTitle')}
@@ -521,18 +567,30 @@ export default function ITSummaryReport() {
 
             <div className="page-body flex-1 overflow-hidden flex flex-col">
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full">
-                    <div className="px-6 border-b bg-white">
-                        <TabsList className="h-14 bg-transparent border-none gap-8 p-0">
-                            <TabsTrigger value="overview" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
+                    <div className="px-6 py-3 border-b bg-white flex-shrink-0">
+                        <TabsList className="flex gap-1 p-1 bg-slate-100/80 dark:bg-slate-800/50 rounded-xl border border-slate-200/40 dark:border-slate-800/50 w-fit h-auto shadow-sm">
+                            <TabsTrigger 
+                                value="overview" 
+                                className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
+                            >
                                 <LayoutDashboard className="w-4 h-4" /> {t('reports.overview')}
                             </TabsTrigger>
-                            <TabsTrigger value="inventory" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
+                            <TabsTrigger 
+                                value="inventory" 
+                                className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
+                            >
                                 <ClipboardList className="w-4 h-4" /> {t('reports.deviceStructure')}
                             </TabsTrigger>
-                            <TabsTrigger value="maintenance" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
+                            <TabsTrigger 
+                                value="maintenance" 
+                                className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
+                            >
                                 <History className="w-4 h-4" /> {t('reports.maintenanceCosts')}
                             </TabsTrigger>
-                            <TabsTrigger value="budget" className="h-14 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-transparent data-[state=active]:text-red-600 px-2 font-semibold transition-all gap-2">
+                            <TabsTrigger 
+                                value="budget" 
+                                className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
+                            >
                                 <ShoppingCart className="w-4 h-4" /> {t('reports.estimatedBudget')}
                             </TabsTrigger>
                         </TabsList>

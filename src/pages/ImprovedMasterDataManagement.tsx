@@ -113,6 +113,44 @@ interface LocationOption {
 
 const ImprovedMasterDataManagement = () => {
   const { t, i18n } = useTranslation();
+
+  const [themeConfig, setThemeConfig] = useState<any>(() => {
+    try {
+      const stored = localStorage.getItem("bod-report-theme-config");
+      return stored ? JSON.parse(stored) : { borderRadius: "Mặc định", primaryColor: "Xanh lam" };
+    } catch {
+      return { borderRadius: "Mặc định", primaryColor: "Xanh lam" };
+    }
+  });
+
+  useEffect(() => {
+    const handleThemeChange = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      if (customEvent.detail) {
+        setThemeConfig(customEvent.detail);
+      }
+    };
+    window.addEventListener("bod-theme-changed", handleThemeChange);
+    return () => window.removeEventListener("bod-theme-changed", handleThemeChange);
+  }, []);
+
+  const radii: Record<string, string> = {
+    "Sắc cạnh": "0px",
+    "Hơi bo": "6px",
+    "Mặc định": "12px",
+    "Bo nhiều": "24px"
+  };
+
+  const colors: Record<string, { primary: string; gradient: string }> = {
+    "Đỏ Kiên Thành Tín": { primary: "0 100% 31%", gradient: "linear-gradient(135deg, #990000 0%, #660000 100%)" },
+    "Xám tối giản": { primary: "215 25% 27%", gradient: "linear-gradient(135deg, #334155 0%, #1e293b 100%)" },
+    "Xanh lam": { primary: "220 79% 15%", gradient: "linear-gradient(135deg, #0f1b3d 0%, #0a1026 100%)" },
+    "Xanh lục bảo": { primary: "161 94% 20%", gradient: "linear-gradient(135deg, #064e3b 0%, #022c22 100%)" },
+    "Xanh chàm": { primary: "243 75% 30%", gradient: "linear-gradient(135deg, #312e81 0%, #1e1b4b 100%)" }
+  };
+
+  const themeRadius = radii[themeConfig.borderRadius] || radii["Mặc định"];
+  const colorScheme = colors[themeConfig.primaryColor] || colors["Xanh lam"];
   const { profile } = useAuth();
   const { can } = usePermissions();
   const { toast } = useToast();
@@ -2310,7 +2348,13 @@ const ImprovedMasterDataManagement = () => {
     <Tabs 
       value={activeTab} 
       onValueChange={setActiveTab} 
-      className="page-container master-data-tabs flex flex-col h-screen overflow-hidden"
+      className="page-container master-data-tabs bod-report-theme-root flex flex-col h-screen overflow-hidden"
+      style={{
+        "--theme-border-radius": themeRadius,
+        "--radius": themeRadius,
+        "--primary": colorScheme.primary,
+        "--ring": colorScheme.primary,
+      } as React.CSSProperties}
     >
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-md border-b flex-shrink-0">
         <PageHeader
@@ -2338,16 +2382,16 @@ const ImprovedMasterDataManagement = () => {
           </div>
         </PageHeader>
         
-        <div className="bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60 border-t border-gray-100">
-          <TabsList className="flex w-full overflow-x-auto scrollbar-hide bg-transparent p-0 justify-start items-center border-none rounded-none h-auto">
-            <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">👤 {t('masterData.tabs.sources')}</TabsTrigger>
-            <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">👔 {t('masterData.tabs.positions')}</TabsTrigger>
-            <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">🏢 {t('masterData.tabs.departments')}</TabsTrigger>
-            <TabsTrigger value="warehouses" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">🏭 {t('masterData.tabs.warehouses')}</TabsTrigger>
-            <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">👨‍💼 {t('masterData.tabs.interviewers')}</TabsTrigger>
-            <TabsTrigger value="company" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">🏢 {t('masterData.tabs.company')}</TabsTrigger>
-            <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">📧 {t('masterData.tabs.templates')}</TabsTrigger>
-            <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap px-6 py-4 rounded-none border-b-2 border-transparent data-[state=active]:border-red-600 data-[state=active]:bg-red-50/30 data-[state=active]:text-red-700 font-semibold transition-all">⚙️ {t('masterData.tabs.configs')}</TabsTrigger>
+        <div className="bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60 border-t border-gray-100 px-6 py-3 flex-shrink-0">
+          <TabsList className="flex w-fit overflow-x-auto scrollbar-hide bg-slate-100/80 dark:bg-slate-800/50 p-1 rounded-xl border border-slate-200/40 dark:border-slate-800/50 justify-start items-center gap-1 h-auto shadow-sm">
+            <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading">👤 {t('masterData.tabs.sources')}</TabsTrigger>
+            <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading">👔 {t('masterData.tabs.positions')}</TabsTrigger>
+            <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading">🏢 {t('masterData.tabs.departments')}</TabsTrigger>
+            <TabsTrigger value="warehouses" className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading">🏭 {t('masterData.tabs.warehouses')}</TabsTrigger>
+            <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading">👨‍💼 {t('masterData.tabs.interviewers')}</TabsTrigger>
+            <TabsTrigger value="company" className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading">🏢 {t('masterData.tabs.company')}</TabsTrigger>
+            <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading">📧 {t('masterData.tabs.templates')}</TabsTrigger>
+            <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading">⚙️ {t('masterData.tabs.configs')}</TabsTrigger>
           </TabsList>
         </div>
       </div>
