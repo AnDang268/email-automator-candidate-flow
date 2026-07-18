@@ -1299,121 +1299,117 @@ const EnhancedPermissionManagement: React.FC = () => {
   }, {});
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Quản lý phân quyền nâng cao</h1>
-          <p className="text-gray-600 mt-2">Quản lý roles, nhóm quyền và templates</p>
-        </div>
-        <div className="flex gap-2">
-          <Button onClick={fetchData} variant="outline" disabled={loading}>
-            {loading ? "Đang tải..." : "Làm mới"}
-          </Button>
-          <Dialog open={copyTemplateDialog} onOpenChange={setCopyTemplateDialog}>
-            <DialogTrigger asChild>
-              <Button variant="outline">
-                <Copy className="w-4 h-4 mr-2" />
-                Copy Template
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Copy Roles Between Users</DialogTitle>
-                <DialogDescription>
-                  Copy tất cả quyền từ một người dùng sang người dùng khác
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div>
-                  <Label>Từ người dùng (nguồn)</Label>
-                  <Select value={sourceUser} onValueChange={setSourceUser}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn người dùng nguồn" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.values(groupedUsers).map((userGroup) => (
-                        <SelectItem key={userGroup.user_id} value={userGroup.user_id}>
-                          <div className="flex items-center gap-2">
-                            <span>{userGroup.user_name}</span>
-                            <Badge variant="outline" className="text-xs">
-                              {userGroup.roles.length} roles
-                            </Badge>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Đến người dùng (đích)</Label>
-                  <Select value={targetUser} onValueChange={setTargetUser}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn người dùng đích" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {users.map(user => (
-                        <SelectItem key={user.id} value={user.id}>
-                          {user.full_name || user.email}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {sourceUser && (
-                  <div className="p-3 bg-gray-50 rounded-lg">
-                    <Label className="text-sm font-medium">Quyền sẽ được copy:</Label>
-                    <div className="flex flex-wrap gap-1 mt-2">
-                      {userRoles
-                        .filter(ur => ur.user_id === sourceUser)
-                        .map((role) => (
-                          <Badge key={`${role.user_id}-${role.role_code}`} variant="outline" className="text-xs">
-                            {role.role_name}
-                            {role.is_primary && ' (Chính)'}
-                          </Badge>
-                        ))
-                      }
-                    </div>
-                  </div>
-                )}
-                <Button
-                  onClick={() => {
-                    if (sourceUser && targetUser) {
-                      copyUserRoles(sourceUser, targetUser);
-                      setCopyTemplateDialog(false);
-                      setSourceUser("");
-                      setTargetUser("");
-                    }
-                  }}
-                  disabled={!sourceUser || !targetUser || sourceUser === targetUser}
-                  className="w-full"
-                >
-                  Copy Roles
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
-      </div>
-
+    <div className="container mx-auto py-4 space-y-6">
       <Tabs defaultValue="users" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="users">
-            <Users className="w-4 h-4 mr-2" />
-            Người dùng
-          </TabsTrigger>
-          <TabsTrigger value="roles">
-            <Shield className="w-4 h-4 mr-2" />
-            Roles & Quyền
-          </TabsTrigger>
-          <TabsTrigger value="groups">
-            <Tag className="w-4 h-4 mr-2" />
-            Nhóm quyền
-          </TabsTrigger>
-          <TabsTrigger value="templates">
-            <Copy className="w-4 h-4 mr-2" />
-            Templates
-          </TabsTrigger>
-        </TabsList>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <TabsList className="grid grid-cols-4 w-full sm:max-w-xl">
+            <TabsTrigger value="users">
+              <Users className="w-4 h-4 mr-2" />
+              Người dùng
+            </TabsTrigger>
+            <TabsTrigger value="roles">
+              <Shield className="w-4 h-4 mr-2" />
+              Roles & Quyền
+            </TabsTrigger>
+            <TabsTrigger value="groups">
+              <Tag className="w-4 h-4 mr-2" />
+              Nhóm quyền
+            </TabsTrigger>
+            <TabsTrigger value="templates">
+              <Copy className="w-4 h-4 mr-2" />
+              Templates
+            </TabsTrigger>
+          </TabsList>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Button onClick={fetchData} variant="outline" disabled={loading} className="h-9 text-xs font-semibold cursor-pointer">
+              {loading ? "Đang tải..." : "Làm mới"}
+            </Button>
+            <Dialog open={copyTemplateDialog} onOpenChange={setCopyTemplateDialog}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="h-9 text-xs font-semibold cursor-pointer">
+                  <Copy className="w-3.5 h-3.5 mr-2" />
+                  Copy Template
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Copy Roles Between Users</DialogTitle>
+                  <DialogDescription>
+                    Copy tất cả quyền từ một người dùng sang người dùng khác
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label>Từ người dùng (nguồn)</Label>
+                    <Select value={sourceUser} onValueChange={setSourceUser}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Chọn người dùng nguồn" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.values(groupedUsers).map((userGroup) => (
+                          <SelectItem key={userGroup.user_id} value={userGroup.user_id}>
+                            <div className="flex items-center gap-2">
+                              <span>{userGroup.user_name}</span>
+                              <Badge variant="outline" className="text-xs">
+                                {userGroup.roles.length} roles
+                              </Badge>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Đến người dùng (đích)</Label>
+                    <Select value={targetUser} onValueChange={setTargetUser}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Chọn người dùng đích" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {users.map(user => (
+                          <SelectItem key={user.id} value={user.id}>
+                            {user.full_name || user.email}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {sourceUser && (
+                    <div className="p-3 bg-gray-50 rounded-lg">
+                      <Label className="text-sm font-medium">Quyền sẽ được copy:</Label>
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {userRoles
+                          .filter(ur => ur.user_id === sourceUser)
+                          .map((role) => (
+                            <Badge key={`${role.user_id}-${role.role_code}`} variant="outline" className="text-xs">
+                              {role.role_name}
+                              {role.is_primary && ' (Chính)'}
+                            </Badge>
+                          ))
+                        }
+                      </div>
+                    </div>
+                  )}
+                  <Button
+                    onClick={() => {
+                      if (sourceUser && targetUser) {
+                        copyUserRoles(sourceUser, targetUser);
+                        setCopyTemplateDialog(false);
+                        setSourceUser("");
+                        setTargetUser("");
+                      }
+                    }}
+                    disabled={!sourceUser || !targetUser || sourceUser === targetUser}
+                    className="w-full cursor-pointer font-semibold"
+                  >
+                    Copy Roles
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
 
         {/* Users Tab */}
         <TabsContent value="users">
