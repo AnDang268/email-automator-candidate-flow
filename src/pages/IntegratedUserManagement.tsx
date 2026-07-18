@@ -43,7 +43,7 @@ const IntegratedUserManagement: React.FC = () => {
       <div className="page-body p-6 overflow-y-auto">
         <div className="container mx-auto max-w-[1170px] space-y-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full max-w-md grid-cols-2">
               <TabsTrigger value="users" className="flex items-center gap-2">
                 <Users className="w-4 h-4" />
                 {t('users.tabs.usersList')}

@@ -22,6 +22,7 @@ interface DeleteUserDialogProps {
   userEmail: string;
   userName: string;
   onUserDeleted: () => void;
+  trigger?: React.ReactNode;
 }
 
 const DeleteUserDialog = ({
@@ -29,6 +30,7 @@ const DeleteUserDialog = ({
   userEmail,
   userName,
   onUserDeleted,
+  trigger,
 }: DeleteUserDialogProps) => {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(1); // Multi-step confirmation
@@ -136,14 +138,16 @@ const DeleteUserDialog = ({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button
-          variant="destructive"
-          size="sm"
-          className="px-2"
-          title="Xóa vĩnh viễn người dùng (không thể khôi phục)"
-        >
-          <Trash2 className="w-4 h-4" />
-        </Button>
+        {trigger || (
+          <Button
+            variant="destructive"
+            size="sm"
+            className="px-2"
+            title="Xóa vĩnh viễn người dùng (không thể khôi phục)"
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>

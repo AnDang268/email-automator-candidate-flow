@@ -36,9 +36,10 @@ interface Profile {
 interface EditUserDialogProps {
   profile: Profile;
   onUserUpdated: () => void;
+  trigger?: React.ReactNode;
 }
 
-const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
+const EditUserDialog = ({ profile, onUserUpdated, trigger }: EditUserDialogProps) => {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -141,10 +142,12 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Edit className="w-4 h-4 mr-2" />
-          Sửa
-        </Button>
+        {trigger || (
+          <Button variant="outline" size="sm">
+            <Edit className="w-4 h-4 mr-2" />
+            Sửa
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>

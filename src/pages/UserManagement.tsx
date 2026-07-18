@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -22,14 +23,20 @@ import { usePermissions } from "@/hooks/usePermissions";
 import AddUserDialog from "@/components/AddUserDialog";
 import EditUserDialog from "@/components/EditUserDialog";
 import { CreateUserFromEmployeeDialog } from "@/components/CreateUserFromEmployeeDialog";
-import { Mail, KeyRound, UserCog, Lock, ChevronLeft, ChevronRight } from "lucide-react";
+import { Mail, KeyRound, UserCog, Lock, ChevronLeft, ChevronRight, MoreVertical, Shield, Trash2, Edit, Search } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { AuthEmailService } from "@/services/authEmailService";
 import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 import DeleteUserDialog from "@/components/DeleteUserDialog";
 import { UserPermissionOverrideDialog } from "@/components/UserPermissionOverrideDialog";
-import { AssetTableHeader } from "@/components/ui/asset-table-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 
 
 interface Profile {
@@ -54,6 +61,7 @@ interface Profile {
 
 // Column configurations for resizable table
 const tableColumns = [
+  { key: 'index', minWidth: 50, defaultWidth: 60 },
   { key: 'email', minWidth: 200, defaultWidth: 250 },
   { key: 'full_name', minWidth: 150, defaultWidth: 180 },
   { key: 'role', minWidth: 120, defaultWidth: 150 },
@@ -408,44 +416,83 @@ const UserManagement = () => {
   return (
     <div className="space-y-4">
       {/* Action Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 flex-wrap">
-        <AssetTableHeader
-          searchValue={searchTerm}
-          onSearchChange={setSearchTerm}
-          searchPlaceholder="Tìm kiếm người dùng (tên, email, quyền)..."
-          filters={[
-            { value: 'all', label: 'Tất cả trạng thái' },
-            { value: 'active', label: 'Đang hoạt động' },
-            { value: 'inactive', label: 'Vô hiệu hóa' }
-          ]}
-          activeFilter={statusFilter}
-          onFilterChange={setStatusFilter}
-        />
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Role Filter */}
-          <div className="flex items-center gap-2 bg-slate-50 p-2 rounded-md">
-            <span className="text-sm font-medium whitespace-nowrap">Quyền hạn:</span>
+      <div className="flex flex-col gap-4 bg-slate-50/50 p-4 rounded-xl border border-slate-200/60 shadow-sm">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          {/* Left group: Search, Status tabs, and Role filter */}
+          <div className="flex flex-1 flex-col sm:flex-row gap-3 items-stretch sm:items-center flex-wrap">
+            {/* Search Input */}
+            <div className="relative flex-1 min-w-[240px] max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input
+                placeholder="Tìm kiếm người dùng (tên, email, quyền)..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-9 h-10 bg-white border-slate-200 focus-visible:ring-primary focus-visible:ring-offset-0 min-h-0"
+              />
+            </div>
+
+            {/* Status Segmented Control */}
+            <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200/50 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setStatusFilter("all")}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                  statusFilter === "all"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                Tất cả trạng thái
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter("active")}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                  statusFilter === "active"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                Đang hoạt động
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter("inactive")}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                  statusFilter === "inactive"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                Vô hiệu hóa
+              </button>
+            </div>
+
+            {/* Role Filter dropdown */}
             <Select value={roleFilter} onValueChange={setRoleFilter}>
-              <SelectTrigger className="w-40 h-9 bg-white">
-                <SelectValue placeholder="Tất cả quyền" />
+              <SelectTrigger className="w-44 h-10 bg-white border-slate-200">
+                <SelectValue placeholder="Tất cả quyền hạn" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Tất cả</SelectItem>
+                <SelectItem value="all">Tất cả quyền hạn</SelectItem>
                 <SelectItem value="admin">Admin / Quản trị</SelectItem>
                 <SelectItem value="user">User / Nhân viên</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          {/* Action Buttons */}
-          <TableActionButtons
-            onExportCSV={() => exportCSV(filteredProfiles)}
-            onExportExcel={() => exportExcel(filteredProfiles)}
-            onExportJSON={() => exportJSON(filteredProfiles)}
-            onResetColumns={resetColumnWidths}
-            showImport={false}
-          />
-          <CreateUserFromEmployeeDialog onUserCreated={fetchProfiles} />
-          <AddUserDialog onUserAdded={fetchProfiles} />
+
+          {/* Right group: Export and Addition buttons */}
+          <div className="flex items-center gap-2 flex-wrap self-end xl:self-auto">
+            <TableActionButtons
+              onExportCSV={() => exportCSV(filteredProfiles)}
+              onExportExcel={() => exportExcel(filteredProfiles)}
+              onExportJSON={() => exportJSON(filteredProfiles)}
+              onResetColumns={resetColumnWidths}
+              showImport={false}
+            />
+            <CreateUserFromEmployeeDialog onUserCreated={fetchProfiles} />
+            <AddUserDialog onUserAdded={fetchProfiles} />
+          </div>
         </div>
       </div>
 
@@ -455,6 +502,15 @@ const UserManagement = () => {
           <Table>
             <TableHeader className="sticky top-0 z-20 bg-background shadow-sm ring-1 ring-border">
               <TableRow>
+                <ResizableTableHead
+                  columnKey="index"
+                  width={columnWidths.index || 60}
+                  minWidth={50}
+                  onResizeStart={handleResizeStart}
+                  isResizing={resizingColumn === 'index'}
+                >
+                  STT
+                </ResizableTableHead>
                 <ResizableTableHead
                   columnKey="email"
                   width={columnWidths.email}
@@ -513,8 +569,11 @@ const UserManagement = () => {
             </TableHeader>
             <TableBody>
               {paginatedProfiles.length > 0 ? (
-                paginatedProfiles.map((profile) => (
+                paginatedProfiles.map((profile, idx) => (
                   <TableRow key={profile.id}>
+                    <TableCell className="font-mono text-xs text-slate-400">
+                      {((currentPage - 1) * pageSize) + idx + 1}
+                    </TableCell>
                     <TableCell className="font-medium">
                       {profile.email}
                     </TableCell>
@@ -540,129 +599,158 @@ const UserManagement = () => {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge
-                        variant={profile.is_active ? "default" : "secondary"}
-                      >
-                        {profile.is_active ? "Hoạt động" : "Vô hiệu"}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          id={`user-status-${profile.id}`}
+                          checked={profile.is_active}
+                          onCheckedChange={() =>
+                            toggleUserStatus(
+                              profile.id,
+                              profile.is_active,
+                            )
+                          }
+                          disabled={updating.has(profile.id) || profile.id === user?.id}
+                          aria-label={`Bật/tắt trạng thái hoạt động cho ${profile.full_name || profile.email}`}
+                          className="data-[state=checked]:bg-emerald-600 scale-90"
+                        />
+                        <span className={`text-xs font-semibold ${profile.is_active ? "text-emerald-600" : "text-slate-400"}`}>
+                          {profile.is_active ? "Hoạt động" : "Vô hiệu"}
+                        </span>
+                      </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="font-mono text-xs text-slate-500">
                       {new Date(profile.created_at).toLocaleDateString("vi-VN")}
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {profile.id !== user?.id && (
+                      <div className="flex items-center gap-2">
+                        {profile.id === user?.id ? (
                           <>
-                            <div className="flex items-center justify-between w-full mb-1">
-                              <Label
-                                htmlFor={`user-status-${profile.id}`}
-                                className="text-sm whitespace-nowrap"
-                              >
-                                Trạng thái:
-                              </Label>
-                              <Switch
-                                id={`user-status-${profile.id}`}
-                                name={`user-status-${profile.id}`}
-                                checked={profile.is_active}
-                                onCheckedChange={() =>
-                                  toggleUserStatus(
-                                    profile.id,
-                                    profile.is_active,
-                                  )
-                                }
-                                disabled={updating.has(profile.id)}
-                                aria-label={`Bật/tắt trạng thái hoạt động cho ${profile.full_name || profile.email}`}
-                              />
-                            </div>
+                            <ChangePasswordDialog
+                              userId={profile.id}
+                              userEmail={profile.email}
+                              userName={profile.full_name || profile.email}
+                              onPasswordChanged={fetchProfiles}
+                              trigger={
+                                <Button variant="outline" size="sm" className="h-8 gap-1.5 text-primary border-primary/20 hover:bg-primary/5 text-xs font-medium">
+                                  <Lock className="w-3.5 h-3.5" />
+                                  Đổi mật khẩu
+                                </Button>
+                              }
+                            />
+                            <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">
+                              Bản thân
+                            </span>
+                          </>
+                        ) : (
+                          <>
                             <EditUserDialog
                               profile={profile}
                               onUserUpdated={fetchProfiles}
+                              trigger={
+                                <Button variant="outline" size="sm" className="h-8 text-xs font-medium border-slate-200 hover:bg-slate-50">
+                                  <Edit className="w-3.5 h-3.5 mr-1" />
+                                  Sửa
+                                </Button>
+                              }
                             />
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                const currentRole = profile.role_code || profile.role;
-                                const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                updateUserRole(
-                                  profile.id,
-                                  isAdmin ? "user" : "admin",
-                                );
-                              }}
-                              disabled={updating.has(profile.id)}
-                              className="text-xs"
-                              title={
-                                updating.has(profile.id)
-                                  ? "Đang cập nhật..."
-                                  : (() => {
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-slate-900 rounded-md">
+                                  <MoreVertical className="w-4 h-4" />
+                                  <span className="sr-only">Thao tác khác</span>
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-56">
+                                <DropdownMenuItem
+                                  onSelect={(e) => {
+                                    e.preventDefault();
                                     const currentRole = profile.role_code || profile.role;
                                     const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                    return isAdmin ? "Hạ quyền xuống User" : "Nâng quyền lên Admin";
-                                  })()
-                              }
-                            >
-                              {(() => {
-                                const currentRole = profile.role_code || profile.role;
-                                const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                return isAdmin ? "Hạ quyền" : "Nâng quyền";
-                              })()}
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => sendActivationEmail(profile.email)}
-                              disabled={updating.has(profile.id)}
-                              title="Gửi email kích hoạt tài khoản"
-                              className="px-2"
-                            >
-                              <Mail className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => sendPasswordResetEmail(profile.email)}
-                              disabled={updating.has(profile.id)}
-                              title="Gửi email đặt lại mật khẩu"
-                              className="px-2"
-                            >
-                              <KeyRound className="w-4 h-4" />
-                            </Button>
-                          </>
-                        )}
-                        <ChangePasswordDialog
-                          userId={profile.id}
-                          userEmail={profile.email}
-                          userName={profile.full_name || profile.email}
-                          onPasswordChanged={fetchProfiles}
-                          trigger={
-                            profile.id === user?.id ? (
-                              <Button variant="outline" size="sm" className="gap-2 text-primary border-primary/30 hover:bg-primary/5">
-                                <Lock className="w-4 h-4" />
-                                Đổi mật khẩu
-                              </Button>
-                            ) : undefined
-                          }
-                        />
-                        {profile.id !== user?.id && (
-                          <>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => openPermissionDialog(profile.id, profile.email)}
-                              disabled={updating.has(profile.id)}
-                              title="Quản lý quyền cá nhân của user"
-                              className="px-2"
-                            >
-                              <UserCog className="w-4 h-4" />
-                            </Button>
-                            {currentUserRoleCode === "super_admin" && (
-                              <DeleteUserDialog
-                                userId={profile.id}
-                                userEmail={profile.email}
-                                userName={profile.full_name || profile.email}
-                                onUserDeleted={fetchProfiles}
-                              />
-                            )}
+                                    updateUserRole(
+                                      profile.id,
+                                      isAdmin ? "user" : "admin",
+                                    );
+                                  }}
+                                  disabled={updating.has(profile.id)}
+                                  className="cursor-pointer gap-2 py-2"
+                                >
+                                  <Shield className="w-4 h-4 text-slate-500" />
+                                  <span>
+                                    {(() => {
+                                      const currentRole = profile.role_code || profile.role;
+                                      const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                      return isAdmin ? "Hạ quyền xuống User" : "Nâng quyền lên Admin";
+                                    })()}
+                                  </span>
+                                </DropdownMenuItem>
+
+                                <DropdownMenuItem
+                                  onSelect={() => openPermissionDialog(profile.id, profile.email)}
+                                  disabled={updating.has(profile.id)}
+                                  className="cursor-pointer gap-2 py-2"
+                                >
+                                  <UserCog className="w-4 h-4 text-slate-500" />
+                                  <span>Cấu hình quyền chi tiết</span>
+                                </DropdownMenuItem>
+
+                                <DropdownMenuSeparator />
+
+                                <DropdownMenuItem
+                                  onSelect={() => sendActivationEmail(profile.email)}
+                                  disabled={updating.has(profile.id)}
+                                  className="cursor-pointer gap-2 py-2"
+                                >
+                                  <Mail className="w-4 h-4 text-slate-500" />
+                                  <span>Gửi email kích hoạt</span>
+                                </DropdownMenuItem>
+
+                                <DropdownMenuItem
+                                  onSelect={() => sendPasswordResetEmail(profile.email)}
+                                  disabled={updating.has(profile.id)}
+                                  className="cursor-pointer gap-2 py-2"
+                                >
+                                  <KeyRound className="w-4 h-4 text-slate-500" />
+                                  <span>Gửi link reset mật khẩu</span>
+                                </DropdownMenuItem>
+
+                                <ChangePasswordDialog
+                                  userId={profile.id}
+                                  userEmail={profile.email}
+                                  userName={profile.full_name || profile.email}
+                                  onPasswordChanged={fetchProfiles}
+                                  trigger={
+                                    <DropdownMenuItem
+                                      onSelect={(e) => e.preventDefault()}
+                                      className="cursor-pointer gap-2 py-2 w-full text-left"
+                                    >
+                                      <Lock className="w-4 h-4 text-slate-500" />
+                                      <span>Đặt mật khẩu mới</span>
+                                    </DropdownMenuItem>
+                                  }
+                                />
+
+                                {currentUserRoleCode === "super_admin" && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DeleteUserDialog
+                                      userId={profile.id}
+                                      userEmail={profile.email}
+                                      userName={profile.full_name || profile.email}
+                                      onUserDeleted={fetchProfiles}
+                                      trigger={
+                                        <DropdownMenuItem
+                                          onSelect={(e) => e.preventDefault()}
+                                          className="cursor-pointer gap-2 py-2 text-red-600 focus:text-red-700 focus:bg-red-50"
+                                        >
+                                          <Trash2 className="w-4 h-4" />
+                                          <span>Xóa người dùng</span>
+                                        </DropdownMenuItem>
+                                      }
+                                    />
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </>
                         )}
                       </div>
@@ -678,7 +766,7 @@ const UserManagement = () => {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">
+                  <TableCell colSpan={7} className="h-24 text-center">
                     <div className="flex flex-col items-center justify-center text-muted-foreground gap-2">
                       <p>Không tìm thấy người dùng nào phù hợp.</p>
                       <Button variant="link" onClick={() => {
