@@ -1429,19 +1429,15 @@ export const BasicAssetsManager = () => {
       <style dangerouslySetInnerHTML={{ __html: ASSET_MANAGER_STYLE }} />
       <div className="w-full space-y-6">
         <Card className="asset-card overflow-hidden border-none shadow-xl">
-          <div className="header-gradient">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="flex items-center gap-5">
-                <div className="h-14 w-14 rounded-3xl bg-zinc-900 flex items-center justify-center text-white shadow-lg shadow-zinc-200">
-                  <Package className="h-7 w-7" />
-                </div>
-                <div>
-                  <h1 className="text-3xl font-black tracking-tight text-zinc-900 leading-none mb-1.5 font-geist">{t('assets.title')}</h1>
-                  <p className="text-zinc-500 font-medium tracking-tight">{t('assets.description')}</p>
-                </div>
+          <div className="header-gradient !py-3.5 !px-6 bg-slate-50/20">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-widest bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
+                  Thao tác dữ liệu
+                </span>
               </div>
 
-              <HeaderActionButtonGroup className="bg-zinc-100/50 p-1.5 rounded-2xl border border-zinc-100/50">
+              <HeaderActionButtonGroup className="bg-zinc-100/50 p-1.5 rounded-2xl border border-zinc-100/50 flex flex-wrap items-center gap-1.5">
                 <HeaderActionButton icon={RefreshCw} onClick={() => loadAssets()}>
                   {t('common.refresh')}
                 </HeaderActionButton>
