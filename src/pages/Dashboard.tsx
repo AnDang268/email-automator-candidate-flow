@@ -43,7 +43,7 @@ const PortalCard = ({
     </div>
 
     <div className="flex-1">
-      <h3 className="font-semibold text-slate-900 text-lg mb-1 group-hover:text-blue-600 transition-colors">
+      <h3 className="font-semibold text-slate-900 text-lg mb-1 group-hover:text-primary transition-colors">
         {label}
       </h3>
       {description && (
@@ -162,12 +162,12 @@ const Dashboard = () => {
   });
 
   return (
-    <div className="min-h-screen w-full bg-slate-50 font-sans text-slate-900">
+    <div className="min-h-screen w-full bg-slate-50 font-sans text-slate-900 bod-report-theme-root">
       {/* Header */}
       <header className="sticky top-0 z-50 w-full bg-white border-b border-slate-200">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-sm">
+            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-sm">
               <Grid className="w-5 h-5 text-white" />
             </div>
             <span className="font-bold text-lg tracking-tight text-slate-900">{APP_INFO.SHORT_NAME_UPPER}</span>
@@ -178,7 +178,7 @@ const Dashboard = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <Input
                 placeholder={t('dashboard.searchPlaceholder')}
-                className="w-full bg-slate-100 border-transparent focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 pl-9 transition-all text-sm rounded-lg"
+                className="w-full bg-slate-100 border-transparent focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 pl-9 transition-all text-sm rounded-lg"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -204,7 +204,7 @@ const Dashboard = () => {
                             profile?.role_code === 'hr_staff' ? '👥 HR Staff' : '👀 Viewer'}
                     </p>
                   </div>
-                  <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold border border-blue-200">
+                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold border border-primary/20">
                     {profile?.full_name?.[0] || user?.email?.[0]?.toUpperCase() || 'U'}
                   </div>
                 </div>
