@@ -275,15 +275,6 @@ export function OperaStyleSidebar({
             color: 'text-indigo-600',
             requirePermission: { resource: 'mobile_scanner' as any }
           };
-          const itSummaryReportItem = {
-            title: 'Báo cáo Tổng hợp IT',
-            url: '/it-summary-report',
-            icon: BarChart3,
-            description: 'Tổng quan tài sản, thiết bị, phần mềm',
-            adminOnly: false, // Access controlled by page
-            color: 'text-indigo-600',
-            requirePermission: { resource: 'assets' as any }
-          };
           const credentialVaultItem = {
             title: 'Credential Vault',
             url: '/vault',
@@ -365,9 +356,6 @@ export function OperaStyleSidebar({
             if (!grp.items.some(i => 'url' in i && i.url === '/warehouse-report')) {
               grp.items.push(warehouseReportItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === '/it-summary-report')) {
-              grp.items.push(itSummaryReportItem);
-            }
             if (!grp.items.some(i => 'url' in i && i.url === '/vault')) {
               grp.items.push(credentialVaultItem);
             }
@@ -395,7 +383,7 @@ export function OperaStyleSidebar({
               group: "Tiện ích",
               collapsible: true,
               defaultCollapsed: false,
-              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, itSummaryReportItem, credentialVaultItem, saleOrderItem, misaMasterDataItem, bodReportItem, surveyItem]
+              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, credentialVaultItem, saleOrderItem, misaMasterDataItem, bodReportItem, surveyItem]
             });
           }
 

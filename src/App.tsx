@@ -55,7 +55,6 @@ const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfras
 const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement"));
 const EmployeeManagementPage = lazy(() => import("./components/EmployeeManagement").then(m => ({ default: m.EmployeeManagement })));
 const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
-const ITSummaryReport = lazy(() => import("./pages/ITSummaryReport"));
 const CredentialVault = lazy(() => import("./pages/CredentialVault"));
 const PurchaseRequestManager = lazy(() => import("./components/PurchaseRequestManager").then(m => ({ default: m.PurchaseRequestManager })));
 const BudgetPage = lazy(() => import("./pages/BudgetPage"));
@@ -893,18 +892,10 @@ const App = () => {
                       </ProtectedRoute>
                     }
                   />
-                  {/* IT Summary Report */}
+                  {/* IT Summary Report Redirect */}
                   <Route
                     path="/it-summary-report"
-                    element={
-                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
-                        <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải báo cáo tổng hợp IT..." />}>
-                            <ITSummaryReport />
-                          </Suspense>
-                        </AppLayout>
-                      </ProtectedRoute>
-                    }
+                    element={<Navigate to="/budget?tab=report" replace />}
                   />
                   {/* Analytics Dashboard */}
                   <Route
