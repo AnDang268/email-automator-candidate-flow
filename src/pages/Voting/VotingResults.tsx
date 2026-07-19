@@ -56,14 +56,14 @@ const VotingResults: React.FC = () => {
   const getRankIcon = (rank: number) => {
     switch (rank) {
       case 1:
-        return <Crown className="w-6 h-6 text-yellow-500" />;
+        return <Crown className="w-6 h-6 text-amber-500" />;
       case 2:
-        return <Medal className="w-6 h-6 text-gray-400" />;
+        return <Medal className="w-6 h-6 text-slate-400" />;
       case 3:
-        return <Medal className="w-6 h-6 text-orange-500" />;
+        return <Medal className="w-6 h-6 text-amber-700" />;
       default:
         return (
-          <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-bold">
+          <div className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center justify-center text-sm font-bold num">
             {rank}
           </div>
         );
@@ -73,13 +73,13 @@ const VotingResults: React.FC = () => {
   const getRankClass = (rank: number) => {
     switch (rank) {
       case 1:
-        return "bg-gradient-to-r from-yellow-50 to-orange-50 border-yellow-300";
+        return "bg-white dark:bg-slate-900 border-amber-400 dark:border-amber-500/50 shadow-sm";
       case 2:
-        return "bg-gradient-to-r from-gray-50 to-slate-50 border-gray-300";
+        return "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700/50";
       case 3:
-        return "bg-gradient-to-r from-orange-50 to-amber-50 border-orange-300";
+        return "bg-white dark:bg-slate-900 border-amber-700/40 dark:border-amber-800/40";
       default:
-        return "bg-gray-50/50 border-gray-200";
+        return "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800";
     }
   };
 
@@ -217,7 +217,7 @@ const VotingResults: React.FC = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Card>
             <CardContent className="py-4 text-center">
-              <div className="text-2xl font-bold text-blue-600">
+              <div className="text-2xl font-bold text-primary num">
                 {loadingStats ? "..." : stats?.total_acts || 0}
               </div>
               <div className="text-sm text-muted-foreground">Tiết mục</div>
@@ -226,7 +226,7 @@ const VotingResults: React.FC = () => {
           
           <Card>
             <CardContent className="py-4 text-center">
-              <div className="text-2xl font-bold text-green-600">
+              <div className="text-2xl font-bold text-primary num">
                 {loadingStats ? "..." : stats?.total_judges || 0}
               </div>
               <div className="text-sm text-muted-foreground">Giám khảo</div>
@@ -235,7 +235,7 @@ const VotingResults: React.FC = () => {
           
           <Card>
             <CardContent className="py-4 text-center">
-              <div className="text-2xl font-bold text-purple-600">
+              <div className="text-2xl font-bold text-primary num">
                 {loadingStats ? "..." : stats?.total_scores || 0}
               </div>
               <div className="text-sm text-muted-foreground">Điểm đã chấm</div>
@@ -244,7 +244,7 @@ const VotingResults: React.FC = () => {
           
           <Card>
             <CardContent className="py-4 text-center">
-              <div className="text-2xl font-bold text-orange-600">
+              <div className="text-2xl font-bold text-success num">
                 {loadingStats ? "..." : stats?.completion_rate || 0}%
               </div>
               <div className="text-sm text-muted-foreground">Hoàn thành</div>
@@ -299,14 +299,14 @@ const VotingResults: React.FC = () => {
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className={`text-2xl font-bold ${
-                            rank === 1 ? 'text-yellow-600' : 
-                            rank === 2 ? 'text-gray-600' : 
-                            rank === 3 ? 'text-orange-600' : 'text-blue-600'
+                          <div className={`text-2xl font-bold num ${
+                            rank === 1 ? 'text-amber-600' : 
+                            rank === 2 ? 'text-slate-600' : 
+                            rank === 3 ? 'text-amber-800' : 'text-primary'
                           }`}>
                             {act.average_score.toFixed(1)}
                           </div>
-                          <div className="text-sm text-muted-foreground">
+                          <div className="text-sm text-muted-foreground num">
                             {act.judge_count} giám khảo
                           </div>
                         </div>

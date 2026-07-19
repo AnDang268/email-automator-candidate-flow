@@ -181,7 +181,7 @@ const VotingAnalytics: React.FC = () => {
   
   if (hasSystemError && !stats) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 to-indigo-100">
+      <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
         <PageHeader
           title="Voting Analytics"
           description="Hệ thống đang được thiết lập"
@@ -211,7 +211,7 @@ const VotingAnalytics: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-indigo-100">
+    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
       <PageHeader
         title="Voting Analytics"
         description="Thống kê và phân tích chi tiết hệ thống voting"
@@ -461,7 +461,7 @@ const VotingAnalytics: React.FC = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-purple-600" />
+                    <Users className="h-5 w-5 text-primary" />
                     Tiến độ giám khảo
                   </CardTitle>
                   <CardDescription>
@@ -477,10 +477,10 @@ const VotingAnalytics: React.FC = () => {
                   ) : judgeProgress && judgeProgress.length > 0 ? (
                     <div className="space-y-4">
                       {mostActiveJudge && (
-                        <div className="mb-6 p-4 bg-purple-50 rounded-lg border">
-                          <p className="font-medium text-purple-800">👑 Giám khảo tích cực nhất</p>
-                          <p className="text-sm text-purple-700">{mostActiveJudge.judge_name}</p>
-                          <p className="text-xs text-purple-600">
+                        <div className="mb-6 p-4 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
+                          <p className="font-medium text-slate-800 dark:text-slate-200">👑 Giám khảo tích cực nhất</p>
+                          <p className="text-sm text-slate-700 dark:text-slate-300">{mostActiveJudge.judge_name}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
                             {mostActiveJudge.completion_percentage}% hoàn thành
                           </p>
                         </div>
@@ -518,7 +518,7 @@ const VotingAnalytics: React.FC = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Download className="h-5 w-5 text-indigo-600" />
+                    <Download className="h-5 w-5 text-primary" />
                     Xuất dữ liệu Analytics
                   </CardTitle>
                   <CardDescription>

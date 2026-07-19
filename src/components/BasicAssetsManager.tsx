@@ -554,8 +554,13 @@ export const BasicAssetsManager = () => {
     } catch (error: any) {
       console.error('Error loading assets:', error);
       
-      // Handle schema mismatch (400 Bad Request) on load
-      if (error.code === '42703' || error.message?.includes('column') || (error.status === 400)) {
+      const isSchemaMismatch = 
+        error.code === '42703' || 
+        error.code === '42P01' || 
+        error.message?.includes('column') || 
+        (error.status === 400 && !['23502', '23505', '23503', '23514'].includes(error.code));
+
+      if (isSchemaMismatch) {
         console.warn('Schema mismatch detected on load. Showing manual migration dialog.');
         setManualMigrationSql(DatabaseSetupService.getAssetsMigrationSQL());
         setManualMigrationType('SCHEMA');
@@ -809,6 +814,15 @@ export const BasicAssetsManager = () => {
     e.preventDefault();
     if (!user) return;
 
+    if (!formData.department || formData.department.trim() === '') {
+      toast({
+        title: "Thiếu thông tin",
+        description: t('assets.form.selectDepartmentRequired', 'Vui lòng chọn bộ phận sử dụng tài sản.'),
+        variant: "destructive"
+      });
+      return;
+    }
+
     try {
       setSaving(true);
 
@@ -889,8 +903,14 @@ export const BasicAssetsManager = () => {
     } catch (error: any) {
       console.error('Error saving asset:', error);
       
-      // Handle schema mismatch (400 Bad Request)
-      if (error.code === '42703' || error.message?.includes('column') || (error.status === 400)) {
+      // Handle schema mismatch (only if it is a real missing column/relation error, not a constraint violation)
+      const isSchemaMismatch = 
+        error.code === '42703' || 
+        error.code === '42P01' || 
+        error.message?.includes('column') || 
+        (error.status === 400 && !['23502', '23505', '23503', '23514'].includes(error.code));
+
+      if (isSchemaMismatch) {
         // Silent auto-fix attempt
         console.warn('Schema mismatch detected. Attempting silent auto-fix...');
         DatabaseSetupService.setupRequiredTables().then(result => {
@@ -915,9 +935,18 @@ export const BasicAssetsManager = () => {
           }
         });
       } else {
+        let errorDesc = error.message || "Không thể lưu thông tin tài sản";
+        if (error.code === '23505') {
+          errorDesc = error.message?.includes('label_asset_code')
+            ? "Mã in tem (Mã vạch) đã tồn tại. Vui lòng chọn mã khác."
+            : "Mã tài sản đã tồn tại. Vui lòng chọn mã khác.";
+        } else if (error.code === '23502') {
+          errorDesc = "Vui lòng điền đầy đủ các thông tin bắt buộc.";
+        }
+
         toast({
           title: "Lỗi lưu dữ liệu",
-          description: error.message || "Không thể lưu thông tin tài sản",
+          description: errorDesc,
           variant: "destructive"
         });
       }

@@ -345,19 +345,19 @@ const JudgeScoring: React.FC = () => {
                   ))}
 
                   {/* Total Score Preview */}
-                  <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="mt-6 p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="font-medium text-blue-900">Tổng điểm dự kiến</h3>
-                        <p className="text-sm text-blue-700">
+                        <h3 className="font-medium text-primary">Tổng điểm dự kiến</h3>
+                        <p className="text-sm text-muted-foreground">
                           Tính theo công thức: Σ(điểm × trọng số)
                         </p>
                       </div>
                       <div className="text-right">
-                        <div className="text-2xl font-bold text-blue-900">
+                        <div className="text-2xl font-bold text-primary num">
                           {calculateTotalScore().toFixed(1)}
                         </div>
-                        <div className="text-sm text-blue-700">điểm</div>
+                        <div className="text-sm text-muted-foreground">điểm</div>
                       </div>
                     </div>
                   </div>
@@ -378,7 +378,7 @@ const JudgeScoring: React.FC = () => {
                     <Button
                       onClick={handleSubmit}
                       disabled={!isFormValid() || isSubmitting}
-                      className="bg-green-600 hover:bg-green-700"
+                      className="bg-success text-success-foreground hover:bg-success/90"
                     >
                       <Save className="w-4 h-4 mr-2" />
                       {isSubmitting ? "Đang lưu..." : "Lưu điểm"}

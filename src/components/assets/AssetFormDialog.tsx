@@ -185,7 +185,7 @@ export const AssetFormDialog = ({
                   </div>
                   <div className="flex flex-col lg:col-span-1 gap-1.5">
                     <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
-                      <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.department')}
+                      <Building2 className="w-4 h-4 text-slate-400 shrink-0" /> {t('assets.form.department')} <span className="text-red-500">*</span>
                     </Label>
                     <div className="flex gap-2">
                         <Popover open={openDepartmentCombobox} onOpenChange={setOpenDepartmentCombobox}>

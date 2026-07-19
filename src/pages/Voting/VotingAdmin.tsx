@@ -13,7 +13,15 @@ import { Label } from "../../components/ui/label";
 import { Switch } from "../../components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../../components/ui/tabs";
 import { toast } from "sonner";
-import { Copy, ExternalLink, Settings, RotateCcw, Trash2, Mail, Send, Users, Music, Award, Clock, Shield, Database, CheckCircle, AlertTriangle, Save } from "lucide-react";
+import { Copy, ExternalLink, Settings, RotateCcw, Trash2, Mail, Send, Users, Music, Award, Clock, Shield, Database, CheckCircle, AlertTriangle, Save, MoreVertical } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../../components/ui/dropdown-menu";
 import { useAuth } from "../../hooks/useAuth";
 import { usePermissions } from "../../hooks/usePermissions";
 import type { VoteAct, VoteJudge, VoteScoringCriteria } from "../../types/voting";
@@ -677,26 +685,33 @@ const VotingAdmin: React.FC = () => {
               <CardDescription>Thêm, sửa, xóa các tiết mục tham gia voting</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex flex-col sm:grid gap-2 sm:grid-cols-3">
-                <Input 
-                  placeholder="Tên tiết mục" 
-                  value={newActName} 
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewActName(e.target.value)} 
-                />
-                <Input 
-                  placeholder="Mô tả (tuỳ chọn)" 
-                  value={newActDesc} 
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewActDesc(e.target.value)} 
-                  className="sm:col-span-2" 
-                />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                <div>
+                  <Label htmlFor="act-name" className="text-xs font-semibold mb-1 block">Tên tiết mục</Label>
+                  <Input 
+                    id="act-name"
+                    placeholder="Tên tiết mục" 
+                    value={newActName} 
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewActName(e.target.value)} 
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="act-desc" className="text-xs font-semibold mb-1 block">Mô tả (tuỳ chọn)</Label>
+                  <Input 
+                    id="act-desc"
+                    placeholder="Mô tả (tuỳ chọn)" 
+                    value={newActDesc} 
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewActDesc(e.target.value)} 
+                  />
+                </div>
+                <Button 
+                  onClick={() => canWrite ? mCreateAct.mutate({ name: newActName.trim(), description: newActDesc.trim() }) : toast.error("Cần quyền admin")}
+                  disabled={!canWrite || mCreateAct.isPending || !newActName.trim()}
+                  className="w-full"
+                >
+                  Thêm tiết mục
+                </Button>
               </div>
-              <Button 
-                onClick={() => canWrite ? mCreateAct.mutate({ name: newActName.trim(), description: newActDesc.trim() }) : toast.error("Cần quyền admin")}
-                disabled={!canWrite || mCreateAct.isPending || !newActName.trim()}
-                className="w-full sm:w-auto"
-              >
-                Thêm tiết mục
-              </Button>
               <Separator />
 
               {loadingActs ? (
@@ -707,7 +722,7 @@ const VotingAdmin: React.FC = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>#</TableHead>
+                      <TableHead className="w-[60px] text-center">STT</TableHead>
                       <TableHead>Tên</TableHead>
                       <TableHead>Mô tả</TableHead>
                       <TableHead className="text-right">Hành động</TableHead>
@@ -719,7 +734,7 @@ const VotingAdmin: React.FC = () => {
                       const editing = editingAct[act.id] !== undefined;
                       return (
                         <TableRow key={act.id}>
-                          <TableCell className="font-medium">{idx + 1}</TableCell>
+                          <TableCell className="font-medium text-center">{((1 - 1) * 100) + idx + 1}</TableCell>
                           <TableCell>
                             {editing ? (
                               <Input 
@@ -763,7 +778,7 @@ const VotingAdmin: React.FC = () => {
                                 </Button>
                               </div>
                             ) : (
-                              <div className="inline-flex gap-2">
+                              <div className="inline-flex gap-2 items-center">
                                 <Button 
                                   size="sm" 
                                   variant="outline" 
@@ -771,13 +786,22 @@ const VotingAdmin: React.FC = () => {
                                 >
                                   Sửa
                                 </Button>
-                                <Button 
-                                  size="sm" 
-                                  variant="destructive" 
-                                  onClick={() => canWrite ? mDeleteAct.mutate(act.id) : toast.error("Cần quyền admin")}
-                                >
-                                  Xóa
-                                </Button>
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                      <MoreVertical className="h-4 w-4" />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem 
+                                      onClick={() => canWrite ? mDeleteAct.mutate(act.id) : toast.error("Cần quyền admin")}
+                                      className="text-destructive focus:text-destructive cursor-pointer"
+                                    >
+                                      <Trash2 className="h-4 w-4 mr-2" />
+                                      Xóa tiết mục
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
                               </div>
                             )}
                           </TableCell>
@@ -873,24 +897,30 @@ const VotingAdmin: React.FC = () => {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex flex-col sm:flex-row gap-2">
-                <Input 
-                  placeholder="Tên giám khảo" 
-                  value={newJudgeName} 
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewJudgeName(e.target.value)} 
-                  className="flex-1" 
-                />
-                <Input 
-                  type="email"
-                  placeholder="Email (tuỳ chọn)" 
-                  value={newJudgeEmail} 
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewJudgeEmail(e.target.value)} 
-                  className="flex-1" 
-                />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                <div>
+                  <Label htmlFor="judge-name" className="text-xs font-semibold mb-1 block">Tên giám khảo</Label>
+                  <Input 
+                    id="judge-name"
+                    placeholder="Tên giám khảo" 
+                    value={newJudgeName} 
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewJudgeName(e.target.value)} 
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="judge-email" className="text-xs font-semibold mb-1 block">Email (tuỳ chọn)</Label>
+                  <Input 
+                    id="judge-email"
+                    type="email"
+                    placeholder="Email (tuỳ chọn)" 
+                    value={newJudgeEmail} 
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewJudgeEmail(e.target.value)} 
+                  />
+                </div>
                 <Button 
                   onClick={() => canWrite ? mCreateJudge.mutate({ name: newJudgeName.trim(), email: newJudgeEmail.trim() }) : toast.error("Cần quyền admin")}
                   disabled={!canWrite || mCreateJudge.isPending || !newJudgeName.trim()}
-                  className="w-full sm:w-auto"
+                  className="w-full"
                 >
                   Thêm giám khảo
                 </Button>
@@ -906,7 +936,7 @@ const VotingAdmin: React.FC = () => {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>#</TableHead>
+                        <TableHead className="w-[60px] text-center">STT</TableHead>
                         <TableHead>Tên</TableHead>
                         <TableHead>Email</TableHead>
                         <TableHead className="hidden md:table-cell">Link chấm điểm</TableHead>
@@ -923,7 +953,7 @@ const VotingAdmin: React.FC = () => {
                         
                         return (
                           <TableRow key={judge.id}>
-                            <TableCell className="font-medium">{idx + 1}</TableCell>
+                            <TableCell className="font-medium text-center">{((1 - 1) * 100) + idx + 1}</TableCell>
                             <TableCell>
                               {editing ? (
                                 <Input 
@@ -935,7 +965,7 @@ const VotingAdmin: React.FC = () => {
                                 />
                               ) : (
                                 <div className="inline-flex items-center">
-                                  <span className="px-3 py-1 bg-gradient-to-r from-blue-500 to-purple-500 text-white text-base font-semibold rounded-full shadow-sm">
+                                  <span className="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 text-sm font-semibold rounded-full shadow-sm">
                                     👨‍⚖️ {judge.name}
                                   </span>
                                 </div>
@@ -1019,51 +1049,81 @@ const VotingAdmin: React.FC = () => {
                                   </Button>
                                 </div>
                               ) : (
-                                <div className="flex flex-col xl:flex-row gap-1">
-                                  <div className="flex gap-1">
-                                    <Button 
-                                      size="sm" 
-                                      variant="outline" 
-                                      onClick={() => setEditingJudge({ 
-                                        ...editingJudge, 
-                                        [judge.id]: { name: judge.name, email: judge.email || "" } 
-                                      })}
-                                    >
-                                      Sửa
-                                    </Button>
-                                    <Button 
-                                      size="sm" 
-                                      variant="destructive" 
-                                      onClick={() => canWrite ? mDeleteJudge.mutate(judge.id) : toast.error("Cần quyền admin")}
-                                    >
-                                      Xóa
-                                    </Button>
-                                  </div>
-                                  <div className="flex gap-1">
-                                    <Button 
-                                      size="sm" 
-                                      onClick={() => canWrite ? mCreateJudgeToken.mutate(judge.id) : toast.error("Cần quyền admin")} 
-                                      disabled={!canWrite || mCreateJudgeToken.isPending} 
-                                      className="bg-blue-600 hover:bg-blue-700 text-white"
-                                    >
-                                      {judge.genlink ? "🔄" : "🔗"}
-                                    </Button>
-                                    {judge.email && judge.genlink && (
-                                      <Button 
-                                        size="sm" 
-                                        variant="outline"
-                                        onClick={() => handleSendJudgeInvitation(judge)}
-                                        disabled={!canWrite || emailSending[judge.id]}
-                                        className="text-green-600 border-green-300 hover:bg-green-50"
-                                      >
-                                        {emailSending[judge.id] ? (
-                                          <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-green-600"></div>
-                                        ) : (
-                                          <Mail className="h-3 w-3" />
-                                        )}
+                                <div className="inline-flex gap-2 items-center">
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline" 
+                                    onClick={() => setEditingJudge({ 
+                                      ...editingJudge, 
+                                      [judge.id]: { name: judge.name, email: judge.email || "" } 
+                                    })}
+                                  >
+                                    Sửa
+                                  </Button>
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                                        <MoreVertical className="h-4 w-4" />
                                       </Button>
-                                    )}
-                                  </div>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-52">
+                                      <DropdownMenuItem 
+                                        onClick={() => canWrite ? mCreateJudgeToken.mutate(judge.id) : toast.error("Cần quyền admin")} 
+                                        disabled={!canWrite || mCreateJudgeToken.isPending}
+                                        className="cursor-pointer"
+                                      >
+                                        <Copy className="h-4 w-4 mr-2" />
+                                        {judge.genlink ? "Làm mới link chấm" : "Tạo link chấm điểm"}
+                                      </DropdownMenuItem>
+                                      
+                                      {judge.genlink && (
+                                        <DropdownMenuItem 
+                                          onClick={async () => {
+                                            try {
+                                              await navigator.clipboard.writeText(judge.genlink!);
+                                              toast.success("Đã sao chép link chấm điểm");
+                                            } catch {
+                                              toast.error("Không thể sao chép");
+                                            }
+                                          }}
+                                          className="cursor-pointer"
+                                        >
+                                          <Copy className="h-4 w-4 mr-2" />
+                                          Sao chép link
+                                        </DropdownMenuItem>
+                                      )}
+
+                                      {judge.genlink && (
+                                        <DropdownMenuItem asChild className="cursor-pointer">
+                                          <a href={judge.genlink} target="_blank" rel="noopener noreferrer">
+                                            <ExternalLink className="h-4 w-4 mr-2" />
+                                            Mở link chấm
+                                          </a>
+                                        </DropdownMenuItem>
+                                      )}
+
+                                      {judge.email && judge.genlink && (
+                                        <DropdownMenuItem 
+                                          onClick={() => handleSendJudgeInvitation(judge)}
+                                          disabled={!canWrite || emailSending[judge.id]}
+                                          className="text-green-600 focus:text-green-700 cursor-pointer"
+                                        >
+                                          <Mail className="h-4 w-4 mr-2" />
+                                          Gửi email mời
+                                        </DropdownMenuItem>
+                                      )}
+                                      
+                                      <DropdownMenuSeparator />
+                                      
+                                      <DropdownMenuItem 
+                                        onClick={() => canWrite ? mDeleteJudge.mutate(judge.id) : toast.error("Cần quyền admin")}
+                                        className="text-destructive focus:text-destructive cursor-pointer"
+                                      >
+                                        <Trash2 className="h-4 w-4 mr-2" />
+                                        Xóa giám khảo
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
                                 </div>
                               )}
                             </TableCell>
@@ -1108,43 +1168,64 @@ const VotingAdmin: React.FC = () => {
                 </div>
               )}
               
-              <div className="grid gap-2 md:grid-cols-6">
-                <Input 
-                  placeholder="Tên tiêu chí" 
-                  value={newCriteriaName} 
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCriteriaName(e.target.value)} 
-                />
-                <Textarea 
-                  placeholder="Mô tả hướng dẫn" 
-                  value={newCriteriaDesc} 
-                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setNewCriteriaDesc(e.target.value)}
-                  className="md:col-span-2" 
-                />
-                <Input 
-                  type="number" 
-                  step="0.1" 
-                  min="0.1" 
-                  max="10.0"
-                  placeholder="Trọng số (1.0)" 
-                  value={newCriteriaWeight} 
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCriteriaWeight(e.target.value)} 
-                />
-                <Input 
-                  type="number" 
-                  min="0" 
-                  max="100"
-                  placeholder="Điểm min" 
-                  value={newCriteriaMinScore} 
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCriteriaMinScore(e.target.value)} 
-                />
-                <Input 
-                  type="number" 
-                  min="1" 
-                  max="100"
-                  placeholder="Điểm max" 
-                  value={newCriteriaMaxScore} 
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCriteriaMaxScore(e.target.value)} 
-                />
+              <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
+                <div>
+                  <Label htmlFor="crit-name" className="text-xs font-semibold mb-1 block">Tên tiêu chí</Label>
+                  <Input 
+                    id="crit-name"
+                    placeholder="Tên tiêu chí" 
+                    value={newCriteriaName} 
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCriteriaName(e.target.value)} 
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <Label htmlFor="crit-desc" className="text-xs font-semibold mb-1 block">Mô tả hướng dẫn</Label>
+                  <Textarea 
+                    id="crit-desc"
+                    placeholder="Mô tả hướng dẫn" 
+                    value={newCriteriaDesc} 
+                    onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setNewCriteriaDesc(e.target.value)}
+                    rows={1}
+                    className="min-h-[40px] resize-y" 
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="crit-weight" className="text-xs font-semibold mb-1 block">Trọng số</Label>
+                  <Input 
+                    id="crit-weight"
+                    type="number" 
+                    step="0.1" 
+                    min="0.1" 
+                    max="10.0"
+                    placeholder="Trọng số (1.0)" 
+                    value={newCriteriaWeight} 
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCriteriaWeight(e.target.value)} 
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="crit-min" className="text-xs font-semibold mb-1 block">Điểm min</Label>
+                  <Input 
+                    id="crit-min"
+                    type="number" 
+                    min="0" 
+                    max="100"
+                    placeholder="Điểm min" 
+                    value={newCriteriaMinScore} 
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCriteriaMinScore(e.target.value)} 
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="crit-max" className="text-xs font-semibold mb-1 block">Điểm max</Label>
+                  <Input 
+                    id="crit-max"
+                    type="number" 
+                    min="1" 
+                    max="100"
+                    placeholder="Điểm max" 
+                    value={newCriteriaMaxScore} 
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCriteriaMaxScore(e.target.value)} 
+                  />
+                </div>
               </div>
               <Button 
                 onClick={() => {
@@ -1168,6 +1249,7 @@ const VotingAdmin: React.FC = () => {
                   });
                 }}
                 disabled={!canWrite || mCreateCriteria.isPending || !newCriteriaName.trim()}
+                className="w-full sm:w-auto"
               >
                 Thêm tiêu chí
               </Button>
@@ -1181,7 +1263,7 @@ const VotingAdmin: React.FC = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>STT</TableHead>
+                      <TableHead className="w-[60px] text-center">STT</TableHead>
                       <TableHead>Tên tiêu chí</TableHead>
                       <TableHead>Mô tả</TableHead>
                       <TableHead>Trọng số</TableHead>
@@ -1205,7 +1287,7 @@ const VotingAdmin: React.FC = () => {
                       
                       return (
                         <TableRow key={criterion.id}>
-                          <TableCell className="font-medium">{criterion.display_order}</TableCell>
+                          <TableCell className="font-medium text-center">{((1 - 1) * 100) + criterion.display_order}</TableCell>
                           <TableCell>
                             {editing ? (
                               <Input 
@@ -1293,9 +1375,22 @@ const VotingAdmin: React.FC = () => {
                                 <Label>Kích hoạt</Label>
                               </div>
                             ) : (
-                              <Badge variant={criterion.is_active ? "default" : "secondary"}>
-                                {criterion.is_active ? "Kích hoạt" : "Tạm dừng"}
-                              </Badge>
+                              <div className="flex items-center space-x-2">
+                                <Switch 
+                                  checked={criterion.is_active} 
+                                  disabled={!canWrite || mUpdateCriteria.isPending}
+                                  onCheckedChange={(checked: boolean) => {
+                                    if (!canWrite) return toast.error("Cần quyền admin");
+                                    mUpdateCriteria.mutate({ 
+                                      id: criterion.id, 
+                                      is_active: checked 
+                                    });
+                                  }} 
+                                />
+                                <span className="text-sm font-medium">
+                                  {criterion.is_active ? "Kích hoạt" : "Tạm dừng"}
+                                </span>
+                              </div>
                             )}
                           </TableCell>
                           <TableCell className="text-right">
@@ -1330,7 +1425,7 @@ const VotingAdmin: React.FC = () => {
                                 </Button>
                               </div>
                             ) : (
-                              <div className="inline-flex gap-2">
+                              <div className="inline-flex gap-2 items-center">
                                 <Button 
                                   size="sm" 
                                   variant="outline" 
@@ -1349,13 +1444,22 @@ const VotingAdmin: React.FC = () => {
                                 >
                                   Sửa
                                 </Button>
-                                <Button 
-                                  size="sm" 
-                                  variant="destructive" 
-                                  onClick={() => canWrite ? mDeleteCriteria.mutate(criterion.id) : toast.error("Cần quyền admin")}
-                                >
-                                  Xóa
-                                </Button>
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                      <MoreVertical className="h-4 w-4" />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem 
+                                      onClick={() => canWrite ? mDeleteCriteria.mutate(criterion.id) : toast.error("Cần quyền admin")}
+                                      className="text-destructive focus:text-destructive cursor-pointer"
+                                    >
+                                      <Trash2 className="h-4 w-4 mr-2" />
+                                      Xóa tiêu chí
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
                               </div>
                             )}
                           </TableCell>

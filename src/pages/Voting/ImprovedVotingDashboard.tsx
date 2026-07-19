@@ -16,7 +16,7 @@ import { VoteScoringService } from "../../services/voting/voteScoringService";
 import { VotingPeriodStatus } from "../../components/voting/VotingPeriodStatus";
 import { VoteDataInitializer } from "../../services/voting/voteDataInitializer";
 import { useToast } from "../../hooks/use-toast";
-import { PageHeader } from "../../components/ui/responsive-layout";
+import { PageHeader, StatsCard } from "../../components/ui/responsive-layout";
 import type { VoteActScoreSummary, VoteJudgeScoringProgress, VoteAct, VoteJudge } from "../../types/voting";
 
 const ImprovedVotingDashboard: React.FC = () => {
@@ -125,8 +125,8 @@ const ImprovedVotingDashboard: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
       <PageHeader
-        title="Improved Voting Dashboard"
-        description="Kết quả bình chọn và thống kê real-time"
+        title="Bảng điều khiển Voting"
+        description="Thống kê kết quả bình chọn và chấm điểm thời gian thực"
         badge="VOTING"
         breadcrumbs={[
           { label: "Dashboard", href: "/" },
@@ -196,36 +196,37 @@ const ImprovedVotingDashboard: React.FC = () => {
           )}
 
           {!hasData && !loadingStatus && isAdmin && (
-            <Card className="border-yellow-200 bg-yellow-50">
-              <CardHeader>
+            <Card className="border-amber-200/60 dark:border-amber-800/40 bg-amber-50/50 dark:bg-amber-950/10 shadow-sm">
+              <CardHeader className="pb-3">
                 <div className="flex items-center gap-3">
-                  <AlertTriangle className="h-6 w-6 text-yellow-600" />
+                  <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-500 shrink-0" />
                   <div>
-                    <CardTitle className="text-yellow-800">
+                    <CardTitle className="text-amber-900 dark:text-amber-300 text-base font-semibold">
                       Hệ thống voting chưa được khởi tạo
                     </CardTitle>
-                    <CardDescription className="text-yellow-700">
-                      Chưa có dữ liệu cuộc thi. Khởi tạo dữ liệu mẫu để bắt đầu sử dụng hệ thống voting.
+                    <CardDescription className="text-amber-700/80 dark:text-amber-400/80 text-sm mt-1">
+                      Chưa có dữ liệu cuộc thi. Vui lòng khởi tạo dữ liệu mẫu để bắt đầu sử dụng hệ thống voting.
                     </CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4">
                   <Button 
                     onClick={handleInitializeData}
                     disabled={isInitializing}
-                    className="bg-yellow-600 hover:bg-yellow-700"
+                    variant="outline"
+                    className="bg-white dark:bg-slate-900 border-amber-500 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30"
                   >
                     {isInitializing ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-amber-700 dark:border-amber-400 border-t-transparent mr-2" />
                     ) : (
                       <Plus className="w-4 h-4 mr-2" />
                     )}
                     {isInitializing ? "Đang khởi tạo..." : "Khởi tạo dữ liệu mẫu"}
                   </Button>
-                  <p className="text-sm text-yellow-700">
-                    Sẽ tạo: 5 tiết mục, 5 giám khảo, cài đặt cuộc thi và dữ liệu điểm mẫu
+                  <p className="text-sm text-amber-700 dark:text-amber-400">
+                    Sẽ tạo: 5 tiết mục, 5 giám khảo, cấu hình cuộc thi và điểm mẫu.
                   </p>
                 </div>
               </CardContent>
@@ -233,53 +234,30 @@ const ImprovedVotingDashboard: React.FC = () => {
           )}
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Card>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-medium">Tiết mục</h3>
-                    <p className="text-sm text-muted-foreground">Tổng số tiết mục</p>
-                  </div>
-                  <div className="text-xl font-bold">{acts?.length || 0}</div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-medium">Giám khảo</h3>
-                    <p className="text-sm text-muted-foreground">Tổng số giám khảo</p>
-                  </div>
-                  <div className="text-xl font-bold">{judges?.length || 0}</div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-medium">Điểm đã chấm</h3>
-                    <p className="text-sm text-muted-foreground">Trên tổng {stats?.max_possible_scores || 0} điểm</p>
-                  </div>
-                  <div className="text-xl font-bold">{stats?.total_scores || 0}</div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-medium">Tiến độ</h3>
-                    <p className="text-sm text-muted-foreground">Hoàn thành chấm điểm</p>
-                  </div>
-                  <div className="text-xl font-bold">{`${stats?.completion_rate || 0}%`}</div>
-                </div>
-              </CardContent>
-            </Card>
+            <StatsCard
+              title="Tiết mục"
+              value={acts?.length || 0}
+              description="Tổng số tiết mục tham gia"
+              icon={<Vote className="h-4.5 w-4.5" />}
+            />
+            <StatsCard
+              title="Giám khảo"
+              value={judges?.length || 0}
+              description="Tổng số giám khảo được mời"
+              icon={<Users className="h-4.5 w-4.5" />}
+            />
+            <StatsCard
+              title="Điểm đã chấm"
+              value={stats?.total_scores || 0}
+              description={`Trên tổng số ${stats?.max_possible_scores || 0} lượt`}
+              icon={<BarChart3 className="h-4.5 w-4.5" />}
+            />
+            <StatsCard
+              title="Tiến độ"
+              value={`${stats?.completion_rate || 0}%`}
+              description="Hoàn thành chấm điểm"
+              icon={<Trophy className="h-4.5 w-4.5" />}
+            />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
