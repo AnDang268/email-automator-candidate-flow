@@ -40,6 +40,7 @@ export interface SurveyQuestion {
   required: boolean;
   sort_order: number;
   section_title: string | null;
+  image_url?: string | null;
 }
 
 export interface SurveyResponse {
@@ -192,7 +193,8 @@ export class SurveyService {
           options: q.options ? (typeof q.options === 'string' ? q.options : JSON.stringify(q.options)) : null,
           required: q.required,
           sort_order: idx + 1,
-          section_title: q.section_title || null
+          section_title: q.section_title || null,
+          image_url: q.image_url || null
         };
         if (q.id) {
           item.id = q.id;

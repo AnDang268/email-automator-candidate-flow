@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { 
   Plus, Trash2, ArrowUp, ArrowDown, Copy, ExternalLink, Save, 
   ChevronLeft, BarChart3, Settings, ClipboardList, Check, Eye, Download, FileText, FileSpreadsheet,
-  Sparkles, Brain, Loader2, Paintbrush, Palette
+  Sparkles, Brain, Loader2, Paintbrush, Palette, Upload, X
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SurveyService, Survey, SurveyQuestion, SurveyResponse } from "@/services/surveyService";
@@ -1316,6 +1316,99 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                             placeholder="VD: Rất tốt"
                           />
                         </div>
+                      </div>
+                    )}
+
+                    {/* Question Illustration Image */}
+                    <div className="grid gap-4 md:grid-cols-3 items-end border-t border-slate-100 pt-3">
+                      <div className="md:col-span-2 space-y-2">
+                        <Label className="text-slate-700 font-medium">🖼️ Hình ảnh minh họa (URL)</Label>
+                        <Input 
+                          value={q.image_url || ""} 
+                          onChange={(e) => handleUpdateQuestion(qIdx, { image_url: e.target.value || null })} 
+                          placeholder="Nhập link ảnh (https://...) hoặc tải file lên ở bên cạnh"
+                          className="bg-white border-slate-200"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-slate-700 font-medium">Tải ảnh lên</Label>
+                        <div className="flex gap-2">
+                          <Input 
+                            type="file" 
+                            accept="image/*" 
+                            className="hidden" 
+                            id={`file-upload-${qIdx}`}
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              
+                              toast.info("Đang tải hình ảnh lên...");
+                              try {
+                                const fileExt = file.name.split('.').pop();
+                                const fileName = `${Math.random().toString(36).substring(2, 15)}_${Date.now()}.${fileExt}`;
+                                const filePath = `survey_images/${id || 'temp'}/${fileName}`;
+                                
+                                const { error: uploadError } = await supabase.storage
+                                  .from('company-documents')
+                                  .upload(filePath, file, { upsert: true });
+                                  
+                                if (uploadError) throw uploadError;
+                                
+                                const { data: urlData } = supabase.storage
+                                  .from('company-documents')
+                                  .getPublicUrl(filePath);
+                                  
+                                handleUpdateQuestion(qIdx, { image_url: urlData.publicUrl });
+                                toast.success("Tải ảnh lên thành công!");
+                              } catch (uploadErr) {
+                                console.error("Upload error:", uploadErr);
+                                toast.error("Không thể tải ảnh lên: " + (uploadErr as Error).message);
+                              }
+                            }}
+                          />
+                          <Button 
+                            type="button"
+                            variant="outline" 
+                            className="w-full border-slate-200 text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5"
+                            onClick={() => document.getElementById(`file-upload-${qIdx}`)?.click()}
+                          >
+                            <Upload className="w-4 h-4" /> Chọn file
+                          </Button>
+                          {q.image_url && (
+                            <Button 
+                              type="button"
+                              variant="destructive" 
+                              size="icon" 
+                              onClick={() => handleUpdateQuestion(qIdx, { image_url: null })}
+                              title="Xóa ảnh"
+                              className="shrink-0"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {q.image_url && (
+                      <div className="relative inline-block border rounded-lg p-2 bg-slate-50 max-w-xs group animate-in fade-in duration-200">
+                        <img 
+                          src={q.image_url} 
+                          alt="Preview" 
+                          className="h-24 w-auto object-contain rounded"
+                          onError={(e) => {
+                            // If load fails, hide broken img preview
+                            (e.target as HTMLImageElement).src = "/logo-ktt-do.png";
+                          }}
+                        />
+                        <button 
+                          type="button"
+                          className="absolute -top-1.5 -right-1.5 bg-red-600 text-white rounded-full p-0.5 hover:bg-red-700 shadow-sm"
+                          onClick={() => handleUpdateQuestion(qIdx, { image_url: null })}
+                          title="Xóa ảnh"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     )}
 

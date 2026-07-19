@@ -771,6 +771,22 @@ const PublicSurveyForm: React.FC = () => {
                       <p className="text-xs text-slate-500 -mt-1 leading-relaxed italic">{q.hint}</p>
                     )}
 
+                    {q.image_url && (
+                      <div className="my-3 overflow-hidden rounded-lg border border-slate-200/60 shadow-sm bg-slate-50/50 p-2 max-w-full flex justify-center">
+                        <img 
+                          src={q.image_url} 
+                          alt="Hình ảnh minh họa" 
+                          className="max-h-96 w-auto object-contain rounded-md"
+                          onError={(e) => {
+                            const img = e.target as HTMLImageElement;
+                            if (img.parentElement) {
+                              img.parentElement.style.display = 'none';
+                            }
+                          }}
+                        />
+                      </div>
+                    )}
+
                     {/* Text input */}
                     {q.type === 'text' && (
                       <Input 
