@@ -146,6 +146,142 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
 const STORAGE_KEY = "bod-report-theme-config";
 const BACKUP_KEY = "bod-report-theme-config-backup";
 
+export interface PresetTheme {
+  name: string;
+  desc: string;
+  colors: string[];
+  config: Partial<ThemeConfig>;
+}
+
+export const PRESET_THEMES: PresetTheme[] = [
+  {
+    name: "Royal Navy & Gold (Mặc định)",
+    desc: "Đẳng cấp hoàng gia, phong cách Bloomberg, Financial Times. Tone xanh navy trầm kết hợp điểm nhấn vàng gold.",
+    colors: ["#0f1b3d", "#f4f6fa", "#10b981", "#ef4444"],
+    config: {
+      primaryColor: "Xanh lam",
+      dashboardHeroBg: "Mặc định (Navy)",
+      colorSuccess: "#10b981",
+      colorWarning: "#f59e0b",
+      colorDanger: "#ef4444",
+      colorInfo: "#3b82f6",
+      colorBgPage: "#f4f6fa",
+      colorBgCard: "#ffffff",
+      colorBgHover: "#e9ecf5",
+      colorBgDisabled: "#e2e8f0",
+      colorTextPrimary: "#0f172a",
+      colorTextSecondary: "#475569",
+      colorTextDisabled: "#94a3b8",
+      buttonBgColor: "#0f1b3d",
+      buttonTextColor: "#ffffff",
+      borderRadius: "Mặc định",
+      buttonRadius: "Mặc định",
+      buttonShadow: "Shadow nhẹ"
+    }
+  },
+  {
+    name: "Forest Emerald & Mint",
+    desc: "Tươi mới, tràn đầy năng lượng tăng trưởng và sinh thái. Tone xanh lục bảo kết hợp nền mint dịu nhẹ.",
+    colors: ["#047857", "#f0f6f3", "#10b981", "#ef4444"],
+    config: {
+      primaryColor: "Xanh lục bảo",
+      dashboardHeroBg: "Xanh lục bảo",
+      colorSuccess: "#10b981",
+      colorWarning: "#f59e0b",
+      colorDanger: "#ef4444",
+      colorInfo: "#3b82f6",
+      colorBgPage: "#f0f6f3",
+      colorBgCard: "#ffffff",
+      colorBgHover: "#e2efe9",
+      colorBgDisabled: "#e6ece9",
+      colorTextPrimary: "#064e3b",
+      colorTextSecondary: "#047857",
+      colorTextDisabled: "#86bba7",
+      buttonBgColor: "#047857",
+      buttonTextColor: "#ffffff",
+      borderRadius: "Bo nhiều",
+      buttonRadius: "Bo nhiều",
+      buttonShadow: "Shadow nhẹ"
+    }
+  },
+  {
+    name: "Sleek Slate & Charcoal",
+    desc: "Tối giản, hiện đại và vô cùng tinh tế. Phù hợp cho những ai yêu thích sự gọn gàng, rõ ràng trong số liệu.",
+    colors: ["#475569", "#f8fafc", "#059669", "#dc2626"],
+    config: {
+      primaryColor: "Xám tối giản",
+      dashboardHeroBg: "Xám tối giản",
+      colorSuccess: "#059669",
+      colorWarning: "#d97706",
+      colorDanger: "#dc2626",
+      colorInfo: "#2563eb",
+      colorBgPage: "#f8fafc",
+      colorBgCard: "#ffffff",
+      colorBgHover: "#f1f5f9",
+      colorBgDisabled: "#e2e8f0",
+      colorTextPrimary: "#0f172a",
+      colorTextSecondary: "#475569",
+      colorTextDisabled: "#94a3b8",
+      buttonBgColor: "#475569",
+      buttonTextColor: "#ffffff",
+      borderRadius: "Hơi bo",
+      buttonRadius: "Hơi bo",
+      buttonShadow: "Shadow nhẹ"
+    }
+  },
+  {
+    name: "Modern Tech Indigo",
+    desc: "Năng động, đậm chất SaaS và công nghệ số. Tone xanh chàm huyền bí kết hợp nền tím nhạt thời thượng.",
+    colors: ["#4f46e5", "#f5f3ff", "#10b981", "#ef4444"],
+    config: {
+      primaryColor: "Xanh chàm",
+      dashboardHeroBg: "Xanh chàm",
+      colorSuccess: "#10b981",
+      colorWarning: "#f59e0b",
+      colorDanger: "#ef4444",
+      colorInfo: "#3b82f6",
+      colorBgPage: "#f5f3ff",
+      colorBgCard: "#ffffff",
+      colorBgHover: "#ede9fe",
+      colorBgDisabled: "#e2e8f0",
+      colorTextPrimary: "#1e1b4b",
+      colorTextSecondary: "#4338ca",
+      colorTextDisabled: "#94a3b8",
+      buttonBgColor: "#4f46e5",
+      buttonTextColor: "#ffffff",
+      borderRadius: "Mặc định",
+      buttonRadius: "Mặc định",
+      buttonShadow: "Shadow phát quang (glow)"
+    }
+  },
+  {
+    name: "Brand Kiên Thành Tín",
+    desc: "Tone đỏ thương hiệu đặc trưng của Kiên Thành Tín. Đậm đà bản sắc doanh nghiệp, nổi bật và nhiệt huyết.",
+    colors: ["#9F0000", "#fafafa", "#10b981", "#ef4444"],
+    config: {
+      primaryColor: "Đỏ Kiên Thành Tín",
+      dashboardHeroBg: "Đỏ Kiên Thành",
+      colorSuccess: "#10b981",
+      colorWarning: "#f59e0b",
+      colorDanger: "#ef4444",
+      colorInfo: "#3b82f6",
+      colorBgPage: "#fafafa",
+      colorBgCard: "#ffffff",
+      colorBgHover: "#f1f5f9",
+      colorBgDisabled: "#e2e8f0",
+      colorTextPrimary: "#0f172a",
+      colorTextSecondary: "#475569",
+      colorTextDisabled: "#94a3b8",
+      buttonBgColor: "#9F0000",
+      buttonTextColor: "#ffffff",
+      borderRadius: "Mặc định",
+      buttonRadius: "Mặc định",
+      buttonShadow: "Shadow nhẹ"
+    }
+  }
+];
+
+
 // Programmatic conversion helper from Hex code to space-separated HSL values
 export function hexToHslStr(hex: string): string {
   if (!hex) return "0 0% 0%";
@@ -1257,6 +1393,82 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
 
                   {showAdvancedColors && (
                     <div className="p-4 border-t border-slate-200 space-y-4 bg-white dark:bg-slate-950">
+                      {/* Chọn nhanh Bộ Màu Sắc Chuẩn (Color Presets) */}
+                      <div className="border-b border-slate-100 dark:border-slate-800 pb-5">
+                        <div className="flex flex-col mb-3">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                            Bộ sưu tập màu sắc chuẩn (Design Presets)
+                          </span>
+                          <span className="text-[10px] text-muted-foreground mt-0.5">
+                            Chọn nhanh cấu hình màu được phối sẵn tối ưu về độ tương phản, thẩm mỹ và sự hiện đại.
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {PRESET_THEMES.map((theme) => {
+                            const isSelected = 
+                              tempConfig.primaryColor === theme.config.primaryColor &&
+                              tempConfig.colorBgPage?.toLowerCase() === theme.config.colorBgPage?.toLowerCase() &&
+                              tempConfig.colorSuccess?.toLowerCase() === theme.config.colorSuccess?.toLowerCase();
+
+                            return (
+                              <button
+                                key={theme.name}
+                                type="button"
+                                onClick={() => {
+                                  setTempConfig(prev => ({
+                                    ...prev,
+                                    ...theme.config
+                                  }));
+                                  toast({
+                                    title: `Đã áp dụng: ${theme.name}`,
+                                    description: "Nhấp 'Lưu cấu hình' để áp dụng chính thức cho hệ thống.",
+                                    variant: "default"
+                                  });
+                                }}
+                                className={`p-3 rounded-xl border text-left flex flex-col justify-between hover:bg-slate-50 dark:hover:bg-slate-900/40 cursor-pointer transition-all ${
+                                  isSelected 
+                                    ? "border-primary bg-primary/5 ring-1 ring-primary shadow-sm" 
+                                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300"
+                                }`}
+                              >
+                                <div className="w-full">
+                                  <div className="flex items-center justify-between w-full mb-1">
+                                    <span className="text-xs font-bold text-slate-900 dark:text-slate-100">{theme.name}</span>
+                                    {isSelected && <Check className="h-3.5 w-3.5 text-primary shrink-0 animate-in zoom-in-50 duration-200" />}
+                                  </div>
+                                  <p className="text-[10px] text-muted-foreground leading-normal mb-3 line-clamp-2">
+                                    {theme.desc}
+                                  </p>
+                                </div>
+                                
+                                {/* Color Swatches */}
+                                <div className="flex items-center gap-1.5 mt-auto">
+                                  {theme.colors.map((c, i) => {
+                                    let label = "";
+                                    if (i === 0) label = "Chủ đạo";
+                                    if (i === 1) label = "Nền trang";
+                                    if (i === 2) label = "Thành công";
+                                    if (i === 3) label = "Lỗi";
+                                    return (
+                                      <div 
+                                        key={i} 
+                                        className="group relative flex items-center justify-center"
+                                        title={`${label}: ${c}`}
+                                      >
+                                        <span 
+                                          className="w-5 h-5 rounded border border-black/10 shadow-sm shrink-0" 
+                                          style={{ backgroundColor: c }}
+                                        />
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
                       {/* Bảng màu ngữ nghĩa */}
                       <div>
                         <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 block mb-2">Bảng màu trạng thái (Semantic Colors)</span>

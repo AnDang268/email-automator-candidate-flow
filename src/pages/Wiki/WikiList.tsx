@@ -666,12 +666,12 @@ export default function WikiList() {
                           )}
                         </div>
 
-                        <h3 className={`
+                        <div className={`
                           text-sm md:text-base leading-tight mb-2 line-clamp-2 group-hover:text-blue-600 transition-colors
                           ${isUnread ? 'font-black text-slate-900' : 'font-bold text-slate-800'}
                         `}>
                           {post.title}
-                        </h3>
+                        </div>
 
                         {post.summary && (
                           <p className="text-xs text-slate-500 line-clamp-2 md:line-clamp-3 mb-4 leading-relaxed hidden md:block font-medium">
