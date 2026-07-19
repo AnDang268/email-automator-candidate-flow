@@ -924,6 +924,58 @@ export function BudgetManager() {
         @media screen {
           .print-paper { display: none; }
         }
+
+        /* Dynamic Theme color overrides for hardcoded green #1A6B3C */
+        .bg-\[\#1A6B3C\], 
+        .bg-\[var\(--primary\)\] {
+          background-color: hsl(var(--primary)) !important;
+        }
+        .text-\[\#1A6B3C\] {
+          color: hsl(var(--primary)) !important;
+        }
+        .border-\[\#1A6B3C\] {
+          border-color: hsl(var(--primary)) !important;
+        }
+        .border-\[\#1A6B3C\]\/30 {
+          border-color: hsla(var(--primary), 0.3) !important;
+        }
+        .border-\[\#1A6B3C\]\/10 {
+          border-color: hsla(var(--primary), 0.1) !important;
+        }
+        .bg-\[\#1A6B3C\]\/10 {
+          background-color: hsla(var(--primary), 0.1) !important;
+        }
+        .bg-\[\#1A6B3C\]\/5 {
+          background-color: hsla(var(--primary), 0.05) !important;
+        }
+        .shadow-\[\#1A6B3C\]\/20 {
+          --tw-shadow-color: hsla(var(--primary), 0.2) !important;
+          box-shadow: 0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color) !important;
+        }
+        .hover\:bg-\[\#155730\]:hover {
+          background-color: hsl(var(--primary)) !important;
+          opacity: 0.9 !important;
+        }
+        .border-l-\[\#1A6B3C\] {
+          border-left-color: hsl(var(--primary)) !important;
+        }
+        .border-l-4.border-l-\[\#1A6B3C\] {
+          border-left-color: hsl(var(--primary)) !important;
+        }
+        .border-t-\[\#1A6B3C\] {
+          border-top-color: hsl(var(--primary)) !important;
+        }
+        .border-l-2.border-\[\#1A6B3C\]\/10 {
+          border-left-color: hsla(var(--primary), 0.1) !important;
+        }
+        .hover\:bg-\[\#1A6B3C\]\/5:hover {
+          background-color: hsla(var(--primary), 0.05) !important;
+        }
+        /* Override specifically for the tab state text */
+        [data-state=active].font-heading {
+          color: hsl(var(--primary)) !important;
+        }
+
         @media print {
           @page { 
             size: A4 ${printOrientation}; 
@@ -1014,19 +1066,6 @@ export function BudgetManager() {
       >
         {/* Full Header Navigation */}
         <div className="bg-white border-b -mx-6 -mt-6 px-6 pt-4 space-y-4 no-print">
-          <div className="flex items-center justify-between border-b pb-4 mb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-[#1A6B3C]/10 rounded-lg">
-                <BarChart3 className="w-6 h-6 text-[#1A6B3C]" />
-              </div>
-              <h1 className="text-xl font-bold">{t('budget.titleDetail')} <small className="text-[#BBB] font-normal text-xs ml-1">{t('budget.subTitleDetail')}</small></h1>
-            </div>
-            <div className="flex items-center gap-4 text-xs text-[#999]">
-               <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#4CAF50] animate-pulse" />{t('budget.realtime')}</div>
-               <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#4CAF50]" />{t('budget.connected')}</div>
-            </div>
-          </div>
-
           <div className="flex items-center justify-between">
             <TabsList className="flex gap-1.5 p-1 bg-slate-100/80 dark:bg-slate-800/50 rounded-xl border border-slate-200/40 dark:border-slate-800/50 w-fit h-auto shadow-sm my-3 flex-shrink-0">
               {[
@@ -1039,7 +1078,7 @@ export function BudgetManager() {
                 <TabsTrigger 
                   key={tab.id} 
                   value={tab.id}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-[#1A6B3C] data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
                 >
                   <div className="flex items-center gap-2"><tab.icon className="w-4 h-4" />{tab.label}</div>
                 </TabsTrigger>
@@ -1047,8 +1086,12 @@ export function BudgetManager() {
             </TabsList>
 
             <div className="flex items-center gap-2 pb-2">
-              <Button variant="outline" size="sm" className="h-9 text-xs font-bold text-[#1A6B3C] border-[#1A6B3C]/30 bg-[#1A6B3C]/5" onClick={handleExportExcel}><Download className="w-3.5 h-3.5 mr-1" /> {t('common.export')}</Button>
-              <Button size="sm" className="h-9 bg-[#1A6B3C] hover:bg-[#155730] text-xs font-bold shadow-md shadow-[#1A6B3C]/20" onClick={() => { setEditingItem(null); setName(''); setShowDialog(true); }}><Plus className="w-3.5 h-3.5 mr-1" /> {t('budget.addCategoryBtn')}</Button>
+              <div className="hidden lg:flex items-center gap-3 text-xs text-slate-400 font-medium mr-3">
+                 <div className="flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />{t('budget.realtime')}</div>
+                 <div className="flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />{t('budget.connected')}</div>
+              </div>
+              <Button variant="outline" size="sm" className="h-9 text-xs font-bold text-primary border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all" onClick={handleExportExcel}><Download className="w-3.5 h-3.5 mr-1" /> {t('common.export')}</Button>
+              <Button size="sm" className="h-9 bg-primary hover:opacity-90 text-xs font-bold shadow-md shadow-primary/20 transition-all text-white" onClick={() => { setEditingItem(null); setName(''); setShowDialog(true); }}><Plus className="w-3.5 h-3.5 mr-1" /> {t('budget.addCategoryBtn')}</Button>
               <div className="w-px h-6 bg-zinc-200 mx-1" />
               <Button variant="ghost" size="sm" className="h-9 text-xs font-semibold" onClick={() => fileInputRef.current?.click()}><Upload className="w-3.5 h-3.5 mr-1" /> {t('budget.importFileBtn')}</Button>
               <Button variant="ghost" size="sm" className="h-9 text-xs font-semibold" onClick={() => setShowGroupDialog(true)}><Layers className="w-3.5 h-3.5 mr-1" /> {t('budget.costGroupBtn')}</Button>

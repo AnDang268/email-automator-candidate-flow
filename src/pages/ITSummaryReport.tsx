@@ -153,7 +153,7 @@ interface HandoverRecord {
 
 const COLORS = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#4f46e5'];
 
-export default function ITSummaryReport() {
+export default function ITSummaryReport({ hideHeader = false }: { hideHeader?: boolean }) {
     const { toast } = useToast();
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("overview");
@@ -162,9 +162,9 @@ export default function ITSummaryReport() {
     const [themeConfig, setThemeConfig] = useState<any>(() => {
         try {
             const stored = localStorage.getItem("bod-report-theme-config");
-            return stored ? JSON.parse(stored) : { borderRadius: "Mặc định", primaryColor: "Xanh lam" };
+            return stored ? JSON.parse(stored) : { borderRadius: "Mặc định", primaryColor: "Đỏ Kiên Thành Tín" };
         } catch {
-            return { borderRadius: "Mặc định", primaryColor: "Xanh lam" };
+            return { borderRadius: "Mặc định", primaryColor: "Đỏ Kiên Thành Tín" };
         }
     });
 
@@ -195,7 +195,7 @@ export default function ITSummaryReport() {
     };
 
     const themeRadius = radii[themeConfig.borderRadius] || radii["Mặc định"];
-    const colorScheme = colors[themeConfig.primaryColor] || colors["Xanh lam"];
+    const colorScheme = colors[themeConfig.primaryColor] || colors["Đỏ Kiên Thành Tín"];
 
     // Unified Data State
     const [assets, setAssets] = useState<AssetData[]>([]);
@@ -534,7 +534,10 @@ export default function ITSummaryReport() {
 
     return (
         <div 
-            className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden bg-slate-50/50"
+            className={cn(
+                "bod-report-theme-root flex flex-col bg-slate-50/50",
+                hideHeader ? "h-full w-full flex-1" : "page-container h-screen overflow-hidden"
+            )}
             style={{
                 "--theme-border-radius": themeRadius,
                 "--radius": themeRadius,
@@ -542,32 +545,34 @@ export default function ITSummaryReport() {
                 "--ring": colorScheme.primary,
             } as React.CSSProperties}
         >
-            <div className="page-header-wrapper sticky top-0 z-[50] shadow-sm border-b flex-shrink-0">
-                <PageHeader
-                    title={t('reports.itTitle')}
-                    description={t('reports.itDesc')}
-                    breadcrumbs={[
-                        { label: t('sidebar.menu.Dashboard'), href: "/" },
-                        { label: t('reports.itTitle') }
-                    ]}
-                    actions={
-                        <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm" onClick={fetchData} className="header-action-button transition-all">
-                                <RefreshCw className="mr-2 h-4 w-4" /> {t('common.refresh')}
-                            </Button>
-                            {activeTab !== 'overview' && (
-                                <Button variant="outline" size="sm" onClick={() => exportToExcel(activeTab as any)} className="header-action-button">
-                                    <Download className="mr-2 h-4 w-4" /> Excel
+            {!hideHeader && (
+                <div className="page-header-wrapper sticky top-0 z-[50] shadow-sm border-b flex-shrink-0">
+                    <PageHeader
+                        title={t('reports.itTitle')}
+                        description={t('reports.itDesc')}
+                        breadcrumbs={[
+                            { label: t('sidebar.menu.Dashboard'), href: "/" },
+                            { label: t('reports.itTitle') }
+                        ]}
+                        actions={
+                            <div className="flex items-center gap-2">
+                                <Button variant="outline" size="sm" onClick={fetchData} className="header-action-button transition-all">
+                                    <RefreshCw className="mr-2 h-4 w-4" /> {t('common.refresh')}
                                 </Button>
-                            )}
-                        </div>
-                    }
-                />
-            </div>
+                                {activeTab !== 'overview' && (
+                                    <Button variant="outline" size="sm" onClick={() => exportToExcel(activeTab as any)} className="header-action-button">
+                                        <Download className="mr-2 h-4 w-4" /> Excel
+                                    </Button>
+                                )}
+                            </div>
+                        }
+                    />
+                </div>
+            )}
 
-            <div className="page-body flex-1 overflow-hidden flex flex-col">
+            <div className={cn("page-body flex-1 overflow-hidden flex flex-col", hideHeader && "p-0")}>
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full">
-                    <div className="px-6 py-3 border-b bg-white flex-shrink-0">
+                    <div className="px-6 py-3 border-b bg-white flex-shrink-0 flex items-center justify-between">
                         <TabsList className="flex gap-1 p-1 bg-slate-100/80 dark:bg-slate-800/50 rounded-xl border border-slate-200/40 dark:border-slate-800/50 w-fit h-auto shadow-sm">
                             <TabsTrigger 
                                 value="overview" 
@@ -594,6 +599,19 @@ export default function ITSummaryReport() {
                                 <ShoppingCart className="w-4 h-4" /> {t('reports.estimatedBudget')}
                             </TabsTrigger>
                         </TabsList>
+
+                        {hideHeader && (
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <Button variant="outline" size="sm" onClick={fetchData} className="header-action-button transition-all">
+                                    <RefreshCw className="mr-2 h-4 w-4" /> {t('common.refresh')}
+                                </Button>
+                                {activeTab !== 'overview' && (
+                                    <Button variant="outline" size="sm" onClick={() => exportToExcel(activeTab as any)} className="header-action-button">
+                                        <Download className="mr-2 h-4 w-4" /> Excel
+                                    </Button>
+                                )}
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-6">
