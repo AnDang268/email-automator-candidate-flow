@@ -74,7 +74,7 @@ const BudgetPage = () => {
             <Tabs 
               value={activeTab} 
               onValueChange={(value) => setSearchParams(value === 'budget' ? {} : { tab: value })}
-              className="w-[320px]"
+              className="w-[360px]"
             >
               <TabsList className="grid w-full grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/50">
                 <TabsTrigger value="budget" className="flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer">
@@ -83,7 +83,7 @@ const BudgetPage = () => {
                 </TabsTrigger>
                 <TabsTrigger value="report" className="flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer">
                   <BarChart3 className="w-3.5 h-3.5" />
-                  {t('reports.itTitle') || "Báo cáo IT"}
+                  {t('reports.itTitleShort') || "Báo cáo IT"}
                 </TabsTrigger>
               </TabsList>
             </Tabs>
