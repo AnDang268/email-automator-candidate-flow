@@ -2,7 +2,7 @@ import React, { memo } from "react";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { 
-  Printer, RefreshCw, Plus, Wrench, Link as LinkIcon, ChevronsUpDown, CheckCircle2, Copy 
+  Printer, RefreshCw, Plus, Wrench, Link as LinkIcon, ChevronsUpDown, Copy, MoreVertical
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { 
@@ -41,6 +41,7 @@ interface BatchGroupProps {
   onCloneBatch: (batchId: string, resources: UserResource[]) => void;
   canEdit: boolean;
   canDelete: boolean;
+  stt: string | number;
 }
 
 export const BatchGroupComponent = memo(({ 
@@ -64,7 +65,8 @@ export const BatchGroupComponent = memo(({
   onRecallBatch,
   onCloneBatch,
   canEdit,
-  canDelete
+  canDelete,
+  stt
 }: BatchGroupProps) => {
   const allSelected = resources.length > 0 && resources.every((r) => selectedIds.has(r.id));
   const anySelected = resources.some((r) => selectedIds.has(r.id));
@@ -83,14 +85,23 @@ export const BatchGroupComponent = memo(({
 
   return (
     <div className="border-b border-slate-200">
-      <div className="batch-hdr-styled group" onClick={() => onToggleExpand(batchId)}>
-        <div className="flex items-center gap-3">
+      <div 
+        className={cn(
+          "data-row-styled bg-slate-50 hover:bg-slate-100/80 cursor-pointer select-none", 
+          isOpen && "bg-slate-100/50"
+        )}
+        onClick={() => onToggleExpand(batchId)}
+      >
+        {/* Column 1: STT */}
+        <div className="text-center font-mono text-[11px] text-slate-400 font-semibold">{stt}</div>
+
+        {/* Column 2: Checkbox */}
+        <div className="flex justify-center" onClick={(e) => e.stopPropagation()}>
           <input 
             type="checkbox" 
             checked={allSelected}
             ref={el => el && (el.indeterminate = anySelected && !allSelected)}
             onChange={(e) => {
-              e.stopPropagation();
               resources.forEach(r => {
                 if (allSelected) {
                   if (selectedIds.has(r.id)) onToggleItem(r.id);
@@ -99,53 +110,67 @@ export const BatchGroupComponent = memo(({
                 }
               });
             }}
-            className="h-4 w-4 rounded border-gray-300 text-primary cursor-pointer"
+            className="h-3.5 w-3.5 rounded border-gray-300 text-primary cursor-pointer"
           />
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <span className="batch-code-styled text-slate-800 font-bold">{displayCode}</span>
-              <span className="text-sm font-semibold truncate text-slate-600">{firstItem.profiles?.full_name || "—"}</span>
-            </div>
-            <div className="flex items-center gap-2 opacity-70">
-              <span className="batch-date-styled">{fmtDate(firstItem.allocated_date)}</span>
-              {firstItem.profiles?.department && (
-                <>
-                  <span className="text-[10px]">•</span>
-                  <span className="text-[11px] truncate">{firstItem.profiles.department}</span>
-                </>
-              )}
-            </div>
-          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="text-[10px] h-5 bg-slate-50 border-slate-200 text-slate-500 font-medium">
+        {/* Column 3: Mã NV / Nhân viên */}
+        <div className="flex flex-col min-w-0">
+          <span className="text-xs font-semibold truncate text-slate-800" title={firstItem.profiles?.full_name}>
+            {firstItem.profiles?.full_name || "—"}
+          </span>
+          <span className="text-[10px] font-mono font-medium text-slate-500">
+            {firstItem.profiles?.employee_code || "—"}
+          </span>
+        </div>
+
+        {/* Column 4: Phòng ban */}
+        <div className="flex flex-col min-w-0 pr-2">
+          <span className="text-[10px] text-muted-foreground truncate">
+            {firstItem.profiles?.department || "—"}
+          </span>
+          <span className="text-[9px] text-muted-foreground truncate opacity-70">
+            {firstItem.profiles?.position || "—"}
+          </span>
+        </div>
+
+        {/* Column 5: Thông tin tài nguyên (Batch info) */}
+        <div className="flex items-center gap-1.5">
+          <Badge variant="outline" className="text-[9px] px-1 h-4 bg-white border-slate-200 text-slate-500 font-medium">
             {resources.length} tài nguyên
           </Badge>
-          
+          <span className="font-mono text-[10px] font-bold text-slate-800 bg-slate-200/50 px-1.5 py-0.5 rounded border border-slate-300/40">
+            {displayCode}
+          </span>
+        </div>
+
+        {/* Column 6: Trạng thái (N/A for batch header) */}
+        <div className="text-[10px] text-slate-400 opacity-60 font-mono">—</div>
+
+        {/* Column 7: Bàn giao */}
+        <div onClick={(e) => e.stopPropagation()}>
           {onUpdateBatchStatus ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                <div className="cursor-pointer group flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-slate-100 transition-all border border-transparent hover:border-slate-200">
+                <div className="cursor-pointer group flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-slate-200/50 transition-all border border-slate-200/40">
                   <InternalHandoverBadge status={batchStatus} />
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter opacity-0 group-hover:opacity-100 transition-opacity">Cập nhật</span>
-                  <ChevronsUpDown className="w-3 h-3 text-slate-300 group-hover:text-slate-500 transition-colors" />
+                  <ChevronsUpDown className="w-2.5 h-2.5 text-slate-400 group-hover:text-slate-500 transition-colors" />
                 </div>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-56">
-                <DropdownMenuLabel className="text-[10px] uppercase text-slate-400">Cập nhật trạng thái đợt</DropdownMenuLabel>
+              <DropdownMenuContent align="start" className="w-52">
+                <DropdownMenuLabel className="text-[10px] uppercase text-slate-400">Trạng thái đợt</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onUpdateBatchStatus(batchId, 'NOT_STARTED'); }}>
+                <DropdownMenuItem onClick={() => onUpdateBatchStatus(batchId, 'NOT_STARTED')}>
                   <div className="w-2 h-2 rounded-full bg-blue-500 mr-2" /> Chờ bàn giao
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onUpdateBatchStatus(batchId, 'IN_PROGRESS'); }}>
+                <DropdownMenuItem onClick={() => onUpdateBatchStatus(batchId, 'IN_PROGRESS')}>
                   <div className="w-2 h-2 rounded-full bg-yellow-500 mr-2" /> Đang thực hiện
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onUpdateBatchStatus(batchId, 'COMPLETED'); }}>
+                <DropdownMenuItem onClick={() => onUpdateBatchStatus(batchId, 'COMPLETED')}>
                   <div className="w-2 h-2 rounded-full bg-green-500 mr-2" /> Hoàn thành tất cả
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onUpdateBatchStatus(batchId, 'NA'); }}>
+                <DropdownMenuItem onClick={() => onUpdateBatchStatus(batchId, 'NA')}>
                   <div className="w-2 h-2 rounded-full bg-slate-300 mr-2" /> Không áp dụng (N/A)
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -154,50 +179,66 @@ export const BatchGroupComponent = memo(({
             <InternalHandoverBadge status={batchStatus} />
           )}
         </div>
-        
-        <div className="ml-auto flex items-center gap-4">
-          <div className="hidden lg:flex flex-col items-end gap-0.5 text-[11px] text-slate-400">
-            <div className="flex items-center gap-1.5 whitespace-nowrap">
-               <span className="opacity-60">IT:</span>
-               <span className="font-medium text-slate-500">{firstItem.it_name || "—"}</span>
-            </div>
-            {firstItem.sender_name && (
-              <div className="flex items-center gap-1.5 whitespace-nowrap">
-                <span className="opacity-60">HR:</span>
-                <span className="font-medium text-slate-500">{firstItem.sender_name}</span>
-              </div>
-            )}
-          </div>
-          
-          <div className="flex items-center gap-1.5 h-full border-l border-slate-100 pl-4">
-            {canEdit && (
-              <Button variant="outline" size="sm" className="h-9 text-[10px] font-black uppercase tracking-tighter gap-1 px-3 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onAddToBatch(batchId, resources); }}>
-                <Plus className="h-4 w-4" /> Thêm vào đợt
+
+        {/* Column 8: Ngày cấp */}
+        <div className="text-[10px] font-mono text-slate-500">{fmtDate(firstItem.allocated_date)}</div>
+
+        {/* Column 9: Hạn dùng / Thu hồi (N/A for batch header) */}
+        <div className="text-[10px] text-slate-400 opacity-60 font-mono">—</div>
+
+        {/* Column 10: Thao tác */}
+        <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="h-7 text-[10px] font-semibold gap-1 px-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" 
+            onClick={() => onPrintBatch(batchId)}
+          >
+            <Printer className="h-3 w-3" />
+            <span className="text-[10px]">In nhanh</span>
+          </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-slate-600 border border-slate-200/40 rounded">
+                <MoreVertical className="w-3.5 h-3.5" />
               </Button>
-            )}
-            <Button variant="outline" size="sm" className="h-9 text-[10px] font-black uppercase tracking-tighter gap-1 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatch(batchId); }}>
-              <Printer className="h-4 w-4" /> In nhanh
-            </Button>
-            <Button variant="outline" size="sm" className="h-9 text-[10px] font-black uppercase tracking-tighter gap-1 px-3 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onRecallBatch(resources); }}>
-              <RefreshCw className="h-4 w-4" /> Thu hồi đợt
-            </Button>
-            <Button variant="outline" size="sm" className="h-9 text-[10px] font-black uppercase tracking-tighter gap-1 px-3 border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onPrintBatchFromTemplate(batchId, resources); }}>
-              <Wrench className="h-4 w-4" /> In từ mẫu
-            </Button>
-            <Button variant="outline" size="sm" className="h-9 text-[10px] font-black uppercase tracking-tighter gap-1 px-3 border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onCloneBatch(batchId, resources); }} title="Nhân bản phiếu bàn giao">
-              <Copy className="h-4 w-4" /> Nhân bản
-            </Button>
-            <Button variant="outline" size="sm" className="h-9 text-[10px] font-black uppercase tracking-tighter gap-1 px-3 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" onClick={(e) => { e.stopPropagation(); onSignBatch(batchId); }}>
-              <LinkIcon className="h-4 w-4" /> Ký online
-            </Button>
-            <ChevronsUpDown className={cn("h-4 w-4 text-slate-300 transition-all duration-200 group-hover:text-slate-500", isOpen ? "rotate-180" : "")} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {canEdit && (
+                <DropdownMenuItem onClick={() => onAddToBatch(batchId, resources)}>
+                  <Plus className="h-4 w-4 mr-2" /> Thêm vào đợt
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={() => onPrintBatchFromTemplate(batchId, resources)}>
+                <Wrench className="h-4 w-4 mr-2" /> In từ mẫu
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onCloneBatch(batchId, resources)}>
+                <Copy className="h-4 w-4 mr-2" /> Nhân bản đợt
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onSignBatch(batchId)}>
+                <LinkIcon className="h-4 w-4 mr-2" /> Ký online đợt
+              </DropdownMenuItem>
+              {canEdit && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => onRecallBatch(resources)} className="text-red-600 focus:text-red-600 focus:bg-red-50">
+                    <RefreshCw className="h-4 w-4 mr-2" /> Thu hồi đợt
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <div className="flex items-center justify-center w-4 h-4 ml-0.5">
+            <ChevronsUpDown className={cn("h-3.5 w-3.5 text-slate-400 transition-all duration-200", isOpen ? "rotate-180 text-slate-600" : "")} />
           </div>
         </div>
       </div>
 
       {isOpen && (
-        <div className="bg-slate-50/20">
-          {resources.map((item) => (
+        <div className="bg-slate-50/10">
+          {resources.map((item, idx) => (
             <ResourceRow
               key={item.id}
               item={item}
@@ -211,6 +252,7 @@ export const BatchGroupComponent = memo(({
               onPrintFromTemplate={onPrintFromTemplate}
               canEdit={canEdit}
               canDelete={canDelete}
+              stt={`${stt}.${idx + 1}`}
             />
           ))}
         </div>

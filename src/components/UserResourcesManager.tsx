@@ -8,8 +8,6 @@ import {
 import { UserResourceDialog } from "./resources/UserResourceDialog";
 import { UserResourceTableRow } from "./resources/UserResourceTableRow";
 const NEW_UI_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
-
 .ur-page-container { 
   --bg: #FAFAFA; --bg2: #F4F4F5; --bg3: #FFFFFF;
   --b1: #E4E4E7; --b2: #D4D4D8; --b3: #A1A1AA;
@@ -21,9 +19,10 @@ const NEW_UI_CSS = `
   --red: #DC2626; --red-bg: #FEF2F2; --red-bd: #FECACA; --red-tx: #B91C1C;
   --purp: #7C3AED; --purp-bg: #F5F3FF; --purp-bd: #DDD6FE; --purp-tx: #6D28D9;
   --r: 6px; --r2: 8px; --r3: 10px;
-  --font: 'Inter', system-ui, sans-serif;
+  --font: var(--theme-font-family, inherit);
   --mono: 'JetBrains Mono', monospace;
   --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  font-family: var(--font) !important;
 }
 
 .dark .ur-page-container {
@@ -38,36 +37,28 @@ const NEW_UI_CSS = `
   --purp-bg: #2E1065; --purp-bd: #6D28D9; --purp-tx: #C4B5FD;
 }
 
-.ur-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.ur-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 
 /* Stats */
-.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.stat-card { background: var(--bg3); border: 1px solid var(--b1); border-radius: var(--r2); padding: 12px 14px; box-shadow: var(--shadow); }
-.stat-label { font-size: 12px; color: var(--tx3); font-weight: 500; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
-.stat-val { font-size: 24px; font-weight: 600; color: var(--tx1); line-height: 1; margin-bottom: 3px; }
-.stat-sub { font-size: 12px; color: var(--tx3); }
+.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.stat-card { background: var(--bg3); border: 1px solid var(--b1); border-radius: var(--r2); padding: 12px; box-shadow: var(--shadow); }
+.stat-label { font-size: 10px; color: var(--tx3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; font-family: var(--font); }
+.stat-val { font-size: 22px; font-weight: 700; color: var(--tx1); line-height: 1; margin-bottom: 2px; font-family: var(--font); }
+.stat-sub { font-size: 10px; color: var(--tx3); }
 .stat-val.green { color: var(--grn); }
 .stat-val.amber { color: var(--amb); }
 .stat-val.red { color: var(--red); }
 
-/* Filter bar */
-.filter-card { background: var(--bg3); border: 1px solid var(--b1); border-radius: var(--r2); padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; box-shadow: var(--shadow); }
-
-/* Batch header */
-.batch-hdr-styled { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--bg2); border-bottom: 1px solid var(--b1); cursor: pointer; user-select: none; }
-.batch-hdr-styled:hover { background: var(--bg); }
-.batch-code-styled { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--tx1); }
-.batch-sep-styled { color: var(--b1); font-size: 13px; }
-.batch-date-styled { font-size: 12px; color: var(--tx3); }
-.batch-cnt-styled { font-size: 11px; padding: 1px 7px; border-radius: 20px; background: var(--bg3); border: 1px solid var(--b1); color: var(--tx3); font-weight: 500; }
+/* Filter bar styling */
+.filter-card { background: var(--bg3); border: 1px solid var(--b1); border-radius: var(--r2); padding: 8px 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; box-shadow: var(--shadow); }
 
 /* Segment Control */
-.seg-styled { display: flex; background: var(--bg2); border: 1px solid var(--b1); border-radius: var(--r); padding: 2px; gap: 2px; }
-.seg-btn-styled { padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--tx3); transition: all 0.1s; white-space: nowrap; }
+.seg-styled { display: flex; background: var(--bg2); border: 1px solid var(--b1); border-radius: var(--r); padding: 1.5px; gap: 1.5px; }
+.seg-btn-styled { padding: 4px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; cursor: pointer; border: none; background: transparent; color: var(--tx3); transition: all 0.1s; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.3px; }
 .seg-btn-styled.on { background: var(--bg3); color: var(--tx1); box-shadow: var(--shadow); }
 
 /* Row Styling */
-.data-row-styled { display: grid; grid-template-columns: 40px 140px 140px 1fr 140px 140px 120px 120px 160px; gap: 0; padding: 0 12px; min-height: 52px; align-items: center; border-bottom: 1px solid var(--b1); transition: background 0.07s; }
+.data-row-styled { display: grid; grid-template-columns: 50px 40px 140px 120px 1fr 110px 120px 100px 100px 120px; gap: 0; padding: 0 12px; min-height: 42px; align-items: center; border-bottom: 1px solid var(--b1); transition: background 0.07s; }
 .data-row-styled:hover { background: var(--bg2); }
 `;
 import { usePermissions } from "@/hooks/usePermissions";
@@ -989,6 +980,24 @@ export const UserResourcesManager = () => {
 
     return { groups, noBatch };
   }, [filteredResourcesByExpiry]);
+
+  // Compute flat list of display elements (batches and no-batch) for proper STT numbering
+  const displayList = useMemo(() => {
+    const list: (
+      | { type: 'batch'; batchId: string; resources: UserResource[] }
+      | { type: 'individual'; resource: UserResource }
+    )[] = [];
+
+    Object.entries(groupedBatches.groups).forEach(([bid, res]) => {
+      list.push({ type: 'batch', batchId: bid, resources: res });
+    });
+
+    groupedBatches.noBatch.forEach(item => {
+      list.push({ type: 'individual', resource: item });
+    });
+
+    return list;
+  }, [groupedBatches]);
 
   // Bulk selection handlers
   const handleSelectToggle = useCallback((id: string) => {
@@ -3032,18 +3041,161 @@ export const UserResourcesManager = () => {
 
         <div className="ur-body">
           {/* Top Header */}
-          <div className="flex justify-between items-center mb-2 mt-4">
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-bold tracking-tight text-slate-800">{t('userResources.title')}</h1>
+          <div className="flex flex-col gap-1.5 mb-2 mt-4">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-800 flex items-center gap-2 font-heading">
+              <Users className="w-6 h-6 text-primary" />
+              {t('userResources.title')}
+            </h1>
+            <p className="text-xs text-slate-500">Quản lý và theo dõi việc cấp phát tài nguyên, tài khoản bàn giao cho nhân viên</p>
+          </div>
+
+          {/* Stats Grid */}
+          <div className="stat-grid">
+            <div className="stat-card">
+              <div className="stat-label">{t('userResources.totalResources')}</div>
+              <div className="stat-val num">{stats.total}</div>
+              <div className="stat-sub">{t('userResources.allocatedDesc')}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">{t('userResources.active')}</div>
+              <div className="stat-val green num">{stats.active}</div>
+              <div className="stat-sub">{t('userResources.activeStableDesc')}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">{t('userResources.handoverBatches')}</div>
+              <div className="stat-val amber num">{stats.batches}</div>
+              <div className="stat-sub">{t('userResources.totalHandoverBatchesDesc')}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">{t('userResources.expiredOrExpiring')}</div>
+              <div className="stat-val red num">{stats.expired + stats.expiring}</div>
+              <div className="stat-sub">{t('userResources.expiredCountDesc', { expired: stats.expired, expiring: stats.expiring })}</div>
+            </div>
+          </div>
+
+          {/* Compact & Unified Toolbar Card */}
+          <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            {/* Left: Search & Filter Controls */}
+            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+              {/* Search input with max-w-xs */}
+              <div className="relative w-full max-w-xs min-w-[200px]">
+                <Input
+                  placeholder={t('userResources.searchPlaceholder')}
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                  className="h-8 text-[11px] pl-8 border-slate-200 shadow-none focus-visible:ring-0 bg-white"
+                />
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+              </div>
+
+              {/* Employee Filter Combobox */}
+              <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={openEmployeeCombobox}
+                    className="h-8 w-[180px] justify-between text-[11px] font-normal border-slate-200 bg-white"
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <Users className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="truncate">
+                        {employeeFilter !== "all"
+                          ? employeesList.find((emp) => emp.id === employeeFilter)?.full_name
+                          : t('userResources.allEmployees')}
+                      </span>
+                    </div>
+                    <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[180px] p-0">
+                  <Command>
+                    <CommandInput placeholder={t('userResources.searchEmployees')} className="h-8 text-[11px]" />
+                    <CommandList className="max-h-[220px]">
+                      <CommandEmpty className="text-[11px] p-2">{t('userResources.employeeNotFound')}</CommandEmpty>
+                      <CommandGroup>
+                        <CommandItem
+                          value="all"
+                          onSelect={() => {
+                            setEmployeeFilter("all");
+                            setOpenEmployeeCombobox(false);
+                          }}
+                          className="text-[11px]"
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-3.5 w-3.5",
+                              employeeFilter === "all" ? "opacity-100" : "opacity-0"
+                            )}
+                          />
+                          {t('userResources.allEmployees')}
+                        </CommandItem>
+                        {employeesList.map((emp) => (
+                          <CommandItem
+                            key={emp.id}
+                            value={emp.id + " " + emp.full_name + " " + (emp.employee_code || "")}
+                            onSelect={() => {
+                              setEmployeeFilter(emp.id);
+                              setOpenEmployeeCombobox(false);
+                            }}
+                            className="text-[11px]"
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-3.5 w-3.5",
+                                employeeFilter === emp.id ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            <div className="flex flex-col">
+                              <span className="font-medium text-slate-800">{emp.full_name}</span>
+                              <span className="text-[9px] text-slate-400">{emp.employee_code || "N/A"}</span>
+                            </div>
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+
+              {/* Segmented controls tabs */}
+              <div className="seg-styled">
+                <button className={cn("seg-btn-styled", activeTab === 'all' && "on")} onClick={() => setActiveTab('all')}>{t('userResources.tabAll')}</button>
+                <button className={cn("seg-btn-styled", activeTab === 'active' && "on")} onClick={() => setActiveTab('active')}>{t('userResources.tabActive')}</button>
+                <button className={cn("seg-btn-styled", activeTab === 'expiring' && "on")} onClick={() => setActiveTab('expiring')}>{t('userResources.tabExpiring')}</button>
+                <button className={cn("seg-btn-styled", activeTab === 'expired' && "on")} onClick={() => setActiveTab('expired')}>{t('userResources.tabExpired')}</button>
+                <button className={cn("seg-btn-styled", activeTab === 'handover' && "on")} onClick={() => setActiveTab('handover')}>{t('userResources.tabHandover')}</button>
+              </div>
+
+              {/* Dropdown Filters */}
+              <select title={t('userResources.colDepartment')} className="h-8 text-[11px] border border-slate-200 rounded px-2.5 bg-white min-w-[120px]" value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)}>
+                <option value="all">{t('userResources.allDepartments')}</option>
+                {Array.from(new Set(employeesList.map(e => e.department).filter(Boolean))).sort().map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+
+              <select title="Loại" className="h-8 text-[11px] border border-slate-200 rounded px-2.5 bg-white min-w-[120px]" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+                <option value="all">{t('userResources.allTypes')}</option>
+                {resourceTypeOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+              </select>
+
+              <select title="Năm" className="h-8 text-[11px] border border-slate-200 rounded px-2.5 bg-white min-w-[90px]" value={allocationYearFilter} onChange={e => setAllocationYearFilter(e.target.value)}>
+                <option value="all">{t('userResources.allYears')}</option>
+                {[...Array(5)].map((_, i) => { const y = new Date().getFullYear() - i; return <option key={y} value={y.toString()}>{t('userResources.yearPrefix', { year: y })}</option>; })}
+              </select>
+
+              <Button variant="ghost" size="sm" className="h-8 text-[11px] text-slate-400 px-2.5" onClick={() => {
+                setSearchTerm(''); setEmployeeFilter('all'); setDepartmentFilter('all'); setTypeFilter('all'); setAllocationYearFilter('all'); setExpiryFilter('all');
+              }}>{t('userResources.clearFilters')}</Button>
             </div>
 
-            <div className="flex items-center gap-2">
+            {/* Right: Actions */}
+            <div className="flex items-center gap-2 self-end md:self-auto shrink-0">
               {can.addUserResource() && (
-                <Button onClick={() => handleOpenDialog()} variant="outline" className="h-8 text-xs gap-1.5 px-4 font-bold shadow-lg shadow-red-200 transition-all active:scale-[0.98]">
+                <Button onClick={() => handleOpenDialog()} variant="default" className="h-8 text-[11px] gap-1 px-3 font-semibold shadow-sm transition-all active:scale-[0.98]">
                   <Plus className="w-3.5 h-3.5" /> {t('userResources.allocateBtn')}
                 </Button>
               )}
-              <div className="flex items-center gap-1 bg-slate-100/50 p-1 rounded-lg border border-slate-200/60">
+              <div className="flex items-center gap-1 bg-white p-0.5 rounded border border-slate-200/60 shadow-sm h-8">
                 <ImportButton
                   config={userResourcesImportConfig}
                   onImportComplete={() => loadResources()}
@@ -3053,141 +3205,13 @@ export const UserResourcesManager = () => {
                   importConfig={userResourcesImportConfig}
                 />
               </div>
-              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-slate-200" onClick={handlePrintList}><Printer className="w-3.5 h-3.5" /> {t('userResources.printList')}</Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => loadResources()}><RefreshCw className="w-3.5 h-3.5" /></Button>
+              <Button variant="outline" size="sm" className="h-8 text-[11px] gap-1 border-slate-200 bg-white shadow-sm" onClick={handlePrintList}>
+                <Printer className="w-3.5 h-3.5" /> {t('userResources.printList')}
+              </Button>
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:bg-slate-100" onClick={() => loadResources()}>
+                <RefreshCw className="w-3.5 h-3.5" />
+              </Button>
             </div>
-          </div>
-
-          {/* Stats Grid */}
-          <div className="stat-grid">
-            <div className="stat-card">
-              <div className="stat-label">{t('userResources.totalResources')}</div>
-              <div className="stat-val">{stats.total}</div>
-              <div className="stat-sub">{t('userResources.allocatedDesc')}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-label">{t('userResources.active')}</div>
-              <div className="stat-val green">{stats.active}</div>
-              <div className="stat-sub">{t('userResources.activeStableDesc')}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-label">{t('userResources.handoverBatches')}</div>
-              <div className="stat-val amber">{stats.batches}</div>
-              <div className="stat-sub">{t('userResources.totalHandoverBatchesDesc')}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-label">{t('userResources.expiredOrExpiring')}</div>
-              <div className="stat-val red">{stats.expired + stats.expiring}</div>
-              <div className="stat-sub">{t('userResources.expiredCountDesc', { expired: stats.expired, expiring: stats.expiring })}</div>
-            </div>
-          </div>
-
-          {/* Filter Bar */}
-          <div className="filter-card">
-            {/* Employee Filter Combobox */}
-            <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={openEmployeeCombobox}
-                  className="h-9 w-[220px] justify-between text-xs font-normal border-slate-200 bg-white"
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <Users className="w-3.5 h-3.5 text-slate-400" />
-                    <span className="truncate">
-                      {employeeFilter !== "all"
-                        ? employeesList.find((emp) => emp.id === employeeFilter)?.full_name
-                        : t('userResources.allEmployees')}
-                    </span>
-                  </div>
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[220px] p-0">
-                <Command>
-                  <CommandInput placeholder={t('userResources.searchEmployees')} className="h-9" />
-                  <CommandList className="max-h-[300px]">
-                    <CommandEmpty>{t('userResources.employeeNotFound')}</CommandEmpty>
-                    <CommandGroup>
-                      <CommandItem
-                        value="all"
-                        onSelect={() => {
-                          setEmployeeFilter("all");
-                          setOpenEmployeeCombobox(false);
-                        }}
-                      >
-                        <Check
-                          className={cn(
-                            "mr-2 h-4 w-4",
-                            employeeFilter === "all" ? "opacity-100" : "opacity-0"
-                          )}
-                        />
-                        {t('userResources.allEmployees')}
-                      </CommandItem>
-                      {employeesList.map((emp) => (
-                        <CommandItem
-                          key={emp.id}
-                          value={emp.id + " " + emp.full_name + " " + (emp.employee_code || "")}
-                          onSelect={() => {
-                            setEmployeeFilter(emp.id);
-                            setOpenEmployeeCombobox(false);
-                          }}
-                        >
-                          <Check
-                            className={cn(
-                              "mr-2 h-4 w-4",
-                              employeeFilter === emp.id ? "opacity-100" : "opacity-0"
-                            )}
-                          />
-                          <div className="flex flex-col">
-                            <span className="text-xs font-medium">{emp.full_name}</span>
-                            <span className="text-[10px] text-slate-400">{emp.employee_code || "N/A"}</span>
-                          </div>
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-
-            <div className="relative flex-1 min-w-[180px]">
-              <Input
-                placeholder={t('userResources.searchPlaceholder')}
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                className="h-9 text-xs pl-8 border-slate-200 shadow-none focus-visible:ring-0"
-              />
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.75 text-slate-400" />
-            </div>
-
-            <div className="seg-styled">
-              <button className={cn("seg-btn-styled", activeTab === 'all' && "on")} onClick={() => setActiveTab('all')}>{t('userResources.tabAll')}</button>
-              <button className={cn("seg-btn-styled", activeTab === 'active' && "on")} onClick={() => setActiveTab('active')}>{t('userResources.tabActive')}</button>
-              <button className={cn("seg-btn-styled", activeTab === 'expiring' && "on")} onClick={() => setActiveTab('expiring')}>{t('userResources.tabExpiring')}</button>
-              <button className={cn("seg-btn-styled", activeTab === 'expired' && "on")} onClick={() => setActiveTab('expired')}>{t('userResources.tabExpired')}</button>
-              <button className={cn("seg-btn-styled", activeTab === 'handover' && "on")} onClick={() => setActiveTab('handover')}>{t('userResources.tabHandover')}</button>
-            </div>
-
-            <select title={t('userResources.colDepartment')} className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[140px]" value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)}>
-              <option value="all">{t('userResources.allDepartments')}</option>
-              {Array.from(new Set(employeesList.map(e => e.department).filter(Boolean))).sort().map(d => <option key={d} value={d}>{d}</option>)}
-            </select>
-
-            <select title="Loại" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[140px]" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
-              <option value="all">{t('userResources.allTypes')}</option>
-              {resourceTypeOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-            </select>
-
-            <select title="Năm" className="h-9 text-xs border border-slate-200 rounded px-3 bg-white min-w-[100px]" value={allocationYearFilter} onChange={e => setAllocationYearFilter(e.target.value)}>
-              <option value="all">{t('userResources.allYears')}</option>
-              {[...Array(5)].map((_, i) => { const y = new Date().getFullYear() - i; return <option key={y} value={y.toString()}>{t('userResources.yearPrefix', { year: y })}</option>; })}
-            </select>
-
-            <Button variant="ghost" size="sm" className="h-9 text-xs text-slate-400 px-3" onClick={() => {
-              setSearchTerm(''); setEmployeeFilter('all'); setDepartmentFilter('all'); setTypeFilter('all'); setAllocationYearFilter('all'); setExpiryFilter('all');
-            }}>{t('userResources.clearFilters')}</Button>
           </div>
 
           {/* Main Resource List */}
@@ -3224,94 +3248,101 @@ export const UserResourcesManager = () => {
               </div>
             )}
 
-            {/* Table Header */}
-            <div className="grid grid-cols-[40px_140px_140px_1fr_140px_140px_120px_120px_160px] bg-slate-50/50 border-bottom border-slate-200 py-2 px-3 items-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              <div className="flex justify-center">
-                <input type="checkbox" checked={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0} onChange={handleSelectAll} className="h-4 w-4 rounded border-gray-300 text-primary" />
-              </div>
-              <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('employee')}>
-                {t('userResources.colEmployee')} {sortField === 'employee' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
-              </div>
-              <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('department')}>
-                {t('userResources.colDepartment')} {sortField === 'department' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
-              </div>
-              <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('resource_name')}>
-                {t('userResources.colResourceInfo')} {sortField === 'resource_name' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
-              </div>
-              <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('status')}>
-                {t('userResources.colStatus')} {sortField === 'status' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
-              </div>
-              <div>{t('userResources.colHandover')}</div>
-              <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('allocated_date')}>
-                {t('userResources.colAllocatedDate')} {sortField === 'allocated_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
-              </div>
-              <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('expiry_date')}>
-                {t('userResources.colExpiryDate')} {sortField === 'expiry_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
-              </div>
-              <div className="text-right">{t('userResources.colActions')}</div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto max-h-[calc(100vh-380px)]">
-              {filteredResourcesByExpiry.length === 0 ? (
-                <div className="p-12 text-center flex flex-col items-center gap-2">
-                  <FileText className="w-8 h-8 text-slate-200" />
-                  <p className="text-sm text-slate-400">Không tìm thấy dữ liệu tài nguyên phù hợp</p>
-                </div>
-              ) : (
-                <>
-                  {/* Batches */}
-                  {Object.entries(groupedBatches.groups).map(([bid, res]) => (
-                    <BatchGroupComponent
-                      key={bid}
-                      batchId={bid}
-                      resources={res}
-                      selectedIds={selectedIds}
-                      onToggleItem={handleSelectToggle}
-                      isOpen={expandedBatches.has(bid)}
-                      onToggleExpand={toggleBatch}
-                      onPrintBatch={handlePrintBatchHandover}
-                      onSignBatch={handleCreateBatchSigningLink}
-                      onAddToBatch={handleAppendToBatch}
-                      onRecall={handleRecoverResource}
-                      onEdit={handleOpenDialog}
-                      onDelete={handleDelete}
-                      onPrintSingle={handlePrintHandoverForm}
-                      onSignSingle={handleCreateSigningLink}
-                      onPrintFromTemplate={handlePrintFromTemplate}
-                      onPrintBatchFromTemplate={handlePrintBatchFromTemplate}
-                      onRecallBatch={handleBatchRecall}
-                      onUpdateBatchStatus={handleUpdateBatchStatus}
-                      onCloneBatch={handleOpenCloneDialog}
-                      canEdit={can.editUserResource()}
-                      canDelete={can.deleteUserResource()}
-                    />
-                  ))}
-
-                  {/* No Batch Items */}
-                  <div className="bg-slate-50/30">
-                    <div className="px-5 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 rounded-full bg-slate-300" /> {t('userResources.individualResources')}
-                    </div>
-                    {groupedBatches.noBatch.map(item => (
-                      <UserResourceTableRow
-                        key={item.id}
-                        resource={item}
-                        selectedIds={selectedIds}
-                        onSelectToggle={handleSelectToggle}
-                        onRecall={handleRecoverResource}
-                        onEdit={handleOpenDialog}
-                        onDelete={handleDelete}
-                        onPrint={handlePrintHandoverForm}
-                        onSign={handleCreateSigningLink}
-                        onPrintFromTemplate={handlePrintFromTemplate}
-                        onClone={(res) => handleOpenCloneDialog(null, [res])}
-                        canEdit={can.editUserResource()}
-                        canDelete={can.deleteUserResource()}
-                      />
-                    ))}
+            {/* Scrollable grid container for small devices */}
+            <div className="w-full overflow-x-auto">
+              <div className="min-w-[1100px] flex flex-col">
+                {/* Table Header */}
+                <div className="grid grid-cols-[50px_40px_140px_120px_1fr_110px_120px_100px_100px_120px] bg-slate-50 border-b border-slate-200 py-3 px-3 items-center text-[10px] font-bold text-slate-400 uppercase tracking-wider font-heading">
+                  <div className="text-center font-heading">STT</div>
+                  <div className="flex justify-center">
+                    <input type="checkbox" checked={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0} onChange={handleSelectAll} className="h-4 w-4 rounded border-gray-300 text-primary" />
                   </div>
-                </>
-              )}
+                  <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('employee')}>
+                    {t('userResources.colEmployee')} {sortField === 'employee' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                  </div>
+                  <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('department')}>
+                    {t('userResources.colDepartment')} {sortField === 'department' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                  </div>
+                  <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('resource_name')}>
+                    {t('userResources.colResourceInfo')} {sortField === 'resource_name' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                  </div>
+                  <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('status')}>
+                    {t('userResources.colStatus')} {sortField === 'status' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                  </div>
+                  <div>{t('userResources.colHandover')}</div>
+                  <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('allocated_date')}>
+                    {t('userResources.colAllocatedDate')} {sortField === 'allocated_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                  </div>
+                  <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('expiry_date')}>
+                    {t('userResources.colExpiryDate')} {sortField === 'expiry_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                  </div>
+                  <div className="text-right">{t('userResources.colActions')}</div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto max-h-[calc(100vh-380px)] bg-slate-50/10">
+                  {filteredResourcesByExpiry.length === 0 ? (
+                    <div className="p-12 text-center flex flex-col items-center gap-2">
+                      <FileText className="w-8 h-8 text-slate-200" />
+                      <p className="text-sm text-slate-400">Không tìm thấy dữ liệu tài nguyên phù hợp</p>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Render unified displayList with sequential STT numbers */}
+                      {displayList.map((item, index) => {
+                        const sttNumber = ((currentPage - 1) * pageSize) + index + 1;
+                        if (item.type === 'batch') {
+                          return (
+                            <BatchGroupComponent
+                              key={item.batchId}
+                              batchId={item.batchId}
+                              resources={item.resources}
+                              selectedIds={selectedIds}
+                              onToggleItem={handleSelectToggle}
+                              isOpen={expandedBatches.has(item.batchId)}
+                              onToggleExpand={toggleBatch}
+                              onPrintBatch={handlePrintBatchHandover}
+                              onSignBatch={handleCreateBatchSigningLink}
+                              onAddToBatch={handleAppendToBatch}
+                              onRecall={handleRecoverResource}
+                              onEdit={handleOpenDialog}
+                              onDelete={handleDelete}
+                              onPrintSingle={handlePrintHandoverForm}
+                              onSignSingle={handleCreateSigningLink}
+                              onPrintFromTemplate={handlePrintFromTemplate}
+                              onPrintBatchFromTemplate={handlePrintBatchFromTemplate}
+                              onRecallBatch={handleBatchRecall}
+                              onUpdateBatchStatus={handleUpdateBatchStatus}
+                              onCloneBatch={handleOpenCloneDialog}
+                              canEdit={can.editUserResource()}
+                              canDelete={can.deleteUserResource()}
+                              stt={sttNumber}
+                            />
+                          );
+                        } else {
+                          return (
+                            <UserResourceTableRow
+                              key={item.resource.id}
+                              resource={item.resource}
+                              selectedIds={selectedIds}
+                              onSelectToggle={handleSelectToggle}
+                              onRecall={handleRecoverResource}
+                              onEdit={handleOpenDialog}
+                              onDelete={handleDelete}
+                              onPrint={handlePrintHandoverForm}
+                              onSign={handleCreateSigningLink}
+                              onPrintFromTemplate={handlePrintFromTemplate}
+                              onClone={(res) => handleOpenCloneDialog(null, [res])}
+                              canEdit={can.editUserResource()}
+                              canDelete={can.deleteUserResource()}
+                              stt={sttNumber}
+                            />
+                          );
+                        }
+                      })}
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* Pagination Controls */}

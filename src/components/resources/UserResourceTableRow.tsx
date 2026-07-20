@@ -1,9 +1,23 @@
-import { TableRow, TableCell } from "@/components/ui/table";
+import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { User, Calendar, Edit, Printer, Trash2, Key, Globe, Layout, ShieldCheck, Mail, Database, Link as LinkIcon, RefreshCw, Copy } from "lucide-react";
-import { InternalHandoverBadge } from "../ResourceHelpers";
+import { 
+  User, Calendar, Edit, Printer, Trash2, Key, Globe, Layout, ShieldCheck, Mail, Database, 
+  Link as LinkIcon, RefreshCw, Copy, MoreVertical, Wrench 
+} from "lucide-react";
+import { 
+  fmtDate, RESOURCE_TYPE_LABELS, InternalStatusBadge, 
+  InternalHandoverBadge, InternalExpiryCell 
+} from "../ResourceHelpers";
 import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 
 interface UserResourceTableRowProps {
   resource: any;
@@ -18,6 +32,7 @@ interface UserResourceTableRowProps {
   onClone?: (resource: any) => void;
   canEdit?: boolean;
   canDelete?: boolean;
+  stt: string | number;
 }
 
 export const UserResourceTableRow = ({
@@ -32,9 +47,12 @@ export const UserResourceTableRow = ({
   onPrintFromTemplate,
   onClone,
   canEdit = true,
-  canDelete = true
+  canDelete = true,
+  stt
 }: UserResourceTableRowProps) => {
   const { t } = useTranslation();
+  const isSelected = selectedIds.has(resource.id);
+  const typeLabel = RESOURCE_TYPE_LABELS[resource.resource_type] ?? resource.resource_type;
 
   const getTypeIcon = (type: string) => {
     switch (type) {
@@ -46,176 +64,162 @@ export const UserResourceTableRow = ({
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'ACTIVE': return <Badge variant="success" className="text-[10px] uppercase font-bold tracking-tighter">{t('userResources.statuses.ACTIVE')}</Badge>;
-      case 'EXPIRED': return <Badge variant="destructive" className="text-[10px] uppercase font-bold tracking-tighter">{t('userResources.statuses.EXPIRED')}</Badge>;
-      case 'REVOKED': return <Badge variant="secondary" className="text-[10px] uppercase font-bold tracking-tighter shadow-sm opacity-60">{t('userResources.statuses.REVOKED')}</Badge>;
-      default: return <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tighter">{t(`userResources.statuses.${status}`, { defaultValue: status })}</Badge>;
-    }
-  };
-
   return (
-    <TableRow key={resource.id} className={resource.receiver_confirmed ? "bg-slate-50/30" : ""}>
-      <TableCell className="w-[50px]">
+    <div className={cn("data-row-styled", isSelected && "bg-red-50/50", resource.receiver_confirmed && "bg-slate-50/30")}>
+      {/* Column 1: STT */}
+      <div className="text-center font-mono text-[11px] text-slate-400 font-semibold">{stt}</div>
+
+      {/* Column 2: Checkbox */}
+      <div className="flex justify-center">
         <input
           type="checkbox"
-          checked={selectedIds.has(resource.id)}
+          checked={isSelected}
           onChange={() => onSelectToggle(resource.id)}
-          className="h-4 w-4 rounded border-gray-300 text-primary"
+          className="h-3.5 w-3.5 rounded border-gray-300 text-primary cursor-pointer"
         />
-      </TableCell>
-      <TableCell>
-        <div className="flex items-center gap-2">
+      </div>
+
+      {/* Column 3: Mã NV / Nhân viên */}
+      <div className="flex flex-col min-w-0">
+        <span className="text-xs font-semibold truncate text-slate-800" title={resource.profiles?.full_name}>
+          {resource.profiles?.full_name || resource.username || '—'}
+        </span>
+        <span className="text-[10px] font-mono font-medium text-slate-500">
+          {resource.profiles?.employee_code || '—'}
+        </span>
+      </div>
+
+      {/* Column 4: Phòng ban */}
+      <div className="flex flex-col min-w-0 pr-2">
+        <span className="text-[10px] text-muted-foreground truncate">
+          {resource.department || resource.profiles?.department || t('userResources.noDept', 'No Dept')}
+        </span>
+        <span className="text-[9px] text-muted-foreground truncate opacity-70">
+          {resource.profiles?.position || resource.location || '—'}
+        </span>
+      </div>
+
+      {/* Column 5: Thông tin tài nguyên & credentials / chi phí */}
+      <div className="flex flex-col min-w-0 pr-2 py-0.5">
+        <div className="flex items-center gap-1">
           {getTypeIcon(resource.resource_type)}
-          <div className="flex flex-col">
-            <span className="font-medium text-slate-900 leading-tight">{resource.resource_name}</span>
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-              {resource.resource_type.replace(/_/g, ' ')}
-            </span>
-          </div>
+          <span className="text-xs font-semibold text-slate-800 truncate" title={resource.resource_name}>{resource.resource_name}</span>
         </div>
-      </TableCell>
-      <TableCell>
-        <div className="flex flex-col">
-          <div className="flex items-center gap-1.5 font-medium text-slate-700">
-            <User className="h-3.5 w-3.5 text-slate-400" />
-            {resource.profiles?.full_name || resource.username || '---'}
-          </div>
-          <div className="text-[10px] text-muted-foreground flex items-center gap-1 pl-5">
-            {resource.department || t('userResources.noDept', 'No Dept')} 
-            {resource.location && ` • ${resource.location}`}
-          </div>
-        </div>
-      </TableCell>
-      <TableCell>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap gap-1 mt-0.5 items-center">
+          <Badge variant="outline" className="text-[9px] px-1 h-4 font-normal border-slate-200">{typeLabel}</Badge>
+          
           {resource.username && (
-            <div className="flex items-center gap-1.5 text-xs font-mono bg-slate-100 w-fit px-1.5 py-0.5 rounded border border-slate-200">
-              <span className="text-slate-400">@</span>{resource.username}
-            </div>
+            <Badge variant="outline" className="text-[9px] px-1 h-4 font-mono font-normal border-slate-200 bg-slate-50 text-slate-600">
+              @{resource.username}
+            </Badge>
           )}
+
           {resource.license_key && (
-            <div className="flex items-center gap-1 text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 w-fit">
-              <Key className="h-3 w-3" />
-              <span className="font-mono">{resource.license_key.slice(0, 8)}...</span>
-            </div>
+            <Badge variant="outline" className="text-[9px] px-1 h-4 font-mono font-normal border-blue-100 bg-blue-50/20 text-blue-600">
+              Key: {resource.license_key.slice(0, 8)}...
+            </Badge>
           )}
+
           {resource.mfa_enabled && (
-             <div className="flex items-center gap-1 text-[9px] font-bold text-emerald-600 uppercase tracking-tighter">
-               <ShieldCheck className="h-3 w-3" /> {t('userResources.mfaActive', 'MFA ACTIVE')}
-             </div>
+            <Badge variant="secondary" className="text-[8px] px-1 h-4 bg-emerald-50 text-emerald-700 border-emerald-100 font-bold uppercase tracking-tighter">
+              MFA
+            </Badge>
+          )}
+
+          {resource.monthly_cost && (
+            <span className="text-[9px] text-slate-500 font-bold ml-1 font-mono">
+              {resource.monthly_cost.toLocaleString()}đ
+              {resource.billing_cycle && resource.billing_cycle !== 'na' && `/${resource.billing_cycle}`}
+            </span>
+          )}
+
+          {resource.batch_id && (
+            <Badge variant="outline" className="text-[8px] px-1 h-4 font-mono border-slate-200 text-slate-500 bg-slate-50">
+              Đợt: B{resource.batch_id.slice(0, 5)}
+            </Badge>
           )}
         </div>
-      </TableCell>
-      <TableCell>
-        {getStatusBadge(resource.status)}
-      </TableCell>
-      <TableCell>
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-1.5 text-xs">
-            <Calendar className="h-3.5 w-3.5 text-slate-400" />
-            {resource.handover_date ? new Date(resource.handover_date).toLocaleDateString('vi-VN') : '---'}
+      </div>
+
+      {/* Column 6: Trạng thái */}
+      <div><InternalStatusBadge status={resource.status} /></div>
+
+      {/* Column 7: Bàn giao */}
+      <div><InternalHandoverBadge status={resource.handover_status || 'NOT_STARTED'} /></div>
+
+      {/* Column 8: Ngày cấp */}
+      <div className="text-[10px] font-mono text-slate-500">
+        {resource.handover_date ? fmtDate(resource.handover_date) : (resource.allocated_date ? fmtDate(resource.allocated_date) : '—')}
+      </div>
+
+      {/* Column 9: Hạn dùng / Thu hồi */}
+      <div>
+        {resource.status === 'REVOKED' && resource.recall_date ? (
+          <div className="flex flex-col">
+            <span className="text-[9px] text-red-500 font-bold uppercase">Đã thu hồi</span>
+            <span className="text-[10px] font-mono text-red-600 font-bold">{fmtDate(resource.recall_date)}</span>
           </div>
-          <div className="flex items-center gap-1.5 mt-1">
-            <InternalHandoverBadge status={resource.handover_status || 'NOT_STARTED'} />
-          </div>
-            {resource.batch_id && (
-              <Badge variant="outline" className="text-[9px] px-1 py-0 h-4 font-mono border-blue-100 text-blue-600 bg-blue-50">
-                B{resource.batch_id.padStart(3, '0')}
-              </Badge>
-            )}
-          </div>
-        </TableCell>
-      <TableCell>
-        <div className="flex flex-col">
-          <span className="font-bold text-slate-700 text-sm">
-            {resource.monthly_cost ? `${resource.monthly_cost.toLocaleString()} đ` : '---'}
-          </span>
-          {resource.billing_cycle && resource.billing_cycle !== 'na' && (
-            <span className="text-[10px] text-muted-foreground uppercase font-semibold">/ {resource.billing_cycle}</span>
-          )}
-        </div>
-      </TableCell>
-      <TableCell className="text-right">
-        <div className="flex justify-end gap-1.5">
-          {onRecall && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => onRecall(resource)}
-              className="h-8 w-8 p-0 text-slate-400 hover:text-amber-600 hover:bg-amber-50"
-              title={t('userResources.actionRecall')}
-            >
-              <RefreshCw className="h-4 w-4" />
-            </Button>
-          )}
-          {onSign && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => onSign(resource)}
-              className="h-8 w-8 p-0 text-slate-400 hover:text-blue-600 hover:bg-blue-50"
-              title={t('userResources.actionSignLink')}
-            >
-              <LinkIcon className="h-4 w-4" />
-            </Button>
-          )}
-          {onPrintFromTemplate && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => onPrintFromTemplate(resource)}
-              className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"
-              title={t('userResources.actionPrintTemplate')}
-            >
-              <Printer className="h-4 w-4" />
-            </Button>
-          )}
-          {onClone && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => onClone(resource)}
-              className="h-8 w-8 p-0 text-slate-400 hover:text-amber-600 hover:bg-amber-50"
-              title={t('userResources.actionClone')}
-            >
-              <Copy className="h-4 w-4" />
-            </Button>
-          )}
+        ) : (
+          <InternalExpiryCell date={resource.expiry_date} />
+        )}
+      </div>
+
+      {/* Column 10: Thao tác */}
+      <div className="flex items-center gap-1.5 justify-end" onClick={(e) => e.stopPropagation()}>
+        {canEdit && (
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => onPrint(resource)}
-            className="h-8 w-8 p-0 text-slate-600 hover:text-emerald-600 hover:bg-emerald-50"
-            title={t('userResources.actionPrintHandover')}
+            onClick={() => onEdit(resource)}
+            className="h-7 px-2 text-slate-600 hover:text-blue-600 hover:bg-slate-100 flex items-center gap-1 border border-slate-200/40 rounded"
+            title={t('userResources.actionEdit')}
           >
-            <Printer className="h-4 w-4" />
+            <Edit className="h-3.5 w-3.5" />
+            <span className="text-[10px]">Sửa</span>
           </Button>
-          {canEdit && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => onEdit(resource)}
-              className="h-8 w-8 p-0 text-slate-600 hover:text-blue-600 hover:bg-blue-50"
-              title={t('userResources.actionEdit')}
-            >
-              <Edit className="h-4 w-4" />
+        )}
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-slate-600 border border-slate-200/40 rounded">
+              <MoreVertical className="w-3.5 h-3.5" />
             </Button>
-          )}
-          {canDelete && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => onDelete(resource.id)}
-              className="h-8 w-8 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50"
-              title={t('userResources.actionDelete')}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-      </TableCell>
-    </TableRow>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            {onPrintFromTemplate && (
+              <DropdownMenuItem onClick={() => onPrintFromTemplate(resource)}>
+                <Wrench className="h-4 w-4 mr-2" /> In từ mẫu
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onClick={() => onPrint(resource)}>
+              <Printer className="h-4 w-4 mr-2" /> In nhanh
+            </DropdownMenuItem>
+            {onSign && (
+              <DropdownMenuItem onClick={() => onSign(resource)}>
+                <LinkIcon className="h-4 w-4 mr-2" /> Ký online
+              </DropdownMenuItem>
+            )}
+            {onRecall && canEdit && (
+              <DropdownMenuItem onClick={() => onRecall(resource)}>
+                <RefreshCw className="h-4 w-4 mr-2 text-amber-600" /> <span className="text-amber-600">Thu hồi</span>
+              </DropdownMenuItem>
+            )}
+            {onClone && (
+              <DropdownMenuItem onClick={() => onClone(resource)}>
+                <Copy className="h-4 w-4 mr-2" /> Nhân bản
+              </DropdownMenuItem>
+            )}
+            {canDelete && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => onDelete(resource.id)} className="text-red-600 focus:text-red-600 focus:bg-red-50">
+                  <Trash2 className="h-4 w-4 mr-2" /> Xóa
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
   );
 };
