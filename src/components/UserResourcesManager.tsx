@@ -3039,16 +3039,7 @@ export const UserResourcesManager = () => {
       <div className="ur-page-container">
         <style>{NEW_UI_CSS}</style>
 
-        <div className="ur-body">
-          {/* Top Header */}
-          <div className="flex flex-col gap-1.5 mb-2 mt-4">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-800 flex items-center gap-2 font-heading">
-              <Users className="w-6 h-6 text-primary" />
-              {t('userResources.title')}
-            </h1>
-            <p className="text-xs text-slate-500">Quản lý và theo dõi việc cấp phát tài nguyên, tài khoản bàn giao cho nhân viên</p>
-          </div>
-
+        <div className="ur-body pt-2">
           {/* Stats Grid */}
           <div className="stat-grid">
             <div className="stat-card">

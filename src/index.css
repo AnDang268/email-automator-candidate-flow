@@ -835,4 +835,13 @@ html.global-theme-font textarea,
   font-family: var(--global-font-family), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
 }
 
+/* Fix active CommandItem dropdown styling for readability with dynamic primary color themes */
+[cmdk-item][data-selected="true"] {
+  background-color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+}
+[cmdk-item][data-selected="true"] * {
+  color: hsl(var(--primary-foreground)) !important;
+}
+
 
