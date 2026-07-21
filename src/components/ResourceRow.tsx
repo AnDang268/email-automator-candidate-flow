@@ -116,12 +116,12 @@ export const ResourceRow = memo(({
           <Button 
             variant="ghost" 
             size="sm" 
-            className="h-7 px-2 text-slate-600 hover:text-blue-600 hover:bg-slate-100 flex items-center gap-1 border border-slate-200/40 rounded"
+            className="h-7 px-2 text-[11px] font-semibold text-slate-600 hover:text-blue-600 hover:bg-slate-100 flex items-center gap-1 border border-slate-200/40 rounded"
             onClick={() => onEdit(item)}
             title="Sửa"
           >
             <Edit className="h-3.5 w-3.5" />
-            <span className="text-[10px]">Sửa</span>
+            <span className="text-[11px] font-semibold">Sửa</span>
           </Button>
         )}
         

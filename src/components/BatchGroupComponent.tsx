@@ -191,11 +191,11 @@ export const BatchGroupComponent = memo(({
           <Button 
             variant="outline" 
             size="sm" 
-            className="h-7 text-[10px] font-semibold gap-1 px-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" 
+            className="h-7 text-[11px] font-semibold gap-1 px-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm" 
             onClick={() => onPrintBatch(batchId)}
           >
             <Printer className="h-3 w-3" />
-            <span className="text-[10px]">In nhanh</span>
+            <span className="text-[11px] font-semibold">In nhanh</span>
           </Button>
 
           <DropdownMenu>
