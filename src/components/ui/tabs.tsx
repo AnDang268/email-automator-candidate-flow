@@ -3,7 +3,49 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 
 import { cn } from "@/lib/utils";
 
-const Tabs = TabsPrimitive.Root;
+const TabsContext = React.createContext<{
+  value?: string;
+  deferredValue?: string;
+}>({});
+
+const Tabs = React.forwardRef<
+  React.ElementRef<typeof TabsPrimitive.Root>,
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>
+>(({ value, defaultValue, onValueChange, children, ...props }, ref) => {
+  const [activeTab, setActiveTab] = React.useState(value || defaultValue);
+  const [prevValue, setPrevValue] = React.useState(value);
+
+  if (value !== prevValue) {
+    setActiveTab(value);
+    setPrevValue(value);
+  }
+
+  const deferredActiveTab = React.useDeferredValue(activeTab);
+
+  const handleValueChange = React.useCallback(
+    (val: string) => {
+      setActiveTab(val);
+      onValueChange?.(val);
+    },
+    [onValueChange],
+  );
+
+  return (
+    <TabsPrimitive.Root
+      ref={ref}
+      value={value !== undefined ? value : activeTab}
+      onValueChange={handleValueChange}
+      {...props}
+    >
+      <TabsContext.Provider
+        value={{ value: activeTab, deferredValue: deferredActiveTab }}
+      >
+        {children}
+      </TabsContext.Provider>
+    </TabsPrimitive.Root>
+  );
+});
+Tabs.displayName = TabsPrimitive.Root.displayName;
 
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
@@ -37,17 +79,36 @@ TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
 
 const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Content
-    ref={ref}
-    className={cn(
-      "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-      className,
-    )}
-    {...props}
-  />
-));
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content> & {
+    lazy?: boolean;
+  }
+>(({ className, lazy, value, children, ...props }, ref) => {
+  const context = React.useContext(TabsContext);
+  const hasBeenActive = React.useRef(false);
+
+  if (lazy && context.deferredValue === value) {
+    hasBeenActive.current = true;
+  }
+
+  // If it is lazy and has never been active, do not render children
+  if (lazy && !hasBeenActive.current) {
+    return null;
+  }
+
+  return (
+    <TabsPrimitive.Content
+      ref={ref}
+      value={value}
+      className={cn(
+        "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </TabsPrimitive.Content>
+  );
+});
 TabsContent.displayName = TabsPrimitive.Content.displayName;
 
 export { Tabs, TabsList, TabsTrigger, TabsContent };

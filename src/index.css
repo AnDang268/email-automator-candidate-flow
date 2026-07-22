@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Montserrat:wght@400;500;600;700&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Montserrat:wght@400;500;600;700&display=swap");
 
 /* Import Design System - must come before @tailwind */
 @import "./styles/design-system.css";
@@ -16,15 +16,27 @@
 
 /* Global Typography Overrides */
 :root {
-  --theme-font-family: 'Montserrat', sans-serif;
+  --theme-font-family: "Montserrat", sans-serif;
   --global-font-family: var(--theme-font-family);
 }
 
 body {
-  font-family: var(--global-font-family), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family:
+    var(--global-font-family),
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif !important;
 }
 
-h1, h2, h3, h4, h5, h6, .font-heading {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.font-heading {
   font-family: var(--global-font-family), sans-serif !important;
 }
 
@@ -61,7 +73,6 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 .glow-indigo {
   box-shadow: 0 0 15px rgba(99, 102, 241, 0.25) !important;
 }
-
 
 /* Global Tab & Title Fixes - Applied inline to avoid import errors */
 
@@ -131,8 +142,16 @@ All colors MUST be HSL.
   --status-interview: 35 81% 54%;
   --status-reject: 359 71% 55%;
   --status-pending: 215.4 16.3% 46.9%;
-  --gradient-primary: linear-gradient(135deg, hsl(220 79% 15%), hsl(210 47% 49%));
-  --gradient-success: linear-gradient(135deg, hsl(153 100% 32%), hsl(153 100% 42%));
+  --gradient-primary: linear-gradient(
+    135deg,
+    hsl(220 79% 15%),
+    hsl(210 47% 49%)
+  );
+  --gradient-success: linear-gradient(
+    135deg,
+    hsl(153 100% 32%),
+    hsl(153 100% 42%)
+  );
   --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(220 75% 98%));
   --radius: 0.75rem;
 
@@ -246,7 +265,9 @@ All colors MUST be HSL.
     background-color: #f8fafc !important; /* Slate-50 */
     color: #0f172a !important; /* Slate-900 */
     border-color: #cbd5e1 !important; /* Slate-300 */
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06) !important;
+    box-shadow:
+      0 1px 3px 0 rgba(0, 0, 0, 0.1),
+      0 1px 2px 0 rgba(0, 0, 0, 0.06) !important;
   }
 
   .dark .header-action-button:hover:not(:disabled) {
@@ -325,25 +346,40 @@ All colors MUST be HSL.
 
   /* 💎 Executive Dashboard Custom Theme Utilities */
   .gradient-navy {
-    background: linear-gradient(135deg, hsl(220 79% 15%) 0%, hsl(220 79% 25%) 100%) !important;
+    background: linear-gradient(
+      135deg,
+      hsl(220 79% 15%) 0%,
+      hsl(220 79% 25%) 100%
+    ) !important;
   }
   .card-executive {
     background: hsl(var(--card)) !important;
     border: 1px solid hsl(var(--border)) !important;
     border-radius: var(--radius) !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03) !important;
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.05),
+      0 1px 2px rgba(0, 0, 0, 0.03) !important;
     transition: all 0.2s ease-in-out;
     padding: var(--theme-card-padding, 1.25rem) !important;
   }
   .gradient-gold-line {
-    background: linear-gradient(90deg, transparent, hsl(40 66% 55%), transparent) !important;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      hsl(40 66% 55%),
+      transparent
+    ) !important;
   }
   .text-white-force {
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
   }
   .eyebrow {
-    font-family: var(--theme-font-family, 'Space Grotesk', sans-serif) !important;
+    font-family: var(
+      --theme-font-family,
+      "Space Grotesk",
+      sans-serif
+    ) !important;
     letter-spacing: var(--theme-card-title-tracking, 0.12em) !important;
     text-transform: uppercase !important;
     color: hsl(var(--muted-foreground)) !important;
@@ -355,7 +391,11 @@ All colors MUST be HSL.
     font-feature-settings: "tnum" !important;
   }
   .font-display {
-    font-family: var(--theme-font-family, 'Space Grotesk', sans-serif) !important;
+    font-family: var(
+      --theme-font-family,
+      "Space Grotesk",
+      sans-serif
+    ) !important;
   }
   .card-executive .font-display,
   .card-executive .num {
@@ -405,12 +445,12 @@ All colors MUST be HSL.
    ================================================================= */
 .bod-report-theme-root,
 .bod-report-theme-root *,
-.bod-report-theme-root h1, 
-.bod-report-theme-root h2, 
-.bod-report-theme-root h3, 
-.bod-report-theme-root h4, 
-.bod-report-theme-root h5, 
-.bod-report-theme-root h6, 
+.bod-report-theme-root h1,
+.bod-report-theme-root h2,
+.bod-report-theme-root h3,
+.bod-report-theme-root h4,
+.bod-report-theme-root h5,
+.bod-report-theme-root h6,
 .bod-report-theme-root .font-heading,
 .bod-report-theme-root .font-sans,
 .bod-report-theme-root button,
@@ -438,7 +478,10 @@ All colors MUST be HSL.
 /* Defensive override for scorecard banner card (ensures color changes even if markup is cached) */
 .bod-report-theme-root .bg-gradient-to-br.from-\[\#0a192f\],
 .bod-report-theme-root .rounded-3xl.p-6.shadow-2xl.text-left {
-  background: var(--theme-hero-bg, linear-gradient(to bottom right, #0a192f, #0f2a4a, #172a45)) !important;
+  background: var(
+    --theme-hero-bg,
+    linear-gradient(to bottom right, #0a192f, #0f2a4a, #172a45)
+  ) !important;
   border-color: var(--theme-hero-border, rgba(245, 158, 11, 0.25)) !important;
 }
 
@@ -498,35 +541,99 @@ All colors MUST be HSL.
 }
 
 /* Custom Spacing Scale - Margin and Padding Multipliers */
-.bod-report-theme-root .p-1 { padding: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .p-2 { padding: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .p-3 { padding: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .p-4 { padding: calc(1rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .p-5 { padding: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .p-6 { padding: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .p-8 { padding: calc(2rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .p-1 {
+  padding: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .p-2 {
+  padding: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .p-3 {
+  padding: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .p-4 {
+  padding: calc(1rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .p-5 {
+  padding: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .p-6 {
+  padding: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .p-8 {
+  padding: calc(2rem * var(--theme-spacing-multiplier, 1)) !important;
+}
 
-.bod-report-theme-root .py-1 { padding-top: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important; padding-bottom: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .py-2 { padding-top: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important; padding-bottom: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .py-3 { padding-top: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important; padding-bottom: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .py-4 { padding-top: calc(1rem * var(--theme-spacing-multiplier, 1)) !important; padding-bottom: calc(1rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .py-5 { padding-top: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important; padding-bottom: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .py-6 { padding-top: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important; padding-bottom: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .py-1 {
+  padding-top: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important;
+  padding-bottom: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .py-2 {
+  padding-top: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important;
+  padding-bottom: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .py-3 {
+  padding-top: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important;
+  padding-bottom: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .py-4 {
+  padding-top: calc(1rem * var(--theme-spacing-multiplier, 1)) !important;
+  padding-bottom: calc(1rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .py-5 {
+  padding-top: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important;
+  padding-bottom: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .py-6 {
+  padding-top: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important;
+  padding-bottom: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important;
+}
 
-.bod-report-theme-root .px-1 { padding-left: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important; padding-right: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .px-2 { padding-left: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important; padding-right: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .px-3 { padding-left: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important; padding-right: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .px-4 { padding-left: calc(1rem * var(--theme-spacing-multiplier, 1)) !important; padding-right: calc(1rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .px-5 { padding-left: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important; padding-right: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .px-6 { padding-left: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important; padding-right: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .px-1 {
+  padding-left: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important;
+  padding-right: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .px-2 {
+  padding-left: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important;
+  padding-right: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .px-3 {
+  padding-left: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important;
+  padding-right: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .px-4 {
+  padding-left: calc(1rem * var(--theme-spacing-multiplier, 1)) !important;
+  padding-right: calc(1rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .px-5 {
+  padding-left: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important;
+  padding-right: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .px-6 {
+  padding-left: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important;
+  padding-right: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important;
+}
 
-.bod-report-theme-root .gap-1 { gap: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .gap-2 { gap: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .gap-3 { gap: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .gap-4 { gap: calc(1rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .gap-5 { gap: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .gap-6 { gap: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important; }
-.bod-report-theme-root .gap-8 { gap: calc(2rem * var(--theme-spacing-multiplier, 1)) !important; }
+.bod-report-theme-root .gap-1 {
+  gap: calc(0.25rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .gap-2 {
+  gap: calc(0.5rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .gap-3 {
+  gap: calc(0.75rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .gap-4 {
+  gap: calc(1rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .gap-5 {
+  gap: calc(1.25rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .gap-6 {
+  gap: calc(1.5rem * var(--theme-spacing-multiplier, 1)) !important;
+}
+.bod-report-theme-root .gap-8 {
+  gap: calc(2rem * var(--theme-spacing-multiplier, 1)) !important;
+}
 
 /* Container max width */
 .bod-report-theme-root .container,
@@ -542,13 +649,24 @@ All colors MUST be HSL.
 }
 
 /* Border radius override */
-.bod-report-theme-root .rounded-xl { border-radius: var(--theme-border-radius, 0.75rem) !important; }
-.bod-report-theme-root .rounded-lg { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.75) !important; }
-.bod-report-theme-root .rounded-md { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.5) !important; }
-.bod-report-theme-root .rounded-sm { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.25) !important; }
+.bod-report-theme-root .rounded-xl {
+  border-radius: var(--theme-border-radius, 0.75rem) !important;
+}
+.bod-report-theme-root .rounded-lg {
+  border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.75) !important;
+}
+.bod-report-theme-root .rounded-md {
+  border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.5) !important;
+}
+.bod-report-theme-root .rounded-sm {
+  border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.25) !important;
+}
 
 /* Button overrides */
-.bod-report-theme-root button:not(.header-action-button):not(.rounded-full):not([role="switch"]):not([class*="rdp-"]),
+.bod-report-theme-root
+  button:not(.header-action-button):not(.rounded-full):not([role="switch"]):not(
+    [class*="rdp-"]
+  ),
 .bod-report-theme-root .btn:not(.rounded-full) {
   border-radius: var(--theme-btn-radius) !important;
   box-shadow: var(--theme-btn-shadow) !important;
@@ -556,7 +674,10 @@ All colors MUST be HSL.
 
 .bod-report-theme-root .bg-primary {
   background-color: var(--theme-btn-bg-custom, hsl(var(--primary))) !important;
-  color: var(--theme-btn-text-custom, hsl(var(--primary-foreground))) !important;
+  color: var(
+    --theme-btn-text-custom,
+    hsl(var(--primary-foreground))
+  ) !important;
 }
 
 .bod-report-theme-root .bg-primary:hover {
@@ -564,10 +685,18 @@ All colors MUST be HSL.
 }
 
 /* Button size scale overrides (excluding square/icon buttons) */
-.bod-report-theme-root .h-10:not(.w-10) { height: calc(2.5rem * var(--theme-btn-scale-multiplier, 1)) !important; }
-.bod-report-theme-root .h-9:not(.w-9) { height: calc(2.25rem * var(--theme-btn-scale-multiplier, 1)) !important; }
-.bod-report-theme-root .h-11:not(.w-11) { height: calc(2.75rem * var(--theme-btn-scale-multiplier, 1)) !important; }
-.bod-report-theme-root .h-12:not(.w-12) { height: calc(3rem * var(--theme-btn-scale-multiplier, 1)) !important; }
+.bod-report-theme-root .h-10:not(.w-10) {
+  height: calc(2.5rem * var(--theme-btn-scale-multiplier, 1)) !important;
+}
+.bod-report-theme-root .h-9:not(.w-9) {
+  height: calc(2.25rem * var(--theme-btn-scale-multiplier, 1)) !important;
+}
+.bod-report-theme-root .h-11:not(.w-11) {
+  height: calc(2.75rem * var(--theme-btn-scale-multiplier, 1)) !important;
+}
+.bod-report-theme-root .h-12:not(.w-12) {
+  height: calc(3rem * var(--theme-btn-scale-multiplier, 1)) !important;
+}
 
 /* Icon overrides */
 .bod-report-theme-root svg:not(.recharts-surface) {
@@ -600,11 +729,11 @@ All colors MUST be HSL.
   background-color: hsl(var(--card)) !important;
   border: 1px solid hsl(var(--border)) !important;
   border-radius: calc(var(--theme-border-radius, 8px) * 0.75) !important;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.08) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
 }
 
-.dialog-content, 
-.popover-content, 
+.dialog-content,
+.popover-content,
 .tooltip-content,
 [data-radix-popper-content-wrapper] {
   font-family: var(--theme-font-family, inherit) !important;
@@ -738,6 +867,8 @@ html.global-theme-scale label {
 html.global-theme-color {
   --primary: var(--global-theme-primary);
   --ring: var(--global-theme-primary);
+  --accent: var(--global-theme-accent);
+  --accent-foreground: var(--global-theme-accent-foreground);
 }
 
 /* 4. Global Table Density */
@@ -747,10 +878,18 @@ html.global-theme-density table th {
 }
 
 /* 5. Global Border Radius */
-html.global-theme-radius .rounded-xl { border-radius: var(--theme-border-radius, 0.75rem) !important; }
-html.global-theme-radius .rounded-lg { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.75) !important; }
-html.global-theme-radius .rounded-md { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.5) !important; }
-html.global-theme-radius .rounded-sm { border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.25) !important; }
+html.global-theme-radius .rounded-xl {
+  border-radius: var(--theme-border-radius, 0.75rem) !important;
+}
+html.global-theme-radius .rounded-lg {
+  border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.75) !important;
+}
+html.global-theme-radius .rounded-md {
+  border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.5) !important;
+}
+html.global-theme-radius .rounded-sm {
+  border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.25) !important;
+}
 
 /* 6. Global Reduced Motion Mode */
 html.reduced-motion *,
@@ -801,7 +940,8 @@ html.global-theme-radius [role="tab"] {
    ======================================================================== */
 
 /* Border radius, Shadow & Text Size overrides */
-html.global-theme-buttons button:not(.rounded-full):not([role="switch"]):not([class*="rdp-"]),
+html.global-theme-buttons
+  button:not(.rounded-full):not([role="switch"]):not([class*="rdp-"]),
 html.global-theme-buttons .btn:not(.rounded-full) {
   border-radius: var(--theme-btn-radius) !important;
   box-shadow: var(--theme-btn-shadow) !important;
@@ -811,17 +951,28 @@ html.global-theme-buttons .btn:not(.rounded-full) {
 /* Background & Text color overrides for primary default buttons */
 html.global-theme-buttons .bg-primary {
   background-color: var(--theme-btn-bg-custom, hsl(var(--primary))) !important;
-  color: var(--theme-btn-text-custom, hsl(var(--primary-foreground))) !important;
+  color: var(
+    --theme-btn-text-custom,
+    hsl(var(--primary-foreground))
+  ) !important;
 }
 html.global-theme-buttons .bg-primary:hover {
   filter: brightness(0.92) !important;
 }
 
 /* Size Scale overrides (excluding square/icon buttons) */
-html.global-theme-buttons .h-10:not(.w-10) { height: calc(2.5rem * var(--theme-btn-scale-multiplier, 1)) !important; }
-html.global-theme-buttons .h-9:not(.w-9) { height: calc(2.25rem * var(--theme-btn-scale-multiplier, 1)) !important; }
-html.global-theme-buttons .h-11:not(.w-11) { height: calc(2.75rem * var(--theme-btn-scale-multiplier, 1)) !important; }
-html.global-theme-buttons .h-12:not(.w-12) { height: calc(3rem * var(--theme-btn-scale-multiplier, 1)) !important; }
+html.global-theme-buttons .h-10:not(.w-10) {
+  height: calc(2.5rem * var(--theme-btn-scale-multiplier, 1)) !important;
+}
+html.global-theme-buttons .h-9:not(.w-9) {
+  height: calc(2.25rem * var(--theme-btn-scale-multiplier, 1)) !important;
+}
+html.global-theme-buttons .h-11:not(.w-11) {
+  height: calc(2.75rem * var(--theme-btn-scale-multiplier, 1)) !important;
+}
+html.global-theme-buttons .h-12:not(.w-12) {
+  height: calc(3rem * var(--theme-btn-scale-multiplier, 1)) !important;
+}
 
 /* Force exact Font Family for inputs and buttons under dynamic fonts settings */
 html.global-theme-font button,
@@ -832,7 +983,13 @@ html.global-theme-font textarea,
 .bod-report-theme-root input,
 .bod-report-theme-root select,
 .bod-report-theme-root textarea {
-  font-family: var(--global-font-family), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family:
+    var(--global-font-family),
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif !important;
 }
 
 /* Fix active CommandItem dropdown styling for readability with dynamic primary color themes */
@@ -843,5 +1000,3 @@ html.global-theme-font textarea,
 [cmdk-item][data-selected="true"] * {
   color: hsl(var(--primary-foreground)) !important;
 }
-
-
