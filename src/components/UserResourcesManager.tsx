@@ -1,10 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useDebounce } from "@/hooks/use-debounce";
-import {
-  fetchHandoverData,
-  generateBatchId
-} from "./resources/resourceUtils";
+import { fetchHandoverData, generateBatchId } from "./resources/resourceUtils";
 import { UserResourceDialog } from "./resources/UserResourceDialog";
 import { UserResourceTableRow } from "./resources/UserResourceTableRow";
 const NEW_UI_CSS = `
@@ -63,7 +60,10 @@ const NEW_UI_CSS = `
 `;
 import { usePermissions } from "@/hooks/usePermissions";
 import { Button } from "./ui/button";
-import { ResourceHandoverPrintTemplate, ResourceHandoverData } from "./ResourceHandoverPrintTemplate";
+import {
+  ResourceHandoverPrintTemplate,
+  ResourceHandoverData,
+} from "./ResourceHandoverPrintTemplate";
 import { HandoverHistoryDialog } from "./HandoverHistoryDialog";
 import { HandoverConfigDialog } from "./HandoverConfigDialog";
 import { Input } from "./ui/input";
@@ -100,15 +100,11 @@ import {
   RefreshCw,
   FileText,
   ChevronsUpDown,
-  Copy
+  Copy,
 } from "lucide-react";
 import TemplateSelectorDialog from "./TemplateSelectorDialog";
 import { cn } from "../lib/utils";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "./ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import {
   Command,
   CommandEmpty,
@@ -123,8 +119,11 @@ import { useAuth } from "../hooks/useAuth";
 import { UserResource } from "@/types/user-resource";
 import { BatchGroupComponent } from "./BatchGroupComponent";
 import {
-  fmtDate, daysUntilExp, isExpiredDate, isExpiringSoon,
-  RESOURCE_TYPE_LABELS
+  fmtDate,
+  daysUntilExp,
+  isExpiredDate,
+  isExpiringSoon,
+  RESOURCE_TYPE_LABELS,
 } from "./ResourceHelpers";
 
 // Redundant import removed
@@ -132,27 +131,24 @@ import {
 import { ImportButton, ExportButton } from "./ImportExport";
 import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
 
-
 // Constants Moved to Top for Hoisting Consistency
 // Export Configuration
 const userResourcesExportConfig = {
-  tableName: 'user_resources',
+  tableName: "user_resources",
   columns: [
-    'resource_type',
-    'resource_name',
-    'employee_id',
-    'username',
-    'password',
-    'email_assigned',
-    'status',
-    'allocated_date',
-    'expiry_date',
-    'notes'
+    "resource_type",
+    "resource_name",
+    "employee_id",
+    "username",
+    "password",
+    "email_assigned",
+    "status",
+    "allocated_date",
+    "expiry_date",
+    "notes",
   ],
-  filename: `user_resources_export_${new Date().toISOString().split('T')[0]}`
+  filename: `user_resources_export_${new Date().toISOString().split("T")[0]}`,
 };
-
-
 
 // Types
 export interface AllocationItem {
@@ -174,57 +170,55 @@ export interface AllocationItem {
 }
 
 const defaultFormData: any = {
-  user_id: '',
-  employee_id: '',
+  user_id: "",
+  employee_id: "",
   related_asset_id: null,
   related_asset_ids: [],
   related_network_device_id: null,
   related_contract_id: null,
-  resource_type: 'HARDWARE_DEVICE',
-  resource_name: '',
-  resource_description: '',
-  username: '',
-  password: '',
-  access_url: '',
-  license_key: '',
-  allocated_date: new Date().toISOString().split('T')[0],
-  expiry_date: '',
-  status: 'ACTIVE',
-  handover_status: 'NOT_STARTED',
+  resource_type: "HARDWARE_DEVICE",
+  resource_name: "",
+  resource_description: "",
+  username: "",
+  password: "",
+  access_url: "",
+  license_key: "",
+  allocated_date: new Date().toISOString().split("T")[0],
+  expiry_date: "",
+  status: "ACTIVE",
+  handover_status: "NOT_STARTED",
   handover_to_user_id: null,
-  handover_date: '',
-  handover_notes: '',
-  notes: '',
+  handover_date: "",
+  handover_notes: "",
+  notes: "",
   monthly_cost: 0,
-  device_serial: '',
-  sub_modules: '',
-  condition: 'Tốt',
+  device_serial: "",
+  sub_modules: "",
+  condition: "Tốt",
   details: {},
   quantity: 1,
   unit_monthly_cost: 0,
   allocation_items: [],
-  billing_cycle: 'na',
-  next_billing_date: '',
+  billing_cycle: "na",
+  next_billing_date: "",
   purchase_price: 0,
-  software_license_id: '',
-  credential_vault_id: '',
-  registered_email: '',
+  software_license_id: "",
+  credential_vault_id: "",
+  registered_email: "",
   mfa_enabled: false,
-  mfa_method: '',
-  recovery_contact: '',
-  invoice_ref: '',
-  vendor_name: '',
+  mfa_method: "",
+  recovery_contact: "",
+  invoice_ref: "",
+  vendor_name: "",
   apply_to_batch: false,
   receiver_confirmed: false,
-  installed_on_asset: '',
-  os_environment: '',
-  physical_location: '',
-  accessories: '',
+  installed_on_asset: "",
+  os_environment: "",
+  physical_location: "",
+  accessories: "",
 };
 
 // Options will be defined dynamically inside the component function
-
-
 
 // Form data interface (Updated for new schema)
 interface FormData {
@@ -238,7 +232,16 @@ interface FormData {
   related_network_device_id: string;
   related_contract_id: string;
 
-  resource_type: 'HARDWARE_DEVICE' | 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'VPN_ACCESS' | 'CLOUD_SERVICE' | 'DATABASE_ACCESS' | 'APPLICATION_ACCESS' | 'OTHER';
+  resource_type:
+    | "HARDWARE_DEVICE"
+    | "EMAIL_ACCOUNT"
+    | "SYSTEM_ACCESS"
+    | "SOFTWARE_LICENSE"
+    | "VPN_ACCESS"
+    | "CLOUD_SERVICE"
+    | "DATABASE_ACCESS"
+    | "APPLICATION_ACCESS"
+    | "OTHER";
   resource_name: string;
   resource_description: string;
   username: string; // ✅ Added username field
@@ -248,8 +251,8 @@ interface FormData {
   license_key: string;
   allocated_date: string;
   expiry_date: string;
-  status: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'REVOKED' | 'PENDING';
-  handover_status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'NA';
+  status: "ACTIVE" | "INACTIVE" | "EXPIRED" | "REVOKED" | "PENDING";
+  handover_status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "NA";
   handover_to_user_id: string;
   handover_date: string;
   handover_notes: string;
@@ -275,7 +278,7 @@ interface FormData {
   allocation_items: AllocationItem[]; // ✅ New field for multi-allocation
 
   // New schema fields
-  billing_cycle: 'monthly' | 'yearly' | 'one_time' | 'na';
+  billing_cycle: "monthly" | "yearly" | "one_time" | "na";
   next_billing_date: string;
   purchase_price: number;
   software_license_id: string;
@@ -307,9 +310,7 @@ interface FormData {
   budget_item_id?: string;
 }
 
-
 // Data structures moved to shared types or file top for consistency
-
 
 export const UserResourcesManager = () => {
   const { t } = useTranslation();
@@ -317,51 +318,109 @@ export const UserResourcesManager = () => {
   const { user } = useAuth();
   const { can } = usePermissions();
 
-  const resourceTypeOptions = useMemo(() => [
-    { label: t('userResources.types.HARDWARE_DEVICE', 'Thiết bị'), value: 'HARDWARE_DEVICE' },
-    { label: t('userResources.types.EMAIL_ACCOUNT', 'Tài khoản Email'), value: 'EMAIL_ACCOUNT' },
-    { label: t('userResources.types.SYSTEM_ACCESS', 'Truy cập Hệ thống'), value: 'SYSTEM_ACCESS' },
-    { label: t('userResources.types.SOFTWARE_LICENSE', 'License Phần mềm'), value: 'SOFTWARE_LICENSE' },
-    { label: t('userResources.types.VPN_ACCESS', 'Truy cập VPN'), value: 'VPN_ACCESS' },
-    { label: t('userResources.types.CLOUD_SERVICE', 'Dịch vụ Cloud'), value: 'CLOUD_SERVICE' },
-    { label: t('userResources.types.DATABASE_ACCESS', 'Truy cập Database'), value: 'DATABASE_ACCESS' },
-    { label: t('userResources.types.APPLICATION_ACCESS', 'Truy cập Ứng dụng'), value: 'APPLICATION_ACCESS' },
-    { label: t('userResources.types.OTHER', 'Khác'), value: 'OTHER' },
-  ], [t]);
+  const resourceTypeOptions = useMemo(
+    () => [
+      {
+        label: t("userResources.types.HARDWARE_DEVICE", "Thiết bị"),
+        value: "HARDWARE_DEVICE",
+      },
+      {
+        label: t("userResources.types.EMAIL_ACCOUNT", "Tài khoản Email"),
+        value: "EMAIL_ACCOUNT",
+      },
+      {
+        label: t("userResources.types.SYSTEM_ACCESS", "Truy cập Hệ thống"),
+        value: "SYSTEM_ACCESS",
+      },
+      {
+        label: t("userResources.types.SOFTWARE_LICENSE", "License Phần mềm"),
+        value: "SOFTWARE_LICENSE",
+      },
+      {
+        label: t("userResources.types.VPN_ACCESS", "Truy cập VPN"),
+        value: "VPN_ACCESS",
+      },
+      {
+        label: t("userResources.types.CLOUD_SERVICE", "Dịch vụ Cloud"),
+        value: "CLOUD_SERVICE",
+      },
+      {
+        label: t("userResources.types.DATABASE_ACCESS", "Truy cập Database"),
+        value: "DATABASE_ACCESS",
+      },
+      {
+        label: t("userResources.types.APPLICATION_ACCESS", "Truy cập Ứng dụng"),
+        value: "APPLICATION_ACCESS",
+      },
+      { label: t("userResources.types.OTHER", "Khác"), value: "OTHER" },
+    ],
+    [t],
+  );
 
-  const statusOptions = useMemo(() => [
-    { label: t('userResources.statuses.ACTIVE', 'Active'), value: 'ACTIVE' },
-    { label: t('userResources.statuses.INACTIVE', 'Inactive'), value: 'INACTIVE' },
-    { label: t('userResources.statuses.EXPIRED', 'Expired'), value: 'EXPIRED' },
-    { label: t('userResources.statuses.REVOKED', 'Revoked'), value: 'REVOKED' },
-    { label: t('userResources.statuses.PENDING', 'Pending'), value: 'PENDING' },
-  ], [t]);
+  const statusOptions = useMemo(
+    () => [
+      { label: t("userResources.statuses.ACTIVE", "Active"), value: "ACTIVE" },
+      {
+        label: t("userResources.statuses.INACTIVE", "Inactive"),
+        value: "INACTIVE",
+      },
+      {
+        label: t("userResources.statuses.EXPIRED", "Expired"),
+        value: "EXPIRED",
+      },
+      {
+        label: t("userResources.statuses.REVOKED", "Revoked"),
+        value: "REVOKED",
+      },
+      {
+        label: t("userResources.statuses.PENDING", "Pending"),
+        value: "PENDING",
+      },
+    ],
+    [t],
+  );
 
-  const handoverStatusOptions = useMemo(() => [
-    { label: t('userResources.handovers.NOT_STARTED', 'Chưa bắt đầu'), value: 'NOT_STARTED' },
-    { label: t('userResources.handovers.IN_PROGRESS', 'Đang xử lý'), value: 'IN_PROGRESS' },
-    { label: t('userResources.handovers.COMPLETED', 'Hoàn thành'), value: 'COMPLETED' },
-    { label: t('userResources.handovers.NA', 'N/A'), value: 'NA' },
-  ], [t]);
+  const handoverStatusOptions = useMemo(
+    () => [
+      {
+        label: t("userResources.handovers.NOT_STARTED", "Chưa bắt đầu"),
+        value: "NOT_STARTED",
+      },
+      {
+        label: t("userResources.handovers.IN_PROGRESS", "Đang xử lý"),
+        value: "IN_PROGRESS",
+      },
+      {
+        label: t("userResources.handovers.COMPLETED", "Hoàn thành"),
+        value: "COMPLETED",
+      },
+      { label: t("userResources.handovers.NA", "N/A"), value: "NA" },
+    ],
+    [t],
+  );
 
   // State management
   const [resources, setResources] = useState<UserResource[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
-  const [statusFilter, _setStatusFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const [departmentFilter, setDepartmentFilter] = useState('all');
-  const [expiryFilter, setExpiryFilter] = useState('all');
-  const [allocationYearFilter, setAllocationYearFilter] = useState('all');
-  const [employeeFilter, setEmployeeFilter] = useState('all');
-  const [activeTab, setActiveTab] = useState<'all' | 'active' | 'expiring' | 'expired' | 'handover'>('all');
+  const [statusFilter, _setStatusFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [departmentFilter, setDepartmentFilter] = useState("all");
+  const [expiryFilter, setExpiryFilter] = useState("all");
+  const [allocationYearFilter, setAllocationYearFilter] = useState("all");
+  const [employeeFilter, setEmployeeFilter] = useState("all");
+  const [activeTab, setActiveTab] = useState<
+    "all" | "active" | "expiring" | "expired" | "handover"
+  >("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingResource, setEditingResource] = useState<UserResource | null>(null);
+  const [editingResource, setEditingResource] = useState<UserResource | null>(
+    null,
+  );
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [saving, setSaving] = useState(false);
-  const [sortField, setSortField] = useState<string>('allocated_date');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [sortField, setSortField] = useState<string>("allocated_date");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -371,7 +430,7 @@ export const UserResourcesManager = () => {
     active: 0,
     expiring: 0,
     expired: 0,
-    batches: 0
+    batches: 0,
   });
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -384,12 +443,14 @@ export const UserResourcesManager = () => {
   const [showHandoverConfig, setShowHandoverConfig] = useState(false);
   const [showPrintDialog, setShowPrintDialog] = useState(false);
   const [printData, setPrintData] = useState<any>(null);
-  const [handoverLink, setHandoverLink] = useState('');
-  const [handoverLinks, setHandoverLinks] = useState<{ label: string; url: string }[]>([]);
+  const [handoverLink, setHandoverLink] = useState("");
+  const [handoverLinks, setHandoverLinks] = useState<
+    { label: string; url: string }[]
+  >([]);
 
   // Template Selection for Signing
   const [showSignTemplateSelect, setShowSignTemplateSelect] = useState(false);
-  const [selectedSignTemplate, setSelectedSignTemplate] = useState<string>('');
+  const [selectedSignTemplate, setSelectedSignTemplate] = useState<string>("");
   const [pendingSignData, setPendingSignData] = useState<{
     employeeId: string;
     resources: any;
@@ -401,49 +462,76 @@ export const UserResourcesManager = () => {
     recallDate?: string;
   } | null>(null);
 
-
   // Recall State
   const [showRecallDialog, setShowRecallDialog] = useState(false);
-  const [recallingResources, setRecallingResources] = useState<UserResource[]>([]);
-  const [recallReason, setRecallReason] = useState('Nhân viên nghỉ việc');
-  const [recallDate, setRecallDate] = useState(new Date().toISOString().split('T')[0]);
+  const [recallingResources, setRecallingResources] = useState<UserResource[]>(
+    [],
+  );
+  const [recallReason, setRecallReason] = useState("Nhân viên nghỉ việc");
+  const [recallDate, setRecallDate] = useState(
+    new Date().toISOString().split("T")[0],
+  );
   const [openEmployeeCombobox, setOpenEmployeeCombobox] = useState(false); // ✅ Added state for combobox
-  const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
+  const [expandedBatches, setExpandedBatches] = useState<Set<string>>(
+    new Set(),
+  );
 
   // Clone Batch State
   const [showCloneDialog, setShowCloneDialog] = useState(false);
   const [cloningBatchId, setCloningBatchId] = useState<string | null>(null);
   const [cloningResources, setCloningResources] = useState<UserResource[]>([]);
-  const [cloneNewRecipientId, setCloneNewRecipientId] = useState('');
-  const [cloneItDelivererId, setCloneItDelivererId] = useState('');
-  const [cloneHrDelivererId, setCloneHrDelivererId] = useState('');
-  const [cloneHandoverDate, setCloneHandoverDate] = useState(new Date().toISOString().split('T')[0]);
-  const [openCloneRecipientCombobox, setOpenCloneRecipientCombobox] = useState(false);
+  const [cloneNewRecipientId, setCloneNewRecipientId] = useState("");
+  const [cloneItDelivererId, setCloneItDelivererId] = useState("");
+  const [cloneHrDelivererId, setCloneHrDelivererId] = useState("");
+  const [cloneHandoverDate, setCloneHandoverDate] = useState(
+    new Date().toISOString().split("T")[0],
+  );
+  const [openCloneRecipientCombobox, setOpenCloneRecipientCombobox] =
+    useState(false);
 
   // Dropdown options state - MOVED TO TOP to fix ReferenceError
-  const [profiles, setProfiles] = useState<Array<{ id: string; full_name: string; email: string; department: string }>>([]);
-  const [employeesList, setEmployeesList] = useState<Array<{ id: string; full_name: string; email: string; department: string; employee_code: string; position?: string }>>([]);
-  const [assets, setAssets] = useState<Array<{
-    id: string;
-    asset_name: string;
-    asset_code: string;
-    label_asset_code?: string;
-    quantity: number;
-    quantity_allocated: number;
-    status: string;
-    category: string;
-    employee_id?: string;
-    asset_class?: string;
-    notes?: string;
-    supplier?: string;
-    purchase_price?: number;
-  }>>([]);
+  const [profiles, setProfiles] = useState<
+    Array<{ id: string; full_name: string; email: string; department: string }>
+  >([]);
+  const [employeesList, setEmployeesList] = useState<
+    Array<{
+      id: string;
+      full_name: string;
+      email: string;
+      department: string;
+      employee_code: string;
+      position?: string;
+    }>
+  >([]);
+  const [assets, setAssets] = useState<
+    Array<{
+      id: string;
+      asset_name: string;
+      asset_code: string;
+      label_asset_code?: string;
+      quantity: number;
+      quantity_allocated: number;
+      status: string;
+      category: string;
+      employee_id?: string;
+      asset_class?: string;
+      notes?: string;
+      supplier?: string;
+      purchase_price?: number;
+    }>
+  >([]);
   const [companies, setCompanies] = useState<any[]>([]);
   const [budgetItems, setBudgetItems] = useState<any[]>([]);
 
   // Memoized representatives for defaults
-  const itRep = useMemo(() => employeesList.find(e => e.full_name === 'Đặng Hoàng Ân'), [employeesList]);
-  const hrRep = useMemo(() => employeesList.find(e => e.full_name === 'Trần Thúy Ngọc'), [employeesList]);
+  const itRep = useMemo(
+    () => employeesList.find((e) => e.full_name === "Đặng Hoàng Ân"),
+    [employeesList],
+  );
+  const hrRep = useMemo(
+    () => employeesList.find((e) => e.full_name === "Trần Thúy Ngọc"),
+    [employeesList],
+  );
 
   // Template System State
   const [showTemplateSelector, setShowTemplateSelector] = useState(false);
@@ -459,7 +547,10 @@ export const UserResourcesManager = () => {
 
     // 1. Existing notes & description
     if (item.notes) parts.push(item.notes);
-    if (item.resource_description && item.resource_description !== item.resource_name) {
+    if (
+      item.resource_description &&
+      item.resource_description !== item.resource_name
+    ) {
       parts.push(`Mô tả: ${item.resource_description}`);
     }
 
@@ -470,103 +561,131 @@ export const UserResourcesManager = () => {
     if (item.mfa_enabled) {
       let mfaLabel = `2FA: Bật`;
       if (item.mfa_method) mfaLabel += ` (${item.mfa_method})`;
-      if (item.recovery_contact) mfaLabel += ` - Phục hồi: ${item.recovery_contact}`;
+      if (item.recovery_contact)
+        mfaLabel += ` - Phục hồi: ${item.recovery_contact}`;
       parts.push(mfaLabel);
     }
 
     // 3. Technical & Location
     if (item.physical_location) parts.push(`Vị trí: ${item.physical_location}`);
     if (item.os_environment) parts.push(`HĐH/Cấu hình: ${item.os_environment}`);
-    if (item.software_version) parts.push(`Phiên bản: ${item.software_version}`);
-    if (item.device_serial && !item.related_asset_id) parts.push(`S/N: ${item.device_serial}`);
-    if (item.installation_date) parts.push(`Ngày cài: ${fmtDate(item.installation_date)}`);
+    if (item.software_version)
+      parts.push(`Phiên bản: ${item.software_version}`);
+    if (item.device_serial && !item.related_asset_id)
+      parts.push(`S/N: ${item.device_serial}`);
+    if (item.installation_date)
+      parts.push(`Ngày cài: ${fmtDate(item.installation_date)}`);
 
     // 4. Contact & Support
-    if (item.it_support_contact) parts.push(`HT kỹ thuật: ${item.it_support_contact}`);
-    if (item.documentation_url) parts.push(`Tài liệu: ${item.documentation_url}`);
+    if (item.it_support_contact)
+      parts.push(`HT kỹ thuật: ${item.it_support_contact}`);
+    if (item.documentation_url)
+      parts.push(`Tài liệu: ${item.documentation_url}`);
     if (item.backup_contact) parts.push(`Liên hệ DP: ${item.backup_contact}`);
 
     // 5. Billing & Cost (if applicable)
-    if (item.billing_cycle && item.billing_cycle !== 'na') {
-      const cycle = item.billing_cycle === 'monthly' ? 'Tháng' : (item.billing_cycle === 'yearly' ? 'Năm' : 'Một lần');
+    if (item.billing_cycle && item.billing_cycle !== "na") {
+      const cycle =
+        item.billing_cycle === "monthly"
+          ? "Tháng"
+          : item.billing_cycle === "yearly"
+            ? "Năm"
+            : "Một lần";
       parts.push(`Chu kỳ: ${cycle}`);
-      if (item.next_billing_date) parts.push(`Hạn thanh toán: ${fmtDate(item.next_billing_date)}`);
-      if (item.purchase_price) parts.push(`Chi phí: ${item.purchase_price.toLocaleString()} VND`);
+      if (item.next_billing_date)
+        parts.push(`Hạn thanh toán: ${fmtDate(item.next_billing_date)}`);
+      if (item.purchase_price)
+        parts.push(`Chi phí: ${item.purchase_price.toLocaleString()} VND`);
     }
 
     // 6. Type specific details
-    if (item.resource_type === 'VPN_ACCESS' && item.details?.protocol) {
+    if (item.resource_type === "VPN_ACCESS" && item.details?.protocol) {
       parts.push(`Protocol: ${item.details.protocol}`);
-      if (item.details.ip_whitelist) parts.push(`Whitelist: ${item.details.ip_whitelist}`);
+      if (item.details.ip_whitelist)
+        parts.push(`Whitelist: ${item.details.ip_whitelist}`);
     }
 
     // 7. Handover info
-    if (item.handover_notes) parts.push(`Ghi chú bàn giao: ${item.handover_notes}`);
+    if (item.handover_notes)
+      parts.push(`Ghi chú bàn giao: ${item.handover_notes}`);
 
-    return parts.join('\n');
+    return parts.join("\n");
   };
 
-  const handlePrintFromTemplate = useCallback((item: UserResource) => {
-    setTemplateSelectorContext({
-      employeeId: item.employee_id || item.user_id || '',
-      resourceIds: [item.id],
-      initialData: {
-        ho_ten: item.profiles?.full_name || '',
-        ma_nv: item.profiles?.employee_code || '',
-        bo_phan: item.profiles?.department || '',
-        vi_tri: item.profiles?.position || '',
-        ten_tai_san: item.resource_name,
-        loai_tai_san: RESOURCE_TYPE_LABELS[item.resource_type] || item.resource_type,
-        ngay_ban_giao: fmtDate(item.allocated_date),
-        so_luong: item.quantity || 1,
-        tinh_trang: item.details?.condition || 'Tốt',
-        ghi_chu: formatResourceNotes(item),
-      }
-    });
-    setShowTemplateSelector(true);
-  }, [employeesList, profiles]);
+  const handlePrintFromTemplate = useCallback(
+    (item: UserResource) => {
+      setTemplateSelectorContext({
+        employeeId: item.employee_id || item.user_id || "",
+        resourceIds: [item.id],
+        initialData: {
+          ho_ten: item.profiles?.full_name || "",
+          ma_nv: item.profiles?.employee_code || "",
+          bo_phan: item.profiles?.department || "",
+          vi_tri: item.profiles?.position || "",
+          ten_tai_san: item.resource_name,
+          loai_tai_san:
+            RESOURCE_TYPE_LABELS[item.resource_type] || item.resource_type,
+          ngay_ban_giao: fmtDate(item.allocated_date),
+          so_luong: item.quantity || 1,
+          tinh_trang: item.details?.condition || "Tốt",
+          ghi_chu: formatResourceNotes(item),
+        },
+      });
+      setShowTemplateSelector(true);
+    },
+    [employeesList, profiles],
+  );
 
-  const handlePrintBatchFromTemplate = useCallback((batchId: string, batchResources: UserResource[]) => {
-    const selectedBatchResources = batchResources.filter(r => selectedIds.has(r.id));
-    const targetResources = selectedBatchResources.length > 0 ? selectedBatchResources : batchResources;
-    if (targetResources.length === 0) return;
+  const handlePrintBatchFromTemplate = useCallback(
+    (batchId: string, batchResources: UserResource[]) => {
+      const selectedBatchResources = batchResources.filter((r) =>
+        selectedIds.has(r.id),
+      );
+      const targetResources =
+        selectedBatchResources.length > 0
+          ? selectedBatchResources
+          : batchResources;
+      if (targetResources.length === 0) return;
 
-    const firstItem = targetResources[0];
-    const itemsText = targetResources.map(r => {
-      const notes = formatResourceNotes(r);
-      return `- ${r.resource_name} (${r.quantity || 1})${notes ? `\n  [Ghi chú: ${notes.replace(/\n/g, '; ')}]` : ''}`;
-    }).join('\n');
+      const firstItem = targetResources[0];
+      const itemsText = targetResources
+        .map((r) => {
+          const notes = formatResourceNotes(r);
+          return `- ${r.resource_name} (${r.quantity || 1})${notes ? `\n  [Ghi chú: ${notes.replace(/\n/g, "; ")}]` : ""}`;
+        })
+        .join("\n");
 
-    setTemplateSelectorContext({
-      employeeId: firstItem.employee_id || firstItem.user_id || '',
-      resourceIds: targetResources.map(r => r.id),
-      initialData: {
-        ho_ten: firstItem.profiles?.full_name || '',
-        ma_nv: firstItem.profiles?.employee_code || '',
-        bo_phan: firstItem.profiles?.department || '',
-        vi_tri: firstItem.profiles?.position || '',
-        danh_sach_tai_san: itemsText,
-        ngay_ban_giao: fmtDate(firstItem.allocated_date),
-        ma_bien_ban: batchId,
-        ghi_chu: `Tổng hợp ${targetResources.length} tài nguyên.`,
-      }
-    });
-    setShowTemplateSelector(true);
-  }, [selectedIds]);
+      setTemplateSelectorContext({
+        employeeId: firstItem.employee_id || firstItem.user_id || "",
+        resourceIds: targetResources.map((r) => r.id),
+        initialData: {
+          ho_ten: firstItem.profiles?.full_name || "",
+          ma_nv: firstItem.profiles?.employee_code || "",
+          bo_phan: firstItem.profiles?.department || "",
+          vi_tri: firstItem.profiles?.position || "",
+          danh_sach_tai_san: itemsText,
+          ngay_ban_giao: fmtDate(firstItem.allocated_date),
+          ma_bien_ban: batchId,
+          ghi_chu: `Tổng hợp ${targetResources.length} tài nguyên.`,
+        },
+      });
+      setShowTemplateSelector(true);
+    },
+    [selectedIds],
+  );
 
   const toggleBatch = useCallback((id: string) => {
-    setExpandedBatches(prev => {
+    setExpandedBatches((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }, []);
 
   // Signing Link states consolidated into Handover states
 
-
   // Signing Link states consolidated into Handover states
-
 
   // Load resources from database with server-side pagination
   const loadResources = useCallback(async () => {
@@ -580,25 +699,27 @@ export const UserResourcesManager = () => {
       // TEMPORARY FIX: Load without JOINs first (until foreign keys are added)
       // TODO: Re-enable JOINs after foreign keys are created
       let query = supabase
-        .from('user_resources')
-        .select('*', { count: 'exact' })
-        .order('allocated_date', { ascending: false })
+        .from("user_resources")
+        .select("*", { count: "exact" })
+        .order("allocated_date", { ascending: false })
         .range(from, to);
 
       // Apply status filter
-      if (statusFilter && statusFilter !== 'all') {
-        query = query.eq('status', statusFilter);
+      if (statusFilter && statusFilter !== "all") {
+        query = query.eq("status", statusFilter);
       }
 
       // Apply type filter
-      if (typeFilter && typeFilter !== 'all') {
-        query = query.eq('resource_type', typeFilter);
+      if (typeFilter && typeFilter !== "all") {
+        query = query.eq("resource_type", typeFilter);
       }
 
       // Apply employee filter
-      if (employeeFilter && employeeFilter !== 'all') {
+      if (employeeFilter && employeeFilter !== "all") {
         // Search in both employee_id and user_id to be safe
-        query = query.or(`employee_id.eq.${employeeFilter},user_id.eq.${employeeFilter}`);
+        query = query.or(
+          `employee_id.eq.${employeeFilter},user_id.eq.${employeeFilter}`,
+        );
       }
 
       // TEMPORARY: Disable department filter (requires JOIN)
@@ -609,54 +730,69 @@ export const UserResourcesManager = () => {
 
       // Apply search filter (simple fields only, no JOINs)
       if (debouncedSearchTerm) {
-        query = query.or(`resource_name.ilike.%${debouncedSearchTerm}%,username.ilike.%${debouncedSearchTerm}%,resource_description.ilike.%${debouncedSearchTerm}%`);
+        query = query.or(
+          `resource_name.ilike.%${debouncedSearchTerm}%,username.ilike.%${debouncedSearchTerm}%,resource_description.ilike.%${debouncedSearchTerm}%`,
+        );
       }
 
       // Apply allocation year filter
-      if (allocationYearFilter && allocationYearFilter !== 'all') {
+      if (allocationYearFilter && allocationYearFilter !== "all") {
         const startOfYear = `${allocationYearFilter}-01-01`;
         const endOfYear = `${allocationYearFilter}-12-31`;
-        query = query.gte('allocated_date', startOfYear).lte('allocated_date', endOfYear);
+        query = query
+          .gte("allocated_date", startOfYear)
+          .lte("allocated_date", endOfYear);
       }
 
       // Apply employee filter
-      if (employeeFilter && employeeFilter !== 'all') {
-        query = query.eq('employee_id', employeeFilter);
+      if (employeeFilter && employeeFilter !== "all") {
+        query = query.eq("employee_id", employeeFilter);
       }
 
       // ─── PART 1: Fetch Global Stats for Filtered Set (No pagination) ───
       let statsQuery = supabase
-        .from('user_resources')
-        .select('status, expiry_date, batch_id');
+        .from("user_resources")
+        .select("status, expiry_date, batch_id");
 
       // Mirror the same filters to statsQuery
-      if (statusFilter && statusFilter !== 'all') statsQuery = statsQuery.eq('status', statusFilter);
-      if (typeFilter && typeFilter !== 'all') statsQuery = statsQuery.eq('resource_type', typeFilter);
-      if (debouncedSearchTerm) statsQuery = statsQuery.or(`resource_name.ilike.%${debouncedSearchTerm}%,username.ilike.%${debouncedSearchTerm}%,resource_description.ilike.%${debouncedSearchTerm}%`);
-      if (allocationYearFilter && allocationYearFilter !== 'all') {
-        const start = `${allocationYearFilter}-01-01`; const end = `${allocationYearFilter}-12-31`;
-        statsQuery = statsQuery.gte('allocated_date', start).lte('allocated_date', end);
+      if (statusFilter && statusFilter !== "all")
+        statsQuery = statsQuery.eq("status", statusFilter);
+      if (typeFilter && typeFilter !== "all")
+        statsQuery = statsQuery.eq("resource_type", typeFilter);
+      if (debouncedSearchTerm)
+        statsQuery = statsQuery.or(
+          `resource_name.ilike.%${debouncedSearchTerm}%,username.ilike.%${debouncedSearchTerm}%,resource_description.ilike.%${debouncedSearchTerm}%`,
+        );
+      if (allocationYearFilter && allocationYearFilter !== "all") {
+        const start = `${allocationYearFilter}-01-01`;
+        const end = `${allocationYearFilter}-12-31`;
+        statsQuery = statsQuery
+          .gte("allocated_date", start)
+          .lte("allocated_date", end);
       }
-      if (employeeFilter && employeeFilter !== 'all') statsQuery = statsQuery.eq('employee_id', employeeFilter);
+      if (employeeFilter && employeeFilter !== "all")
+        statsQuery = statsQuery.eq("employee_id", employeeFilter);
 
-      const [{ data, count, error }, { data: allMatching }] = await Promise.all([
-        query,
-        statsQuery
-      ]);
+      const [{ data, count, error }, { data: allMatching }] = await Promise.all(
+        [query, statsQuery],
+      );
 
       if (error) {
-        if (error.message.includes('does not exist') || error.code === 'PGRST204') {
-          console.warn('User resources table does not exist yet.');
+        if (
+          error.message.includes("does not exist") ||
+          error.code === "PGRST204"
+        ) {
+          console.warn("User resources table does not exist yet.");
           setResources([]);
           setTotalCount(0);
           return;
         }
 
-        console.error('Error loading user resources:', error);
+        console.error("Error loading user resources:", error);
         toast({
           title: "Lỗi tải dữ liệu",
-          description: "Không thể tải danh sách tài nguyên từ database",
-          variant: "destructive"
+          description: `Không thể tải danh sách tài nguyên từ database: ${error.message} (Mã: ${error.code})`,
+          variant: "destructive",
         });
         setResources([]);
         setTotalCount(0);
@@ -666,30 +802,34 @@ export const UserResourcesManager = () => {
       // Fetch employee info manually to join
       if (data && data.length > 0) {
         // Collect all IDs needed for lookup
-        const userIds = [...new Set(data.map(r => r.user_id).filter(Boolean))];
-        const employeeIds = [...new Set(data.map(r => r.employee_id).filter(Boolean))];
+        const userIds = [
+          ...new Set(data.map((r) => r.user_id).filter(Boolean)),
+        ];
+        const employeeIds = [
+          ...new Set(data.map((r) => r.employee_id).filter(Boolean)),
+        ];
 
         // Fetch profiles (for user_id)
         let profilesMap = new Map();
         if (userIds.length > 0) {
           const { data: profilesData } = await supabase
-            .from('profiles')
-            .select('id, full_name, email, department, position, employee_code')
-            .in('id', userIds);
-          profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
+            .from("profiles")
+            .select("id, full_name, email, department, position, employee_code")
+            .in("id", userIds);
+          profilesMap = new Map(profilesData?.map((p) => [p.id, p]) || []);
         }
 
         // Fetch employees (for employee_id)
         let employeesMap = new Map();
         if (employeeIds.length > 0) {
           const { data: employeesData } = await supabase
-            .from('employees')
-            .select('id, full_name, email, department, position, employee_code')
-            .in('id', employeeIds);
-          employeesMap = new Map(employeesData?.map(e => [e.id, e]) || []);
+            .from("employees")
+            .select("id, full_name, email, department, position, employee_code")
+            .in("id", employeeIds);
+          employeesMap = new Map(employeesData?.map((e) => [e.id, e]) || []);
         }
 
-        const enrichedData = data.map(resource => {
+        const enrichedData = data.map((resource) => {
           // Prioritize linked employee, then profile
           let profileData = undefined;
 
@@ -701,7 +841,7 @@ export const UserResourcesManager = () => {
 
           return {
             ...resource,
-            profiles: profileData
+            profiles: profileData,
           };
         });
 
@@ -714,110 +854,138 @@ export const UserResourcesManager = () => {
       // Update global stats
       if (allMatching) {
         setGlobalStats({
-          active: allMatching.filter(r => r.status === 'ACTIVE').length,
-          expiring: allMatching.filter(r => isExpiringSoon(r.expiry_date)).length,
-          expired: allMatching.filter(r => isExpiredDate(r.expiry_date)).length,
-          batches: new Set(allMatching.map(r => r.batch_id).filter(Boolean)).size
+          active: allMatching.filter((r) => r.status === "ACTIVE").length,
+          expiring: allMatching.filter((r) => isExpiringSoon(r.expiry_date))
+            .length,
+          expired: allMatching.filter((r) => isExpiredDate(r.expiry_date))
+            .length,
+          batches: new Set(allMatching.map((r) => r.batch_id).filter(Boolean))
+            .size,
         });
       }
     } catch (error) {
-      console.error('Error loading user resources:', error);
+      console.error("Error loading user resources:", error);
       toast({
         title: "Lỗi hệ thống",
         description: "Có lỗi xảy ra khi tải dữ liệu",
-        variant: "destructive"
+        variant: "destructive",
       });
       setResources([]);
       setTotalCount(0);
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, statusFilter, typeFilter, departmentFilter, allocationYearFilter, employeeFilter, debouncedSearchTerm, toast]);
+  }, [
+    currentPage,
+    pageSize,
+    statusFilter,
+    typeFilter,
+    departmentFilter,
+    allocationYearFilter,
+    employeeFilter,
+    debouncedSearchTerm,
+    toast,
+  ]);
 
   // Load dropdown options for form
   const loadDropdownOptions = useCallback(async () => {
     try {
       // Load profiles (for backward compatibility and system users)
       const { data: profilesData } = await supabase
-        .from('profiles')
-        .select('id, full_name, email, department')
-        .order('full_name');
+        .from("profiles")
+        .select("id, full_name, email, department")
+        .order("full_name");
 
       // Load employees (Source of truth for all staff)
-      console.log('Fetching employees...');
+      console.log("Fetching employees...");
       const { data: employeesData, error: empError } = await supabase
-        .from('employees')
-        .select('id, full_name, email, department, employee_code, employment_status, position')
-        .order('full_name');
+        .from("employees")
+        .select(
+          "id, full_name, email, department, employee_code, employment_status, position",
+        )
+        .order("full_name");
 
       // Load companies with error handling for missing table
       // Found 'company_info' in database screenshot
       const { data: companiesData, error: companiesError } = await supabase
-        .from('company_info')
-        .select('*')
-        .order('company_name', { ascending: true });
-      
+        .from("company_info")
+        .select("*")
+        .order("company_name", { ascending: true });
+
       if (!companiesError) {
         setCompanies(companiesData || []);
         if (companiesData && companiesData.length > 0) {
-          const defaultComp = companiesData.find((c: any) => c.is_default) || companiesData[0];
+          const defaultComp =
+            companiesData.find((c: any) => c.is_default) || companiesData[0];
           setFormData((prev: any) => ({ ...prev, company_id: defaultComp.id }));
         }
       } else {
-        console.warn('company_info table error:', companiesError.message);
+        console.warn("company_info table error:", companiesError.message);
       }
 
       if (empError) {
-        console.error('Error fetching employees:', empError);
+        console.error("Error fetching employees:", empError);
         toast({
           title: "Lỗi tải nhân viên",
           description: `Chi tiết: ${empError.message} (Code: ${empError.code})`,
-          variant: "destructive"
+          variant: "destructive",
         });
       }
 
       // Set default template if available
       if (!companiesError && companiesData && companiesData.length > 0) {
-        const defaultComp = companiesData.find((c: any) => c.is_default) || companiesData[0];
+        const defaultComp =
+          companiesData.find((c: any) => c.is_default) || companiesData[0];
         setSelectedSignTemplate(defaultComp.code || defaultComp.id);
       }
 
-      console.log('Employees fetched:', (employeesData as any)?.length);
+      console.log("Employees fetched:", (employeesData as any)?.length);
       // TEMPORARY DEBUG: Show count
       if (!empError && (!employeesData || employeesData.length === 0)) {
         toast({
           title: "Debug: Không tìm thấy nhân viên",
-          description: "Query thành công nhưng trả về 0 bản ghi. Hãy kiểm tra lại dữ liệu trong bảng employees.",
-          variant: "destructive"
+          description:
+            "Query thành công nhưng trả về 0 bản ghi. Hãy kiểm tra lại dữ liệu trong bảng employees.",
+          variant: "destructive",
         });
       }
-
 
       setEmployeesList(employeesData || []);
 
       // Load assets with comprehensive fields and availability filters
       const { data: assetsData } = await supabase
-        .from('assets')
-        .select('id, asset_name, asset_code, label_asset_code, status, category, asset_class, quantity, quantity_allocated, notes, supplier, purchase_price, purchase_date, employee_id, seat_count, condition')
-        .in('status', ['ACTIVE', 'Active', 'IN_STOCK', 'In Stock', 'RESERVED', 'Reserved', 'AVAILABLE', 'Available', 'READY', 'Ready'])
-        .order('asset_name');
-
+        .from("assets")
+        .select(
+          "id, asset_name, asset_code, label_asset_code, status, category, asset_class, quantity, quantity_allocated, notes, supplier, purchase_price, purchase_date, employee_id, seat_count, condition",
+        )
+        .in("status", [
+          "ACTIVE",
+          "Active",
+          "IN_STOCK",
+          "In Stock",
+          "RESERVED",
+          "Reserved",
+          "AVAILABLE",
+          "Available",
+          "READY",
+          "Ready",
+        ])
+        .order("asset_name");
 
       // Skip network devices and contracts fetching as they are currently unused in this view
-
 
       // Load budget items for current year
       const currentYear = new Date().getFullYear();
       const { data: budgetData } = await supabase
-        .from('budget_items')
-        .select('id, name, category, year')
-        .eq('year', currentYear)
-        .eq('status', 'APPROVED')
-        .order('category');
+        .from("budget_items")
+        .select("id, name, category, year")
+        .eq("year", currentYear)
+        .eq("status", "APPROVED")
+        .order("category");
 
       // Filter only available assets (consistency with AssetAssignmentWizard and BasicAssetsManager)
-      const availableAssets = (assetsData || []).filter(a => {
-        const isSoftware = a.category?.toUpperCase() === 'SOFTWARE';
+      const availableAssets = (assetsData || []).filter((a) => {
+        const isSoftware = a.category?.toUpperCase() === "SOFTWARE";
         const quantity = Number(a.quantity || 1);
         const seatCount = a.seat_count !== null ? Number(a.seat_count) : null;
         const quantityAllocated = Number(a.quantity_allocated || 0);
@@ -825,7 +993,7 @@ export const UserResourcesManager = () => {
 
         // For hardware, it's available if employee_id is null OR quantity_allocated is 0 (last owner hasn't been cleared yet)
         if (!isSoftware && quantity === 1) {
-          return !employeeId || employeeId === '' || quantityAllocated === 0;
+          return !employeeId || employeeId === "" || quantityAllocated === 0;
         }
 
         // For bulk hardware
@@ -835,7 +1003,9 @@ export const UserResourcesManager = () => {
 
         // For software
         if (isSoftware) {
-          return seatCount === null || quantityAllocated < (seatCount || quantity);
+          return (
+            seatCount === null || quantityAllocated < (seatCount || quantity)
+          );
         }
 
         return false;
@@ -845,18 +1015,23 @@ export const UserResourcesManager = () => {
       setAssets(availableAssets);
       setBudgetItems(budgetData || []);
     } catch (error: any) {
-      console.error('Error loading dropdown options:', error);
-      if (error.message?.includes('relation "employees" does not exist') || error.code === '42P01') {
+      console.error("Error loading dropdown options:", error);
+      if (
+        error.message?.includes('relation "employees" does not exist') ||
+        error.code === "42P01"
+      ) {
         toast({
           title: "Thiếu bảng dữ liệu",
-          description: "Bảng 'employees' chưa được tạo. Vui lòng chạy migration '20251216000002_create_employees_table.sql'",
-          variant: "destructive"
+          description:
+            "Bảng 'employees' chưa được tạo. Vui lòng chạy migration '20251216000002_create_employees_table.sql'",
+          variant: "destructive",
         });
       } else {
         toast({
           title: "Lỗi tải dữ liệu tùy chọn",
-          description: error.message || "Không thể tải danh sách nhân viên/tài sản",
-          variant: "destructive"
+          description:
+            error.message || "Không thể tải danh sách nhân viên/tài sản",
+          variant: "destructive",
         });
       }
     }
@@ -872,7 +1047,15 @@ export const UserResourcesManager = () => {
   useEffect(() => {
     setCurrentPage(1);
     setSelectedIds(new Set());
-  }, [debouncedSearchTerm, statusFilter, typeFilter, departmentFilter, expiryFilter, allocationYearFilter, employeeFilter]);
+  }, [
+    debouncedSearchTerm,
+    statusFilter,
+    typeFilter,
+    departmentFilter,
+    expiryFilter,
+    allocationYearFilter,
+    employeeFilter,
+  ]);
 
   const stats = useMemo(() => {
     return {
@@ -880,16 +1063,16 @@ export const UserResourcesManager = () => {
       active: globalStats.active,
       expiring: globalStats.expiring,
       expired: globalStats.expired,
-      batches: globalStats.batches
+      batches: globalStats.batches,
     };
   }, [totalCount, globalStats]);
 
   const handleSort = (field: string) => {
     if (sortField === field) {
-      setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
+      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
     } else {
       setSortField(field);
-      setSortOrder('desc'); // Default to descending for new fields (like dates)
+      setSortOrder("desc"); // Default to descending for new fields (like dates)
     }
   };
 
@@ -898,66 +1081,70 @@ export const UserResourcesManager = () => {
     let filtered = resources;
 
     // Handle handover tab
-    if (activeTab === 'handover') {
-      filtered = filtered.filter(r =>
-        r.handover_status === 'IN_PROGRESS' || r.handover_status === 'COMPLETED'
+    if (activeTab === "handover") {
+      filtered = filtered.filter(
+        (r) =>
+          r.handover_status === "IN_PROGRESS" ||
+          r.handover_status === "COMPLETED",
       );
     }
 
     // Handle expiry filter
-    if (expiryFilter !== 'all') {
-      filtered = filtered.filter(resource => {
-        if (expiryFilter === 'expired') return isExpiredDate(resource.expiry_date);
-        if (expiryFilter === 'expiring_urgent') {
+    if (expiryFilter !== "all") {
+      filtered = filtered.filter((resource) => {
+        if (expiryFilter === "expired")
+          return isExpiredDate(resource.expiry_date);
+        if (expiryFilter === "expiring_urgent") {
           const days = daysUntilExp(resource.expiry_date);
           return days !== null && days >= 0 && days <= 7;
         }
-        if (expiryFilter === 'expiring_soon') return isExpiringSoon(resource.expiry_date);
+        if (expiryFilter === "expiring_soon")
+          return isExpiringSoon(resource.expiry_date);
         return true;
       });
     }
 
     // Handle sorting
     filtered = [...filtered].sort((a, b) => {
-      let valA: any = '';
-      let valB: any = '';
+      let valA: any = "";
+      let valB: any = "";
 
       switch (sortField) {
-        case 'employee':
-          valA = a.profiles?.full_name || '';
-          valB = b.profiles?.full_name || '';
+        case "employee":
+          valA = a.profiles?.full_name || "";
+          valB = b.profiles?.full_name || "";
           break;
-        case 'employee_code':
-          valA = a.profiles?.employee_code || '';
-          valB = b.profiles?.employee_code || '';
+        case "employee_code":
+          valA = a.profiles?.employee_code || "";
+          valB = b.profiles?.employee_code || "";
           break;
-        case 'department':
-          valA = a.profiles?.department || '';
-          valB = b.profiles?.department || '';
+        case "department":
+          valA = a.profiles?.department || "";
+          valB = b.profiles?.department || "";
           break;
-        case 'resource_name':
-          valA = a.resource_name || '';
-          valB = b.resource_name || '';
+        case "resource_name":
+          valA = a.resource_name || "";
+          valB = b.resource_name || "";
           break;
-        case 'status':
-          valA = a.status || '';
-          valB = b.status || '';
+        case "status":
+          valA = a.status || "";
+          valB = b.status || "";
           break;
-        case 'allocated_date':
-          valA = a.allocated_date || '';
-          valB = b.allocated_date || '';
+        case "allocated_date":
+          valA = a.allocated_date || "";
+          valB = b.allocated_date || "";
           break;
-        case 'expiry_date':
-          valA = a.expiry_date || '';
-          valB = b.expiry_date || '';
+        case "expiry_date":
+          valA = a.expiry_date || "";
+          valB = b.expiry_date || "";
           break;
         default:
-          valA = (a as any)[sortField] || '';
-          valB = (b as any)[sortField] || '';
+          valA = (a as any)[sortField] || "";
+          valB = (b as any)[sortField] || "";
       }
 
-      if (valA < valB) return sortOrder === 'asc' ? -1 : 1;
-      if (valA > valB) return sortOrder === 'asc' ? 1 : -1;
+      if (valA < valB) return sortOrder === "asc" ? -1 : 1;
+      if (valA > valB) return sortOrder === "asc" ? 1 : -1;
       return 0;
     });
 
@@ -969,7 +1156,7 @@ export const UserResourcesManager = () => {
     const groups: Record<string, UserResource[]> = {};
     const noBatch: UserResource[] = [];
 
-    filteredResourcesByExpiry.forEach(r => {
+    filteredResourcesByExpiry.forEach((r) => {
       if (r.batch_id) {
         if (!groups[r.batch_id]) groups[r.batch_id] = [];
         groups[r.batch_id].push(r);
@@ -984,16 +1171,16 @@ export const UserResourcesManager = () => {
   // Compute flat list of display elements (batches and no-batch) for proper STT numbering
   const displayList = useMemo(() => {
     const list: (
-      | { type: 'batch'; batchId: string; resources: UserResource[] }
-      | { type: 'individual'; resource: UserResource }
+      | { type: "batch"; batchId: string; resources: UserResource[] }
+      | { type: "individual"; resource: UserResource }
     )[] = [];
 
     Object.entries(groupedBatches.groups).forEach(([bid, res]) => {
-      list.push({ type: 'batch', batchId: bid, resources: res });
+      list.push({ type: "batch", batchId: bid, resources: res });
     });
 
-    groupedBatches.noBatch.forEach(item => {
-      list.push({ type: 'individual', resource: item });
+    groupedBatches.noBatch.forEach((item) => {
+      list.push({ type: "individual", resource: item });
     });
 
     return list;
@@ -1001,27 +1188,25 @@ export const UserResourcesManager = () => {
 
   // Bulk selection handlers
   const handleSelectToggle = useCallback((id: string) => {
-    setSelectedIds(prev => {
+    setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }, []);
 
   const handleSelectAll = useCallback(() => {
-    setSelectedIds(prev => {
+    setSelectedIds((prev) => {
       if (prev.size === filteredResourcesByExpiry.length) {
         return new Set();
       } else {
-        return new Set(filteredResourcesByExpiry.map(r => r.id));
+        return new Set(filteredResourcesByExpiry.map((r) => r.id));
       }
     });
   }, [filteredResourcesByExpiry]);
 
   // Bulk delete handler
-
-
-
 
   const handleBulkStatusUpdate = async (newStatus: string) => {
     if (selectedIds.size === 0) return;
@@ -1031,66 +1216,69 @@ export const UserResourcesManager = () => {
       const updateData: any = {
         handover_status: newStatus,
         updated_at: new Date().toISOString(),
-        updated_by: user?.id
+        updated_by: user?.id,
       };
 
-      if (newStatus === 'COMPLETED') {
-        updateData.handover_date = new Date().toISOString().split('T')[0];
+      if (newStatus === "COMPLETED") {
+        updateData.handover_date = new Date().toISOString().split("T")[0];
         updateData.receiver_confirmed = true;
-        updateData.status = 'ACTIVE';
+        updateData.status = "ACTIVE";
       }
 
       const { error } = await supabase
-        .from('user_resources')
+        .from("user_resources")
         .update(updateData)
-        .in('id', ids)
-        .neq('status', 'REVOKED');
+        .in("id", ids)
+        .neq("status", "REVOKED");
 
       if (error) throw error;
 
       // Sync related assets if the resources are marked as COMPLETED
-      if (newStatus === 'COMPLETED') {
+      if (newStatus === "COMPLETED") {
         const { data: updatedResources } = await supabase
-          .from('user_resources')
-          .select('id, related_asset_id, employee_id, status')
-          .in('id', ids)
-          .neq('status', 'REVOKED');
+          .from("user_resources")
+          .select("id, related_asset_id, employee_id, status")
+          .in("id", ids)
+          .neq("status", "REVOKED");
 
         if (updatedResources && updatedResources.length > 0) {
           for (const res of updatedResources) {
             if (res.related_asset_id) {
               const { data: asset } = await supabase
-                .from('assets')
-                .select('id, category, quantity, status')
-                .eq('id', res.related_asset_id)
+                .from("assets")
+                .select("id, category, quantity, status")
+                .eq("id", res.related_asset_id)
                 .single();
 
               if (asset) {
-                const isSoftware = asset.category?.toUpperCase() === 'SOFTWARE';
+                const isSoftware = asset.category?.toUpperCase() === "SOFTWARE";
                 const quantity = Number(asset.quantity || 1);
 
                 if (!isSoftware && quantity === 1) {
                   await supabase
-                    .from('assets')
+                    .from("assets")
                     .update({
                       employee_id: res.employee_id || null,
-                      status: 'ALLOCATED',
-                      quantity_allocated: res.employee_id ? 1 : 0
+                      status: "ALLOCATED",
+                      quantity_allocated: res.employee_id ? 1 : 0,
                     })
-                    .eq('id', res.related_asset_id);
+                    .eq("id", res.related_asset_id);
                 } else {
                   const { data: allocations } = await supabase
-                    .from('user_resources')
-                    .select('quantity')
-                    .eq('related_asset_id', res.related_asset_id)
-                    .not('status', 'eq', 'REVOKED');
+                    .from("user_resources")
+                    .select("quantity")
+                    .eq("related_asset_id", res.related_asset_id)
+                    .not("status", "eq", "REVOKED");
 
-                  const totalAllocated = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+                  const totalAllocated = (allocations || []).reduce(
+                    (sum, item) => sum + Number(item.quantity || 1),
+                    0,
+                  );
 
                   await supabase
-                    .from('assets')
+                    .from("assets")
                     .update({ quantity_allocated: totalAllocated })
-                    .eq('id', res.related_asset_id);
+                    .eq("id", res.related_asset_id);
                 }
               }
             }
@@ -1100,14 +1288,18 @@ export const UserResourcesManager = () => {
 
       toast({
         title: "Cập nhật hàng loạt thành công",
-        description: `Đã cập nhật ${ids.length} tài nguyên thành ${newStatus === 'COMPLETED' ? 'Hoàn thành' : 'Đang thực hiện'}.`
+        description: `Đã cập nhật ${ids.length} tài nguyên thành ${newStatus === "COMPLETED" ? "Hoàn thành" : "Đang thực hiện"}.`,
       });
 
       await loadResources();
       await loadDropdownOptions();
       setSelectedIds(new Set());
     } catch (err: any) {
-      toast({ title: "Lỗi cập nhật", description: err.message, variant: "destructive" });
+      toast({
+        title: "Lỗi cập nhật",
+        description: err.message,
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -1122,35 +1314,40 @@ export const UserResourcesManager = () => {
 
       // ─── RELEASE ASSETS ───
       try {
-        const resourcesToDelete = resources.filter(r => selectedIds.has(r.id));
+        const resourcesToDelete = resources.filter((r) =>
+          selectedIds.has(r.id),
+        );
         for (const res of resourcesToDelete) {
           if (!res || !res.related_asset_id) continue;
 
           const { data: asset } = await supabase
-            .from('assets')
-            .select('id, category, quantity, status')
-            .eq('id', res.related_asset_id)
+            .from("assets")
+            .select("id, category, quantity, status")
+            .eq("id", res.related_asset_id)
             .single();
 
           if (asset) {
-            if (asset.category?.toUpperCase() !== 'SOFTWARE' && (asset.quantity || 1) === 1) {
+            if (
+              asset.category?.toUpperCase() !== "SOFTWARE" &&
+              (asset.quantity || 1) === 1
+            ) {
               await supabase
-                .from('assets')
-                .update({ employee_id: null, status: 'ACTIVE' })
-                .eq('id', asset.id);
+                .from("assets")
+                .update({ employee_id: null, status: "ACTIVE" })
+                .eq("id", asset.id);
             }
           }
         }
       } catch (syncErr) {
-        console.error('Bulk sync failed:', syncErr);
+        console.error("Bulk sync failed:", syncErr);
       }
 
       for (const id of selectedIds) {
         try {
           const { error } = await supabase
-            .from('user_resources')
+            .from("user_resources")
             .delete()
-            .eq('id', id);
+            .eq("id", id);
 
           if (error) throw error;
           successCount++;
@@ -1163,30 +1360,35 @@ export const UserResourcesManager = () => {
       // ─── FINAL RE-COUNT FOR MULTI-ASSETS ───
       try {
         const uniqueMultiAssetIds = new Set(
-          resources.filter(r => selectedIds.has(r.id) && r.related_asset_id).map(r => r.related_asset_id)
+          resources
+            .filter((r) => selectedIds.has(r.id) && r.related_asset_id)
+            .map((r) => r.related_asset_id),
         );
         for (const assetId of uniqueMultiAssetIds) {
           const { data: allocations } = await supabase
-            .from('user_resources')
-            .select('quantity')
-            .eq('related_asset_id', assetId)
-            .not('status', 'eq', 'REVOKED');
+            .from("user_resources")
+            .select("quantity")
+            .eq("related_asset_id", assetId)
+            .not("status", "eq", "REVOKED");
 
-          const totalAllocated = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+          const totalAllocated = (allocations || []).reduce(
+            (sum, item) => sum + Number(item.quantity || 1),
+            0,
+          );
 
           await supabase
-            .from('assets')
+            .from("assets")
             .update({ quantity_allocated: totalAllocated })
-            .eq('id', assetId);
+            .eq("id", assetId);
         }
       } catch (finalSyncErr) {
-        console.error('Final bulk sync count failed:', finalSyncErr);
+        console.error("Final bulk sync count failed:", finalSyncErr);
       }
 
       if (successCount > 0) {
         toast({
           title: "Xóa thành công",
-          description: `Đã xóa ${successCount} tài nguyên${errorCount > 0 ? `, ${errorCount} lỗi` : ''}`,
+          description: `Đã xóa ${successCount} tài nguyên${errorCount > 0 ? `, ${errorCount} lỗi` : ""}`,
         });
       }
 
@@ -1194,7 +1396,7 @@ export const UserResourcesManager = () => {
         toast({
           title: "Xóa thất bại",
           description: `Không thể xóa ${errorCount} tài nguyên`,
-          variant: "destructive"
+          variant: "destructive",
         });
       }
 
@@ -1203,15 +1405,14 @@ export const UserResourcesManager = () => {
       await loadResources();
       await loadDropdownOptions();
     } catch (error) {
-      console.error('Bulk delete error:', error);
+      console.error("Bulk delete error:", error);
       toast({
         title: "Lỗi xóa hàng loạt",
         description: "Có lỗi xảy ra khi xóa tài nguyên",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
-
 
   // ─── Resilient DB helpers ────────────────────────────────────────────────
   // Tries the full payload; if 400 (new columns missing pre-migration), strips
@@ -1219,15 +1420,40 @@ export const UserResourcesManager = () => {
   // Updated to include ONLY columns that might genuinely be missing from legacy DBs
   // but are still sent by some parts of the frontend.
   const NEW_COLS = [
-    'billing_cycle', 'next_billing_date', 'purchase_price', 'software_license_id',
-    'credential_vault_id', 'registered_email', 'mfa_enabled', 'mfa_method',
-    'recovery_contact', 'invoice_ref', 'vendor_name', 'receiver_confirmed',
-    'installed_on_asset', 'os_environment', 'physical_location',
-    'it_support_contact', 'backup_contact', 'documentation_url',
-    'device_serial', 'software_version', 'installation_date', 'permissions',
-    'budget_item_id', 'it_name', 'sender_name', 'sender_dept', 'it_dept',
-    'it_user_id', 'sender_user_id', 'updated_by', 'batch_id', 'assigned_at',
-    'recall_date', 'recall_reason'
+    "billing_cycle",
+    "next_billing_date",
+    "purchase_price",
+    "software_license_id",
+    "credential_vault_id",
+    "registered_email",
+    "mfa_enabled",
+    "mfa_method",
+    "recovery_contact",
+    "invoice_ref",
+    "vendor_name",
+    "receiver_confirmed",
+    "installed_on_asset",
+    "os_environment",
+    "physical_location",
+    "it_support_contact",
+    "backup_contact",
+    "documentation_url",
+    "device_serial",
+    "software_version",
+    "installation_date",
+    "permissions",
+    "budget_item_id",
+    "it_name",
+    "sender_name",
+    "sender_dept",
+    "it_dept",
+    "it_user_id",
+    "sender_user_id",
+    "updated_by",
+    "batch_id",
+    "assigned_at",
+    "recall_date",
+    "recall_reason",
   ];
 
   const stripToCoreCols = (row: Record<string, unknown>) => {
@@ -1237,35 +1463,72 @@ export const UserResourcesManager = () => {
     return stripped;
   };
 
-  const safeInsertUserResources = async (payload: Record<string, unknown>[]) => {
-    const { data, error } = await supabase.from('user_resources').insert(payload).select();
-    if (error && (error as any).code === 'PGRST204') {
+  const safeInsertUserResources = async (
+    payload: Record<string, unknown>[],
+  ) => {
+    const { data, error } = await supabase
+      .from("user_resources")
+      .insert(payload)
+      .select();
+    if (error && (error as any).code === "PGRST204") {
       // PGRST204 = column not found; strip new cols and retry
-      const { data: d2, error: e2 } = await supabase.from('user_resources').insert(payload.map(stripToCoreCols)).select();
+      const { data: d2, error: e2 } = await supabase
+        .from("user_resources")
+        .insert(payload.map(stripToCoreCols))
+        .select();
       return { data: d2, error: e2 ?? null };
     }
-    if (error && error.message?.includes('column') && error.message?.includes('does not exist')) {
-      const { data: d2, error: e2 } = await supabase.from('user_resources').insert(payload.map(stripToCoreCols)).select();
+    if (
+      error &&
+      error.message?.includes("column") &&
+      error.message?.includes("does not exist")
+    ) {
+      const { data: d2, error: e2 } = await supabase
+        .from("user_resources")
+        .insert(payload.map(stripToCoreCols))
+        .select();
       return { data: d2, error: e2 ?? null };
     }
     return { data, error: error ?? null };
   };
 
-  const safeUpdateUserResource = async (row: Record<string, unknown>, id: string) => {
-    const { data, error } = await supabase.from('user_resources').update(row).eq('id', id).select();
-    if (error && (error as any).code === 'PGRST204') {
-      const { data: d2, error: e2 } = await supabase.from('user_resources').update(stripToCoreCols(row)).eq('id', id).select();
+  const safeUpdateUserResource = async (
+    row: Record<string, unknown>,
+    id: string,
+  ) => {
+    const { data, error } = await supabase
+      .from("user_resources")
+      .update(row)
+      .eq("id", id)
+      .select();
+    if (error && (error as any).code === "PGRST204") {
+      const { data: d2, error: e2 } = await supabase
+        .from("user_resources")
+        .update(stripToCoreCols(row))
+        .eq("id", id)
+        .select();
       return { data: d2, error: e2 ?? null };
     }
-    if (error && error.message?.includes('column') && error.message?.includes('does not exist')) {
-      const { data: d2, error: e2 } = await supabase.from('user_resources').update(stripToCoreCols(row)).eq('id', id).select();
+    if (
+      error &&
+      error.message?.includes("column") &&
+      error.message?.includes("does not exist")
+    ) {
+      const { data: d2, error: e2 } = await supabase
+        .from("user_resources")
+        .update(stripToCoreCols(row))
+        .eq("id", id)
+        .select();
       return { data: d2, error: e2 ?? null };
     }
     return { data, error: error ?? null };
   };
 
   // Handle form submission
-  const handleSubmit = async (e: React.FormEvent, shouldPrint: boolean = false) => {
+  const handleSubmit = async (
+    e: React.FormEvent,
+    shouldPrint: boolean = false,
+  ) => {
     e.preventDefault();
     if (!user) return;
 
@@ -1273,11 +1536,14 @@ export const UserResourcesManager = () => {
       setSaving(true);
 
       // Validate required fields (Employee/User is common)
-      if ((!formData.employee_id || !formData.employee_id.trim()) && (!formData.user_id || !formData.user_id.trim())) {
+      if (
+        (!formData.employee_id || !formData.employee_id.trim()) &&
+        (!formData.user_id || !formData.user_id.trim())
+      ) {
         toast({
           title: "Lỗi nhập liệu",
           description: "Vui lòng chọn nhân viên",
-          variant: "destructive"
+          variant: "destructive",
         });
         setSaving(false);
         return;
@@ -1293,32 +1559,51 @@ export const UserResourcesManager = () => {
         condition?: string,
         itemNotes?: string,
         batchId?: string,
-        registeredEmailOverride?: string // ✅ New parameter
+        registeredEmailOverride?: string, // ✅ New parameter
       ) => {
         // Prepare dynamic details including displaced columns
         const mergedDetails = {
           ...formData.details,
           ...detailsOverride,
-          condition: condition || 'Tốt',
+          condition: condition || "Tốt",
           monthly_cost: (formData.unit_monthly_cost || 0) * qty,
           cost_center: formData.cost_center?.trim() || null,
           employee_id_legacy: formData.employee_id?.trim() || null,
 
           // Technical & Access fields (Moved to details to avoid 400 errors)
-          billing_cycle: formData.billing_cycle || 'na',
+          billing_cycle: formData.billing_cycle || "na",
           next_billing_date: formData.next_billing_date || null,
           purchase_price: formData.purchase_price || 0,
           software_license_id: formData.software_license_id || null,
           credential_vault_id: formData.credential_vault_id || null,
-          registered_email: detailsOverride?.registered_email || registeredEmailOverride || formData.registered_email || null,
-          mfa_enabled: detailsOverride?.mfa_enabled !== undefined ? detailsOverride.mfa_enabled : (formData.mfa_enabled || false),
-          mfa_method: detailsOverride?.mfa_method || formData.mfa_method || null,
-          recovery_contact: detailsOverride?.recovery_contact || formData.recovery_contact || null,
+          registered_email:
+            detailsOverride?.registered_email ||
+            registeredEmailOverride ||
+            formData.registered_email ||
+            null,
+          mfa_enabled:
+            detailsOverride?.mfa_enabled !== undefined
+              ? detailsOverride.mfa_enabled
+              : formData.mfa_enabled || false,
+          mfa_method:
+            detailsOverride?.mfa_method || formData.mfa_method || null,
+          recovery_contact:
+            detailsOverride?.recovery_contact ||
+            formData.recovery_contact ||
+            null,
           invoice_ref: formData.invoice_ref || null,
-          vendor_name: detailsOverride?.vendor_name || formData.vendor_name || null,
-          installed_on_asset: detailsOverride?.installed_on_asset || formData.installed_on_asset || null,
-          os_environment: detailsOverride?.os_environment || formData.os_environment || null,
-          physical_location: detailsOverride?.physical_location || formData.physical_location || null,
+          vendor_name:
+            detailsOverride?.vendor_name || formData.vendor_name || null,
+          installed_on_asset:
+            detailsOverride?.installed_on_asset ||
+            formData.installed_on_asset ||
+            null,
+          os_environment:
+            detailsOverride?.os_environment || formData.os_environment || null,
+          physical_location:
+            detailsOverride?.physical_location ||
+            formData.physical_location ||
+            null,
           it_support_contact: formData.it_support_contact || null,
           backup_contact: formData.backup_contact || null,
           documentation_url: formData.documentation_url || null,
@@ -1327,7 +1612,11 @@ export const UserResourcesManager = () => {
           installation_date: formData.installation_date || null,
           budget_item_id: formData.budget_item_id || null,
           sub_modules: formData.sub_modules || null,
-          accessories: detailsOverride?.accessories || formData.accessories || formData.details?.accessories || null,
+          accessories:
+            detailsOverride?.accessories ||
+            formData.accessories ||
+            formData.details?.accessories ||
+            null,
 
           // Store denormalized info in details since columns were dropped
           _employee_name: undefined as string | undefined,
@@ -1336,21 +1625,22 @@ export const UserResourcesManager = () => {
         };
 
         // Find the selected employee/user info (for details only)
-        const selectedId = formData.employee_id?.trim() || formData.user_id?.trim() || null;
-        let empName = 'Unknown';
-        let empDept = 'Unknown';
+        const selectedId =
+          formData.employee_id?.trim() || formData.user_id?.trim() || null;
+        let empName = "Unknown";
+        let empDept = "Unknown";
         let empPos = null;
 
         if (selectedId) {
-          const emp = employeesList.find(e => e.id === selectedId);
-          const prof = profiles.find(p => p.id === selectedId);
+          const emp = employeesList.find((e) => e.id === selectedId);
+          const prof = profiles.find((p) => p.id === selectedId);
           if (emp) {
-            empName = emp.full_name || 'Unknown';
-            empDept = emp.department || 'Unknown';
+            empName = emp.full_name || "Unknown";
+            empDept = emp.department || "Unknown";
             empPos = emp.position || null;
           } else if (prof) {
-            empName = prof.full_name || 'Unknown';
-            empDept = prof.department || 'Unknown';
+            empName = prof.full_name || "Unknown";
+            empDept = prof.department || "Unknown";
           }
         }
 
@@ -1366,34 +1656,42 @@ export const UserResourcesManager = () => {
           related_asset_id: assetId || formData.related_asset_id || null,
           related_network_device_id: formData.related_network_device_id || null,
           related_contract_id: formData.related_contract_id || null,
-          access_url: detailsOverride?.access_url || formData.access_url?.trim() || null,
+          access_url:
+            detailsOverride?.access_url || formData.access_url?.trim() || null,
           details: {
             ...mergedDetails,
             _source_id: selectedId,
-            _selected_from: formData.employee_id ? 'employees' : 'profiles',
+            _selected_from: formData.employee_id ? "employees" : "profiles",
           },
           handover_to_user_id: formData.handover_to_user_id?.trim() || null,
 
           // employee_id: only include if it's actually from employees list (UUID)
-          ...(formData.employee_id?.trim() ? { employee_id: formData.employee_id.trim() } : {}),
+          ...(formData.employee_id?.trim()
+            ? { employee_id: formData.employee_id.trim() }
+            : {}),
 
           // ── Shared columns ───────────────────────────────────────────────
           resource_type: type,
           resource_name: name.trim(),
           resource_description: formData.resource_description?.trim() || null,
-          username: detailsOverride?.username || formData.username?.trim() || null,
-          password: detailsOverride?.password || formData.password?.trim() || null,
+          username:
+            detailsOverride?.username || formData.username?.trim() || null,
+          password:
+            detailsOverride?.password || formData.password?.trim() || null,
 
           license_key: formData.license_key?.trim() || null,
-          allocated_date: formData.allocated_date || new Date().toISOString().split('T')[0],
+          allocated_date:
+            formData.allocated_date || new Date().toISOString().split("T")[0],
           expiry_date: formData.expiry_date || null,
           status: formData.status,
-          handover_status: shouldPrint && formData.handover_status === 'NOT_STARTED'
-            ? 'IN_PROGRESS'
-            : formData.handover_status,
-          handover_date: (shouldPrint && !formData.handover_date)
-            ? new Date().toISOString().split('T')[0]
-            : (formData.handover_date || null),
+          handover_status:
+            shouldPrint && formData.handover_status === "NOT_STARTED"
+              ? "IN_PROGRESS"
+              : formData.handover_status,
+          handover_date:
+            shouldPrint && !formData.handover_date
+              ? new Date().toISOString().split("T")[0]
+              : formData.handover_date || null,
           handover_notes: formData.handover_notes?.trim() || null,
           notes: itemNotes?.trim() || formData.notes?.trim() || null,
 
@@ -1407,15 +1705,16 @@ export const UserResourcesManager = () => {
           it_dept: formData.it_dept || null,
           it_user_id: formData.it_user_id || null,
           sender_user_id: formData.sender_user_id || null,
-          updated_by: user!.id
+          updated_by: user!.id,
         };
         return data;
       };
 
-      // 2. Validate Single vs Multi 
-      // Prioritize allocation items if they exist (even if editing?? No, usually only for create. 
+      // 2. Validate Single vs Multi
+      // Prioritize allocation items if they exist (even if editing?? No, usually only for create.
       // But if user somehow populated list, we should respect it).
-      const hasAllocationItems = formData.allocation_items && formData.allocation_items.length > 0;
+      const hasAllocationItems =
+        formData.allocation_items && formData.allocation_items.length > 0;
       const isMultiAllocation = hasAllocationItems && !editingResource;
 
       if (!isMultiAllocation && !editingResource) {
@@ -1424,7 +1723,7 @@ export const UserResourcesManager = () => {
           toast({
             title: "Lỗi nhập liệu",
             description: "Tên tài nguyên là bắt buộc",
-            variant: "destructive"
+            variant: "destructive",
           });
           setSaving(false);
           return;
@@ -1436,22 +1735,25 @@ export const UserResourcesManager = () => {
       // 3. Execution Logic
       if (isMultiAllocation) {
         // CREATE MULTIPLE (Bulk Allocation)
-        const batchId = formData.batch_id || await generateNextBatchId();
+        const batchId = formData.batch_id || (await generateNextBatchId());
 
         // ─── PART A: Prepare Module List ───
         const itemsToProcess = [...(formData.allocation_items || [])];
 
         // If sub_modules string is provided, split it and add as items
         if (formData.sub_modules && formData.sub_modules.trim()) {
-          const moduleNames = formData.sub_modules.split(',').map(m => m.trim()).filter(Boolean);
-          moduleNames.forEach(mv => {
+          const moduleNames = formData.sub_modules
+            .split(",")
+            .map((m) => m.trim())
+            .filter(Boolean);
+          moduleNames.forEach((mv) => {
             itemsToProcess.push({
               id: Math.random().toString(36).substr(2, 9),
-              type: 'CUSTOM', // Treat as custom so it doesn't try to link to a fixed asset ID
+              type: "CUSTOM", // Treat as custom so it doesn't try to link to a fixed asset ID
               resource_name: mv,
               quantity: 1,
               resource_type: formData.resource_type,
-              details: {}
+              details: {},
             });
           });
         }
@@ -1461,66 +1763,76 @@ export const UserResourcesManager = () => {
         for (const item of itemsToProcess) {
           let assetId = item.asset_id;
 
-          if (item.type === 'CUSTOM') {
+          if (item.type === "CUSTOM") {
             // Create in assets table first
             const assetCode = `AS-${new Date().getTime().toString().substr(-6)}-${Math.floor(Math.random() * 100)}`;
             const { data: newAsset, error: assetErr } = await supabase
-              .from('assets')
-              .insert([{
-                asset_name: item.resource_name,
-                asset_code: assetCode,
-                quantity: (item.quantity !== undefined && item.quantity !== null) ? item.quantity : 1,
-                quantity_allocated: item.quantity,
-                status: 'Allocated',
-                created_by: user.id
-              }])
+              .from("assets")
+              .insert([
+                {
+                  asset_name: item.resource_name,
+                  asset_code: assetCode,
+                  quantity:
+                    item.quantity !== undefined && item.quantity !== null
+                      ? item.quantity
+                      : 1,
+                  quantity_allocated: item.quantity,
+                  status: "Allocated",
+                  created_by: user.id,
+                },
+              ])
               .select()
               .single();
 
             if (!assetErr && newAsset) {
               assetId = newAsset.id;
-              console.log('Auto-created asset:', assetId);
+              console.log("Auto-created asset:", assetId);
             } else {
-              console.error('Failed to auto-create asset:', assetErr);
+              console.error("Failed to auto-create asset:", assetErr);
             }
           }
 
-          finalPayload.push(constructResourceData(
-            item.resource_name || formData.resource_name,
-            item.resource_type || formData.resource_type,
-            item.quantity,
-            assetId,
-            item.details,
-            item.condition,
-            item.notes,
-            batchId,
-            item.registered_email // ✅ Pass the individual email
-          ));
+          finalPayload.push(
+            constructResourceData(
+              item.resource_name || formData.resource_name,
+              item.resource_type || formData.resource_type,
+              item.quantity,
+              assetId,
+              item.details,
+              item.condition,
+              item.notes,
+              batchId,
+              item.registered_email, // ✅ Pass the individual email
+            ),
+          );
         }
 
-        const { data: insertedData, error: bulkError } = await safeInsertUserResources(finalPayload);
+        const { data: insertedData, error: bulkError } =
+          await safeInsertUserResources(finalPayload);
         if (bulkError) throw bulkError;
-        savedResources = insertedData as UserResource[] || [];
+        savedResources = (insertedData as UserResource[]) || [];
 
         toast({
           title: "Cấp phát thành công",
-          description: `Đã cấp phát ${finalPayload.length} tài nguyên cho nhân viên (Batch: ${batchId}).`
+          description: `Đã cấp phát ${finalPayload.length} tài nguyên cho nhân viên (Batch: ${batchId}).`,
         });
-
       } else if (editingResource) {
         // UPDATE EXISTING (Support Multi-Item Additions during Update)
-        const itemsToProcess = formData.allocation_items && formData.allocation_items.length > 0 
-          ? formData.allocation_items 
-          : [{ ...formData, id: editingResource.id }];
+        const itemsToProcess =
+          formData.allocation_items && formData.allocation_items.length > 0
+            ? formData.allocation_items
+            : [{ ...formData, id: editingResource.id }];
 
         for (let i = 0; i < itemsToProcess.length; i++) {
           const item = itemsToProcess[i];
           const isMainRecord = i === 0 || item.id === editingResource.id;
-          
+
           // For additional items, we link them to the main asset if it exists
           const detailsWithParent = {
-             ...(item.details || {}),
-             ...(isMainRecord ? {} : { installed_on_asset: formData.related_asset_id })
+            ...(item.details || {}),
+            ...(isMainRecord
+              ? {}
+              : { installed_on_asset: formData.related_asset_id }),
           };
 
           const resourceData = constructResourceData(
@@ -1532,29 +1844,38 @@ export const UserResourcesManager = () => {
             item.condition || formData.condition,
             item.notes || formData.notes,
             formData.batch_id,
-            item.registered_email || formData.registered_email
+            item.registered_email || formData.registered_email,
           );
 
           if (isMainRecord) {
             // Update the main record
             resourceData.updated_by = user.id;
             delete resourceData.created_by;
-            const { data: updatedData, error: updateError } = await safeUpdateUserResource(resourceData, editingResource.id);
+            const { data: updatedData, error: updateError } =
+              await safeUpdateUserResource(resourceData, editingResource.id);
             if (updateError) throw updateError;
-            if (updatedData) savedResources.push(...(updatedData as UserResource[]));
-          } else if (!item.id || item.id.startsWith('0.') || typeof item.id === 'number') {
+            if (updatedData)
+              savedResources.push(...(updatedData as UserResource[]));
+          } else if (
+            !item.id ||
+            item.id.startsWith("0.") ||
+            typeof item.id === "number"
+          ) {
             // Insert NEW records for items added during edit (those without a real DB ID)
-            const { data: insertedData, error: insertError } = await safeInsertUserResources([resourceData]);
+            const { data: insertedData, error: insertError } =
+              await safeInsertUserResources([resourceData]);
             if (insertError) throw insertError;
-            if (insertedData) savedResources.push(...(insertedData as UserResource[]));
+            if (insertedData)
+              savedResources.push(...(insertedData as UserResource[]));
           }
         }
 
-        toast({ 
-          title: "Cập nhật thành công", 
-          description: savedResources.length > 1 
-            ? `Đã cập nhật tài nguyên và thêm ${savedResources.length - 1} mục mới.`
-            : "Thông tin tài nguyên đã được cập nhật" 
+        toast({
+          title: "Cập nhật thành công",
+          description:
+            savedResources.length > 1
+              ? `Đã cập nhật tài nguyên và thêm ${savedResources.length - 1} mục mới.`
+              : "Thông tin tài nguyên đã được cập nhật",
         });
 
         // ─── BATCH UPDATE (If requested) ───
@@ -1564,24 +1885,23 @@ export const UserResourcesManager = () => {
             handover_date: formData.handover_date,
             receiver_confirmed: formData.receiver_confirmed,
             updated_at: new Date().toISOString(),
-            updated_by: user?.id
+            updated_by: user?.id,
           };
 
           const { error: batchError } = await supabase
-            .from('user_resources')
+            .from("user_resources")
             .update(batchUpdateData)
-            .eq('batch_id', formData.batch_id);
-          
+            .eq("batch_id", formData.batch_id);
+
           if (batchError) {
             console.error("Batch update error:", batchError);
           } else {
             console.log(`Sync completed for batch ${formData.batch_id}`);
           }
         }
-
       } else {
         // CREATE SINGLE (Legacy/Fallback)
-        const batchId = formData.batch_id || await generateNextBatchId();
+        const batchId = formData.batch_id || (await generateNextBatchId());
 
         const resourceData = constructResourceData(
           formData.resource_name,
@@ -1592,63 +1912,71 @@ export const UserResourcesManager = () => {
           formData.condition,
           formData.notes,
           batchId,
-          formData.registered_email
+          formData.registered_email,
         );
 
-        const { data: insertedData, error: singleError } = await safeInsertUserResources([resourceData]);
+        const { data: insertedData, error: singleError } =
+          await safeInsertUserResources([resourceData]);
         if (singleError) throw singleError;
-        savedResources = insertedData as UserResource[] || [];
+        savedResources = (insertedData as UserResource[]) || [];
 
-        toast({ title: "Tạo mới thành công", description: "Tài nguyên mới đã được thêm vào hệ thống" });
+        toast({
+          title: "Tạo mới thành công",
+          description: "Tài nguyên mới đã được thêm vào hệ thống",
+        });
       }
 
       // ─── PART D: Synchronization with Assets Table ───
       try {
-        const resourcesToSync = savedResources.length > 0 ? savedResources : [editingResource];
+        const resourcesToSync =
+          savedResources.length > 0 ? savedResources : [editingResource];
         for (const res of resourcesToSync) {
           if (!res || !res.related_asset_id) continue;
 
           // Find asset info
           const { data: asset } = await supabase
-            .from('assets')
-            .select('id, category, quantity, quantity_allocated, status')
-            .eq('id', res.related_asset_id)
+            .from("assets")
+            .select("id, category, quantity, quantity_allocated, status")
+            .eq("id", res.related_asset_id)
             .single();
 
           if (!asset) continue;
 
-          const isSoftware = asset.category?.toUpperCase() === 'SOFTWARE';
+          const isSoftware = asset.category?.toUpperCase() === "SOFTWARE";
           const quantity = Number(asset.quantity || 1);
 
           if (!isSoftware && quantity === 1) {
             // Hardware - Single item: Bind employee_id
             await supabase
-              .from('assets')
+              .from("assets")
               .update({
                 employee_id: res.employee_id || null, // Could be null if unassigned
-                status: res.status === 'ACTIVE' ? 'ALLOCATED' : asset.status,
-                quantity_allocated: res.employee_id ? 1 : 0
+                status: res.status === "ACTIVE" ? "ALLOCATED" : asset.status,
+                quantity_allocated: res.employee_id ? 1 : 0,
               })
-              .eq('id', res.related_asset_id);
+              .eq("id", res.related_asset_id);
           } else {
             // Multi-item / Software: Update quantity_allocated
             // Fetch fresh allocations from user_resources to sum quantities
             const { data: allocations } = await supabase
-              .from('user_resources')
-              .select('quantity')
-              .eq('related_asset_id', res.related_asset_id)
-              .not('status', 'eq', 'REVOKED'); // Only count active allocations
+              .from("user_resources")
+              .select("quantity")
+              .eq("related_asset_id", res.related_asset_id)
+              .not("status", "eq", "REVOKED"); // Only count active allocations
 
-            const totalAllocated = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+            const totalAllocated = (allocations || []).reduce(
+              (sum, item) => sum + Number(item.quantity || 1),
+              0,
+            );
 
             await supabase
-              .from('assets')
+              .from("assets")
               .update({ quantity_allocated: totalAllocated })
-              .eq('id', res.related_asset_id);
+              .eq("id", res.related_asset_id);
           }
         }
       } catch (syncErr) {
-        console.error('Asset sync failed:', syncErr);
+        console.error("Asset sync failed:", syncErr);
       }
 
       await loadResources();
@@ -1665,329 +1993,394 @@ export const UserResourcesManager = () => {
 
       handleCloseDialog();
     } catch (error) {
-      console.error('Error saving user resource:', error);
+      console.error("Error saving user resource:", error);
       toast({
         title: "Lỗi lưu dữ liệu",
-        description: error instanceof Error ? error.message : "Không thể lưu thông tin tài nguyên",
-        variant: "destructive"
+        description:
+          error instanceof Error
+            ? error.message
+            : "Không thể lưu thông tin tài nguyên",
+        variant: "destructive",
       });
     } finally {
       setSaving(false);
     }
   };
 
-  const handleUpdateBatchStatus = useCallback(async (batchId: string, newStatus: string) => {
-    try {
-      setLoading(true);
-      const updateData: any = {
-        handover_status: newStatus,
-        updated_at: new Date().toISOString(),
-        updated_by: user?.id
-      };
+  const handleUpdateBatchStatus = useCallback(
+    async (batchId: string, newStatus: string) => {
+      try {
+        setLoading(true);
+        const updateData: any = {
+          handover_status: newStatus,
+          updated_at: new Date().toISOString(),
+          updated_by: user?.id,
+        };
 
-      if (newStatus === 'COMPLETED') {
-        updateData.handover_date = new Date().toISOString().split('T')[0];
-        updateData.receiver_confirmed = true;
-        updateData.status = 'ACTIVE';
-      }
+        if (newStatus === "COMPLETED") {
+          updateData.handover_date = new Date().toISOString().split("T")[0];
+          updateData.receiver_confirmed = true;
+          updateData.status = "ACTIVE";
+        }
 
-      const { error } = await supabase
-        .from('user_resources')
-        .update(updateData)
-        .eq('batch_id', batchId)
-        .neq('status', 'REVOKED');
+        const { error } = await supabase
+          .from("user_resources")
+          .update(updateData)
+          .eq("batch_id", batchId)
+          .neq("status", "REVOKED");
 
-      if (error) throw error;
+        if (error) throw error;
 
-      // Sync related assets if the batch is marked as COMPLETED
-      if (newStatus === 'COMPLETED') {
-        const { data: batchResources } = await supabase
-          .from('user_resources')
-          .select('id, related_asset_id, employee_id, status')
-          .eq('batch_id', batchId)
-          .neq('status', 'REVOKED');
+        // Sync related assets if the batch is marked as COMPLETED
+        if (newStatus === "COMPLETED") {
+          const { data: batchResources } = await supabase
+            .from("user_resources")
+            .select("id, related_asset_id, employee_id, status")
+            .eq("batch_id", batchId)
+            .neq("status", "REVOKED");
 
-        if (batchResources && batchResources.length > 0) {
-          for (const res of batchResources) {
-            if (res.related_asset_id) {
-              const { data: asset } = await supabase
-                .from('assets')
-                .select('id, category, quantity, status')
-                .eq('id', res.related_asset_id)
-                .single();
+          if (batchResources && batchResources.length > 0) {
+            for (const res of batchResources) {
+              if (res.related_asset_id) {
+                const { data: asset } = await supabase
+                  .from("assets")
+                  .select("id, category, quantity, status")
+                  .eq("id", res.related_asset_id)
+                  .single();
 
-              if (asset) {
-                const isSoftware = asset.category?.toUpperCase() === 'SOFTWARE';
-                const quantity = Number(asset.quantity || 1);
+                if (asset) {
+                  const isSoftware =
+                    asset.category?.toUpperCase() === "SOFTWARE";
+                  const quantity = Number(asset.quantity || 1);
 
-                if (!isSoftware && quantity === 1) {
-                  await supabase
-                    .from('assets')
-                    .update({
-                      employee_id: res.employee_id || null,
-                      status: 'ALLOCATED',
-                      quantity_allocated: res.employee_id ? 1 : 0
-                    })
-                    .eq('id', res.related_asset_id);
-                } else {
-                  const { data: allocations } = await supabase
-                    .from('user_resources')
-                    .select('quantity')
-                    .eq('related_asset_id', res.related_asset_id)
-                    .not('status', 'eq', 'REVOKED');
+                  if (!isSoftware && quantity === 1) {
+                    await supabase
+                      .from("assets")
+                      .update({
+                        employee_id: res.employee_id || null,
+                        status: "ALLOCATED",
+                        quantity_allocated: res.employee_id ? 1 : 0,
+                      })
+                      .eq("id", res.related_asset_id);
+                  } else {
+                    const { data: allocations } = await supabase
+                      .from("user_resources")
+                      .select("quantity")
+                      .eq("related_asset_id", res.related_asset_id)
+                      .not("status", "eq", "REVOKED");
 
-                  const totalAllocated = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+                    const totalAllocated = (allocations || []).reduce(
+                      (sum, item) => sum + Number(item.quantity || 1),
+                      0,
+                    );
 
-                  await supabase
-                    .from('assets')
-                    .update({ quantity_allocated: totalAllocated })
-                    .eq('id', res.related_asset_id);
+                    await supabase
+                      .from("assets")
+                      .update({ quantity_allocated: totalAllocated })
+                      .eq("id", res.related_asset_id);
+                  }
                 }
               }
             }
           }
         }
+
+        toast({
+          title: "Cập nhật thành công",
+          description: `Đã cập nhật trạng thái đợt ${batchId} thành ${newStatus === "COMPLETED" ? "Hoàn thành" : "Đang thực hiện"}.`,
+        });
+
+        await loadResources();
+        await loadDropdownOptions();
+      } catch (error) {
+        console.error("Error updating batch status:", error);
+        toast({
+          title: "Lỗi cập nhật",
+          description: "Không thể cập nhật trạng thái đợt bàn giao",
+          variant: "destructive",
+        });
+      } finally {
+        setLoading(false);
       }
-
-      toast({
-        title: "Cập nhật thành công",
-        description: `Đã cập nhật trạng thái đợt ${batchId} thành ${newStatus === 'COMPLETED' ? 'Hoàn thành' : 'Đang thực hiện'}.`
-      });
-
-      await loadResources();
-      await loadDropdownOptions();
-    } catch (error) {
-      console.error('Error updating batch status:', error);
-      toast({
-        title: "Lỗi cập nhật",
-        description: "Không thể cập nhật trạng thái đợt bàn giao",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [user, supabase, loadResources, toast]);
+    },
+    [user, supabase, loadResources, toast],
+  );
 
   // Handle delete
-  const handleDelete = useCallback(async (resourceId: string) => {
-    try {
-      // Fetch resource first to know what to release
-      const { data: resource } = await supabase
-        .from('user_resources')
-        .select('*')
-        .eq('id', resourceId)
-        .single();
-
-      const { error } = await supabase
-        .from('user_resources')
-        .delete()
-        .eq('id', resourceId);
-
-      if (error) throw error;
-
-      // Release asset
-      if (resource?.related_asset_id) {
-        const { data: asset } = await supabase
-          .from('assets')
-          .select('id, category, quantity, quantity_allocated, employee_id, status')
-          .eq('id', resource.related_asset_id)
+  const handleDelete = useCallback(
+    async (resourceId: string) => {
+      try {
+        // Fetch resource first to know what to release
+        const { data: resource } = await supabase
+          .from("user_resources")
+          .select("*")
+          .eq("id", resourceId)
           .single();
 
-        if (asset) {
-          if (asset.category?.toUpperCase() !== 'SOFTWARE' && (asset.quantity || 1) === 1) {
-            await supabase
-              .from('assets')
-              .update({ 
-                employee_id: null, 
-                status: 'ACTIVE',
-                quantity_allocated: 0 
-              })
-              .eq('id', asset.id);
-            // Sync for multi-item or software
-            const { data: allocations } = await supabase
-              .from('user_resources')
-              .select('quantity')
-              .eq('related_asset_id', asset.id)
-              .not('status', 'eq', 'REVOKED');
+        const { error } = await supabase
+          .from("user_resources")
+          .delete()
+          .eq("id", resourceId);
 
-            const totalAllocated = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+        if (error) throw error;
 
-            await supabase
-              .from('assets')
-              .update({ 
-                quantity_allocated: totalAllocated,
-                employee_id: totalAllocated === 0 ? null : asset.employee_id,
-                status: totalAllocated === 0 ? 'ACTIVE' : asset.status
-              })
-              .eq('id', asset.id);
+        // Release asset
+        if (resource?.related_asset_id) {
+          const { data: asset } = await supabase
+            .from("assets")
+            .select(
+              "id, category, quantity, quantity_allocated, employee_id, status",
+            )
+            .eq("id", resource.related_asset_id)
+            .single();
+
+          if (asset) {
+            if (
+              asset.category?.toUpperCase() !== "SOFTWARE" &&
+              (asset.quantity || 1) === 1
+            ) {
+              await supabase
+                .from("assets")
+                .update({
+                  employee_id: null,
+                  status: "ACTIVE",
+                  quantity_allocated: 0,
+                })
+                .eq("id", asset.id);
+              // Sync for multi-item or software
+              const { data: allocations } = await supabase
+                .from("user_resources")
+                .select("quantity")
+                .eq("related_asset_id", asset.id)
+                .not("status", "eq", "REVOKED");
+
+              const totalAllocated = (allocations || []).reduce(
+                (sum, item) => sum + Number(item.quantity || 1),
+                0,
+              );
+
+              await supabase
+                .from("assets")
+                .update({
+                  quantity_allocated: totalAllocated,
+                  employee_id: totalAllocated === 0 ? null : asset.employee_id,
+                  status: totalAllocated === 0 ? "ACTIVE" : asset.status,
+                })
+                .eq("id", asset.id);
+            }
           }
         }
+
+        toast({
+          title: "Xóa thành công",
+          description: "Tài nguyên đã được xóa khỏi hệ thống",
+        });
+
+        await loadResources();
+        await loadDropdownOptions();
+      } catch (error) {
+        console.error("Error deleting user resource:", error);
+        toast({
+          title: "Lỗi xóa dữ liệu",
+          description: "Không thể xóa tài nguyên",
+          variant: "destructive",
+        });
       }
-
-      toast({
-        title: "Xóa thành công",
-        description: "Tài nguyên đã được xóa khỏi hệ thống"
-      });
-
-      await loadResources();
-      await loadDropdownOptions();
-    } catch (error) {
-      console.error('Error deleting user resource:', error);
-      toast({
-        title: "Lỗi xóa dữ liệu",
-        description: "Không thể xóa tài nguyên",
-        variant: "destructive"
-      });
-    }
-  }, [loadResources, toast]);
+    },
+    [loadResources, toast],
+  );
 
   // Unused handler removed
 
   // Handle dialog open
-  const handleOpenDialog = useCallback((resource?: UserResource) => {
-    if (resource) {
-      setEditingResource(resource);
-      setFormData({
-        ...defaultFormData, // Ensure all default fields are present
-        user_id: resource.user_id || '',
-        employee_id: resource.employee_id || '',
-        related_asset_id: resource.related_asset_id || '',
-        // If resource has related_asset_ids (array), use it. If not, default to []
-        related_asset_ids: (resource as any).related_asset_ids || [],
-        related_network_device_id: resource.related_network_device_id || '',
-        related_contract_id: resource.related_contract_id || '',
-        resource_type: resource.resource_type || 'SOFTWARE_LICENSE',
-        resource_name: resource.resource_name || '',
-        resource_description: resource.resource_description || '',
-        username: resource.username || '',
-        password: resource.password || '',
-        access_url: resource.access_url || '',
-        license_key: resource.license_key || '',
-        allocated_date: resource.allocated_date || '',
-        expiry_date: resource.expiry_date || '',
-        status: resource.status || 'ACTIVE',
-        handover_status: resource.handover_status || 'NOT_STARTED',
-        handover_to_user_id: resource.handover_to_user_id || '',
-        handover_date: resource.handover_date || '',
-        handover_notes: resource.handover_notes || '',
-        notes: resource.notes || '',
-        quantity: resource.quantity ?? 1,
-        condition: resource.details?.condition || 'Tốt',
-        details: resource.details || {},
-        // Prevent batch detach on update
-        physical_location: resource.physical_location || '',
+  const handleOpenDialog = useCallback(
+    (resource?: UserResource) => {
+      if (resource) {
+        setEditingResource(resource);
+        setFormData({
+          ...defaultFormData, // Ensure all default fields are present
+          user_id: resource.user_id || "",
+          employee_id: resource.employee_id || "",
+          related_asset_id: resource.related_asset_id || "",
+          // If resource has related_asset_ids (array), use it. If not, default to []
+          related_asset_ids: (resource as any).related_asset_ids || [],
+          related_network_device_id: resource.related_network_device_id || "",
+          related_contract_id: resource.related_contract_id || "",
+          resource_type: resource.resource_type || "SOFTWARE_LICENSE",
+          resource_name: resource.resource_name || "",
+          resource_description: resource.resource_description || "",
+          username: resource.username || "",
+          password: resource.password || "",
+          access_url: resource.access_url || "",
+          license_key: resource.license_key || "",
+          allocated_date: resource.allocated_date || "",
+          expiry_date: resource.expiry_date || "",
+          status: resource.status || "ACTIVE",
+          handover_status: resource.handover_status || "NOT_STARTED",
+          handover_to_user_id: resource.handover_to_user_id || "",
+          handover_date: resource.handover_date || "",
+          handover_notes: resource.handover_notes || "",
+          notes: resource.notes || "",
+          quantity: resource.quantity ?? 1,
+          condition: resource.details?.condition || "Tốt",
+          details: resource.details || {},
+          // Prevent batch detach on update
+          physical_location: resource.physical_location || "",
 
-        // Batch info
-        batch_id: resource.batch_id || '',
-        assigned_at: resource.assigned_at || '',
+          // Batch info
+          batch_id: resource.batch_id || "",
+          assigned_at: resource.assigned_at || "",
 
-        // New schema fields mappings
-        billing_cycle: resource.billing_cycle || 'na',
-        next_billing_date: resource.next_billing_date || '',
-        purchase_price: resource.purchase_price || 0,
-        software_license_id: resource.software_license_id || '',
-        credential_vault_id: resource.credential_vault_id || '',
-        registered_email: resource.registered_email || '',
-        mfa_enabled: resource.mfa_enabled || false,
-        mfa_method: resource.mfa_method || 'None',
-        recovery_contact: resource.recovery_contact || '',
-        invoice_ref: resource.invoice_ref || '',
-        vendor_name: resource.vendor_name || '',
-        receiver_confirmed: resource.receiver_confirmed || false,
-        installed_on_asset: resource.installed_on_asset || '',
-        os_environment: resource.os_environment || (resource.details as any)?.os_environment || '',
-        sub_modules: resource.details?.sub_modules || (resource as any).sub_modules || '',
-        accessories: (resource.details as any)?.accessories || '',
+          // New schema fields mappings
+          billing_cycle: resource.billing_cycle || "na",
+          next_billing_date: resource.next_billing_date || "",
+          purchase_price: resource.purchase_price || 0,
+          software_license_id: resource.software_license_id || "",
+          credential_vault_id: resource.credential_vault_id || "",
+          registered_email: resource.registered_email || "",
+          mfa_enabled: resource.mfa_enabled || false,
+          mfa_method: resource.mfa_method || "None",
+          recovery_contact: resource.recovery_contact || "",
+          invoice_ref: resource.invoice_ref || "",
+          vendor_name: resource.vendor_name || "",
+          receiver_confirmed: resource.receiver_confirmed || false,
+          installed_on_asset: resource.installed_on_asset || "",
+          os_environment:
+            resource.os_environment ||
+            (resource.details as any)?.os_environment ||
+            "",
+          sub_modules:
+            resource.details?.sub_modules ||
+            (resource as any).sub_modules ||
+            "",
+          accessories: (resource.details as any)?.accessories || "",
 
-        // Access & Technical from resource or details
-        it_support_contact: resource.it_support_contact || (resource.details as any)?.it_support_contact || '',
-        backup_contact: resource.backup_contact || (resource.details as any)?.backup_contact || '',
-        documentation_url: resource.documentation_url || (resource.details as any)?.documentation_url || '',
-        device_serial: resource.device_serial || (resource.details as any)?.device_serial || '',
-        software_version: resource.software_version || (resource.details as any)?.software_version || '',
-        installation_date: resource.installation_date || (resource.details as any)?.installation_date || '',
+          // Access & Technical from resource or details
+          it_support_contact:
+            resource.it_support_contact ||
+            (resource.details as any)?.it_support_contact ||
+            "",
+          backup_contact:
+            resource.backup_contact ||
+            (resource.details as any)?.backup_contact ||
+            "",
+          documentation_url:
+            resource.documentation_url ||
+            (resource.details as any)?.documentation_url ||
+            "",
+          device_serial:
+            resource.device_serial ||
+            (resource.details as any)?.device_serial ||
+            "",
+          software_version:
+            resource.software_version ||
+            (resource.details as any)?.software_version ||
+            "",
+          installation_date:
+            resource.installation_date ||
+            (resource.details as any)?.installation_date ||
+            "",
 
-        // Populate reps if missing
-        it_user_id: resource.it_user_id || itRep?.id || '',
-        sender_user_id: resource.sender_user_id || hrRep?.id || '',
-        it_name: resource.it_name || itRep?.full_name || '',
-        sender_name: resource.sender_name || hrRep?.full_name || '',
-        it_dept: resource.it_dept || itRep?.department || '',
-        sender_dept: resource.sender_dept || hrRep?.department || 'Nhân sự',
-        
-        // Load allocation items for editing (initial list contains current resource)
-        allocation_items: [
-          {
-            id: resource.id,
-            resource_name: resource.resource_name,
-            asset_id: resource.related_asset_id,
-            resource_type: resource.resource_type,
-            details: {
-              ...(resource.details || {}),
-              os_environment: resource.os_environment || (resource.details as any)?.os_environment || '',
-              accessories: (resource.details as any)?.accessories || ''
-            }
-          }
-        ]
-      });
-    } else {
-      setEditingResource(null);
-      setFormData({
-        ...defaultFormData,
-        it_user_id: itRep?.id || '',
-        sender_user_id: hrRep?.id || '',
-        it_name: itRep?.full_name || '',
-        sender_name: hrRep?.full_name || '',
-        it_dept: itRep?.department || '',
-        sender_dept: hrRep?.department || 'Nhân sự'
-      });
-    }
-    setIsDialogOpen(true);
-  }, [itRep, hrRep]);
+          // Populate reps if missing
+          it_user_id: resource.it_user_id || itRep?.id || "",
+          sender_user_id: resource.sender_user_id || hrRep?.id || "",
+          it_name: resource.it_name || itRep?.full_name || "",
+          sender_name: resource.sender_name || hrRep?.full_name || "",
+          it_dept: resource.it_dept || itRep?.department || "",
+          sender_dept: resource.sender_dept || hrRep?.department || "Nhân sự",
+
+          // Load allocation items for editing (initial list contains current resource)
+          allocation_items: [
+            {
+              id: resource.id,
+              resource_name: resource.resource_name,
+              asset_id: resource.related_asset_id,
+              resource_type: resource.resource_type,
+              details: {
+                ...(resource.details || {}),
+                os_environment:
+                  resource.os_environment ||
+                  (resource.details as any)?.os_environment ||
+                  "",
+                accessories: (resource.details as any)?.accessories || "",
+              },
+            },
+          ],
+        });
+      } else {
+        setEditingResource(null);
+        setFormData({
+          ...defaultFormData,
+          it_user_id: itRep?.id || "",
+          sender_user_id: hrRep?.id || "",
+          it_name: itRep?.full_name || "",
+          sender_name: hrRep?.full_name || "",
+          it_dept: itRep?.department || "",
+          sender_dept: hrRep?.department || "Nhân sự",
+        });
+      }
+      setIsDialogOpen(true);
+    },
+    [itRep, hrRep],
+  );
 
   // Handlers for Select changes to work with both ID types
   // handleEmployeeSelect removed
 
-  const handleAppendToBatch = useCallback((batchId: string, resources: UserResource[]) => {
-    if (!resources || resources.length === 0) return;
-    const firstResource = resources[0];
+  const handleAppendToBatch = useCallback(
+    (batchId: string, resources: UserResource[]) => {
+      if (!resources || resources.length === 0) return;
+      const firstResource = resources[0];
 
-    setEditingResource(null); // Open as CREATE mode
+      setEditingResource(null); // Open as CREATE mode
 
-    setFormData({
-      ...defaultFormData,
-      user_id: firstResource.user_id || '',
-      employee_id: firstResource.employee_id || '',
-      batch_id: batchId, // Lock to target batch
-      allocated_date: firstResource.allocated_date ? new Date(firstResource.allocated_date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0], // Match date
+      setFormData({
+        ...defaultFormData,
+        user_id: firstResource.user_id || "",
+        employee_id: firstResource.employee_id || "",
+        batch_id: batchId, // Lock to target batch
+        allocated_date: firstResource.allocated_date
+          ? new Date(firstResource.allocated_date).toISOString().split("T")[0]
+          : new Date().toISOString().split("T")[0], // Match date
 
-      // Keep original sender/receiver details
-      it_user_id: firstResource.it_user_id || itRep?.id || '',
-      sender_user_id: firstResource.sender_user_id || hrRep?.id || '',
-      it_name: firstResource.it_name || itRep?.full_name || '',
-      sender_name: firstResource.sender_name || hrRep?.full_name || '',
-      it_dept: firstResource.it_dept || itRep?.department || '',
-      sender_dept: firstResource.sender_dept || hrRep?.department || 'Nhân sự'
-    });
+        // Keep original sender/receiver details
+        it_user_id: firstResource.it_user_id || itRep?.id || "",
+        sender_user_id: firstResource.sender_user_id || hrRep?.id || "",
+        it_name: firstResource.it_name || itRep?.full_name || "",
+        sender_name: firstResource.sender_name || hrRep?.full_name || "",
+        it_dept: firstResource.it_dept || itRep?.department || "",
+        sender_dept:
+          firstResource.sender_dept || hrRep?.department || "Nhân sự",
+      });
 
-    setIsDialogOpen(true);
-  }, [itRep, hrRep]);
+      setIsDialogOpen(true);
+    },
+    [itRep, hrRep],
+  );
 
   const handleRecoverResource = useCallback((resource: UserResource) => {
     setRecallingResources([resource]);
-    setRecallReason('Nhân viên nghỉ việc');
-    setRecallDate(new Date().toISOString().split('T')[0]);
+    setRecallReason("Nhân viên nghỉ việc");
+    setRecallDate(new Date().toISOString().split("T")[0]);
     setShowRecallDialog(true);
   }, []);
 
-  const handleBatchRecall = useCallback((batchResources: UserResource[]) => {
-    const selectedBatchResources = batchResources.filter(r => selectedIds.has(r.id));
-    const targetResources = selectedBatchResources.length > 0 ? selectedBatchResources : batchResources;
-    setRecallingResources(targetResources);
-    setRecallReason('Nhân viên nghỉ việc');
-    setRecallDate(new Date().toISOString().split('T')[0]);
-    setShowRecallDialog(true);
-  }, [selectedIds]);
+  const handleBatchRecall = useCallback(
+    (batchResources: UserResource[]) => {
+      const selectedBatchResources = batchResources.filter((r) =>
+        selectedIds.has(r.id),
+      );
+      const targetResources =
+        selectedBatchResources.length > 0
+          ? selectedBatchResources
+          : batchResources;
+      setRecallingResources(targetResources);
+      setRecallReason("Nhân viên nghỉ việc");
+      setRecallDate(new Date().toISOString().split("T")[0]);
+      setShowRecallDialog(true);
+    },
+    [selectedIds],
+  );
 
   const handleConfirmRecall = async () => {
     if (recallingResources.length === 0) return;
@@ -1997,59 +2390,69 @@ export const UserResourcesManager = () => {
 
       const results = [];
       for (const resource of recallingResources) {
-        const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` +
-          (resource.notes ? `\n--- Ghi chú cũ ---\n${resource.notes}` : '');
+        const newNote =
+          `[Thu hồi ${dateStr}] Lý do: ${recallReason}` +
+          (resource.notes ? `\n--- Ghi chú cũ ---\n${resource.notes}` : "");
 
         const { error } = await supabase
-          .from('user_resources')
+          .from("user_resources")
           .update({
-            status: 'REVOKED',
-            handover_status: 'NA',
+            status: "REVOKED",
+            handover_status: "NA",
             notes: newNote,
             recall_date: recallDate,
             recall_reason: recallReason,
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           })
-          .eq('id', resource.id);
+          .eq("id", resource.id);
 
         if (error) throw error;
 
         // ─── RELEASE ASSET ───
         if (resource.related_asset_id) {
           const { data: assetInfo } = await supabase
-            .from('assets')
-            .select('id, category, quantity, quantity_allocated, employee_id, status')
-            .eq('id', resource.related_asset_id)
+            .from("assets")
+            .select(
+              "id, category, quantity, quantity_allocated, employee_id, status",
+            )
+            .eq("id", resource.related_asset_id)
             .single();
 
           if (assetInfo) {
-            if (assetInfo.category?.toUpperCase() !== 'SOFTWARE' && (assetInfo.quantity || 1) === 1) {
+            if (
+              assetInfo.category?.toUpperCase() !== "SOFTWARE" &&
+              (assetInfo.quantity || 1) === 1
+            ) {
               await supabase
-                .from('assets')
-                .update({ 
-                  employee_id: null, 
-                  status: 'ACTIVE',
-                  quantity_allocated: 0 
+                .from("assets")
+                .update({
+                  employee_id: null,
+                  status: "ACTIVE",
+                  quantity_allocated: 0,
                 })
-                .eq('id', assetInfo.id);
+                .eq("id", assetInfo.id);
             } else {
               // Decrement / Sync for multi-item or software
               const { data: allocations } = await supabase
-                .from('user_resources')
-                .select('quantity')
-                .eq('related_asset_id', assetInfo.id)
-                .not('status', 'eq', 'REVOKED');
+                .from("user_resources")
+                .select("quantity")
+                .eq("related_asset_id", assetInfo.id)
+                .not("status", "eq", "REVOKED");
 
-              const totalAllocated = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
+              const totalAllocated = (allocations || []).reduce(
+                (sum, item) => sum + Number(item.quantity || 1),
+                0,
+              );
 
               await supabase
-                .from('assets')
-                .update({ 
+                .from("assets")
+                .update({
                   quantity_allocated: totalAllocated,
-                  employee_id: totalAllocated === 0 ? null : assetInfo.employee_id,
-                  status: totalAllocated === 0 ? 'ACTIVE' : assetInfo.status
+                  employee_id:
+                    totalAllocated === 0 ? null : assetInfo.employee_id,
+                  status: totalAllocated === 0 ? "ACTIVE" : assetInfo.status,
                 })
-                .eq('id', assetInfo.id);
+                .eq("id", assetInfo.id);
             }
           }
         }
@@ -2059,9 +2462,10 @@ export const UserResourcesManager = () => {
 
       toast({
         title: "Thu hồi thành công",
-        description: recallingResources.length === 1
-          ? `Đã thu hồi tài nguyên: ${results[0]}`
-          : `Đã thu hồi ${recallingResources.length} tài nguyên trong đợt này.`
+        description:
+          recallingResources.length === 1
+            ? `Đã thu hồi tài nguyên: ${results[0]}`
+            : `Đã thu hồi ${recallingResources.length} tài nguyên trong đợt này.`,
       });
 
       await loadResources();
@@ -2069,20 +2473,26 @@ export const UserResourcesManager = () => {
 
       // Print handling for the first one or consolidated?
       // For now, let's keep existing print logic for single/multiple
-      const recalledDataList = recallingResources.map(r => ({ ...r, status: 'REVOKED' } as UserResource));
+      const recalledDataList = recallingResources.map(
+        (r) => ({ ...r, status: "REVOKED" }) as UserResource,
+      );
       const printData = await prepareHandoverData(recalledDataList);
 
       if (printData) {
-        setPrintData({ ...printData, isRecall: true, recallReason, recallDate });
+        setPrintData({
+          ...printData,
+          isRecall: true,
+          recallReason,
+          recallDate,
+        });
         setShowPrintDialog(true);
       }
-
     } catch (error) {
-      console.error('Error recalling resources:', error);
+      console.error("Error recalling resources:", error);
       toast({
         title: "Lỗi thu hồi",
         description: "Không thể thu hồi một hoặc nhiều tài nguyên.",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setSaving(false);
@@ -2093,7 +2503,11 @@ export const UserResourcesManager = () => {
 
   const handleCreateRecallSigningLink = async () => {
     if (recallingResources.length === 0 || !recallReason.trim()) {
-      toast({ title: "Thiếu thông tin", description: "Vui lòng nhập lý do thu hồi.", variant: "destructive" });
+      toast({
+        title: "Thiếu thông tin",
+        description: "Vui lòng nhập lý do thu hồi.",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -2101,59 +2515,70 @@ export const UserResourcesManager = () => {
     try {
       const dateStr = fmtDate(recallDate);
       const firstResource = recallingResources[0];
-      const employeeId = firstResource.employee_id || firstResource.user_id || '';
+      const employeeId =
+        firstResource.employee_id || firstResource.user_id || "";
 
       // 1. Mark resources as REVOKED first
       for (const resource of recallingResources) {
-        const newNote = `[Thu hồi ${dateStr}] Lý do: ${recallReason}` +
-          (resource.notes ? `\n--- Ghi chú cũ ---\n${resource.notes}` : '');
+        const newNote =
+          `[Thu hồi ${dateStr}] Lý do: ${recallReason}` +
+          (resource.notes ? `\n--- Ghi chú cũ ---\n${resource.notes}` : "");
 
         const { error: updateError } = await supabase
-          .from('user_resources')
+          .from("user_resources")
           .update({
-            status: 'REVOKED',
-            handover_status: 'NA',
+            status: "REVOKED",
+            handover_status: "NA",
             notes: newNote,
             recall_date: recallDate,
             recall_reason: recallReason,
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           })
-          .eq('id', resource.id);
+          .eq("id", resource.id);
 
         if (updateError) throw updateError;
 
         // ─── RELEASE ASSET ───
         if (resource.related_asset_id) {
           const { data: assetInfo } = await supabase
-            .from('assets')
-            .select('id, category, quantity, quantity_allocated, employee_id, status')
-            .eq('id', resource.related_asset_id)
+            .from("assets")
+            .select(
+              "id, category, quantity, quantity_allocated, employee_id, status",
+            )
+            .eq("id", resource.related_asset_id)
             .single();
 
           if (assetInfo) {
-            if (assetInfo.category?.toUpperCase() !== 'SOFTWARE' && (assetInfo.quantity || 1) === 1) {
+            if (
+              assetInfo.category?.toUpperCase() !== "SOFTWARE" &&
+              (assetInfo.quantity || 1) === 1
+            ) {
               await supabase
-                .from('assets')
-                .update({ employee_id: null, status: 'ACTIVE' })
-                .eq('id', assetInfo.id);
+                .from("assets")
+                .update({ employee_id: null, status: "ACTIVE" })
+                .eq("id", assetInfo.id);
             } else {
               // Decrement quantity_allocated
               const { data: allocations } = await supabase
-                .from('user_resources')
-                .select('quantity')
-                .eq('related_asset_id', assetInfo.id)
-                .not('status', 'eq', 'REVOKED');
+                .from("user_resources")
+                .select("quantity")
+                .eq("related_asset_id", assetInfo.id)
+                .not("status", "eq", "REVOKED");
 
-              const remainingCount = (allocations || []).reduce((sum, item) => sum + Number(item.quantity || 1), 0);
-              
+              const remainingCount = (allocations || []).reduce(
+                (sum, item) => sum + Number(item.quantity || 1),
+                0,
+              );
+
               await supabase
-                .from('assets')
-                .update({ 
+                .from("assets")
+                .update({
                   quantity_allocated: remainingCount,
-                  employee_id: remainingCount === 0 ? null : assetInfo.employee_id,
-                  status: remainingCount === 0 ? 'ACTIVE' : assetInfo.status
+                  employee_id:
+                    remainingCount === 0 ? null : assetInfo.employee_id,
+                  status: remainingCount === 0 ? "ACTIVE" : assetInfo.status,
                 })
-                .eq('id', assetInfo.id);
+                .eq("id", assetInfo.id);
             }
           }
         }
@@ -2164,70 +2589,82 @@ export const UserResourcesManager = () => {
       await loadDropdownOptions();
 
       // 2. Prepare data for Signing
-      const recalledDataList = recallingResources.map(r => ({ ...r, status: 'REVOKED' } as UserResource));
+      const recalledDataList = recallingResources.map(
+        (r) => ({ ...r, status: "REVOKED" }) as UserResource,
+      );
       const handoverData = await prepareHandoverData(recalledDataList);
 
       if (!handoverData) {
-        toast({ title: "Lỗi dữ liệu", description: "Không thể chuẩn bị dữ liệu biên bản.", variant: "destructive" });
+        toast({
+          title: "Lỗi dữ liệu",
+          description: "Không thể chuẩn bị dữ liệu biên bản.",
+          variant: "destructive",
+        });
         return;
       }
 
       // Check if there is an existing PENDING recall handover for this batch/resource
       const { data: existingHandover } = await supabase
-        .from('asset_handovers')
-        .select('id, token')
-        .eq('status', 'PENDING')
-        .eq('is_recall', true)
-        .eq('batch_id', firstResource.batch_id || '')
+        .from("asset_handovers")
+        .select("id, token")
+        .eq("status", "PENDING")
+        .eq("is_recall", true)
+        .eq("batch_id", firstResource.batch_id || "")
         .maybeSingle();
 
       setPendingSignData({
         employeeId,
         resources: handoverData,
-        resourceId: recallingResources.length === 1 ? firstResource.id : undefined,
+        resourceId:
+          recallingResources.length === 1 ? firstResource.id : undefined,
         batchId: firstResource.batch_id || undefined,
         isRecall: true,
         recallReason,
         recallDate,
-        existingHandoverId: existingHandover?.token
+        existingHandoverId: existingHandover?.token,
       });
 
-      setSelectedSignTemplate('KTT');
+      setSelectedSignTemplate("KTT");
       setShowRecallDialog(false);
       setShowSignTemplateSelect(true);
-
     } catch (error: any) {
-      console.error('Error creating recall signing link:', error);
-      toast({ title: "Lỗi", description: "Không thể tạo link ký online.", variant: "destructive" });
+      console.error("Error creating recall signing link:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể tạo link ký online.",
+        variant: "destructive",
+      });
     } finally {
       setSaving(false);
     }
   };
 
-
   // ==========================================
   // HANDOVER DUPLICATION & CLONING HANDLERS
   // ==========================================
-  const handleOpenCloneDialog = useCallback((batchId: string | null, resources: UserResource[]) => {
-    setCloningBatchId(batchId);
-    setCloningResources(resources);
-    
-    const firstItem = resources[0];
-    setCloneNewRecipientId(''); // Must choose a new recipient
-    
-    // Default deliverers to original values if present, otherwise fallback to itRep/hrRep
-    setCloneItDelivererId(firstItem?.it_user_id || itRep?.id || '');
-    setCloneHrDelivererId(firstItem?.sender_user_id || hrRep?.id || '');
-    setCloneHandoverDate(new Date().toISOString().split('T')[0]);
-    setShowCloneDialog(true);
-  }, [itRep, hrRep]);
+  const handleOpenCloneDialog = useCallback(
+    (batchId: string | null, resources: UserResource[]) => {
+      setCloningBatchId(batchId);
+      setCloningResources(resources);
+
+      const firstItem = resources[0];
+      setCloneNewRecipientId(""); // Must choose a new recipient
+
+      // Default deliverers to original values if present, otherwise fallback to itRep/hrRep
+      setCloneItDelivererId(firstItem?.it_user_id || itRep?.id || "");
+      setCloneHrDelivererId(firstItem?.sender_user_id || hrRep?.id || "");
+      setCloneHandoverDate(new Date().toISOString().split("T")[0]);
+      setShowCloneDialog(true);
+    },
+    [itRep, hrRep],
+  );
 
   const handleConfirmCloneBatch = async () => {
     if (!cloneNewRecipientId) {
       toast({
         title: "Thiếu thông tin",
         description: "Vui lòng chọn nhân viên nhận bàn giao mới.",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
@@ -2235,34 +2672,40 @@ export const UserResourcesManager = () => {
     setSaving(true);
     try {
       // Find selected employee
-      const newRecipient = employeesList.find(e => e.id === cloneNewRecipientId);
+      const newRecipient = employeesList.find(
+        (e) => e.id === cloneNewRecipientId,
+      );
       if (!newRecipient) {
         toast({
           title: "Lỗi dữ liệu",
           description: "Không tìm thấy thông tin nhân viên nhận.",
-          variant: "destructive"
+          variant: "destructive",
         });
         setSaving(false);
         return;
       }
 
-      const itDeliverer = employeesList.find(e => e.id === cloneItDelivererId);
-      const hrDeliverer = employeesList.find(e => e.id === cloneHrDelivererId);
+      const itDeliverer = employeesList.find(
+        (e) => e.id === cloneItDelivererId,
+      );
+      const hrDeliverer = employeesList.find(
+        (e) => e.id === cloneHrDelivererId,
+      );
 
       // Generate new batch ID
       const newBatchId = await generateNextBatchId();
 
       // Prepare list of new resources to insert
-      const newResourcesToInsert = cloningResources.map(original => {
+      const newResourcesToInsert = cloningResources.map((original) => {
         const originalDetails = original.details || {};
         const mergedDetails = {
           ...originalDetails,
-          condition: originalDetails.condition || 'Tốt',
+          condition: originalDetails.condition || "Tốt",
           _employee_name: newRecipient.full_name,
           _employee_dept: newRecipient.department,
           _employee_pos: newRecipient.position || null,
           _source_id: cloneNewRecipientId,
-          _selected_from: 'employees',
+          _selected_from: "employees",
         };
 
         const clonedResource: any = {
@@ -2286,24 +2729,24 @@ export const UserResourcesManager = () => {
           batch_id: newBatchId,
           allocated_date: cloneHandoverDate,
           handover_date: cloneHandoverDate,
-          
-          status: 'ACTIVE',
-          handover_status: 'COMPLETED',
+
+          status: "ACTIVE",
+          handover_status: "COMPLETED",
           receiver_confirmed: false,
 
           it_user_id: cloneItDelivererId || null,
-          it_name: itDeliverer?.full_name || '',
-          it_dept: itDeliverer?.department || 'IT',
+          it_name: itDeliverer?.full_name || "",
+          it_dept: itDeliverer?.department || "IT",
 
           sender_user_id: cloneHrDelivererId || null,
-          sender_name: hrDeliverer?.full_name || '',
-          sender_dept: hrDeliverer?.department || 'Nhân sự',
+          sender_name: hrDeliverer?.full_name || "",
+          sender_dept: hrDeliverer?.department || "Nhân sự",
 
           recall_date: null,
           recall_reason: null,
-          
+
           created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         };
 
         return clonedResource;
@@ -2311,119 +2754,141 @@ export const UserResourcesManager = () => {
 
       // Insert into database
       const { error: insertError } = await supabase
-        .from('user_resources')
+        .from("user_resources")
         .insert(newResourcesToInsert);
 
       if (insertError) throw insertError;
 
       // Update related assets if physical
-      const hardwareAssetsToUpdate = cloningResources
-        .filter(r => r.resource_type === 'HARDWARE_DEVICE' && r.related_asset_id);
-      
+      const hardwareAssetsToUpdate = cloningResources.filter(
+        (r) => r.resource_type === "HARDWARE_DEVICE" && r.related_asset_id,
+      );
+
       if (hardwareAssetsToUpdate.length > 0) {
-        const assetIds = hardwareAssetsToUpdate.map(r => r.related_asset_id as string);
+        const assetIds = hardwareAssetsToUpdate.map(
+          (r) => r.related_asset_id as string,
+        );
         const { error: updateAssetsError } = await supabase
-          .from('assets')
+          .from("assets")
           .update({
             employee_id: cloneNewRecipientId,
-            status: 'ALLOCATED',
-            quantity_allocated: 1
+            status: "ALLOCATED",
+            quantity_allocated: 1,
           })
-          .in('id', assetIds);
+          .in("id", assetIds);
 
         if (updateAssetsError) {
-          console.warn("Failed to update related assets during cloning:", updateAssetsError);
+          console.warn(
+            "Failed to update related assets during cloning:",
+            updateAssetsError,
+          );
         }
       }
 
       toast({
         title: "Nhân bản thành công",
-        description: `Đã tạo đợt bàn giao mới ${newBatchId} cho ${newRecipient.full_name} với ${newResourcesToInsert.length} tài nguyên.`
+        description: `Đã tạo đợt bàn giao mới ${newBatchId} cho ${newRecipient.full_name} với ${newResourcesToInsert.length} tài nguyên.`,
       });
 
       setShowCloneDialog(false);
       await loadResources();
-
     } catch (error: any) {
-      console.error('Error cloning batch:', error);
+      console.error("Error cloning batch:", error);
       toast({
         title: "Lỗi nhân bản",
         description: error.message || "Không thể nhân bản đợt bàn giao này.",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setSaving(false);
     }
   };
 
-
   // Print handover form
-
 
   // Print functionality (uses current page resources)
   const handlePrintList = () => {
-    const printWindow = window.open('', '_blank');
+    const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
     // Sort resources by employee name for grouping
     const sortedResources = [...resources].sort((a, b) => {
-      const nameA = a.profiles?.full_name || '';
-      const nameB = b.profiles?.full_name || '';
+      const nameA = a.profiles?.full_name || "";
+      const nameB = b.profiles?.full_name || "";
       return nameA.localeCompare(nameB);
     });
 
     const totalCount = sortedResources.length;
-    let currentEmployeeId = '';
-    const tableRows = sortedResources.map(resource => {
-      const empId = resource.profiles?.employee_code || resource.user_id || 'unknown';
-      const empName = resource.profiles?.full_name || 'N/A';
-      const dept = resource.profiles?.department || 'N/A';
+    let currentEmployeeId = "";
+    const tableRows = sortedResources
+      .map((resource) => {
+        const empId =
+          resource.profiles?.employee_code || resource.user_id || "unknown";
+        const empName = resource.profiles?.full_name || "N/A";
+        const dept = resource.profiles?.department || "N/A";
 
-      let groupHeader = '';
-      if (empId !== currentEmployeeId) {
-        currentEmployeeId = empId;
-        groupHeader = `
+        let groupHeader = "";
+        if (empId !== currentEmployeeId) {
+          currentEmployeeId = empId;
+          groupHeader = `
           <tr style="background-color: #f8fafc; font-weight: bold;">
             <td colspan="8" style="padding: 8px 10px; border: 1px solid #1e293b; text-align: left;">
               Nhân viên: ${empName} (${empId}) - Phòng ban: ${dept}
             </td>
           </tr>
         `;
-      }
+        }
 
-      const typeLabel = resourceTypeOptions.find(t => t.value === resource.resource_type)?.label || resource.resource_type;
-      const statusLabel = statusOptions.find(s => s.value === resource.status)?.label || resource.status;
-      const allocatedDate = resource.allocated_date ? new Date(resource.allocated_date).toLocaleDateString('vi-VN') : '---';
-      const expiryDate = resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có';
+        const typeLabel =
+          resourceTypeOptions.find((t) => t.value === resource.resource_type)
+            ?.label || resource.resource_type;
+        const statusLabel =
+          statusOptions.find((s) => s.value === resource.status)?.label ||
+          resource.status;
+        const allocatedDate = resource.allocated_date
+          ? new Date(resource.allocated_date).toLocaleDateString("vi-VN")
+          : "---";
+        const expiryDate = resource.expiry_date
+          ? new Date(resource.expiry_date).toLocaleDateString("vi-VN")
+          : "Không có";
 
-      // Build extra info for the resource name cell (Access, Technical, Notes)
-      let extraInfoHtml = '';
+        // Build extra info for the resource name cell (Access, Technical, Notes)
+        let extraInfoHtml = "";
 
-      // Access Info
-      if (resource.registered_email || (resource.username && resource.resource_type !== 'EMAIL_ACCOUNT')) {
-        extraInfoHtml += '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; border-top: 1px solid #efefef; padding-top: 2px;">';
-        if (resource.registered_email) extraInfoHtml += `<span style="font-size: 8pt; color: #3b82f6;">📧 ${resource.registered_email}</span>`;
-        if (resource.username && resource.resource_type !== 'EMAIL_ACCOUNT') extraInfoHtml += `<span style="font-size: 8pt; color: #64748b;">👤 ${resource.username}</span>`;
-        extraInfoHtml += '</div>';
-      }
+        // Access Info
+        if (
+          resource.registered_email ||
+          (resource.username && resource.resource_type !== "EMAIL_ACCOUNT")
+        ) {
+          extraInfoHtml +=
+            '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; border-top: 1px solid #efefef; padding-top: 2px;">';
+          if (resource.registered_email)
+            extraInfoHtml += `<span style="font-size: 8pt; color: #3b82f6;">📧 ${resource.registered_email}</span>`;
+          if (resource.username && resource.resource_type !== "EMAIL_ACCOUNT")
+            extraInfoHtml += `<span style="font-size: 8pt; color: #64748b;">👤 ${resource.username}</span>`;
+          extraInfoHtml += "</div>";
+        }
 
-      // Technical Info
-      if (resource.device_serial || resource.license_key) {
-        extraInfoHtml += '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px;">';
-        if (resource.device_serial) extraInfoHtml += `<span style="font-size: 8pt; color: #0d9488;">🔢 SN: ${resource.device_serial}</span>`;
-        if (resource.license_key) extraInfoHtml += `<span style="font-size: 8pt; color: #7c3aed; font-family: monospace; background: #f5f3ff; padding: 0 2px;">🔑 ${resource.license_key}</span>`;
-        extraInfoHtml += '</div>';
-      }
+        // Technical Info
+        if (resource.device_serial || resource.license_key) {
+          extraInfoHtml +=
+            '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px;">';
+          if (resource.device_serial)
+            extraInfoHtml += `<span style="font-size: 8pt; color: #0d9488;">🔢 SN: ${resource.device_serial}</span>`;
+          if (resource.license_key)
+            extraInfoHtml += `<span style="font-size: 8pt; color: #7c3aed; font-family: monospace; background: #f5f3ff; padding: 0 2px;">🔑 ${resource.license_key}</span>`;
+          extraInfoHtml += "</div>";
+        }
 
-      // Notes
-      if (resource.notes) {
-        extraInfoHtml += `<div style="font-size: 8pt; color: #71717a; font-style: italic; margin-top: 4px; border-top: 1px dotted #e4e4e7; padding-top: 2px;">📝 ${resource.notes}</div>`;
-      }
+        // Notes
+        if (resource.notes) {
+          extraInfoHtml += `<div style="font-size: 8pt; color: #71717a; font-style: italic; margin-top: 4px; border-top: 1px dotted #e4e4e7; padding-top: 2px;">📝 ${resource.notes}</div>`;
+        }
 
-      return `
+        return `
         ${groupHeader}
         <tr>
-          <td style="text-align: center;">${resource.profiles?.employee_code || '---'}</td>
+          <td style="text-align: center;">${resource.profiles?.employee_code || "---"}</td>
           <td>${empName}</td>
           <td>${dept}</td>
           <td>${typeLabel}</td>
@@ -2436,7 +2901,8 @@ export const UserResourcesManager = () => {
           <td style="text-align: center;">${expiryDate}</td>
         </tr>
       `;
-    }).join('');
+      })
+      .join("");
 
     const printContent = `
       <!DOCTYPE html>
@@ -2559,7 +3025,7 @@ export const UserResourcesManager = () => {
           <h1>DANH SÁCH TÀI NGUYÊN NGƯỜI DÙNG</h1>
           
           <div class="meta-info">
-            <div><strong>Ngày in:</strong> ${new Date().toLocaleDateString('vi-VN')}</div>
+            <div><strong>Ngày in:</strong> ${new Date().toLocaleDateString("vi-VN")}</div>
             <div><strong>Tổng số:</strong> ${totalCount} tài nguyên</div>
           </div>
           
@@ -2592,191 +3058,331 @@ export const UserResourcesManager = () => {
     printWindow.document.close();
   };
   // Helper to prepare data for Print or Digital Signature
-  const prepareHandoverData = async (resourceOrResources: UserResource | UserResource[]): Promise<ResourceHandoverData | null> => {
-    return await fetchHandoverData(resourceOrResources, employeesList, supabase, formatResourceNotes);
+  const prepareHandoverData = async (
+    resourceOrResources: UserResource | UserResource[],
+  ): Promise<ResourceHandoverData | null> => {
+    return await fetchHandoverData(
+      resourceOrResources,
+      employeesList,
+      supabase,
+      formatResourceNotes,
+    );
   };
 
   // Create signing link for a specific batch (Added for Grouping Feature)
-  const handleCreateBatchSigningLink = useCallback(async (batchId: string) => {
-    try {
-      const batchResourcesList = resources.filter(r => r.batch_id === batchId);
-      if (batchResourcesList.length === 0) {
-        toast({ title: "Lỗi", description: "Không tìm thấy tài nguyên trong đợt này.", variant: "destructive" });
-        return;
-      }
+  const handleCreateBatchSigningLink = useCallback(
+    async (batchId: string) => {
+      try {
+        const batchResourcesList = resources.filter(
+          (r) => r.batch_id === batchId,
+        );
+        if (batchResourcesList.length === 0) {
+          toast({
+            title: "Lỗi",
+            description: "Không tìm thấy tài nguyên trong đợt này.",
+            variant: "destructive",
+          });
+          return;
+        }
 
-      const selectedBatchResources = batchResourcesList.filter(r => selectedIds.has(r.id));
-      const baseTargetResources = selectedBatchResources.length > 0 ? selectedBatchResources : batchResourcesList;
+        const selectedBatchResources = batchResourcesList.filter((r) =>
+          selectedIds.has(r.id),
+        );
+        const baseTargetResources =
+          selectedBatchResources.length > 0
+            ? selectedBatchResources
+            : batchResourcesList;
 
-      // Fetch all signed handovers for this batch to find out which resources are ACTUALLY signed
-      const { data: signedHandovers } = await supabase
-        .from('asset_handovers')
-        .select('resources')
-        .eq('batch_id', batchId)
-        .eq('status', 'SIGNED');
+        // Fetch all signed handovers for this batch to find out which resources are ACTUALLY signed
+        const { data: signedHandovers } = await supabase
+          .from("asset_handovers")
+          .select("resources")
+          .eq("batch_id", batchId)
+          .eq("status", "SIGNED");
 
-      const signedResourceIds = new Set<string>();
-      if (signedHandovers) {
-        for (const h of signedHandovers) {
-          const list = h.resources?.resources || (Array.isArray(h.resources) ? h.resources : []);
-          for (const item of list) {
-            if (item && item.id) {
-              signedResourceIds.add(item.id);
+        const signedResourceIds = new Set<string>();
+        if (signedHandovers) {
+          for (const h of signedHandovers) {
+            const list =
+              h.resources?.resources ||
+              (Array.isArray(h.resources) ? h.resources : []);
+            for (const item of list) {
+              if (item && item.id) {
+                signedResourceIds.add(item.id);
+              }
             }
           }
         }
-      }
 
-      // Filter to only include resources that have not been signed yet
-      const unsignedResources = baseTargetResources.filter(r => !signedResourceIds.has(r.id));
+        // Filter to only include resources that have not been signed yet
+        const unsignedResources = baseTargetResources.filter(
+          (r) => !signedResourceIds.has(r.id),
+        );
 
-      if (unsignedResources.length === 0) {
-        // All targeted resources are already signed. Check for an existing signed batch handover.
-        const { data: existingSignedBatches } = await supabase
-          .from('asset_handovers')
-          .select('token, status, resources, created_at')
-          .eq('batch_id', batchId)
-          .eq('status', 'SIGNED')
-          .order('created_at', { ascending: false });
+        if (unsignedResources.length === 0) {
+          // All targeted resources are already signed. Check for an existing signed batch handover.
+          const { data: existingSignedBatches } = await supabase
+            .from("asset_handovers")
+            .select("token, status, resources, created_at")
+            .eq("batch_id", batchId)
+            .eq("status", "SIGNED")
+            .order("created_at", { ascending: false });
 
-        if (existingSignedBatches && existingSignedBatches.length > 0) {
-          if (existingSignedBatches.length > 1) {
-            const links = existingSignedBatches.map(b => {
-              const list = b.resources?.resources || (Array.isArray(b.resources) ? b.resources : []);
-              const assetNames = list.map((r: any) => r.resource_name).join(', ');
-              const dateStr = b.created_at ? new Date(b.created_at).toLocaleDateString('vi-VN') : '';
-              return {
-                label: `Biên bản ngày ${dateStr} (${assetNames})`,
-                url: `${window.location.origin}/handover/sign/${b.token}`
-              };
+          if (existingSignedBatches && existingSignedBatches.length > 0) {
+            if (existingSignedBatches.length > 1) {
+              const links = existingSignedBatches.map((b) => {
+                const list =
+                  b.resources?.resources ||
+                  (Array.isArray(b.resources) ? b.resources : []);
+                const assetNames = list
+                  .map((r: any) => r.resource_name)
+                  .join(", ");
+                const dateStr = b.created_at
+                  ? new Date(b.created_at).toLocaleDateString("vi-VN")
+                  : "";
+                return {
+                  label: `Biên bản ngày ${dateStr} (${assetNames})`,
+                  url: `${window.location.origin}/handover/sign/${b.token}`,
+                };
+              });
+              setHandoverLinks(links);
+              setHandoverLink(links[0].url);
+            } else {
+              const link = `${window.location.origin}/handover/sign/${existingSignedBatches[0].token}`;
+              setHandoverLink(link);
+              setHandoverLinks([]);
+            }
+            setShowHandoverDialog(true);
+            toast({
+              title: "Đã ký",
+              description: "Đợt này đã được ký biên bản gộp.",
             });
-            setHandoverLinks(links);
-            setHandoverLink(links[0].url);
           } else {
-            const link = `${window.location.origin}/handover/sign/${existingSignedBatches[0].token}`;
-            setHandoverLink(link);
-            setHandoverLinks([]);
+            toast({
+              title: "Thông báo",
+              description:
+                "Tất cả tài sản đã hoàn thành bàn giao nhưng không tìm thấy biên bản ký.",
+            });
           }
-          setShowHandoverDialog(true);
-          toast({
-            title: "Đã ký",
-            description: "Đợt này đã được ký biên bản gộp."
-          });
-        } else {
-          toast({
-            title: "Thông báo",
-            description: "Tất cả tài sản đã hoàn thành bàn giao nhưng không tìm thấy biên bản ký.",
-          });
+          return;
         }
-        return;
-      }
 
-      const targetResources = unsignedResources;
-      const data = await prepareHandoverData(targetResources);
-      if (!data) return;
+        const targetResources = unsignedResources;
+        const data = await prepareHandoverData(targetResources);
+        if (!data) return;
 
-      const employeeId = targetResources[0].employee_id;
-      if (!employeeId) {
-        toast({ title: "Thiếu thông tin nhân viên", variant: "destructive" });
-        return;
-      }
+        const employeeId = targetResources[0].employee_id;
+        if (!employeeId) {
+          toast({ title: "Thiếu thông tin nhân viên", variant: "destructive" });
+          return;
+        }
 
-      // Check for an existing PENDING batch handover to potentially update it
-      const { data: existingPendingBatch } = await supabase
-        .from('asset_handovers')
-        .select('token, status')
-        .eq('batch_id', batchId)
-        .eq('status', 'PENDING')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      // Show template selection
-      const defaultComp = companies.find(c => c.is_default) || companies[0];
-      setSelectedSignTemplate(defaultComp?.code || defaultComp?.id || '');
-      setPendingSignData({
-        employeeId: employeeId,
-        resources: data,
-        batchId: batchId,
-        existingHandoverId: existingPendingBatch ? existingPendingBatch.token : undefined // Store token for update if pending
-      });
-      setShowSignTemplateSelect(true);
-
-    } catch (error: any) {
-      console.error("Create Batch Link Error", error);
-      toast({ title: "Lỗi tạo link ký", description: error.message, variant: "destructive" });
-    }
-  }, [resources, prepareHandoverData, toast, companies, selectedIds]);
-
-  const handlePrintBatchHandover = useCallback(async (batchId: string) => {
-    try {
-      const { data: batchRes, error } = await supabase
-        .from('user_resources')
-        .select(`
-          *,
-          profiles:user_id (*),
-          assets:related_asset_id (*)
-        `)
-        .eq('batch_id', batchId);
-
-      if (error) throw error;
-      if (!batchRes || batchRes.length === 0) return;
-
-      let targetResources = batchRes as UserResource[];
-      const selectedBatchResources = targetResources.filter(r => selectedIds.has(r.id));
-      if (selectedBatchResources.length > 0) {
-        targetResources = selectedBatchResources;
-      }
-
-      const data = await prepareHandoverData(targetResources);
-      if (data) {
-        setPrintData(data);
-        setShowPrintDialog(true);
-      }
-    } catch (error: any) {
-      console.error("Print Batch Error", error);
-      toast({ title: "Lỗi in ấn", description: error.message, variant: "destructive" });
-    }
-  }, [prepareHandoverData, toast, selectedIds]);
-
-  const handlePrintHandoverForm = useCallback(async (resource: UserResource) => {
-    if (resource.batch_id) {
-      return handlePrintBatchHandover(resource.batch_id);
-    }
-    try {
-      const data = await prepareHandoverData(resource);
-      if (data) {
-        setPrintData(data);
-        setShowPrintDialog(true);
-      }
-    } catch (error) {
-      console.error("Print Setup Error", error);
-      toast({ title: "Lỗi chuẩn bị in", variant: "destructive" });
-    }
-  }, [handlePrintBatchHandover, prepareHandoverData, toast]);
-
-  const handleCreateSigningLink = useCallback(async (resource: UserResource) => {
-    // If resource is already completed/signed, find the signed handover record for this resource
-    if (resource.handover_status === 'COMPLETED') {
-      try {
-        // Search in nested resources format
-        let { data: existingHandover } = await supabase
-          .from('asset_handovers')
-          .select('token, status')
-          .contains('resources', { resources: [{ id: resource.id }] })
-          .eq('status', 'SIGNED')
-          .order('created_at', { ascending: false })
+        // Check for an existing PENDING batch handover to potentially update it
+        const { data: existingPendingBatch } = await supabase
+          .from("asset_handovers")
+          .select("token, status")
+          .eq("batch_id", batchId)
+          .eq("status", "PENDING")
+          .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
 
-        // Search in direct array format if not found
+        // Show template selection
+        const defaultComp = companies.find((c) => c.is_default) || companies[0];
+        setSelectedSignTemplate(defaultComp?.code || defaultComp?.id || "");
+        setPendingSignData({
+          employeeId: employeeId,
+          resources: data,
+          batchId: batchId,
+          existingHandoverId: existingPendingBatch
+            ? existingPendingBatch.token
+            : undefined, // Store token for update if pending
+        });
+        setShowSignTemplateSelect(true);
+      } catch (error: any) {
+        console.error("Create Batch Link Error", error);
+        toast({
+          title: "Lỗi tạo link ký",
+          description: error.message,
+          variant: "destructive",
+        });
+      }
+    },
+    [resources, prepareHandoverData, toast, companies, selectedIds],
+  );
+
+  const handlePrintBatchHandover = useCallback(
+    async (batchId: string) => {
+      try {
+        const { data: batchRes, error } = await supabase
+          .from("user_resources")
+          .select(
+            `
+          *,
+          profiles:user_id (*),
+          assets:related_asset_id (*)
+        `,
+          )
+          .eq("batch_id", batchId);
+
+        if (error) throw error;
+        if (!batchRes || batchRes.length === 0) return;
+
+        let targetResources = batchRes as UserResource[];
+        const selectedBatchResources = targetResources.filter((r) =>
+          selectedIds.has(r.id),
+        );
+        if (selectedBatchResources.length > 0) {
+          targetResources = selectedBatchResources;
+        }
+
+        const data = await prepareHandoverData(targetResources);
+        if (data) {
+          setPrintData(data);
+          setShowPrintDialog(true);
+        }
+      } catch (error: any) {
+        console.error("Print Batch Error", error);
+        toast({
+          title: "Lỗi in ấn",
+          description: error.message,
+          variant: "destructive",
+        });
+      }
+    },
+    [prepareHandoverData, toast, selectedIds],
+  );
+
+  const handlePrintHandoverForm = useCallback(
+    async (resource: UserResource) => {
+      if (resource.batch_id) {
+        return handlePrintBatchHandover(resource.batch_id);
+      }
+      try {
+        const data = await prepareHandoverData(resource);
+        if (data) {
+          setPrintData(data);
+          setShowPrintDialog(true);
+        }
+      } catch (error) {
+        console.error("Print Setup Error", error);
+        toast({ title: "Lỗi chuẩn bị in", variant: "destructive" });
+      }
+    },
+    [handlePrintBatchHandover, prepareHandoverData, toast],
+  );
+
+  const handleCreateSigningLink = useCallback(
+    async (resource: UserResource) => {
+      // If resource is already completed/signed, find the signed handover record for this resource
+      if (resource.handover_status === "COMPLETED") {
+        try {
+          // Search in nested resources format
+          let { data: existingHandover } = await supabase
+            .from("asset_handovers")
+            .select("token, status")
+            .contains("resources", { resources: [{ id: resource.id }] })
+            .eq("status", "SIGNED")
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          // Search in direct array format if not found
+          if (!existingHandover) {
+            const { data: arrayFormatHandover } = await supabase
+              .from("asset_handovers")
+              .select("token, status")
+              .contains("resources", [{ id: resource.id }])
+              .eq("status", "SIGNED")
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (arrayFormatHandover) {
+              existingHandover = arrayFormatHandover;
+            }
+          }
+
+          // If found, show the signed link
+          if (existingHandover) {
+            const link = `${window.location.origin}/handover/sign/${existingHandover.token}`;
+            setHandoverLink(link);
+            setHandoverLinks([]); // Clear links list
+            setShowHandoverDialog(true);
+            toast({
+              title: "Đã ký",
+              description: "Tài nguyên này đã được ký biên bản.",
+            });
+            return;
+          }
+
+          // If not found by resource ID, try checking by batch_id if it exists
+          if (resource.batch_id) {
+            const { data: existingBatch } = await supabase
+              .from("asset_handovers")
+              .select("token, status")
+              .eq("batch_id", resource.batch_id)
+              .eq("status", "SIGNED")
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+            if (existingBatch) {
+              const link = `${window.location.origin}/handover/sign/${existingBatch.token}`;
+              setHandoverLink(link);
+              setHandoverLinks([]); // Clear links list
+              setShowHandoverDialog(true);
+              toast({
+                title: "Đã ký",
+                description: "Đợt này đã được ký biên bản.",
+              });
+              return;
+            }
+          }
+        } catch (err) {
+          console.error(
+            "Error looking up signed handover for completed resource:",
+            err,
+          );
+        }
+      }
+
+      // If it has a batch_id, delegate to batch signing
+      if (resource.batch_id) {
+        return handleCreateBatchSigningLink(resource.batch_id);
+      }
+      try {
+        const data = await prepareHandoverData(resource);
+        if (!data) return;
+
+        // Ensure we have a valid employee_id (UUID)
+        const empId = resource.employee_id;
+        if (!empId) {
+          toast({
+            title: "Thiếu thông tin nhân viên",
+            description:
+              "Tài nguyên cần được liên kết với một bản ghi Nhân viên để tạo link ký online.",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        // 1. Check for existing PENDING or SIGNED handover for this resource
+        let { data: existingHandover } = await supabase
+          .from("asset_handovers")
+          .select("token, status")
+          .contains("resources", { resources: [{ id: resource.id }] })
+          .order("status", { ascending: false }) // 'SIGNED' first
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
         if (!existingHandover) {
           const { data: arrayFormatHandover } = await supabase
-            .from('asset_handovers')
-            .select('token, status')
-            .contains('resources', [{ id: resource.id }])
-            .eq('status', 'SIGNED')
-            .order('created_at', { ascending: false })
+            .from("asset_handovers")
+            .select("token, status")
+            .contains("resources", [{ id: resource.id }])
+            .order("status", { ascending: false })
+            .order("created_at", { ascending: false })
             .limit(1)
             .maybeSingle();
           if (arrayFormatHandover) {
@@ -2784,122 +3390,42 @@ export const UserResourcesManager = () => {
           }
         }
 
-        // If found, show the signed link
-        if (existingHandover) {
+        if (existingHandover && existingHandover.status === "SIGNED") {
+          // Reuse existing token only for SIGNED
           const link = `${window.location.origin}/handover/sign/${existingHandover.token}`;
           setHandoverLink(link);
           setHandoverLinks([]); // Clear links list
           setShowHandoverDialog(true);
           toast({
             title: "Đã ký",
-            description: "Tài nguyên này đã được ký biên bản."
+            description: "Tài nguyên này đã được ký biên bản.",
           });
           return;
         }
 
-        // If not found by resource ID, try checking by batch_id if it exists
-        if (resource.batch_id) {
-          const { data: existingBatch } = await supabase
-            .from('asset_handovers')
-            .select('token, status')
-            .eq('batch_id', resource.batch_id)
-            .eq('status', 'SIGNED')
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          if (existingBatch) {
-            const link = `${window.location.origin}/handover/sign/${existingBatch.token}`;
-            setHandoverLink(link);
-            setHandoverLinks([]); // Clear links list
-            setShowHandoverDialog(true);
-            toast({
-              title: "Đã ký",
-              description: "Đợt này đã được ký biên bản."
-            });
-            return;
-          }
-        }
-      } catch (err) {
-        console.error("Error looking up signed handover for completed resource:", err);
-      }
-    }
-
-    // If it has a batch_id, delegate to batch signing
-    if (resource.batch_id) {
-      return handleCreateBatchSigningLink(resource.batch_id);
-    }
-    try {
-      const data = await prepareHandoverData(resource);
-      if (!data) return;
-
-      // Ensure we have a valid employee_id (UUID)
-      const empId = resource.employee_id;
-      if (!empId) {
-        toast({
-          title: "Thiếu thông tin nhân viên",
-          description: "Tài nguyên cần được liên kết với một bản ghi Nhân viên để tạo link ký online.",
-          variant: "destructive"
+        // Show template selection instead of creating immediately
+        setSelectedSignTemplate("KTT"); // Reset to default
+        setPendingSignData({
+          employeeId: empId,
+          resources: data,
+          resourceId: resource.id,
+          existingHandoverId:
+            existingHandover && (existingHandover as any).status === "PENDING"
+              ? (existingHandover as any).token
+              : undefined, // Store token for update if pending
         });
-        return;
-      }
-
-      // 1. Check for existing PENDING or SIGNED handover for this resource
-      let { data: existingHandover } = await supabase
-        .from('asset_handovers')
-        .select('token, status')
-        .contains('resources', { resources: [{ id: resource.id }] })
-        .order('status', { ascending: false }) // 'SIGNED' first
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (!existingHandover) {
-        const { data: arrayFormatHandover } = await supabase
-          .from('asset_handovers')
-          .select('token, status')
-          .contains('resources', [{ id: resource.id }])
-          .order('status', { ascending: false })
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (arrayFormatHandover) {
-          existingHandover = arrayFormatHandover;
-        }
-      }
-
-      if (existingHandover && existingHandover.status === 'SIGNED') {
-        // Reuse existing token only for SIGNED
-        const link = `${window.location.origin}/handover/sign/${existingHandover.token}`;
-        setHandoverLink(link);
-        setHandoverLinks([]); // Clear links list
-        setShowHandoverDialog(true);
+        setShowSignTemplateSelect(true);
+      } catch (error: any) {
+        console.error("Create Link Error", error);
         toast({
-          title: "Đã ký",
-          description: "Tài nguyên này đã được ký biên bản."
+          title: "Lỗi tạo link ký",
+          description: error.message || "Không thể tạo link ký online",
+          variant: "destructive",
         });
-        return;
       }
-
-      // Show template selection instead of creating immediately
-      setSelectedSignTemplate('KTT'); // Reset to default
-      setPendingSignData({
-        employeeId: empId,
-        resources: data,
-        resourceId: resource.id,
-        existingHandoverId: (existingHandover && (existingHandover as any).status === 'PENDING') ? (existingHandover as any).token : undefined // Store token for update if pending
-      });
-      setShowSignTemplateSelect(true);
-
-    } catch (error: any) {
-      console.error("Create Link Error", error);
-      toast({
-        title: "Lỗi tạo link ký",
-        description: error.message || "Không thể tạo link ký online",
-        variant: "destructive"
-      });
-    }
-  }, [prepareHandoverData, toast, handleCreateBatchSigningLink]);
+    },
+    [prepareHandoverData, toast, handleCreateBatchSigningLink],
+  );
 
   const confirmCreateSigningLink = async () => {
     if (!pendingSignData || !user) return;
@@ -2913,28 +3439,33 @@ export const UserResourcesManager = () => {
         created_by: user.id,
         resources: pendingSignData.resources,
         token: pendingSignData.existingHandoverId || token, // Use existing token if updating
-        status: 'PENDING',
+        status: "PENDING",
         batch_id: pendingSignData.batchId || null,
         template_type: selectedSignTemplate,
         is_recall: pendingSignData.isRecall || false,
         recall_reason: pendingSignData.recallReason || null,
-        recall_date: pendingSignData.recallDate || null
+        recall_date: pendingSignData.recallDate || null,
       };
 
-      console.log(pendingSignData.existingHandoverId ? "Updating signing link..." : "Creating signing link with payload:", payload);
+      console.log(
+        pendingSignData.existingHandoverId
+          ? "Updating signing link..."
+          : "Creating signing link with payload:",
+        payload,
+      );
 
       let error;
       if (pendingSignData.existingHandoverId) {
         // Update existing record
         const { error: updateError } = await supabase
-          .from('asset_handovers')
+          .from("asset_handovers")
           .update(payload)
-          .eq('token', pendingSignData.existingHandoverId);
+          .eq("token", pendingSignData.existingHandoverId);
         error = updateError;
       } else {
         // Insert new record
         const { error: insertError } = await supabase
-          .from('asset_handovers')
+          .from("asset_handovers")
           .insert([payload]);
         error = insertError;
       }
@@ -2942,29 +3473,36 @@ export const UserResourcesManager = () => {
       if (error) {
         // Handle common schema errors: PGRST204 (column not found), 42703 (undefined column)
         const errorCode = (error as any).code;
-        const errorMessage = error.message || '';
+        const errorMessage = error.message || "";
 
-        if (errorCode === 'PGRST204' || errorCode === '42703' || errorMessage.includes('column')) {
-          console.warn("Retrying insert/update without template_type/batch_id due to legacy schema:", error);
+        if (
+          errorCode === "PGRST204" ||
+          errorCode === "42703" ||
+          errorMessage.includes("column")
+        ) {
+          console.warn(
+            "Retrying insert/update without template_type/batch_id due to legacy schema:",
+            error,
+          );
 
           const legacyPayload = {
             employee_id: payload.employee_id,
             created_by: payload.created_by,
             resources: payload.resources,
             token: payload.token,
-            status: payload.status
+            status: payload.status,
           };
 
           let retryError;
           if (pendingSignData.existingHandoverId) {
             const { error: rError } = await supabase
-              .from('asset_handovers')
+              .from("asset_handovers")
               .update(legacyPayload)
-              .eq('token', pendingSignData.existingHandoverId);
+              .eq("token", pendingSignData.existingHandoverId);
             retryError = rError;
           } else {
             const { error: rError } = await supabase
-              .from('asset_handovers')
+              .from("asset_handovers")
               .insert([legacyPayload]);
             retryError = rError;
           }
@@ -2982,13 +3520,16 @@ export const UserResourcesManager = () => {
       setShowSignTemplateSelect(false);
       setPendingSignData(null);
       setShowHandoverDialog(true);
-      toast({ title: "Thành công", description: "Đã tạo link ký online thành công!" });
+      toast({
+        title: "Thành công",
+        description: "Đã tạo link ký online thành công!",
+      });
     } catch (error: any) {
       console.error("Confirm Create Link Error", error);
       toast({
         title: "Lỗi tạo link ký",
         description: error.message || "Không thể khởi tạo yêu cầu ký online.",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setSaving(false);
@@ -3003,11 +3544,14 @@ export const UserResourcesManager = () => {
   const handleBulkPrintHandover = async () => {
     try {
       if (selectedIds.size === 0) {
-        toast({ title: "Thông báo", description: "Vui lòng chọn ít nhất một tài nguyên để in." });
+        toast({
+          title: "Thông báo",
+          description: "Vui lòng chọn ít nhất một tài nguyên để in.",
+        });
         return;
       }
 
-      const selectedResources = resources.filter(r => selectedIds.has(r.id));
+      const selectedResources = resources.filter((r) => selectedIds.has(r.id));
       const data = await prepareHandoverData(selectedResources);
       if (data) {
         setPrintData(data);
@@ -3015,7 +3559,11 @@ export const UserResourcesManager = () => {
       }
     } catch (error: any) {
       console.error("Bulk Print Error", error);
-      toast({ title: "Lỗi in ấn", description: error.message, variant: "destructive" });
+      toast({
+        title: "Lỗi in ấn",
+        description: error.message,
+        variant: "destructive",
+      });
     }
   };
 
@@ -3043,24 +3591,41 @@ export const UserResourcesManager = () => {
           {/* Stats Grid */}
           <div className="stat-grid">
             <div className="stat-card">
-              <div className="stat-label">{t('userResources.totalResources')}</div>
+              <div className="stat-label">
+                {t("userResources.totalResources")}
+              </div>
               <div className="stat-val num">{stats.total}</div>
-              <div className="stat-sub">{t('userResources.allocatedDesc')}</div>
+              <div className="stat-sub">{t("userResources.allocatedDesc")}</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">{t('userResources.active')}</div>
+              <div className="stat-label">{t("userResources.active")}</div>
               <div className="stat-val green num">{stats.active}</div>
-              <div className="stat-sub">{t('userResources.activeStableDesc')}</div>
+              <div className="stat-sub">
+                {t("userResources.activeStableDesc")}
+              </div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">{t('userResources.handoverBatches')}</div>
+              <div className="stat-label">
+                {t("userResources.handoverBatches")}
+              </div>
               <div className="stat-val amber num">{stats.batches}</div>
-              <div className="stat-sub">{t('userResources.totalHandoverBatchesDesc')}</div>
+              <div className="stat-sub">
+                {t("userResources.totalHandoverBatchesDesc")}
+              </div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">{t('userResources.expiredOrExpiring')}</div>
-              <div className="stat-val red num">{stats.expired + stats.expiring}</div>
-              <div className="stat-sub">{t('userResources.expiredCountDesc', { expired: stats.expired, expiring: stats.expiring })}</div>
+              <div className="stat-label">
+                {t("userResources.expiredOrExpiring")}
+              </div>
+              <div className="stat-val red num">
+                {stats.expired + stats.expiring}
+              </div>
+              <div className="stat-sub">
+                {t("userResources.expiredCountDesc", {
+                  expired: stats.expired,
+                  expiring: stats.expiring,
+                })}
+              </div>
             </div>
           </div>
 
@@ -3071,16 +3636,19 @@ export const UserResourcesManager = () => {
               {/* Search input with max-w-xs */}
               <div className="relative w-full max-w-xs min-w-[200px]">
                 <Input
-                  placeholder={t('userResources.searchPlaceholder')}
+                  placeholder={t("userResources.searchPlaceholder")}
                   value={searchTerm}
-                  onChange={e => setSearchTerm(e.target.value)}
+                  onChange={(e) => setSearchTerm(e.target.value)}
                   className="h-8 text-[11px] pl-8 border-slate-200 shadow-none focus-visible:ring-0 bg-white"
                 />
                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
               </div>
 
               {/* Employee Filter Combobox */}
-              <Popover open={openEmployeeCombobox} onOpenChange={setOpenEmployeeCombobox}>
+              <Popover
+                open={openEmployeeCombobox}
+                onOpenChange={setOpenEmployeeCombobox}
+              >
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
@@ -3092,8 +3660,10 @@ export const UserResourcesManager = () => {
                       <Users className="w-3.5 h-3.5 text-slate-400" />
                       <span className="truncate">
                         {employeeFilter !== "all"
-                          ? employeesList.find((emp) => emp.id === employeeFilter)?.full_name
-                          : t('userResources.allEmployees')}
+                          ? employeesList.find(
+                              (emp) => emp.id === employeeFilter,
+                            )?.full_name
+                          : t("userResources.allEmployees")}
                       </span>
                     </div>
                     <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
@@ -3101,9 +3671,14 @@ export const UserResourcesManager = () => {
                 </PopoverTrigger>
                 <PopoverContent className="w-[180px] p-0">
                   <Command>
-                    <CommandInput placeholder={t('userResources.searchEmployees')} className="h-8 text-[11px]" />
+                    <CommandInput
+                      placeholder={t("userResources.searchEmployees")}
+                      className="h-8 text-[11px]"
+                    />
                     <CommandList className="max-h-[220px]">
-                      <CommandEmpty className="text-[11px] p-2">{t('userResources.employeeNotFound')}</CommandEmpty>
+                      <CommandEmpty className="text-[11px] p-2">
+                        {t("userResources.employeeNotFound")}
+                      </CommandEmpty>
                       <CommandGroup>
                         <CommandItem
                           value="all"
@@ -3116,15 +3691,23 @@ export const UserResourcesManager = () => {
                           <Check
                             className={cn(
                               "mr-2 h-3.5 w-3.5",
-                              employeeFilter === "all" ? "opacity-100" : "opacity-0"
+                              employeeFilter === "all"
+                                ? "opacity-100"
+                                : "opacity-0",
                             )}
                           />
-                          {t('userResources.allEmployees')}
+                          {t("userResources.allEmployees")}
                         </CommandItem>
                         {employeesList.map((emp) => (
                           <CommandItem
                             key={emp.id}
-                            value={emp.id + " " + emp.full_name + " " + (emp.employee_code || "")}
+                            value={
+                              emp.id +
+                              " " +
+                              emp.full_name +
+                              " " +
+                              (emp.employee_code || "")
+                            }
                             onSelect={() => {
                               setEmployeeFilter(emp.id);
                               setOpenEmployeeCombobox(false);
@@ -3134,12 +3717,18 @@ export const UserResourcesManager = () => {
                             <Check
                               className={cn(
                                 "mr-2 h-3.5 w-3.5",
-                                employeeFilter === emp.id ? "opacity-100" : "opacity-0"
+                                employeeFilter === emp.id
+                                  ? "opacity-100"
+                                  : "opacity-0",
                               )}
                             />
                             <div className="flex flex-col">
-                              <span className="font-medium text-slate-800">{emp.full_name}</span>
-                              <span className="text-[9px] text-slate-400">{emp.employee_code || "N/A"}</span>
+                              <span className="font-medium text-slate-800">
+                                {emp.full_name}
+                              </span>
+                              <span className="text-[9px] text-slate-400">
+                                {emp.employee_code || "N/A"}
+                              </span>
                             </div>
                           </CommandItem>
                         ))}
@@ -3151,39 +3740,129 @@ export const UserResourcesManager = () => {
 
               {/* Segmented controls tabs */}
               <div className="seg-styled">
-                <button className={cn("seg-btn-styled", activeTab === 'all' && "on")} onClick={() => setActiveTab('all')}>{t('userResources.tabAll')}</button>
-                <button className={cn("seg-btn-styled", activeTab === 'active' && "on")} onClick={() => setActiveTab('active')}>{t('userResources.tabActive')}</button>
-                <button className={cn("seg-btn-styled", activeTab === 'expiring' && "on")} onClick={() => setActiveTab('expiring')}>{t('userResources.tabExpiring')}</button>
-                <button className={cn("seg-btn-styled", activeTab === 'expired' && "on")} onClick={() => setActiveTab('expired')}>{t('userResources.tabExpired')}</button>
-                <button className={cn("seg-btn-styled", activeTab === 'handover' && "on")} onClick={() => setActiveTab('handover')}>{t('userResources.tabHandover')}</button>
+                <button
+                  className={cn("seg-btn-styled", activeTab === "all" && "on")}
+                  onClick={() => setActiveTab("all")}
+                >
+                  {t("userResources.tabAll")}
+                </button>
+                <button
+                  className={cn(
+                    "seg-btn-styled",
+                    activeTab === "active" && "on",
+                  )}
+                  onClick={() => setActiveTab("active")}
+                >
+                  {t("userResources.tabActive")}
+                </button>
+                <button
+                  className={cn(
+                    "seg-btn-styled",
+                    activeTab === "expiring" && "on",
+                  )}
+                  onClick={() => setActiveTab("expiring")}
+                >
+                  {t("userResources.tabExpiring")}
+                </button>
+                <button
+                  className={cn(
+                    "seg-btn-styled",
+                    activeTab === "expired" && "on",
+                  )}
+                  onClick={() => setActiveTab("expired")}
+                >
+                  {t("userResources.tabExpired")}
+                </button>
+                <button
+                  className={cn(
+                    "seg-btn-styled",
+                    activeTab === "handover" && "on",
+                  )}
+                  onClick={() => setActiveTab("handover")}
+                >
+                  {t("userResources.tabHandover")}
+                </button>
               </div>
 
               {/* Dropdown Filters */}
-              <select title={t('userResources.colDepartment')} className="h-8 text-[11px] border border-slate-200 rounded px-2.5 bg-white min-w-[120px]" value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)}>
-                <option value="all">{t('userResources.allDepartments')}</option>
-                {Array.from(new Set(employeesList.map(e => e.department).filter(Boolean))).sort().map(d => <option key={d} value={d}>{d}</option>)}
+              <select
+                title={t("userResources.colDepartment")}
+                className="h-8 text-[11px] border border-slate-200 rounded px-2.5 bg-white min-w-[120px]"
+                value={departmentFilter}
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+              >
+                <option value="all">{t("userResources.allDepartments")}</option>
+                {Array.from(
+                  new Set(
+                    employeesList.map((e) => e.department).filter(Boolean),
+                  ),
+                )
+                  .sort()
+                  .map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
               </select>
 
-              <select title="Loại" className="h-8 text-[11px] border border-slate-200 rounded px-2.5 bg-white min-w-[120px]" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
-                <option value="all">{t('userResources.allTypes')}</option>
-                {resourceTypeOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+              <select
+                title="Loại"
+                className="h-8 text-[11px] border border-slate-200 rounded px-2.5 bg-white min-w-[120px]"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+              >
+                <option value="all">{t("userResources.allTypes")}</option>
+                {resourceTypeOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
 
-              <select title="Năm" className="h-8 text-[11px] border border-slate-200 rounded px-2.5 bg-white min-w-[90px]" value={allocationYearFilter} onChange={e => setAllocationYearFilter(e.target.value)}>
-                <option value="all">{t('userResources.allYears')}</option>
-                {[...Array(5)].map((_, i) => { const y = new Date().getFullYear() - i; return <option key={y} value={y.toString()}>{t('userResources.yearPrefix', { year: y })}</option>; })}
+              <select
+                title="Năm"
+                className="h-8 text-[11px] border border-slate-200 rounded px-2.5 bg-white min-w-[90px]"
+                value={allocationYearFilter}
+                onChange={(e) => setAllocationYearFilter(e.target.value)}
+              >
+                <option value="all">{t("userResources.allYears")}</option>
+                {[...Array(5)].map((_, i) => {
+                  const y = new Date().getFullYear() - i;
+                  return (
+                    <option key={y} value={y.toString()}>
+                      {t("userResources.yearPrefix", { year: y })}
+                    </option>
+                  );
+                })}
               </select>
 
-              <Button variant="ghost" size="sm" className="h-8 text-[11px] text-slate-400 px-2.5" onClick={() => {
-                setSearchTerm(''); setEmployeeFilter('all'); setDepartmentFilter('all'); setTypeFilter('all'); setAllocationYearFilter('all'); setExpiryFilter('all');
-              }}>{t('userResources.clearFilters')}</Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 text-[11px] text-slate-400 px-2.5"
+                onClick={() => {
+                  setSearchTerm("");
+                  setEmployeeFilter("all");
+                  setDepartmentFilter("all");
+                  setTypeFilter("all");
+                  setAllocationYearFilter("all");
+                  setExpiryFilter("all");
+                }}
+              >
+                {t("userResources.clearFilters")}
+              </Button>
             </div>
 
             {/* Right: Actions */}
             <div className="flex items-center gap-2 self-end md:self-auto shrink-0">
               {can.addUserResource() && (
-                <Button onClick={() => handleOpenDialog()} variant="default" className="h-8 text-[11px] gap-1 px-3 font-semibold shadow-sm transition-all active:scale-[0.98]">
-                  <Plus className="w-3.5 h-3.5" /> {t('userResources.allocateBtn')}
+                <Button
+                  onClick={() => handleOpenDialog()}
+                  variant="default"
+                  className="h-8 text-[11px] gap-1 px-3 font-semibold shadow-sm transition-all active:scale-[0.98]"
+                >
+                  <Plus className="w-3.5 h-3.5" />{" "}
+                  {t("userResources.allocateBtn")}
                 </Button>
               )}
               <div className="flex items-center gap-1 bg-white p-0.5 rounded border border-slate-200/60 shadow-sm h-8">
@@ -3196,10 +3875,21 @@ export const UserResourcesManager = () => {
                   importConfig={userResourcesImportConfig}
                 />
               </div>
-              <Button variant="outline" size="sm" className="h-8 text-[11px] gap-1 border-slate-200 bg-white shadow-sm" onClick={handlePrintList}>
-                <Printer className="w-3.5 h-3.5" /> {t('userResources.printList')}
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-[11px] gap-1 border-slate-200 bg-white shadow-sm"
+                onClick={handlePrintList}
+              >
+                <Printer className="w-3.5 h-3.5" />{" "}
+                {t("userResources.printList")}
               </Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:bg-slate-100" onClick={() => loadResources()}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-slate-400 hover:bg-slate-100"
+                onClick={() => loadResources()}
+              >
                 <RefreshCw className="w-3.5 h-3.5" />
               </Button>
             </div>
@@ -3209,32 +3899,78 @@ export const UserResourcesManager = () => {
           <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden flex flex-col">
             {selectedIds.size > 0 && (
               <div className="bg-blue-50/80 px-4 py-2 flex justify-between items-center border-b border-blue-100 animate-in fade-in slide-in-from-top-1">
-                <span className="text-xs font-semibold text-blue-700">{t('userResources.selectedCount', { count: selectedIds.size })}</span>
+                <span className="text-xs font-semibold text-blue-700">
+                  {t("userResources.selectedCount", {
+                    count: selectedIds.size,
+                  })}
+                </span>
                 <div className="flex gap-2">
-                  <Button size="sm" variant="outline" className="h-7 text-[10px] border-blue-200 bg-white" onClick={() => handleBulkPrintHandover()}>
-                    <Printer className="w-3 h-3 mr-1" /> {t('userResources.printBulkHandover')}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-[10px] border-blue-200 bg-white"
+                    onClick={() => handleBulkPrintHandover()}
+                  >
+                    <Printer className="w-3 h-3 mr-1" />{" "}
+                    {t("userResources.printBulkHandover")}
                   </Button>
-                  
+
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button size="sm" variant="outline" className="h-7 text-[10px] border-blue-200 bg-white">
-                        <Check className="w-3 h-3 mr-1" /> {t('userResources.updateStatus')}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[10px] border-blue-200 bg-white"
+                      >
+                        <Check className="w-3 h-3 mr-1" />{" "}
+                        {t("userResources.updateStatus")}
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuLabel className="text-[10px] uppercase text-slate-400">{t('userResources.selectNewStatus')}</DropdownMenuLabel>
+                      <DropdownMenuLabel className="text-[10px] uppercase text-slate-400">
+                        {t("userResources.selectNewStatus")}
+                      </DropdownMenuLabel>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('NOT_STARTED')}>{t('userResources.pendingHandover')}</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('IN_PROGRESS')}>{t('userResources.inProgress')}</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('COMPLETED')}>{t('userResources.completedAndSigned')}</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleBulkStatusUpdate('NA')}>{t('userResources.naStatus')}</DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => handleBulkStatusUpdate("NOT_STARTED")}
+                      >
+                        {t("userResources.pendingHandover")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => handleBulkStatusUpdate("IN_PROGRESS")}
+                      >
+                        {t("userResources.inProgress")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => handleBulkStatusUpdate("COMPLETED")}
+                      >
+                        {t("userResources.completedAndSigned")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => handleBulkStatusUpdate("NA")}
+                      >
+                        {t("userResources.naStatus")}
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
 
-                  <Button size="sm" variant="destructive" className="h-7 text-[10px]" onClick={() => setShowBulkDeleteDialog(true)}>
-                    <Trash2 className="w-3 h-3 mr-1" /> {t('userResources.bulkDelete')}
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    className="h-7 text-[10px]"
+                    onClick={() => setShowBulkDeleteDialog(true)}
+                  >
+                    <Trash2 className="w-3 h-3 mr-1" />{" "}
+                    {t("userResources.bulkDelete")}
                   </Button>
-                  <Button size="sm" variant="ghost" className="h-7 text-[10px]" onClick={() => setSelectedIds(new Set())}>{t('userResources.cancel')}</Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 text-[10px]"
+                    onClick={() => setSelectedIds(new Set())}
+                  >
+                    {t("userResources.cancel")}
+                  </Button>
                 </div>
               </div>
             )}
@@ -3246,42 +3982,127 @@ export const UserResourcesManager = () => {
                 <div className="grid grid-cols-[50px_40px_140px_120px_1fr_110px_120px_100px_100px_120px] bg-slate-50 border-b border-slate-200 py-3 px-3 items-center text-[10px] font-bold text-slate-400 uppercase tracking-wider font-heading">
                   <div className="text-center font-heading">STT</div>
                   <div className="flex justify-center">
-                    <input type="checkbox" checked={selectedIds.size === filteredResourcesByExpiry.length && filteredResourcesByExpiry.length > 0} onChange={handleSelectAll} className="h-4 w-4 rounded border-gray-300 text-primary" />
+                    <input
+                      type="checkbox"
+                      checked={
+                        selectedIds.size === filteredResourcesByExpiry.length &&
+                        filteredResourcesByExpiry.length > 0
+                      }
+                      onChange={handleSelectAll}
+                      className="h-4 w-4 rounded border-gray-300 text-primary"
+                    />
                   </div>
-                  <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('employee')}>
-                    {t('userResources.colEmployee')} {sortField === 'employee' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                  <div
+                    className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors"
+                    onClick={() => handleSort("employee")}
+                  >
+                    {t("userResources.colEmployee")}{" "}
+                    {sortField === "employee" ? (
+                      sortOrder === "asc" ? (
+                        <ArrowUp className="w-3 h-3" />
+                      ) : (
+                        <ArrowDown className="w-3 h-3" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="w-3 h-3 opacity-30" />
+                    )}
                   </div>
-                  <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('department')}>
-                    {t('userResources.colDepartment')} {sortField === 'department' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                  <div
+                    className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors"
+                    onClick={() => handleSort("department")}
+                  >
+                    {t("userResources.colDepartment")}{" "}
+                    {sortField === "department" ? (
+                      sortOrder === "asc" ? (
+                        <ArrowUp className="w-3 h-3" />
+                      ) : (
+                        <ArrowDown className="w-3 h-3" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="w-3 h-3 opacity-30" />
+                    )}
                   </div>
-                  <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('resource_name')}>
-                    {t('userResources.colResourceInfo')} {sortField === 'resource_name' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                  <div
+                    className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors"
+                    onClick={() => handleSort("resource_name")}
+                  >
+                    {t("userResources.colResourceInfo")}{" "}
+                    {sortField === "resource_name" ? (
+                      sortOrder === "asc" ? (
+                        <ArrowUp className="w-3 h-3" />
+                      ) : (
+                        <ArrowDown className="w-3 h-3" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="w-3 h-3 opacity-30" />
+                    )}
                   </div>
-                  <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('status')}>
-                    {t('userResources.colStatus')} {sortField === 'status' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                  <div
+                    className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors"
+                    onClick={() => handleSort("status")}
+                  >
+                    {t("userResources.colStatus")}{" "}
+                    {sortField === "status" ? (
+                      sortOrder === "asc" ? (
+                        <ArrowUp className="w-3 h-3" />
+                      ) : (
+                        <ArrowDown className="w-3 h-3" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="w-3 h-3 opacity-30" />
+                    )}
                   </div>
-                  <div>{t('userResources.colHandover')}</div>
-                  <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('allocated_date')}>
-                    {t('userResources.colAllocatedDate')} {sortField === 'allocated_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                  <div>{t("userResources.colHandover")}</div>
+                  <div
+                    className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors"
+                    onClick={() => handleSort("allocated_date")}
+                  >
+                    {t("userResources.colAllocatedDate")}{" "}
+                    {sortField === "allocated_date" ? (
+                      sortOrder === "asc" ? (
+                        <ArrowUp className="w-3 h-3" />
+                      ) : (
+                        <ArrowDown className="w-3 h-3" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="w-3 h-3 opacity-30" />
+                    )}
                   </div>
-                  <div className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors" onClick={() => handleSort('expiry_date')}>
-                    {t('userResources.colExpiryDate')} {sortField === 'expiry_date' ? (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-30" />}
+                  <div
+                    className="flex items-center gap-1 cursor-pointer hover:text-slate-600 transition-colors"
+                    onClick={() => handleSort("expiry_date")}
+                  >
+                    {t("userResources.colExpiryDate")}{" "}
+                    {sortField === "expiry_date" ? (
+                      sortOrder === "asc" ? (
+                        <ArrowUp className="w-3 h-3" />
+                      ) : (
+                        <ArrowDown className="w-3 h-3" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="w-3 h-3 opacity-30" />
+                    )}
                   </div>
-                  <div className="text-right">{t('userResources.colActions')}</div>
+                  <div className="text-right">
+                    {t("userResources.colActions")}
+                  </div>
                 </div>
 
                 <div className="flex-1 overflow-y-auto max-h-[calc(100vh-380px)] bg-slate-50/10">
                   {filteredResourcesByExpiry.length === 0 ? (
                     <div className="p-12 text-center flex flex-col items-center gap-2">
                       <FileText className="w-8 h-8 text-slate-200" />
-                      <p className="text-sm text-slate-400">Không tìm thấy dữ liệu tài nguyên phù hợp</p>
+                      <p className="text-sm text-slate-400">
+                        Không tìm thấy dữ liệu tài nguyên phù hợp
+                      </p>
                     </div>
                   ) : (
                     <>
                       {/* Render unified displayList with sequential STT numbers */}
                       {displayList.map((item, index) => {
-                        const sttNumber = ((currentPage - 1) * pageSize) + index + 1;
-                        if (item.type === 'batch') {
+                        const sttNumber =
+                          (currentPage - 1) * pageSize + index + 1;
+                        if (item.type === "batch") {
                           return (
                             <BatchGroupComponent
                               key={item.batchId}
@@ -3300,7 +4121,9 @@ export const UserResourcesManager = () => {
                               onPrintSingle={handlePrintHandoverForm}
                               onSignSingle={handleCreateSigningLink}
                               onPrintFromTemplate={handlePrintFromTemplate}
-                              onPrintBatchFromTemplate={handlePrintBatchFromTemplate}
+                              onPrintBatchFromTemplate={
+                                handlePrintBatchFromTemplate
+                              }
                               onRecallBatch={handleBatchRecall}
                               onUpdateBatchStatus={handleUpdateBatchStatus}
                               onCloneBatch={handleOpenCloneDialog}
@@ -3322,7 +4145,9 @@ export const UserResourcesManager = () => {
                               onPrint={handlePrintHandoverForm}
                               onSign={handleCreateSigningLink}
                               onPrintFromTemplate={handlePrintFromTemplate}
-                              onClone={(res) => handleOpenCloneDialog(null, [res])}
+                              onClone={(res) =>
+                                handleOpenCloneDialog(null, [res])
+                              }
                               canEdit={can.editUserResource()}
                               canDelete={can.deleteUserResource()}
                               stt={sttNumber}
@@ -3340,20 +4165,38 @@ export const UserResourcesManager = () => {
             {totalPages > 1 && (
               <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-t border-slate-200 sm:px-6">
                 <div className="flex flex-1 justify-between sm:hidden">
-                  <Button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} variant="outline" size="sm">{t('userResources.previous')}</Button>
-                  <Button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} variant="outline" size="sm">{t('userResources.next')}</Button>
+                  <Button
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    variant="outline"
+                    size="sm"
+                  >
+                    {t("userResources.previous")}
+                  </Button>
+                  <Button
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                    disabled={currentPage === totalPages}
+                    variant="outline"
+                    size="sm"
+                  >
+                    {t("userResources.next")}
+                  </Button>
                 </div>
                 <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
                   <div className="flex items-center gap-4">
                     <p className="text-sm text-slate-700">
-                      {t('userResources.showingResults', {
+                      {t("userResources.showingResults", {
                         start: (currentPage - 1) * pageSize + 1,
                         end: Math.min(currentPage * pageSize, totalCount),
-                        total: totalCount
+                        total: totalCount,
                       })}
                     </p>
                     <div className="flex items-center gap-1.5 ml-4">
-                      <span className="text-xs text-slate-500">{t('userResources.pageSize')}</span>
+                      <span className="text-xs text-slate-500">
+                        {t("userResources.pageSize")}
+                      </span>
                       <select
                         className="h-8 rounded border-slate-200 bg-white text-xs"
                         value={pageSize}
@@ -3370,14 +4213,31 @@ export const UserResourcesManager = () => {
                     </div>
                   </div>
                   <div>
-                    <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
-                      <Button variant="outline" className="relative inline-flex items-center rounded-l-md px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
+                    <nav
+                      className="isolate inline-flex -space-x-px rounded-md shadow-sm"
+                      aria-label="Pagination"
+                    >
+                      <Button
+                        variant="outline"
+                        className="relative inline-flex items-center rounded-l-md px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50"
+                        onClick={() =>
+                          setCurrentPage((p) => Math.max(1, p - 1))
+                        }
+                        disabled={currentPage === 1}
+                      >
                         <span className="sr-only">Previous</span>❮
                       </Button>
                       <span className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-300 focus:outline-offset-0">
                         {currentPage} / {totalPages}
                       </span>
-                      <Button variant="outline" className="relative inline-flex items-center rounded-r-md px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
+                      <Button
+                        variant="outline"
+                        className="relative inline-flex items-center rounded-r-md px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50"
+                        onClick={() =>
+                          setCurrentPage((p) => Math.min(totalPages, p + 1))
+                        }
+                        disabled={currentPage === totalPages}
+                      >
                         <span className="sr-only">Next</span>❯
                       </Button>
                     </nav>
@@ -3388,20 +4248,32 @@ export const UserResourcesManager = () => {
           </div>
 
           {/* Bulk Delete Confirmation Dialog */}
-          <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+          <Dialog
+            open={showBulkDeleteDialog}
+            onOpenChange={setShowBulkDeleteDialog}
+          >
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>{t('userResources.confirmBulkDelete')}</DialogTitle>
+                <DialogTitle>
+                  {t("userResources.confirmBulkDelete")}
+                </DialogTitle>
                 <DialogDescription>
-                  {t('userResources.confirmBulkDeleteDesc', { count: selectedIds.size })}
+                  {t("userResources.confirmBulkDeleteDesc", {
+                    count: selectedIds.size,
+                  })}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
-                  {t('userResources.cancel')}
+                <Button
+                  variant="outline"
+                  onClick={() => setShowBulkDeleteDialog(false)}
+                >
+                  {t("userResources.cancel")}
                 </Button>
                 <Button variant="destructive" onClick={handleBulkDelete}>
-                  {t('userResources.deleteSelected', { count: selectedIds.size })}
+                  {t("userResources.deleteSelected", {
+                    count: selectedIds.size,
+                  })}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -3436,33 +4308,54 @@ export const UserResourcesManager = () => {
           <Dialog open={showRecallDialog} onOpenChange={setShowRecallDialog}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle className="text-red-600">{t('userResources.confirmRecall')}</DialogTitle>
+                <DialogTitle className="text-red-600">
+                  {t("userResources.confirmRecall")}
+                </DialogTitle>
                 <DialogDescription>
                   {recallingResources.length === 1 ? (
-                    <>{t('userResources.recallSingleDesc', 'Bạn chuẩn bị thu hồi tài nguyên {{name}} từ nhân viên {{employee}}.', {
-                      name: recallingResources[0]?.resource_name,
-                      employee: recallingResources[0]?.profiles?.full_name
-                    })}</>
+                    <>
+                      {t(
+                        "userResources.recallSingleDesc",
+                        "Bạn chuẩn bị thu hồi tài nguyên {{name}} từ nhân viên {{employee}}.",
+                        {
+                          name: recallingResources[0]?.resource_name,
+                          employee: recallingResources[0]?.profiles?.full_name,
+                        },
+                      )}
+                    </>
                   ) : (
-                    <>{t('userResources.recallMultipleDesc', 'Bạn chuẩn bị thu hồi {{count}} tài nguyên trong đợt này từ nhân viên {{employee}}.', {
-                      count: recallingResources.length,
-                      employee: recallingResources[0]?.profiles?.full_name
-                    })}</>
+                    <>
+                      {t(
+                        "userResources.recallMultipleDesc",
+                        "Bạn chuẩn bị thu hồi {{count}} tài nguyên trong đợt này từ nhân viên {{employee}}.",
+                        {
+                          count: recallingResources.length,
+                          employee: recallingResources[0]?.profiles?.full_name,
+                        },
+                      )}
+                    </>
                   )}
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid items-center gap-2">
-                  <Label htmlFor="recallReason">{t('userResources.recallReason', 'Lý do thu hồi')}</Label>
+                  <Label htmlFor="recallReason">
+                    {t("userResources.recallReason", "Lý do thu hồi")}
+                  </Label>
                   <Input
                     id="recallReason"
                     value={recallReason}
                     onChange={(e) => setRecallReason(e.target.value)}
-                    placeholder={t('userResources.recallReasonPlaceholder', 'VD: Nhân viên nghỉ việc, Đổi thiết bị mới...')}
+                    placeholder={t(
+                      "userResources.recallReasonPlaceholder",
+                      "VD: Nhân viên nghỉ việc, Đổi thiết bị mới...",
+                    )}
                   />
                 </div>
                 <div className="grid items-center gap-2">
-                  <Label htmlFor="recallDate">{t('userResources.recallDate', 'Ngày thu hồi')}</Label>
+                  <Label htmlFor="recallDate">
+                    {t("userResources.recallDate", "Ngày thu hồi")}
+                  </Label>
                   <Input
                     id="recallDate"
                     type="date"
@@ -3472,8 +4365,12 @@ export const UserResourcesManager = () => {
                 </div>
               </div>
               <DialogFooter className="flex flex-col sm:flex-row gap-2">
-                <Button variant="outline" onClick={() => setShowRecallDialog(false)} className="sm:flex-1">
-                  {t('userResources.cancel')}
+                <Button
+                  variant="outline"
+                  onClick={() => setShowRecallDialog(false)}
+                  className="sm:flex-1"
+                >
+                  {t("userResources.cancel")}
                 </Button>
                 <Button
                   variant="outline"
@@ -3481,59 +4378,111 @@ export const UserResourcesManager = () => {
                   onClick={handleCreateRecallSigningLink}
                   disabled={saving || !recallReason.trim()}
                 >
-                  {saving ? <RefreshCw className="h-4 w-4 mr-2 animate-spin" /> : <ExternalLink className="h-4 w-4 mr-2" />}
-                  {t('userResources.confirmAndCreateSigningLink', 'Xác nhận & Tạo link ký online')}
+                  {saving ? (
+                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                  )}
+                  {t(
+                    "userResources.confirmAndCreateSigningLink",
+                    "Xác nhận & Tạo link ký online",
+                  )}
                 </Button>
-                <Button variant="destructive" onClick={handleConfirmRecall} disabled={saving || !recallReason.trim()} className="sm:flex-1">
-                  {saving ? t('common.loading') : t('userResources.confirmRecallAndPrint', 'Xác nhận thu hồi & In')}
+                <Button
+                  variant="destructive"
+                  onClick={handleConfirmRecall}
+                  disabled={saving || !recallReason.trim()}
+                  className="sm:flex-1"
+                >
+                  {saving
+                    ? t("common.loading")
+                    : t(
+                        "userResources.confirmRecallAndPrint",
+                        "Xác nhận thu hồi & In",
+                      )}
                 </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
           {/* Sign Template Selection Dialog */}
-          <Dialog open={showSignTemplateSelect} onOpenChange={setShowSignTemplateSelect}>
+          <Dialog
+            open={showSignTemplateSelect}
+            onOpenChange={setShowSignTemplateSelect}
+          >
             <DialogContent className="sm:max-w-[450px]">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <LinkIcon className="h-5 w-5 text-blue-600" />
-                  {t('userResources.selectSignTemplate', 'Chọn Mẫu Ký Online')}
+                  {t("userResources.selectSignTemplate", "Chọn Mẫu Ký Online")}
                 </DialogTitle>
                 <DialogDescription>
-                  {t('userResources.selectSignTemplateDesc', 'Vui lòng chọn mẫu biên bản handover để tạo link ký online cho nhân viên.')}
+                  {t(
+                    "userResources.selectSignTemplateDesc",
+                    "Vui lòng chọn mẫu biên bản handover để tạo link ký online cho nhân viên.",
+                  )}
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-3 py-4">
                 <div className="flex flex-col gap-2">
                   {(() => {
-                    const dbTemplates = Array.isArray(companies) ? companies : [];
-                    const staticTflex = { id: 'TFLEX', company_name: 'TFLEXVN', code: 'TFLEX' };
-                    
+                    const dbTemplates = Array.isArray(companies)
+                      ? companies
+                      : [];
+                    const staticTflex = {
+                      id: "TFLEX",
+                      company_name: "TFLEXVN",
+                      code: "TFLEX",
+                    };
+
                     // Merge and avoid double show if it already exists in DB
-                    const hasTflex = dbTemplates.some(c => 
-                        (c.company_name || c.name || '').toUpperCase().includes('TFLEX') || 
-                        (c.company_name || c.name || '').toUpperCase().includes('T-FLEX') || 
-                        (c.code || c.company_code || '').toUpperCase() === 'TFLEX' ||
-                        (c.code || c.company_code || '').toUpperCase() === 'TFL'
+                    const hasTflex = dbTemplates.some(
+                      (c) =>
+                        (c.company_name || c.name || "")
+                          .toUpperCase()
+                          .includes("TFLEX") ||
+                        (c.company_name || c.name || "")
+                          .toUpperCase()
+                          .includes("T-FLEX") ||
+                        (c.code || c.company_code || "").toUpperCase() ===
+                          "TFLEX" ||
+                        (c.code || c.company_code || "").toUpperCase() ===
+                          "TFL",
                     );
-                    
-                    const list = hasTflex ? dbTemplates : [...dbTemplates, staticTflex];
-                    
+
+                    const list = hasTflex
+                      ? dbTemplates
+                      : [...dbTemplates, staticTflex];
+
                     return list.map((company) => (
                       <div
                         key={company.id}
-                        onClick={() => setSelectedSignTemplate(company.code || company.company_code || company.id)}
+                        onClick={() =>
+                          setSelectedSignTemplate(
+                            company.code || company.company_code || company.id,
+                          )
+                        }
                         className={cn(
                           "flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all duration-200",
-                          selectedSignTemplate === (company.code || company.company_code || company.id)
+                          selectedSignTemplate ===
+                            (company.code || company.company_code || company.id)
                             ? "border-blue-600 bg-blue-50/50 shadow-sm"
-                            : "border-slate-100 hover:border-slate-200 hover:bg-slate-50"
+                            : "border-slate-100 hover:border-slate-200 hover:bg-slate-50",
                         )}
                       >
                         <div className="flex flex-col">
-                          <span className="font-bold text-slate-800">{company.name || company.company_name || 'Standard Template'}</span>
-                          <span className="text-[10px] text-slate-400 font-mono uppercase tracking-widest">{company.code || company.company_code || 'TEMPLATE'}</span>
+                          <span className="font-bold text-slate-800">
+                            {company.name ||
+                              company.company_name ||
+                              "Standard Template"}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-mono uppercase tracking-widest">
+                            {company.code || company.company_code || "TEMPLATE"}
+                          </span>
                         </div>
-                        {selectedSignTemplate === (company.code || company.company_code || company.id) && (
+                        {selectedSignTemplate ===
+                          (company.code ||
+                            company.company_code ||
+                            company.id) && (
                           <div className="bg-blue-600 rounded-full p-1">
                             <Check className="h-3 w-3 text-white" />
                           </div>
@@ -3544,11 +4493,15 @@ export const UserResourcesManager = () => {
                 </div>
               </div>
               <DialogFooter>
-                <Button variant="ghost" onClick={() => setShowSignTemplateSelect(false)} className="text-slate-500">
-                  {t('userResources.cancel')}
+                <Button
+                  variant="ghost"
+                  onClick={() => setShowSignTemplateSelect(false)}
+                  className="text-slate-500"
+                >
+                  {t("userResources.cancel")}
                 </Button>
-                <Button 
-                  onClick={confirmCreateSigningLink} 
+                <Button
+                  onClick={confirmCreateSigningLink}
                   disabled={!selectedSignTemplate || saving}
                   className="bg-blue-600 hover:bg-blue-700 text-white gap-2 font-bold min-w-[140px]"
                 >
@@ -3557,50 +4510,76 @@ export const UserResourcesManager = () => {
                   ) : (
                     <ExternalLink className="h-4 w-4" />
                   )}
-                  {t('userResources.createSigningLinkBtn', 'Tạo link ký ngay')}
+                  {t("userResources.createSigningLinkBtn", "Tạo link ký ngay")}
                 </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
 
           {/* Handover Link Dialog */}
-          <Dialog open={showHandoverDialog} onOpenChange={setShowHandoverDialog}>
+          <Dialog
+            open={showHandoverDialog}
+            onOpenChange={setShowHandoverDialog}
+          >
             <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2 text-slate-800">
-                  <span>✅</span> {handoverLinks.length > 1 ? t('userResources.signedDocumentsList', 'Danh sách biên bản đã ký') : t('userResources.handoverLinkCreated', 'Link Bàn giao đã tạo')}
+                  <span>✅</span>{" "}
+                  {handoverLinks.length > 1
+                    ? t(
+                        "userResources.signedDocumentsList",
+                        "Danh sách biên bản đã ký",
+                      )
+                    : t(
+                        "userResources.handoverLinkCreated",
+                        "Link Bàn giao đã tạo",
+                      )}
                 </DialogTitle>
                 <DialogDescription>
-                  {handoverLinks.length > 1 
-                    ? t('userResources.multipleSignedDocsDesc', 'Đợt này có nhiều biên bản đã ký riêng biệt. Vui lòng chọn biên bản tương ứng bên dưới:')
-                    : t('userResources.sendLinkToEmployee', 'Gửi link này cho nhân viên để thực hiện ký nhận bàn giao kỹ thuật số.')
-                  }
+                  {handoverLinks.length > 1
+                    ? t(
+                        "userResources.multipleSignedDocsDesc",
+                        "Đợt này có nhiều biên bản đã ký riêng biệt. Vui lòng chọn biên bản tương ứng bên dưới:",
+                      )
+                    : t(
+                        "userResources.sendLinkToEmployee",
+                        "Gửi link này cho nhân viên để thực hiện ký nhận bàn giao kỹ thuật số.",
+                      )}
                 </DialogDescription>
               </DialogHeader>
-              
+
               {handoverLinks.length > 1 ? (
                 <div className="space-y-3 mt-4 max-h-[300px] overflow-y-auto pr-1">
                   {handoverLinks.map((linkObj, idx) => (
-                    <div key={idx} className="p-3 border rounded-lg bg-slate-50 flex flex-col gap-2 hover:bg-slate-100/70 transition-colors">
+                    <div
+                      key={idx}
+                      className="p-3 border rounded-lg bg-slate-50 flex flex-col gap-2 hover:bg-slate-100/70 transition-colors"
+                    >
                       <div className="text-xs font-bold text-slate-700 leading-tight">
                         {linkObj.label}
                       </div>
                       <div className="flex items-center gap-1.5 justify-end">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           className="h-8 text-xs px-2.5"
                           onClick={() => {
                             navigator.clipboard.writeText(linkObj.url);
-                            toast({ title: t('userResources.copied', 'Đã sao chép'), description: t('userResources.handoverLinkCopied', 'Link bàn giao đã được copy vào clipboard') });
+                            toast({
+                              title: t("userResources.copied", "Đã sao chép"),
+                              description: t(
+                                "userResources.handoverLinkCopied",
+                                "Link bàn giao đã được copy vào clipboard",
+                              ),
+                            });
                           }}
                         >
                           📋 Sao chép
                         </Button>
-                        <Button 
-                          size="sm" 
+                        <Button
+                          size="sm"
                           className="h-8 text-xs px-2.5 bg-blue-600 hover:bg-blue-700 text-white"
-                          onClick={() => window.open(linkObj.url, '_blank')}
+                          onClick={() => window.open(linkObj.url, "_blank")}
                         >
                           🔗 Mở link
                         </Button>
@@ -3611,18 +4590,29 @@ export const UserResourcesManager = () => {
               ) : (
                 <div className="flex items-center space-x-2 mt-4">
                   <Input value={handoverLink} readOnly />
-                  <Button onClick={() => {
-                    navigator.clipboard.writeText(handoverLink);
-                    toast({ title: t('userResources.copied', 'Đã sao chép'), description: t('userResources.handoverLinkCopied', 'Link bàn giao đã được copy vào clipboard') });
-                  }} size="icon">
+                  <Button
+                    onClick={() => {
+                      navigator.clipboard.writeText(handoverLink);
+                      toast({
+                        title: t("userResources.copied", "Đã sao chép"),
+                        description: t(
+                          "userResources.handoverLinkCopied",
+                          "Link bàn giao đã được copy vào clipboard",
+                        ),
+                      });
+                    }}
+                    size="icon"
+                  >
                     <span className="sr-only">Copy</span>
                     📋
                   </Button>
                 </div>
               )}
-              
+
               <DialogFooter className="mt-4">
-                <Button onClick={() => setShowHandoverDialog(false)}>{t('common.close', 'Đóng')}</Button>
+                <Button onClick={() => setShowHandoverDialog(false)}>
+                  {t("common.close", "Đóng")}
+                </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -3644,28 +4634,36 @@ export const UserResourcesManager = () => {
             saving={saving}
           />
 
-
-
           {/* Clone Batch Dialog */}
           <Dialog open={showCloneDialog} onOpenChange={setShowCloneDialog}>
             <DialogContent className="max-w-[500px] border-none shadow-2xl p-0 overflow-hidden rounded-xl">
               <DialogHeader className="p-6 pb-4 bg-gradient-to-b from-slate-50 to-white border-b border-slate-100">
                 <DialogTitle className="text-xl font-extrabold text-slate-800 flex items-center gap-2">
                   <Copy className="w-5 h-5 text-amber-500" />
-                  {t('userResources.cloneBatchTitle')}
+                  {t("userResources.cloneBatchTitle")}
                 </DialogTitle>
                 <DialogDescription className="text-slate-500 font-medium">
-                  {t('userResources.cloneBatchDesc', { batchId: cloningBatchId || t('userResources.individualResource') })}
+                  {t("userResources.cloneBatchDesc", {
+                    batchId:
+                      cloningBatchId || t("userResources.individualResource"),
+                  })}
                 </DialogDescription>
               </DialogHeader>
 
               <div className="p-6 space-y-4">
                 {/* 1. New Recipient Selection */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="cloneNewRecipient" className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                    <Users className="w-4 h-4 text-slate-400" /> {t('userResources.newRecipient')}
+                  <Label
+                    htmlFor="cloneNewRecipient"
+                    className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5"
+                  >
+                    <Users className="w-4 h-4 text-slate-400" />{" "}
+                    {t("userResources.newRecipient")}
                   </Label>
-                  <Popover open={openCloneRecipientCombobox} onOpenChange={setOpenCloneRecipientCombobox}>
+                  <Popover
+                    open={openCloneRecipientCombobox}
+                    onOpenChange={setOpenCloneRecipientCombobox}
+                  >
                     <PopoverTrigger asChild>
                       <Button
                         variant="outline"
@@ -3676,10 +4674,15 @@ export const UserResourcesManager = () => {
                         <div className="flex items-center gap-2 truncate">
                           {cloneNewRecipientId ? (
                             <span className="truncate">
-                              {employeesList.find((emp) => emp.id === cloneNewRecipientId)?.full_name || t('userResources.dialog.beneficiary')}
+                              {employeesList.find(
+                                (emp) => emp.id === cloneNewRecipientId,
+                              )?.full_name ||
+                                t("userResources.dialog.beneficiary")}
                             </span>
                           ) : (
-                            <span className="text-slate-400">{t('userResources.selectNewRecipient')}</span>
+                            <span className="text-slate-400">
+                              {t("userResources.selectNewRecipient")}
+                            </span>
                           )}
                         </div>
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -3687,14 +4690,27 @@ export const UserResourcesManager = () => {
                     </PopoverTrigger>
                     <PopoverContent className="w-[450px] p-0" align="start">
                       <Command>
-                        <CommandInput placeholder={t('userResources.searchEmployeePlaceholder')} className="h-9" />
+                        <CommandInput
+                          placeholder={t(
+                            "userResources.searchEmployeePlaceholder",
+                          )}
+                          className="h-9"
+                        />
                         <CommandList>
-                          <CommandEmpty>{t('userResources.dialog.noEmployeeFound')}</CommandEmpty>
+                          <CommandEmpty>
+                            {t("userResources.dialog.noEmployeeFound")}
+                          </CommandEmpty>
                           <CommandGroup>
                             {employeesList.map((emp) => (
                               <CommandItem
                                 key={emp.id}
-                                value={emp.id + " " + emp.full_name + " " + (emp.employee_code || "")}
+                                value={
+                                  emp.id +
+                                  " " +
+                                  emp.full_name +
+                                  " " +
+                                  (emp.employee_code || "")
+                                }
                                 onSelect={() => {
                                   setCloneNewRecipientId(emp.id);
                                   setOpenCloneRecipientCombobox(false);
@@ -3703,12 +4719,19 @@ export const UserResourcesManager = () => {
                                 <Check
                                   className={cn(
                                     "mr-2 h-4 w-4 text-amber-500",
-                                    cloneNewRecipientId === emp.id ? "opacity-100" : "opacity-0"
+                                    cloneNewRecipientId === emp.id
+                                      ? "opacity-100"
+                                      : "opacity-0",
                                   )}
                                 />
                                 <div className="flex flex-col">
-                                  <span className="text-sm font-semibold text-slate-700">{emp.full_name}</span>
-                                  <span className="text-[10px] text-slate-400">{emp.employee_code || "N/A"} - {emp.department || "N/A"}</span>
+                                  <span className="text-sm font-semibold text-slate-700">
+                                    {emp.full_name}
+                                  </span>
+                                  <span className="text-[10px] text-slate-400">
+                                    {emp.employee_code || "N/A"} -{" "}
+                                    {emp.department || "N/A"}
+                                  </span>
                                 </div>
                               </CommandItem>
                             ))}
@@ -3721,8 +4744,11 @@ export const UserResourcesManager = () => {
 
                 {/* 2. New Handover Date */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="cloneHandoverDate" className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    {t('userResources.newHandoverDate')}
+                  <Label
+                    htmlFor="cloneHandoverDate"
+                    className="text-xs font-bold text-slate-600 uppercase tracking-wider"
+                  >
+                    {t("userResources.newHandoverDate")}
                   </Label>
                   <Input
                     id="cloneHandoverDate"
@@ -3736,8 +4762,11 @@ export const UserResourcesManager = () => {
                 {/* 3. Deliverer HR / Deliverer IT */}
                 <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-100">
                   <div className="space-y-1.5">
-                    <Label htmlFor="cloneHrDeliverer" className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                      {t('userResources.delivererHr')}
+                    <Label
+                      htmlFor="cloneHrDeliverer"
+                      className="text-xs font-bold text-slate-600 uppercase tracking-wider"
+                    >
+                      {t("userResources.delivererHr")}
                     </Label>
                     <select
                       id="cloneHrDeliverer"
@@ -3746,8 +4775,10 @@ export const UserResourcesManager = () => {
                       onChange={(e) => setCloneHrDelivererId(e.target.value)}
                       className="w-full h-10 px-3 border border-slate-200 rounded-md bg-white text-sm text-slate-700 font-medium shadow-sm focus:border-amber-500 focus:outline-none"
                     >
-                      <option value="">{t('userResources.selectHrDeliverer')}</option>
-                      {employeesList.map(emp => (
+                      <option value="">
+                        {t("userResources.selectHrDeliverer")}
+                      </option>
+                      {employeesList.map((emp) => (
                         <option key={emp.id} value={emp.id}>
                           {emp.full_name}
                         </option>
@@ -3756,8 +4787,11 @@ export const UserResourcesManager = () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="cloneItDeliverer" className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                      {t('userResources.delivererIt')}
+                    <Label
+                      htmlFor="cloneItDeliverer"
+                      className="text-xs font-bold text-slate-600 uppercase tracking-wider"
+                    >
+                      {t("userResources.delivererIt")}
                     </Label>
                     <select
                       id="cloneItDeliverer"
@@ -3766,8 +4800,10 @@ export const UserResourcesManager = () => {
                       onChange={(e) => setCloneItDelivererId(e.target.value)}
                       className="w-full h-10 px-3 border border-slate-200 rounded-md bg-white text-sm text-slate-700 font-medium shadow-sm focus:border-amber-500 focus:outline-none"
                     >
-                      <option value="">{t('userResources.selectItDeliverer')}</option>
-                      {employeesList.map(emp => (
+                      <option value="">
+                        {t("userResources.selectItDeliverer")}
+                      </option>
+                      {employeesList.map((emp) => (
                         <option key={emp.id} value={emp.id}>
                           {emp.full_name}
                         </option>
@@ -3779,13 +4815,23 @@ export const UserResourcesManager = () => {
                 {/* 4. Cloned Items Preview Badge List */}
                 <div className="pt-2">
                   <Label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                    {t('userResources.resourcesToClone', { count: cloningResources.length })}
+                    {t("userResources.resourcesToClone", {
+                      count: cloningResources.length,
+                    })}
                   </Label>
                   <div className="mt-1.5 max-h-[100px] overflow-y-auto border border-slate-100 bg-slate-50/50 rounded-lg p-2.5 space-y-1">
                     {cloningResources.map((item, idx) => (
-                      <div key={item.id || idx} className="flex justify-between items-center text-xs font-medium text-slate-600 bg-white px-2 py-1 border border-slate-100 rounded shadow-sm">
-                        <span className="truncate max-w-[280px] font-bold text-slate-700">{item.resource_name}</span>
-                        <span className="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded font-mono uppercase">{RESOURCE_TYPE_LABELS[item.resource_type] || item.resource_type}</span>
+                      <div
+                        key={item.id || idx}
+                        className="flex justify-between items-center text-xs font-medium text-slate-600 bg-white px-2 py-1 border border-slate-100 rounded shadow-sm"
+                      >
+                        <span className="truncate max-w-[280px] font-bold text-slate-700">
+                          {item.resource_name}
+                        </span>
+                        <span className="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded font-mono uppercase">
+                          {RESOURCE_TYPE_LABELS[item.resource_type] ||
+                            item.resource_type}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -3793,12 +4839,18 @@ export const UserResourcesManager = () => {
               </div>
 
               <DialogFooter className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-between sm:justify-between w-full">
-                <Button type="button" variant="outline" onClick={() => setShowCloneDialog(false)} disabled={saving} className="border-slate-200">
-                  {t('userResources.cancelBtn')}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowCloneDialog(false)}
+                  disabled={saving}
+                  className="border-slate-200"
+                >
+                  {t("userResources.cancelBtn")}
                 </Button>
-                <Button 
-                  type="button" 
-                  onClick={handleConfirmCloneBatch} 
+                <Button
+                  type="button"
+                  onClick={handleConfirmCloneBatch}
                   disabled={saving || !cloneNewRecipientId}
                   className="bg-amber-600 hover:bg-amber-700 text-white font-semibold shadow-md shadow-amber-600/10"
                 >
@@ -3807,7 +4859,7 @@ export const UserResourcesManager = () => {
                   ) : (
                     <Copy className="h-4 w-4 mr-2" />
                   )}
-                  {t('userResources.confirmCloneBtn')}
+                  {t("userResources.confirmCloneBtn")}
                 </Button>
               </DialogFooter>
             </DialogContent>
