@@ -865,10 +865,10 @@ html.global-theme-scale label {
 
 /* 3. Global Primary Color */
 html.global-theme-color {
-  --primary: var(--global-theme-primary);
-  --ring: var(--global-theme-primary);
-  --accent: var(--global-theme-accent);
-  --accent-foreground: var(--global-theme-accent-foreground);
+  --primary: var(--global-theme-primary, 220 79% 15%);
+  --ring: var(--global-theme-primary, 220 79% 15%);
+  --accent: var(--global-theme-accent, 210 100% 96%);
+  --accent-foreground: var(--global-theme-accent-foreground, 220 79% 15%);
 }
 
 /* 4. Global Table Density */
@@ -999,4 +999,27 @@ html.global-theme-font textarea,
 }
 [cmdk-item][data-selected="true"] * {
   color: hsl(var(--primary-foreground)) !important;
+}
+
+/* Fix active Dropdown, Select, Menu item hovered/focused styling for readability with dynamic themes */
+[data-highlighted],
+[data-radix-select-item][data-highlighted],
+[data-radix-select-item]:focus,
+[role="menuitem"][data-highlighted],
+[role="menuitem"]:focus,
+[role="option"][data-highlighted],
+[role="option"]:focus,
+.select-item[data-highlighted],
+.select-item:focus {
+  background-color: hsl(var(--accent, 210 100% 96%)) !important;
+  color: hsl(var(--accent-foreground, 220 79% 15%)) !important;
+}
+[data-highlighted] *,
+[data-radix-select-item][data-highlighted] *,
+[data-radix-select-item]:focus *,
+[role="menuitem"][data-highlighted] *,
+[role="menuitem"]:focus *,
+[role="option"][data-highlighted] *,
+[role="option"]:focus * {
+  color: hsl(var(--accent-foreground, 220 79% 15%)) !important;
 }
