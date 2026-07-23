@@ -32,7 +32,7 @@ export const AssetRotationHistoryDialog = ({
   onOpenChange,
   assetId,
   assetName,
-  assetCode
+  assetCode,
 }: AssetRotationHistoryDialogProps) => {
   const [history, setHistory] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -47,14 +47,16 @@ export const AssetRotationHistoryDialog = ({
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('user_resources')
-        .select(`
+        .from("user_resources")
+        .select(
+          `
           *,
           profiles:user_id (id, full_name, department, employee_code),
           employees:employee_id (id, full_name, department, employee_code)
-        `)
-        .eq('related_asset_id', assetId)
-        .order('allocated_date', { ascending: false });
+        `,
+        )
+        .eq("related_asset_id", assetId)
+        .order("allocated_date", { ascending: false });
 
       if (error) throw error;
       setHistory(data || []);
@@ -67,10 +69,18 @@ export const AssetRotationHistoryDialog = ({
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'ACTIVE':
-        return <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-none">Đang sử dụng</Badge>;
-      case 'REVOKED':
-        return <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-100 border-none">Đã thu hồi</Badge>;
+      case "ACTIVE":
+        return (
+          <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-none">
+            Đang sử dụng
+          </Badge>
+        );
+      case "REVOKED":
+        return (
+          <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-100 border-none">
+            Đã thu hồi
+          </Badge>
+        );
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -85,9 +95,14 @@ export const AssetRotationHistoryDialog = ({
               <History className="w-5 h-5 text-blue-600" />
             </div>
             <div>
-              <DialogTitle className="text-lg font-bold">Lịch sử luân chuyển thiết bị</DialogTitle>
+              <DialogTitle className="text-lg font-bold">
+                Lịch sử luân chuyển thiết bị
+              </DialogTitle>
               <DialogDescription>
-                {assetName} <span className="font-mono text-xs font-bold text-slate-500">({assetCode})</span>
+                {assetName}{" "}
+                <span className="font-mono text-xs font-bold text-slate-500">
+                  ({assetCode})
+                </span>
               </DialogDescription>
             </div>
           </div>
@@ -102,18 +117,30 @@ export const AssetRotationHistoryDialog = ({
           ) : history.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 gap-2 text-center border-2 border-dashed rounded-xl border-slate-100">
               <AlertCircle className="w-8 h-8 text-slate-300" />
-              <p className="text-slate-500 font-medium font-inter">Chưa có lịch sử cấp phát</p>
-              <p className="text-xs text-slate-400">Thiết bị này chưa từng được cấp phát qua User Resources.</p>
+              <p className="text-slate-500 font-medium font-inter">
+                Chưa có lịch sử cấp phát
+              </p>
+              <p className="text-xs text-slate-400">
+                Thiết bị này chưa từng được cấp phát qua User Resources.
+              </p>
             </div>
           ) : (
             <div className="border rounded-xl overflow-hidden mt-2">
               <Table>
                 <TableHeader className="bg-slate-50/50">
                   <TableRow>
-                    <TableHead className="text-[11px] font-bold uppercase tracking-wider">Người sử dụng</TableHead>
-                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-center">Trạng thái</TableHead>
-                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-center">Thời gian</TableHead>
-                    <TableHead className="text-[11px] font-bold uppercase tracking-wider">Ghi chú / Lý do thu hồi</TableHead>
+                    <TableHead className="text-[11px] font-bold uppercase tracking-wider">
+                      Người sử dụng
+                    </TableHead>
+                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-center">
+                      Trạng thái
+                    </TableHead>
+                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-center">
+                      Thời gian
+                    </TableHead>
+                    <TableHead className="text-[11px] font-bold uppercase tracking-wider">
+                      Ghi chú / Lý do thu hồi
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -122,10 +149,14 @@ export const AssetRotationHistoryDialog = ({
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="font-semibold text-sm text-slate-700">
-                            {record.employees?.full_name || record.profiles?.full_name || "N/A"}
+                            {record.employees?.full_name ||
+                              record.profiles?.full_name ||
+                              "N/A"}
                           </span>
                           <span className="text-[10px] text-slate-400 font-medium italic">
-                            {record.employees?.department || record.profiles?.department || "N/A"}
+                            {record.employees?.department ||
+                              record.profiles?.department ||
+                              "N/A"}
                           </span>
                         </div>
                       </TableCell>
@@ -136,12 +167,21 @@ export const AssetRotationHistoryDialog = ({
                         <div className="flex flex-col items-center gap-1">
                           <div className="flex items-center gap-1 text-[11px] font-medium text-slate-600">
                             <Calendar className="w-3 h-3 text-blue-500" />
-                            {record.allocated_date ? format(new Date(record.allocated_date), "dd/MM/yyyy") : "---"}
+                            {record.allocated_date
+                              ? format(
+                                  new Date(record.allocated_date),
+                                  "dd/MM/yyyy",
+                                )
+                              : "---"}
                           </div>
                           {record.recall_date && (
                             <div className="flex items-center gap-1 text-[10px] font-medium text-slate-400">
                               <Clock className="w-3 h-3 text-slate-300" />
-                              đến {format(new Date(record.recall_date), "dd/MM/yyyy")}
+                              đến{" "}
+                              {format(
+                                new Date(record.recall_date),
+                                "dd/MM/yyyy",
+                              )}
                             </div>
                           )}
                         </div>
@@ -149,7 +189,9 @@ export const AssetRotationHistoryDialog = ({
                       <TableCell className="max-w-[200px]">
                         <div className="text-[11px] text-slate-500 line-clamp-3">
                           {record.recall_reason ? (
-                            <span className="font-bold text-red-600 block mb-0.5">Lý do: {record.recall_reason}</span>
+                            <span className="font-bold text-red-600 block mb-0.5">
+                              Lý do: {record.recall_reason}
+                            </span>
                           ) : null}
                           {record.notes || "---"}
                         </div>

@@ -12,8 +12,8 @@
  *    - VITE_GOOGLE_CALENDAR_REDIRECT_URI
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { AppConfigService } from './appConfigService';
+import { supabase } from "@/integrations/supabase/client";
+import { AppConfigService } from "./appConfigService";
 
 interface GoogleCalendarEvent {
   summary: string;
@@ -36,14 +36,14 @@ interface GoogleCalendarEvent {
   reminders?: {
     useDefault: boolean;
     overrides?: Array<{
-      method: 'email' | 'popup';
+      method: "email" | "popup";
       minutes: number;
     }>;
   };
   conferenceData?: {
     createRequest?: {
       requestId: string;
-      conferenceSolutionKey: { type: 'hangoutsMeet' };
+      conferenceSolutionKey: { type: "hangoutsMeet" };
     };
   };
 }
@@ -65,14 +65,14 @@ export interface CalendarEvent {
   }>;
   reminders?: Array<{
     minutesBefore: number;
-    method: 'email' | 'notification';
+    method: "email" | "notification";
   }>;
 }
 
 export class GoogleCalendarService {
   private static SCOPES = [
-    'https://www.googleapis.com/auth/calendar',
-    'https://www.googleapis.com/auth/calendar.events'
+    "https://www.googleapis.com/auth/calendar",
+    "https://www.googleapis.com/auth/calendar.events",
   ];
   private static configService = AppConfigService.getInstance();
 
@@ -87,33 +87,38 @@ export class GoogleCalendarService {
     redirectUri: string;
   }> {
     try {
-      const [enabledResult, clientIdResult, clientSecretResult, redirectUriResult] =
-        await Promise.all([
-          this.configService.get<boolean>('google_calendar.enabled', false),
-          this.configService.get<string>('google_calendar.client_id', ''),
-          this.configService.get<string>('google_calendar.client_secret', ''),
-          this.configService.get<string>(
-            'google_calendar.redirect_uri',
-            `${window.location.origin}/calendar/callback`
-          ),
-        ]);
+      const [
+        enabledResult,
+        clientIdResult,
+        clientSecretResult,
+        redirectUriResult,
+      ] = await Promise.all([
+        this.configService.get<boolean>("google_calendar.enabled", false),
+        this.configService.get<string>("google_calendar.client_id", ""),
+        this.configService.get<string>("google_calendar.client_secret", ""),
+        this.configService.get<string>(
+          "google_calendar.redirect_uri",
+          `${window.location.origin}/calendar/callback`,
+        ),
+      ]);
 
       // Only use database config - no fallback to .env
       const enabled = enabledResult.success ? enabledResult.data : false;
-      const clientId = (clientIdResult.success && clientIdResult.data) || '';
-      const clientSecret = (clientSecretResult.success && clientSecretResult.data) || '';
+      const clientId = (clientIdResult.success && clientIdResult.data) || "";
+      const clientSecret =
+        (clientSecretResult.success && clientSecretResult.data) || "";
       const redirectUri =
         (redirectUriResult.success && redirectUriResult.data) ||
         `${window.location.origin}/calendar/callback`;
 
       return { enabled, clientId, clientSecret, redirectUri };
     } catch (error) {
-      console.error('Error loading Google Calendar config:', error);
+      console.error("Error loading Google Calendar config:", error);
       // Return empty config - user must configure in admin panel
       return {
         enabled: false,
-        clientId: '',
-        clientSecret: '',
+        clientId: "",
+        clientSecret: "",
         redirectUri: `${window.location.origin}/calendar/callback`,
       };
     }
@@ -130,8 +135,8 @@ export class GoogleCalendarService {
     const config = await this.getConfig();
     const missingFields: string[] = [];
 
-    if (!config.clientId) missingFields.push('Client ID');
-    if (!config.clientSecret) missingFields.push('Client Secret');
+    if (!config.clientId) missingFields.push("Client ID");
+    if (!config.clientSecret) missingFields.push("Client Secret");
 
     return {
       configured: missingFields.length === 0,
@@ -147,21 +152,21 @@ export class GoogleCalendarService {
     const config = await this.getConfig();
 
     if (!config.clientId) {
-      console.error('Google Calendar Client ID not configured');
-      return '';
+      console.error("Google Calendar Client ID not configured");
+      return "";
     }
 
     if (!config.enabled) {
-      console.warn('Google Calendar is disabled in system settings');
+      console.warn("Google Calendar is disabled in system settings");
     }
 
     const params = new URLSearchParams({
       client_id: config.clientId,
       redirect_uri: config.redirectUri,
-      response_type: 'code',
-      scope: this.SCOPES.join(' '),
-      access_type: 'offline',
-      prompt: 'select_account consent'
+      response_type: "code",
+      scope: this.SCOPES.join(" "),
+      access_type: "offline",
+      prompt: "select_account consent",
     });
 
     return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
@@ -181,54 +186,70 @@ export class GoogleCalendarService {
       const config = await this.getConfig();
 
       if (!config.clientId || !config.clientSecret) {
-        throw new Error('Google Calendar credentials not configured');
+        throw new Error("Google Calendar credentials not configured");
       }
 
-      const response = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           code,
           client_id: config.clientId,
           client_secret: config.clientSecret,
           redirect_uri: config.redirectUri,
-          grant_type: 'authorization_code'
-        })
+          grant_type: "authorization_code",
+        }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error_description || 'Failed to exchange code');
+        throw new Error(data.error_description || "Failed to exchange code");
       }
 
       // Save OAuth tokens to app_config with user-specific keys
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (user) {
-        const tokenExpiry = new Date(Date.now() + data.expires_in * 1000).toISOString();
+        const tokenExpiry = new Date(
+          Date.now() + data.expires_in * 1000,
+        ).toISOString();
 
         // Store user-specific OAuth tokens in app_config
         await Promise.all([
-          this.configService.set(`google_calendar.user.${user.id}.access_token`, data.access_token),
-          this.configService.set(`google_calendar.user.${user.id}.refresh_token`, data.refresh_token),
-          this.configService.set(`google_calendar.user.${user.id}.token_expiry`, tokenExpiry),
-          this.configService.set(`google_calendar.user.${user.id}.connected`, true),
+          this.configService.set(
+            `google_calendar.user.${user.id}.access_token`,
+            data.access_token,
+          ),
+          this.configService.set(
+            `google_calendar.user.${user.id}.refresh_token`,
+            data.refresh_token,
+          ),
+          this.configService.set(
+            `google_calendar.user.${user.id}.token_expiry`,
+            tokenExpiry,
+          ),
+          this.configService.set(
+            `google_calendar.user.${user.id}.connected`,
+            true,
+          ),
         ]);
 
-        console.log('✅ Google Calendar OAuth tokens saved to app_config');
+        console.log("✅ Google Calendar OAuth tokens saved to app_config");
       }
 
       return {
         success: true,
         accessToken: data.access_token,
         refreshToken: data.refresh_token,
-        expiresIn: data.expires_in
+        expiresIn: data.expires_in,
       };
     } catch (error) {
-      console.error('Error exchanging code for token:', error);
+      console.error("Error exchanging code for token:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -238,22 +259,40 @@ export class GoogleCalendarService {
    */
   private static async getValidAccessToken(): Promise<string | null> {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) return null;
 
       // Get OAuth tokens from app_config
-      const [accessTokenResult, refreshTokenResult, tokenExpiryResult] = await Promise.all([
-        this.configService.get<string>(`google_calendar.user.${user.id}.access_token`, ''),
-        this.configService.get<string>(`google_calendar.user.${user.id}.refresh_token`, ''),
-        this.configService.get<string>(`google_calendar.user.${user.id}.token_expiry`, ''),
-      ]);
+      const [accessTokenResult, refreshTokenResult, tokenExpiryResult] =
+        await Promise.all([
+          this.configService.get<string>(
+            `google_calendar.user.${user.id}.access_token`,
+            "",
+          ),
+          this.configService.get<string>(
+            `google_calendar.user.${user.id}.refresh_token`,
+            "",
+          ),
+          this.configService.get<string>(
+            `google_calendar.user.${user.id}.token_expiry`,
+            "",
+          ),
+        ]);
 
-      const accessToken = accessTokenResult.success ? accessTokenResult.data : '';
-      const refreshToken = refreshTokenResult.success ? refreshTokenResult.data : '';
-      const tokenExpiry = tokenExpiryResult.success ? tokenExpiryResult.data : '';
+      const accessToken = accessTokenResult.success
+        ? accessTokenResult.data
+        : "";
+      const refreshToken = refreshTokenResult.success
+        ? refreshTokenResult.data
+        : "";
+      const tokenExpiry = tokenExpiryResult.success
+        ? tokenExpiryResult.data
+        : "";
 
       if (!accessToken || !refreshToken) {
-        console.log('ℹ️ No OAuth tokens found in app_config');
+        console.log("ℹ️ No OAuth tokens found in app_config");
         return null;
       }
 
@@ -273,7 +312,7 @@ export class GoogleCalendarService {
 
       return null;
     } catch (error) {
-      console.error('Error getting valid access token:', error);
+      console.error("Error getting valid access token:", error);
       return null;
     }
   }
@@ -290,46 +329,58 @@ export class GoogleCalendarService {
       const config = await this.getConfig();
 
       if (!config.clientId || !config.clientSecret) {
-        throw new Error('Google Calendar credentials not configured');
+        throw new Error("Google Calendar credentials not configured");
       }
 
-      const response = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           refresh_token: refreshToken,
           client_id: config.clientId,
           client_secret: config.clientSecret,
-          grant_type: 'refresh_token'
-        })
+          grant_type: "refresh_token",
+        }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error_description || 'Failed to refresh token');
+        throw new Error(data.error_description || "Failed to refresh token");
       }
 
       // Update tokens in app_config
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (user) {
-        const tokenExpiry = new Date(Date.now() + data.expires_in * 1000).toISOString();
+        const tokenExpiry = new Date(
+          Date.now() + data.expires_in * 1000,
+        ).toISOString();
 
         await Promise.all([
-          this.configService.set(`google_calendar.user.${user.id}.access_token`, data.access_token),
-          this.configService.set(`google_calendar.user.${user.id}.token_expiry`, tokenExpiry),
+          this.configService.set(
+            `google_calendar.user.${user.id}.access_token`,
+            data.access_token,
+          ),
+          this.configService.set(
+            `google_calendar.user.${user.id}.token_expiry`,
+            tokenExpiry,
+          ),
         ]);
 
-        console.log('✅ Google Calendar OAuth token refreshed and saved to app_config');
+        console.log(
+          "✅ Google Calendar OAuth token refreshed and saved to app_config",
+        );
       }
 
       return {
         success: true,
         accessToken: data.access_token,
-        expiresIn: data.expires_in
+        expiresIn: data.expires_in,
       };
     } catch (error) {
-      console.error('Error refreshing access token:', error);
+      console.error("Error refreshing access token:", error);
       return { success: false };
     }
   }
@@ -348,7 +399,7 @@ export class GoogleCalendarService {
       if (!accessToken) {
         return {
           success: false,
-          error: 'Not authenticated with Google Calendar'
+          error: "Not authenticated with Google Calendar",
         };
       }
 
@@ -358,72 +409,72 @@ export class GoogleCalendarService {
         description: event.description,
         location: event.location,
         start: event.allDay
-          ? { date: event.startDate, timeZone: 'Asia/Ho_Chi_Minh' }
+          ? { date: event.startDate, timeZone: "Asia/Ho_Chi_Minh" }
           : {
               dateTime: `${event.startDate}T${event.startTime}:00`,
-              timeZone: 'Asia/Ho_Chi_Minh'
+              timeZone: "Asia/Ho_Chi_Minh",
             },
         end: event.allDay
-          ? { date: event.endDate, timeZone: 'Asia/Ho_Chi_Minh' }
+          ? { date: event.endDate, timeZone: "Asia/Ho_Chi_Minh" }
           : {
               dateTime: `${event.endDate}T${event.endTime}:00`,
-              timeZone: 'Asia/Ho_Chi_Minh'
+              timeZone: "Asia/Ho_Chi_Minh",
             },
-        attendees: event.attendees?.map(a => ({
+        attendees: event.attendees?.map((a) => ({
           email: a.email,
-          displayName: a.name
+          displayName: a.name,
         })),
         reminders: event.reminders
           ? {
               useDefault: false,
-              overrides: event.reminders.map(r => ({
-                method: r.method === 'email' ? 'email' : 'popup',
-                minutes: r.minutesBefore
-              }))
+              overrides: event.reminders.map((r) => ({
+                method: r.method === "email" ? "email" : "popup",
+                minutes: r.minutesBefore,
+              })),
             }
-          : { useDefault: true }
+          : { useDefault: true },
       };
 
       // Add Google Meet link if requested
-      if (event.meetingLink?.includes('meet.google.com')) {
+      if (event.meetingLink?.includes("meet.google.com")) {
         googleEvent.conferenceData = {
           createRequest: {
             requestId: `meet-${Date.now()}`,
-            conferenceSolutionKey: { type: 'hangoutsMeet' }
-          }
+            conferenceSolutionKey: { type: "hangoutsMeet" },
+          },
         };
       }
 
       const response = await fetch(
-        'https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1',
+        "https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1",
         {
-          method: 'POST',
+          method: "POST",
           headers: {
             Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json'
+            "Content-Type": "application/json",
           },
-          body: JSON.stringify(googleEvent)
-        }
+          body: JSON.stringify(googleEvent),
+        },
       );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error?.message || 'Failed to create event');
+        throw new Error(data.error?.message || "Failed to create event");
       }
 
-      console.log('✅ Event created in Google Calendar:', data.id);
+      console.log("✅ Event created in Google Calendar:", data.id);
 
       return {
         success: true,
         eventId: data.id,
-        htmlLink: data.htmlLink
+        htmlLink: data.htmlLink,
       };
     } catch (error) {
-      console.error('Error creating Google Calendar event:', error);
+      console.error("Error creating Google Calendar event:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -433,14 +484,14 @@ export class GoogleCalendarService {
    */
   static async updateEvent(
     eventId: string,
-    event: Partial<CalendarEvent>
+    event: Partial<CalendarEvent>,
   ): Promise<{ success: boolean; error?: string }> {
     try {
       const accessToken = await this.getValidAccessToken();
       if (!accessToken) {
         return {
           success: false,
-          error: 'Not authenticated with Google Calendar'
+          error: "Not authenticated with Google Calendar",
         };
       }
 
@@ -453,42 +504,42 @@ export class GoogleCalendarService {
       if (event.startDate && event.startTime) {
         googleEvent.start = {
           dateTime: `${event.startDate}T${event.startTime}:00`,
-          timeZone: 'Asia/Ho_Chi_Minh'
+          timeZone: "Asia/Ho_Chi_Minh",
         };
       }
 
       if (event.endDate && event.endTime) {
         googleEvent.end = {
           dateTime: `${event.endDate}T${event.endTime}:00`,
-          timeZone: 'Asia/Ho_Chi_Minh'
+          timeZone: "Asia/Ho_Chi_Minh",
         };
       }
 
       const response = await fetch(
         `https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`,
         {
-          method: 'PATCH',
+          method: "PATCH",
           headers: {
             Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json'
+            "Content-Type": "application/json",
           },
-          body: JSON.stringify(googleEvent)
-        }
+          body: JSON.stringify(googleEvent),
+        },
       );
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error?.message || 'Failed to update event');
+        throw new Error(data.error?.message || "Failed to update event");
       }
 
-      console.log('✅ Event updated in Google Calendar:', eventId);
+      console.log("✅ Event updated in Google Calendar:", eventId);
 
       return { success: true };
     } catch (error) {
-      console.error('Error updating Google Calendar event:', error);
+      console.error("Error updating Google Calendar event:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -496,40 +547,42 @@ export class GoogleCalendarService {
   /**
    * Delete event from Google Calendar
    */
-  static async deleteEvent(eventId: string): Promise<{ success: boolean; error?: string }> {
+  static async deleteEvent(
+    eventId: string,
+  ): Promise<{ success: boolean; error?: string }> {
     try {
       const accessToken = await this.getValidAccessToken();
       if (!accessToken) {
         return {
           success: false,
-          error: 'Not authenticated with Google Calendar'
+          error: "Not authenticated with Google Calendar",
         };
       }
 
       const response = await fetch(
         `https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`,
         {
-          method: 'DELETE',
+          method: "DELETE",
           headers: {
-            Authorization: `Bearer ${accessToken}`
-          }
-        }
+            Authorization: `Bearer ${accessToken}`,
+          },
+        },
       );
 
       if (!response.ok && response.status !== 410) {
         // 410 = Already deleted
         const data = await response.json();
-        throw new Error(data.error?.message || 'Failed to delete event');
+        throw new Error(data.error?.message || "Failed to delete event");
       }
 
-      console.log('✅ Event deleted from Google Calendar:', eventId);
+      console.log("✅ Event deleted from Google Calendar:", eventId);
 
       return { success: true };
     } catch (error) {
-      console.error('Error deleting Google Calendar event:', error);
+      console.error("Error deleting Google Calendar event:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -547,17 +600,19 @@ export class GoogleCalendarService {
       }
 
       // Check if user has OAuth tokens in app_config
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) return false;
 
       const connectedResult = await this.configService.get<boolean>(
         `google_calendar.user.${user.id}.connected`,
-        false
+        false,
       );
 
       return connectedResult.success && connectedResult.data === true;
     } catch (error) {
-      console.error('Error checking Google Calendar connection:', error);
+      console.error("Error checking Google Calendar connection:", error);
       return false;
     }
   }
@@ -568,23 +623,39 @@ export class GoogleCalendarService {
    */
   static async disconnect(): Promise<{ success: boolean }> {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) {
         return { success: false };
       }
 
       // Clear user's OAuth tokens from app_config
       await Promise.all([
-        this.configService.set(`google_calendar.user.${user.id}.access_token`, ''),
-        this.configService.set(`google_calendar.user.${user.id}.refresh_token`, ''),
-        this.configService.set(`google_calendar.user.${user.id}.token_expiry`, ''),
-        this.configService.set(`google_calendar.user.${user.id}.connected`, false),
+        this.configService.set(
+          `google_calendar.user.${user.id}.access_token`,
+          "",
+        ),
+        this.configService.set(
+          `google_calendar.user.${user.id}.refresh_token`,
+          "",
+        ),
+        this.configService.set(
+          `google_calendar.user.${user.id}.token_expiry`,
+          "",
+        ),
+        this.configService.set(
+          `google_calendar.user.${user.id}.connected`,
+          false,
+        ),
       ]);
 
-      console.log('✅ Google Calendar disconnected, OAuth tokens cleared from app_config');
+      console.log(
+        "✅ Google Calendar disconnected, OAuth tokens cleared from app_config",
+      );
       return { success: true };
     } catch (error) {
-      console.error('Error disconnecting Google Calendar:', error);
+      console.error("Error disconnecting Google Calendar:", error);
       return { success: false };
     }
   }

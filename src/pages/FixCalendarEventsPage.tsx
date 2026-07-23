@@ -7,12 +7,18 @@
  * Access: /fix-calendar-events
  */
 
-import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, CheckCircle, AlertCircle } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { useState } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function FixCalendarEventsPage() {
   const [loading, setLoading] = useState(false);
@@ -38,21 +44,21 @@ export default function FixCalendarEventsPage() {
     try {
       // Count total events
       const { count: total } = await supabase
-        .from('calendar_events')
-        .select('*', { count: 'exact', head: true });
+        .from("calendar_events")
+        .select("*", { count: "exact", head: true });
 
       // Count events needing fix (NULL organizer_id but has created_by)
       const { count: needsFixing } = await supabase
-        .from('calendar_events')
-        .select('*', { count: 'exact', head: true })
-        .is('organizer_id', null)
-        .not('created_by', 'is', null);
+        .from("calendar_events")
+        .select("*", { count: "exact", head: true })
+        .is("organizer_id", null)
+        .not("created_by", "is", null);
 
       // Count fixed events (has organizer_id)
       const { count: fixed } = await supabase
-        .from('calendar_events')
-        .select('*', { count: 'exact', head: true })
-        .not('organizer_id', 'is', null);
+        .from("calendar_events")
+        .select("*", { count: "exact", head: true })
+        .not("organizer_id", "is", null);
 
       setStats({
         total: total || 0,
@@ -63,14 +69,14 @@ export default function FixCalendarEventsPage() {
       if (needsFixing === 0) {
         setResult({
           success: true,
-          message: 'All events are already fixed! 🎉',
+          message: "All events are already fixed! 🎉",
         });
       }
     } catch (error) {
-      console.error('Error checking status:', error);
+      console.error("Error checking status:", error);
       setResult({
         success: false,
-        message: 'Failed to check status',
+        message: "Failed to check status",
         details: error,
       });
     } finally {
@@ -86,21 +92,22 @@ export default function FixCalendarEventsPage() {
     setResult(null);
 
     try {
-      console.log('🔧 Starting fix...');
+      console.log("🔧 Starting fix...");
 
       // Get events that need fixing
       const { data: eventsToFix, error: fetchError } = await supabase
-        .from('calendar_events')
-        .select('id, created_by, title')
-        .is('organizer_id', null)
-        .not('created_by', 'is', null);
+        .from("calendar_events")
+        .select("id, created_by, title")
+        .is("organizer_id", null)
+        .not("created_by", "is", null);
 
       if (fetchError) throw fetchError;
 
       if (!eventsToFix || eventsToFix.length === 0) {
         setResult({
           success: true,
-          message: 'No events need fixing! All events already have organizer_id.',
+          message:
+            "No events need fixing! All events already have organizer_id.",
         });
         return;
       }
@@ -116,27 +123,30 @@ export default function FixCalendarEventsPage() {
         try {
           // Get user info from users table
           const { data: userData } = await supabase
-            .from('users')
-            .select('full_name, email')
-            .eq('id', event.created_by)
+            .from("users")
+            .select("full_name, email")
+            .eq("id", event.created_by)
             .single();
 
           // Get auth user as fallback
-          const { data: { user: authUser } } = await supabase.auth.getUser();
+          const {
+            data: { user: authUser },
+          } = await supabase.auth.getUser();
 
           // Prepare organizer data
-          const organizerName = userData?.full_name || userData?.email || 'Unknown';
-          const organizerEmail = userData?.email || '';
+          const organizerName =
+            userData?.full_name || userData?.email || "Unknown";
+          const organizerEmail = userData?.email || "";
 
           // Update event
           const { error: updateError } = await supabase
-            .from('calendar_events')
+            .from("calendar_events")
             .update({
               organizer_id: event.created_by,
               organizer_name: organizerName,
               organizer_email: organizerEmail,
             })
-            .eq('id', event.id);
+            .eq("id", event.id);
 
           if (updateError) {
             console.error(`Failed to update event ${event.id}:`, updateError);
@@ -158,19 +168,18 @@ export default function FixCalendarEventsPage() {
 
       setResult({
         success: errorCount === 0,
-        message: `Fixed ${successCount} events${errorCount > 0 ? `, ${errorCount} failed` : ''}`,
+        message: `Fixed ${successCount} events${errorCount > 0 ? `, ${errorCount} failed` : ""}`,
         details: {
           success: successCount,
           failed: errorCount,
           errors: errors.length > 0 ? errors : undefined,
         },
       });
-
     } catch (error) {
-      console.error('Error running fix:', error);
+      console.error("Error running fix:", error);
       setResult({
         success: false,
-        message: 'Failed to run fix',
+        message: "Failed to run fix",
         details: error,
       });
     } finally {
@@ -194,19 +203,29 @@ export default function FixCalendarEventsPage() {
               <Card>
                 <CardContent className="pt-6">
                   <div className="text-2xl font-bold">{stats.total}</div>
-                  <div className="text-sm text-muted-foreground">Total Events</div>
+                  <div className="text-sm text-muted-foreground">
+                    Total Events
+                  </div>
                 </CardContent>
               </Card>
               <Card>
                 <CardContent className="pt-6">
-                  <div className="text-2xl font-bold text-green-600">{stats.fixed}</div>
-                  <div className="text-sm text-muted-foreground">Fixed Events</div>
+                  <div className="text-2xl font-bold text-green-600">
+                    {stats.fixed}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Fixed Events
+                  </div>
                 </CardContent>
               </Card>
               <Card>
                 <CardContent className="pt-6">
-                  <div className="text-2xl font-bold text-orange-600">{stats.needsFixing}</div>
-                  <div className="text-sm text-muted-foreground">Need Fixing</div>
+                  <div className="text-2xl font-bold text-orange-600">
+                    {stats.needsFixing}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Need Fixing
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -214,18 +233,14 @@ export default function FixCalendarEventsPage() {
 
           {/* Actions */}
           <div className="flex gap-4">
-            <Button
-              onClick={checkStatus}
-              disabled={checking}
-              variant="outline"
-            >
+            <Button onClick={checkStatus} disabled={checking} variant="outline">
               {checking && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Check Status
             </Button>
 
             <Button
               onClick={runFix}
-              disabled={loading || (stats?.needsFixing === 0)}
+              disabled={loading || stats?.needsFixing === 0}
             >
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Run Fix
@@ -234,7 +249,7 @@ export default function FixCalendarEventsPage() {
 
           {/* Result */}
           {result && (
-            <Alert variant={result.success ? 'default' : 'destructive'}>
+            <Alert variant={result.success ? "default" : "destructive"}>
               {result.success ? (
                 <CheckCircle className="h-4 w-4" />
               ) : (
@@ -257,7 +272,9 @@ export default function FixCalendarEventsPage() {
             <ul className="list-disc list-inside space-y-1 text-muted-foreground">
               <li>Finds all calendar events with NULL organizer_id</li>
               <li>Sets organizer_id = created_by</li>
-              <li>Populates organizer_name and organizer_email from users table</li>
+              <li>
+                Populates organizer_name and organizer_email from users table
+              </li>
               <li>Makes events visible in the calendar UI</li>
             </ul>
           </div>
@@ -266,8 +283,9 @@ export default function FixCalendarEventsPage() {
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              <strong>Note:</strong> After running this fix and verifying events appear correctly,
-              you can delete this page (src/pages/FixCalendarEventsPage.tsx) and its route.
+              <strong>Note:</strong> After running this fix and verifying events
+              appear correctly, you can delete this page
+              (src/pages/FixCalendarEventsPage.tsx) and its route.
             </AlertDescription>
           </Alert>
         </CardContent>

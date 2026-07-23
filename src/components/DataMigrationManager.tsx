@@ -4,7 +4,7 @@
  * Component để quản lý migration từ localStorage sang database
  */
 
-import React, { useState } from 'react';
+import React, { useState } from "react";
 
 interface MigrationResult {
   success: boolean;
@@ -13,30 +13,31 @@ interface MigrationResult {
   errors?: string[];
 }
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Separator } from '@/components/ui/separator';
-import { 
-  Database, 
-  Upload, 
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
+import {
+  Database,
+  Upload,
   RefreshCw,
   CheckCircle,
   AlertTriangle,
-  Trash2
-} from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import LocalStorageMigrationService from '@/services/localStorageMigrationService';
+  Trash2,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import LocalStorageMigrationService from "@/services/localStorageMigrationService";
 
 export function DataMigrationManager() {
   const { toast } = useToast();
   const [migrating, setMigrating] = useState(false);
-  const [migrationResults, setMigrationResults] = useState<MigrationResult | null>(null);
+  const [migrationResults, setMigrationResults] =
+    useState<MigrationResult | null>(null);
 
   // Check what localStorage data exists
   const localStorageKeys = LocalStorageMigrationService.getAppDataKeys();
-  
+
   const handleMigrateLocalStorage = async () => {
     setMigrating(true);
     try {
@@ -56,7 +57,6 @@ export function DataMigrationManager() {
 
         // Auto-cleanup after successful migration
         await LocalStorageMigrationService.cleanupLocalStorage(results.results);
-        
       } else {
         toast({
           title: "Migration một phần thành công",
@@ -64,7 +64,6 @@ export function DataMigrationManager() {
           variant: "destructive",
         });
       }
-
     } catch (error) {
       toast({
         title: "Lỗi migration",
@@ -90,7 +89,8 @@ export function DataMigrationManager() {
             Data Migration & Sync Manager
           </CardTitle>
           <p className="text-muted-foreground">
-            Quản lý migration từ localStorage sang database và đồng bộ với Google Sheets
+            Quản lý migration từ localStorage sang database và đồng bộ với
+            Google Sheets
           </p>
         </CardHeader>
       </Card>
@@ -109,12 +109,13 @@ export function DataMigrationManager() {
               <Alert>
                 <Info className="h-4 w-4" />
                 <AlertDescription>
-                  Tìm thấy {localStorageKeys.length} loại dữ liệu trong localStorage: {localStorageKeys.join(', ')}
+                  Tìm thấy {localStorageKeys.length} loại dữ liệu trong
+                  localStorage: {localStorageKeys.join(", ")}
                 </AlertDescription>
               </Alert>
-              
+
               <div className="flex gap-2">
-                <Button 
+                <Button
                   onClick={handleMigrateLocalStorage}
                   disabled={migrating}
                   className="flex items-center gap-2"
@@ -124,7 +125,7 @@ export function DataMigrationManager() {
                   ) : (
                     <Upload className="h-4 w-4" />
                   )}
-                  {migrating ? 'Đang migrate...' : 'Migrate localStorage'}
+                  {migrating ? "Đang migrate..." : "Migrate localStorage"}
                 </Button>
               </div>
             </>
@@ -145,7 +146,7 @@ export function DataMigrationManager() {
                 <CheckCircle className="h-4 w-4 text-green-600" />
                 Kết quả Migration
               </h4>
-              
+
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="text-center p-3 bg-green-50 rounded-lg">
                   <div className="text-2xl font-bold text-green-600">
@@ -166,7 +167,11 @@ export function DataMigrationManager() {
                   <div className="text-sm text-muted-foreground">Types</div>
                 </div>
                 <div className="text-center p-3 bg-gray-50 rounded-lg">
-                  <Badge variant={migrationResults.success ? "default" : "destructive"}>
+                  <Badge
+                    variant={
+                      migrationResults.success ? "default" : "destructive"
+                    }
+                  >
                     {migrationResults.success ? "Success" : "Partial"}
                   </Badge>
                 </div>
@@ -176,7 +181,8 @@ export function DataMigrationManager() {
                 <Alert variant="destructive">
                   <AlertTriangle className="h-4 w-4" />
                   <AlertDescription>
-                    <strong>Lỗi:</strong> {migrationResults.summary.errors.join('; ')}
+                    <strong>Lỗi:</strong>{" "}
+                    {migrationResults.summary.errors.join("; ")}
                   </AlertDescription>
                 </Alert>
               )}
@@ -193,8 +199,8 @@ export function DataMigrationManager() {
               <p className="text-sm text-muted-foreground">
                 Thao tác hoàn tất. Bạn có thể xóa kết quả để làm mới giao diện.
               </p>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="sm"
                 onClick={handleClearResults}
                 className="flex items-center gap-2"

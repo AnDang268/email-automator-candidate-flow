@@ -1,16 +1,28 @@
 /**
  * 🌐 Frontend Component để sử dụng Node.js API Server
- * 
+ *
  * Component React tích hợp với Node.js + pdf-parse API server
  * Tuân thủ hoàn toàn quy trình đề ra
  */
 
-import React, { useState, useCallback } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Progress } from '@/components/ui/progress';
-import { CheckCircle, XCircle, Upload, FileText, AlertCircle } from 'lucide-react';
+import React, { useState, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
+import {
+  CheckCircle,
+  XCircle,
+  Upload,
+  FileText,
+  AlertCircle,
+} from "lucide-react";
 
 interface APIServerResponse {
   success: boolean;
@@ -36,15 +48,19 @@ interface NodeJSPDFUploadProps {
   apiServerUrl?: string;
 }
 
-export default function NodeJSPDFUpload({ 
+export default function NodeJSPDFUpload({
   onCandidateCreated,
-  apiServerUrl = 'http://localhost:3001' 
+  apiServerUrl = "http://localhost:3001",
 }: NodeJSPDFUploadProps) {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
-  const [results, setResults] = useState<(APIServerResponse & { fileName: string })[]>([]);
+  const [results, setResults] = useState<
+    (APIServerResponse & { fileName: string })[]
+  >([]);
   const [progress, setProgress] = useState(0);
-  const [apiServerStatus, setApiServerStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+  const [apiServerStatus, setApiServerStatus] = useState<
+    "checking" | "online" | "offline"
+  >("checking");
 
   // Check API server status on component mount
   React.useEffect(() => {
@@ -55,35 +71,41 @@ export default function NodeJSPDFUpload({
     try {
       const response = await fetch(`${apiServerUrl}/health`);
       if (response.ok) {
-        setApiServerStatus('online');
+        setApiServerStatus("online");
       } else {
-        setApiServerStatus('offline');
+        setApiServerStatus("offline");
       }
     } catch (error) {
-      setApiServerStatus('offline');
+      setApiServerStatus("offline");
     }
   };
 
-  const handleFileSelect = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []);
-    const pdfFiles = files.filter(file => file.type === 'application/pdf');
-    
-    if (pdfFiles.length !== files.length) {
-      alert('Only PDF files are allowed');
-    }
-    
-    setSelectedFiles(pdfFiles);
-    setResults([]);
-  }, []);
+  const handleFileSelect = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(event.target.files || []);
+      const pdfFiles = files.filter((file) => file.type === "application/pdf");
 
-  const uploadToNodeJSAPI = async (file: File, enhanced: boolean = false): Promise<APIServerResponse> => {
+      if (pdfFiles.length !== files.length) {
+        alert("Only PDF files are allowed");
+      }
+
+      setSelectedFiles(pdfFiles);
+      setResults([]);
+    },
+    [],
+  );
+
+  const uploadToNodeJSAPI = async (
+    file: File,
+    enhanced: boolean = false,
+  ): Promise<APIServerResponse> => {
     const formData = new FormData();
-    formData.append('cv', file);
+    formData.append("cv", file);
 
-    const endpoint = enhanced ? '/api/upload-cv-enhanced' : '/api/upload-cv';
-    
+    const endpoint = enhanced ? "/api/upload-cv-enhanced" : "/api/upload-cv";
+
     const response = await fetch(`${apiServerUrl}${endpoint}`, {
-      method: 'POST',
+      method: "POST",
       body: formData,
     });
 
@@ -106,27 +128,28 @@ export default function NodeJSPDFUpload({
 
     for (let i = 0; i < selectedFiles.length; i++) {
       const file = selectedFiles[i];
-      console.log(`📄 Uploading ${i + 1}/${selectedFiles.length}: ${file.name}`);
+      console.log(
+        `📄 Uploading ${i + 1}/${selectedFiles.length}: ${file.name}`,
+      );
 
       try {
         const result = await uploadToNodeJSAPI(file, enhanced);
-        
+
         uploadResults.push({
           ...result,
-          fileName: file.name
+          fileName: file.name,
         });
 
         // Notify parent component if candidate was created
         if (result.success && result.candidateId && onCandidateCreated) {
           onCandidateCreated(result.candidateId);
         }
-
       } catch (error) {
         console.error(`❌ Upload failed for ${file.name}:`, error);
         uploadResults.push({
           success: false,
-          error: error instanceof Error ? error.message : 'Unknown error',
-          fileName: file.name
+          error: error instanceof Error ? error.message : "Unknown error",
+          fileName: file.name,
         });
       }
 
@@ -155,37 +178,40 @@ export default function NodeJSPDFUpload({
             Node.js PDF Parser (pdf-parse compliant)
           </CardTitle>
           <CardDescription>
-            Upload PDF CVs using Node.js + pdf-parse API server (tuân thủ quy trình đề ra)
+            Upload PDF CVs using Node.js + pdf-parse API server (tuân thủ quy
+            trình đề ra)
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-2 mb-4">
             <span>API Server Status:</span>
-            {apiServerStatus === 'checking' && (
+            {apiServerStatus === "checking" && (
               <span className="text-yellow-600">🔍 Checking...</span>
             )}
-            {apiServerStatus === 'online' && (
+            {apiServerStatus === "online" && (
               <span className="text-green-600">✅ Online</span>
             )}
-            {apiServerStatus === 'offline' && (
+            {apiServerStatus === "offline" && (
               <span className="text-red-600">❌ Offline</span>
             )}
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               onClick={checkAPIServerStatus}
-              disabled={apiServerStatus === 'checking'}
+              disabled={apiServerStatus === "checking"}
             >
               Refresh
             </Button>
           </div>
 
-          {apiServerStatus === 'offline' && (
+          {apiServerStatus === "offline" && (
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
-                Node.js API server is not running. Please start it with: 
-                <code className="ml-2 px-2 py-1 bg-gray-100 rounded">cd api-server && npm start</code>
+                Node.js API server is not running. Please start it with:
+                <code className="ml-2 px-2 py-1 bg-gray-100 rounded">
+                  cd api-server && npm start
+                </code>
               </AlertDescription>
             </Alert>
           )}
@@ -206,10 +232,10 @@ export default function NodeJSPDFUpload({
             accept=".pdf"
             multiple
             onChange={handleFileSelect}
-            disabled={apiServerStatus === 'offline'}
+            disabled={apiServerStatus === "offline"}
             className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 disabled:opacity-50"
           />
-          
+
           {selectedFiles.length > 0 && (
             <p className="text-sm text-gray-600">
               {selectedFiles.length} PDF file(s) selected
@@ -219,17 +245,25 @@ export default function NodeJSPDFUpload({
           <div className="flex gap-3">
             <Button
               onClick={() => handleUpload(false)}
-              disabled={isUploading || selectedFiles.length === 0 || apiServerStatus === 'offline'}
+              disabled={
+                isUploading ||
+                selectedFiles.length === 0 ||
+                apiServerStatus === "offline"
+              }
               className="flex items-center gap-2"
             >
               <Upload className="h-4 w-4" />
-              {isUploading ? 'Processing...' : 'Upload (Basic)'}
+              {isUploading ? "Processing..." : "Upload (Basic)"}
             </Button>
-            
+
             <Button
               variant="outline"
               onClick={() => handleUpload(true)}
-              disabled={isUploading || selectedFiles.length === 0 || apiServerStatus === 'offline'}
+              disabled={
+                isUploading ||
+                selectedFiles.length === 0 ||
+                apiServerStatus === "offline"
+              }
               className="flex items-center gap-2"
             >
               <Upload className="h-4 w-4" />
@@ -278,13 +312,16 @@ export default function NodeJSPDFUpload({
                           <strong>Name:</strong> {result.info.name}
                         </div>
                         <div>
-                          <strong>Email:</strong> {result.info.email || 'Not found'}
+                          <strong>Email:</strong>{" "}
+                          {result.info.email || "Not found"}
                         </div>
                         <div>
-                          <strong>Phone:</strong> {result.info.phone || 'Not found'}
+                          <strong>Phone:</strong>{" "}
+                          {result.info.phone || "Not found"}
                         </div>
                         <div>
-                          <strong>Experience:</strong> {result.info.experience || 0} years
+                          <strong>Experience:</strong>{" "}
+                          {result.info.experience || 0} years
                         </div>
                         {result.info.address && (
                           <div>
@@ -293,17 +330,23 @@ export default function NodeJSPDFUpload({
                         )}
                         {result.info.linkedin && (
                           <div>
-                            <strong>LinkedIn:</strong> 
-                            <a href={result.info.linkedin} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline ml-1">
+                            <strong>LinkedIn:</strong>
+                            <a
+                              href={result.info.linkedin}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 hover:underline ml-1"
+                            >
                               {result.info.linkedin}
                             </a>
                           </div>
                         )}
                       </div>
-                      
+
                       {result.candidateId && (
                         <div className="mt-3 p-2 bg-green-50 rounded text-sm">
-                          ✅ Candidate created with ID: <code>{result.candidateId}</code>
+                          ✅ Candidate created with ID:{" "}
+                          <code>{result.candidateId}</code>
                         </div>
                       )}
 
@@ -331,7 +374,7 @@ export default function NodeJSPDFUpload({
                     <Alert>
                       <XCircle className="h-4 w-4" />
                       <AlertDescription>
-                        {result.error || 'Processing failed'}
+                        {result.error || "Processing failed"}
                       </AlertDescription>
                     </Alert>
                   )}
@@ -355,11 +398,15 @@ export default function NodeJSPDFUpload({
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle className="h-4 w-4 text-green-500" />
-              <span>✅ Node.js nhận file, đọc nội dung bằng thư viện pdf-parse</span>
+              <span>
+                ✅ Node.js nhận file, đọc nội dung bằng thư viện pdf-parse
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle className="h-4 w-4 text-green-500" />
-              <span>✅ Phân tích, tách nội dung và chuẩn hóa các trường thông tin</span>
+              <span>
+                ✅ Phân tích, tách nội dung và chuẩn hóa các trường thông tin
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle className="h-4 w-4 text-green-500" />

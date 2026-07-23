@@ -1,5 +1,11 @@
 import React from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Mail, Settings, ArrowRight, Clock } from "lucide-react";
 import { NavLink } from "react-router-dom";
@@ -12,7 +18,10 @@ const EmailConfigPlaceholder: React.FC = () => {
           <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
             <Mail className="w-8 h-8 text-blue-600" />
             Cấu hình Email
-            <Badge variant="outline" className="text-xs bg-yellow-50 text-yellow-700">
+            <Badge
+              variant="outline"
+              className="text-xs bg-yellow-50 text-yellow-700"
+            >
               <Clock className="w-3 h-3 mr-1" />
               Đang phát triển
             </Badge>
@@ -37,7 +46,9 @@ const EmailConfigPlaceholder: React.FC = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <h4 className="font-medium text-gray-900">Các tính năng sẽ có:</h4>
+              <h4 className="font-medium text-gray-900">
+                Các tính năng sẽ có:
+              </h4>
               <ul className="text-sm text-gray-600 space-y-1">
                 <li>• Cấu hình SMTP providers (Gmail, Outlook, Custom)</li>
                 <li>• Templates email tự động</li>
@@ -46,7 +57,7 @@ const EmailConfigPlaceholder: React.FC = () => {
                 <li>• Email scheduling</li>
               </ul>
             </div>
-            
+
             <div className="pt-4 border-t">
               <p className="text-xs text-gray-500">
                 💡 Hiện tại bạn có thể quản lý các tính năng khác trong hệ thống
@@ -58,7 +69,9 @@ const EmailConfigPlaceholder: React.FC = () => {
         {/* Quick Actions */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-gray-800">Các tính năng có sẵn</CardTitle>
+            <CardTitle className="text-gray-800">
+              Các tính năng có sẵn
+            </CardTitle>
             <CardDescription>
               Truy cập các tính năng quản lý khác trong hệ thống
             </CardDescription>
@@ -75,7 +88,9 @@ const EmailConfigPlaceholder: React.FC = () => {
                   </div>
                   <div>
                     <p className="font-medium">Người dùng & Phân quyền</p>
-                    <p className="text-sm text-gray-500">Quản lý tài khoản người dùng</p>
+                    <p className="text-sm text-gray-500">
+                      Quản lý tài khoản người dùng
+                    </p>
                   </div>
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
@@ -91,7 +106,9 @@ const EmailConfigPlaceholder: React.FC = () => {
                   </div>
                   <div>
                     <p className="font-medium">Quản lý danh mục</p>
-                    <p className="text-sm text-gray-500">Cấu hình dữ liệu master</p>
+                    <p className="text-sm text-gray-500">
+                      Cấu hình dữ liệu master
+                    </p>
                   </div>
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
@@ -107,7 +124,9 @@ const EmailConfigPlaceholder: React.FC = () => {
                   </div>
                   <div>
                     <p className="font-medium">Dashboard</p>
-                    <p className="text-sm text-gray-500">Xem tổng quan hệ thống</p>
+                    <p className="text-sm text-gray-500">
+                      Xem tổng quan hệ thống
+                    </p>
                   </div>
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />

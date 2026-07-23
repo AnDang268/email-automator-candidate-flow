@@ -9,6 +9,7 @@ Reusable layout templates following Vercel UI Design Standards v2.1
 Generic list view with filters, search, and bulk operations.
 
 **Features:**
+
 - ✅ Filter buttons with counts
 - ✅ Search functionality
 - ✅ Bulk selection with checkboxes
@@ -20,13 +21,14 @@ Generic list view with filters, search, and bulk operations.
 - ✅ Touch-compliant buttons (44px mobile, 40px desktop)
 
 **Usage:**
+
 ```tsx
-import { ListViewTemplate } from '@/components/templates/ListViewTemplate';
+import { ListViewTemplate } from "@/components/templates/ListViewTemplate";
 
 function MyListPage() {
   const [items, setItems] = useState([]);
   const [selectedIds, setSelectedIds] = useState(new Set());
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState("all");
 
   return (
     <ListViewTemplate
@@ -43,36 +45,33 @@ function MyListPage() {
           </CardContent>
         </Card>
       )}
-
       // Bulk operations
       enableBulkSelect
       selectedIds={selectedIds}
       onSelectionChange={setSelectedIds}
       bulkActions={[
         {
-          label: 'Xóa {count} mục',
+          label: "Xóa {count} mục",
           icon: Trash2,
-          variant: 'destructive',
+          variant: "destructive",
           onClick: handleBulkDelete,
-          confirmMessage: 'Bạn có chắc chắn muốn xóa {count} item(s)?'
+          confirmMessage: "Bạn có chắc chắn muốn xóa {count} item(s)?",
         },
         {
-          label: 'Bật {count} mục',
+          label: "Bật {count} mục",
           icon: CheckCircle,
-          variant: 'outline',
-          onClick: (ids) => handleBulkToggle(ids, true)
-        }
+          variant: "outline",
+          onClick: (ids) => handleBulkToggle(ids, true),
+        },
       ]}
-
       // Filters
       filters={[
-        { value: 'all', label: 'All', count: items.length },
-        { value: 'active', label: 'Active', count: activeCount },
-        { value: 'inactive', label: 'Inactive', count: inactiveCount },
+        { value: "all", label: "All", count: items.length },
+        { value: "active", label: "Active", count: activeCount },
+        { value: "inactive", label: "Inactive", count: inactiveCount },
       ]}
       activeFilter={filter}
       onFilterChange={setFilter}
-
       // Actions
       onAdd={handleAddNew}
       onRefresh={loadItems}

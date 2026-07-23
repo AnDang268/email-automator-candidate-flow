@@ -44,10 +44,11 @@ npm run dev:full
 ## Prerequisites
 
 Hệ thống yêu cầu các thành phần môi trường cài đặt sẵn:
-*   **Node.js**: Phiên bản `>= 20.0.0` (Khuyên dùng bản LTS mới nhất).
-*   **npm**: Phiên bản `>= 10.0.0`.
-*   **Supabase Account**: Để tạo DB, Storage và quản lý User.
-*   **Gmail Account**: Tài khoản email KTT dùng để gửi thư phỏng vấn (yêu cầu bật xác thực 2 lớp và tạo App Password).
+
+- **Node.js**: Phiên bản `>= 20.0.0` (Khuyên dùng bản LTS mới nhất).
+- **npm**: Phiên bản `>= 10.0.0`.
+- **Supabase Account**: Để tạo DB, Storage và quản lý User.
+- **Gmail Account**: Tài khoản email KTT dùng để gửi thư phỏng vấn (yêu cầu bật xác thực 2 lớp và tạo App Password).
 
 ---
 
@@ -85,6 +86,7 @@ npm run dev:full
 ```
 
 Lệnh này sẽ khởi chạy song song:
+
 1.  **Vite Frontend** (Cổng `5173`): Giao diện ứng dụng Client (http://localhost:5173).
 2.  **Express Email Server** (Cổng `3001`): Xử lý API gửi thư qua SMTP của Nodemailer.
 3.  **Express AI Proxy** (Cổng `3002`): Proxy bảo mật chuyển tiếp yêu cầu đến các mô hình ngôn ngữ lớn (Gemini, Claude, GPT).
@@ -94,7 +96,9 @@ Lệnh này sẽ khởi chạy song song:
 ## Database & Storage Setup
 
 ### 1. Database Migrations
+
 Nếu cài đặt database mới trên dự án Supabase cá nhân:
+
 1.  Liên kết CLI với Supabase project:
     ```bash
     npx supabase link --project-ref <your-project-ref>
@@ -105,10 +109,12 @@ Nếu cài đặt database mới trên dự án Supabase cá nhân:
     ```
 
 ### 2. Cấu hình Storage Buckets
+
 Hệ thống sử dụng các bucket lưu trữ tệp tin trên Supabase Storage. Bạn cần đăng nhập vào Supabase Console và tạo các bucket sau với quyền truy cập Public hoặc phân quyền RLS tương thích:
-*   `cv-uploads`: Lưu trữ CV tải lên của ứng viên tuyển dụng.
-*   `wiki-documents`: Lưu trữ ảnh minh họa và file đính kèm trên Wiki bài viết.
-*   `handovers`: Lưu trữ ảnh chữ ký biên bản bàn giao tài sản.
+
+- `cv-uploads`: Lưu trữ CV tải lên của ứng viên tuyển dụng.
+- `wiki-documents`: Lưu trữ ảnh minh họa và file đính kèm trên Wiki bài viết.
+- `handovers`: Lưu trữ ảnh chữ ký biên bản bàn giao tài sản.
 
 ---
 
@@ -127,6 +133,7 @@ Hệ thống sử dụng SMTP của Gmail để gửi email phỏng vấn thật
 ## Production Deployment
 
 ### Triển khai Client lên Vercel
+
 1.  Đăng nhập vào [Vercel Console](https://vercel.com).
 2.  Import repository dự án từ GitHub.
 3.  Thiết lập Framework Preset: **Vite**.
@@ -134,20 +141,23 @@ Hệ thống sử dụng SMTP của Gmail để gửi email phỏng vấn thật
 5.  Thêm toàn bộ các biến môi trường trong file `.env.local` vào cấu hình Environment Variables của dự án Vercel.
 6.  Nhấn nút **Deploy**.
 
-*Lưu ý*: Đối với môi trường Production, Express Email Server và Express AI Proxy cần được deploy lên một dịch vụ hosting NodeJS (như Render, Heroku hoặc VPS) và cập nhật địa chỉ API URL tương ứng vào biến `VITE_EMAIL_API_URL` và `VITE_AI_PROXY_URL`.
+_Lưu ý_: Đối với môi trường Production, Express Email Server và Express AI Proxy cần được deploy lên một dịch vụ hosting NodeJS (như Render, Heroku hoặc VPS) và cập nhật địa chỉ API URL tương ứng vào biến `VITE_EMAIL_API_URL` và `VITE_AI_PROXY_URL`.
 
 ---
 
 ## Troubleshooting
 
 ### Lỗi build thất bại do Node Modules
+
 ```bash
 # Xóa sạch dependencies và cài lại từ đầu
 npm run clean:install
 ```
 
 ### Lỗi RLS khi truy vấn Supabase
+
 Nếu tài khoản mới đăng nhập không xem được dữ liệu, chạy lệnh phân quyền bảo trì:
+
 ```bash
 npm run fix:rls
 ```

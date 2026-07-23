@@ -68,7 +68,7 @@ interface MatrixRow {
   path: string;
   level: number;
   indent: number;
-  type: 'module' | 'page' | 'tab' | 'action';
+  type: "module" | "page" | "tab" | "action";
   isExpandable: boolean;
 }
 
@@ -77,14 +77,16 @@ const PermissionMatrix: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
-  const [granularStructure, setGranularStructure] = useState<Record<string, any>>({});
+  const [granularStructure, setGranularStructure] = useState<
+    Record<string, any>
+  >({});
 
   // UI State
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
   const [showOnlyDifferences, setShowOnlyDifferences] = useState(false);
-  const [viewMode, setViewMode] = useState<'basic' | 'granular' | 'all'>('all');
-  const [filterModule, setFilterModule] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<"basic" | "granular" | "all">("all");
+  const [filterModule, setFilterModule] = useState<string>("all");
 
   // Fetch data
   useEffect(() => {
@@ -96,40 +98,45 @@ const PermissionMatrix: React.FC = () => {
     try {
       // Fetch roles with permissions
       const { data: rolesData, error: rolesError } = await supabase
-        .from('roles')
-        .select('*')
-        .order('sort_order', { ascending: false });
+        .from("roles")
+        .select("*")
+        .order("sort_order", { ascending: false });
 
       if (rolesError) throw rolesError;
 
       // Load permissions for each role
       const rolesWithPerms = await Promise.all(
         (rolesData || []).map(async (role) => {
-          const { data: perms } = await supabase.rpc('get_role_permissions_relational', {
-            p_role_code: role.code,
-          });
+          const { data: perms } = await supabase.rpc(
+            "get_role_permissions_relational",
+            {
+              p_role_code: role.code,
+            },
+          );
           return {
             ...role,
             permissions: perms || {},
           };
-        })
+        }),
       );
 
       setRoles(rolesWithPerms);
       setSelectedRoles(rolesWithPerms.slice(0, 4).map((r) => r.code)); // Select first 4 roles by default
 
       // Fetch granular permission structure
-      const { data: structure } = await supabase.rpc('get_permission_structure');
+      const { data: structure } = await supabase.rpc(
+        "get_permission_structure",
+      );
       if (structure) {
         setGranularStructure(structure);
       }
 
       // Fetch all permissions for filtering
       const { data: permsData } = await supabase
-        .from('permissions')
-        .select('*')
-        .order('level', { ascending: true })
-        .order('path', { ascending: true });
+        .from("permissions")
+        .select("*")
+        .order("level", { ascending: true })
+        .order("path", { ascending: true });
 
       setPermissions(permsData || []);
 
@@ -138,7 +145,7 @@ const PermissionMatrix: React.FC = () => {
         description: "Đã tải dữ liệu phân quyền",
       });
     } catch (error) {
-      console.error('Error fetching data:', error);
+      console.error("Error fetching data:", error);
       toast({
         title: "Lỗi",
         description: "Không thể tải dữ liệu phân quyền",
@@ -158,9 +165,12 @@ const PermissionMatrix: React.FC = () => {
     }
 
     // Filter by module if selected
-    const modules = filterModule === 'all'
-      ? Object.entries(granularStructure)
-      : Object.entries(granularStructure).filter(([key]) => key === filterModule);
+    const modules =
+      filterModule === "all"
+        ? Object.entries(granularStructure)
+        : Object.entries(granularStructure).filter(
+            ([key]) => key === filterModule,
+          );
 
     modules.forEach(([moduleKey, moduleConfig]: [string, any]) => {
       const isModuleExpanded = expandedNodes.has(moduleKey);
@@ -172,76 +182,82 @@ const PermissionMatrix: React.FC = () => {
         path: moduleKey,
         level: 0,
         indent: 0,
-        type: 'module',
+        type: "module",
         isExpandable: true,
       });
 
       if (!isModuleExpanded) return;
 
       // Add pages
-      Object.entries(moduleConfig.pages || {}).forEach(([pageKey, pageConfig]: [string, any]) => {
-        const pagePath = `${moduleKey}.${pageKey}`;
-        const isPageExpanded = expandedNodes.has(pagePath);
+      Object.entries(moduleConfig.pages || {}).forEach(
+        ([pageKey, pageConfig]: [string, any]) => {
+          const pagePath = `${moduleKey}.${pageKey}`;
+          const isPageExpanded = expandedNodes.has(pagePath);
 
-        rows.push({
-          code: pageKey,
-          name: pageConfig.label || pageKey,
-          path: pagePath,
-          level: 1,
-          indent: 1,
-          type: 'page',
-          isExpandable: !!(pageConfig.tabs || pageConfig.actions),
-        });
+          rows.push({
+            code: pageKey,
+            name: pageConfig.label || pageKey,
+            path: pagePath,
+            level: 1,
+            indent: 1,
+            type: "page",
+            isExpandable: !!(pageConfig.tabs || pageConfig.actions),
+          });
 
-        if (!isPageExpanded) return;
+          if (!isPageExpanded) return;
 
-        // Check if page has tabs or direct actions
-        if (pageConfig.tabs) {
-          // Page has tabs
-          Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
-            const tabPath = `${pagePath}.${tabKey}`;
-            const isTabExpanded = expandedNodes.has(tabPath);
+          // Check if page has tabs or direct actions
+          if (pageConfig.tabs) {
+            // Page has tabs
+            Object.entries(pageConfig.tabs).forEach(
+              ([tabKey, tabConfig]: [string, any]) => {
+                const tabPath = `${pagePath}.${tabKey}`;
+                const isTabExpanded = expandedNodes.has(tabPath);
 
-            rows.push({
-              code: tabKey,
-              name: tabConfig.label || tabKey,
-              path: tabPath,
-              level: 2,
-              indent: 2,
-              type: 'tab',
-              isExpandable: !!(tabConfig.actions && tabConfig.actions.length > 0),
-            });
+                rows.push({
+                  code: tabKey,
+                  name: tabConfig.label || tabKey,
+                  path: tabPath,
+                  level: 2,
+                  indent: 2,
+                  type: "tab",
+                  isExpandable: !!(
+                    tabConfig.actions && tabConfig.actions.length > 0
+                  ),
+                });
 
-            if (!isTabExpanded) return;
+                if (!isTabExpanded) return;
 
-            // Add tab actions
-            (tabConfig.actions || []).forEach((action: string) => {
+                // Add tab actions
+                (tabConfig.actions || []).forEach((action: string) => {
+                  rows.push({
+                    code: action,
+                    name: getActionLabel(action),
+                    path: `${tabPath}.${action}`,
+                    level: 3,
+                    indent: 3,
+                    type: "action",
+                    isExpandable: false,
+                  });
+                });
+              },
+            );
+          } else if (pageConfig.actions) {
+            // Page has direct actions (no tabs)
+            (pageConfig.actions || []).forEach((action: string) => {
               rows.push({
                 code: action,
                 name: getActionLabel(action),
-                path: `${tabPath}.${action}`,
-                level: 3,
-                indent: 3,
-                type: 'action',
+                path: `${pagePath}.${action}`,
+                level: 2,
+                indent: 2,
+                type: "action",
                 isExpandable: false,
               });
             });
-          });
-        } else if (pageConfig.actions) {
-          // Page has direct actions (no tabs)
-          (pageConfig.actions || []).forEach((action: string) => {
-            rows.push({
-              code: action,
-              name: getActionLabel(action),
-              path: `${pagePath}.${action}`,
-              level: 2,
-              indent: 2,
-              type: 'action',
-              isExpandable: false,
-            });
-          });
-        }
-      });
+          }
+        },
+      );
     });
 
     return rows;
@@ -250,24 +266,24 @@ const PermissionMatrix: React.FC = () => {
   // Get action label in Vietnamese
   const getActionLabel = (action: string): string => {
     const labels: Record<string, string> = {
-      view: '👁️ Xem',
-      add: '➕ Thêm',
-      edit: '✏️ Sửa',
-      delete: '🗑️ Xóa',
-      export: '📤 Xuất',
-      import: '📥 Nhập',
-      create: '🆕 Tạo',
-      invite: '✉️ Mời',
-      sync: '🔄 Đồng bộ',
-      assign: '👤 Phân bổ',
-      reorder: '↕️ Sắp xếp',
+      view: "👁️ Xem",
+      add: "➕ Thêm",
+      edit: "✏️ Sửa",
+      delete: "🗑️ Xóa",
+      export: "📤 Xuất",
+      import: "📥 Nhập",
+      create: "🆕 Tạo",
+      invite: "✉️ Mời",
+      sync: "🔄 Đồng bộ",
+      assign: "👤 Phân bổ",
+      reorder: "↕️ Sắp xếp",
     };
     return labels[action] || action;
   };
 
   // Check if role has permission for a path
   const hasPermission = (role: Role, path: string): boolean | null => {
-    const parts = path.split('.');
+    const parts = path.split(".");
     let current: any = role.permissions;
 
     for (const part of parts) {
@@ -275,8 +291,8 @@ const PermissionMatrix: React.FC = () => {
       current = current[part];
     }
 
-    if (typeof current === 'boolean') return current;
-    if (typeof current === 'object' && current !== null) return null; // Intermediate node
+    if (typeof current === "boolean") return current;
+    if (typeof current === "object" && current !== null) return null; // Intermediate node
     return false;
   };
 
@@ -320,32 +336,37 @@ const PermissionMatrix: React.FC = () => {
 
   // Export to CSV
   const exportToCSV = () => {
-    const headers = ['Quyền', ...selectedRoles.map(code => {
-      const role = roles.find(r => r.code === code);
-      return role?.name || code;
-    })];
+    const headers = [
+      "Quyền",
+      ...selectedRoles.map((code) => {
+        const role = roles.find((r) => r.code === code);
+        return role?.name || code;
+      }),
+    ];
 
-    const csvRows = [headers.join(',')];
+    const csvRows = [headers.join(",")];
 
     matrixRows.forEach((row) => {
-      const indent = '  '.repeat(row.indent);
+      const indent = "  ".repeat(row.indent);
       const rowData = [
         `"${indent}${row.name}"`,
-        ...selectedRoles.map(roleCode => {
-          const role = roles.find(r => r.code === roleCode);
-          if (!role) return '❌';
+        ...selectedRoles.map((roleCode) => {
+          const role = roles.find((r) => r.code === roleCode);
+          if (!role) return "❌";
           const hasPerm = hasPermission(role, row.path);
-          return hasPerm === true ? '✅' : hasPerm === false ? '❌' : '➖';
-        })
+          return hasPerm === true ? "✅" : hasPerm === false ? "❌" : "➖";
+        }),
       ];
-      csvRows.push(rowData.join(','));
+      csvRows.push(rowData.join(","));
     });
 
-    const csv = csvRows.join('\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
+    const csv = csvRows.join("\n");
+    const blob = new Blob(["\uFEFF" + csv], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `permission-matrix-${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `permission-matrix-${new Date().toISOString().split("T")[0]}.csv`;
     link.click();
 
     toast({
@@ -356,7 +377,7 @@ const PermissionMatrix: React.FC = () => {
 
   // Get available modules
   const availableModules = useMemo(() => {
-    return Object.keys(granularStructure || {}).map(key => ({
+    return Object.keys(granularStructure || {}).map((key) => ({
       key,
       label: granularStructure[key]?.label || key,
     }));
@@ -383,7 +404,8 @@ const PermissionMatrix: React.FC = () => {
             Ma trận Phân quyền
           </h1>
           <p className="text-gray-600 mt-2">
-            Xem và so sánh phân quyền giữa các roles theo Module, Page, Tab và Action
+            Xem và so sánh phân quyền giữa các roles theo Module, Page, Tab và
+            Action
           </p>
         </div>
         <div className="flex gap-2">
@@ -413,7 +435,10 @@ const PermissionMatrix: React.FC = () => {
             </Label>
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
               {roles.map((role) => (
-                <label key={role.code} className="flex items-center gap-2 cursor-pointer">
+                <label
+                  key={role.code}
+                  className="flex items-center gap-2 cursor-pointer"
+                >
                   <input
                     type="checkbox"
                     checked={selectedRoles.includes(role.code)}
@@ -421,12 +446,17 @@ const PermissionMatrix: React.FC = () => {
                       if (e.target.checked) {
                         setSelectedRoles([...selectedRoles, role.code]);
                       } else {
-                        setSelectedRoles(selectedRoles.filter((c) => c !== role.code));
+                        setSelectedRoles(
+                          selectedRoles.filter((c) => c !== role.code),
+                        );
                       }
                     }}
                     className="rounded"
                   />
-                  <Badge style={{ backgroundColor: role.color }} className="text-white text-xs">
+                  <Badge
+                    style={{ backgroundColor: role.color }}
+                    className="text-white text-xs"
+                  >
                     {role.name}
                   </Badge>
                 </label>
@@ -458,7 +488,11 @@ const PermissionMatrix: React.FC = () => {
                 <ChevronDown className="w-4 h-4 mr-2" />
                 Mở rộng tất cả
               </Button>
-              <Button variant="outline" onClick={collapseAll} className="flex-1">
+              <Button
+                variant="outline"
+                onClick={collapseAll}
+                className="flex-1"
+              >
                 <ChevronRight className="w-4 h-4 mr-2" />
                 Thu gọn tất cả
               </Button>
@@ -492,11 +526,16 @@ const PermissionMatrix: React.FC = () => {
             <Table>
               <TableHeader className="bg-gray-50 sticky top-0 z-10">
                 <TableRow>
-                  <TableHead className="w-96 font-bold">Quyền (Permission)</TableHead>
+                  <TableHead className="w-96 font-bold">
+                    Quyền (Permission)
+                  </TableHead>
                   {selectedRoles.map((roleCode) => {
                     const role = roles.find((r) => r.code === roleCode);
                     return (
-                      <TableHead key={roleCode} className="text-center min-w-[120px]">
+                      <TableHead
+                        key={roleCode}
+                        className="text-center min-w-[120px]"
+                      >
                         <div className="flex flex-col items-center gap-1">
                           <Badge
                             style={{ backgroundColor: role?.color }}
@@ -504,7 +543,9 @@ const PermissionMatrix: React.FC = () => {
                           >
                             {role?.name}
                           </Badge>
-                          <code className="text-xs text-gray-500">{roleCode}</code>
+                          <code className="text-xs text-gray-500">
+                            {roleCode}
+                          </code>
                         </div>
                       </TableHead>
                     );
@@ -514,34 +555,47 @@ const PermissionMatrix: React.FC = () => {
               <TableBody>
                 {matrixRows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={selectedRoles.length + 1} className="text-center py-12">
+                    <TableCell
+                      colSpan={selectedRoles.length + 1}
+                      className="text-center py-12"
+                    >
                       <div className="text-gray-500">
                         <Grid3x3 className="w-16 h-16 mx-auto mb-4 opacity-30" />
-                        <p className="text-lg font-medium">Không có dữ liệu phân quyền</p>
-                        <p className="text-sm">Vui lòng kiểm tra kết nối database hoặc chọn module</p>
+                        <p className="text-lg font-medium">
+                          Không có dữ liệu phân quyền
+                        </p>
+                        <p className="text-sm">
+                          Vui lòng kiểm tra kết nối database hoặc chọn module
+                        </p>
                       </div>
                     </TableCell>
                   </TableRow>
                 ) : (
                   matrixRows.map((row, index) => {
                     // Check if this row has differences across roles
-                    const permissions = selectedRoles.map(roleCode => {
-                      const role = roles.find(r => r.code === roleCode);
+                    const permissions = selectedRoles.map((roleCode) => {
+                      const role = roles.find((r) => r.code === roleCode);
                       return role ? hasPermission(role, row.path) : false;
                     });
 
-                    const hasAllSame = permissions.every(p => p === permissions[0]);
+                    const hasAllSame = permissions.every(
+                      (p) => p === permissions[0],
+                    );
                     if (showOnlyDifferences && hasAllSame) return null;
 
                     const isExpanded = expandedNodes.has(row.path);
-                    const bgColor = row.level === 0
-                      ? 'bg-blue-50'
-                      : row.level === 1
-                      ? 'bg-gray-50'
-                      : 'bg-white';
+                    const bgColor =
+                      row.level === 0
+                        ? "bg-blue-50"
+                        : row.level === 1
+                          ? "bg-gray-50"
+                          : "bg-white";
 
                     return (
-                      <TableRow key={`${row.path}-${index}`} className={bgColor}>
+                      <TableRow
+                        key={`${row.path}-${index}`}
+                        className={bgColor}
+                      >
                         <TableCell className="font-medium">
                           <div
                             className="flex items-center gap-2"
@@ -560,7 +614,11 @@ const PermissionMatrix: React.FC = () => {
                               </button>
                             )}
                             {!row.isExpandable && <span className="w-6" />}
-                            <span className={row.level === 0 ? 'font-bold text-base' : ''}>
+                            <span
+                              className={
+                                row.level === 0 ? "font-bold text-base" : ""
+                              }
+                            >
                               {row.name}
                             </span>
                             {row.level === 0 && (

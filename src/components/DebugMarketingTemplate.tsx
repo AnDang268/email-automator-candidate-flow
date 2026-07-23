@@ -3,11 +3,11 @@
  * Add this to any page temporarily to check database status
  */
 
-import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { CheckCircle, XCircle, AlertTriangle, Loader2 } from 'lucide-react';
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CheckCircle, XCircle, AlertTriangle, Loader2 } from "lucide-react";
 
 export function DebugMarketingTemplate() {
   const [isLoading, setIsLoading] = useState(true);
@@ -24,15 +24,15 @@ export function DebugMarketingTemplate() {
       template: null,
       rounds: [],
       candidate: null,
-      application: null
+      application: null,
     };
 
     try {
       // 1. Check Marketing department
       const { data: depts } = await supabase
-        .from('departments')
-        .select('id, name, code')
-        .or('name.ilike.%marketing%,code.ilike.%MKT%')
+        .from("departments")
+        .select("id, name, code")
+        .or("name.ilike.%marketing%,code.ilike.%MKT%")
         .limit(1);
 
       results.department = depts?.[0] || null;
@@ -40,21 +40,23 @@ export function DebugMarketingTemplate() {
       if (results.department) {
         // 2. Check routing template for Marketing
         const { data: templates } = await supabase
-          .from('routing_templates')
-          .select('*')
-          .eq('department_id', results.department.id)
-          .eq('is_active', true);
+          .from("routing_templates")
+          .select("*")
+          .eq("department_id", results.department.id)
+          .eq("is_active", true);
 
         results.template = templates?.[0] || null;
 
         if (results.template) {
           // 3. Check rounds for this template
           const { data: rounds } = await supabase
-            .from('interview_routing_rules')
-            .select('id, stage, stage_name, next_stage, display_order, is_final_stage, is_active')
-            .eq('routing_template_id', results.template.id)
-            .eq('is_active', true)
-            .order('display_order');
+            .from("interview_routing_rules")
+            .select(
+              "id, stage, stage_name, next_stage, display_order, is_final_stage, is_active",
+            )
+            .eq("routing_template_id", results.template.id)
+            .eq("is_active", true)
+            .order("display_order");
 
           results.rounds = rounds || [];
         }
@@ -62,9 +64,9 @@ export function DebugMarketingTemplate() {
 
       // 4. Check candidate Dương Lê Yến Ngọc
       const { data: candidates } = await supabase
-        .from('candidates')
-        .select('id, full_name, email, routing_template_id')
-        .ilike('full_name', '%Dương%Ngọc%')
+        .from("candidates")
+        .select("id, full_name, email, routing_template_id")
+        .ilike("full_name", "%Dương%Ngọc%")
         .limit(1);
 
       results.candidate = candidates?.[0] || null;
@@ -72,10 +74,10 @@ export function DebugMarketingTemplate() {
       if (results.candidate) {
         // 5. Check applications
         const { data: apps } = await supabase
-          .from('applications')
-          .select('id, position, department, routing_template_id, created_at')
-          .eq('candidate_id', results.candidate.id)
-          .order('created_at', { ascending: false })
+          .from("applications")
+          .select("id, position, department, routing_template_id, created_at")
+          .eq("candidate_id", results.candidate.id)
+          .order("created_at", { ascending: false })
           .limit(1);
 
         results.application = apps?.[0] || null;
@@ -83,7 +85,7 @@ export function DebugMarketingTemplate() {
 
       setResults(results);
     } catch (error) {
-      console.error('Error checking database:', error);
+      console.error("Error checking database:", error);
     } finally {
       setIsLoading(false);
     }
@@ -127,7 +129,8 @@ export function DebugMarketingTemplate() {
             <div className="font-semibold">1. Marketing Department</div>
             {hasDepartment ? (
               <div className="text-sm text-green-700">
-                ✅ Found: {results.department.name} (ID: {results.department.id})
+                ✅ Found: {results.department.name} (ID: {results.department.id}
+                )
               </div>
             ) : (
               <div className="text-sm text-red-700">
@@ -156,7 +159,9 @@ export function DebugMarketingTemplate() {
               <div className="text-sm text-red-700">
                 ❌ No routing template found for Marketing department
                 <br />
-                <span className="font-medium">→ This is why you see 4 rounds (fallback)!</span>
+                <span className="font-medium">
+                  → This is why you see 4 rounds (fallback)!
+                </span>
               </div>
             )}
           </div>
@@ -174,12 +179,20 @@ export function DebugMarketingTemplate() {
           <div>
             <div className="font-semibold">3. Interview Rounds</div>
             {roundsCount > 0 ? (
-              <div className={roundsCount === 5 ? 'text-sm text-green-700' : 'text-sm text-orange-700'}>
-                {roundsCount === 5 ? '✅' : '⚠️'} Found {roundsCount} rounds
-                {roundsCount !== 5 && ' (Expected 5 rounds for Marketing)'}
+              <div
+                className={
+                  roundsCount === 5
+                    ? "text-sm text-green-700"
+                    : "text-sm text-orange-700"
+                }
+              >
+                {roundsCount === 5 ? "✅" : "⚠️"} Found {roundsCount} rounds
+                {roundsCount !== 5 && " (Expected 5 rounds for Marketing)"}
                 <ul className="mt-1 ml-4 list-disc">
                   {results.rounds.map((round: any, i: number) => (
-                    <li key={round.id}>{i + 1}. {round.stage_name}</li>
+                    <li key={round.id}>
+                      {i + 1}. {round.stage_name}
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -206,12 +219,11 @@ export function DebugMarketingTemplate() {
                 <br />
                 Candidate ID: {results.candidate.id}
                 <br />
-                Direct routing_template_id: {results.candidate.routing_template_id || 'NULL'}
+                Direct routing_template_id:{" "}
+                {results.candidate.routing_template_id || "NULL"}
               </div>
             ) : (
-              <div className="text-sm text-red-700">
-                ❌ Candidate not found
-              </div>
+              <div className="text-sm text-red-700">❌ Candidate not found</div>
             )}
           </div>
         </div>
@@ -232,7 +244,8 @@ export function DebugMarketingTemplate() {
                   <br />
                   Department: {results.application.department}
                   <br />
-                  App routing_template_id: {results.application.routing_template_id || 'NULL'}
+                  App routing_template_id:{" "}
+                  {results.application.routing_template_id || "NULL"}
                 </div>
               ) : (
                 <div className="text-sm text-red-700">
@@ -244,7 +257,13 @@ export function DebugMarketingTemplate() {
         )}
 
         {/* Summary */}
-        <Alert className={roundsCount === 5 ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}>
+        <Alert
+          className={
+            roundsCount === 5
+              ? "bg-green-50 border-green-200"
+              : "bg-red-50 border-red-200"
+          }
+        >
           <AlertDescription>
             <div className="font-semibold mb-2">📊 Summary:</div>
             {roundsCount === 5 ? (
@@ -273,7 +292,8 @@ export function DebugMarketingTemplate() {
                   </>
                 ) : roundsCount !== 5 ? (
                   <>
-                    ⚠️ Marketing template exists but has {roundsCount} rounds (expected 5)
+                    ⚠️ Marketing template exists but has {roundsCount} rounds
+                    (expected 5)
                     <br />
                     <span className="font-semibold">Action required:</span>
                     <ul className="mt-1 ml-4 list-disc">

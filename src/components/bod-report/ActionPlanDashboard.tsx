@@ -1,16 +1,34 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { 
-  ClipboardCheck, AlertCircle, Save, TrendingUp, Sparkles, CheckCircle2, 
-  ArrowUpRight, Zap, Target, BookOpen, AlertTriangle, ChevronRight,
-  DollarSign, Users, MessageSquare
+import {
+  ClipboardCheck,
+  AlertCircle,
+  Save,
+  TrendingUp,
+  Sparkles,
+  CheckCircle2,
+  ArrowUpRight,
+  Zap,
+  Target,
+  BookOpen,
+  AlertTriangle,
+  ChevronRight,
+  DollarSign,
+  Users,
+  MessageSquare,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { FALLBACK_KPI_DEFINITIONS, MOCK_TASKS } from "./kpiConstants";
-import { 
-  Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, 
-  DialogDescription, DialogFooter, DialogClose 
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
 } from "@/components/ui/dialog";
 
 interface ActionPlanDashboardProps {
@@ -21,7 +39,13 @@ interface ActionPlanDashboardProps {
   selectedDept?: string;
 }
 
-const AutoResizeTextarea = ({ value, onChange, onBlur, placeholder, className }: any) => {
+const AutoResizeTextarea = ({
+  value,
+  onChange,
+  onBlur,
+  placeholder,
+  className,
+}: any) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const adjustHeight = () => {
@@ -53,19 +77,20 @@ const AutoResizeTextarea = ({ value, onChange, onBlur, placeholder, className }:
   );
 };
 
-export const ActionPlanDashboard = ({ 
-  selectedYear, 
-  selectedPeriod, 
+export const ActionPlanDashboard = ({
+  selectedYear,
+  selectedPeriod,
   expandedMode = false,
   showAllSectionsForPrint = false,
-  selectedDept = "IT"
+  selectedDept = "IT",
 }: ActionPlanDashboardProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [selectedQuarterFilter, setSelectedQuarterFilter] = useState<string>("3");
+  const [selectedQuarterFilter, setSelectedQuarterFilter] =
+    useState<string>("3");
   const [selectedKpiFilter, setSelectedKpiFilter] = useState<string>("ALL");
   const [activeSubTab, setActiveSubTab] = useState<"gaps" | "roadmap">("gaps");
-  
+
   // Automatically select the nearest upcoming quarter when period changes
   useEffect(() => {
     if (selectedPeriod === "Q1") {
@@ -78,47 +103,74 @@ export const ActionPlanDashboard = ({
       setSelectedQuarterFilter("4");
     }
   }, [selectedPeriod]);
-  
+
   // States for interactive action plan builder notes
   const [improvementNotes, setImprovementNotes] = useState<string>("");
-  const [kpiRescueNotes, setKpiRescueNotes] = useState<Record<string, string>>({});
-  const [kpiDetails, setKpiDetails] = useState<Record<string, { root_cause: string, recovery_plan: string }>>({});
+  const [kpiRescueNotes, setKpiRescueNotes] = useState<Record<string, string>>(
+    {},
+  );
+  const [kpiDetails, setKpiDetails] = useState<
+    Record<string, { root_cause: string; recovery_plan: string }>
+  >({});
 
   // Comprehensive default values for IT KPIs
   const getKpiDefaults = (kpiId: string) => {
-    const defaults: Record<string, { root_cause: string, recovery_plan: string, action_note: string }> = {
+    const defaults: Record<
+      string,
+      { root_cause: string; recovery_plan: string; action_note: string }
+    > = {
       "it-kpi-1": {
-        root_cause: "Chi phí bản quyền phần mềm (Google Workspace, Zoom, Cloud Server) phát sinh tăng do mở rộng nhân sự đột xuất trong Q2. Chưa tối ưu hóa các tài khoản không còn sử dụng.",
-        recovery_plan: "- Rà soát và thu hồi các tài khoản Google Workspace/Zoom nhàn rỗi trong tháng 7.\n- Đàm phán lại hợp đồng mua sắm Cloud với đối tác để nhận ưu đãi thanh toán năm (tiết kiệm ~15%).",
-        action_note: "Yêu cầu rà soát chặt chẽ và cắt giảm tối thiểu 10% chi phí bản quyền dư thừa trước ngày 15/8."
+        root_cause:
+          "Chi phí bản quyền phần mềm (Google Workspace, Zoom, Cloud Server) phát sinh tăng do mở rộng nhân sự đột xuất trong Q2. Chưa tối ưu hóa các tài khoản không còn sử dụng.",
+        recovery_plan:
+          "- Rà soát và thu hồi các tài khoản Google Workspace/Zoom nhàn rỗi trong tháng 7.\n- Đàm phán lại hợp đồng mua sắm Cloud với đối tác để nhận ưu đãi thanh toán năm (tiết kiệm ~15%).",
+        action_note:
+          "Yêu cầu rà soát chặt chẽ và cắt giảm tối thiểu 10% chi phí bản quyền dư thừa trước ngày 15/8.",
       },
       "it-kpi-2": {
-        root_cause: "Misa chậm trễ hỗ trợ kết nối API đồng bộ trường số bao/số thùng khiến tiến độ kết nối CRM - ERP bị gián đoạn.",
-        recovery_plan: "- Làm việc với Trưởng bộ phận hỗ trợ kỹ thuật của Misa để đẩy nhanh tiến độ bàn giao API.\n- Chạy thử nghiệm luồng gửi thông báo đơn hàng qua Zalo với các trường thông tin hiện hữu.",
-        action_note: "Yêu cầu bám sát Misa hàng tuần và báo cáo tiến độ trực tiếp cho BOD vào thứ Sáu."
+        root_cause:
+          "Misa chậm trễ hỗ trợ kết nối API đồng bộ trường số bao/số thùng khiến tiến độ kết nối CRM - ERP bị gián đoạn.",
+        recovery_plan:
+          "- Làm việc với Trưởng bộ phận hỗ trợ kỹ thuật của Misa để đẩy nhanh tiến độ bàn giao API.\n- Chạy thử nghiệm luồng gửi thông báo đơn hàng qua Zalo với các trường thông tin hiện hữu.",
+        action_note:
+          "Yêu cầu bám sát Misa hàng tuần và báo cáo tiến độ trực tiếp cho BOD vào thứ Sáu.",
       },
       "it-kpi-3": {
-        root_cause: "Thiếu thiết bị quét LotNo chuyên dụng trong giai đoạn đầu dẫn đến việc kiểm thử thực địa bị kéo dài.",
-        recovery_plan: "- Đơn vị cung cấp cam kết bàn giao đủ thiết bị quét LotNo trước 15/7.\n- Tổ chức UAT song song giữa quét bằng điện thoại và thiết bị chuyên dụng.",
-        action_note: "Ưu tiên golive tính năng quét LotNo cơ bản trước ngày 30/7."
+        root_cause:
+          "Thiếu thiết bị quét LotNo chuyên dụng trong giai đoạn đầu dẫn đến việc kiểm thử thực địa bị kéo dài.",
+        recovery_plan:
+          "- Đơn vị cung cấp cam kết bàn giao đủ thiết bị quét LotNo trước 15/7.\n- Tổ chức UAT song song giữa quét bằng điện thoại và thiết bị chuyên dụng.",
+        action_note:
+          "Ưu tiên golive tính năng quét LotNo cơ bản trước ngày 30/7.",
       },
       "it-kpi-4": {
-        root_cause: "Dữ liệu mua hàng lịch sử thu thập được có nhiều sai lệch và thiếu sót, mất thêm thời gian làm sạch.",
-        recovery_plan: "- Phối hợp với phòng Mua hàng để xác minh thủ công các điểm dữ liệu dị thường.\n- Hoàn thành thiết kế Dashboard hiển thị kết quả dự báo nháp trong tháng 8.",
-        action_note: "Nhờ phòng Mua hàng cử 1 chuyên viên phối hợp làm sạch dữ liệu trong 2 tuần."
+        root_cause:
+          "Dữ liệu mua hàng lịch sử thu thập được có nhiều sai lệch và thiếu sót, mất thêm thời gian làm sạch.",
+        recovery_plan:
+          "- Phối hợp với phòng Mua hàng để xác minh thủ công các điểm dữ liệu dị thường.\n- Hoàn thành thiết kế Dashboard hiển thị kết quả dự báo nháp trong tháng 8.",
+        action_note:
+          "Nhờ phòng Mua hàng cử 1 chuyên viên phối hợp làm sạch dữ liệu trong 2 tuần.",
       },
       "it-kpi-5": {
-        root_cause: "Tập trung quá nhiều nhân lực vào dự án App Kho và cải tiến CRM khiến thời gian nghiên cứu các giải pháp dự báo hàng tồn kho bằng AI bị co hẹp. Hình thức tự nghiên cứu cá nhân chưa đạt hiệu quả cao.",
-        recovery_plan: "- Liên kết với trung tâm đào tạo bên ngoài để cấp chứng chỉ AI cơ bản cho 2 kỹ sư chính.\n- Lồng ghép mô hình ML thử nghiệm trực tiếp vào Forecast App trong bản cập nhật Q4.",
-        action_note: "Cần tập trung tối đa nguồn lực hoàn thành UAT App Kho trước khi phân bổ thời gian cho nghiên cứu ML."
+        root_cause:
+          "Tập trung quá nhiều nhân lực vào dự án App Kho và cải tiến CRM khiến thời gian nghiên cứu các giải pháp dự báo hàng tồn kho bằng AI bị co hẹp. Hình thức tự nghiên cứu cá nhân chưa đạt hiệu quả cao.",
+        recovery_plan:
+          "- Liên kết với trung tâm đào tạo bên ngoài để cấp chứng chỉ AI cơ bản cho 2 kỹ sư chính.\n- Lồng ghép mô hình ML thử nghiệm trực tiếp vào Forecast App trong bản cập nhật Q4.",
+        action_note:
+          "Cần tập trung tối đa nguồn lực hoàn thành UAT App Kho trước khi phân bổ thời gian cho nghiên cứu ML.",
       },
       "it-kpi-6": {
-        root_cause: "Chậm trễ khởi động Q2 do chưa phân bổ đủ thời gian cho đội ngũ tự học và chuẩn bị giáo trình n8n. Quá trình thu thập luồng automation từ các phòng ban gặp rào cản về mô tả nghiệp vụ.",
-        recovery_plan: "- Tổ chức 3 buổi workshop đào tạo n8n tập trung cho IT và Key Users phòng ban trong Q3.\n- Thuê ngoài vendor thiết kế 2 luồng quy trình phức tạp để rút ngắn thời gian golive.",
-        action_note: "Cử 1 kỹ sư IT đầu mối trực tiếp ngồi làm việc cùng các phòng ban để thu thập và tối ưu hóa luồng nghiệp vụ."
-      }
+        root_cause:
+          "Chậm trễ khởi động Q2 do chưa phân bổ đủ thời gian cho đội ngũ tự học và chuẩn bị giáo trình n8n. Quá trình thu thập luồng automation từ các phòng ban gặp rào cản về mô tả nghiệp vụ.",
+        recovery_plan:
+          "- Tổ chức 3 buổi workshop đào tạo n8n tập trung cho IT và Key Users phòng ban trong Q3.\n- Thuê ngoài vendor thiết kế 2 luồng quy trình phức tạp để rút ngắn thời gian golive.",
+        action_note:
+          "Cử 1 kỹ sư IT đầu mối trực tiếp ngồi làm việc cùng các phòng ban để thu thập và tối ưu hóa luồng nghiệp vụ.",
+      },
     };
-    return defaults[kpiId] || { root_cause: "", recovery_plan: "", action_note: "" };
+    return (
+      defaults[kpiId] || { root_cause: "", recovery_plan: "", action_note: "" }
+    );
   };
 
   // Helpers to get root causes, recovery plans, and notes dynamically
@@ -150,21 +202,25 @@ export const ActionPlanDashboard = ({
     return "";
   };
 
-  const handleDetailChange = (kpiId: string, field: "root_cause" | "recovery_plan", value: string) => {
-    setKpiDetails(prev => ({
+  const handleDetailChange = (
+    kpiId: string,
+    field: "root_cause" | "recovery_plan",
+    value: string,
+  ) => {
+    setKpiDetails((prev) => ({
       ...prev,
       [kpiId]: {
         ...prev[kpiId],
         ...kpiDetails[kpiId],
-        [field]: value
-      }
+        [field]: value,
+      },
     }));
   };
 
   const handleRescueNoteChange = (kpiId: string, val: string) => {
-    setKpiRescueNotes(prev => ({
+    setKpiRescueNotes((prev) => ({
       ...prev,
-      [kpiId]: val
+      [kpiId]: val,
     }));
   };
 
@@ -177,25 +233,37 @@ export const ActionPlanDashboard = ({
         .from("app_config")
         .select("key, value")
         .in("key", ["bsc.kpis.definitions", "bsc.kpi_progress.override"]);
-        
+
       if (error || !data) return null;
-      
-      const definitionsStr = data.find(item => item.key === "bsc.kpis.definitions")?.value;
-      const progressOverrideStr = data.find(item => item.key === "bsc.kpi_progress.override")?.value;
-      
+
+      const definitionsStr = data.find(
+        (item) => item.key === "bsc.kpis.definitions",
+      )?.value;
+      const progressOverrideStr = data.find(
+        (item) => item.key === "bsc.kpi_progress.override",
+      )?.value;
+
       const definitions = definitionsStr ? JSON.parse(definitionsStr) : null;
-      const progressOverrides = progressOverrideStr ? (typeof progressOverrideStr === 'string' ? JSON.parse(progressOverrideStr) : progressOverrideStr) : null;
-      
+      const progressOverrides = progressOverrideStr
+        ? typeof progressOverrideStr === "string"
+          ? JSON.parse(progressOverrideStr)
+          : progressOverrideStr
+        : null;
+
       return {
         definitions,
-        progressOverrides
+        progressOverrides,
       };
-    }
+    },
   });
 
   // 2. QUERY: Fetch budget items & calculate spend dynamically
   const { data: budgetData } = useQuery({
-    queryKey: ["bod-dashboard-budget-summary-action", selectedYear, selectedPeriod],
+    queryKey: [
+      "bod-dashboard-budget-summary-action",
+      selectedYear,
+      selectedPeriod,
+    ],
     refetchOnWindowFocus: false,
     queryFn: async () => {
       const { data: configRecord } = await supabase
@@ -203,17 +271,23 @@ export const ActionPlanDashboard = ({
         .select("value")
         .eq("key", "bsc.budget.override")
         .maybeSingle();
-      
+
       let overridePlan = null;
       let overrideSpent = null;
       if (configRecord && configRecord.value) {
-        const val = typeof configRecord.value === 'string' ? JSON.parse(configRecord.value) : configRecord.value;
+        const val =
+          typeof configRecord.value === "string"
+            ? JSON.parse(configRecord.value)
+            : configRecord.value;
         if (val && val[selectedYear]) {
           const yearVal = val[selectedYear];
           if (yearVal[selectedPeriod]) {
             overridePlan = yearVal[selectedPeriod].planned;
             overrideSpent = yearVal[selectedPeriod].spent;
-          } else if (yearVal.planned !== undefined && yearVal.spent !== undefined) {
+          } else if (
+            yearVal.planned !== undefined &&
+            yearVal.spent !== undefined
+          ) {
             if (selectedPeriod === "YEAR" || selectedPeriod === "ALL") {
               overridePlan = yearVal.planned;
               overrideSpent = yearVal.spent;
@@ -226,32 +300,55 @@ export const ActionPlanDashboard = ({
         .from("budget_items")
         .select("*")
         .eq("year", parseInt(selectedYear));
-      
+
       let dbPlanned = 0;
       let dbSpent = 0;
 
       if (items && items.length > 0) {
-        const itemIds = items.map(i => i.id);
+        const itemIds = items.map((i) => i.id);
         const [prRes, assetRes, resRes, maintRes] = await Promise.all([
-          supabase.from("purchase_requests").select("total_estimated_cost, status, budget_item_id").in("budget_item_id", itemIds),
-          supabase.from("assets").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
-          supabase.from("user_resources").select("purchase_price, quantity, budget_item_id").in("budget_item_id", itemIds),
-          supabase.from("asset_maintenance_logs").select("cost, budget_item_id").in("budget_item_id", itemIds)
+          supabase
+            .from("purchase_requests")
+            .select("total_estimated_cost, status, budget_item_id")
+            .in("budget_item_id", itemIds),
+          supabase
+            .from("assets")
+            .select("purchase_price, quantity, budget_item_id")
+            .in("budget_item_id", itemIds),
+          supabase
+            .from("user_resources")
+            .select("purchase_price, quantity, budget_item_id")
+            .in("budget_item_id", itemIds),
+          supabase
+            .from("asset_maintenance_logs")
+            .select("cost, budget_item_id")
+            .in("budget_item_id", itemIds),
         ]);
 
         dbPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
-        const prSpent = (prRes.data || []).filter(pr => pr.status === "COMPLETED" || pr.status === "APPROVED").reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
-        const assetSpent = (assetRes.data || []).reduce((acc, a) => acc + ((a.purchase_price || 0) * (a.quantity || 1)), 0);
-        const resSpent = (resRes.data || []).reduce((acc, r) => acc + ((r.purchase_price || 0) * (r.quantity || 1)), 0);
-        const maintSpent = (maintRes.data || []).reduce((acc, m) => acc + (m.cost || 0), 0);
+        const prSpent = (prRes.data || [])
+          .filter((pr) => pr.status === "COMPLETED" || pr.status === "APPROVED")
+          .reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
+        const assetSpent = (assetRes.data || []).reduce(
+          (acc, a) => acc + (a.purchase_price || 0) * (a.quantity || 1),
+          0,
+        );
+        const resSpent = (resRes.data || []).reduce(
+          (acc, r) => acc + (r.purchase_price || 0) * (r.quantity || 1),
+          0,
+        );
+        const maintSpent = (maintRes.data || []).reduce(
+          (acc, m) => acc + (m.cost || 0),
+          0,
+        );
         dbSpent = prSpent + assetSpent + resSpent + maintSpent;
       }
 
       return {
         totalPlanned: overridePlan !== null ? overridePlan : dbPlanned,
-        actualSpent: overrideSpent !== null ? overrideSpent : dbSpent
+        actualSpent: overrideSpent !== null ? overrideSpent : dbSpent,
       };
-    }
+    },
   });
 
   // 3. QUERY: Fetch quarterly reports & tasks dynamically
@@ -261,21 +358,23 @@ export const ActionPlanDashboard = ({
     queryFn: async () => {
       let query = supabase
         .from("bod_quarterly_reports")
-        .select(`
+        .select(
+          `
           *,
           department:departments(name),
           tasks:bod_quarterly_tasks(*)
-        `)
+        `,
+        )
         .eq("year", parseInt(selectedYear));
-      
+
       if (selectedDept !== "CTY") {
         query = query.eq("department_id", selectedDept);
       }
-      
+
       const { data, error } = await query;
       if (error) throw error;
       return data || [];
-    }
+    },
   });
 
   // 4. QUERY: Fetch Action Plan notes from app_config
@@ -291,14 +390,17 @@ export const ActionPlanDashboard = ({
 
       if (error) throw error;
       return data || null;
-    }
+    },
   });
 
   // Load notes dynamically when config data finishes fetching
   useEffect(() => {
     if (actionPlanConfig?.value) {
       try {
-        const val = typeof actionPlanConfig.value === "string" ? JSON.parse(actionPlanConfig.value) : actionPlanConfig.value;
+        const val =
+          typeof actionPlanConfig.value === "string"
+            ? JSON.parse(actionPlanConfig.value)
+            : actionPlanConfig.value;
         const periodData = val?.[selectedYear]?.[selectedPeriod];
         if (periodData) {
           setImprovementNotes(periodData.improvement_notes || "");
@@ -331,22 +433,26 @@ export const ActionPlanDashboard = ({
 
       let val: Record<string, any> = {};
       if (currentRecord?.value) {
-        val = typeof currentRecord.value === "string" ? JSON.parse(currentRecord.value) : currentRecord.value;
+        val =
+          typeof currentRecord.value === "string"
+            ? JSON.parse(currentRecord.value)
+            : currentRecord.value;
       }
 
       if (!val[selectedYear]) val[selectedYear] = {};
       val[selectedYear][selectedPeriod] = {
         improvement_notes: improvementNotes,
         kpi_notes: kpiRescueNotes,
-        kpi_details: kpiDetails
+        kpi_details: kpiDetails,
       };
 
-      const { error } = await supabase
-        .from("app_config")
-        .upsert({
+      const { error } = await supabase.from("app_config").upsert(
+        {
           key: "bsc.action_plan.notes",
-          value: val
-        }, { onConflict: "key" });
+          value: val,
+        },
+        { onConflict: "key" },
+      );
 
       if (error) throw error;
       return val;
@@ -364,9 +470,9 @@ export const ActionPlanDashboard = ({
       toast({
         title: "Lỗi",
         description: "Không thể lưu kế hoạch hành động.",
-        variant: "destructive"
+        variant: "destructive",
       });
-    }
+    },
   });
 
   // Calculate KPI progress dynamically based on selectedYear and selectedPeriod
@@ -377,17 +483,17 @@ export const ActionPlanDashboard = ({
         ...(MOCK_TASKS.IT.Q1 || []),
         ...(MOCK_TASKS.IT.Q2 || []),
         ...(MOCK_TASKS.IT.Q3 || []),
-        ...(MOCK_TASKS.IT.Q4 || [])
+        ...(MOCK_TASKS.IT.Q4 || []),
       );
     } else if (selectedPeriod === "H1") {
       fallbackTasksList.push(
         ...(MOCK_TASKS.IT.Q1 || []),
-        ...(MOCK_TASKS.IT.Q2 || [])
+        ...(MOCK_TASKS.IT.Q2 || []),
       );
     } else if (selectedPeriod === "H2") {
       fallbackTasksList.push(
         ...(MOCK_TASKS.IT.Q3 || []),
-        ...(MOCK_TASKS.IT.Q4 || [])
+        ...(MOCK_TASKS.IT.Q4 || []),
       );
     } else {
       fallbackTasksList.push(...(MOCK_TASKS.IT[selectedPeriod] || []));
@@ -395,17 +501,22 @@ export const ActionPlanDashboard = ({
 
     let dbTasksThisPeriod: any[] = [];
     if (reports) {
-      reports.forEach(r => {
-        const matchesH1 = selectedPeriod === "H1" && (r.quarter === 1 || r.quarter === 2);
-        const matchesH2 = selectedPeriod === "H2" && (r.quarter === 3 || r.quarter === 4);
+      reports.forEach((r) => {
+        const matchesH1 =
+          selectedPeriod === "H1" && (r.quarter === 1 || r.quarter === 2);
+        const matchesH2 =
+          selectedPeriod === "H2" && (r.quarter === 3 || r.quarter === 4);
         const matchesYear = selectedPeriod === "YEAR";
         const matchesQuarter = selectedPeriod === `Q${r.quarter}`;
-        
-        if ((matchesH1 || matchesH2 || matchesYear || matchesQuarter) && r.tasks) {
+
+        if (
+          (matchesH1 || matchesH2 || matchesYear || matchesQuarter) &&
+          r.tasks
+        ) {
           r.tasks.forEach((t: any) => {
             dbTasksThisPeriod.push({
               ...t,
-              quarter: r.quarter
+              quarter: r.quarter,
             });
           });
         }
@@ -415,14 +526,26 @@ export const ActionPlanDashboard = ({
     const mappedDbTasks = dbTasksThisPeriod.map((t: any) => {
       const match = t.title.match(/^(\d+\.\d+)/);
       const code = match ? match[1] : "";
-      
+
       let kpiId = t.kpi_id || t.kpiId || "";
       if (!kpiId) {
         const desc = (t.description || t.deliverable || "").toLowerCase();
         const title = (t.title || "").toLowerCase();
-        if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+        if (
+          desc.includes("[kpi 6") ||
+          title.includes("n8n") ||
+          title.includes("automation") ||
+          desc.includes("n8n") ||
+          desc.includes("automation")
+        ) {
           kpiId = "it-kpi-6";
-        } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+        } else if (
+          desc.includes("[kpi 5") ||
+          title.includes("machine learning") ||
+          title.includes("ml") ||
+          desc.includes("machine learning") ||
+          desc.includes("ml")
+        ) {
           kpiId = "it-kpi-5";
         } else if (desc.includes("[kpi 4")) {
           kpiId = "it-kpi-4";
@@ -445,26 +568,33 @@ export const ActionPlanDashboard = ({
         ...t,
         kpiId,
         code: code || t.code || "",
-        progress: t.progress || 0
+        progress: t.progress || 0,
       };
     });
 
     const activeTasks = [...mappedDbTasks];
     fallbackTasksList.forEach((ft: any) => {
-      const kpiHasDbTasks = mappedDbTasks.some(dt => dt.kpiId === ft.kpiId);
+      const kpiHasDbTasks = mappedDbTasks.some((dt) => dt.kpiId === ft.kpiId);
       if (!kpiHasDbTasks) {
         activeTasks.push({
           ...ft,
-          progress: ft.progress || 0
+          progress: ft.progress || 0,
         });
       }
     });
 
-    const resolvedKpis = configKpis?.definitions?.[selectedDept] || FALLBACK_KPI_DEFINITIONS[selectedDept] || [];
+    const resolvedKpis =
+      configKpis?.definitions?.[selectedDept] ||
+      FALLBACK_KPI_DEFINITIONS[selectedDept] ||
+      [];
 
     const getKpiOverride = (kpiId: string) => {
       const overrides = configKpis?.progressOverrides;
-      if (overrides && overrides[selectedYear] && overrides[selectedYear][selectedPeriod]) {
+      if (
+        overrides &&
+        overrides[selectedYear] &&
+        overrides[selectedYear][selectedPeriod]
+      ) {
         const val = overrides[selectedYear][selectedPeriod][kpiId];
         if (val !== undefined && val !== null) {
           return val;
@@ -474,22 +604,27 @@ export const ActionPlanDashboard = ({
     };
 
     return resolvedKpis.map((kpi: any) => {
-      const relatedTasks = activeTasks.filter(t => t.kpiId === kpi.id);
+      const relatedTasks = activeTasks.filter((t) => t.kpiId === kpi.id);
       let progress = 0;
       const isBudgetKpi = kpi.id === "it-kpi-1";
-      
+
       const overrideVal = getKpiOverride(kpi.id);
       if (overrideVal !== undefined) {
         progress = overrideVal;
       } else if (isBudgetKpi) {
         const plan = budgetData?.totalPlanned;
         const spt = budgetData?.actualSpent;
-        
+
         if (plan === undefined || plan === 0) {
           let calculatedPct = 50;
           if (selectedPeriod === "Q1") calculatedPct = 25;
           else if (selectedPeriod === "Q3") calculatedPct = 75;
-          else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") calculatedPct = 100;
+          else if (
+            selectedPeriod === "Q4" ||
+            selectedPeriod === "H2" ||
+            selectedPeriod === "YEAR"
+          )
+            calculatedPct = 100;
           progress = calculatedPct;
         } else {
           const os = Math.max(0, spt - plan);
@@ -500,19 +635,28 @@ export const ActionPlanDashboard = ({
             let basePct = 50;
             if (selectedPeriod === "Q1") basePct = 25;
             else if (selectedPeriod === "Q3") basePct = 75;
-            else if (selectedPeriod === "Q4" || selectedPeriod === "H2" || selectedPeriod === "YEAR") basePct = 100;
-            
+            else if (
+              selectedPeriod === "Q4" ||
+              selectedPeriod === "H2" ||
+              selectedPeriod === "YEAR"
+            )
+              basePct = 100;
+
             const savingsRate = (plan - spt) / plan;
-            const calculatedPct = basePct + (savingsRate * 100 * (basePct / 100));
+            const calculatedPct = basePct + savingsRate * 100 * (basePct / 100);
             progress = Math.min(100, Math.max(0, Math.round(calculatedPct)));
           }
         }
       } else if (kpi.id === "it-kpi-5") {
-        progress = relatedTasks.length > 0
-          ? relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) / relatedTasks.length
-          : 0;
+        progress =
+          relatedTasks.length > 0
+            ? relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) /
+              relatedTasks.length
+            : 0;
       } else if (relatedTasks.length > 0) {
-        progress = relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) / relatedTasks.length;
+        progress =
+          relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) /
+          relatedTasks.length;
       }
 
       return {
@@ -522,7 +666,7 @@ export const ActionPlanDashboard = ({
         objective: kpi.objective,
         progress,
         weight: kpi.weight,
-        perspective: kpi.perspective
+        perspective: kpi.perspective,
       };
     });
   };
@@ -538,8 +682,9 @@ export const ActionPlanDashboard = ({
       let key = "Quy trình nội bộ";
       if (p.includes("Tài chính")) key = "Tài chính";
       else if (p.includes("Khách hàng")) key = "Khách hàng";
-      else if (p.includes("Học hỏi") || p.includes("Phát triển")) key = "Học hỏi & Phát triển";
-      
+      else if (p.includes("Học hỏi") || p.includes("Phát triển"))
+        key = "Học hỏi & Phát triển";
+
       if (!groups[key]) groups[key] = [];
       groups[key].push(kpi);
     });
@@ -548,39 +693,53 @@ export const ActionPlanDashboard = ({
 
   const groupedLaggingKpis = groupLaggingKpisByPerspective();
 
-  const perspectiveMeta: Record<string, { label: string, icon: any, colorClass: string, borderClass: string, textClass: string, bgClass: string }> = {
-    "Tài chính": { 
-      label: "Khía cạnh Tài chính", 
-      icon: DollarSign, 
-      colorClass: "bg-blue-600 dark:bg-blue-600/20 text-white dark:text-blue-400", 
+  const perspectiveMeta: Record<
+    string,
+    {
+      label: string;
+      icon: any;
+      colorClass: string;
+      borderClass: string;
+      textClass: string;
+      bgClass: string;
+    }
+  > = {
+    "Tài chính": {
+      label: "Khía cạnh Tài chính",
+      icon: DollarSign,
+      colorClass:
+        "bg-blue-600 dark:bg-blue-600/20 text-white dark:text-blue-400",
       borderClass: "border-l-blue-500",
       textClass: "text-blue-500",
-      bgClass: "bg-blue-50/20 dark:bg-blue-950/5"
+      bgClass: "bg-blue-50/20 dark:bg-blue-950/5",
     },
-    "Khách hàng": { 
-      label: "Khía cạnh Khách hàng", 
-      icon: Users, 
-      colorClass: "bg-teal-600 dark:bg-teal-600/20 text-white dark:text-teal-400", 
+    "Khách hàng": {
+      label: "Khía cạnh Khách hàng",
+      icon: Users,
+      colorClass:
+        "bg-teal-600 dark:bg-teal-600/20 text-white dark:text-teal-400",
       borderClass: "border-l-teal-500",
       textClass: "text-teal-500",
-      bgClass: "bg-teal-50/20 dark:bg-teal-950/5"
+      bgClass: "bg-teal-50/20 dark:bg-teal-950/5",
     },
-    "Quy trình nội bộ": { 
-      label: "Khía cạnh Quy trình nội bộ", 
-      icon: Zap, 
-      colorClass: "bg-amber-600 dark:bg-amber-600/20 text-white dark:text-amber-400", 
+    "Quy trình nội bộ": {
+      label: "Khía cạnh Quy trình nội bộ",
+      icon: Zap,
+      colorClass:
+        "bg-amber-600 dark:bg-amber-600/20 text-white dark:text-amber-400",
       borderClass: "border-l-amber-500",
       textClass: "text-amber-500",
-      bgClass: "bg-amber-50/20 dark:bg-amber-950/5"
+      bgClass: "bg-amber-50/20 dark:bg-amber-950/5",
     },
-    "Học hỏi & Phát triển": { 
-      label: "Khía cạnh Học hỏi & Phát triển", 
-      icon: BookOpen, 
-      colorClass: "bg-purple-600 dark:bg-purple-600/20 text-white dark:text-purple-400", 
+    "Học hỏi & Phát triển": {
+      label: "Khía cạnh Học hỏi & Phát triển",
+      icon: BookOpen,
+      colorClass:
+        "bg-purple-600 dark:bg-purple-600/20 text-white dark:text-purple-400",
       borderClass: "border-l-purple-500",
       textClass: "text-purple-500",
-      bgClass: "bg-purple-50/20 dark:bg-purple-950/5"
-    }
+      bgClass: "bg-purple-50/20 dark:bg-purple-950/5",
+    },
   };
 
   const getPerspectiveMeta = (perspectiveName: string) => {
@@ -588,19 +747,20 @@ export const ActionPlanDashboard = ({
     if (name.includes("Tài chính")) return perspectiveMeta["Tài chính"];
     if (name.includes("Khách hàng")) return perspectiveMeta["Khách hàng"];
     if (name.includes("Quy trình")) return perspectiveMeta["Quy trình nội bộ"];
-    if (name.includes("Học hỏi")) return perspectiveMeta["Học hỏi & Phát triển"];
+    if (name.includes("Học hỏi"))
+      return perspectiveMeta["Học hỏi & Phát triển"];
     return perspectiveMeta["Quy trình nội bộ"];
   };
 
   // Extract WBS tasks for upcoming quarters roadmap (Q3/Q4 tasks relative to selected periods)
   const allDbTasks: any[] = [];
   if (reports) {
-    reports.forEach(r => {
+    reports.forEach((r) => {
       if (r.tasks) {
         r.tasks.forEach((t: any) => {
           allDbTasks.push({
             ...t,
-            quarter: r.quarter
+            quarter: r.quarter,
           });
         });
       }
@@ -608,40 +768,48 @@ export const ActionPlanDashboard = ({
   }
 
   // Filter tasks based on selected quarter & selected KPI
-  const filteredFutureTasks = allDbTasks.filter(t => {
-    let matchesQuarter = false;
-    if (selectedQuarterFilter === "ALL") {
-      // Show Q2, Q3, and Q4 tasks based on period
-      if (selectedPeriod === "Q1") {
-        matchesQuarter = t.quarter === 2 || t.quarter === 3 || t.quarter === 4;
+  const filteredFutureTasks = allDbTasks
+    .filter((t) => {
+      let matchesQuarter = false;
+      if (selectedQuarterFilter === "ALL") {
+        // Show Q2, Q3, and Q4 tasks based on period
+        if (selectedPeriod === "Q1") {
+          matchesQuarter =
+            t.quarter === 2 || t.quarter === 3 || t.quarter === 4;
+        } else {
+          matchesQuarter = t.quarter === 3 || t.quarter === 4;
+        }
       } else {
-        matchesQuarter = t.quarter === 3 || t.quarter === 4;
+        matchesQuarter = t.quarter === parseInt(selectedQuarterFilter);
       }
-    } else {
-      matchesQuarter = t.quarter === parseInt(selectedQuarterFilter);
-    }
 
-    let matchesKpi = false;
-    if (selectedKpiFilter === "ALL") {
-      matchesKpi = true;
-    } else {
-      let taskKpiId = t.kpi_id || t.kpiId;
-      if (!taskKpiId) {
-        const title = (t.title || "").toLowerCase();
-        if (title.includes("n8n") || title.includes("automation")) taskKpiId = "it-kpi-6";
-        else if (title.includes("machine learning") || title.includes("ml")) taskKpiId = "it-kpi-5";
-        else if (title.includes("app kho") || title.includes("qr")) taskKpiId = "it-kpi-3";
-        else if (title.includes("forecast") || title.includes("mua hàng")) taskKpiId = "it-kpi-4";
-        else if (title.includes("crm") || title.includes("npp")) taskKpiId = "it-kpi-2";
+      let matchesKpi = false;
+      if (selectedKpiFilter === "ALL") {
+        matchesKpi = true;
+      } else {
+        let taskKpiId = t.kpi_id || t.kpiId;
+        if (!taskKpiId) {
+          const title = (t.title || "").toLowerCase();
+          if (title.includes("n8n") || title.includes("automation"))
+            taskKpiId = "it-kpi-6";
+          else if (title.includes("machine learning") || title.includes("ml"))
+            taskKpiId = "it-kpi-5";
+          else if (title.includes("app kho") || title.includes("qr"))
+            taskKpiId = "it-kpi-3";
+          else if (title.includes("forecast") || title.includes("mua hàng"))
+            taskKpiId = "it-kpi-4";
+          else if (title.includes("crm") || title.includes("npp"))
+            taskKpiId = "it-kpi-2";
+        }
+        matchesKpi = taskKpiId === selectedKpiFilter;
       }
-      matchesKpi = taskKpiId === selectedKpiFilter;
-    }
 
-    return matchesQuarter && matchesKpi;
-  }).sort((a, b) => {
-    if (a.quarter !== b.quarter) return a.quarter - b.quarter;
-    return a.title.localeCompare(b.title);
-  });
+      return matchesQuarter && matchesKpi;
+    })
+    .sort((a, b) => {
+      if (a.quarter !== b.quarter) return a.quarter - b.quarter;
+      return a.title.localeCompare(b.title);
+    });
 
   const getUpcomingQuarters = () => {
     if (selectedPeriod === "Q1") {
@@ -649,36 +817,37 @@ export const ActionPlanDashboard = ({
         { value: "2", label: "Quý 2 (Gần nhất)" },
         { value: "3", label: "Quý 3" },
         { value: "4", label: "Quý 4" },
-        { value: "ALL", label: "Tất cả quý tới" }
+        { value: "ALL", label: "Tất cả quý tới" },
       ];
     } else if (selectedPeriod === "Q2" || selectedPeriod === "H1") {
       return [
         { value: "3", label: "Quý 3 (Gần nhất)" },
         { value: "4", label: "Quý 4" },
-        { value: "ALL", label: "Cả Q3 & Q4" }
+        { value: "ALL", label: "Cả Q3 & Q4" },
       ];
     } else if (selectedPeriod === "Q3") {
-      return [
-        { value: "4", label: "Quý 4 (Gần nhất)" }
-      ];
+      return [{ value: "4", label: "Quý 4 (Gần nhất)" }];
     } else {
-      return [
-        { value: "4", label: "Quý 4" }
-      ];
+      return [{ value: "4", label: "Quý 4" }];
     }
   };
 
   const groupTasksByKpi = (tasksList: any[]) => {
     const groups: Record<string, any[]> = {};
-    tasksList.forEach(t => {
+    tasksList.forEach((t) => {
       let mappedKpiId = t.kpi_id || t.kpiId;
       if (!mappedKpiId) {
         const title = (t.title || "").toLowerCase();
-        if (title.includes("n8n") || title.includes("automation")) mappedKpiId = "it-kpi-6";
-        else if (title.includes("machine learning") || title.includes("ml")) mappedKpiId = "it-kpi-5";
-        else if (title.includes("app kho") || title.includes("qr")) mappedKpiId = "it-kpi-3";
-        else if (title.includes("forecast") || title.includes("mua hàng")) mappedKpiId = "it-kpi-4";
-        else if (title.includes("crm") || title.includes("npp")) mappedKpiId = "it-kpi-2";
+        if (title.includes("n8n") || title.includes("automation"))
+          mappedKpiId = "it-kpi-6";
+        else if (title.includes("machine learning") || title.includes("ml"))
+          mappedKpiId = "it-kpi-5";
+        else if (title.includes("app kho") || title.includes("qr"))
+          mappedKpiId = "it-kpi-3";
+        else if (title.includes("forecast") || title.includes("mua hàng"))
+          mappedKpiId = "it-kpi-4";
+        else if (title.includes("crm") || title.includes("npp"))
+          mappedKpiId = "it-kpi-2";
       }
       const kpiKey = mappedKpiId || "other";
       if (!groups[kpiKey]) groups[kpiKey] = [];
@@ -691,16 +860,26 @@ export const ActionPlanDashboard = ({
     const fallbackKpis = FALLBACK_KPI_DEFINITIONS[selectedDept] || [];
     const dbKpis = configKpis?.definitions?.[selectedDept] || [];
     const allKpis = [...dbKpis, ...fallbackKpis];
-    const kpi = allKpis.find(k => k.id === kpiId);
+    const kpi = allKpis.find((k) => k.id === kpiId);
     if (kpi) {
       return {
-        code: kpi.code || kpiId.replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`).replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase(),
-        name: kpi.objective || kpi.name || "Chỉ số bộ phận"
+        code:
+          kpi.code ||
+          kpiId
+            .replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`)
+            .replace("it-kpi-", "IT-")
+            .replace("cty-kpi-", "CTY-")
+            .toUpperCase(),
+        name: kpi.objective || kpi.name || "Chỉ số bộ phận",
       };
     }
     return {
-      code: kpiId.replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`).replace("it-kpi-", "IT-").replace("cty-kpi-", "CTY-").toUpperCase(),
-      name: "Nhiệm vụ hỗ trợ chung"
+      code: kpiId
+        .replace(`${selectedDept.toLowerCase()}-kpi-`, `${selectedDept}-`)
+        .replace("it-kpi-", "IT-")
+        .replace("cty-kpi-", "CTY-")
+        .toUpperCase(),
+      name: "Nhiệm vụ hỗ trợ chung",
     };
   };
 
@@ -708,7 +887,6 @@ export const ActionPlanDashboard = ({
 
   return (
     <div className="space-y-6 text-left">
-      
       {/* Sub tabs switcher - Hidden during PDF export */}
       {!showAllSectionsForPrint && (
         <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3 print-hidden">
@@ -739,368 +917,446 @@ export const ActionPlanDashboard = ({
         </div>
       )}
 
-      {(showAllSectionsForPrint || activeSubTab === "gaps") && (laggingKpis.length > 0 || !showAllSectionsForPrint) && (
-        /* SECTION 1: LAGGING KPIS & GAPS ACCORDION */
-        <div className="card-executive p-6 bg-surface border border-border rounded-xl">
-        <div className="flex items-start justify-between border-b border-border pb-3">
-          <div className="text-left font-sans">
-            <span className="eyebrow uppercase tracking-widest text-slate-500 text-xs">Phân tích khoảng lệch</span>
-            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mt-1 font-heading">
-              Đánh giá điểm yếu & Giải pháp cứu vãn (Lagging KPIs)
-            </h3>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Phân tích nguyên nhân & giải pháp khôi phục các chỉ số chưa đạt mục tiêu tính đến hết kỳ **{selectedPeriod}** (Bạn có thể soạn thảo, chỉnh sửa trực tiếp nguyên nhân và giải pháp bên dưới).
-            </p>
-          </div>
-          <span className="flex items-center gap-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-extrabold text-xs px-2.5 py-1 rounded-full font-heading">
-            <AlertTriangle className="h-3.5 w-3.5" />
-            {laggingKpis.length} LAGGING KPIS
-          </span>
-        </div>
-
-        <div className="mt-5 space-y-6.5 font-sans">
-          {Object.keys(groupedLaggingKpis).length === 0 ? (
-            <div className="text-center py-10 bg-slate-50/50 dark:bg-slate-900/10 border border-border border-dashed rounded-xl text-sm text-muted-foreground italic">
-              Không có chỉ số lagging KPI nào dưới 70% trong kỳ này. Hiệu suất rất tốt!
+      {(showAllSectionsForPrint || activeSubTab === "gaps") &&
+        (laggingKpis.length > 0 || !showAllSectionsForPrint) && (
+          /* SECTION 1: LAGGING KPIS & GAPS ACCORDION */
+          <div className="card-executive p-6 bg-surface border border-border rounded-xl">
+            <div className="flex items-start justify-between border-b border-border pb-3">
+              <div className="text-left font-sans">
+                <span className="eyebrow uppercase tracking-widest text-slate-500 text-xs">
+                  Phân tích khoảng lệch
+                </span>
+                <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mt-1 font-heading">
+                  Đánh giá điểm yếu & Giải pháp cứu vãn (Lagging KPIs)
+                </h3>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  Phân tích nguyên nhân & giải pháp khôi phục các chỉ số chưa
+                  đạt mục tiêu tính đến hết kỳ **{selectedPeriod}** (Bạn có thể
+                  soạn thảo, chỉnh sửa trực tiếp nguyên nhân và giải pháp bên
+                  dưới).
+                </p>
+              </div>
+              <span className="flex items-center gap-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-extrabold text-xs px-2.5 py-1 rounded-full font-heading">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                {laggingKpis.length} LAGGING KPIS
+              </span>
             </div>
-          ) : (
-            Object.keys(groupedLaggingKpis).map((perspectiveKey) => {
-              const meta = getPerspectiveMeta(perspectiveKey);
-              const Icon = meta.icon;
-              const kpis = groupedLaggingKpis[perspectiveKey];
 
-              return (
-                <div key={perspectiveKey} className="space-y-4 text-left">
-                  {/* Perspective Divider / Header */}
-                  <div className="flex items-center gap-2.5 pb-2 border-b border-slate-150/70 dark:border-slate-800">
-                    <div className={`p-1.5 rounded-lg shadow-sm ${meta.colorClass}`}>
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <span className="text-xs font-extrabold uppercase tracking-widest text-slate-700 dark:text-slate-350 font-heading">
-                      {meta.label}
-                    </span>
-                    <span className="text-xs font-bold text-slate-400 font-sans ml-1">
-                      ({kpis.length} chỉ số hụt)
-                    </span>
-                  </div>
-
-                  {/* KPIs List */}
-                  <div className="space-y-4.5">
-                    {kpis.map((kpi: any) => {
-                      const rootCause = getRootCause(kpi.id);
-                      const recoveryPlan = getRecoveryPlan(kpi.id);
-                      const kpiNote = getKpiNote(kpi.id);
-                      const gapPoints = kpi.weight * (100 - kpi.progress);
-                      
-                      const progressSeverityColor = kpi.progress < 30 
-                        ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20" 
-                        : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20";
-
-                      return (
-                        <div key={kpi.id} className={`border border-border border-l-4 ${meta.borderClass} rounded-xl p-4 bg-glass-card shadow-xs hover:shadow-sm transition-all flex flex-col gap-3`}>
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex items-center gap-2">
-                              <span className={`font-extrabold text-[10px] px-2 py-0.5 rounded-md font-heading uppercase shrink-0 ${progressSeverityColor}`}>
-                                {kpi.code} ({kpi.progress.toFixed(0)}% Tiến độ)
-                              </span>
-                              <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 font-heading">
-                                {kpi.objective || kpi.name}
-                              </h4>
-                            </div>
-                            
-                            <div className="flex items-center gap-1.5">
-                              <span className="bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 font-extrabold text-[11px] px-2.5 py-1 rounded-full font-sans uppercase shrink-0">
-                                Hụt -{gapPoints.toFixed(1)} điểm BSC
-                              </span>
-                              <span className="bg-slate-100 dark:bg-slate-800 text-slate-650 dark:text-slate-350 font-bold text-[10px] px-2 py-0.5 rounded">
-                                Trọng số {(kpi.weight * 100).toFixed(0)}%
-                              </span>
-                            </div>
-                          </div>
-                          
-                          <div className="flex flex-col md:flex-row gap-4 text-sm font-sans w-full">
-                            <div className="flex-1 flex flex-col gap-1.5 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
-                              <label className="block font-extrabold text-slate-500 uppercase tracking-widest text-[11px]">
-                                {expandedMode ? "Nguyên nhân chính:" : "Nguyên nhân chính (Nhấp để sửa):"}
-                              </label>
-                              {expandedMode ? (
-                                <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-355 min-h-[90px] leading-relaxed whitespace-pre-line text-left">
-                                  {rootCause}
-                                </div>
-                              ) : (
-                                <AutoResizeTextarea
-                                  value={rootCause}
-                                  onChange={(e) => handleDetailChange(kpi.id, "root_cause", e.target.value)}
-                                  onBlur={() => saveNotesMutation.mutate()}
-                                  placeholder="Nhập nguyên nhân chính tại đây..."
-                                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[90px] leading-relaxed"
-                                />
-                              )}
-                            </div>
-                            <div className="flex-1 flex flex-col gap-1.5 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
-                              <label className="block font-extrabold text-accent uppercase tracking-widest text-[11px] flex items-center gap-1">
-                                <Zap className="h-3.5 w-3.5 text-accent animate-pulse" />
-                                {expandedMode ? "Kế hoạch khôi phục hành động (Q3 & Q4):" : "Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):"}
-                              </label>
-                              {expandedMode ? (
-                                <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-355 min-h-[90px] leading-relaxed whitespace-pre-line text-left">
-                                  {recoveryPlan}
-                                </div>
-                              ) : (
-                                <AutoResizeTextarea
-                                  value={recoveryPlan}
-                                  onChange={(e) => handleDetailChange(kpi.id, "recovery_plan", e.target.value)}
-                                  onBlur={() => saveNotesMutation.mutate()}
-                                  placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
-                                  className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[90px] leading-relaxed"
-                                />
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Executive Callout Note Area */}
-                          {expandedMode && kpiNote && kpiNote.trim() && (
-                            <div className="w-full bg-amber-500/5 dark:bg-amber-500/[0.02] border-l-2 border-l-amber-500/70 p-3.5 rounded-r-lg mt-2 text-left animate-fade-in">
-                              <label className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest mb-1.5">
-                                Ghi chú chỉ đạo của Ban điều hành / Action Notes:
-                              </label>
-                              <div className="text-sm font-semibold text-slate-755 dark:text-slate-300 min-h-[40px] leading-relaxed whitespace-pre-line font-medium">
-                                {kpiNote}
-                              </div>
-                            </div>
-                          )}
-
-                          {!expandedMode && (
-                            <div className="w-full mt-0.5 flex justify-start">
-                              <Dialog>
-                                <DialogTrigger asChild>
-                                  <button className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
-                                    kpiNote && kpiNote.trim()
-                                      ? "bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 border-amber-500/25 shadow-sm"
-                                      : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
-                                  }`}>
-                                    <MessageSquare className="h-3.5 w-3.5" />
-                                    {kpiNote && kpiNote.trim() ? "Sửa ý kiến chỉ đạo của BOD" : "Thêm ý kiến chỉ đạo của BOD"}
-                                    {kpiNote && kpiNote.trim() && (
-                                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping inline-block" />
-                                    )}
-                                  </button>
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-lg bg-surface border border-border p-6 rounded-xl font-sans text-left">
-                                  <DialogHeader>
-                                    <DialogTitle className="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 uppercase tracking-wide font-heading">
-                                      <MessageSquare className="h-5 w-5 text-amber-500" />
-                                      Ý kiến chỉ đạo của BOD: {kpi.code}
-                                    </DialogTitle>
-                                    <DialogDescription className="text-xs text-muted-foreground mt-1">
-                                      Nhập ý kiến chỉ đạo và hành động cụ thể từ Ban điều hành (BOD) cho mục tiêu này.
-                                    </DialogDescription>
-                                  </DialogHeader>
-                                  
-                                  <div className="py-4">
-                                    <AutoResizeTextarea
-                                      value={kpiNote}
-                                      onChange={(e) => handleRescueNoteChange(kpi.id, e.target.value)}
-                                      onBlur={() => saveNotesMutation.mutate()}
-                                      placeholder={`Nhập ý kiến chỉ đạo cứu vãn cụ thể cho KPI ${kpi.code} tại đây...`}
-                                      className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-3 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[140px] leading-relaxed"
-                                      autoFocus
-                                    />
-                                  </div>
-                                  
-                                  <DialogFooter className="sm:justify-end gap-2 border-t border-border pt-4">
-                                    <DialogClose asChild>
-                                      <button 
-                                        onClick={() => saveNotesMutation.mutate()}
-                                        className="px-4 py-2 text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors shadow-sm"
-                                      >
-                                        Lưu & Đóng
-                                      </button>
-                                    </DialogClose>
-                                  </DialogFooter>
-                                </DialogContent>
-                              </Dialog>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+            <div className="mt-5 space-y-6.5 font-sans">
+              {Object.keys(groupedLaggingKpis).length === 0 ? (
+                <div className="text-center py-10 bg-slate-50/50 dark:bg-slate-900/10 border border-border border-dashed rounded-xl text-sm text-muted-foreground italic">
+                  Không có chỉ số lagging KPI nào dưới 70% trong kỳ này. Hiệu
+                  suất rất tốt!
                 </div>
-              );
-            })
-          )}
-        </div>
-      </div>
-      )}
+              ) : (
+                Object.keys(groupedLaggingKpis).map((perspectiveKey) => {
+                  const meta = getPerspectiveMeta(perspectiveKey);
+                  const Icon = meta.icon;
+                  const kpis = groupedLaggingKpis[perspectiveKey];
+
+                  return (
+                    <div key={perspectiveKey} className="space-y-4 text-left">
+                      {/* Perspective Divider / Header */}
+                      <div className="flex items-center gap-2.5 pb-2 border-b border-slate-150/70 dark:border-slate-800">
+                        <div
+                          className={`p-1.5 rounded-lg shadow-sm ${meta.colorClass}`}
+                        >
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <span className="text-xs font-extrabold uppercase tracking-widest text-slate-700 dark:text-slate-350 font-heading">
+                          {meta.label}
+                        </span>
+                        <span className="text-xs font-bold text-slate-400 font-sans ml-1">
+                          ({kpis.length} chỉ số hụt)
+                        </span>
+                      </div>
+
+                      {/* KPIs List */}
+                      <div className="space-y-4.5">
+                        {kpis.map((kpi: any) => {
+                          const rootCause = getRootCause(kpi.id);
+                          const recoveryPlan = getRecoveryPlan(kpi.id);
+                          const kpiNote = getKpiNote(kpi.id);
+                          const gapPoints = kpi.weight * (100 - kpi.progress);
+
+                          const progressSeverityColor =
+                            kpi.progress < 30
+                              ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                              : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20";
+
+                          return (
+                            <div
+                              key={kpi.id}
+                              className={`border border-border border-l-4 ${meta.borderClass} rounded-xl p-4 bg-glass-card shadow-xs hover:shadow-sm transition-all flex flex-col gap-3`}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`font-extrabold text-[10px] px-2 py-0.5 rounded-md font-heading uppercase shrink-0 ${progressSeverityColor}`}
+                                  >
+                                    {kpi.code} ({kpi.progress.toFixed(0)}% Tiến
+                                    độ)
+                                  </span>
+                                  <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 font-heading">
+                                    {kpi.objective || kpi.name}
+                                  </h4>
+                                </div>
+
+                                <div className="flex items-center gap-1.5">
+                                  <span className="bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 font-extrabold text-[11px] px-2.5 py-1 rounded-full font-sans uppercase shrink-0">
+                                    Hụt -{gapPoints.toFixed(1)} điểm BSC
+                                  </span>
+                                  <span className="bg-slate-100 dark:bg-slate-800 text-slate-650 dark:text-slate-350 font-bold text-[10px] px-2 py-0.5 rounded">
+                                    Trọng số {(kpi.weight * 100).toFixed(0)}%
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-col md:flex-row gap-4 text-sm font-sans w-full">
+                                <div className="flex-1 flex flex-col gap-1.5 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
+                                  <label className="block font-extrabold text-slate-500 uppercase tracking-widest text-[11px]">
+                                    {expandedMode
+                                      ? "Nguyên nhân chính:"
+                                      : "Nguyên nhân chính (Nhấp để sửa):"}
+                                  </label>
+                                  {expandedMode ? (
+                                    <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-355 min-h-[90px] leading-relaxed whitespace-pre-line text-left">
+                                      {rootCause}
+                                    </div>
+                                  ) : (
+                                    <AutoResizeTextarea
+                                      value={rootCause}
+                                      onChange={(e) =>
+                                        handleDetailChange(
+                                          kpi.id,
+                                          "root_cause",
+                                          e.target.value,
+                                        )
+                                      }
+                                      onBlur={() => saveNotesMutation.mutate()}
+                                      placeholder="Nhập nguyên nhân chính tại đây..."
+                                      className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[90px] leading-relaxed"
+                                    />
+                                  )}
+                                </div>
+                                <div className="flex-1 flex flex-col gap-1.5 text-left bg-slate-50/30 dark:bg-slate-900/10 p-3 rounded-lg border border-slate-100/50 dark:border-slate-900/30">
+                                  <label className="block font-extrabold text-accent uppercase tracking-widest text-[11px] flex items-center gap-1">
+                                    <Zap className="h-3.5 w-3.5 text-accent animate-pulse" />
+                                    {expandedMode
+                                      ? "Kế hoạch khôi phục hành động (Q3 & Q4):"
+                                      : "Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):"}
+                                  </label>
+                                  {expandedMode ? (
+                                    <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-355 min-h-[90px] leading-relaxed whitespace-pre-line text-left">
+                                      {recoveryPlan}
+                                    </div>
+                                  ) : (
+                                    <AutoResizeTextarea
+                                      value={recoveryPlan}
+                                      onChange={(e) =>
+                                        handleDetailChange(
+                                          kpi.id,
+                                          "recovery_plan",
+                                          e.target.value,
+                                        )
+                                      }
+                                      onBlur={() => saveNotesMutation.mutate()}
+                                      placeholder="Nhập kế hoạch khôi phục chi tiết tại đây..."
+                                      className="w-full text-sm font-semibold text-slate-700 dark:text-slate-350 p-2.5 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[90px] leading-relaxed"
+                                    />
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Executive Callout Note Area */}
+                              {expandedMode && kpiNote && kpiNote.trim() && (
+                                <div className="w-full bg-amber-500/5 dark:bg-amber-500/[0.02] border-l-2 border-l-amber-500/70 p-3.5 rounded-r-lg mt-2 text-left animate-fade-in">
+                                  <label className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest mb-1.5">
+                                    Ghi chú chỉ đạo của Ban điều hành / Action
+                                    Notes:
+                                  </label>
+                                  <div className="text-sm font-semibold text-slate-755 dark:text-slate-300 min-h-[40px] leading-relaxed whitespace-pre-line font-medium">
+                                    {kpiNote}
+                                  </div>
+                                </div>
+                              )}
+
+                              {!expandedMode && (
+                                <div className="w-full mt-0.5 flex justify-start">
+                                  <Dialog>
+                                    <DialogTrigger asChild>
+                                      <button
+                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+                                          kpiNote && kpiNote.trim()
+                                            ? "bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 border-amber-500/25 shadow-sm"
+                                            : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
+                                        }`}
+                                      >
+                                        <MessageSquare className="h-3.5 w-3.5" />
+                                        {kpiNote && kpiNote.trim()
+                                          ? "Sửa ý kiến chỉ đạo của BOD"
+                                          : "Thêm ý kiến chỉ đạo của BOD"}
+                                        {kpiNote && kpiNote.trim() && (
+                                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping inline-block" />
+                                        )}
+                                      </button>
+                                    </DialogTrigger>
+                                    <DialogContent className="sm:max-w-lg bg-surface border border-border p-6 rounded-xl font-sans text-left">
+                                      <DialogHeader>
+                                        <DialogTitle className="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 uppercase tracking-wide font-heading">
+                                          <MessageSquare className="h-5 w-5 text-amber-500" />
+                                          Ý kiến chỉ đạo của BOD: {kpi.code}
+                                        </DialogTitle>
+                                        <DialogDescription className="text-xs text-muted-foreground mt-1">
+                                          Nhập ý kiến chỉ đạo và hành động cụ
+                                          thể từ Ban điều hành (BOD) cho mục
+                                          tiêu này.
+                                        </DialogDescription>
+                                      </DialogHeader>
+
+                                      <div className="py-4">
+                                        <AutoResizeTextarea
+                                          value={kpiNote}
+                                          onChange={(e) =>
+                                            handleRescueNoteChange(
+                                              kpi.id,
+                                              e.target.value,
+                                            )
+                                          }
+                                          onBlur={() =>
+                                            saveNotesMutation.mutate()
+                                          }
+                                          placeholder={`Nhập ý kiến chỉ đạo cứu vãn cụ thể cho KPI ${kpi.code} tại đây...`}
+                                          className="w-full text-sm font-semibold text-slate-750 dark:text-slate-300 p-3 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent resize-none min-h-[140px] leading-relaxed"
+                                          autoFocus
+                                        />
+                                      </div>
+
+                                      <DialogFooter className="sm:justify-end gap-2 border-t border-border pt-4">
+                                        <DialogClose asChild>
+                                          <button
+                                            onClick={() =>
+                                              saveNotesMutation.mutate()
+                                            }
+                                            className="px-4 py-2 text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors shadow-sm"
+                                          >
+                                            Lưu & Đóng
+                                          </button>
+                                        </DialogClose>
+                                      </DialogFooter>
+                                    </DialogContent>
+                                  </Dialog>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
 
       {(showAllSectionsForPrint || activeSubTab === "roadmap") && (
-      /* SECTION 2: Q3/Q4 TASK ROADMAP */
-      <div className="card-executive p-6 bg-surface border border-border rounded-xl">
-        <div className="flex flex-wrap items-center justify-between border-b border-border pb-3 gap-3">
-          <div className="text-left font-sans">
-            <span className="eyebrow uppercase tracking-widest text-slate-500 text-xs">Kế hoạch tương lai</span>
-            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mt-1 font-heading">
-              Lộ trình nhiệm vụ WBS còn lại (Quý 3 & Quý 4)
-            </h3>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Danh sách chi tiết các công việc tương lai được đồng bộ trực tiếp từ cơ sở dữ liệu WBS phòng IT.
-            </p>
-          </div>
-          
-          {/* Controls / Filters */}
-          <div className="flex flex-wrap items-center gap-3 print-hidden">
-            {/* Quarter Filter */}
-            <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-border">
-              {getUpcomingQuarters().map(q => (
-                <button
-                  key={q.value}
-                  onClick={() => setSelectedQuarterFilter(q.value)}
-                  className={`px-2.5 py-1 text-[10px] font-extrabold rounded-md cursor-pointer transition-all border-none ${
-                    selectedQuarterFilter === q.value 
-                      ? "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-sm" 
-                      : "text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  {q.label}
-                </button>
-              ))}
+        /* SECTION 2: Q3/Q4 TASK ROADMAP */
+        <div className="card-executive p-6 bg-surface border border-border rounded-xl">
+          <div className="flex flex-wrap items-center justify-between border-b border-border pb-3 gap-3">
+            <div className="text-left font-sans">
+              <span className="eyebrow uppercase tracking-widest text-slate-500 text-xs">
+                Kế hoạch tương lai
+              </span>
+              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mt-1 font-heading">
+                Lộ trình nhiệm vụ WBS còn lại (Quý 3 & Quý 4)
+              </h3>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                Danh sách chi tiết các công việc tương lai được đồng bộ trực
+                tiếp từ cơ sở dữ liệu WBS phòng IT.
+              </p>
             </div>
 
-            {/* KPI Filter */}
-            <select
-              value={selectedKpiFilter}
-              onChange={(e) => setSelectedKpiFilter(e.target.value)}
-              className="text-[10px] font-extrabold border border-border bg-slate-100 dark:bg-slate-800 p-1.5 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer"
-            >
-              <option value="ALL">Tất cả chỉ số</option>
-              <option value="it-kpi-1">IT-1 (Chi phí)</option>
-              <option value="it-kpi-2">IT-2 (CRM)</option>
-              <option value="it-kpi-3">IT-3 (App Kho)</option>
-              <option value="it-kpi-4">IT-4 (Forecast App)</option>
-              <option value="it-kpi-5">IT-5 (Machine Learning)</option>
-              <option value="it-kpi-6">IT-6 (Automation)</option>
-            </select>
-          </div>
-        </div>
+            {/* Controls / Filters */}
+            <div className="flex flex-wrap items-center gap-3 print-hidden">
+              {/* Quarter Filter */}
+              <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-border">
+                {getUpcomingQuarters().map((q) => (
+                  <button
+                    key={q.value}
+                    onClick={() => setSelectedQuarterFilter(q.value)}
+                    className={`px-2.5 py-1 text-[10px] font-extrabold rounded-md cursor-pointer transition-all border-none ${
+                      selectedQuarterFilter === q.value
+                        ? "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-sm"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    {q.label}
+                  </button>
+                ))}
+              </div>
 
-        {/* Task Grid */}
-        <div className="mt-5">
-          {filteredFutureTasks.length === 0 ? (
-            <div className="text-center py-10 bg-slate-50/55 dark:bg-slate-900/10 border border-border border-dashed rounded-xl font-sans text-xs text-muted-foreground italic">
-              Không tìm thấy nhiệm vụ nào tương lai phù hợp với bộ lọc đã chọn.
+              {/* KPI Filter */}
+              <select
+                value={selectedKpiFilter}
+                onChange={(e) => setSelectedKpiFilter(e.target.value)}
+                className="text-[10px] font-extrabold border border-border bg-slate-100 dark:bg-slate-800 p-1.5 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer"
+              >
+                <option value="ALL">Tất cả chỉ số</option>
+                <option value="it-kpi-1">IT-1 (Chi phí)</option>
+                <option value="it-kpi-2">IT-2 (CRM)</option>
+                <option value="it-kpi-3">IT-3 (App Kho)</option>
+                <option value="it-kpi-4">IT-4 (Forecast App)</option>
+                <option value="it-kpi-5">IT-5 (Machine Learning)</option>
+                <option value="it-kpi-6">IT-6 (Automation)</option>
+              </select>
             </div>
-          ) : (
-            <div className="space-y-6">
-              {Object.keys(groupedTasks).map(kpiId => {
-                const kpiInfo = getKpiInfo(kpiId);
-                const tasksInGroup = groupedTasks[kpiId];
-                
-                // Color tag for grouping headers to align with the perspective colors
-                const meta = getPerspectiveMeta(kpiId === "it-kpi-1" ? "Tài chính" : kpiId === "it-kpi-2" ? "Khách hàng" : kpiId === "it-kpi-5" || kpiId === "it-kpi-6" ? "Học hỏi & Phát triển" : "Quy trình nội bộ");
-                const borderLeftColor = meta.borderClass;
+          </div>
 
-                return (
-                  <div key={kpiId} className={`space-y-3 pl-3 border-l-2 ${borderLeftColor}`}>
-                    {/* KPI header for grouping */}
-                    <div className="flex flex-wrap items-center gap-2 text-left">
-                      <span className="bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-350 font-extrabold text-[10px] px-2 py-0.5 rounded font-heading uppercase shrink-0">
-                        {kpiInfo.code}
-                      </span>
-                      <span className="text-sm font-extrabold text-slate-800 dark:text-slate-100 font-heading">
-                        {kpiInfo.name}
-                      </span>
-                      <span className="text-xs text-muted-foreground font-semibold">
-                        ({tasksInGroup.length} nhiệm vụ)
-                      </span>
-                    </div>
+          {/* Task Grid */}
+          <div className="mt-5">
+            {filteredFutureTasks.length === 0 ? (
+              <div className="text-center py-10 bg-slate-50/55 dark:bg-slate-900/10 border border-border border-dashed rounded-xl font-sans text-xs text-muted-foreground italic">
+                Không tìm thấy nhiệm vụ nào tương lai phù hợp với bộ lọc đã
+                chọn.
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {Object.keys(groupedTasks).map((kpiId) => {
+                  const kpiInfo = getKpiInfo(kpiId);
+                  const tasksInGroup = groupedTasks[kpiId];
 
-                    {/* Task Grid inside this KPI Group */}
-                    <div className="grid gap-3.5 sm:grid-cols-2">
-                      {tasksInGroup.map(t => {
-                        return (
-                          <div 
-                            key={t.id} 
-                            className={`bg-surface border border-border/80 p-4 rounded-xl flex flex-col justify-between gap-3 shadow-xs hover:border-slate-350 dark:hover:border-slate-750 transition-all font-sans relative overflow-hidden ${
-                              tasksInGroup.length === 1 ? "sm:col-span-2" : ""
-                            }`}
-                          >
-                            <div className="text-left space-y-2">
-                              <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-1.5">
-                                <span className={`font-extrabold text-[9px] px-1.5 py-0.5 rounded-md font-heading uppercase ${
-                                  t.quarter === 2 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" :
-                                  t.quarter === 3 ? "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400" : "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
-                                }`}>
-                                  Quý {t.quarter}
+                  // Color tag for grouping headers to align with the perspective colors
+                  const meta = getPerspectiveMeta(
+                    kpiId === "it-kpi-1"
+                      ? "Tài chính"
+                      : kpiId === "it-kpi-2"
+                        ? "Khách hàng"
+                        : kpiId === "it-kpi-5" || kpiId === "it-kpi-6"
+                          ? "Học hỏi & Phát triển"
+                          : "Quy trình nội bộ",
+                  );
+                  const borderLeftColor = meta.borderClass;
+
+                  return (
+                    <div
+                      key={kpiId}
+                      className={`space-y-3 pl-3 border-l-2 ${borderLeftColor}`}
+                    >
+                      {/* KPI header for grouping */}
+                      <div className="flex flex-wrap items-center gap-2 text-left">
+                        <span className="bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-350 font-extrabold text-[10px] px-2 py-0.5 rounded font-heading uppercase shrink-0">
+                          {kpiInfo.code}
+                        </span>
+                        <span className="text-sm font-extrabold text-slate-800 dark:text-slate-100 font-heading">
+                          {kpiInfo.name}
+                        </span>
+                        <span className="text-xs text-muted-foreground font-semibold">
+                          ({tasksInGroup.length} nhiệm vụ)
+                        </span>
+                      </div>
+
+                      {/* Task Grid inside this KPI Group */}
+                      <div className="grid gap-3.5 sm:grid-cols-2">
+                        {tasksInGroup.map((t) => {
+                          return (
+                            <div
+                              key={t.id}
+                              className={`bg-surface border border-border/80 p-4 rounded-xl flex flex-col justify-between gap-3 shadow-xs hover:border-slate-350 dark:hover:border-slate-750 transition-all font-sans relative overflow-hidden ${
+                                tasksInGroup.length === 1 ? "sm:col-span-2" : ""
+                              }`}
+                            >
+                              <div className="text-left space-y-2">
+                                <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-1.5">
+                                  <span
+                                    className={`font-extrabold text-[9px] px-1.5 py-0.5 rounded-md font-heading uppercase ${
+                                      t.quarter === 2
+                                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400"
+                                        : t.quarter === 3
+                                          ? "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400"
+                                          : "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                                    }`}
+                                  >
+                                    Quý {t.quarter}
+                                  </span>
+                                  <span className="text-[10px] text-muted-foreground font-semibold">
+                                    {t.owner || "IT Department"}
+                                  </span>
+                                </div>
+                                <h4
+                                  className="text-sm font-extrabold text-slate-850 dark:text-slate-100 leading-snug line-clamp-2"
+                                  title={t.title}
+                                >
+                                  {t.title}
+                                </h4>
+                                <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-semibold">
+                                  Sản phẩm bàn giao:{" "}
+                                  {t.description || t.deliverable || "N/A"}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center justify-between text-xs text-slate-500 font-medium border-t border-slate-100 dark:border-slate-800 pt-2 font-sans mt-auto">
+                                <span>
+                                  Phụ trách:{" "}
+                                  <strong className="text-slate-700 dark:text-slate-300">
+                                    {t.owner || "IT Team"}
+                                  </strong>
                                 </span>
-                                <span className="text-[10px] text-muted-foreground font-semibold">
-                                  {t.owner || "IT Department"}
+                                <span className="flex items-center gap-1 font-extrabold text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-650 dark:text-slate-350 px-1.5 py-0.5 rounded font-heading uppercase">
+                                  Kế hoạch
                                 </span>
                               </div>
-                              <h4 className="text-sm font-extrabold text-slate-850 dark:text-slate-100 leading-snug line-clamp-2" title={t.title}>
-                                {t.title}
-                              </h4>
-                              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-semibold">
-                                Sản phẩm bàn giao: {t.description || t.deliverable || "N/A"}
-                              </p>
                             </div>
-
-                            <div className="flex items-center justify-between text-xs text-slate-500 font-medium border-t border-slate-100 dark:border-slate-800 pt-2 font-sans mt-auto">
-                              <span>Phụ trách: <strong className="text-slate-700 dark:text-slate-300">{t.owner || "IT Team"}</strong></span>
-                              <span className="flex items-center gap-1 font-extrabold text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-650 dark:text-slate-350 px-1.5 py-0.5 rounded font-heading uppercase">
-                                Kế hoạch
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
       )}
 
       {(showAllSectionsForPrint || activeSubTab === "gaps") && (
-      /* SECTION 3: INTERACTIVE STRATEGIC NOTES BUILDER */
-      <div className="card-executive p-6 bg-surface border border-border rounded-xl space-y-4">
-        <div className="font-sans text-left space-y-2">
-          <div className="flex justify-between items-center">
-            <label className="block text-xs font-bold text-red-700 dark:text-red-400 uppercase tracking-wider">
-              Kết luận Điểm cần cải thiện & Phân công trách nhiệm:
-            </label>
-            {!expandedMode && (
-              <button
-                type="button"
-                disabled={saveNotesMutation.isPending}
-                onClick={() => saveNotesMutation.mutate()}
-                className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-heading text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition-all border-none disabled:opacity-50 print-hidden shadow-sm"
-              >
-                <Save className="h-3.5 w-3.5" />
-                {saveNotesMutation.isPending ? "Đang lưu..." : "Lưu kế hoạch"}
-              </button>
+        /* SECTION 3: INTERACTIVE STRATEGIC NOTES BUILDER */
+        <div className="card-executive p-6 bg-surface border border-border rounded-xl space-y-4">
+          <div className="font-sans text-left space-y-2">
+            <div className="flex justify-between items-center">
+              <label className="block text-xs font-bold text-red-700 dark:text-red-400 uppercase tracking-wider">
+                Kết luận Điểm cần cải thiện & Phân công trách nhiệm:
+              </label>
+              {!expandedMode && (
+                <button
+                  type="button"
+                  disabled={saveNotesMutation.isPending}
+                  onClick={() => saveNotesMutation.mutate()}
+                  className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-heading text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition-all border-none disabled:opacity-50 print-hidden shadow-sm"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  {saveNotesMutation.isPending ? "Đang lưu..." : "Lưu kế hoạch"}
+                </button>
+              )}
+            </div>
+            {expandedMode ? (
+              <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border/80 bg-slate-100/40 dark:bg-slate-900/25 min-h-[120px] leading-relaxed whitespace-pre-line text-left">
+                {improvementNotes ||
+                  getDefaultImprovementNotes() ||
+                  "Chưa có kết luận chỉ đạo chiến lược cho kỳ này."}
+              </div>
+            ) : (
+              <AutoResizeTextarea
+                value={improvementNotes}
+                onChange={(e: any) => setImprovementNotes(e.target.value)}
+                onBlur={() => saveNotesMutation.mutate()}
+                placeholder="Ví dụ: Tập trung hoàn thành 100% App Kho trong Q3. Điều phối 1 nhân sự ML hỗ trợ team Automation lập trình n8n..."
+                className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent min-h-[120px] leading-relaxed"
+              />
             )}
           </div>
-          {expandedMode ? (
-            <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border/80 bg-slate-100/40 dark:bg-slate-900/25 min-h-[120px] leading-relaxed whitespace-pre-line text-left">
-              {improvementNotes || getDefaultImprovementNotes() || "Chưa có kết luận chỉ đạo chiến lược cho kỳ này."}
-            </div>
-          ) : (
-            <AutoResizeTextarea
-              value={improvementNotes}
-              onChange={(e: any) => setImprovementNotes(e.target.value)}
-              onBlur={() => saveNotesMutation.mutate()}
-              placeholder="Ví dụ: Tập trung hoàn thành 100% App Kho trong Q3. Điều phối 1 nhân sự ML hỗ trợ team Automation lập trình n8n..."
-              className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-accent min-h-[120px] leading-relaxed"
-            />
-          )}
         </div>
-      </div>
       )}
-
     </div>
   );
 };

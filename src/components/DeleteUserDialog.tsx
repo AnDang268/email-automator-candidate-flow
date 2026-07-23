@@ -77,7 +77,9 @@ const DeleteUserDialog = ({
         return;
       }
 
-      console.log(`🗑️ Attempting to permanently delete user: ${userEmail} (${userId})`);
+      console.log(
+        `🗑️ Attempting to permanently delete user: ${userEmail} (${userId})`,
+      );
 
       // Call RPC function to delete user permanently
       const { data, error } = await supabase.rpc("delete_user_permanently", {
@@ -98,7 +100,7 @@ const DeleteUserDialog = ({
         return;
       }
 
-      // Explicitly try to clean up the profile in case the RPC left an orphaned 
+      // Explicitly try to clean up the profile in case the RPC left an orphaned
       // record (RPC delete on auth.users succeeds even if 0 rows are affected)
       try {
         await supabase.from("profiles").delete().eq("id", userId);
@@ -117,7 +119,7 @@ const DeleteUserDialog = ({
       console.error("Exception in handleDeleteUser:", error);
       toast.error(
         "Có lỗi xảy ra khi xóa người dùng: " +
-          (error instanceof Error ? error.message : "Unknown error")
+          (error instanceof Error ? error.message : "Unknown error"),
       );
       setLoading(false);
     }
@@ -156,7 +158,8 @@ const DeleteUserDialog = ({
             Xóa vĩnh viễn người dùng
           </DialogTitle>
           <DialogDescription>
-            Hành động này không thể hoàn tác. Vui lòng đọc kỹ trước khi xác nhận.
+            Hành động này không thể hoàn tác. Vui lòng đọc kỹ trước khi xác
+            nhận.
           </DialogDescription>
         </DialogHeader>
 

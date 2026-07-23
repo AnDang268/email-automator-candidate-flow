@@ -1,16 +1,19 @@
 /**
  * 🚀 Enhanced Import Manager
- * 
- * High-level import orchestrator with comprehensive error handling, 
+ *
+ * High-level import orchestrator with comprehensive error handling,
  * retry logic, partial success handling, and user-friendly progress tracking
  */
 
-import { ImportErrorRecoveryService, ImportError } from './importErrorRecoveryService';
-import { ImportExportService, ImportResult } from './importExportService';
-import { BatchImportService, BatchImportResult } from './batchImportService';
-import { IntegratedCVService } from './integratedCVService';
-import { importFromExcel } from './genericImportEngine';
-import { toast } from '@/hooks/use-toast';
+import {
+  ImportErrorRecoveryService,
+  ImportError,
+} from "./importErrorRecoveryService";
+import { ImportExportService, ImportResult } from "./importExportService";
+import { BatchImportService, BatchImportResult } from "./batchImportService";
+import { IntegratedCVService } from "./integratedCVService";
+import { importFromExcel } from "./genericImportEngine";
+import { toast } from "@/hooks/use-toast";
 
 export interface EnhancedImportResult {
   success: boolean;
@@ -28,7 +31,7 @@ export interface EnhancedImportResult {
   recoveryActions: string[];
   processingTime: number;
   summary: {
-    overallStatus: 'complete_success' | 'partial_success' | 'complete_failure';
+    overallStatus: "complete_success" | "partial_success" | "complete_failure";
     recommendation: string;
     nextSteps?: string[];
   };
@@ -51,7 +54,13 @@ export interface ImportProgress {
   totalFiles: number;
   currentRecord: number;
   totalRecords: number;
-  stage: 'validating' | 'processing' | 'extracting' | 'saving' | 'recovering' | 'complete';
+  stage:
+    | "validating"
+    | "processing"
+    | "extracting"
+    | "saving"
+    | "recovering"
+    | "complete";
   message: string;
   overallProgress: number; // 0-100
 }
@@ -60,13 +69,12 @@ export interface ImportProgress {
  * Enhanced Import Manager with comprehensive error handling
  */
 export class EnhancedImportManager {
-  
   private static readonly DEFAULT_OPTIONS: ImportOptions = {
     useAI: true,
     allowPartialSuccess: true,
     continueOnError: true,
     maxRetries: 3,
-    batchSize: 10
+    batchSize: 10,
   };
 
   /**
@@ -74,11 +82,11 @@ export class EnhancedImportManager {
    */
   static async importFiles(
     files: File[],
-    options: Partial<ImportOptions> = {}
+    options: Partial<ImportOptions> = {},
   ): Promise<EnhancedImportResult> {
     const startTime = Date.now();
     const opts = { ...this.DEFAULT_OPTIONS, ...options };
-    
+
     const result: EnhancedImportResult = {
       success: false,
       totalFiles: files.length,
@@ -95,9 +103,9 @@ export class EnhancedImportManager {
       recoveryActions: [],
       processingTime: 0,
       summary: {
-        overallStatus: 'complete_failure',
-        recommendation: ''
-      }
+        overallStatus: "complete_failure",
+        recommendation: "",
+      },
     };
 
     console.log(`🚀 Enhanced Import Manager: Processing ${files.length} files`);
@@ -106,10 +114,10 @@ export class EnhancedImportManager {
     const validationResult = await this.validateFiles(files);
     if (!validationResult.valid) {
       result.errors.push({
-        type: 'validation',
+        type: "validation",
         message: validationResult.error!,
         recoverable: false,
-        userMessage: `Validation failed: ${validationResult.error}`
+        userMessage: `Validation failed: ${validationResult.error}`,
       } as ImportError);
       return this.finalizeResult(result, startTime);
     }
@@ -120,14 +128,16 @@ export class EnhancedImportManager {
 
     for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
       const batch = batches[batchIndex];
-      console.log(`📦 Processing batch ${batchIndex + 1}/${batches.length} (${batch.length} files)`);
+      console.log(
+        `📦 Processing batch ${batchIndex + 1}/${batches.length} (${batch.length} files)`,
+      );
 
       // Process batch with error recovery
       const batchResult = await this.processBatch(
-        batch, 
-        opts, 
+        batch,
+        opts,
         totalProcessedFiles,
-        files.length
+        files.length,
       );
 
       // Aggregate results
@@ -147,7 +157,9 @@ export class EnhancedImportManager {
 
       // Check if should continue on batch failure
       if (!opts.continueOnError && batchResult.failedFiles > 0) {
-        console.log('🚫 Stopping import due to batch failures (continueOnError: false)');
+        console.log(
+          "🚫 Stopping import due to batch failures (continueOnError: false)",
+        );
         break;
       }
     }
@@ -159,8 +171,8 @@ export class EnhancedImportManager {
    * Import single file with enhanced error handling
    */
   static async importSingleFile(
-    file: File, 
-    options: Partial<ImportOptions> = {}
+    file: File,
+    options: Partial<ImportOptions> = {},
   ): Promise<EnhancedImportResult> {
     const startTime = Date.now();
     const opts = { ...this.DEFAULT_OPTIONS, ...options };
@@ -183,9 +195,9 @@ export class EnhancedImportManager {
       recoveryActions: [],
       processingTime: 0,
       summary: {
-        overallStatus: 'complete_failure',
-        recommendation: ''
-      }
+        overallStatus: "complete_failure",
+        recommendation: "",
+      },
     };
 
     try {
@@ -199,25 +211,25 @@ export class EnhancedImportManager {
           totalRecords: 1,
           stage: stage as any,
           message,
-          overallProgress: 50
+          overallProgress: 50,
         });
       };
 
-      onProgress('validating', 'Validating file...');
+      onProgress("validating", "Validating file...");
 
       // Validate file
       const validation = await this.validateSingleFile(file);
       if (!validation.valid) {
         result.errors.push({
-          type: 'validation',
+          type: "validation",
           message: validation.error!,
           recoverable: false,
-          userMessage: validation.error!
+          userMessage: validation.error!,
         } as ImportError);
         return this.finalizeResult(result, startTime);
       }
 
-      onProgress('processing', 'Processing file with error recovery...');
+      onProgress("processing", "Processing file with error recovery...");
 
       // Process file with error recovery
       const fileResult = await ImportErrorRecoveryService.executeWithRecovery(
@@ -227,8 +239,8 @@ export class EnhancedImportManager {
         `import file ${file.name}`,
         {
           maxRetries: opts.maxRetries,
-          retryableErrors: ['network', 'timeout', 'ai', 'database']
-        }
+          retryableErrors: ["network", "timeout", "ai", "database"],
+        },
       );
 
       // Map file result to enhanced result
@@ -246,25 +258,30 @@ export class EnhancedImportManager {
         result.warnings.push(...fileResult.warnings);
       }
 
-      onProgress('complete', 'Import completed');
+      onProgress("complete", "Import completed");
       opts.onProgress?.({
         currentFile: file.name,
         fileIndex: 1,
         totalFiles: 1,
         currentRecord: 1,
         totalRecords: 1,
-        stage: 'complete',
-        message: 'Import completed',
-        overallProgress: 100
+        stage: "complete",
+        message: "Import completed",
+        overallProgress: 100,
       });
-
     } catch (error) {
-      const importError = ImportErrorRecoveryService.analyzeError(error, `import ${file.name}`);
+      const importError = ImportErrorRecoveryService.analyzeError(
+        error,
+        `import ${file.name}`,
+      );
       result.errors.push(importError);
       result.failedFiles = 1;
       result.failedRecords = 1;
 
-      ImportErrorRecoveryService.logError(importError, `single file import: ${file.name}`);
+      ImportErrorRecoveryService.logError(
+        importError,
+        `single file import: ${file.name}`,
+      );
     }
 
     return this.finalizeResult(result, startTime);
@@ -272,32 +289,54 @@ export class EnhancedImportManager {
 
   // =================== PRIVATE METHODS ===================
 
-  private static async validateFiles(files: File[]): Promise<{ valid: boolean; error?: string }> {
+  private static async validateFiles(
+    files: File[],
+  ): Promise<{ valid: boolean; error?: string }> {
     if (files.length === 0) {
-      return { valid: false, error: 'No files provided' };
+      return { valid: false, error: "No files provided" };
     }
 
     if (files.length > 20) {
-      return { valid: false, error: 'Too many files (max 20)' };
+      return { valid: false, error: "Too many files (max 20)" };
     }
 
     // Check file sizes and types
     for (const file of files) {
-      if (file.size > 10 * 1024 * 1024) { // 10MB
-        return { valid: false, error: `File ${file.name} is too large (max 10MB)` };
+      if (file.size > 10 * 1024 * 1024) {
+        // 10MB
+        return {
+          valid: false,
+          error: `File ${file.name} is too large (max 10MB)`,
+        };
       }
 
-      const validExtensions = ['.csv', '.xlsx', '.xls', '.json', '.pdf', '.docx', '.doc', '.jpg', '.jpeg', '.png'];
-      const extension = '.' + file.name.split('.').pop()?.toLowerCase();
+      const validExtensions = [
+        ".csv",
+        ".xlsx",
+        ".xls",
+        ".json",
+        ".pdf",
+        ".docx",
+        ".doc",
+        ".jpg",
+        ".jpeg",
+        ".png",
+      ];
+      const extension = "." + file.name.split(".").pop()?.toLowerCase();
       if (!validExtensions.includes(extension)) {
-        return { valid: false, error: `File ${file.name} has unsupported format` };
+        return {
+          valid: false,
+          error: `File ${file.name} has unsupported format`,
+        };
       }
     }
 
     return { valid: true };
   }
 
-  private static async validateSingleFile(file: File): Promise<{ valid: boolean; error?: string }> {
+  private static async validateSingleFile(
+    file: File,
+  ): Promise<{ valid: boolean; error?: string }> {
     return this.validateFiles([file]);
   }
 
@@ -313,7 +352,7 @@ export class EnhancedImportManager {
     files: File[],
     options: ImportOptions,
     startIndex: number,
-    totalFiles: number
+    totalFiles: number,
   ): Promise<EnhancedImportResult> {
     const batchResult: EnhancedImportResult = {
       success: false,
@@ -331,9 +370,9 @@ export class EnhancedImportManager {
       recoveryActions: [],
       processingTime: 0,
       summary: {
-        overallStatus: 'complete_failure',
-        recommendation: ''
-      }
+        overallStatus: "complete_failure",
+        recommendation: "",
+      },
     };
 
     for (let i = 0; i < files.length; i++) {
@@ -351,11 +390,11 @@ export class EnhancedImportManager {
             totalRecords: 0,
             stage: stage as any,
             message,
-            overallProgress: Math.round((fileIndex / totalFiles) * 100)
+            overallProgress: Math.round((fileIndex / totalFiles) * 100),
           });
         };
 
-        onProgress('processing', `Processing ${file.name}...`);
+        onProgress("processing", `Processing ${file.name}...`);
 
         // Process file with error recovery
         const fileResult = await ImportErrorRecoveryService.executeWithRecovery(
@@ -365,13 +404,13 @@ export class EnhancedImportManager {
           `import file ${file.name}`,
           {
             maxRetries: options.maxRetries,
-            retryableErrors: ['network', 'timeout', 'ai', 'database']
-          }
+            retryableErrors: ["network", "timeout", "ai", "database"],
+          },
         );
 
         // Track results
         batchResult.processedFiles++;
-        
+
         if (fileResult.success) {
           batchResult.successfulFiles++;
           batchResult.successfulRecords += fileResult.successfulRecords || 1;
@@ -387,14 +426,19 @@ export class EnhancedImportManager {
 
         // Notify completion
         options.onFileComplete?.(file.name, fileResult);
-
       } catch (error) {
-        const importError = ImportErrorRecoveryService.analyzeError(error, `batch import ${file.name}`);
+        const importError = ImportErrorRecoveryService.analyzeError(
+          error,
+          `batch import ${file.name}`,
+        );
         batchResult.errors.push(importError);
         batchResult.failedFiles++;
         batchResult.failedRecords++;
 
-        ImportErrorRecoveryService.logError(importError, `batch file import: ${file.name}`);
+        ImportErrorRecoveryService.logError(
+          importError,
+          `batch file import: ${file.name}`,
+        );
         options.onError?.(importError);
       }
     }
@@ -402,28 +446,36 @@ export class EnhancedImportManager {
     return batchResult;
   }
 
-  private static async processFileByType(file: File, options: ImportOptions): Promise<any> {
-    const extension = '.' + file.name.split('.').pop()?.toLowerCase();
+  private static async processFileByType(
+    file: File,
+    options: ImportOptions,
+  ): Promise<any> {
+    const extension = "." + file.name.split(".").pop()?.toLowerCase();
 
     // CV/Resume files (PDF, DOC, images)
-    if (['.pdf', '.docx', '.doc', '.jpg', '.jpeg', '.png'].includes(extension)) {
+    if (
+      [".pdf", ".docx", ".doc", ".jpg", ".jpeg", ".png"].includes(extension)
+    ) {
       return await IntegratedCVService.importSingleCV(file);
     }
 
     // Structured data files (CSV, Excel, JSON)
-    if (['.csv', '.xlsx', '.xls'].includes(extension)) {
+    if ([".csv", ".xlsx", ".xls"].includes(extension)) {
       // Use generic import engine for structured data
       const results = await importFromExcel(file);
       return {
-        success: results.some(r => r.success),
-        successfulRecords: results.reduce((sum, r) => sum + r.recordsInserted, 0),
+        success: results.some((r) => r.success),
+        successfulRecords: results.reduce(
+          (sum, r) => sum + r.recordsInserted,
+          0,
+        ),
         failedRecords: results.reduce((sum, r) => sum + r.recordsFailed, 0),
-        warnings: results.filter(r => r.error).map(r => r.error!)
+        warnings: results.filter((r) => r.error).map((r) => r.error!),
       };
     }
 
     // JSON files
-    if (extension === '.json') {
+    if (extension === ".json") {
       return await ImportExportService.importCandidates(file, {
         onOCRProgress: (progress, stage, confidence) => {
           options.onProgress?.({
@@ -432,43 +484,47 @@ export class EnhancedImportManager {
             totalFiles: 1,
             currentRecord: 0,
             totalRecords: 1,
-            stage: 'extracting',
+            stage: "extracting",
             message: `${stage} (${progress}%)`,
-            overallProgress: progress
+            overallProgress: progress,
           });
-        }
+        },
       });
     }
 
     throw new Error(`Unsupported file format: ${extension}`);
   }
 
-  private static finalizeResult(result: EnhancedImportResult, startTime: number): EnhancedImportResult {
+  private static finalizeResult(
+    result: EnhancedImportResult,
+    startTime: number,
+  ): EnhancedImportResult {
     result.processingTime = Date.now() - startTime;
 
     // Determine overall status
     if (result.failedFiles === 0) {
       result.success = true;
-      result.summary.overallStatus = 'complete_success';
-      result.summary.recommendation = 'Tất cả file đã được import thành công!';
+      result.summary.overallStatus = "complete_success";
+      result.summary.recommendation = "Tất cả file đã được import thành công!";
     } else if (result.successfulFiles > 0) {
       result.success = true;
-      result.summary.overallStatus = 'partial_success';
+      result.summary.overallStatus = "partial_success";
       result.summary.recommendation = `Import hoàn thành với ${result.successfulFiles}/${result.totalFiles} file thành công. Xem chi tiết lỗi để khắc phục các file thất bại.`;
       result.summary.nextSteps = [
-        'Xem lại các file thất bại',
-        'Sửa dữ liệu và thử import lại',
-        'Liên hệ hỗ trợ nếu lỗi tiếp tục'
+        "Xem lại các file thất bại",
+        "Sửa dữ liệu và thử import lại",
+        "Liên hệ hỗ trợ nếu lỗi tiếp tục",
       ];
     } else {
       result.success = false;
-      result.summary.overallStatus = 'complete_failure';
-      result.summary.recommendation = 'Import thất bại hoàn toàn. Vui lòng kiểm tra dữ liệu và thử lại.';
+      result.summary.overallStatus = "complete_failure";
+      result.summary.recommendation =
+        "Import thất bại hoàn toàn. Vui lòng kiểm tra dữ liệu và thử lại.";
       result.summary.nextSteps = [
-        'Kiểm tra định dạng file',
-        'Xem chi tiết lỗi',
-        'Thử với file mẫu',
-        'Liên hệ hỗ trợ'
+        "Kiểm tra định dạng file",
+        "Xem chi tiết lỗi",
+        "Thử với file mẫu",
+        "Liên hệ hỗ trợ",
       ];
     }
 
@@ -477,13 +533,13 @@ export class EnhancedImportManager {
       toast({
         title: "Import hoàn thành",
         description: result.summary.recommendation,
-        variant: "default"
+        variant: "default",
       });
     } else {
       toast({
         title: "Import thất bại",
         description: result.summary.recommendation,
-        variant: "destructive"
+        variant: "destructive",
       });
     }
 
@@ -494,7 +550,7 @@ export class EnhancedImportManager {
       failedFiles: result.failedFiles,
       processingTime: `${result.processingTime}ms`,
       errors: result.errors.length,
-      warnings: result.warnings.length
+      warnings: result.warnings.length,
     });
 
     return result;

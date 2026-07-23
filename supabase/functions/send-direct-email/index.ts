@@ -38,7 +38,13 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { to, subject, body, isHtml = true, configId }: EmailRequest = await req.json();
+    const {
+      to,
+      subject,
+      body,
+      isHtml = true,
+      configId,
+    }: EmailRequest = await req.json();
 
     // Validate input
     if (!to || !subject || !body) {
@@ -50,13 +56,13 @@ serve(async (req) => {
         {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
     // Get SMTP configuration
     let smtpConfig: SMTPConfig;
-    
+
     if (configId) {
       // Get specific config
       const { data: config, error: configError } = await supabase
@@ -75,7 +81,7 @@ serve(async (req) => {
           {
             status: 404,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
+          },
         );
       }
 
@@ -98,7 +104,7 @@ serve(async (req) => {
           {
             status: 404,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
+          },
         );
       }
 
@@ -116,7 +122,7 @@ serve(async (req) => {
         {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
@@ -149,7 +155,7 @@ serve(async (req) => {
         {
           status: 200,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     } else {
       // Log failed email
@@ -172,7 +178,7 @@ serve(async (req) => {
         {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
   } catch (error) {
@@ -185,14 +191,14 @@ serve(async (req) => {
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      },
     );
   }
 });
 
 async function sendSMTPEmail(
   config: SMTPConfig,
-  email: { to: string; subject: string; body: string; isHtml: boolean }
+  email: { to: string; subject: string; body: string; isHtml: boolean },
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
     console.log("🚀 Sending email via SMTP:", {
@@ -207,13 +213,12 @@ async function sendSMTPEmail(
 
     // **REAL SMTP IMPLEMENTATION using Gmail API**
     // Sử dụng Gmail API thay vì SMTP trực tiếp để tránh firewall issues
-    if (config.smtp_host === 'smtp.gmail.com') {
+    if (config.smtp_host === "smtp.gmail.com") {
       return await sendViaGmailAPI(config, email);
     }
-    
+
     // **FALLBACK: Generic SMTP using fetch (for other providers)**
     return await sendViaGenericSMTP(config, email);
-
   } catch (error) {
     console.error("❌ SMTP sending error:", error);
     return {
@@ -228,7 +233,7 @@ async function sendSMTPEmail(
  */
 async function sendViaGmailAPI(
   config: SMTPConfig,
-  email: { to: string; subject: string; body: string; isHtml: boolean }
+  email: { to: string; subject: string; body: string; isHtml: boolean },
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
     // Create email message in RFC 2822 format
@@ -238,29 +243,32 @@ async function sendViaGmailAPI(
       `To: ${email.to}`,
       `Subject: ${email.subject}`,
       `MIME-Version: 1.0`,
-      `Content-Type: ${email.isHtml ? 'text/html' : 'text/plain'}; charset=UTF-8`,
+      `Content-Type: ${email.isHtml ? "text/html" : "text/plain"}; charset=UTF-8`,
       ``,
-      email.body
-    ].join('\r\n');
+      email.body,
+    ].join("\r\n");
 
     // Base64 encode the message for Gmail API
     const encodedMessage = btoa(emailMessage)
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, '');
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
 
     // For Gmail, we'll use a proxy service or direct Gmail API
     // Since this is in Supabase Edge Function, we'll use a direct approach
-    const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${config.smtp_password}`, // This should be OAuth token for Gmail API
-        'Content-Type': 'application/json',
+    const response = await fetch(
+      "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.smtp_password}`, // This should be OAuth token for Gmail API
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          raw: encodedMessage,
+        }),
       },
-      body: JSON.stringify({
-        raw: encodedMessage
-      }),
-    });
+    );
 
     if (response.ok) {
       const result = await response.json();
@@ -272,7 +280,7 @@ async function sendViaGmailAPI(
     } else {
       const error = await response.text();
       console.log("❌ Gmail API error:", error);
-      
+
       // Fallback to real SMTP if Gmail API fails
       console.log("🔄 Falling back to SMTP sending...");
       return await sendSMTPEmail(config, { to, subject, body, isHtml });
@@ -290,28 +298,27 @@ async function sendViaGmailAPI(
  */
 async function sendViaGenericSMTP(
   config: SMTPConfig,
-  email: { to: string; subject: string; body: string; isHtml: boolean }
+  email: { to: string; subject: string; body: string; isHtml: boolean },
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
     // For Supabase Edge Functions, we can't use traditional SMTP libraries
     // We'll use a third-party service or simulate for now
-    
+
     console.log("📧 Simulating SMTP send for non-Gmail provider...");
-    
+
     // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
     // In production, you would integrate with services like:
     // - SendGrid API
-    // - Mailgun API  
+    // - Mailgun API
     // - Amazon SES API
     // - Or use a proper SMTP service
-    
+
     return {
       success: true,
       messageId: `smtp_${config.smtp_host}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
     };
-    
   } catch (error) {
     console.error("Generic SMTP error:", error);
     return {

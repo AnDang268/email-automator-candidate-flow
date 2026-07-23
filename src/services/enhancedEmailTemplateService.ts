@@ -1,22 +1,22 @@
 /**
  * 📧 Enhanced Email Template Service
- * 
+ *
  * Độc lập hoàn toàn với n8n workflow
  * Hỗ trợ AI content generation từ shared links
  * Template system với variable substitution
  */
 
-import { BaseService } from './core/BaseService';
-import { ServiceResult } from './core/interfaces';
-import { AIService } from './aiService';
+import { BaseService } from "./core/BaseService";
+import { ServiceResult } from "./core/interfaces";
+import { AIService } from "./aiService";
 import {
   shareLinkParserService,
-  DocumentFormat
-} from './shareLinkParserService';
-import { EmailConfigService } from './emailConfigService';
-import { UnifiedEmailService } from './unifiedEmailService';
-import { supabase } from '@/integrations/supabase/client';
-import { logger } from '@/utils/logger';
+  DocumentFormat,
+} from "./shareLinkParserService";
+import { EmailConfigService } from "./emailConfigService";
+import { UnifiedEmailService } from "./unifiedEmailService";
+import { supabase } from "@/integrations/supabase/client";
+import { logger } from "@/utils/logger";
 
 export interface EmailTemplateVariable {
   key: string;
@@ -24,7 +24,7 @@ export interface EmailTemplateVariable {
   description?: string;
   required: boolean;
   defaultValue?: string;
-  type: 'text' | 'date' | 'email' | 'url' | 'number';
+  type: "text" | "date" | "email" | "url" | "number";
 }
 
 export interface EmailTemplate {
@@ -32,10 +32,10 @@ export interface EmailTemplate {
   name: string;
   code: string;
   subject: string;
-  htmlContent: string;  // Database field name
-  textContent: string;  // Database field name
+  htmlContent: string; // Database field name
+  textContent: string; // Database field name
   variables: EmailTemplateVariable[];
-  category: 'recruitment' | 'hr' | 'system' | 'custom';
+  category: "recruitment" | "hr" | "system" | "custom";
   isActive: boolean;
   created_at: string;
   updated_at: string;
@@ -48,7 +48,7 @@ export interface EmailTemplateInsert {
   htmlContent: string;
   textContent: string;
   variables: EmailTemplateVariable[];
-  category: 'recruitment' | 'hr' | 'system' | 'custom';
+  category: "recruitment" | "hr" | "system" | "custom";
   isActive?: boolean;
 }
 
@@ -68,9 +68,9 @@ export interface AIContentRequest {
     email: string;
     phone?: string;
   };
-  templateType: 'interview' | 'offer' | 'rejection' | 'custom';
-  tone: 'formal' | 'friendly' | 'professional' | 'casual';
-  language: 'vi' | 'en';
+  templateType: "interview" | "offer" | "rejection" | "custom";
+  tone: "formal" | "friendly" | "professional" | "casual";
+  language: "vi" | "en";
 }
 
 export interface EmailSendRequest {
@@ -79,7 +79,7 @@ export interface EmailSendRequest {
   recipients: string[];
   aiContent?: AIContentRequest;
   scheduledAt?: string;
-  priority: 'low' | 'normal' | 'high';
+  priority: "low" | "normal" | "high";
 }
 
 export interface EmailSendResult {
@@ -88,7 +88,7 @@ export interface EmailSendResult {
   error?: string;
   recipients: {
     email: string;
-    status: 'sent' | 'failed' | 'scheduled';
+    status: "sent" | "failed" | "scheduled";
     error?: string;
   }[];
 }
@@ -100,28 +100,91 @@ export class EnhancedEmailTemplateService extends BaseService {
   private aiService: AIService;
 
   constructor() {
-    super('EnhancedEmailTemplateService');
+    super("EnhancedEmailTemplateService");
     this.aiService = new AIService();
   }
   private defaultTemplates: Partial<EmailTemplateInsert>[] = [
     {
-      name: 'Thư mời phỏng vấn',
-      code: 'INTERVIEW_INVITATION',
-      category: 'recruitment',
-      subject: 'Thư mời phỏng vấn - {{candidateName}} | {{position}} - {{companyName}}',
+      name: "Thư mời phỏng vấn",
+      code: "INTERVIEW_INVITATION",
+      category: "recruitment",
+      subject:
+        "Thư mời phỏng vấn - {{candidateName}} | {{position}} - {{companyName}}",
       variables: [
-        { key: 'candidateName', label: 'Tên ứng viên', required: true, type: 'text' },
-        { key: 'candidateTitle', label: 'Xưng hô (Anh/Chị)', required: true, type: 'text', defaultValue: 'Anh/Chị' },
-        { key: 'position', label: 'Vị trí ứng tuyển', required: true, type: 'text' },
-        { key: 'interviewDate', label: 'Ngày phỏng vấn', required: true, type: 'date' },
-        { key: 'interviewTime', label: 'Giờ phỏng vấn', required: true, type: 'text' },
-        { key: 'interviewLocation', label: 'Địa điểm phỏng vấn', required: true, type: 'text' },
-        { key: 'interviewer', label: 'Người phỏng vấn', required: false, type: 'text' },
-        { key: 'contactPerson', label: 'Người liên hệ', required: false, type: 'text' },
-        { key: 'contactPhone', label: 'Số điện thoại liên hệ', required: false, type: 'text' },
-        { key: 'companyName', label: 'Tên công ty', required: true, type: 'text', defaultValue: '' },
-        { key: 'companyEmail', label: 'Email công ty', required: false, type: 'email' },
-        { key: 'companyWebsite', label: 'Website công ty', required: false, type: 'url' }
+        {
+          key: "candidateName",
+          label: "Tên ứng viên",
+          required: true,
+          type: "text",
+        },
+        {
+          key: "candidateTitle",
+          label: "Xưng hô (Anh/Chị)",
+          required: true,
+          type: "text",
+          defaultValue: "Anh/Chị",
+        },
+        {
+          key: "position",
+          label: "Vị trí ứng tuyển",
+          required: true,
+          type: "text",
+        },
+        {
+          key: "interviewDate",
+          label: "Ngày phỏng vấn",
+          required: true,
+          type: "date",
+        },
+        {
+          key: "interviewTime",
+          label: "Giờ phỏng vấn",
+          required: true,
+          type: "text",
+        },
+        {
+          key: "interviewLocation",
+          label: "Địa điểm phỏng vấn",
+          required: true,
+          type: "text",
+        },
+        {
+          key: "interviewer",
+          label: "Người phỏng vấn",
+          required: false,
+          type: "text",
+        },
+        {
+          key: "contactPerson",
+          label: "Người liên hệ",
+          required: false,
+          type: "text",
+        },
+        {
+          key: "contactPhone",
+          label: "Số điện thoại liên hệ",
+          required: false,
+          type: "text",
+        },
+        {
+          key: "companyName",
+          label: "Tên công ty",
+          required: true,
+          type: "text",
+          defaultValue: "",
+        },
+        {
+          key: "companyEmail",
+          label: "Email công ty",
+          required: false,
+          type: "email",
+        },
+        {
+          key: "companyWebsite",
+          label: "Website công ty",
+          required: false,
+          type: "url",
+        },
       ],
       textContent: `THƯ MỜI PHỎNG VẤN
 ════════════════════════════════════════════════════════════════════════════════
@@ -212,25 +275,78 @@ Email: {{companyEmail}} | Điện thoại: {{contactPhone}} | Website: {{company
         <div>Email: {{companyEmail}} | Điện thoại: {{contactPhone}} | Website: {{companyWebsite}}</div>
     </div>
 </body>
-</html>`
+</html>`,
     },
     {
-      name: 'Thư mời nhận việc',
-      code: 'JOB_OFFER',
-      category: 'recruitment',
-      subject: 'Thư mời nhận việc - {{candidateName}} | {{position}} - {{companyName}}',
+      name: "Thư mời nhận việc",
+      code: "JOB_OFFER",
+      category: "recruitment",
+      subject:
+        "Thư mời nhận việc - {{candidateName}} | {{position}} - {{companyName}}",
       variables: [
-        { key: 'candidateName', label: 'Tên ứng viên', required: true, type: 'text' },
-        { key: 'candidateTitle', label: 'Xưng hô (Anh/Chị)', required: true, type: 'text', defaultValue: 'Anh/Chị' },
-        { key: 'position', label: 'Vị trí công việc', required: true, type: 'text' },
-        { key: 'startDate', label: 'Ngày bắt đầu làm việc', required: true, type: 'date' },
-        { key: 'salary', label: 'Mức lương', required: false, type: 'text' },
-        { key: 'workLocation', label: 'Địa điểm làm việc', required: true, type: 'text' },
-        { key: 'contactPerson', label: 'Người liên hệ', required: false, type: 'text' },
-        { key: 'contactPhone', label: 'Số điện thoại liên hệ', required: false, type: 'text' },
-        { key: 'companyName', label: 'Tên công ty', required: true, type: 'text', defaultValue: '' },
-        { key: 'companyEmail', label: 'Email công ty', required: false, type: 'email' },
-        { key: 'companyWebsite', label: 'Website công ty', required: false, type: 'url' }
+        {
+          key: "candidateName",
+          label: "Tên ứng viên",
+          required: true,
+          type: "text",
+        },
+        {
+          key: "candidateTitle",
+          label: "Xưng hô (Anh/Chị)",
+          required: true,
+          type: "text",
+          defaultValue: "Anh/Chị",
+        },
+        {
+          key: "position",
+          label: "Vị trí công việc",
+          required: true,
+          type: "text",
+        },
+        {
+          key: "startDate",
+          label: "Ngày bắt đầu làm việc",
+          required: true,
+          type: "date",
+        },
+        { key: "salary", label: "Mức lương", required: false, type: "text" },
+        {
+          key: "workLocation",
+          label: "Địa điểm làm việc",
+          required: true,
+          type: "text",
+        },
+        {
+          key: "contactPerson",
+          label: "Người liên hệ",
+          required: false,
+          type: "text",
+        },
+        {
+          key: "contactPhone",
+          label: "Số điện thoại liên hệ",
+          required: false,
+          type: "text",
+        },
+        {
+          key: "companyName",
+          label: "Tên công ty",
+          required: true,
+          type: "text",
+          defaultValue: "",
+        },
+        {
+          key: "companyEmail",
+          label: "Email công ty",
+          required: false,
+          type: "email",
+        },
+        {
+          key: "companyWebsite",
+          label: "Website công ty",
+          required: false,
+          type: "url",
+        },
       ],
       textContent: `THƯ MỜI NHẬN VIỆC
 ════════════════════════════════════════════════════════════════════════════════
@@ -306,169 +422,181 @@ Bộ phận Hành chính – Nhân sự
         <div>Email: {{companyEmail}} | Điện thoại: {{contactPhone}} | Website: {{companyWebsite}}</div>
     </div>
 </body>
-</html>`
-    }
+</html>`,
+    },
   ];
 
   /**
    * Initialize default templates in database
    */
   async initializeDefaultTemplates(): Promise<ServiceResult<void>> {
-    return this.execute(
-      async () => {
-        for (const template of this.defaultTemplates) {
-          const { data: existing } = await supabase
-            .from('email_templates')
-            .select('id')
-            .eq('code', template.code)
-            .single();
+    return this.execute(async () => {
+      for (const template of this.defaultTemplates) {
+        const { data: existing } = await supabase
+          .from("email_templates")
+          .select("id")
+          .eq("code", template.code)
+          .single();
 
-          if (!existing) {
-            await supabase
-              .from('email_templates')
-              .insert({
-                name: template.name,
-                code: template.code,
-                subject: template.subject,
-                htmlContent: template.htmlContent,
-                textContent: template.textContent,
-                variables: template.variables,
-                category: template.category,
-                isActive: true,
-                created_at: new Date().toISOString(),
-                updated_at: new Date().toISOString()
-              });
-          }
+        if (!existing) {
+          await supabase.from("email_templates").insert({
+            name: template.name,
+            code: template.code,
+            subject: template.subject,
+            htmlContent: template.htmlContent,
+            textContent: template.textContent,
+            variables: template.variables,
+            category: template.category,
+            isActive: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
         }
-      },
-      'initializeDefaultTemplates'
-    );
+      }
+    }, "initializeDefaultTemplates");
   }
 
   /**
    * Get all email templates (only CANDIDATE templates for dropdown)
    */
   async getAllTemplates(): Promise<ServiceResult<EmailTemplate[]>> {
-    return this.execute(
-      async () => {
-        // VERBOSE DEBUG LOGGING
-        console.group('🔍 VERBOSE DEBUG: getAllTemplates()');
-        console.log('💡 Step 1: Starting getAllTemplates execution...');
+    return this.execute(async () => {
+      // VERBOSE DEBUG LOGGING
+      console.group("🔍 VERBOSE DEBUG: getAllTemplates()");
+      console.log("💡 Step 1: Starting getAllTemplates execution...");
 
-        // First try to get all templates without filtering by code to debug
-        console.log('💡 Step 2: Fetching all email templates from database...');
+      // First try to get all templates without filtering by code to debug
+      console.log("💡 Step 2: Fetching all email templates from database...");
 
-        const { data: allData, error: allError } = await supabase
-          .from('email_templates')
-          .select('*')
-          .order('template_name', { ascending: true });
+      const { data: allData, error: allError } = await supabase
+        .from("email_templates")
+        .select("*")
+        .order("template_name", { ascending: true });
 
-        console.log('💡 Step 3: Raw Supabase response received');
-        console.log('allError:', allError);
-        console.log('allData type:', typeof allData);
-        console.log('allData:', allData);
+      console.log("💡 Step 3: Raw Supabase response received");
+      console.log("allError:", allError);
+      console.log("allData type:", typeof allData);
+      console.log("allData:", allData);
 
-        if (allError) {
-          console.error('❌ ERROR in Step 3: Supabase query failed:', allError);
-          console.groupEnd();
-          throw allError;
-        }
-
-        console.log('✅ Step 3 SUCCESS: Raw database query completed');
-        console.log('📊 All templates in database:');
-        console.log('Count:', allData?.length || 0);
-        console.log('Template codes:', allData?.map(t => t.template_code) || []);
-        console.log('Active status:', allData?.map(t => ({ code: t.template_code, active: t.is_active })) || []);
-
-        console.log('💡 Step 4: Starting candidate template filtering...');
-
-        // Only get CANDIDATE templates (not USER system templates)
-        const candidateTemplateCodes = [
-          'TEMPLATE_POLITE_REJECTION',
-          'TEMPLATE_INTERVIEW_INVITATION',
-          'TEMPLATE_JOB_OFFER',
-          'TEMPLATE_WELCOME',
-          'TEMPLATE_THANKS_AFTER_INTERVIEW',
-          'TEMPLATE_THANKS_INTERN_APPLICANT',
-          'TEMPLATE_THANKS_APPLICATION'
-        ];
-
-        console.log('💡 Step 4a: Target candidate codes:', candidateTemplateCodes);
-
-        const { data, error } = await supabase
-          .from('email_templates')
-          .select('*')
-          .in('template_code', candidateTemplateCodes)
-          .eq('is_active', true)
-          .order('template_name', { ascending: true });
-
-        console.log('💡 Step 5: Candidate template filtering completed');
-        console.log('Filtering error:', error);
-        console.log('Filtered data:', data);
-        console.log('Filtered data length:', data?.length || 0);
-
-        if (error) {
-          console.error('❌ ERROR in Step 5: Candidate template filtering failed:', error);
-          console.groupEnd();
-          throw error;
-        }
-
-        console.log('✅ Step 5 SUCCESS: Candidate template filtering completed');
-        console.log('📋 Filtered candidate templates:');
-        console.log('Count:', data?.length || 0);
-        console.log('Templates found:', data?.map(t => t.template_code) || []);
-
-        console.log('💡 Step 6: Starting data mapping...');
-
-        // Map database fields to frontend interface
-        const mappedData = (data || []).map(template => {
-          console.log('💡 Step 6a: Mapping template:', template.template_code);
-          const mapped = {
-            id: template.id,
-            name: template.template_name,
-            code: template.template_code,
-            subject: template.subject_template,
-            htmlContent: template.body_template, // Map body_template to htmlContent
-            textContent: template.body_template, // Use same content for text (will be converted)
-            variables: this.parseVariables(template.variables), // Parse variables correctly
-            category: 'recruitment' as const, // Default category for HR templates
-            isActive: template.is_active === true, // Map is_active to isActive
-            created_at: template.created_at,
-            updated_at: template.updated_at
-          };
-          console.log('💡 Step 6b: Mapped template result:', mapped);
-          return mapped;
-        });
-
-        console.log('✅ Step 6 SUCCESS: Data mapping completed');
-        console.log(`✅ EnhancedEmailTemplateService: Successfully loaded ${mappedData.length} candidate templates`);
-        console.log('Final mapped template codes:', mappedData.map(t => t.code));
-
-        console.log('💡 Step 7: Returning final result...');
-        console.log('Final result:', mappedData);
+      if (allError) {
+        console.error("❌ ERROR in Step 3: Supabase query failed:", allError);
         console.groupEnd();
+        throw allError;
+      }
 
-        return mappedData;
-      },
-      'getAllTemplates'
-    );
+      console.log("✅ Step 3 SUCCESS: Raw database query completed");
+      console.log("📊 All templates in database:");
+      console.log("Count:", allData?.length || 0);
+      console.log(
+        "Template codes:",
+        allData?.map((t) => t.template_code) || [],
+      );
+      console.log(
+        "Active status:",
+        allData?.map((t) => ({ code: t.template_code, active: t.is_active })) ||
+          [],
+      );
+
+      console.log("💡 Step 4: Starting candidate template filtering...");
+
+      // Only get CANDIDATE templates (not USER system templates)
+      const candidateTemplateCodes = [
+        "TEMPLATE_POLITE_REJECTION",
+        "TEMPLATE_INTERVIEW_INVITATION",
+        "TEMPLATE_JOB_OFFER",
+        "TEMPLATE_WELCOME",
+        "TEMPLATE_THANKS_AFTER_INTERVIEW",
+        "TEMPLATE_THANKS_INTERN_APPLICANT",
+        "TEMPLATE_THANKS_APPLICATION",
+      ];
+
+      console.log(
+        "💡 Step 4a: Target candidate codes:",
+        candidateTemplateCodes,
+      );
+
+      const { data, error } = await supabase
+        .from("email_templates")
+        .select("*")
+        .in("template_code", candidateTemplateCodes)
+        .eq("is_active", true)
+        .order("template_name", { ascending: true });
+
+      console.log("💡 Step 5: Candidate template filtering completed");
+      console.log("Filtering error:", error);
+      console.log("Filtered data:", data);
+      console.log("Filtered data length:", data?.length || 0);
+
+      if (error) {
+        console.error(
+          "❌ ERROR in Step 5: Candidate template filtering failed:",
+          error,
+        );
+        console.groupEnd();
+        throw error;
+      }
+
+      console.log("✅ Step 5 SUCCESS: Candidate template filtering completed");
+      console.log("📋 Filtered candidate templates:");
+      console.log("Count:", data?.length || 0);
+      console.log("Templates found:", data?.map((t) => t.template_code) || []);
+
+      console.log("💡 Step 6: Starting data mapping...");
+
+      // Map database fields to frontend interface
+      const mappedData = (data || []).map((template) => {
+        console.log("💡 Step 6a: Mapping template:", template.template_code);
+        const mapped = {
+          id: template.id,
+          name: template.template_name,
+          code: template.template_code,
+          subject: template.subject_template,
+          htmlContent: template.body_template, // Map body_template to htmlContent
+          textContent: template.body_template, // Use same content for text (will be converted)
+          variables: this.parseVariables(template.variables), // Parse variables correctly
+          category: "recruitment" as const, // Default category for HR templates
+          isActive: template.is_active === true, // Map is_active to isActive
+          created_at: template.created_at,
+          updated_at: template.updated_at,
+        };
+        console.log("💡 Step 6b: Mapped template result:", mapped);
+        return mapped;
+      });
+
+      console.log("✅ Step 6 SUCCESS: Data mapping completed");
+      console.log(
+        `✅ EnhancedEmailTemplateService: Successfully loaded ${mappedData.length} candidate templates`,
+      );
+      console.log(
+        "Final mapped template codes:",
+        mappedData.map((t) => t.code),
+      );
+
+      console.log("💡 Step 7: Returning final result...");
+      console.log("Final result:", mappedData);
+      console.groupEnd();
+
+      return mappedData;
+    }, "getAllTemplates");
   }
 
   /**
    * Get template by ID
    */
-  async getTemplateById(id: string): Promise<ServiceResult<EmailTemplate | null>> {
+  async getTemplateById(
+    id: string,
+  ): Promise<ServiceResult<EmailTemplate | null>> {
     return this.execute(
       async () => {
         console.log(`🔍 Getting template by ID: ${id}`);
 
         const { data, error } = await supabase
-          .from('email_templates')
-          .select('*')
-          .eq('id', id)
+          .from("email_templates")
+          .select("*")
+          .eq("id", id)
           .single();
 
-        if (error && error.code !== 'PGRST116') {
+        if (error && error.code !== "PGRST116") {
           console.error(`❌ Error fetching template ${id}:`, error);
           throw error;
         }
@@ -489,33 +617,35 @@ Bộ phận Hành chính – Nhân sự
           htmlContent: data.body_template,
           textContent: data.body_template,
           variables: this.parseVariables(data.variables),
-          category: 'recruitment' as const,
+          category: "recruitment" as const,
           isActive: data.is_active === true,
           created_at: data.created_at,
-          updated_at: data.updated_at
+          updated_at: data.updated_at,
         };
       },
-      'getTemplateById',
-      { id }
+      "getTemplateById",
+      { id },
     );
   }
 
   /**
    * Get template by code
    */
-  async getTemplateByCode(code: string): Promise<ServiceResult<EmailTemplate | null>> {
+  async getTemplateByCode(
+    code: string,
+  ): Promise<ServiceResult<EmailTemplate | null>> {
     return this.execute(
       async () => {
         console.log(`🔍 Getting template by code: ${code}`);
 
         const { data, error } = await supabase
-          .from('email_templates')
-          .select('*')
-          .eq('template_code', code) // Using snake_case field name
-          .eq('is_active', true) // Using snake_case field name
+          .from("email_templates")
+          .select("*")
+          .eq("template_code", code) // Using snake_case field name
+          .eq("is_active", true) // Using snake_case field name
           .single();
 
-        if (error && error.code !== 'PGRST116') {
+        if (error && error.code !== "PGRST116") {
           console.error(`❌ Error fetching template ${code}:`, error);
           throw error;
         }
@@ -536,25 +666,27 @@ Bộ phận Hành chính – Nhân sự
           htmlContent: data.body_template,
           textContent: data.body_template,
           variables: this.parseVariables(data.variables),
-          category: 'recruitment' as const,
+          category: "recruitment" as const,
           isActive: data.is_active === true,
           created_at: data.created_at,
-          updated_at: data.updated_at
+          updated_at: data.updated_at,
         };
       },
-      'getTemplateByCode',
-      { code }
+      "getTemplateByCode",
+      { code },
     );
   }
 
   /**
    * Create new template
    */
-  async createTemplate(template: EmailTemplateInsert): Promise<ServiceResult<EmailTemplate>> {
+  async createTemplate(
+    template: EmailTemplateInsert,
+  ): Promise<ServiceResult<EmailTemplate>> {
     return this.execute(
       async () => {
         const { data, error } = await supabase
-          .from('email_templates')
+          .from("email_templates")
           .insert({
             name: template.name,
             code: template.code,
@@ -565,7 +697,7 @@ Bộ phận Hành chính – Nhân sự
             category: template.category,
             isActive: template.isActive ?? true,
             created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           })
           .select()
           .single();
@@ -573,19 +705,22 @@ Bộ phận Hành chính – Nhân sự
         if (error) throw error;
         return data;
       },
-      'createTemplate',
-      { templateCode: template.code }
+      "createTemplate",
+      { templateCode: template.code },
     );
   }
 
   /**
    * Update template
    */
-  async updateTemplate(id: string, updates: Partial<EmailTemplateInsert>): Promise<ServiceResult<EmailTemplate>> {
+  async updateTemplate(
+    id: string,
+    updates: Partial<EmailTemplateInsert>,
+  ): Promise<ServiceResult<EmailTemplate>> {
     return this.execute(
       async () => {
         const updateData: any = {
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         };
 
         if (updates.name) updateData.name = updates.name;
@@ -595,20 +730,21 @@ Bộ phận Hành chính – Nhân sự
         if (updates.textContent) updateData.textContent = updates.textContent;
         if (updates.variables) updateData.variables = updates.variables;
         if (updates.category) updateData.category = updates.category;
-        if (updates.isActive !== undefined) updateData.isActive = updates.isActive;
+        if (updates.isActive !== undefined)
+          updateData.isActive = updates.isActive;
 
         const { data, error } = await supabase
-          .from('email_templates')
+          .from("email_templates")
           .update(updateData)
-          .eq('id', id)
+          .eq("id", id)
           .select()
           .single();
 
         if (error) throw error;
         return data;
       },
-      'updateTemplate',
-      { id }
+      "updateTemplate",
+      { id },
     );
   }
 
@@ -619,38 +755,43 @@ Bộ phận Hành chính – Nhân sự
     return this.execute(
       async () => {
         const { error } = await supabase
-          .from('email_templates')
+          .from("email_templates")
           .delete()
-          .eq('id', id);
+          .eq("id", id);
 
         if (error) throw error;
       },
-      'deleteTemplate',
-      { id }
+      "deleteTemplate",
+      { id },
     );
   }
 
   /**
    * Generate email content with AI from share link
    */
-  async generateAIContent(request: AIContentRequest): Promise<ServiceResult<EmailContent>> {
+  async generateAIContent(
+    request: AIContentRequest,
+  ): Promise<ServiceResult<EmailContent>> {
     return this.execute(
       async () => {
-        let contentData = '';
+        let contentData = "";
 
         // Extract content from share link if provided
         if (request.shareLink) {
-          const parseResult = await shareLinkParserService.processShareLink(request.shareLink, {
-            formats: [DocumentFormat.MARKDOWN],
-            onProgress: undefined
-          });
+          const parseResult = await shareLinkParserService.processShareLink(
+            request.shareLink,
+            {
+              formats: [DocumentFormat.MARKDOWN],
+              onProgress: undefined,
+            },
+          );
 
           if (!parseResult.success) {
             throw new Error(`Failed to parse share link: ${parseResult.error}`);
           }
 
           const structured = parseResult.data!;
-          contentData = `Title: ${structured.content.title}\n\nSummary: ${structured.content.summary}\n\nKey Points:\n${structured.content.keyPoints.join('\n- ')}\n\nContent:\n${structured.content.sections.map(s => `## ${s.heading}\n${s.content}`).join('\n\n')}`;
+          contentData = `Title: ${structured.content.title}\n\nSummary: ${structured.content.summary}\n\nKey Points:\n${structured.content.keyPoints.join("\n- ")}\n\nContent:\n${structured.content.sections.map((s) => `## ${s.heading}\n${s.content}`).join("\n\n")}`;
         }
 
         // Build AI prompt
@@ -660,13 +801,15 @@ Bộ phận Hành chính – Nhân sự
         const aiResult = await this.aiService.processText(prompt);
 
         if (!aiResult.success || !aiResult.data) {
-          throw new Error(`AI content generation failed: ${aiResult.error || 'No data returned'}`);
+          throw new Error(
+            `AI content generation failed: ${aiResult.error || "No data returned"}`,
+          );
         }
 
         return this.parseAIEmailResponse(aiResult.data);
       },
-      'generateAIContent',
-      { templateType: request.templateType, hasShareLink: !!request.shareLink }
+      "generateAIContent",
+      { templateType: request.templateType, hasShareLink: !!request.shareLink },
     );
   }
 
@@ -674,16 +817,16 @@ Bộ phận Hành chính – Nhân sự
    * Process email template with variables and generate final content
    */
   async processTemplate(
-    templateId: string, 
+    templateId: string,
     variables: Record<string, string>,
-    aiContent?: AIContentRequest
+    aiContent?: AIContentRequest,
   ): Promise<ServiceResult<EmailContent>> {
     return this.execute(
       async () => {
         const templateResult = await this.getTemplateById(templateId);
-        
+
         if (!templateResult.success || !templateResult.data) {
-          throw new Error('Template not found');
+          throw new Error("Template not found");
         }
 
         const template = templateResult.data;
@@ -692,13 +835,13 @@ Bộ phận Hành chính – Nhân sự
         // Generate AI content if requested
         if (aiContent) {
           const aiResult = await this.generateAIContent(aiContent);
-          
+
           if (!aiResult.success) {
             throw new Error(`AI content generation failed: ${aiResult.error}`);
           }
 
           finalContent = aiResult.data!;
-          
+
           // Merge template variables with AI content
           finalContent.variables = { ...variables, ...finalContent.variables };
         } else {
@@ -707,28 +850,30 @@ Bộ phận Hành chính – Nhân sự
             subject: this.substituteVariables(template.subject, variables),
             htmlBody: this.substituteVariables(template.htmlContent, variables),
             textBody: this.substituteVariables(template.textContent, variables),
-            variables
+            variables,
           };
         }
 
         return finalContent;
       },
-      'processTemplate',
-      { templateId, hasAIContent: !!aiContent }
+      "processTemplate",
+      { templateId, hasAIContent: !!aiContent },
     );
   }
 
   /**
    * Send email directly using template
    */
-  async sendTemplateEmail(request: EmailSendRequest): Promise<ServiceResult<EmailSendResult>> {
+  async sendTemplateEmail(
+    request: EmailSendRequest,
+  ): Promise<ServiceResult<EmailSendResult>> {
     return this.execute(
       async () => {
         // Process template to get final content
         const contentResult = await this.processTemplate(
-          request.templateId, 
-          request.variables, 
-          request.aiContent
+          request.templateId,
+          request.variables,
+          request.aiContent,
         );
 
         if (!contentResult.success) {
@@ -739,14 +884,14 @@ Bộ phận Hành chính – Nhân sự
 
         // Get active email configuration
         const activeConfig = await EmailConfigService.getActiveConfig();
-        
+
         if (!activeConfig) {
-          throw new Error('No active email configuration found');
+          throw new Error("No active email configuration found");
         }
 
         // Send emails to all recipients
-        const results: EmailSendResult['recipients'] = [];
-        
+        const results: EmailSendResult["recipients"] = [];
+
         for (const recipient of request.recipients) {
           try {
             if (request.scheduledAt) {
@@ -758,10 +903,10 @@ Bộ phận Hành chính – Nhân sự
                 textBody: content.textBody,
                 scheduledAt: request.scheduledAt,
                 priority: request.priority,
-                configId: activeConfig.id
+                configId: activeConfig.id,
               });
 
-              results.push({ email: recipient, status: 'scheduled' });
+              results.push({ email: recipient, status: "scheduled" });
             } else {
               // Send immediately using unified service
               const sendResult = await UnifiedEmailService.sendEmail({
@@ -769,38 +914,43 @@ Bộ phận Hành chính – Nhân sự
                 subject: content.subject,
                 htmlContent: content.htmlBody,
                 textContent: content.textBody,
-                templateCode: request.templateId
+                templateCode: request.templateId,
               });
 
               if (sendResult.success) {
-                results.push({ email: recipient, status: 'sent' });
+                results.push({ email: recipient, status: "sent" });
               } else {
-                results.push({ 
-                  email: recipient, 
-                  status: 'failed', 
-                  error: sendResult.message 
+                results.push({
+                  email: recipient,
+                  status: "failed",
+                  error: sendResult.message,
                 });
               }
             }
           } catch (error) {
-            results.push({ 
-              email: recipient, 
-              status: 'failed', 
-              error: error instanceof Error ? error.message : 'Unknown error' 
+            results.push({
+              email: recipient,
+              status: "failed",
+              error: error instanceof Error ? error.message : "Unknown error",
             });
           }
         }
 
-        const allSuccessful = results.every(r => r.status === 'sent' || r.status === 'scheduled');
+        const allSuccessful = results.every(
+          (r) => r.status === "sent" || r.status === "scheduled",
+        );
 
         return {
           success: allSuccessful,
           messageId: `batch_${Date.now()}`,
-          recipients: results
+          recipients: results,
         };
       },
-      'sendTemplateEmail',
-      { templateId: request.templateId, recipientCount: request.recipients.length }
+      "sendTemplateEmail",
+      {
+        templateId: request.templateId,
+        recipientCount: request.recipients.length,
+      },
     );
   }
 
@@ -813,21 +963,21 @@ Bộ phận Hành chính – Nhân sự
 
       if (Array.isArray(variables)) {
         parsedVariables = variables;
-      } else if (typeof variables === 'string') {
+      } else if (typeof variables === "string") {
         parsedVariables = JSON.parse(variables);
       } else if (variables === null || variables === undefined) {
         return [];
       }
 
       // Convert string array to EmailTemplateVariable format
-      return parsedVariables.map(varName => ({
+      return parsedVariables.map((varName) => ({
         key: varName,
         label: this.getVariableLabel(varName),
         required: true,
-        type: this.getVariableType(varName)
+        type: this.getVariableType(varName),
       }));
     } catch (error) {
-      console.warn('Failed to parse template variables:', error);
+      console.warn("Failed to parse template variables:", error);
       return [];
     }
   }
@@ -837,14 +987,14 @@ Bộ phận Hành chính – Nhân sự
    */
   private getVariableLabel(varName: string): string {
     const labelMap: Record<string, string> = {
-      candidateName: 'Tên ứng viên',
-      position: 'Vị trí',
-      interviewDate: 'Ngày phỏng vấn',
-      interviewLocation: 'Địa điểm phỏng vấn',
-      interviewer: 'Người phỏng vấn',
-      startDate: 'Ngày bắt đầu làm việc',
-      department: 'Phòng ban',
-      manager: 'Quản lý trực tiếp'
+      candidateName: "Tên ứng viên",
+      position: "Vị trí",
+      interviewDate: "Ngày phỏng vấn",
+      interviewLocation: "Địa điểm phỏng vấn",
+      interviewer: "Người phỏng vấn",
+      startDate: "Ngày bắt đầu làm việc",
+      department: "Phòng ban",
+      manager: "Quản lý trực tiếp",
     };
     return labelMap[varName] || varName;
   }
@@ -852,23 +1002,31 @@ Bộ phận Hành chính – Nhân sự
   /**
    * Get variable type for UI
    */
-  private getVariableType(varName: string): 'text' | 'date' | 'email' | 'url' | 'number' {
-    const typeMap: Record<string, 'text' | 'date' | 'email' | 'url' | 'number'> = {
-      interviewDate: 'date',
-      startDate: 'date'
+  private getVariableType(
+    varName: string,
+  ): "text" | "date" | "email" | "url" | "number" {
+    const typeMap: Record<
+      string,
+      "text" | "date" | "email" | "url" | "number"
+    > = {
+      interviewDate: "date",
+      startDate: "date",
     };
-    return typeMap[varName] || 'text';
+    return typeMap[varName] || "text";
   }
 
   /**
    * Substitute variables in content
    */
-  private substituteVariables(content: string, variables: Record<string, string>): string {
+  private substituteVariables(
+    content: string,
+    variables: Record<string, string>,
+  ): string {
     let result = content;
-    
+
     for (const [key, value] of Object.entries(variables)) {
-      const regex = new RegExp(`{{${key}}}`, 'g');
-      result = result.replace(regex, value || '');
+      const regex = new RegExp(`{{${key}}}`, "g");
+      result = result.replace(regex, value || "");
     }
 
     return result;
@@ -877,40 +1035,55 @@ Bộ phận Hành chính – Nhân sự
   /**
    * Build AI prompt for email generation
    */
-  private buildAIEmailPrompt(request: AIContentRequest, contentData: string): string {
+  private buildAIEmailPrompt(
+    request: AIContentRequest,
+    contentData: string,
+  ): string {
     const typeMapping = {
-      interview: 'thư mời phỏng vấn',
-      offer: 'thư mời nhận việc', 
-      rejection: 'thư từ chối lịch sự',
-      custom: 'email tùy chỉnh'
+      interview: "thư mời phỏng vấn",
+      offer: "thư mời nhận việc",
+      rejection: "thư từ chối lịch sự",
+      custom: "email tùy chỉnh",
     };
 
     const toneMapping = {
-      formal: 'trang trọng, chính thức',
-      friendly: 'thân thiện, gần gũi',
-      professional: 'chuyên nghiệp',
-      casual: 'thân mật, thoải mái'
+      formal: "trang trọng, chính thức",
+      friendly: "thân thiện, gần gũi",
+      professional: "chuyên nghiệp",
+      casual: "thân mật, thoải mái",
     };
 
     return `
-Tạo một email ${typeMapping[request.templateType]} với tone ${toneMapping[request.tone]} bằng tiếng ${request.language === 'vi' ? 'Việt' : 'Anh'}.
+Tạo một email ${typeMapping[request.templateType]} với tone ${toneMapping[request.tone]} bằng tiếng ${request.language === "vi" ? "Việt" : "Anh"}.
 
-${request.candidateInfo ? `
+${
+  request.candidateInfo
+    ? `
 Thông tin ứng viên:
 - Tên: ${request.candidateInfo.name}
 - Vị trí: ${request.candidateInfo.position}  
 - Email: ${request.candidateInfo.email}
-${request.candidateInfo.phone ? `- Điện thoại: ${request.candidateInfo.phone}` : ''}
-` : ''}
+${request.candidateInfo.phone ? `- Điện thoại: ${request.candidateInfo.phone}` : ""}
+`
+    : ""
+}
 
-${contentData ? `
+${
+  contentData
+    ? `
 Nội dung từ shared link để tham khảo:
 ${contentData}
-` : ''}
+`
+    : ""
+}
 
-${request.customPrompt ? `
+${
+  request.customPrompt
+    ? `
 Yêu cầu đặc biệt: ${request.customPrompt}
-` : ''}
+`
+    : ""
+}
 
 Tạo email bao gồm:
 1. Subject line phù hợp
@@ -938,29 +1111,38 @@ Chỉ trả về JSON, không thêm text giải thích.
   private parseAIEmailResponse(response: string): EmailContent {
     try {
       let cleanResponse = response.trim();
-      
+
       // Remove markdown code blocks if present
-      if (cleanResponse.startsWith('```')) {
-        cleanResponse = cleanResponse.replace(/```json\n?/g, '').replace(/```\n?/g, '');
+      if (cleanResponse.startsWith("```")) {
+        cleanResponse = cleanResponse
+          .replace(/```json\n?/g, "")
+          .replace(/```\n?/g, "");
       }
-      
+
       const parsed = JSON.parse(cleanResponse);
-      
+
       return {
-        subject: parsed.subject || 'Email Subject',
-        htmlBody: parsed.htmlBody || parsed.textBody || 'Email content',
-        textBody: parsed.textBody || parsed.htmlBody?.replace(/<[^>]*>/g, '') || 'Email content',
-        variables: parsed.variables || {}
+        subject: parsed.subject || "Email Subject",
+        htmlBody: parsed.htmlBody || parsed.textBody || "Email content",
+        textBody:
+          parsed.textBody ||
+          parsed.htmlBody?.replace(/<[^>]*>/g, "") ||
+          "Email content",
+        variables: parsed.variables || {},
       };
     } catch (error) {
-      logger.error('Failed to parse AI email response', 'EnhancedEmailTemplateService', { error: error.message });
-      
+      logger.error(
+        "Failed to parse AI email response",
+        "EnhancedEmailTemplateService",
+        { error: error.message },
+      );
+
       // Fallback
       return {
-        subject: 'AI Generated Email',
+        subject: "AI Generated Email",
         htmlBody: response,
-        textBody: response.replace(/<[^>]*>/g, ''),
-        variables: {}
+        textBody: response.replace(/<[^>]*>/g, ""),
+        variables: {},
       };
     }
   }
@@ -977,19 +1159,17 @@ Chỉ trả về JSON, không thêm text giải thích.
     priority: string;
     configId: string;
   }): Promise<void> {
-    const { error } = await supabase
-      .from('scheduled_emails')
-      .insert({
-        recipient: params.recipient,
-        subject: params.subject,
-        html_body: params.htmlBody,
-        text_body: params.textBody,
-        scheduled_at: params.scheduledAt,
-        priority: params.priority,
-        config_id: params.configId,
-        status: 'scheduled',
-        created_at: new Date().toISOString()
-      });
+    const { error } = await supabase.from("scheduled_emails").insert({
+      recipient: params.recipient,
+      subject: params.subject,
+      html_body: params.htmlBody,
+      text_body: params.textBody,
+      scheduled_at: params.scheduledAt,
+      priority: params.priority,
+      config_id: params.configId,
+      status: "scheduled",
+      created_at: new Date().toISOString(),
+    });
 
     if (error) throw error;
   }
@@ -997,11 +1177,13 @@ Chỉ trả về JSON, không thêm text giải thích.
   /**
    * Get template statistics
    */
-  async getTemplateStats(templateId: string): Promise<ServiceResult<{
-    totalSent: number;
-    successRate: number;
-    lastUsed: string | null;
-  }>> {
+  async getTemplateStats(templateId: string): Promise<
+    ServiceResult<{
+      totalSent: number;
+      successRate: number;
+      lastUsed: string | null;
+    }>
+  > {
     return this.execute(
       async () => {
         // This would query email logs for statistics
@@ -1009,11 +1191,11 @@ Chỉ trả về JSON, không thêm text giải thích.
         return {
           totalSent: 0,
           successRate: 0,
-          lastUsed: null
+          lastUsed: null,
         };
       },
-      'getTemplateStats',
-      { templateId }
+      "getTemplateStats",
+      { templateId },
     );
   }
 }

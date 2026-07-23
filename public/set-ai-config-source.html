@@ -1,59 +1,63 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Set AI Config Source</title>
-</head>
-<body>
-  <h1>Set AI Config Source</h1>
-  <div id="results"></div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Set AI Config Source</title>
+  </head>
+  <body>
+    <h1>Set AI Config Source</h1>
+    <div id="results"></div>
 
-  <script type="module">
-    async function setConfigSource() {
-      const resultsDiv = document.getElementById('results');
-      
-      try {
-        resultsDiv.innerHTML = '<p>Setting AI config source...</p>';
-        
-        const { aiProviderConfig } = await import('/src/services/aiProviderConfigService.ts');
-        
-        // Set to individual configs (to read from existing UI settings)
-        const success = await aiProviderConfig.setConfigSource('individual');
-        
-        if (success) {
-          // Test the result
-          const source = await aiProviderConfig.getConfigSource();
-          const providers = await aiProviderConfig.getAllProviders();
-          
-          resultsDiv.innerHTML = `
+    <script type="module">
+      async function setConfigSource() {
+        const resultsDiv = document.getElementById("results");
+
+        try {
+          resultsDiv.innerHTML = "<p>Setting AI config source...</p>";
+
+          const { aiProviderConfig } = await import(
+            "/src/services/aiProviderConfigService.ts"
+          );
+
+          // Set to individual configs (to read from existing UI settings)
+          const success = await aiProviderConfig.setConfigSource("individual");
+
+          if (success) {
+            // Test the result
+            const source = await aiProviderConfig.getConfigSource();
+            const providers = await aiProviderConfig.getAllProviders();
+
+            resultsDiv.innerHTML = `
             <h2>✅ Config Source Set Successfully!</h2>
             <p><strong>Current source:</strong> ${source}</p>
             <p><strong>Providers loaded:</strong> ${providers.length}</p>
             
             <h3>Provider Details:</h3>
             <ul>
-              ${providers.map(p => 
-                `<li><strong>${p.id}:</strong> ${p.name} - Enabled: ${p.enabled ? '✅' : '❌'} - API Key: ${p.apiKey ? '🔑' : '❌'}</li>`
-              ).join('')}
+              ${providers
+                .map(
+                  (p) =>
+                    `<li><strong>${p.id}:</strong> ${p.name} - Enabled: ${p.enabled ? "✅" : "❌"} - API Key: ${p.apiKey ? "🔑" : "❌"}</li>`,
+                )
+                .join("")}
             </ul>
             
             <p><em>Now the system will read from individual configs (ai.gemini.enabled, ai.gemini.api_key, etc.)</em></p>
           `;
-        } else {
-          resultsDiv.innerHTML = '<h2>❌ Failed to set config source</h2>';
-        }
-        
-      } catch (error) {
-        resultsDiv.innerHTML = `
+          } else {
+            resultsDiv.innerHTML = "<h2>❌ Failed to set config source</h2>";
+          }
+        } catch (error) {
+          resultsDiv.innerHTML = `
           <h2>❌ Error</h2>
           <pre style="color: red;">${error.message}</pre>
         `;
+        }
       }
-    }
 
-    // Run automatically
-    setConfigSource();
-  </script>
-</body>
+      // Run automatically
+      setConfigSource();
+    </script>
+  </body>
 </html>

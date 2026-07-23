@@ -4,12 +4,12 @@
  * Allows selecting multiple interviewers from company_contacts for a routing round
  */
 
-import { useState, useEffect } from 'react';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Users, Loader2, AlertCircle } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { useState, useEffect } from "react";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Users, Loader2, AlertCircle } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Interviewer {
   id: string;
@@ -30,7 +30,7 @@ export function InterviewerMultiSelect({
   selectedInterviewerIds,
   onChange,
   departmentId,
-  loadAllDepartments = false
+  loadAllDepartments = false,
 }: InterviewerMultiSelectProps) {
   const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -46,49 +46,64 @@ export function InterviewerMultiSelect({
 
     try {
       let query = supabase
-        .from('company_contacts')
-        .select(`
+        .from("company_contacts")
+        .select(
+          `
           id,
           full_name,
           email,
           position_title,
           department_id,
           departments:department_id(name)
-        `)
-        .eq('is_active', true)
-        .eq('can_be_interviewer', true)
-        .order('full_name', { ascending: true });
+        `,
+        )
+        .eq("is_active", true)
+        .eq("can_be_interviewer", true)
+        .order("full_name", { ascending: true });
 
       // Filter by department if specified (unless loadAllDepartments is true)
       if (departmentId && !loadAllDepartments) {
-        console.log('[InterviewerMultiSelect] Filtering by department:', departmentId);
-        query = query.eq('department_id', departmentId);
+        console.log(
+          "[InterviewerMultiSelect] Filtering by department:",
+          departmentId,
+        );
+        query = query.eq("department_id", departmentId);
       } else if (loadAllDepartments) {
-        console.log('[InterviewerMultiSelect] Loading ALL interviewers (ignoring department filter)');
+        console.log(
+          "[InterviewerMultiSelect] Loading ALL interviewers (ignoring department filter)",
+        );
       }
 
       const { data, error: fetchError } = await query;
 
       if (fetchError) {
-        console.error('[InterviewerMultiSelect] Error loading interviewers:', fetchError);
+        console.error(
+          "[InterviewerMultiSelect] Error loading interviewers:",
+          fetchError,
+        );
         throw fetchError;
       }
 
-      console.log('[InterviewerMultiSelect] Loaded interviewers:', data?.length || 0);
+      console.log(
+        "[InterviewerMultiSelect] Loaded interviewers:",
+        data?.length || 0,
+      );
 
       // Map the data to include department name from the join
-      const mappedData = data?.map(item => ({
-        id: item.id,
-        full_name: item.full_name,
-        email: item.email,
-        position_title: item.position_title,
-        department: (item.departments as any)?.name || null
-      })) || [];
+      const mappedData =
+        data?.map((item) => ({
+          id: item.id,
+          full_name: item.full_name,
+          email: item.email,
+          position_title: item.position_title,
+          department: (item.departments as any)?.name || null,
+        })) || [];
 
       setInterviewers(mappedData);
     } catch (err: any) {
-      console.error('Error loading interviewers:', err);
-      const errorMessage = err?.message || 'Không thể tải danh sách người phỏng vấn';
+      console.error("Error loading interviewers:", err);
+      const errorMessage =
+        err?.message || "Không thể tải danh sách người phỏng vấn";
       setError(`Lỗi: ${errorMessage}`);
     } finally {
       setIsLoading(false);
@@ -97,7 +112,7 @@ export function InterviewerMultiSelect({
 
   const handleToggle = (interviewerId: string) => {
     if (selectedInterviewerIds.includes(interviewerId)) {
-      onChange(selectedInterviewerIds.filter(id => id !== interviewerId));
+      onChange(selectedInterviewerIds.filter((id) => id !== interviewerId));
     } else {
       onChange([...selectedInterviewerIds, interviewerId]);
     }
@@ -107,7 +122,7 @@ export function InterviewerMultiSelect({
     if (selectedInterviewerIds.length === interviewers.length) {
       onChange([]);
     } else {
-      onChange(interviewers.map(i => i.id));
+      onChange(interviewers.map((i) => i.id));
     }
   };
 
@@ -139,8 +154,7 @@ export function InterviewerMultiSelect({
             : `Chưa có người phỏng vấn nào trong hệ thống. Vui lòng:
               1. Vào phần Quản lý Nhân sự (company_contacts)
               2. Thêm người phỏng vấn
-              3. Đánh dấu "can_be_interviewer = true"`
-          }
+              3. Đánh dấu "can_be_interviewer = true"`}
         </AlertDescription>
       </Alert>
     );
@@ -151,14 +165,17 @@ export function InterviewerMultiSelect({
       <div className="flex items-center justify-between">
         <Label className="flex items-center gap-2">
           <Users className="h-4 w-4" />
-          Người phỏng vấn được phép ({selectedInterviewerIds.length}/{interviewers.length})
+          Người phỏng vấn được phép ({selectedInterviewerIds.length}/
+          {interviewers.length})
         </Label>
         <button
           type="button"
           onClick={handleSelectAll}
           className="text-xs text-blue-600 hover:underline"
         >
-          {selectedInterviewerIds.length === interviewers.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+          {selectedInterviewerIds.length === interviewers.length
+            ? "Bỏ chọn tất cả"
+            : "Chọn tất cả"}
         </button>
       </div>
 
@@ -178,7 +195,9 @@ export function InterviewerMultiSelect({
                 htmlFor={`interviewer-${interviewer.id}`}
                 className="flex-1 cursor-pointer"
               >
-                <div className="font-medium text-sm">{interviewer.full_name}</div>
+                <div className="font-medium text-sm">
+                  {interviewer.full_name}
+                </div>
                 <div className="text-xs text-muted-foreground space-y-0.5">
                   {interviewer.position_title && (
                     <div>📋 {interviewer.position_title}</div>
@@ -195,7 +214,8 @@ export function InterviewerMultiSelect({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        💡 Để trống = cho phép tất cả người có role phù hợp. Chọn cụ thể = chỉ những người này được phỏng vấn.
+        💡 Để trống = cho phép tất cả người có role phù hợp. Chọn cụ thể = chỉ
+        những người này được phỏng vấn.
       </p>
     </div>
   );

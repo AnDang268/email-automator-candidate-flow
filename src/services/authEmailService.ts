@@ -2,15 +2,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { WebhookQueue } from "@/types/database";
 import { UnifiedEmailService } from "./unifiedEmailService";
-import { BaseService } from './core/BaseService';
-import { ServiceResult } from './core/interfaces';
-import { logger } from '@/utils/logger';
-import { EnhancedEmailTemplateService } from './enhancedEmailTemplateService';
+import { BaseService } from "./core/BaseService";
+import { ServiceResult } from "./core/interfaces";
+import { logger } from "@/utils/logger";
+import { EnhancedEmailTemplateService } from "./enhancedEmailTemplateService";
 
 export interface AuthToken {
   id: string;
   user_id: string;
-  token_type: 'activation' | 'password_reset' | 'forgot_password' | '2fa';
+  token_type: "activation" | "password_reset" | "forgot_password" | "2fa";
   token_hash: string;
   expires_at: string;
   used_at?: string;
@@ -27,7 +27,7 @@ export interface UserInfo {
 
 export interface AuthEmailRequest {
   user: UserInfo;
-  type: 'activation' | 'password_reset' | 'forgot_password' | '2fa';
+  type: "activation" | "password_reset" | "forgot_password" | "2fa";
   metadata?: {
     ipAddress?: string;
     userAgent?: string;
@@ -61,25 +61,29 @@ export class AuthEmailService extends BaseService {
   private templateService: EnhancedEmailTemplateService;
 
   constructor() {
-    super('AuthEmailService');
+    super("AuthEmailService");
     this.templateService = new EnhancedEmailTemplateService();
   }
   /**
    * 🚀 Gửi email kích hoạt tài khoản với template mới
    */
-  async sendAccountActivationEmail(request: AuthEmailRequest): Promise<ServiceResult<AuthEmailResult>> {
+  async sendAccountActivationEmail(
+    request: AuthEmailRequest,
+  ): Promise<ServiceResult<AuthEmailResult>> {
     return this.execute(
       async () => {
         // Tạo activation token
         const tokenData = await this.createAuthToken(
           request.user.id,
-          'activation',
+          "activation",
           request.expirationMinutes || 1440, // 24 hours default
-          request.metadata
+          request.metadata,
         );
 
         if (!tokenData.success) {
-          throw new Error(`Failed to create activation token: ${tokenData.error}`);
+          throw new Error(
+            `Failed to create activation token: ${tokenData.error}`,
+          );
         }
 
         const token = tokenData.data!;
@@ -87,42 +91,46 @@ export class AuthEmailService extends BaseService {
 
         // Chuẩn bị variables cho template
         const variables = {
-          userName: request.user.name || request.user.email.split('@')[0],
+          userName: request.user.name || request.user.email.split("@")[0],
           userEmail: request.user.email,
           activationLink,
-          expirationTime: '24 giờ',
-          companyName: '',
-          supportEmail: 'nhansu@kienthanhtin.com',
-          supportPhone: '0919 534 349',
-          companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM',
-          ...request.customVariables
+          expirationTime: "24 giờ",
+          companyName: "",
+          supportEmail: "nhansu@kienthanhtin.com",
+          supportPhone: "0919 534 349",
+          companyAddress: "66 An Dương Vương, P. An Lạc, TP. HCM",
+          ...request.customVariables,
         };
 
         // Lấy template từ database bằng code
-        const template = await this.getTemplateByCode('TEMPLATE_ACCOUNT_ACTIVATION');
+        const template = await this.getTemplateByCode(
+          "TEMPLATE_ACCOUNT_ACTIVATION",
+        );
 
         // Gửi email bằng template service
         const emailResult = await this.templateService.sendTemplateEmail({
           templateId: template.id,
           recipients: [request.user.email],
           variables,
-          priority: 'high'
+          priority: "high",
         });
 
         if (!emailResult.success) {
-          throw new Error(`Failed to send activation email: ${emailResult.error}`);
+          throw new Error(
+            `Failed to send activation email: ${emailResult.error}`,
+          );
         }
 
         return {
           success: true,
-          message: 'Account activation email sent successfully',
+          message: "Account activation email sent successfully",
           token: token.token,
           expiresAt: token.expires_at,
-          messageId: emailResult.data?.messageId
+          messageId: emailResult.data?.messageId,
         };
       },
-      'sendAccountActivationEmail',
-      { userId: request.user.id, email: request.user.email }
+      "sendAccountActivationEmail",
+      { userId: request.user.id, email: request.user.email },
     );
   }
 
@@ -132,13 +140,13 @@ export class AuthEmailService extends BaseService {
   static async sendActivationEmail(
     email: string,
     fullName: string,
-    activationToken?: string
+    activationToken?: string,
   ): Promise<boolean> {
     try {
       const result = await UnifiedEmailService.sendUserActivationEmail(
         email,
         fullName,
-        activationToken
+        activationToken,
       );
 
       if (result.success) {
@@ -159,15 +167,17 @@ export class AuthEmailService extends BaseService {
   /**
    * 🔒 Gửi email đặt lại mật khẩu với bảo mật cao
    */
-  async sendPasswordResetEmail(request: AuthEmailRequest): Promise<ServiceResult<AuthEmailResult>> {
+  async sendPasswordResetEmail(
+    request: AuthEmailRequest,
+  ): Promise<ServiceResult<AuthEmailResult>> {
     return this.execute(
       async () => {
         // Tạo reset token
         const tokenData = await this.createAuthToken(
           request.user.id,
-          'password_reset',
+          "password_reset",
           request.expirationMinutes || 60, // 1 hour default
-          request.metadata
+          request.metadata,
         );
 
         if (!tokenData.success) {
@@ -179,63 +189,71 @@ export class AuthEmailService extends BaseService {
 
         // Chuẩn bị variables cho template
         const variables = {
-          userName: request.user.name || request.user.email.split('@')[0],
+          userName: request.user.name || request.user.email.split("@")[0],
           userEmail: request.user.email,
           resetLink,
-          expirationTime: '1 giờ',
-          requestTime: new Date().toLocaleString('vi-VN'),
-          requestIP: request.metadata?.ipAddress || 'Unknown',
-          companyName: '',
-          supportEmail: 'nhansu@kienthanhtin.com',
-          supportPhone: '0919 534 349',
-          companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM',
-          ...request.customVariables
+          expirationTime: "1 giờ",
+          requestTime: new Date().toLocaleString("vi-VN"),
+          requestIP: request.metadata?.ipAddress || "Unknown",
+          companyName: "",
+          supportEmail: "nhansu@kienthanhtin.com",
+          supportPhone: "0919 534 349",
+          companyAddress: "66 An Dương Vương, P. An Lạc, TP. HCM",
+          ...request.customVariables,
         };
 
         // Lấy template từ database bằng code
-        const template = await this.getTemplateByCode('TEMPLATE_PASSWORD_RESET');
+        const template = await this.getTemplateByCode(
+          "TEMPLATE_PASSWORD_RESET",
+        );
 
         // Gửi email bằng template service
         const emailResult = await this.templateService.sendTemplateEmail({
           templateId: template.id,
           recipients: [request.user.email],
           variables,
-          priority: 'high'
+          priority: "high",
         });
 
         if (!emailResult.success) {
-          throw new Error(`Failed to send password reset email: ${emailResult.error}`);
+          throw new Error(
+            `Failed to send password reset email: ${emailResult.error}`,
+          );
         }
 
         return {
           success: true,
-          message: 'Password reset email sent successfully',
+          message: "Password reset email sent successfully",
           token: token.token,
           expiresAt: token.expires_at,
-          messageId: emailResult.data?.messageId
+          messageId: emailResult.data?.messageId,
         };
       },
-      'sendPasswordResetEmail',
-      { userId: request.user.id, email: request.user.email }
+      "sendPasswordResetEmail",
+      { userId: request.user.id, email: request.user.email },
     );
   }
 
   /**
    * 🔍 Gửi email quên mật khẩu với hướng dẫn khôi phục
    */
-  async sendForgotPasswordEmail(request: AuthEmailRequest): Promise<ServiceResult<AuthEmailResult>> {
+  async sendForgotPasswordEmail(
+    request: AuthEmailRequest,
+  ): Promise<ServiceResult<AuthEmailResult>> {
     return this.execute(
       async () => {
         // Tạo recovery token
         const tokenData = await this.createAuthToken(
           request.user.id,
-          'forgot_password',
+          "forgot_password",
           request.expirationMinutes || 120, // 2 hours default
-          request.metadata
+          request.metadata,
         );
 
         if (!tokenData.success) {
-          throw new Error(`Failed to create recovery token: ${tokenData.error}`);
+          throw new Error(
+            `Failed to create recovery token: ${tokenData.error}`,
+          );
         }
 
         const token = tokenData.data!;
@@ -243,60 +261,66 @@ export class AuthEmailService extends BaseService {
 
         // Chuẩn bị variables cho template
         const variables = {
-          userName: request.user.name || request.user.email.split('@')[0],
+          userName: request.user.name || request.user.email.split("@")[0],
           userEmail: request.user.email,
           recoveryLink,
-          expirationTime: '2 giờ',
-          companyName: '',
-          supportEmail: 'nhansu@kienthanhtin.com',
-          supportPhone: '0919 534 349',
-          companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM',
-          ...request.customVariables
+          expirationTime: "2 giờ",
+          companyName: "",
+          supportEmail: "nhansu@kienthanhtin.com",
+          supportPhone: "0919 534 349",
+          companyAddress: "66 An Dương Vương, P. An Lạc, TP. HCM",
+          ...request.customVariables,
         };
 
         // Lấy template từ database bằng code
-        const template = await this.getTemplateByCode('TEMPLATE_FORGOT_PASSWORD');
+        const template = await this.getTemplateByCode(
+          "TEMPLATE_FORGOT_PASSWORD",
+        );
 
         // Gửi email bằng template service
         const emailResult = await this.templateService.sendTemplateEmail({
           templateId: template.id,
           recipients: [request.user.email],
           variables,
-          priority: 'high'
+          priority: "high",
         });
 
         if (!emailResult.success) {
-          throw new Error(`Failed to send forgot password email: ${emailResult.error}`);
+          throw new Error(
+            `Failed to send forgot password email: ${emailResult.error}`,
+          );
         }
 
         return {
           success: true,
-          message: 'Forgot password email sent successfully',
+          message: "Forgot password email sent successfully",
           token: token.token,
           expiresAt: token.expires_at,
-          messageId: emailResult.data?.messageId
+          messageId: emailResult.data?.messageId,
         };
       },
-      'sendForgotPasswordEmail',
-      { userId: request.user.id, email: request.user.email }
+      "sendForgotPasswordEmail",
+      { userId: request.user.id, email: request.user.email },
     );
   }
 
   /**
    * 🔐 Gửi email xác thực hai yếu tố (2FA)
    */
-  async sendTwoFactorAuthEmail(request: AuthEmailRequest & { authCode: string }): Promise<ServiceResult<AuthEmailResult>> {
+  async sendTwoFactorAuthEmail(
+    request: AuthEmailRequest & { authCode: string },
+  ): Promise<ServiceResult<AuthEmailResult>> {
     return this.execute(
       async () => {
         // Tạo 2FA token (lưu mã xác thực)
         const tokenData = await this.createAuthToken(
           request.user.id,
-          '2fa',
+          "2fa",
           request.expirationMinutes || 10, // 10 minutes default
           {
             ...request.metadata,
-            authCode: request.authCode
-          }
+            authCode: request.authCode,
+          },
         );
 
         if (!tokenData.success) {
@@ -307,30 +331,32 @@ export class AuthEmailService extends BaseService {
 
         // Chuẩn bị variables cho template
         const variables = {
-          userName: request.user.name || request.user.email.split('@')[0],
+          userName: request.user.name || request.user.email.split("@")[0],
           userEmail: request.user.email,
           authCode: request.authCode,
           expirationMinutes: (request.expirationMinutes || 10).toString(),
-          generationTime: new Date().toLocaleString('vi-VN'),
-          deviceInfo: request.metadata?.deviceInfo || 'Unknown Device',
-          loginIP: request.metadata?.ipAddress || 'Unknown',
-          loginTime: new Date().toLocaleString('vi-VN'),
-          location: request.metadata?.location || 'Unknown',
-          companyName: '',
-          supportEmail: 'nhansu@kienthanhtin.com',
-          supportPhone: '0919 534 349',
-          ...request.customVariables
+          generationTime: new Date().toLocaleString("vi-VN"),
+          deviceInfo: request.metadata?.deviceInfo || "Unknown Device",
+          loginIP: request.metadata?.ipAddress || "Unknown",
+          loginTime: new Date().toLocaleString("vi-VN"),
+          location: request.metadata?.location || "Unknown",
+          companyName: "",
+          supportEmail: "nhansu@kienthanhtin.com",
+          supportPhone: "0919 534 349",
+          ...request.customVariables,
         };
 
         // Lấy template từ database bằng code
-        const template = await this.getTemplateByCode('TEMPLATE_TWO_FACTOR_AUTH');
+        const template = await this.getTemplateByCode(
+          "TEMPLATE_TWO_FACTOR_AUTH",
+        );
 
         // Gửi email bằng template service
         const emailResult = await this.templateService.sendTemplateEmail({
           templateId: template.id,
           recipients: [request.user.email],
           variables,
-          priority: 'high'
+          priority: "high",
         });
 
         if (!emailResult.success) {
@@ -339,14 +365,14 @@ export class AuthEmailService extends BaseService {
 
         return {
           success: true,
-          message: '2FA authentication email sent successfully',
+          message: "2FA authentication email sent successfully",
           token: token.token,
           expiresAt: token.expires_at,
-          messageId: emailResult.data?.messageId
+          messageId: emailResult.data?.messageId,
         };
       },
-      'sendTwoFactorAuthEmail',
-      { userId: request.user.id, email: request.user.email }
+      "sendTwoFactorAuthEmail",
+      { userId: request.user.id, email: request.user.email },
     );
   }
 
@@ -376,31 +402,41 @@ export class AuthEmailService extends BaseService {
         console.warn(`Email not found in profiles: ${email}`);
         // Don't reveal if email exists or not (security best practice)
         // Still return success message to prevent email enumeration
-        toast.info("Nếu email tồn tại trong hệ thống, link đặt lại mật khẩu sẽ được gửi đến email của bạn");
+        toast.info(
+          "Nếu email tồn tại trong hệ thống, link đặt lại mật khẩu sẽ được gửi đến email của bạn",
+        );
         return false;
       }
 
       // ✅ CHECK: User must be active to receive password reset email
       if (!profile.is_active) {
-        console.warn(`Cannot send password reset email to inactive user: ${email}`);
-        toast.error("❌ Tài khoản của bạn đã bị vô hiệu hóa. Không thể gửi email đặt lại mật khẩu. Vui lòng liên hệ quản trị viên.");
+        console.warn(
+          `Cannot send password reset email to inactive user: ${email}`,
+        );
+        toast.error(
+          "❌ Tài khoản của bạn đã bị vô hiệu hóa. Không thể gửi email đặt lại mật khẩu. Vui lòng liên hệ quản trị viên.",
+        );
         return false;
       }
 
-      const fullName = profile.full_name || email.split('@')[0];
+      const fullName = profile.full_name || email.split("@")[0];
       const resetToken = this.generateSecureToken();
 
-      console.log(`Sending password reset email to: ${email}, fullName: ${fullName}`);
+      console.log(
+        `Sending password reset email to: ${email}, fullName: ${fullName}`,
+      );
 
       const result = await UnifiedEmailService.sendPasswordResetEmail(
         email,
         fullName,
-        resetToken
+        resetToken,
       );
 
       if (result.success) {
         console.log(`✅ Password reset email sent successfully to: ${email}`);
-        toast.success(`Email đặt lại mật khẩu đã được gửi qua ${result.method}!`);
+        toast.success(
+          `Email đặt lại mật khẩu đã được gửi qua ${result.method}!`,
+        );
         return true;
       } else {
         console.error("Error sending password reset email:", result.message);
@@ -414,7 +450,6 @@ export class AuthEmailService extends BaseService {
     }
   }
 
-
   /**
    * Send welcome email for new user using active config
    */
@@ -427,7 +462,7 @@ export class AuthEmailService extends BaseService {
       const result = await UnifiedEmailService.sendWelcomeEmail(
         email,
         fullName,
-        tempPassword
+        tempPassword,
       );
 
       if (result.success) {
@@ -457,7 +492,7 @@ export class AuthEmailService extends BaseService {
         totalSent: 0,
         successRate: 0,
         lastUsed: null,
-        activeConfig: null
+        activeConfig: null,
       };
     }
   }
@@ -475,7 +510,7 @@ export class AuthEmailService extends BaseService {
           "SEND_PASSWORD_RESET",
           "SEND_FORGOT_PASSWORD",
           "SEND_WELCOME",
-          "SEND_EMAIL" // Add unified email operation
+          "SEND_EMAIL", // Add unified email operation
         ])
         .order("created_at", { ascending: false })
         .limit(50);
@@ -500,10 +535,13 @@ export class AuthEmailService extends BaseService {
    * Lấy template từ database bằng code (helper method)
    */
   private async getTemplateByCode(templateCode: string) {
-    const templateResult = await this.templateService.getTemplateByCode(templateCode);
+    const templateResult =
+      await this.templateService.getTemplateByCode(templateCode);
 
     if (!templateResult.success || !templateResult.data) {
-      throw new Error(`Template ${templateCode} not found in email_templates database table. Make sure authentication templates have been migrated to database.`);
+      throw new Error(
+        `Template ${templateCode} not found in email_templates database table. Make sure authentication templates have been migrated to database.`,
+      );
     }
 
     return templateResult.data;
@@ -512,44 +550,44 @@ export class AuthEmailService extends BaseService {
   /**
    * Validate tất cả authentication templates đã tồn tại trong database
    */
-  async validateAllAuthTemplates(): Promise<ServiceResult<{
-    valid: boolean;
-    missingTemplates: string[];
-    availableTemplates: string[];
-  }>> {
-    return this.execute(
-      async () => {
-        const requiredTemplates = [
-          'TEMPLATE_ACCOUNT_ACTIVATION',
-          'TEMPLATE_PASSWORD_RESET',
-          'TEMPLATE_FORGOT_PASSWORD',
-          'TEMPLATE_TWO_FACTOR_AUTH'
-        ];
+  async validateAllAuthTemplates(): Promise<
+    ServiceResult<{
+      valid: boolean;
+      missingTemplates: string[];
+      availableTemplates: string[];
+    }>
+  > {
+    return this.execute(async () => {
+      const requiredTemplates = [
+        "TEMPLATE_ACCOUNT_ACTIVATION",
+        "TEMPLATE_PASSWORD_RESET",
+        "TEMPLATE_FORGOT_PASSWORD",
+        "TEMPLATE_TWO_FACTOR_AUTH",
+      ];
 
-        const missingTemplates: string[] = [];
-        const availableTemplates: string[] = [];
+      const missingTemplates: string[] = [];
+      const availableTemplates: string[] = [];
 
-        for (const templateCode of requiredTemplates) {
-          try {
-            const templateResult = await this.templateService.getTemplateByCode(templateCode);
-            if (templateResult.success && templateResult.data) {
-              availableTemplates.push(templateCode);
-            } else {
-              missingTemplates.push(templateCode);
-            }
-          } catch (error) {
+      for (const templateCode of requiredTemplates) {
+        try {
+          const templateResult =
+            await this.templateService.getTemplateByCode(templateCode);
+          if (templateResult.success && templateResult.data) {
+            availableTemplates.push(templateCode);
+          } else {
             missingTemplates.push(templateCode);
           }
+        } catch (error) {
+          missingTemplates.push(templateCode);
         }
+      }
 
-        return {
-          valid: missingTemplates.length === 0,
-          missingTemplates,
-          availableTemplates
-        };
-      },
-      'validateAllAuthTemplates'
-    );
+      return {
+        valid: missingTemplates.length === 0,
+        missingTemplates,
+        availableTemplates,
+      };
+    }, "validateAllAuthTemplates");
   }
 
   // ==========================================
@@ -559,26 +597,29 @@ export class AuthEmailService extends BaseService {
   /**
    * Xác minh token authentication
    */
-  async verifyAuthToken(token: string, tokenType?: string): Promise<ServiceResult<AuthToken | null>> {
+  async verifyAuthToken(
+    token: string,
+    tokenType?: string,
+  ): Promise<ServiceResult<AuthToken | null>> {
     return this.execute(
       async () => {
         const tokenHash = await this.hashToken(token);
 
         let query = supabase
-          .from('user_auth_tokens')
-          .select('*')
-          .eq('token_hash', tokenHash)
-          .is('used_at', null)
-          .gt('expires_at', new Date().toISOString());
+          .from("user_auth_tokens")
+          .select("*")
+          .eq("token_hash", tokenHash)
+          .is("used_at", null)
+          .gt("expires_at", new Date().toISOString());
 
         if (tokenType) {
-          query = query.eq('token_type', tokenType);
+          query = query.eq("token_type", tokenType);
         }
 
         const { data, error } = await query.single();
 
         if (error) {
-          if (error.code === 'PGRST116') {
+          if (error.code === "PGRST116") {
             return null; // Token not found or expired
           }
           throw error;
@@ -586,8 +627,8 @@ export class AuthEmailService extends BaseService {
 
         return data;
       },
-      'verifyAuthToken',
-      { tokenType }
+      "verifyAuthToken",
+      { tokenType },
     );
   }
 
@@ -595,54 +636,51 @@ export class AuthEmailService extends BaseService {
    * Đánh dấu token đã được sử dụng
    */
   async markTokenAsUsed(token: string): Promise<ServiceResult<void>> {
-    return this.execute(
-      async () => {
-        const tokenHash = await this.hashToken(token);
+    return this.execute(async () => {
+      const tokenHash = await this.hashToken(token);
 
-        const { error } = await supabase
-          .from('user_auth_tokens')
-          .update({ used_at: new Date().toISOString() })
-          .eq('token_hash', tokenHash);
+      const { error } = await supabase
+        .from("user_auth_tokens")
+        .update({ used_at: new Date().toISOString() })
+        .eq("token_hash", tokenHash);
 
-        if (error) throw error;
-      },
-      'markTokenAsUsed'
-    );
+      if (error) throw error;
+    }, "markTokenAsUsed");
   }
 
   /**
    * Xóa tất cả token hết hạn
    */
   async cleanupExpiredTokens(): Promise<ServiceResult<number>> {
-    return this.execute(
-      async () => {
-        const { data, error } = await supabase
-          .from('user_auth_tokens')
-          .delete()
-          .lt('expires_at', new Date().toISOString());
+    return this.execute(async () => {
+      const { data, error } = await supabase
+        .from("user_auth_tokens")
+        .delete()
+        .lt("expires_at", new Date().toISOString());
 
-        if (error) throw error;
+      if (error) throw error;
 
-        return Array.isArray(data) ? data.length : 0;
-      },
-      'cleanupExpiredTokens'
-    );
+      return Array.isArray(data) ? data.length : 0;
+    }, "cleanupExpiredTokens");
   }
 
   /**
    * Hủy tất cả token của user cho loại cụ thể
    */
-  async revokeUserTokens(userId: string, tokenType?: string): Promise<ServiceResult<number>> {
+  async revokeUserTokens(
+    userId: string,
+    tokenType?: string,
+  ): Promise<ServiceResult<number>> {
     return this.execute(
       async () => {
         let query = supabase
-          .from('user_auth_tokens')
+          .from("user_auth_tokens")
           .update({ used_at: new Date().toISOString() })
-          .eq('user_id', userId)
-          .is('used_at', null);
+          .eq("user_id", userId)
+          .is("used_at", null);
 
         if (tokenType) {
-          query = query.eq('token_type', tokenType);
+          query = query.eq("token_type", tokenType);
         }
 
         const { data, error } = await query;
@@ -651,8 +689,8 @@ export class AuthEmailService extends BaseService {
 
         return Array.isArray(data) ? data.length : 0;
       },
-      'revokeUserTokens',
-      { userId, tokenType }
+      "revokeUserTokens",
+      { userId, tokenType },
     );
   }
 
@@ -661,9 +699,9 @@ export class AuthEmailService extends BaseService {
    */
   private async createAuthToken(
     userId: string,
-    tokenType: AuthToken['token_type'],
+    tokenType: AuthToken["token_type"],
     expirationMinutes: number,
-    metadata?: Record<string, any>
+    metadata?: Record<string, any>,
   ): Promise<ServiceResult<{ token: string; expires_at: string }>> {
     return this.execute(
       async () => {
@@ -676,25 +714,23 @@ export class AuthEmailService extends BaseService {
         const expiresAt = new Date();
         expiresAt.setMinutes(expiresAt.getMinutes() + expirationMinutes);
 
-        const { error } = await supabase
-          .from('user_auth_tokens')
-          .insert({
-            user_id: userId,
-            token_type: tokenType,
-            token_hash: tokenHash,
-            expires_at: expiresAt.toISOString(),
-            metadata: metadata || {}
-          });
+        const { error } = await supabase.from("user_auth_tokens").insert({
+          user_id: userId,
+          token_type: tokenType,
+          token_hash: tokenHash,
+          expires_at: expiresAt.toISOString(),
+          metadata: metadata || {},
+        });
 
         if (error) throw error;
 
         return {
           token,
-          expires_at: expiresAt.toISOString()
+          expires_at: expiresAt.toISOString(),
         };
       },
-      'createAuthToken',
-      { userId, tokenType, expirationMinutes }
+      "createAuthToken",
+      { userId, tokenType, expirationMinutes },
     );
   }
 
@@ -704,7 +740,9 @@ export class AuthEmailService extends BaseService {
   private generateSecureToken(): string {
     const array = new Uint8Array(32);
     crypto.getRandomValues(array);
-    return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+    return Array.from(array, (byte) => byte.toString(16).padStart(2, "0")).join(
+      "",
+    );
   }
 
   /**
@@ -713,9 +751,9 @@ export class AuthEmailService extends BaseService {
   private async hashToken(token: string): Promise<string> {
     const encoder = new TextEncoder();
     const data = encoder.encode(token);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
   }
 
   /**
@@ -731,19 +769,21 @@ export class AuthEmailService extends BaseService {
   /**
    * Get user authentication statistics
    */
-  async getUserAuthStats(userId: string): Promise<ServiceResult<{
-    totalTokens: number;
-    activeTokens: number;
-    lastActivity: string | null;
-    tokensByType: Record<string, number>;
-  }>> {
+  async getUserAuthStats(userId: string): Promise<
+    ServiceResult<{
+      totalTokens: number;
+      activeTokens: number;
+      lastActivity: string | null;
+      tokensByType: Record<string, number>;
+    }>
+  > {
     return this.execute(
       async () => {
         const { data, error } = await supabase
-          .from('user_auth_tokens')
-          .select('token_type, created_at, used_at, expires_at')
-          .eq('user_id', userId)
-          .order('created_at', { ascending: false });
+          .from("user_auth_tokens")
+          .select("token_type, created_at, used_at, expires_at")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false });
 
         if (error) throw error;
 
@@ -752,20 +792,23 @@ export class AuthEmailService extends BaseService {
 
         const stats = {
           totalTokens: tokens.length,
-          activeTokens: tokens.filter(t =>
-            !t.used_at && new Date(t.expires_at) > now
+          activeTokens: tokens.filter(
+            (t) => !t.used_at && new Date(t.expires_at) > now,
           ).length,
           lastActivity: tokens.length > 0 ? tokens[0].created_at : null,
-          tokensByType: tokens.reduce((acc, token) => {
-            acc[token.token_type] = (acc[token.token_type] || 0) + 1;
-            return acc;
-          }, {} as Record<string, number>)
+          tokensByType: tokens.reduce(
+            (acc, token) => {
+              acc[token.token_type] = (acc[token.token_type] || 0) + 1;
+              return acc;
+            },
+            {} as Record<string, number>,
+          ),
         };
 
         return stats;
       },
-      'getUserAuthStats',
-      { userId }
+      "getUserAuthStats",
+      { userId },
     );
   }
 
@@ -776,26 +819,33 @@ export class AuthEmailService extends BaseService {
   /**
    * Validate email template exists
    */
-  async validateTemplate(templateCode: string): Promise<ServiceResult<boolean>> {
+  async validateTemplate(
+    templateCode: string,
+  ): Promise<ServiceResult<boolean>> {
     return this.execute(
       async () => {
-        const templateResult = await this.templateService.getTemplateByCode(templateCode);
+        const templateResult =
+          await this.templateService.getTemplateByCode(templateCode);
         return !!(templateResult.success && templateResult.data);
       },
-      'validateTemplate',
-      { templateCode }
+      "validateTemplate",
+      { templateCode },
     );
   }
 
   /**
    * Get authentication email history for user
    */
-  async getUserEmailHistory(userId: string, limit: number = 10): Promise<ServiceResult<any[]>> {
+  async getUserEmailHistory(
+    userId: string,
+    limit: number = 10,
+  ): Promise<ServiceResult<any[]>> {
     return this.execute(
       async () => {
         const { data, error } = await supabase
-          .from('email_logs')
-          .select(`
+          .from("email_logs")
+          .select(
+            `
             id,
             recipient_email,
             subject,
@@ -803,25 +853,25 @@ export class AuthEmailService extends BaseService {
             status,
             sent_at,
             email_method
-          `)
-          .eq('application_id', userId) // Assuming user auth emails use user_id as application_id
-          .in('template_code', [
-            'TEMPLATE_ACCOUNT_ACTIVATION',
-            'TEMPLATE_PASSWORD_RESET',
-            'TEMPLATE_FORGOT_PASSWORD',
-            'TEMPLATE_TWO_FACTOR_AUTH'
+          `,
+          )
+          .eq("application_id", userId) // Assuming user auth emails use user_id as application_id
+          .in("template_code", [
+            "TEMPLATE_ACCOUNT_ACTIVATION",
+            "TEMPLATE_PASSWORD_RESET",
+            "TEMPLATE_FORGOT_PASSWORD",
+            "TEMPLATE_TWO_FACTOR_AUTH",
           ])
-          .order('sent_at', { ascending: false })
+          .order("sent_at", { ascending: false })
           .limit(limit);
 
         if (error) throw error;
         return data || [];
       },
-      'getUserEmailHistory',
-      { userId, limit }
+      "getUserEmailHistory",
+      { userId, limit },
     );
   }
-
 }
 
 // Export singleton instance

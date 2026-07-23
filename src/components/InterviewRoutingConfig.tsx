@@ -7,19 +7,39 @@
  * - Easy to manage different routing flows per department
  */
 
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
-import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
+import { useState, useEffect } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { InterviewSchedulingService } from "@/services/interviewSchedulingService";
 import {
   Plus,
   X,
@@ -32,9 +52,9 @@ import {
   ArrowDown,
   ListChecks,
   Users,
-  Building2
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
+  Building2,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
 // ========== Interfaces ==========
 
@@ -95,18 +115,25 @@ export function InterviewRoutingConfig() {
 
   // State for create/edit route dialog
   const [routeDialogOpen, setRouteDialogOpen] = useState(false);
-  const [editingRoute, setEditingRoute] = useState<RouteWithDepartment | null>(null);
-  const [routeName, setRouteName] = useState('');
-  const [routeDescription, setRouteDescription] = useState('');
-  const [selectedDepartmentId, setSelectedDepartmentId] = useState<number | null>(null);
+  const [editingRoute, setEditingRoute] = useState<RouteWithDepartment | null>(
+    null,
+  );
+  const [routeName, setRouteName] = useState("");
+  const [routeDescription, setRouteDescription] = useState("");
+  const [selectedDepartmentId, setSelectedDepartmentId] = useState<
+    number | null
+  >(null);
   const [rounds, setRounds] = useState<RoutingRound[]>([]);
   const [saving, setSaving] = useState(false);
 
   // State for interviewer selection
   const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
-  const [addInterviewerDialogOpen, setAddInterviewerDialogOpen] = useState(false);
-  const [currentRoundIndex, setCurrentRoundIndex] = useState<number | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [addInterviewerDialogOpen, setAddInterviewerDialogOpen] =
+    useState(false);
+  const [currentRoundIndex, setCurrentRoundIndex] = useState<number | null>(
+    null,
+  );
+  const [searchTerm, setSearchTerm] = useState("");
 
   // ========== Load Data ==========
 
@@ -119,16 +146,16 @@ export function InterviewRoutingConfig() {
   const loadDepartments = async () => {
     try {
       const { data, error } = await supabase
-        .from('departments')
-        .select('id, name, code')
-        .eq('is_active', true)
-        .order('name', { ascending: true });
+        .from("departments")
+        .select("id, name, code")
+        .eq("is_active", true)
+        .order("name", { ascending: true });
 
       if (error) throw error;
       setDepartments(data || []);
     } catch (error) {
-      console.error('Error loading departments:', error);
-      toast.error('Không thể tải danh sách bộ phận');
+      console.error("Error loading departments:", error);
+      toast.error("Không thể tải danh sách bộ phận");
     }
   };
 
@@ -137,13 +164,15 @@ export function InterviewRoutingConfig() {
     try {
       // Load routing templates with department info
       const { data: templates, error: templatesError } = await supabase
-        .from('routing_templates')
-        .select(`
+        .from("routing_templates")
+        .select(
+          `
           *,
           department:departments(id, name, code)
-        `)
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
+        `,
+        )
+        .eq("is_active", true)
+        .order("created_at", { ascending: false });
 
       if (templatesError) throw templatesError;
 
@@ -151,29 +180,35 @@ export function InterviewRoutingConfig() {
       const routesWithRounds = await Promise.all(
         (templates || []).map(async (template) => {
           const { data: rounds, error: roundsError } = await supabase
-            .from('interview_routing_rules')
-            .select('*')
-            .eq('routing_template_id', template.id)
-            .eq('is_active', true)
-            .order('display_order', { ascending: true });
+            .from("interview_routing_rules")
+            .select("*")
+            .eq("routing_template_id", template.id)
+            .eq("is_active", true)
+            .order("display_order", { ascending: true });
 
           if (roundsError) {
-            console.error('Error loading rounds for template', template.id, roundsError);
+            console.error(
+              "Error loading rounds for template",
+              template.id,
+              roundsError,
+            );
             return { ...template, rounds: [] };
           }
 
           return {
             ...template,
-            department: Array.isArray(template.department) ? template.department[0] : template.department,
-            rounds: rounds || []
+            department: Array.isArray(template.department)
+              ? template.department[0]
+              : template.department,
+            rounds: rounds || [],
           };
-        })
+        }),
       );
 
       setRoutes(routesWithRounds);
     } catch (error) {
-      console.error('Error loading routes:', error);
-      toast.error('Không thể tải danh sách Route');
+      console.error("Error loading routes:", error);
+      toast.error("Không thể tải danh sách Route");
     } finally {
       setLoading(false);
     }
@@ -181,24 +216,28 @@ export function InterviewRoutingConfig() {
 
   const loadInterviewers = async () => {
     try {
-      console.log('🔄 [v2024-11-14] Loading interviewers from company_contacts table...');
+      console.log(
+        "🔄 [v2024-11-14] Loading interviewers from company_contacts table...",
+      );
       const { data, error } = await supabase
-        .from('company_contacts')
-        .select('id, employee_code, full_name, position_title, email, phone, department_id, can_be_interviewer')
-        .eq('can_be_interviewer', true)
-        .eq('is_active', true)
-        .order('full_name', { ascending: true });
+        .from("company_contacts")
+        .select(
+          "id, employee_code, full_name, position_title, email, phone, department_id, can_be_interviewer",
+        )
+        .eq("can_be_interviewer", true)
+        .eq("is_active", true)
+        .order("full_name", { ascending: true });
 
       if (error) {
-        console.error('❌ Error loading interviewers:', error);
+        console.error("❌ Error loading interviewers:", error);
         throw error;
       }
 
-      console.log('✅ Successfully loaded interviewers:', data?.length || 0);
+      console.log("✅ Successfully loaded interviewers:", data?.length || 0);
       setInterviewers(data || []);
     } catch (error) {
-      console.error('Error loading interviewers:', error);
-      toast.error('Không thể tải danh sách người phỏng vấn');
+      console.error("Error loading interviewers:", error);
+      toast.error("Không thể tải danh sách người phỏng vấn");
     }
   };
 
@@ -206,8 +245,8 @@ export function InterviewRoutingConfig() {
 
   const openCreateRouteDialog = () => {
     setEditingRoute(null);
-    setRouteName('');
-    setRouteDescription('');
+    setRouteName("");
+    setRouteDescription("");
     setSelectedDepartmentId(departments.length > 0 ? departments[0].id : null);
     setRounds([]);
     setRouteDialogOpen(true);
@@ -216,7 +255,7 @@ export function InterviewRoutingConfig() {
   const openEditRouteDialog = (route: RouteWithDepartment) => {
     setEditingRoute(route);
     setRouteName(route.name);
-    setRouteDescription(route.description || '');
+    setRouteDescription(route.description || "");
     setSelectedDepartmentId(route.department_id);
     setRounds(route.rounds || []);
     setRouteDialogOpen(true);
@@ -225,15 +264,15 @@ export function InterviewRoutingConfig() {
   const saveRoute = async () => {
     // Validation
     if (!routeName.trim()) {
-      toast.error('Vui lòng nhập tên Route');
+      toast.error("Vui lòng nhập tên Route");
       return;
     }
     if (!selectedDepartmentId) {
-      toast.error('Vui lòng chọn bộ phận');
+      toast.error("Vui lòng chọn bộ phận");
       return;
     }
     if (rounds.length === 0) {
-      toast.error('Vui lòng thêm ít nhất 1 vòng phỏng vấn');
+      toast.error("Vui lòng thêm ít nhất 1 vòng phỏng vấn");
       return;
     }
 
@@ -242,66 +281,66 @@ export function InterviewRoutingConfig() {
     let createdNewTemplate = false;
 
     try {
-      console.log('💾 [saveRoute] Starting save...', {
+      console.log("💾 [saveRoute] Starting save...", {
         routeName,
         departmentId: selectedDepartmentId,
         roundsCount: rounds.length,
-        isEdit: !!editingRoute
+        isEdit: !!editingRoute,
       });
 
       // Step 1: Create or update routing template
       if (editingRoute) {
-        console.log('📝 Updating existing template:', editingRoute.id);
+        console.log("📝 Updating existing template:", editingRoute.id);
         // Update existing template
         const { error } = await supabase
-          .from('routing_templates')
+          .from("routing_templates")
           .update({
             name: routeName.trim(),
             description: routeDescription.trim() || null,
             department_id: selectedDepartmentId,
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           })
-          .eq('id', editingRoute.id);
+          .eq("id", editingRoute.id);
 
         if (error) {
-          console.error('❌ Error updating template:', error);
+          console.error("❌ Error updating template:", error);
           throw error;
         }
-        console.log('✅ Template updated successfully');
+        console.log("✅ Template updated successfully");
 
         // Delete old rounds
-        console.log('🗑️ Deleting old rounds...');
+        console.log("🗑️ Deleting old rounds...");
         const { error: deleteError } = await supabase
-          .from('interview_routing_rules')
+          .from("interview_routing_rules")
           .delete()
-          .eq('routing_template_id', editingRoute.id);
+          .eq("routing_template_id", editingRoute.id);
 
         if (deleteError) {
-          console.error('❌ Error deleting old rounds:', deleteError);
+          console.error("❌ Error deleting old rounds:", deleteError);
           throw deleteError;
         }
-        console.log('✅ Old rounds deleted');
+        console.log("✅ Old rounds deleted");
       } else {
         // Create new template
-        console.log('➕ Creating new template...');
+        console.log("➕ Creating new template...");
         const { data, error } = await supabase
-          .from('routing_templates')
+          .from("routing_templates")
           .insert({
             name: routeName.trim(),
             description: routeDescription.trim() || null,
             department_id: selectedDepartmentId,
-            is_active: true
+            is_active: true,
           })
           .select()
           .single();
 
         if (error) {
-          console.error('❌ Error creating template:', error);
+          console.error("❌ Error creating template:", error);
           throw error;
         }
         templateId = data.id;
         createdNewTemplate = true;
-        console.log('✅ Template created successfully:', templateId);
+        console.log("✅ Template created successfully:", templateId);
       }
 
       // Step 2: Insert all rounds
@@ -319,51 +358,58 @@ export function InterviewRoutingConfig() {
         display_order: index + 1,
         is_final_stage: index === rounds.length - 1,
         is_active: true,
-        department_id: selectedDepartmentId // Keep for backward compatibility
+        department_id: selectedDepartmentId, // Keep for backward compatibility
       }));
 
-      console.log('💾 Inserting rounds...', { count: roundsToInsert.length, rounds: roundsToInsert });
+      console.log("💾 Inserting rounds...", {
+        count: roundsToInsert.length,
+        rounds: roundsToInsert,
+      });
       const { data: insertedData, error: insertError } = await supabase
-        .from('interview_routing_rules')
+        .from("interview_routing_rules")
         .insert(roundsToInsert)
         .select();
 
       if (insertError) {
-        console.error('❌ Error inserting rounds:', insertError);
-        console.error('Detailed error:', {
+        console.error("❌ Error inserting rounds:", insertError);
+        console.error("Detailed error:", {
           message: insertError.message,
           code: insertError.code,
           details: insertError.details,
-          hint: insertError.hint
+          hint: insertError.hint,
         });
 
         // If we just created a new template, delete it to avoid orphaned template
         if (createdNewTemplate && templateId) {
-          console.log('🧹 Rolling back: Deleting orphaned template...');
+          console.log("🧹 Rolling back: Deleting orphaned template...");
           await supabase
-            .from('routing_templates')
+            .from("routing_templates")
             .delete()
-            .eq('id', templateId);
+            .eq("id", templateId);
         }
 
         throw insertError;
       }
 
-      console.log('✅ Rounds inserted successfully:', insertedData?.length || 0);
+      console.log(
+        "✅ Rounds inserted successfully:",
+        insertedData?.length || 0,
+      );
 
       // Clear cache
       InterviewSchedulingService.clearRoutingCache();
 
-      toast.success(editingRoute ? 'Đã cập nhật Route' : 'Đã tạo Route mới');
+      toast.success(editingRoute ? "Đã cập nhật Route" : "Đã tạo Route mới");
       setRouteDialogOpen(false);
       await loadRoutes();
     } catch (error: any) {
-      console.error('❌ Error saving route:', error);
+      console.error("❌ Error saving route:", error);
 
       // Show more specific error message
-      let errorMessage = 'Không thể lưu Route';
-      if (error.message?.includes('row-level security')) {
-        errorMessage = 'Lỗi phân quyền: Bạn không có quyền tạo Route. Vui lòng kiểm tra RLS policies.';
+      let errorMessage = "Không thể lưu Route";
+      if (error.message?.includes("row-level security")) {
+        errorMessage =
+          "Lỗi phân quyền: Bạn không có quyền tạo Route. Vui lòng kiểm tra RLS policies.";
       } else if (error.message) {
         errorMessage = error.message;
       }
@@ -375,23 +421,27 @@ export function InterviewRoutingConfig() {
   };
 
   const deleteRoute = async (routeId: string, routeName: string) => {
-    if (!confirm(`Bạn có chắc muốn xóa Route "${routeName}"?\n\nTất cả các vòng phỏng vấn trong Route này sẽ bị xóa.`)) {
+    if (
+      !confirm(
+        `Bạn có chắc muốn xóa Route "${routeName}"?\n\nTất cả các vòng phỏng vấn trong Route này sẽ bị xóa.`,
+      )
+    ) {
       return;
     }
 
     try {
       const { error } = await supabase
-        .from('routing_templates')
+        .from("routing_templates")
         .delete()
-        .eq('id', routeId);
+        .eq("id", routeId);
 
       if (error) throw error;
 
-      toast.success('Đã xóa Route');
+      toast.success("Đã xóa Route");
       await loadRoutes();
     } catch (error) {
-      console.error('Error deleting route:', error);
-      toast.error('Không thể xóa Route');
+      console.error("Error deleting route:", error);
+      toast.error("Không thể xóa Route");
     }
   };
 
@@ -409,7 +459,7 @@ export function InterviewRoutingConfig() {
       auto_assign: true,
       description: null,
       display_order: rounds.length + 1,
-      is_final_stage: false
+      is_final_stage: false,
     };
     setRounds([...rounds, newRound]);
   };
@@ -425,10 +475,13 @@ export function InterviewRoutingConfig() {
     setRounds(newRounds);
   };
 
-  const moveRound = (index: number, direction: 'up' | 'down') => {
+  const moveRound = (index: number, direction: "up" | "down") => {
     const newRounds = [...rounds];
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    [newRounds[index], newRounds[targetIndex]] = [newRounds[targetIndex], newRounds[index]];
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    [newRounds[index], newRounds[targetIndex]] = [
+      newRounds[targetIndex],
+      newRounds[index],
+    ];
     setRounds(newRounds);
   };
 
@@ -436,7 +489,7 @@ export function InterviewRoutingConfig() {
 
   const openAddInterviewerDialog = (roundIndex: number) => {
     setCurrentRoundIndex(roundIndex);
-    setSearchTerm('');
+    setSearchTerm("");
     setAddInterviewerDialogOpen(true);
   };
 
@@ -445,33 +498,44 @@ export function InterviewRoutingConfig() {
 
     const round = rounds[currentRoundIndex];
     if (round.default_roles.includes(interviewer.id)) {
-      toast.warning('Người này đã được thêm vào rồi');
+      toast.warning("Người này đã được thêm vào rồi");
       return;
     }
 
     updateRound(currentRoundIndex, {
-      default_roles: [...round.default_roles, interviewer.id]
+      default_roles: [...round.default_roles, interviewer.id],
     });
 
     toast.success(`Đã thêm ${interviewer.full_name}`);
   };
 
-  const removeInterviewerFromRound = (roundIndex: number, interviewerId: string) => {
+  const removeInterviewerFromRound = (
+    roundIndex: number,
+    interviewerId: string,
+  ) => {
     const round = rounds[roundIndex];
     updateRound(roundIndex, {
-      default_roles: round.default_roles.filter(id => id !== interviewerId)
+      default_roles: round.default_roles.filter((id) => id !== interviewerId),
     });
   };
 
-  const moveInterviewerInRound = (roundIndex: number, interviewerId: string, direction: 'up' | 'down') => {
+  const moveInterviewerInRound = (
+    roundIndex: number,
+    interviewerId: string,
+    direction: "up" | "down",
+  ) => {
     const round = rounds[roundIndex];
     const currentIndex = round.default_roles.indexOf(interviewerId);
-    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    const targetIndex =
+      direction === "up" ? currentIndex - 1 : currentIndex + 1;
 
     if (targetIndex < 0 || targetIndex >= round.default_roles.length) return;
 
     const newRoles = [...round.default_roles];
-    [newRoles[currentIndex], newRoles[targetIndex]] = [newRoles[targetIndex], newRoles[currentIndex]];
+    [newRoles[currentIndex], newRoles[targetIndex]] = [
+      newRoles[targetIndex],
+      newRoles[currentIndex],
+    ];
 
     updateRound(roundIndex, { default_roles: newRoles });
   };
@@ -479,10 +543,10 @@ export function InterviewRoutingConfig() {
   // ========== Helper Functions ==========
 
   const getInterviewerById = (id: string): Interviewer | undefined => {
-    return interviewers.find(i => i.id === id);
+    return interviewers.find((i) => i.id === id);
   };
 
-  const filteredInterviewers = interviewers.filter(interviewer => {
+  const filteredInterviewers = interviewers.filter((interviewer) => {
     const search = searchTerm.toLowerCase();
     return (
       interviewer.full_name.toLowerCase().includes(search) ||
@@ -541,11 +605,13 @@ export function InterviewRoutingConfig() {
                       {route.name}
                       <Badge variant="outline" className="font-normal">
                         <Building2 className="h-3 w-3 mr-1" />
-                        {route.department?.name || 'N/A'}
+                        {route.department?.name || "N/A"}
                       </Badge>
                     </CardTitle>
                     {route.description && (
-                      <CardDescription className="mt-2">{route.description}</CardDescription>
+                      <CardDescription className="mt-2">
+                        {route.description}
+                      </CardDescription>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
@@ -596,10 +662,11 @@ export function InterviewRoutingConfig() {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingRoute ? 'Sửa Route' : 'Tạo Route mới'}
+              {editingRoute ? "Sửa Route" : "Tạo Route mới"}
             </DialogTitle>
             <DialogDescription>
-              Thiết lập tên, bộ phận, các vòng phỏng vấn và người phỏng vấn. Sau đó bấm "Lưu Route".
+              Thiết lập tên, bộ phận, các vòng phỏng vấn và người phỏng vấn. Sau
+              đó bấm "Lưu Route".
             </DialogDescription>
           </DialogHeader>
 
@@ -621,11 +688,13 @@ export function InterviewRoutingConfig() {
               <select
                 id="department"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                value={selectedDepartmentId || ''}
-                onChange={(e) => setSelectedDepartmentId(parseInt(e.target.value))}
+                value={selectedDepartmentId || ""}
+                onChange={(e) =>
+                  setSelectedDepartmentId(parseInt(e.target.value))
+                }
               >
                 <option value="">-- Chọn bộ phận --</option>
-                {departments.map(dept => (
+                {departments.map((dept) => (
                   <option key={dept.id} value={dept.id}>
                     {dept.name} ({dept.code})
                   </option>
@@ -671,7 +740,7 @@ export function InterviewRoutingConfig() {
                                 variant="ghost"
                                 size="sm"
                                 className="h-6 w-6 p-0"
-                                onClick={() => moveRound(index, 'up')}
+                                onClick={() => moveRound(index, "up")}
                                 disabled={index === 0}
                               >
                                 <ArrowUp className="h-4 w-4" />
@@ -680,13 +749,16 @@ export function InterviewRoutingConfig() {
                                 variant="ghost"
                                 size="sm"
                                 className="h-6 w-6 p-0"
-                                onClick={() => moveRound(index, 'down')}
+                                onClick={() => moveRound(index, "down")}
                                 disabled={index === rounds.length - 1}
                               >
                                 <ArrowDown className="h-4 w-4" />
                               </Button>
                             </div>
-                            <Badge variant="default" className="text-base px-3 py-1">
+                            <Badge
+                              variant="default"
+                              className="text-base px-3 py-1"
+                            >
                               Vòng #{index + 1}
                             </Badge>
                           </div>
@@ -707,7 +779,9 @@ export function InterviewRoutingConfig() {
                             <Input
                               placeholder="ví dụ: screening_kho"
                               value={round.stage}
-                              onChange={(e) => updateRound(index, { stage: e.target.value })}
+                              onChange={(e) =>
+                                updateRound(index, { stage: e.target.value })
+                              }
                             />
                           </div>
                           <div className="space-y-2">
@@ -715,7 +789,11 @@ export function InterviewRoutingConfig() {
                             <Input
                               placeholder="ví dụ: Sàng lọc hồ sơ"
                               value={round.stage_name}
-                              onChange={(e) => updateRound(index, { stage_name: e.target.value })}
+                              onChange={(e) =>
+                                updateRound(index, {
+                                  stage_name: e.target.value,
+                                })
+                              }
                             />
                           </div>
                         </div>
@@ -728,7 +806,12 @@ export function InterviewRoutingConfig() {
                               type="number"
                               min="1"
                               value={round.min_interviewers}
-                              onChange={(e) => updateRound(index, { min_interviewers: parseInt(e.target.value) || 1 })}
+                              onChange={(e) =>
+                                updateRound(index, {
+                                  min_interviewers:
+                                    parseInt(e.target.value) || 1,
+                                })
+                              }
                             />
                           </div>
                           <div className="space-y-2">
@@ -737,13 +820,20 @@ export function InterviewRoutingConfig() {
                               type="number"
                               min="1"
                               value={round.max_interviewers}
-                              onChange={(e) => updateRound(index, { max_interviewers: parseInt(e.target.value) || 1 })}
+                              onChange={(e) =>
+                                updateRound(index, {
+                                  max_interviewers:
+                                    parseInt(e.target.value) || 1,
+                                })
+                              }
                             />
                           </div>
                           <div className="flex items-center space-x-2 pt-7">
                             <Switch
                               checked={round.auto_assign}
-                              onCheckedChange={(checked) => updateRound(index, { auto_assign: checked })}
+                              onCheckedChange={(checked) =>
+                                updateRound(index, { auto_assign: checked })
+                              }
                             />
                             <Label>Tự động gán</Label>
                           </div>
@@ -752,7 +842,9 @@ export function InterviewRoutingConfig() {
                         {/* Interviewers */}
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <Label>Người phỏng vấn ({round.default_roles.length})</Label>
+                            <Label>
+                              Người phỏng vấn ({round.default_roles.length})
+                            </Label>
                             <Button
                               size="sm"
                               variant="outline"
@@ -774,57 +866,88 @@ export function InterviewRoutingConfig() {
                                   <TableHead className="w-16">Thứ tự</TableHead>
                                   <TableHead>Họ tên</TableHead>
                                   <TableHead>Chức vụ</TableHead>
-                                  <TableHead className="w-24 text-right">Hành động</TableHead>
+                                  <TableHead className="w-24 text-right">
+                                    Hành động
+                                  </TableHead>
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
-                                {round.default_roles.map((interviewerId, interviewerIndex) => {
-                                  const interviewer = getInterviewerById(interviewerId);
-                                  if (!interviewer) return null;
+                                {round.default_roles.map(
+                                  (interviewerId, interviewerIndex) => {
+                                    const interviewer =
+                                      getInterviewerById(interviewerId);
+                                    if (!interviewer) return null;
 
-                                  return (
-                                    <TableRow key={interviewerId}>
-                                      <TableCell>
-                                        <div className="flex items-center gap-1">
-                                          <Badge variant="secondary">#{interviewerIndex + 1}</Badge>
-                                          <div className="flex flex-col">
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              className="h-4 w-4 p-0"
-                                              onClick={() => moveInterviewerInRound(index, interviewerId, 'up')}
-                                              disabled={interviewerIndex === 0}
-                                            >
-                                              <ArrowUp className="h-3 w-3" />
-                                            </Button>
-                                            <Button
-                                              variant="ghost"
-                                              size="sm"
-                                              className="h-4 w-4 p-0"
-                                              onClick={() => moveInterviewerInRound(index, interviewerId, 'down')}
-                                              disabled={interviewerIndex === round.default_roles.length - 1}
-                                            >
-                                              <ArrowDown className="h-3 w-3" />
-                                            </Button>
+                                    return (
+                                      <TableRow key={interviewerId}>
+                                        <TableCell>
+                                          <div className="flex items-center gap-1">
+                                            <Badge variant="secondary">
+                                              #{interviewerIndex + 1}
+                                            </Badge>
+                                            <div className="flex flex-col">
+                                              <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-4 w-4 p-0"
+                                                onClick={() =>
+                                                  moveInterviewerInRound(
+                                                    index,
+                                                    interviewerId,
+                                                    "up",
+                                                  )
+                                                }
+                                                disabled={
+                                                  interviewerIndex === 0
+                                                }
+                                              >
+                                                <ArrowUp className="h-3 w-3" />
+                                              </Button>
+                                              <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-4 w-4 p-0"
+                                                onClick={() =>
+                                                  moveInterviewerInRound(
+                                                    index,
+                                                    interviewerId,
+                                                    "down",
+                                                  )
+                                                }
+                                                disabled={
+                                                  interviewerIndex ===
+                                                  round.default_roles.length - 1
+                                                }
+                                              >
+                                                <ArrowDown className="h-3 w-3" />
+                                              </Button>
+                                            </div>
                                           </div>
-                                        </div>
-                                      </TableCell>
-                                      <TableCell className="font-medium">{interviewer.full_name}</TableCell>
-                                      <TableCell className="text-muted-foreground">
-                                        {interviewer.position_title || 'N/A'}
-                                      </TableCell>
-                                      <TableCell className="text-right">
-                                        <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={() => removeInterviewerFromRound(index, interviewerId)}
-                                        >
-                                          <X className="h-4 w-4" />
-                                        </Button>
-                                      </TableCell>
-                                    </TableRow>
-                                  );
-                                })}
+                                        </TableCell>
+                                        <TableCell className="font-medium">
+                                          {interviewer.full_name}
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                          {interviewer.position_title || "N/A"}
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() =>
+                                              removeInterviewerFromRound(
+                                                index,
+                                                interviewerId,
+                                              )
+                                            }
+                                          >
+                                            <X className="h-4 w-4" />
+                                          </Button>
+                                        </TableCell>
+                                      </TableRow>
+                                    );
+                                  },
+                                )}
                               </TableBody>
                             </Table>
                           )}
@@ -859,7 +982,10 @@ export function InterviewRoutingConfig() {
       </Dialog>
 
       {/* Add Interviewer Dialog */}
-      <Dialog open={addInterviewerDialogOpen} onOpenChange={setAddInterviewerDialogOpen}>
+      <Dialog
+        open={addInterviewerDialogOpen}
+        onOpenChange={setAddInterviewerDialogOpen}
+      >
         <DialogContent className="max-w-5xl max-h-[85vh]">
           <DialogHeader>
             <DialogTitle>Thêm người phỏng vấn</DialogTitle>
@@ -884,13 +1010,13 @@ export function InterviewRoutingConfig() {
             <div className="flex items-center justify-between text-sm text-muted-foreground">
               <span>
                 {filteredInterviewers.length === 0
-                  ? 'Không tìm thấy kết quả'
-                  : `Tìm thấy ${filteredInterviewers.length} người phỏng vấn`
-                }
+                  ? "Không tìm thấy kết quả"
+                  : `Tìm thấy ${filteredInterviewers.length} người phỏng vấn`}
               </span>
               {currentRoundIndex !== null && (
                 <span className="text-primary font-medium">
-                  Vòng #{currentRoundIndex + 1}: {rounds[currentRoundIndex]?.stage_name}
+                  Vòng #{currentRoundIndex + 1}:{" "}
+                  {rounds[currentRoundIndex]?.stage_name}
                 </span>
               )}
             </div>
@@ -905,35 +1031,55 @@ export function InterviewRoutingConfig() {
                     <TableHead className="w-[250px]">Chức vụ</TableHead>
                     <TableHead className="w-[220px]">Email</TableHead>
                     <TableHead className="w-[120px]">Điện thoại</TableHead>
-                    <TableHead className="w-[100px] text-right">Thao tác</TableHead>
+                    <TableHead className="w-[100px] text-right">
+                      Thao tác
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredInterviewers.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                      <TableCell
+                        colSpan={6}
+                        className="text-center text-muted-foreground py-8"
+                      >
                         <Search className="h-12 w-12 mx-auto mb-2 opacity-30" />
                         <p>Không tìm thấy người phỏng vấn</p>
-                        {searchTerm && <p className="text-sm mt-1">Thử tìm kiếm với từ khóa khác</p>}
+                        {searchTerm && (
+                          <p className="text-sm mt-1">
+                            Thử tìm kiếm với từ khóa khác
+                          </p>
+                        )}
                       </TableCell>
                     </TableRow>
                   ) : (
                     filteredInterviewers.map((interviewer) => (
-                      <TableRow key={interviewer.id} className="hover:bg-muted/50">
-                        <TableCell className="font-mono text-sm">{interviewer.employee_code || 'N/A'}</TableCell>
-                        <TableCell className="font-medium">{interviewer.full_name}</TableCell>
+                      <TableRow
+                        key={interviewer.id}
+                        className="hover:bg-muted/50"
+                      >
+                        <TableCell className="font-mono text-sm">
+                          {interviewer.employee_code || "N/A"}
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          {interviewer.full_name}
+                        </TableCell>
                         <TableCell className="text-muted-foreground text-sm">
-                          {interviewer.position_title || 'N/A'}
+                          {interviewer.position_title || "N/A"}
                         </TableCell>
                         <TableCell className="text-sm">
                           {interviewer.email ? (
-                            <span className="text-blue-600">{interviewer.email}</span>
+                            <span className="text-blue-600">
+                              {interviewer.email}
+                            </span>
                           ) : (
                             <span className="text-muted-foreground">N/A</span>
                           )}
                         </TableCell>
                         <TableCell className="text-sm">
-                          {interviewer.phone || <span className="text-muted-foreground">N/A</span>}
+                          {interviewer.phone || (
+                            <span className="text-muted-foreground">N/A</span>
+                          )}
                         </TableCell>
                         <TableCell className="text-right">
                           <Button
@@ -955,7 +1101,10 @@ export function InterviewRoutingConfig() {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAddInterviewerDialogOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setAddInterviewerDialogOpen(false)}
+            >
               Đóng
             </Button>
           </DialogFooter>

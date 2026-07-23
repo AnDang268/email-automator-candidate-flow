@@ -3,7 +3,7 @@
  * Handles payment tracking for assets, network devices, and contracts
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from "@/integrations/supabase/client";
 
 export interface PaymentData {
   // Linking (one of these must be provided)
@@ -12,9 +12,15 @@ export interface PaymentData {
   contract_id?: string;
 
   // Payment info
-  payment_type: 'SUBSCRIPTION' | 'PURCHASE' | 'MAINTENANCE' | 'LICENSE_FEE' | 'SERVICE_FEE' | 'OTHER';
+  payment_type:
+    | "SUBSCRIPTION"
+    | "PURCHASE"
+    | "MAINTENANCE"
+    | "LICENSE_FEE"
+    | "SERVICE_FEE"
+    | "OTHER";
   amount: number;
-  currency: 'VND' | 'USD';
+  currency: "VND" | "USD";
 
   // Vendor info
   vendor_name: string;
@@ -25,7 +31,7 @@ export interface PaymentData {
   due_date?: string;
 
   // Status
-  payment_status?: 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED';
+  payment_status?: "PENDING" | "PAID" | "OVERDUE" | "CANCELLED";
   payment_method?: string;
 
   // Notes
@@ -59,14 +65,16 @@ export class PaymentService {
   /**
    * Create a new payment record
    */
-  async createPayment(data: PaymentData): Promise<{ success: boolean; error?: string; payment_id?: string }> {
+  async createPayment(
+    data: PaymentData,
+  ): Promise<{ success: boolean; error?: string; payment_id?: string }> {
     try {
       // Validate
       const validation = this.validatePaymentData(data);
       if (!validation.isValid) {
         return {
           success: false,
-          error: validation.errors.join(', ')
+          error: validation.errors.join(", "),
         };
       }
 
@@ -75,29 +83,28 @@ export class PaymentService {
 
       // Insert
       const { data: inserted, error } = await supabase
-        .from('asset_payments')
+        .from("asset_payments")
         .insert([paymentData])
-        .select('id')
+        .select("id")
         .single();
 
       if (error) {
-        console.error('Payment insert error:', error);
+        console.error("Payment insert error:", error);
         return {
           success: false,
-          error: error.message
+          error: error.message,
         };
       }
 
       return {
         success: true,
-        payment_id: inserted.id
+        payment_id: inserted.id,
       };
-
     } catch (error: any) {
-      console.error('Payment service error:', error);
+      console.error("Payment service error:", error);
       return {
         success: false,
-        error: error.message || 'Unknown error'
+        error: error.message || "Unknown error",
       };
     }
   }
@@ -107,27 +114,26 @@ export class PaymentService {
    */
   async updatePayment(
     paymentId: string,
-    updates: Partial<PaymentData>
+    updates: Partial<PaymentData>,
   ): Promise<{ success: boolean; error?: string }> {
     try {
       const { error } = await supabase
-        .from('asset_payments')
+        .from("asset_payments")
         .update(updates)
-        .eq('id', paymentId);
+        .eq("id", paymentId);
 
       if (error) {
         return {
           success: false,
-          error: error.message
+          error: error.message,
         };
       }
 
       return { success: true };
-
     } catch (error: any) {
       return {
         success: false,
-        error: error.message || 'Unknown error'
+        error: error.message || "Unknown error",
       };
     }
   }
@@ -138,12 +144,12 @@ export class PaymentService {
   async markAsPaid(
     paymentId: string,
     paymentDate: string,
-    paymentMethod?: string
+    paymentMethod?: string,
   ): Promise<{ success: boolean; error?: string }> {
     return this.updatePayment(paymentId, {
-      payment_status: 'PAID',
+      payment_status: "PAID",
       payment_date: paymentDate,
-      payment_method: paymentMethod
+      payment_method: paymentMethod,
     });
   }
 
@@ -152,13 +158,13 @@ export class PaymentService {
    */
   async getAssetPayments(assetId: string): Promise<PaymentRecord[]> {
     const { data, error } = await supabase
-      .from('asset_payments')
-      .select('*')
-      .eq('asset_id', assetId)
-      .order('due_date', { ascending: false });
+      .from("asset_payments")
+      .select("*")
+      .eq("asset_id", assetId)
+      .order("due_date", { ascending: false });
 
     if (error) {
-      console.error('Error fetching asset payments:', error);
+      console.error("Error fetching asset payments:", error);
       return [];
     }
 
@@ -170,13 +176,13 @@ export class PaymentService {
    */
   async getNetworkDevicePayments(deviceId: string): Promise<PaymentRecord[]> {
     const { data, error } = await supabase
-      .from('asset_payments')
-      .select('*')
-      .eq('network_device_id', deviceId)
-      .order('due_date', { ascending: false });
+      .from("asset_payments")
+      .select("*")
+      .eq("network_device_id", deviceId)
+      .order("due_date", { ascending: false });
 
     if (error) {
-      console.error('Error fetching network device payments:', error);
+      console.error("Error fetching network device payments:", error);
       return [];
     }
 
@@ -188,13 +194,13 @@ export class PaymentService {
    */
   async getContractPayments(contractId: string): Promise<PaymentRecord[]> {
     const { data, error } = await supabase
-      .from('asset_payments')
-      .select('*')
-      .eq('contract_id', contractId)
-      .order('due_date', { ascending: false });
+      .from("asset_payments")
+      .select("*")
+      .eq("contract_id", contractId)
+      .order("due_date", { ascending: false });
 
     if (error) {
-      console.error('Error fetching contract payments:', error);
+      console.error("Error fetching contract payments:", error);
       return [];
     }
 
@@ -206,13 +212,13 @@ export class PaymentService {
    */
   async getOverduePayments(): Promise<PaymentRecord[]> {
     const { data, error } = await supabase
-      .from('asset_payments')
-      .select('*')
-      .eq('payment_status', 'OVERDUE')
-      .order('due_date', { ascending: true });
+      .from("asset_payments")
+      .select("*")
+      .eq("payment_status", "OVERDUE")
+      .order("due_date", { ascending: true });
 
     if (error) {
-      console.error('Error fetching overdue payments:', error);
+      console.error("Error fetching overdue payments:", error);
       return [];
     }
 
@@ -224,15 +230,15 @@ export class PaymentService {
    */
   async getUpcomingPayments(withinDays: number = 30): Promise<PaymentRecord[]> {
     const { data, error } = await supabase
-      .from('asset_payments')
-      .select('*')
-      .eq('payment_status', 'PENDING')
-      .lte('days_until_due', withinDays)
-      .gte('days_until_due', 0)
-      .order('due_date', { ascending: true });
+      .from("asset_payments")
+      .select("*")
+      .eq("payment_status", "PENDING")
+      .lte("days_until_due", withinDays)
+      .gte("days_until_due", 0)
+      .order("due_date", { ascending: true });
 
     if (error) {
-      console.error('Error fetching upcoming payments:', error);
+      console.error("Error fetching upcoming payments:", error);
       return [];
     }
 
@@ -247,31 +253,31 @@ export class PaymentService {
     month?: number;
     vendor?: string;
   }): Promise<PaymentSummary> {
-    let query = supabase
-      .from('asset_payments')
-      .select('*');
+    let query = supabase.from("asset_payments").select("*");
 
     // Apply filters
     if (filters?.year) {
       const startDate = `${filters.year}-01-01`;
       const endDate = `${filters.year}-12-31`;
-      query = query.gte('payment_date', startDate).lte('payment_date', endDate);
+      query = query.gte("payment_date", startDate).lte("payment_date", endDate);
     }
 
     if (filters?.month && filters?.year) {
-      const startDate = `${filters.year}-${String(filters.month).padStart(2, '0')}-01`;
-      const endDate = new Date(filters.year, filters.month, 0).toISOString().split('T')[0];
-      query = query.gte('payment_date', startDate).lte('payment_date', endDate);
+      const startDate = `${filters.year}-${String(filters.month).padStart(2, "0")}-01`;
+      const endDate = new Date(filters.year, filters.month, 0)
+        .toISOString()
+        .split("T")[0];
+      query = query.gte("payment_date", startDate).lte("payment_date", endDate);
     }
 
     if (filters?.vendor) {
-      query = query.eq('vendor_name', filters.vendor);
+      query = query.eq("vendor_name", filters.vendor);
     }
 
     const { data, error } = await query;
 
     if (error || !data) {
-      console.error('Error fetching payment summary:', error);
+      console.error("Error fetching payment summary:", error);
       return this.getEmptySummary();
     }
 
@@ -285,13 +291,13 @@ export class PaymentService {
     asset_id?: string;
     network_device_id?: string;
     contract_id?: string;
-    payment_type: PaymentData['payment_type'];
+    payment_type: PaymentData["payment_type"];
     amount: number;
-    currency: 'VND' | 'USD';
+    currency: "VND" | "USD";
     vendor_name: string;
     start_date: string;
     end_date: string;
-    frequency: 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+    frequency: "MONTHLY" | "QUARTERLY" | "YEARLY";
     description?: string;
   }): Promise<{ success: boolean; count: number; error?: string }> {
     try {
@@ -311,20 +317,20 @@ export class PaymentService {
           amount: params.amount,
           currency: params.currency,
           vendor_name: params.vendor_name,
-          due_date: currentDate.toISOString().split('T')[0],
-          payment_status: 'PENDING',
-          invoice_number: `INV-${currentDate.getFullYear()}${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(invoiceCounter).padStart(3, '0')}`,
-          description: params.description
+          due_date: currentDate.toISOString().split("T")[0],
+          payment_status: "PENDING",
+          invoice_number: `INV-${currentDate.getFullYear()}${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(invoiceCounter).padStart(3, "0")}`,
+          description: params.description,
         };
 
         payments.push(payment);
 
         // Increment date based on frequency
-        if (params.frequency === 'MONTHLY') {
+        if (params.frequency === "MONTHLY") {
           currentDate.setMonth(currentDate.getMonth() + 1);
-        } else if (params.frequency === 'QUARTERLY') {
+        } else if (params.frequency === "QUARTERLY") {
           currentDate.setMonth(currentDate.getMonth() + 3);
-        } else if (params.frequency === 'YEARLY') {
+        } else if (params.frequency === "YEARLY") {
           currentDate.setFullYear(currentDate.getFullYear() + 1);
         }
 
@@ -332,30 +338,29 @@ export class PaymentService {
       }
 
       // Bulk insert
-      const preparedPayments = payments.map(p => this.preparePaymentData(p));
+      const preparedPayments = payments.map((p) => this.preparePaymentData(p));
 
       const { error } = await supabase
-        .from('asset_payments')
+        .from("asset_payments")
         .insert(preparedPayments);
 
       if (error) {
         return {
           success: false,
           count: 0,
-          error: error.message
+          error: error.message,
         };
       }
 
       return {
         success: true,
-        count: payments.length
+        count: payments.length,
       };
-
     } catch (error: any) {
       return {
         success: false,
         count: 0,
-        error: error.message || 'Unknown error'
+        error: error.message || "Unknown error",
       };
     }
   }
@@ -363,32 +368,37 @@ export class PaymentService {
   /**
    * Validate payment data
    */
-  private validatePaymentData(data: PaymentData): { isValid: boolean; errors: string[] } {
+  private validatePaymentData(data: PaymentData): {
+    isValid: boolean;
+    errors: string[];
+  } {
     const errors: string[] = [];
 
     // At least one linking field must be provided
     if (!data.asset_id && !data.network_device_id && !data.contract_id) {
-      errors.push('Phải có ít nhất một trong: asset_id, network_device_id, hoặc contract_id');
+      errors.push(
+        "Phải có ít nhất một trong: asset_id, network_device_id, hoặc contract_id",
+      );
     }
 
     // Amount must be positive
     if (!data.amount || data.amount <= 0) {
-      errors.push('Số tiền phải lớn hơn 0');
+      errors.push("Số tiền phải lớn hơn 0");
     }
 
     // Vendor name is required
-    if (!data.vendor_name || data.vendor_name.trim() === '') {
-      errors.push('Tên nhà cung cấp là bắt buộc');
+    if (!data.vendor_name || data.vendor_name.trim() === "") {
+      errors.push("Tên nhà cung cấp là bắt buộc");
     }
 
     // Currency must be valid
-    if (!['VND', 'USD'].includes(data.currency)) {
-      errors.push('Loại tiền tệ phải là VND hoặc USD');
+    if (!["VND", "USD"].includes(data.currency)) {
+      errors.push("Loại tiền tệ phải là VND hoặc USD");
     }
 
     return {
       isValid: errors.length === 0,
-      errors
+      errors,
     };
   }
 
@@ -407,12 +417,12 @@ export class PaymentService {
       invoice_number: data.invoice_number || null,
       payment_date: data.payment_date || null,
       due_date: data.due_date || null,
-      payment_status: data.payment_status || 'PENDING',
+      payment_status: data.payment_status || "PENDING",
       payment_method: data.payment_method || null,
       description: data.description || null,
       notes: data.notes || null,
       created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     };
   }
 
@@ -426,19 +436,19 @@ export class PaymentService {
       pending_amount: 0,
       overdue_amount: 0,
       paid_amount: 0,
-      by_type: {}
+      by_type: {},
     };
 
-    payments.forEach(payment => {
+    payments.forEach((payment) => {
       const amountVnd = payment.amount_vnd || payment.amount;
 
       summary.total_amount_vnd += amountVnd;
 
-      if (payment.payment_status === 'PENDING') {
+      if (payment.payment_status === "PENDING") {
         summary.pending_amount += amountVnd;
-      } else if (payment.payment_status === 'OVERDUE') {
+      } else if (payment.payment_status === "OVERDUE") {
         summary.overdue_amount += amountVnd;
-      } else if (payment.payment_status === 'PAID') {
+      } else if (payment.payment_status === "PAID") {
         summary.paid_amount += amountVnd;
       }
 
@@ -446,7 +456,7 @@ export class PaymentService {
       if (!summary.by_type[payment.payment_type]) {
         summary.by_type[payment.payment_type] = {
           count: 0,
-          total_amount: 0
+          total_amount: 0,
         };
       }
 
@@ -467,23 +477,23 @@ export class PaymentService {
       pending_amount: 0,
       overdue_amount: 0,
       paid_amount: 0,
-      by_type: {}
+      by_type: {},
     };
   }
 
   /**
    * Format currency
    */
-  formatCurrency(amount: number, currency: 'VND' | 'USD' = 'VND'): string {
-    if (currency === 'VND') {
-      return new Intl.NumberFormat('vi-VN', {
-        style: 'currency',
-        currency: 'VND'
+  formatCurrency(amount: number, currency: "VND" | "USD" = "VND"): string {
+    if (currency === "VND") {
+      return new Intl.NumberFormat("vi-VN", {
+        style: "currency",
+        currency: "VND",
       }).format(amount);
     } else {
-      return new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD'
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
       }).format(amount);
     }
   }

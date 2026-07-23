@@ -1,15 +1,49 @@
 import { useState, useEffect } from "react";
-import { useLocation, useSearchParams, NavLink } from "react-router-dom";
+import { useLocation, useSearchParams, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions, UserPermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  Home, Users, UserSearch, LogOut, Shield, Vote, Database,
-  BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
-  UserCog, ChevronDown, ChevronRight, BookOpen, Printer, Scan,
-  MoreVertical, CircleUser, LucideIcon, ClipboardList, Key, Lock, ShoppingCart
+  Home,
+  Users,
+  UserSearch,
+  LogOut,
+  Shield,
+  Vote,
+  Database,
+  BarChart3,
+  Settings,
+  Award,
+  UserPlus,
+  FileText,
+  Target,
+  Zap,
+  Menu,
+  X,
+  Mail,
+  Bot,
+  Link2,
+  Brain,
+  Package,
+  ScrollText,
+  Wifi,
+  TestTube2,
+  Star,
+  Calendar,
+  UserCog,
+  ChevronDown,
+  ChevronRight,
+  BookOpen,
+  Printer,
+  Scan,
+  MoreVertical,
+  CircleUser,
+  LucideIcon,
+  ClipboardList,
+  Key,
+  Lock,
+  ShoppingCart,
 } from "lucide-react";
 import ChangePasswordDialog from "./ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
@@ -40,7 +74,7 @@ import { useTranslation } from "react-i18next";
 // Type for resource-based permission check
 type ResourcePermissionCheck = {
   resource: keyof UserPermissions;
-  action?: 'view' | 'add' | 'edit' | 'delete' | 'export' | 'create';
+  action?: "view" | "add" | "edit" | "delete" | "export" | "create";
 };
 
 // Menu item type
@@ -81,11 +115,36 @@ interface OperaStyleSidebarProps {
 // Icon mapping function - maps icon name from database to lucide-react icon
 const getIconComponent = (iconName: string): LucideIcon => {
   const iconMap: Record<string, LucideIcon> = {
-    Home, Users, UserSearch, Shield, Vote, Database,
-    BarChart3, Settings, Award, UserPlus, FileText,
-    Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package,
-    ScrollText, Wifi, TestTube2, Star, Calendar,
-    UserCog, BookOpen, Printer, Scan, ClipboardList// Added Printer, Scan, ClipboardList
+    Home,
+    Users,
+    UserSearch,
+    Shield,
+    Vote,
+    Database,
+    BarChart3,
+    Settings,
+    Award,
+    UserPlus,
+    FileText,
+    Target,
+    Zap,
+    Menu,
+    X,
+    Mail,
+    Bot,
+    Link2,
+    Brain,
+    Package,
+    ScrollText,
+    Wifi,
+    TestTube2,
+    Star,
+    Calendar,
+    UserCog,
+    BookOpen,
+    Printer,
+    Scan,
+    ClipboardList, // Added Printer, Scan, ClipboardList
   };
   return iconMap[iconName] || Settings; // Default to Settings icon if not found
 };
@@ -94,10 +153,10 @@ const getIconComponent = (iconName: string): LucideIcon => {
 const getColorForGroup = (groupName: string): string => {
   const colorMap: Record<string, string> = {
     "Ứng viên": "text-green-600",
-    "Voting": "text-pink-600",
+    Voting: "text-pink-600",
     "Tài sản": "text-orange-600",
     "Tài liệu": "text-indigo-600",
-    "Quản trị": "text-blue-600"
+    "Quản trị": "text-blue-600",
   };
   return colorMap[groupName] || "text-gray-600";
 };
@@ -105,9 +164,10 @@ const getColorForGroup = (groupName: string): string => {
 export function OperaStyleSidebar({
   onToggle,
   isMobileMenuOpen = false,
-  onMobileMenuToggle
+  onMobileMenuToggle,
 }: OperaStyleSidebarProps) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const { open: isExpanded, setOpen: setIsExpanded } = useSidebar();
   const [menuConfig, setMenuConfig] = useState<MenuGroup[]>([]);
   const [isLoadingMenu, setIsLoadingMenu] = useState(true);
@@ -133,7 +193,8 @@ export function OperaStyleSidebar({
       }
     };
     window.addEventListener("bod-theme-changed", handleThemeChange);
-    return () => window.removeEventListener("bod-theme-changed", handleThemeChange);
+    return () =>
+      window.removeEventListener("bod-theme-changed", handleThemeChange);
   }, []);
 
   useEffect(() => {
@@ -155,7 +216,7 @@ export function OperaStyleSidebar({
 
   const changeLanguage = (lng: string) => {
     i18n.changeLanguage(lng);
-    localStorage.setItem('app-language', lng);
+    localStorage.setItem("app-language", lng);
   };
 
   const currentPath = location.pathname;
@@ -169,12 +230,12 @@ export function OperaStyleSidebar({
       }
 
       try {
-        const { data, error } = await supabase.rpc('get_user_sidebar_menu', {
-          p_user_id: profile.id
+        const { data, error } = await supabase.rpc("get_user_sidebar_menu", {
+          p_user_id: profile.id,
         });
 
         if (error) {
-          console.error('Error loading menu:', error);
+          console.error("Error loading menu:", error);
           toast({
             title: "Lỗi tải menu",
             description: "Không thể tải menu từ database",
@@ -186,19 +247,21 @@ export function OperaStyleSidebar({
 
         if (data && data.groups) {
           // Transform database menu to MenuGroup[] format
-          const transformedMenu: MenuGroup[] = data.groups.map((group: any) => ({
-            group: group.group,
-            collapsible: group.collapsible ?? true,
-            defaultCollapsed: group.defaultCollapsed ?? false,
-            items: group.items.map((item: any) => ({
-              title: item.title,
-              url: item.url,
-              icon: getIconComponent(item.icon || 'Settings'),
-              description: item.description || '',
-              adminOnly: item.adminOnly ?? false,
-              color: getColorForGroup(group.group)
-            }))
-          }));
+          const transformedMenu: MenuGroup[] = data.groups.map(
+            (group: any) => ({
+              group: group.group,
+              collapsible: group.collapsible ?? true,
+              defaultCollapsed: group.defaultCollapsed ?? false,
+              items: group.items.map((item: any) => ({
+                title: item.title,
+                url: item.url,
+                icon: getIconComponent(item.icon || "Settings"),
+                description: item.description || "",
+                adminOnly: item.adminOnly ?? false,
+                color: getColorForGroup(group.group),
+              })),
+            }),
+          );
 
           // Manually inject "Tiện ích" group for Bulk Printing - REMOVED: Now loaded from DB
           /* 
@@ -207,138 +270,154 @@ export function OperaStyleSidebar({
           */
 
           // Manual Injection for Missing Utility Items (Hotfix)
-          const utilityGroupIndex = transformedMenu.findIndex(g => g.group === "Tiện ích");
-          
+          const utilityGroupIndex = transformedMenu.findIndex(
+            (g) => g.group === "Tiện ích",
+          );
+
           const masterDataItem = {
-            title: 'Danh mục',
-            url: '/master-data',
+            title: "Danh mục",
+            url: "/master-data",
             icon: Database,
-            description: 'Quản lý danh mục ứng viên, vị trí, giới tính...',
+            description: "Quản lý danh mục ứng viên, vị trí, giới tính...",
             adminOnly: true,
-            color: 'text-blue-600'
+            color: "text-blue-600",
           };
 
           const changePasswordItem = {
-            title: 'Đổi mật khẩu',
-            url: '/profile?action=change-password', // Redirect to profile with action
+            title: "Đổi mật khẩu",
+            url: "/profile?action=change-password", // Redirect to profile with action
             icon: Key,
-            description: 'Thay đổi mật khẩu tài khoản',
+            description: "Thay đổi mật khẩu tài khoản",
             adminOnly: false,
-            color: 'text-orange-500'
+            color: "text-orange-500",
           };
 
           // If Quản trị group exists, add items there, otherwise add to Tiện ích or at the end
-          const adminGroupIndex = transformedMenu.findIndex(g => g.group === "Quản trị");
+          const adminGroupIndex = transformedMenu.findIndex(
+            (g) => g.group === "Quản trị",
+          );
           if (adminGroupIndex !== -1) {
             const grp = transformedMenu[adminGroupIndex];
-            if (!grp.items.some(i => 'url' in i && i.url === masterDataItem.url)) {
+            if (
+              !grp.items.some((i) => "url" in i && i.url === masterDataItem.url)
+            ) {
               grp.items.push(masterDataItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === changePasswordItem.url)) {
+            if (
+              !grp.items.some(
+                (i) => "url" in i && i.url === changePasswordItem.url,
+              )
+            ) {
               grp.items.push(changePasswordItem);
             }
           } else if (utilityGroupIndex !== -1) {
             // Fallback: inject into Tiện ích if Quản trị is missing
             const grp = transformedMenu[utilityGroupIndex];
-            if (!grp.items.some(i => 'url' in i && i.url === masterDataItem.url)) {
+            if (
+              !grp.items.some((i) => "url" in i && i.url === masterDataItem.url)
+            ) {
               grp.items.push(masterDataItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === changePasswordItem.url)) {
+            if (
+              !grp.items.some(
+                (i) => "url" in i && i.url === changePasswordItem.url,
+              )
+            ) {
               grp.items.push(changePasswordItem);
             }
           }
 
           const mobileScanItem = {
-            title: 'Phiếu Kiểm Kê (Mobile)',
-            url: '/mobile-ticket',
+            title: "Phiếu Kiểm Kê (Mobile)",
+            url: "/mobile-ticket",
             icon: Scan,
-            description: 'Quản lý phiếu & Quét QR',
+            description: "Quản lý phiếu & Quét QR",
             adminOnly: false,
-            color: 'text-indigo-600',
-            requirePermission: { resource: 'mobile_scanner' as any }
+            color: "text-indigo-600",
+            requirePermission: { resource: "mobile_scanner" as any },
           };
           const bulkPrintItem = {
-            title: 'In Tem QR (Hàng loạt)',
-            url: '/bulk-printing',
+            title: "In Tem QR (Hàng loạt)",
+            url: "/bulk-printing",
             icon: Printer,
-            description: 'In tem mã vạch hàng loạt',
+            description: "In tem mã vạch hàng loạt",
             adminOnly: false,
-            color: 'text-indigo-600',
-            requirePermission: { resource: 'bulk_printing' as any }
+            color: "text-indigo-600",
+            requirePermission: { resource: "bulk_printing" as any },
           };
           const warehouseReportItem = {
-            title: 'Báo cáo Kiểm Kho',
-            url: '/warehouse-report',
+            title: "Báo cáo Kiểm Kho",
+            url: "/warehouse-report",
             icon: ClipboardList,
-            description: 'Xem báo cáo kiểm kê kho',
+            description: "Xem báo cáo kiểm kê kho",
             adminOnly: false, // Access controlled by page
-            color: 'text-indigo-600',
-            requirePermission: { resource: 'mobile_scanner' as any }
+            color: "text-indigo-600",
+            requirePermission: { resource: "mobile_scanner" as any },
           };
           const credentialVaultItem = {
-            title: 'Credential Vault',
-            url: '/vault',
+            title: "Credential Vault",
+            url: "/vault",
             icon: Lock,
-            description: 'Kho mật khẩu & thông tin đăng nhập bảo mật',
+            description: "Kho mật khẩu & thông tin đăng nhập bảo mật",
             adminOnly: false,
-            color: 'text-emerald-600',
-            requirePermission: { resource: 'assets' as any }
+            color: "text-emerald-600",
+            requirePermission: { resource: "assets" as any },
           };
 
           const purchaseRequestItem = {
-            title: 'Yêu cầu Mua sắm',
-            url: '/purchase-requests',
+            title: "Yêu cầu Mua sắm",
+            url: "/purchase-requests",
             icon: ShoppingCart,
-            description: 'Quản lý yêu cầu & phê duyệt mua sắm',
+            description: "Quản lý yêu cầu & phê duyệt mua sắm",
             adminOnly: false,
-            color: 'text-orange-500',
-            requirePermission: { resource: 'assets' as any }
+            color: "text-orange-500",
+            requirePermission: { resource: "assets" as any },
           };
 
           const budgetItem = {
-            title: 'Ngân sách IT',
-            url: '/budget',
+            title: "Ngân sách IT",
+            url: "/budget",
             icon: BarChart3,
-            description: 'Quản lý & Theo dõi ngân sách IT',
+            description: "Quản lý & Theo dõi ngân sách IT",
             adminOnly: true,
-            color: 'text-blue-600',
+            color: "text-blue-600",
           };
 
           const saleOrderItem = {
-            title: 'Đơn đặt hàng bán',
-            url: '/sale-orders',
+            title: "Đơn đặt hàng bán",
+            url: "/sale-orders",
             icon: ShoppingCart,
-            description: 'Quản lý Đơn đặt hàng (MISA)',
+            description: "Quản lý Đơn đặt hàng (MISA)",
             adminOnly: true,
-            color: 'text-green-600',
+            color: "text-green-600",
           };
 
           const misaMasterDataItem = {
-            title: 'Danh mục MISA',
-            url: '/misa-master-data',
+            title: "Danh mục MISA",
+            url: "/misa-master-data",
             icon: Database,
-            description: 'Khách hàng, Vật tư, Nhóm, Đơn vị, Kho từ MISA',
+            description: "Khách hàng, Vật tư, Nhóm, Đơn vị, Kho từ MISA",
             adminOnly: true,
-            color: 'text-teal-600'
+            color: "text-teal-600",
           };
 
           const bodReportItem = {
-            title: 'Báo cáo Quý (BOD)',
-            url: '/bod-report',
+            title: "Báo cáo Quý (BOD)",
+            url: "/bod-report",
             icon: BarChart3,
-            description: 'Báo cáo kết quả hoạt động định kỳ',
+            description: "Báo cáo kết quả hoạt động định kỳ",
             adminOnly: false,
-            color: 'text-purple-600',
-            requirePermission: { resource: 'bod_report' as any }
+            color: "text-purple-600",
+            requirePermission: { resource: "bod_report" as any },
           };
 
           const surveyItem = {
-            title: 'Quản lý Khảo sát',
-            url: '/surveys',
+            title: "Quản lý Khảo sát",
+            url: "/surveys",
             icon: ClipboardList,
-            description: 'Thiết kế & quản lý khảo sát trực tuyến',
+            description: "Thiết kế & quản lý khảo sát trực tuyến",
             adminOnly: true,
-            color: 'text-blue-600'
+            color: "text-blue-600",
           };
 
           // Do NOT inject a new Danh mục group - use the existing one from DB
@@ -347,34 +426,52 @@ export function OperaStyleSidebar({
           if (utilityGroupIndex !== -1) {
             // Add to existing group if not present
             const grp = transformedMenu[utilityGroupIndex];
-            if (!grp.items.some(i => 'url' in i && i.url === '/mobile-ticket')) {
+            if (
+              !grp.items.some((i) => "url" in i && i.url === "/mobile-ticket")
+            ) {
               grp.items.push(mobileScanItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === '/bulk-printing')) {
+            if (
+              !grp.items.some((i) => "url" in i && i.url === "/bulk-printing")
+            ) {
               grp.items.push(bulkPrintItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === '/warehouse-report')) {
+            if (
+              !grp.items.some(
+                (i) => "url" in i && i.url === "/warehouse-report",
+              )
+            ) {
               grp.items.push(warehouseReportItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === '/vault')) {
+            if (!grp.items.some((i) => "url" in i && i.url === "/vault")) {
               grp.items.push(credentialVaultItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === '/purchase-requests')) {
+            if (
+              !grp.items.some(
+                (i) => "url" in i && i.url === "/purchase-requests",
+              )
+            ) {
               grp.items.push(purchaseRequestItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === '/budget')) {
+            if (!grp.items.some((i) => "url" in i && i.url === "/budget")) {
               grp.items.push(budgetItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === '/sale-orders')) {
+            if (
+              !grp.items.some((i) => "url" in i && i.url === "/sale-orders")
+            ) {
               grp.items.push(saleOrderItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === '/misa-master-data')) {
+            if (
+              !grp.items.some(
+                (i) => "url" in i && i.url === "/misa-master-data",
+              )
+            ) {
               grp.items.push(misaMasterDataItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === '/bod-report')) {
+            if (!grp.items.some((i) => "url" in i && i.url === "/bod-report")) {
               grp.items.push(bodReportItem);
             }
-            if (!grp.items.some(i => 'url' in i && i.url === '/surveys')) {
+            if (!grp.items.some((i) => "url" in i && i.url === "/surveys")) {
               grp.items.push(surveyItem);
             }
           } else {
@@ -383,42 +480,55 @@ export function OperaStyleSidebar({
               group: "Tiện ích",
               collapsible: true,
               defaultCollapsed: false,
-              items: [mobileScanItem, bulkPrintItem, warehouseReportItem, credentialVaultItem, saleOrderItem, misaMasterDataItem, bodReportItem, surveyItem]
+              items: [
+                mobileScanItem,
+                bulkPrintItem,
+                warehouseReportItem,
+                credentialVaultItem,
+                saleOrderItem,
+                misaMasterDataItem,
+                bodReportItem,
+                surveyItem,
+              ],
             });
           }
 
-          setMenuConfig(transformedMenu.map(group => ({
-            ...group,
-            items: group.items.map(item => {
-              // Keep existing override just in case
-              if ('url' in item && item.url === '/mobile-scanner') {
-                return {
-                  ...item,
-                  title: 'Phiếu Kiểm Kê (Mobile)',
-                  url: '/mobile-ticket',
-                  description: 'Quản lý phiếu & Quét QR',
-                  adminOnly: false,
-                  // requirePermission removed to allow access while DB permissions are fixed
-                };
-              }
-              return item;
-            }).filter(item => {
-              // aggressive filter to remove Master Data from Utilities
-              if (group.group === 'Tiện ích') {
-                const url = ('url' in item) ? item.url : '';
-                const title = ('title' in item) ? item.title : '';
+          setMenuConfig(
+            transformedMenu.map((group) => ({
+              ...group,
+              items: group.items
+                .map((item) => {
+                  // Keep existing override just in case
+                  if ("url" in item && item.url === "/mobile-scanner") {
+                    return {
+                      ...item,
+                      title: "Phiếu Kiểm Kê (Mobile)",
+                      url: "/mobile-ticket",
+                      description: "Quản lý phiếu & Quét QR",
+                      adminOnly: false,
+                      // requirePermission removed to allow access while DB permissions are fixed
+                    };
+                  }
+                  return item;
+                })
+                .filter((item) => {
+                  // aggressive filter to remove Master Data from Utilities
+                  if (group.group === "Tiện ích") {
+                    const url = "url" in item ? item.url : "";
+                    const title = "title" in item ? item.title : "";
 
-                if (url && url === '/master-data') return false;
-                if (title && title === 'Master Data') return false;
-              }
-              return true;
-            })
-          })));
+                    if (url && url === "/master-data") return false;
+                    if (title && title === "Master Data") return false;
+                  }
+                  return true;
+                }),
+            })),
+          );
         }
 
         setIsLoadingMenu(false);
       } catch (err) {
-        console.error('Error loading menu:', err);
+        console.error("Error loading menu:", err);
         setIsLoadingMenu(false);
       }
     };
@@ -427,29 +537,31 @@ export function OperaStyleSidebar({
   }, [profile?.id]);
 
   // Collapsed state for groups and subgroups
-  const [collapsedState, setCollapsedState] = useState<Record<string, boolean>>(() => {
-    // Initialize from localStorage
-    const saved = localStorage.getItem('sidebar-collapsed-state');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return {};
+  const [collapsedState, setCollapsedState] = useState<Record<string, boolean>>(
+    () => {
+      // Initialize from localStorage
+      const saved = localStorage.getItem("sidebar-collapsed-state");
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch {
+          return {};
+        }
       }
-    }
-    return {};
-  });
+      return {};
+    },
+  );
 
   // Initialize collapsed state from menuConfig after it's loaded
   useEffect(() => {
     if (menuConfig.length > 0 && Object.keys(collapsedState).length === 0) {
       const initialState: Record<string, boolean> = {};
-      menuConfig.forEach(group => {
+      menuConfig.forEach((group) => {
         if (group.collapsible) {
           initialState[group.group] = group.defaultCollapsed ?? false;
         }
         group.items.forEach((item) => {
-          if ('subgroup' in item && item.collapsible) {
+          if ("subgroup" in item && item.collapsible) {
             const key = `${group.group}::${item.subgroup} `;
             initialState[key] = item.defaultCollapsed ?? false;
           }
@@ -461,14 +573,17 @@ export function OperaStyleSidebar({
 
   // Save to localStorage whenever collapsed state changes
   useEffect(() => {
-    localStorage.setItem('sidebar-collapsed-state', JSON.stringify(collapsedState));
+    localStorage.setItem(
+      "sidebar-collapsed-state",
+      JSON.stringify(collapsedState),
+    );
   }, [collapsedState]);
 
   // Toggle group or subgroup
   const toggleCollapsed = (key: string) => {
-    setCollapsedState(prev => ({
+    setCollapsedState((prev) => ({
       ...prev,
-      [key]: !prev[key]
+      [key]: !prev[key],
     }));
   };
 
@@ -476,7 +591,6 @@ export function OperaStyleSidebar({
   useEffect(() => {
     onToggle?.(isExpanded);
   }, []);
-
 
   const handleToggle = () => {
     const newExpanded = !isExpanded;
@@ -488,13 +602,13 @@ export function OperaStyleSidebar({
     try {
       await signOut();
       toast({
-        title: t('common.logoutSuccess'),
-        description: t('common.logoutSuccessDesc'),
+        title: t("common.logoutSuccess"),
+        description: t("common.logoutSuccessDesc"),
       });
     } catch (error) {
       toast({
-        title: t('common.logoutError'),
-        description: t('common.logoutErrorDesc'),
+        title: t("common.logoutError"),
+        description: t("common.logoutErrorDesc"),
         variant: "destructive",
       });
     }
@@ -503,7 +617,11 @@ export function OperaStyleSidebar({
   const isActive = (url: string) => {
     // More precise matching to avoid multiple highlights
     if (url === "/") {
-      return currentPath === "/" || (currentPath.startsWith("/?") && currentPath.split("?")[1] === searchParams.toString());
+      return (
+        currentPath === "/" ||
+        (currentPath.startsWith("/?") &&
+          currentPath.split("?")[1] === searchParams.toString())
+      );
     }
     if (url.includes("?tab=")) {
       const tabParam = url.split("?tab=")[1];
@@ -520,14 +638,18 @@ export function OperaStyleSidebar({
   const checkPermission = (item: MenuItem): boolean => {
     // 1. Admin restricted?
     if (item.adminOnly) {
-      if (profile?.role_code !== 'super_admin' && profile?.role_code !== 'hr_admin') return false;
+      if (
+        profile?.role_code !== "super_admin" &&
+        profile?.role_code !== "hr_admin"
+      )
+        return false;
     }
 
     // 2. Resource-based permission?
     if (item.requirePermission) {
       const { resource, action } = item.requirePermission;
-      const actionName = action || 'view';
-      
+      const actionName = action || "view";
+
       // Use the generic check method for all resources
       // This ensures that if it's not explicitly handled, it respects DB permissions
       if (!can.check(`${resource}.${actionName}`)) return false;
@@ -559,7 +681,7 @@ export function OperaStyleSidebar({
           "group relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200",
           active
             ? "bg-blue-50 text-blue-700 shadow-sm"
-            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
         );
       }}
     >
@@ -567,10 +689,12 @@ export function OperaStyleSidebar({
         <item.icon className="h-5 w-5" />
       </div>
 
-      {(isExpanded || isMobileMenuOpen) ? (
+      {isExpanded || isMobileMenuOpen ? (
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between">
-            <span className="truncate">{t(`sidebar.menu.${item.title}`, item.title)}</span>
+            <span className="truncate">
+              {t(`sidebar.menu.${item.title}`, item.title)}
+            </span>
             {item.badge && (
               <Badge variant="secondary" className="ml-2 text-xs">
                 {item.badge}
@@ -590,7 +714,11 @@ export function OperaStyleSidebar({
   );
 
   // Render a subgroup
-  const renderSubgroup = (subgroup: MenuSubgroup, groupName: string, subgroupIndex: number) => {
+  const renderSubgroup = (
+    subgroup: MenuSubgroup,
+    groupName: string,
+    subgroupIndex: number,
+  ) => {
     const subgroupKey = `${groupName}::${subgroup.subgroup} `;
     const isCollapsed = collapsedState[subgroupKey] ?? false;
     // No filtering needed - RPC already filtered menu items based on permissions
@@ -610,17 +738,25 @@ export function OperaStyleSidebar({
             ) : (
               <ChevronDown className="h-3 w-3" />
             )}
-            <span>{t(`sidebar.menu.${subgroup.subgroup}`, subgroup.subgroup)}</span>
+            <span>
+              {t(`sidebar.menu.${subgroup.subgroup}`, subgroup.subgroup)}
+            </span>
           </button>
         )}
 
         {/* Subgroup items */}
         {!isCollapsed && (
-          <div className={cn(
-            "space-y-1",
-            subgroup.collapsible && (isExpanded || isMobileMenuOpen) ? "ml-4 mt-1" : ""
-          )}>
-            {subgroup.items.map((item, itemIndex) => renderMenuItem(item, itemIndex))}
+          <div
+            className={cn(
+              "space-y-1",
+              subgroup.collapsible && (isExpanded || isMobileMenuOpen)
+                ? "ml-4 mt-1"
+                : "",
+            )}
+          >
+            {subgroup.items.map((item, itemIndex) =>
+              renderMenuItem(item, itemIndex),
+            )}
           </div>
         )}
       </div>
@@ -633,12 +769,14 @@ export function OperaStyleSidebar({
       <div
         className={cn(
           "fixed left-0 top-0 h-[100dvh] bg-white border-r border-gray-200 transition-all duration-300 z-[100] flex flex-col",
-          sidebarPin === "Floating" ? "shadow-2xl border-r border-slate-200/50" : "shadow-lg",
+          sidebarPin === "Floating"
+            ? "shadow-2xl border-r border-slate-200/50"
+            : "shadow-lg",
           // Desktop behavior
           "hidden lg:flex",
           isExpanded ? "lg:w-72" : "lg:w-16",
           // Mobile behavior
-          isMobileMenuOpen ? "flex w-72" : "hidden lg:flex"
+          isMobileMenuOpen ? "flex w-72" : "hidden lg:flex",
         )}
         role="navigation"
         aria-label="Main navigation"
@@ -647,9 +785,17 @@ export function OperaStyleSidebar({
           // Only auto-expand on desktop
           // Disable if any dialog is open to prevent flickering (important for full-screen forms)
           const isDialogOpen = !!document.querySelector('[role="dialog"]');
-          const isFullScreenOpen = !!document.querySelector('[data-layout="full-screen"]');
-          
-          if (window.innerWidth >= 1024 && !isExpanded && !isDialogOpen && !isFullScreenOpen && !isDropdownOpen) {
+          const isFullScreenOpen = !!document.querySelector(
+            '[data-layout="full-screen"]',
+          );
+
+          if (
+            window.innerWidth >= 1024 &&
+            !isExpanded &&
+            !isDialogOpen &&
+            !isFullScreenOpen &&
+            !isDropdownOpen
+          ) {
             setIsExpanded(true);
             onToggle?.(true);
           }
@@ -658,9 +804,16 @@ export function OperaStyleSidebar({
           // Only auto-collapse on desktop
           // Disable if any dialog is open to prevent flickering
           const isDialogOpen = !!document.querySelector('[role="dialog"]');
-          const isFullScreenOpen = !!document.querySelector('[data-layout="full-screen"]');
-          
-          if (window.innerWidth >= 1024 && !isDialogOpen && !isFullScreenOpen && !isDropdownOpen) {
+          const isFullScreenOpen = !!document.querySelector(
+            '[data-layout="full-screen"]',
+          );
+
+          if (
+            window.innerWidth >= 1024 &&
+            !isDialogOpen &&
+            !isFullScreenOpen &&
+            !isDropdownOpen
+          ) {
             setIsExpanded(false);
             onToggle?.(false);
           }
@@ -674,14 +827,18 @@ export function OperaStyleSidebar({
         }}
         onBlur={(e) => {
           // Only collapse if focus is moving outside the sidebar
-          if (window.innerWidth >= 1024 && !e.currentTarget.contains(e.relatedTarget) && !isDropdownOpen) {
+          if (
+            window.innerWidth >= 1024 &&
+            !e.currentTarget.contains(e.relatedTarget) &&
+            !isDropdownOpen
+          ) {
             setIsExpanded(false);
             onToggle?.(false);
           }
         }}
         onKeyDown={(e) => {
           // Allow keyboard navigation
-          if (e.key === 'Enter' || e.key === ' ') {
+          if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             handleToggle();
           }
@@ -695,7 +852,11 @@ export function OperaStyleSidebar({
             onClick={handleToggle}
             className="w-10 h-10 p-0 hover:bg-blue-100 hidden lg:flex"
           >
-            {isExpanded ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {isExpanded ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
           </Button>
 
           {/* Mobile close button */}
@@ -716,27 +877,32 @@ export function OperaStyleSidebar({
                 <Zap className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h1 className="font-bold text-sm text-gray-800">{APP_INFO.SHORT_NAME}</h1>
+                <h1 className="font-bold text-sm text-gray-800">
+                  {APP_INFO.SHORT_NAME}
+                </h1>
                 <p className="text-xs text-gray-500">Kiên Thành Tín</p>
               </div>
             </div>
           )}
         </div>
 
-
         {/* Navigation */}
         <div className="flex-1 overflow-y-auto py-2 min-h-0">
           {isLoadingMenu ? (
             <div className="flex items-center justify-center h-32">
-              <div className="animate-pulse text-gray-500 text-sm">{t('common.loadingMenu')}</div>
+              <div className="animate-pulse text-gray-500 text-sm">
+                {t("common.loadingMenu")}
+              </div>
             </div>
           ) : (
             <>
               {menuConfig.map((group, groupIndex) => {
                 // Check if the group has ANY visible items after permission checks
-                const hasVisibleItems = group.items.some(item => {
-                  if ('subgroup' in item) {
-                    return item.items.some(subItem => checkPermission(subItem));
+                const hasVisibleItems = group.items.some((item) => {
+                  if ("subgroup" in item) {
+                    return item.items.some((subItem) =>
+                      checkPermission(subItem),
+                    );
                   }
                   return checkPermission(item);
                 });
@@ -744,7 +910,9 @@ export function OperaStyleSidebar({
                 if (!hasVisibleItems) return null;
 
                 const groupKey = group.group;
-                const isGroupCollapsed = group.collapsible ? (collapsedState[groupKey] ?? false) : false;
+                const isGroupCollapsed = group.collapsible
+                  ? (collapsedState[groupKey] ?? false)
+                  : false;
 
                 return (
                   <div key={groupIndex} className="mb-4">
@@ -760,14 +928,20 @@ export function OperaStyleSidebar({
                           ) : (
                             <ChevronDown className="h-3 w-3" />
                           )}
-                          <span>{t(`sidebar.groups.${group.group}`, group.group)}</span>
+                          <span>
+                            {t(`sidebar.groups.${group.group}`, group.group)}
+                          </span>
                         </button>
                       ) : (
                         <>
-                          <h3 className={cn(
-                            "text-sm font-semibold text-gray-600 tracking-wide",
-                            isExpanded || isMobileMenuOpen ? "block" : "sr-only"
-                          )}>
+                          <h3
+                            className={cn(
+                              "text-sm font-semibold text-gray-600 tracking-wide",
+                              isExpanded || isMobileMenuOpen
+                                ? "block"
+                                : "sr-only",
+                            )}
+                          >
                             {t(`sidebar.groups.${group.group}`, group.group)}
                           </h3>
                           {!isExpanded && !isMobileMenuOpen && (
@@ -781,7 +955,7 @@ export function OperaStyleSidebar({
                     {!isGroupCollapsed && (
                       <div className="space-y-1 px-2">
                         {group.items.map((item, itemIndex) => {
-                          if ('subgroup' in item) {
+                          if ("subgroup" in item) {
                             // Subgroups might need filtering internally too if we want to be strict
                             // But usually RPC handles them. For client-injected, let's just render.
                             return renderSubgroup(item, group.group, itemIndex);
@@ -809,11 +983,13 @@ export function OperaStyleSidebar({
                 variant="ghost"
                 className={cn(
                   "w-full p-2 h-auto hover:bg-gray-100 flex items-center gap-3",
-                  isExpanded || isMobileMenuOpen ? "justify-start" : "justify-center"
+                  isExpanded || isMobileMenuOpen
+                    ? "justify-start"
+                    : "justify-center",
                 )}
               >
                 <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-red-600 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                  {profile?.full_name?.charAt(0) || 'U'}
+                  {profile?.full_name?.charAt(0) || "U"}
                 </div>
 
                 {(isExpanded || isMobileMenuOpen) && (
@@ -822,10 +998,15 @@ export function OperaStyleSidebar({
                       {profile?.full_name || "Người dùng"}
                     </p>
                     <p className="text-xs text-gray-500 truncate">
-                      {profile?.role_code === 'super_admin' ? '👑 Super Admin' :
-                        profile?.role_code === 'hr_admin' ? '🛡️ HR Admin' :
-                          profile?.role_code === 'hr_manager' ? '👨‍💼 HR Manager' :
-                            profile?.role_code === 'hr_staff' ? '👥 HR Staff' : '👀 Viewer'}
+                      {profile?.role_code === "super_admin"
+                        ? "👑 Super Admin"
+                        : profile?.role_code === "hr_admin"
+                          ? "🛡️ HR Admin"
+                          : profile?.role_code === "hr_manager"
+                            ? "👨‍💼 HR Manager"
+                            : profile?.role_code === "hr_staff"
+                              ? "👥 HR Staff"
+                              : "👀 Viewer"}
                     </p>
                   </div>
                 )}
@@ -837,47 +1018,76 @@ export function OperaStyleSidebar({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align={isExpanded ? "start" : "center"}
-              className={cn("w-56 mb-2 z-[200]", !allowPointerEvents && "pointer-events-none")}
+              className={cn(
+                "w-56 mb-2 z-[200]",
+                !allowPointerEvents && "pointer-events-none",
+              )}
               side={isMobileMenuOpen ? "top" : "right"}
               sideOffset={10}
             >
-              <DropdownMenuLabel>{t('common.account')}</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("common.account")}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="cursor-pointer">
+              <DropdownMenuItem
+                className="cursor-pointer"
+                onClick={() => navigate("/profile")}
+              >
                 <CircleUser className="mr-2 h-4 w-4" />
-                <span>{t('common.profile')}</span>
+                <span>{t("common.profile")}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer"
+                onClick={() => navigate("/settings")}
+              >
+                <Settings className="mr-2 h-4 w-4" />
+                <span>{t("common.settings")}</span>
               </DropdownMenuItem>
               <ChangePasswordDialog
                 userId={profile?.id || ""}
                 userEmail={profile?.email || ""}
                 userName={profile?.full_name || ""}
                 trigger={
-                  <DropdownMenuItem className="cursor-pointer" onSelect={(e) => e.preventDefault()}>
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onSelect={(e) => e.preventDefault()}
+                  >
                     <Key className="mr-2 h-4 w-4" />
-                    <span>{t('common.changePassword')}</span>
+                    <span>{t("common.changePassword")}</span>
                   </DropdownMenuItem>
                 }
               />
               <DropdownMenuSeparator />
-              <DropdownMenuLabel>{t('common.language')}</DropdownMenuLabel>
-              <DropdownMenuItem 
-                className={cn("cursor-pointer flex items-center justify-between", i18n.language === 'vi' && "bg-slate-50 font-bold")}
-                onClick={() => changeLanguage('vi')}
+              <DropdownMenuLabel>{t("common.language")}</DropdownMenuLabel>
+              <DropdownMenuItem
+                className={cn(
+                  "cursor-pointer flex items-center justify-between",
+                  i18n.language === "vi" && "bg-slate-50 font-bold",
+                )}
+                onClick={() => changeLanguage("vi")}
               >
                 <span>🇻🇳 Tiếng Việt</span>
-                {i18n.language === 'vi' && <span className="text-xs text-blue-600">✓</span>}
+                {i18n.language === "vi" && (
+                  <span className="text-xs text-blue-600">✓</span>
+                )}
               </DropdownMenuItem>
-              <DropdownMenuItem 
-                className={cn("cursor-pointer flex items-center justify-between", i18n.language === 'en' && "bg-slate-50 font-bold")}
-                onClick={() => changeLanguage('en')}
+              <DropdownMenuItem
+                className={cn(
+                  "cursor-pointer flex items-center justify-between",
+                  i18n.language === "en" && "bg-slate-50 font-bold",
+                )}
+                onClick={() => changeLanguage("en")}
               >
                 <span>🇬🇧 English</span>
-                {i18n.language === 'en' && <span className="text-xs text-blue-600">✓</span>}
+                {i18n.language === "en" && (
+                  <span className="text-xs text-blue-600">✓</span>
+                )}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50" onClick={() => setShowLogoutConfirm(true)}>
+              <DropdownMenuItem
+                className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50"
+                onClick={() => setShowLogoutConfirm(true)}
+              >
                 <LogOut className="mr-2 h-4 w-4" />
-                <span>{t('common.logout')}</span>
+                <span>{t("common.logout")}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -887,15 +1097,18 @@ export function OperaStyleSidebar({
       <AlertDialog open={showLogoutConfirm} onOpenChange={setShowLogoutConfirm}>
         <AlertDialogContent className="z-[250]">
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('common.confirmLogout')}</AlertDialogTitle>
+            <AlertDialogTitle>{t("common.confirmLogout")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t('common.confirmLogoutDesc')}
+              {t("common.confirmLogoutDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleSignOut} className="bg-red-600 hover:bg-red-700 text-white">
-              {t('common.logout')}
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleSignOut}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {t("common.logout")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

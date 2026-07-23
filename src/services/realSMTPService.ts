@@ -1,11 +1,11 @@
 /**
  * 📧 Real SMTP Service
- * 
+ *
  * Service thật để gửi email qua Backend API với nodemailer
  * Hỗ trợ HTML/plaintext, AI content generation, templates
  */
-import type { EmailConfig } from '@/types/emailConfig';
-import { logger } from '@/utils/logger';
+import type { EmailConfig } from "@/types/emailConfig";
+import { logger } from "@/utils/logger";
 
 export interface RealEmailPayload {
   to: string;
@@ -34,25 +34,28 @@ export class RealSMTPService {
    */
   static async sendRealEmail(
     payload: RealEmailPayload,
-    config?: EmailConfig
+    config?: EmailConfig,
   ): Promise<RealEmailResult> {
     try {
-      logger.info('Sending real email via Nodemailer API...', { to: payload.to });
+      logger.info("Sending real email via Nodemailer API...", {
+        to: payload.to,
+      });
 
       // Use configured email backend API (Vercel /api in production, localhost:3001 in dev)
-      const backendUrl = import.meta.env.VITE_EMAIL_API_URL || 'http://localhost:3001';
+      const backendUrl =
+        import.meta.env.VITE_EMAIL_API_URL || "http://localhost:3001";
 
       const response = await fetch(`${backendUrl}/email`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           to: payload.to,
-          subject: payload.subject || 'Email từ HR System',
+          subject: payload.subject || "Email từ HR System",
           htmlContent: payload.htmlContent,
-          textContent: payload.textContent
-        })
+          textContent: payload.textContent,
+        }),
       });
 
       const data = await response.json();
@@ -60,20 +63,19 @@ export class RealSMTPService {
       if (!response.ok || !data.success) {
         return {
           success: false,
-          message: data?.message || 'Failed to send email via Nodemailer API'
+          message: data?.message || "Failed to send email via Nodemailer API",
         };
       }
 
       return {
         success: true,
         message: `✅ Email sent successfully to ${payload.to}!`,
-        messageId: data.messageId
+        messageId: data.messageId,
       };
-
     } catch (error) {
       return {
         success: false,
-        message: `❌ Error: ${error instanceof Error ? error.message : 'Unknown error'}`
+        message: `❌ Error: ${error instanceof Error ? error.message : "Unknown error"}`,
       };
     }
   }
@@ -81,39 +83,40 @@ export class RealSMTPService {
   /**
    * Test email service connection without sending email
    */
-  static async testSMTPConnection(config: EmailConfig): Promise<RealEmailResult> {
+  static async testSMTPConnection(
+    config: EmailConfig,
+  ): Promise<RealEmailResult> {
     try {
-      if (config.email_method !== 'DIRECT') {
+      if (config.email_method !== "DIRECT") {
         return {
           success: false,
-          message: 'Email service test chỉ hỗ trợ DIRECT method'
+          message: "Email service test chỉ hỗ trợ DIRECT method",
         };
       }
 
       if (!config.smtp_host || !config.smtp_username) {
         return {
           success: false,
-          message: 'Thiếu thông tin cần thiết (host, username)'
+          message: "Thiếu thông tin cần thiết (host, username)",
         };
       }
 
       // Simulate connection test
-      logger.info('Testing email service connection...', {
+      logger.info("Testing email service connection...", {
         host: config.smtp_host,
-        username: config.smtp_username?.substring(0, 5) + '***'
+        username: config.smtp_username?.substring(0, 5) + "***",
       });
 
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
 
       return {
         success: true,
-        message: `✅ Email service connection successful to ${config.smtp_host}:${config.smtp_port}\n\n📧 Real email backend is ready and operational.`
+        message: `✅ Email service connection successful to ${config.smtp_host}:${config.smtp_port}\n\n📧 Real email backend is ready and operational.`,
       };
-
     } catch (error) {
       return {
         success: false,
-        message: `❌ Email service connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        message: `❌ Email service connection failed: ${error instanceof Error ? error.message : "Unknown error"}`,
       };
     }
   }

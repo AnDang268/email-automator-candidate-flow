@@ -25,7 +25,7 @@ Description: Your Supabase project URL
 ```
 
 ```
-Name: VITE_SUPABASE_ANON_KEY  
+Name: VITE_SUPABASE_ANON_KEY
 Value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTIxMzQ4NzIsImV4cCI6MjA2NzcxMDg3Mn0.5mPYAST4lkTVFhGkND6qb69VCw2Tw0hnXfssK6RtYbw
 Description: Your Supabase anonymous/public key
 ```
@@ -46,11 +46,12 @@ Description: Your Vercel organization ID
 
 ```
 Name: VERCEL_PROJECT_ID
-Value: [Get from Vercel project settings]  
+Value: [Get from Vercel project settings]
 Description: Your Vercel project ID
 ```
 
 **How to get Vercel IDs:**
+
 1. Go to: https://vercel.com/khoi-dangs-projects/email-automator-candidate-flow/settings
 2. Scroll down to "Project ID"
 3. Copy the values
@@ -80,6 +81,7 @@ Description: Private SSH key for server authentication
 ## 🧪 How to Find Your Vercel IDs
 
 ### Method 1: Via Vercel CLI
+
 ```bash
 # Install Vercel CLI
 npm i -g vercel
@@ -92,6 +94,7 @@ vercel project ls
 ```
 
 ### Method 2: Via Vercel Dashboard
+
 1. Go to https://vercel.com
 2. Open your project: **email-automator-candidate-flow**
 3. Go to **Settings** → **General**

@@ -14,7 +14,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { EmailConfigService } from "@/services/emailConfigService";
-import { EmailConfig, EmailConfigInsert, EMAIL_PROVIDERS } from "@/types/emailConfig";
+import {
+  EmailConfig,
+  EmailConfigInsert,
+  EMAIL_PROVIDERS,
+} from "@/types/emailConfig";
 import { EmailProviderGuide } from "./EmailProviderGuide";
 
 interface EmailConfigFormProps {
@@ -76,9 +80,9 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
 
   const handleProviderSelect = (providerName: string) => {
     setSelectedProvider(providerName);
-    const provider = EMAIL_PROVIDERS.find(p => p.name === providerName);
-    if (provider && provider.name !== 'Custom SMTP') {
-      setFormData(prev => ({
+    const provider = EMAIL_PROVIDERS.find((p) => p.name === providerName);
+    if (provider && provider.name !== "Custom SMTP") {
+      setFormData((prev) => ({
         ...prev,
         smtp_host: provider.smtp_host,
         smtp_port: provider.smtp_port,
@@ -89,7 +93,7 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
   };
 
   const handleTestConnection = async () => {
-    if (formData.email_method !== 'DIRECT') return;
+    if (formData.email_method !== "DIRECT") return;
 
     const validation = EmailConfigService.validateSMTPConfig(formData);
     if (!validation.isValid) {
@@ -108,7 +112,7 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
         formData.smtp_port!,
         formData.smtp_username!,
         formData.smtp_password!,
-        formData.smtp_use_tls!
+        formData.smtp_use_tls!,
       );
 
       if (result.success) {
@@ -136,7 +140,7 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const validation = EmailConfigService.validateSMTPConfig(formData);
     if (!validation.isValid) {
       toast({
@@ -168,21 +172,21 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
       onSuccess();
     } catch (error) {
       console.error("Error saving config:", error);
-      
+
       // More detailed error message
       let errorMessage = "Không thể lưu cấu hình email";
       if (error instanceof Error) {
-        if (error.message.includes('permission')) {
+        if (error.message.includes("permission")) {
           errorMessage = "Lỗi quyền truy cập database";
-        } else if (error.message.includes('validation')) {
+        } else if (error.message.includes("validation")) {
           errorMessage = "Dữ liệu không hợp lệ";
-        } else if (error.message.includes('duplicate')) {
+        } else if (error.message.includes("duplicate")) {
           errorMessage = "Tên cấu hình đã tồn tại";
         } else {
           errorMessage = `Lỗi: ${error.message}`;
         }
       }
-      
+
       toast({
         title: "Lỗi lưu cấu hình",
         description: errorMessage,
@@ -202,7 +206,9 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
           <Input
             id="config_name"
             value={formData.config_name}
-            onChange={(e) => setFormData(prev => ({ ...prev, config_name: e.target.value }))}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, config_name: e.target.value }))
+            }
             placeholder="VD: Gmail SMTP, Outlook SMTP..."
             required
           />
@@ -213,7 +219,9 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
           <Textarea
             id="description"
             value={formData.description}
-            onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, description: e.target.value }))
+            }
             placeholder="Mô tả ngắn về cấu hình này..."
             rows={2}
           />
@@ -223,8 +231,8 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
           <Label htmlFor="email_method">Phương thức gửi email *</Label>
           <Select
             value={formData.email_method}
-            onValueChange={(value: 'N8N' | 'DIRECT') => 
-              setFormData(prev => ({ ...prev, email_method: value }))
+            onValueChange={(value: "N8N" | "DIRECT") =>
+              setFormData((prev) => ({ ...prev, email_method: value }))
             }
           >
             <SelectTrigger>
@@ -239,10 +247,10 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
       </div>
 
       {/* SMTP Configuration (only for DIRECT method) */}
-      {formData.email_method === 'DIRECT' && (
+      {formData.email_method === "DIRECT" && (
         <div className="space-y-4 border-t pt-4">
           <h3 className="text-lg font-semibold">Cấu hình SMTP</h3>
-          
+
           {/* Provider Selection */}
           <div>
             <Label htmlFor="provider">Nhà cung cấp email</Label>
@@ -266,7 +274,12 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
               <Input
                 id="smtp_host"
                 value={formData.smtp_host}
-                onChange={(e) => setFormData(prev => ({ ...prev, smtp_host: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    smtp_host: e.target.value,
+                  }))
+                }
                 placeholder="smtp.gmail.com"
                 required
               />
@@ -277,7 +290,12 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
                 id="smtp_port"
                 type="number"
                 value={formData.smtp_port}
-                onChange={(e) => setFormData(prev => ({ ...prev, smtp_port: parseInt(e.target.value) }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    smtp_port: parseInt(e.target.value),
+                  }))
+                }
                 placeholder="587"
                 required
               />
@@ -289,7 +307,12 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
             <Input
               id="smtp_username"
               value={formData.smtp_username}
-              onChange={(e) => setFormData(prev => ({ ...prev, smtp_username: e.target.value }))}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  smtp_username: e.target.value,
+                }))
+              }
               placeholder="your-email@gmail.com"
               required
             />
@@ -302,7 +325,12 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
                 id="smtp_password"
                 type={showPassword ? "text" : "password"}
                 value={formData.smtp_password}
-                onChange={(e) => setFormData(prev => ({ ...prev, smtp_password: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    smtp_password: e.target.value,
+                  }))
+                }
                 placeholder="App password hoặc mật khẩu email"
                 required
               />
@@ -313,7 +341,11 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
                 className="absolute right-0 top-0 h-full px-3"
                 onClick={() => setShowPassword(!showPassword)}
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
               </Button>
             </div>
           </div>
@@ -325,7 +357,12 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
                 id="smtp_from_email"
                 type="email"
                 value={formData.smtp_from_email}
-                onChange={(e) => setFormData(prev => ({ ...prev, smtp_from_email: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    smtp_from_email: e.target.value,
+                  }))
+                }
                 placeholder="noreply@company.com"
                 required
               />
@@ -335,7 +372,12 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
               <Input
                 id="smtp_from_name"
                 value={formData.smtp_from_name}
-                onChange={(e) => setFormData(prev => ({ ...prev, smtp_from_name: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    smtp_from_name: e.target.value,
+                  }))
+                }
                 placeholder="HR Department"
                 required
               />
@@ -348,7 +390,9 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
               <Switch
                 id="smtp_use_tls"
                 checked={formData.smtp_use_tls}
-                onCheckedChange={(checked) => setFormData(prev => ({ ...prev, smtp_use_tls: checked }))}
+                onCheckedChange={(checked) =>
+                  setFormData((prev) => ({ ...prev, smtp_use_tls: checked }))
+                }
               />
               <Label htmlFor="smtp_use_tls">Sử dụng TLS</Label>
             </div>
@@ -356,7 +400,9 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
               <Switch
                 id="smtp_use_ssl"
                 checked={formData.smtp_use_ssl}
-                onCheckedChange={(checked) => setFormData(prev => ({ ...prev, smtp_use_ssl: checked }))}
+                onCheckedChange={(checked) =>
+                  setFormData((prev) => ({ ...prev, smtp_use_ssl: checked }))
+                }
               />
               <Label htmlFor="smtp_use_ssl">Sử dụng SSL</Label>
             </div>
@@ -372,7 +418,12 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
             type="button"
             variant="outline"
             onClick={handleTestConnection}
-            disabled={testing || !formData.smtp_host || !formData.smtp_username || !formData.smtp_password}
+            disabled={
+              testing ||
+              !formData.smtp_host ||
+              !formData.smtp_username ||
+              !formData.smtp_password
+            }
           >
             {testing ? (
               <>
@@ -387,17 +438,25 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
       )}
 
       {/* N8N Configuration (only for N8N method) */}
-      {formData.email_method === 'N8N' && (
+      {formData.email_method === "N8N" && (
         <div className="space-y-4 border-t pt-4">
           <h3 className="text-lg font-semibold">Cấu hình N8N Webhook</h3>
-          
+
           <div>
             <Label htmlFor="n8n_webhook_url">N8N Webhook URL *</Label>
             <Input
               id="n8n_webhook_url"
               type="url"
-              value={formData.n8n_webhook_url || 'https://n8n.kienthanhtin.com/webhook/hr-automation'}
-              onChange={(e) => setFormData(prev => ({ ...prev, n8n_webhook_url: e.target.value }))}
+              value={
+                formData.n8n_webhook_url ||
+                "https://n8n.kienthanhtin.com/webhook/hr-automation"
+              }
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  n8n_webhook_url: e.target.value,
+                }))
+              }
               placeholder="https://n8n.kienthanhtin.com/webhook/hr-automation"
               required
             />
@@ -410,10 +469,12 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
             <div className="flex items-start">
               <AlertCircle className="h-5 w-5 text-blue-600 mr-2 mt-0.5" />
               <div>
-                <h4 className="font-medium text-blue-800">Lưu ý N8N Configuration</h4>
+                <h4 className="font-medium text-blue-800">
+                  Lưu ý N8N Configuration
+                </h4>
                 <p className="text-sm text-blue-700 mt-1">
-                  N8N workflow sẽ nhận payload và xử lý gửi email tự động. 
-                  Đảm bảo webhook URL đã được cấu hình đúng trong N8N.
+                  N8N workflow sẽ nhận payload và xử lý gửi email tự động. Đảm
+                  bảo webhook URL đã được cấu hình đúng trong N8N.
                 </p>
               </div>
             </div>
@@ -431,7 +492,12 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
               id="max_emails_per_hour"
               type="number"
               value={formData.max_emails_per_hour}
-              onChange={(e) => setFormData(prev => ({ ...prev, max_emails_per_hour: parseInt(e.target.value) }))}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  max_emails_per_hour: parseInt(e.target.value),
+                }))
+              }
               min="1"
               max="1000"
             />
@@ -442,7 +508,12 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
               id="max_emails_per_day"
               type="number"
               value={formData.max_emails_per_day}
-              onChange={(e) => setFormData(prev => ({ ...prev, max_emails_per_day: parseInt(e.target.value) }))}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  max_emails_per_day: parseInt(e.target.value),
+                }))
+              }
               min="1"
               max="10000"
             />
@@ -458,7 +529,9 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
             <Switch
               id="support_html"
               checked={formData.support_html}
-              onCheckedChange={(checked) => setFormData(prev => ({ ...prev, support_html: checked }))}
+              onCheckedChange={(checked) =>
+                setFormData((prev) => ({ ...prev, support_html: checked }))
+              }
             />
             <Label htmlFor="support_html">Hỗ trợ HTML</Label>
           </div>
@@ -466,7 +539,9 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
             <Switch
               id="support_plaintext"
               checked={formData.support_plaintext}
-              onCheckedChange={(checked) => setFormData(prev => ({ ...prev, support_plaintext: checked }))}
+              onCheckedChange={(checked) =>
+                setFormData((prev) => ({ ...prev, support_plaintext: checked }))
+              }
             />
             <Label htmlFor="support_plaintext">Hỗ trợ Plain Text</Label>
           </div>
@@ -481,8 +556,10 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               Đang lưu...
             </>
+          ) : config ? (
+            "Cập nhật"
           ) : (
-            config ? "Cập nhật" : "Tạo cấu hình"
+            "Tạo cấu hình"
           )}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>

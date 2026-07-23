@@ -5,8 +5,8 @@
  * Following Vercel UI Design System Pattern 8
  */
 
-import { useState, useMemo } from 'react';
-import { CalendarEvent } from '@/services/calendarEventService';
+import { useState, useMemo } from "react";
+import { CalendarEvent } from "@/services/calendarEventService";
 import {
   Table,
   TableBody,
@@ -14,12 +14,28 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar, Clock, MapPin, Video, Trash2, Edit, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Calendar,
+  Clock,
+  MapPin,
+  Video,
+  Trash2,
+  Edit,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+} from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,11 +46,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { CalendarEventService } from '@/services/calendarEventService';
-import { useToast } from '@/hooks/use-toast';
+} from "@/components/ui/alert-dialog";
+import { CalendarEventService } from "@/services/calendarEventService";
+import { useToast } from "@/hooks/use-toast";
 
-type FilterType = 'all' | 'upcoming' | 'past';
+type FilterType = "all" | "upcoming" | "past";
 
 interface EventsListProps {
   events: CalendarEvent[];
@@ -58,36 +74,36 @@ export default function EventsList({
       onEventDeleted(eventId);
     } else {
       toast({
-        title: 'Lỗi',
-        description: result.error || 'Không thể xóa sự kiện',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: result.error || "Không thể xóa sự kiện",
+        variant: "destructive",
       });
     }
   };
 
   const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('vi-VN', {
-      weekday: 'short',
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
+    return new Date(date).toLocaleDateString("vi-VN", {
+      weekday: "short",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
     });
   };
 
   const formatTime = (time?: string) => {
-    if (!time) return '';
+    if (!time) return "";
     return time;
   };
 
   const getEventTypeColor = (type: string) => {
     const colors: Record<string, string> = {
-      interview: 'bg-blue-100 text-blue-800',
-      meeting: 'bg-purple-100 text-purple-800',
-      holiday: 'bg-red-100 text-red-800',
-      training: 'bg-green-100 text-green-800',
-      company_event: 'bg-yellow-100 text-yellow-800',
-      deadline: 'bg-orange-100 text-orange-800',
-      other: 'bg-gray-100 text-gray-800',
+      interview: "bg-blue-100 text-blue-800",
+      meeting: "bg-purple-100 text-purple-800",
+      holiday: "bg-red-100 text-red-800",
+      training: "bg-green-100 text-green-800",
+      company_event: "bg-yellow-100 text-yellow-800",
+      deadline: "bg-orange-100 text-orange-800",
+      other: "bg-gray-100 text-gray-800",
     };
     return colors[type] || colors.other;
   };
@@ -151,7 +167,8 @@ export default function EventsList({
                 ) : (
                   <div className="flex items-center gap-2">
                     <Clock className="w-4 h-4 text-muted-foreground" />
-                    {formatTime(event.start_time)} - {formatTime(event.end_time)}
+                    {formatTime(event.start_time)} -{" "}
+                    {formatTime(event.end_time)}
                   </div>
                 )}
               </TableCell>
@@ -196,7 +213,8 @@ export default function EventsList({
                     <AlertDialogHeader>
                       <AlertDialogTitle>Xóa sự kiện</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Bạn có chắc muốn xóa sự kiện "{event.title}"? Hành động này không thể hoàn tác.
+                        Bạn có chắc muốn xóa sự kiện "{event.title}"? Hành động
+                        này không thể hoàn tác.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

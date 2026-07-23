@@ -3,7 +3,7 @@ name: Weekly Cleanup All
 on:
   schedule:
     # Chạy mỗi Chủ nhật lúc 00:00 UTC (7:00 sáng giờ Việt Nam)
-    - cron: '0 0 * * 0'
+    - cron: "0 0 * * 0"
   workflow_dispatch: # Cho phép trigger thủ công
 
 jobs:
@@ -137,7 +137,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-    needs: [cleanup-workflow-runs, cleanup-git-branches, cleanup-vercel-deployments]
+    needs:
+      [cleanup-workflow-runs, cleanup-git-branches, cleanup-vercel-deployments]
     if: always()
     steps:
       - name: Report summary

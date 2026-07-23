@@ -5,7 +5,7 @@
  * và error handling tốt hơn
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from "@/integrations/supabase/client";
 
 export interface SafeUpsertOptions {
   tableName: string;
@@ -25,8 +25,8 @@ export async function safeUpsert(options: SafeUpsertOptions) {
     data,
     conflictFields,
     updateData,
-    idField = 'id',
-    existingId
+    idField = "id",
+    existingId,
   } = options;
 
   try {
@@ -42,40 +42,50 @@ export async function safeUpsert(options: SafeUpsertOptions) {
         throw result.error;
       }
 
-      return { data: result.data, error: null, operation: 'update' };
+      return { data: result.data, error: null, operation: "update" };
     } else {
       // Check for conflicts before insert
-      const conflicts = await checkForConflicts(tableName, data, conflictFields);
+      const conflicts = await checkForConflicts(
+        tableName,
+        data,
+        conflictFields,
+      );
 
       if (conflicts.length > 0) {
-        const conflictMessages = conflicts.map(c => `${c.field}: "${c.value}"`).join(', ');
-        throw new Error(`Dữ liệu đã tồn tại (${conflictMessages}). Vui lòng chọn giá trị khác.`);
+        const conflictMessages = conflicts
+          .map((c) => `${c.field}: "${c.value}"`)
+          .join(", ");
+        throw new Error(
+          `Dữ liệu đã tồn tại (${conflictMessages}). Vui lòng chọn giá trị khác.`,
+        );
       }
 
       // Insert new record
-      const result = await supabase
-        .from(tableName)
-        .insert([data]);
+      const result = await supabase.from(tableName).insert([data]);
 
       if (result.error) {
         // Handle specific error types
-        if (result.error.message?.includes('duplicate key value')) {
-          throw new Error('Dữ liệu đã tồn tại. Vui lòng kiểm tra lại.');
-        } else if (result.error.message?.includes('violates foreign key constraint')) {
-          throw new Error('Dữ liệu tham chiếu không hợp lệ. Vui lòng kiểm tra lại.');
+        if (result.error.message?.includes("duplicate key value")) {
+          throw new Error("Dữ liệu đã tồn tại. Vui lòng kiểm tra lại.");
+        } else if (
+          result.error.message?.includes("violates foreign key constraint")
+        ) {
+          throw new Error(
+            "Dữ liệu tham chiếu không hợp lệ. Vui lòng kiểm tra lại.",
+          );
         } else {
           throw result.error;
         }
       }
 
-      return { data: result.data, error: null, operation: 'insert' };
+      return { data: result.data, error: null, operation: "insert" };
     }
   } catch (error) {
     console.error(`Safe upsert error in ${tableName}:`, error);
     return {
       data: null,
-      error: error instanceof Error ? error : new Error('Unknown error'),
-      operation: 'failed'
+      error: error instanceof Error ? error : new Error("Unknown error"),
+      operation: "failed",
     };
   }
 }
@@ -86,7 +96,7 @@ export async function safeUpsert(options: SafeUpsertOptions) {
 async function checkForConflicts(
   tableName: string,
   data: Record<string, any>,
-  conflictFields: string[]
+  conflictFields: string[],
 ): Promise<Array<{ field: string; value: any }>> {
   const conflicts: Array<{ field: string; value: any }> = [];
 
@@ -95,7 +105,7 @@ async function checkForConflicts(
       try {
         const { data: existing, error } = await supabase
           .from(tableName)
-          .select('id')
+          .select("id")
           .eq(field, data[field])
           .single();
 
@@ -104,7 +114,10 @@ async function checkForConflicts(
         }
       } catch (checkError) {
         // Ignore errors from conflict checks (table might not exist yet)
-        console.warn(`Conflict check failed for ${tableName}.${field}:`, checkError);
+        console.warn(
+          `Conflict check failed for ${tableName}.${field}:`,
+          checkError,
+        );
       }
     }
   }
@@ -118,17 +131,16 @@ async function checkForConflicts(
 export async function safeDelete(
   tableName: string,
   id: string | number,
-  idField: string = 'id'
+  idField: string = "id",
 ) {
   try {
-    const result = await supabase
-      .from(tableName)
-      .delete()
-      .eq(idField, id);
+    const result = await supabase.from(tableName).delete().eq(idField, id);
 
     if (result.error) {
-      if (result.error.message?.includes('violates foreign key constraint')) {
-        throw new Error('Không thể xóa vì dữ liệu đang được sử dụng ở nơi khác.');
+      if (result.error.message?.includes("violates foreign key constraint")) {
+        throw new Error(
+          "Không thể xóa vì dữ liệu đang được sử dụng ở nơi khác.",
+        );
       } else {
         throw result.error;
       }
@@ -139,7 +151,7 @@ export async function safeDelete(
     console.error(`Safe delete error in ${tableName}:`, error);
     return {
       success: false,
-      error: error instanceof Error ? error : new Error('Unknown error')
+      error: error instanceof Error ? error : new Error("Unknown error"),
     };
   }
 }
@@ -150,7 +162,7 @@ export async function safeDelete(
 export async function retryOperation<T>(
   operation: () => Promise<T>,
   maxRetries: number = 3,
-  baseDelay: number = 1000
+  baseDelay: number = 1000,
 ): Promise<T> {
   let lastError: Error;
 
@@ -158,19 +170,23 @@ export async function retryOperation<T>(
     try {
       return await operation();
     } catch (error) {
-      lastError = error instanceof Error ? error : new Error('Unknown error');
+      lastError = error instanceof Error ? error : new Error("Unknown error");
 
       // Don't retry certain errors
-      if (lastError.message.includes('violates unique constraint') ||
-          lastError.message.includes('already exists') ||
-          lastError.message.includes('Permission denied')) {
+      if (
+        lastError.message.includes("violates unique constraint") ||
+        lastError.message.includes("already exists") ||
+        lastError.message.includes("Permission denied")
+      ) {
         throw lastError;
       }
 
       if (attempt < maxRetries - 1) {
         const delay = baseDelay * Math.pow(2, attempt) + Math.random() * 1000;
-        console.warn(`Operation failed, retrying in ${delay}ms... (attempt ${attempt + 1}/${maxRetries})`);
-        await new Promise(resolve => setTimeout(resolve, delay));
+        console.warn(
+          `Operation failed, retrying in ${delay}ms... (attempt ${attempt + 1}/${maxRetries})`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }
   }
@@ -184,7 +200,7 @@ export async function retryOperation<T>(
 export async function batchOperation<T>(
   items: T[],
   operation: (item: T) => Promise<any>,
-  concurrency: number = 3
+  concurrency: number = 3,
 ): Promise<Array<{ item: T; result?: any; error?: Error }>> {
   const results: Array<{ item: T; result?: any; error?: Error }> = [];
 
@@ -199,7 +215,7 @@ export async function batchOperation<T>(
       } catch (error) {
         return {
           item,
-          error: error instanceof Error ? error : new Error('Unknown error')
+          error: error instanceof Error ? error : new Error("Unknown error"),
         };
       }
     });

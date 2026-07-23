@@ -1,5 +1,5 @@
-import React from 'react';
-import { cn } from '@/lib/utils';
+import React from "react";
+import { cn } from "@/lib/utils";
 
 /**
  * Enhanced Typography Components - Consistent styling for titles across the app
@@ -25,7 +25,7 @@ export const EnhancedTabTrigger = React.forwardRef<
       "data-[state=active]:bg-white data-[state=active]:text-blue-600",
       "data-[state=active]:shadow-md data-[state=active]:border",
       "data-[state=active]:border-blue-200 data-[state=active]:shadow-blue-500/10",
-      className
+      className,
     )}
     {...props}
   >
@@ -43,13 +43,13 @@ export const StatsCard = ({
   trend,
   onClick,
   loading = false,
-  className
+  className,
 }: {
   title: string;
   value: string | number;
   description?: string;
   icon?: React.ReactNode;
-  trend?: 'up' | 'down' | 'stable';
+  trend?: "up" | "down" | "stable";
   onClick?: () => void;
   loading?: boolean;
   className?: string;
@@ -59,7 +59,7 @@ export const StatsCard = ({
       "bg-white rounded-lg border p-6 shadow-sm",
       "transition-all duration-200 hover:shadow-lg",
       onClick && "cursor-pointer hover:scale-[1.02]",
-      className
+      className,
     )}
     onClick={onClick}
   >
@@ -85,19 +85,21 @@ export const StatsCard = ({
     )}
 
     {trend && (
-      <div className={cn(
-        "text-sm font-medium mt-2 flex items-center gap-1",
-        trend === 'up' ? 'text-green-600' :
-        trend === 'down' ? 'text-red-600' :
-        'text-blue-600'
-      )}>
-        {trend === 'up' && '↗'}
-        {trend === 'down' && '↘'}
-        {trend === 'stable' && '→'}
+      <div
+        className={cn(
+          "text-sm font-medium mt-2 flex items-center gap-1",
+          trend === "up"
+            ? "text-green-600"
+            : trend === "down"
+              ? "text-red-600"
+              : "text-blue-600",
+        )}
+      >
+        {trend === "up" && "↗"}
+        {trend === "down" && "↘"}
+        {trend === "stable" && "→"}
         <span>
-          {trend === 'up' ? 'Tăng' :
-           trend === 'down' ? 'Giảm' :
-           'Ổn định'}
+          {trend === "up" ? "Tăng" : trend === "down" ? "Giảm" : "Ổn định"}
         </span>
       </div>
     )}
@@ -111,7 +113,7 @@ export const PageHeader = ({
   badge,
   actions,
   breadcrumbs,
-  className
+  className,
 }: {
   title: string;
   description?: string;
@@ -120,18 +122,30 @@ export const PageHeader = ({
   breadcrumbs?: { label: string; href?: string }[];
   className?: string;
 }) => (
-  <div className={cn(
-    'bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm',
-    className
-  )}>
+  <div
+    className={cn(
+      "bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm",
+      className,
+    )}
+  >
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
       <div className="py-3 lg:py-4">
         {breadcrumbs && (
           <nav className="mb-2 text-xs md:text-sm text-slate-400 dark:text-slate-500 font-medium">
             {breadcrumbs.map((crumb, index) => (
               <React.Fragment key={index}>
-                {index > 0 && <span className="mx-2 text-slate-300 dark:text-slate-700">/</span>}
-                <span className={crumb.href ? 'hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer transition-colors duration-200' : ''}>
+                {index > 0 && (
+                  <span className="mx-2 text-slate-300 dark:text-slate-700">
+                    /
+                  </span>
+                )}
+                <span
+                  className={
+                    crumb.href
+                      ? "hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer transition-colors duration-200"
+                      : ""
+                  }
+                >
                   {crumb.label}
                 </span>
               </React.Fragment>
@@ -178,7 +192,7 @@ export const CardTitle = React.forwardRef<
     ref={ref}
     className={cn(
       "card-title text-lg font-semibold text-gray-900 leading-tight",
-      className
+      className,
     )}
     {...props}
   >
@@ -196,7 +210,7 @@ export const SectionHeader = React.forwardRef<
     ref={ref}
     className={cn(
       "section-header text-xl font-semibold text-gray-900 mb-4",
-      className
+      className,
     )}
     {...props}
   >
@@ -216,21 +230,24 @@ export const applyEnhancedStyles = {
   sectionHeader: "section-header",
   titleLarge: "title-large",
   titleMedium: "title-medium",
-  titleSmall: "title-small"
+  titleSmall: "title-small",
 };
 
 // Export all utility classes for easy application
 export const enhancedClasses = {
   // Tab styles
-  tabTrigger: "px-4 py-3 text-base font-semibold rounded-lg text-gray-600 hover:text-gray-800 hover:bg-white/50 data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-md data-[state=active]:border data-[state=active]:border-blue-200",
+  tabTrigger:
+    "px-4 py-3 text-base font-semibold rounded-lg text-gray-600 hover:text-gray-800 hover:bg-white/50 data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-md data-[state=active]:border data-[state=active]:border-blue-200",
 
   // Stats styles
   statsTitle: "text-base font-semibold text-gray-700",
   statsDescription: "text-sm text-gray-600 mt-1",
 
   // Header styles
-  pageTitle: "text-xl md:text-2xl font-bold tracking-tight text-slate-900 dark:text-white",
-  pageDescription: "text-xs md:text-sm text-slate-500 dark:text-slate-400 max-w-2xl",
+  pageTitle:
+    "text-xl md:text-2xl font-bold tracking-tight text-slate-900 dark:text-white",
+  pageDescription:
+    "text-xs md:text-sm text-slate-500 dark:text-slate-400 max-w-2xl",
 
   // Card styles
   cardTitle: "text-lg font-semibold text-gray-900 leading-tight mb-2",
@@ -239,6 +256,8 @@ export const enhancedClasses = {
   sectionHeader: "text-xl font-semibold text-gray-900 mb-4",
 
   // Header button styles for better visibility
-  headerButtonSecondary: "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900",
-  headerButtonOutline: "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900"
+  headerButtonSecondary:
+    "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900",
+  headerButtonOutline:
+    "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900",
 };

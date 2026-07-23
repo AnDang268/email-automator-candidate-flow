@@ -1,9 +1,9 @@
-import { useNavigate, useParams } from 'react-router-dom';
-import { WikiDocComposer } from './components/WikiDocComposer';
-import { useToast } from '@/hooks/use-toast';
-import { useState, useEffect } from 'react';
-import { docSignService } from '@/services/docSignService';
-import { PageLoading } from '@/components/ui/loading-states';
+import { useNavigate, useParams } from "react-router-dom";
+import { WikiDocComposer } from "./components/WikiDocComposer";
+import { useToast } from "@/hooks/use-toast";
+import { useState, useEffect } from "react";
+import { docSignService } from "@/services/docSignService";
+import { PageLoading } from "@/components/ui/loading-states";
 
 export default function WikiDocComposerPage() {
   const navigate = useNavigate();
@@ -27,13 +27,13 @@ export default function WikiDocComposerPage() {
         toast({
           title: "Lỗi",
           description: result.error || "Không thể tải tài liệu",
-          variant: "destructive"
+          variant: "destructive",
         });
-        navigate('/wiki/admin');
+        navigate("/wiki/admin");
       }
     } catch (error) {
-      console.error('Error loading doc:', error);
-      navigate('/wiki/admin');
+      console.error("Error loading doc:", error);
+      navigate("/wiki/admin");
     } finally {
       setLoading(false);
     }
@@ -41,7 +41,7 @@ export default function WikiDocComposerPage() {
 
   const handleClose = (open: boolean) => {
     if (!open) {
-      navigate('/wiki/admin');
+      navigate("/wiki/admin");
     }
   };
 
@@ -50,9 +50,6 @@ export default function WikiDocComposerPage() {
   }
 
   return (
-    <WikiDocComposer 
-      onOpenChange={handleClose} 
-      initialData={initialData}
-    />
+    <WikiDocComposer onOpenChange={handleClose} initialData={initialData} />
   );
 }

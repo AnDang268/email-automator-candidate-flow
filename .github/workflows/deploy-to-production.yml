@@ -67,16 +67,16 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
-#      - name: Deploy to Custom Server (if configured)
-#        if: ${{ steps.flags.outputs.deploy_server == 'true' }}
-#        run: |
-#          echo "🚀 Deploying to hrflow.kienthanhtin.com..."
-#          # Add your custom deployment script here
-#          # rsync -avz dist/ user@hrflow.kienthanhtin.com:/var/www/html/
-#        env:
-#          SERVER_HOST: ${{ secrets.SERVER_HOST }}
-#          SERVER_USER: ${{ secrets.SERVER_USER }}
-#          SERVER_KEY: ${{ secrets.SERVER_SSH_KEY }}
+      #      - name: Deploy to Custom Server (if configured)
+      #        if: ${{ steps.flags.outputs.deploy_server == 'true' }}
+      #        run: |
+      #          echo "🚀 Deploying to hrflow.kienthanhtin.com..."
+      #          # Add your custom deployment script here
+      #          # rsync -avz dist/ user@hrflow.kienthanhtin.com:/var/www/html/
+      #        env:
+      #          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+      #          SERVER_USER: ${{ secrets.SERVER_USER }}
+      #          SERVER_KEY: ${{ secrets.SERVER_SSH_KEY }}
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4

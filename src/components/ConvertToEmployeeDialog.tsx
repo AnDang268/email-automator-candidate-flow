@@ -1,13 +1,13 @@
 /**
  * 🎯 CONVERT CANDIDATE TO EMPLOYEE DIALOG
- * 
+ *
  * Dialog for converting hired candidates into employee profiles
  * - Shows candidate information
  * - Allows editing employee details
  * - Preserves interview history
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -15,24 +15,27 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
-import { candidateToEmployeeService, CandidateToEmployeeData } from '@/services/candidateToEmployeeService';
-import { positionsService, PositionOption } from '@/services/positionsService';
-import { supabase } from '@/integrations/supabase/client';
-import { UserPlus, Loader2, History } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+} from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import {
+  candidateToEmployeeService,
+  CandidateToEmployeeData,
+} from "@/services/candidateToEmployeeService";
+import { positionsService, PositionOption } from "@/services/positionsService";
+import { supabase } from "@/integrations/supabase/client";
+import { UserPlus, Loader2, History } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 interface ConvertToEmployeeDialogProps {
   candidate: any;
@@ -45,7 +48,7 @@ export function ConvertToEmployeeDialog({
   candidate,
   open,
   onOpenChange,
-  onSuccess
+  onSuccess,
 }: ConvertToEmployeeDialogProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
@@ -56,18 +59,18 @@ export function ConvertToEmployeeDialog({
 
   const [formData, setFormData] = useState<Partial<CandidateToEmployeeData>>({
     candidateId: candidate?.id,
-    full_name: candidate?.full_name || '',
-    email: candidate?.email || '',
-    phone: candidate?.phone || '',
-    position: candidate?.position || '',
-    employee_code: '',
-    hire_date: new Date().toISOString().split('T')[0],
-    employment_status: 'ACTIVE',
-    department: '',
-    team: '',
-    job_title: candidate?.position || '',
-    office_location: '',
-    interview_notes: ''
+    full_name: candidate?.full_name || "",
+    email: candidate?.email || "",
+    phone: candidate?.phone || "",
+    position: candidate?.position || "",
+    employee_code: "",
+    hire_date: new Date().toISOString().split("T")[0],
+    employment_status: "ACTIVE",
+    department: "",
+    team: "",
+    job_title: candidate?.position || "",
+    office_location: "",
+    interview_notes: "",
   });
 
   // Load positions and departments
@@ -81,10 +84,10 @@ export function ConvertToEmployeeDialog({
 
       // Load departments
       const { data: depts } = await supabase
-        .from('departments')
-        .select('*')
-        .eq('is_active', true)
-        .order('sort_order');
+        .from("departments")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order");
       if (depts) setDepartments(depts);
     };
 
@@ -100,17 +103,19 @@ export function ConvertToEmployeeDialog({
 
     setLoadingHistory(true);
     try {
-      const result = await candidateToEmployeeService.getCandidateHistory(candidate.id);
+      const result = await candidateToEmployeeService.getCandidateHistory(
+        candidate.id,
+      );
       if (result.success && result.data) {
         setCandidateHistory(result.data);
         // Auto-fill interview notes
-        setFormData(prev => ({
+        setFormData((prev) => ({
           ...prev,
-          interview_notes: result.data.summary || ''
+          interview_notes: result.data.summary || "",
         }));
       }
     } catch (error) {
-      console.error('Error loading candidate history:', error);
+      console.error("Error loading candidate history:", error);
     } finally {
       setLoadingHistory(false);
     }
@@ -121,23 +126,26 @@ export function ConvertToEmployeeDialog({
 
     if (!formData.employee_code || !formData.position || !formData.hire_date) {
       toast({
-        title: 'Thiếu thông tin',
-        description: 'Vui lòng điền đầy đủ Mã nhân viên, Vị trí và Ngày vào làm',
-        variant: 'destructive'
+        title: "Thiếu thông tin",
+        description:
+          "Vui lòng điền đầy đủ Mã nhân viên, Vị trí và Ngày vào làm",
+        variant: "destructive",
       });
       return;
     }
 
     setLoading(true);
     try {
-      const result = await candidateToEmployeeService.convertToEmployee(formData as CandidateToEmployeeData);
+      const result = await candidateToEmployeeService.convertToEmployee(
+        formData as CandidateToEmployeeData,
+      );
 
       if (!result.success) {
-        throw new Error(result.error || 'Conversion failed');
+        throw new Error(result.error || "Conversion failed");
       }
 
       toast({
-        title: '✅ Thành công',
+        title: "✅ Thành công",
         description: `Đã tạo nhân viên ${result.data?.full_name} (${result.data?.employee_code})`,
       });
 
@@ -145,9 +153,9 @@ export function ConvertToEmployeeDialog({
       onSuccess?.();
     } catch (error: any) {
       toast({
-        title: 'Lỗi',
-        description: error.message || 'Không thể tạo nhân viên',
-        variant: 'destructive'
+        title: "Lỗi",
+        description: error.message || "Không thể tạo nhân viên",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -176,27 +184,37 @@ export function ConvertToEmployeeDialog({
             </h4>
             <div className="grid grid-cols-2 gap-2 text-sm">
               <div>
-                <span className="text-muted-foreground">Họ tên:</span>{' '}
+                <span className="text-muted-foreground">Họ tên:</span>{" "}
                 <span className="font-medium">{candidate?.full_name}</span>
               </div>
               <div>
-                <span className="text-muted-foreground">Email:</span>{' '}
+                <span className="text-muted-foreground">Email:</span>{" "}
                 <span className="font-medium">{candidate?.email}</span>
               </div>
               <div>
-                <span className="text-muted-foreground">Vị trí ứng tuyển:</span>{' '}
-                <span className="font-medium">{candidate?.position || 'N/A'}</span>
+                <span className="text-muted-foreground">Vị trí ứng tuyển:</span>{" "}
+                <span className="font-medium">
+                  {candidate?.position || "N/A"}
+                </span>
               </div>
               <div>
-                <span className="text-muted-foreground">Trạng thái:</span>{' '}
-                <Badge variant={candidate?.status === 'accepted' ? 'default' : 'secondary'}>
-                  {candidate?.status === 'accepted' ? 'Đã pass' : candidate?.status}
+                <span className="text-muted-foreground">Trạng thái:</span>{" "}
+                <Badge
+                  variant={
+                    candidate?.status === "accepted" ? "default" : "secondary"
+                  }
+                >
+                  {candidate?.status === "accepted"
+                    ? "Đã pass"
+                    : candidate?.status}
                 </Badge>
               </div>
               {candidateHistory && candidateHistory.evaluations?.length > 0 && (
                 <div className="col-span-2">
-                  <span className="text-muted-foreground">Số vòng PV:</span>{' '}
-                  <span className="font-medium">{candidateHistory.evaluations.length} vòng</span>
+                  <span className="text-muted-foreground">Số vòng PV:</span>{" "}
+                  <span className="font-medium">
+                    {candidateHistory.evaluations.length} vòng
+                  </span>
                 </div>
               )}
             </div>
@@ -209,7 +227,12 @@ export function ConvertToEmployeeDialog({
               <Input
                 id="employee_code"
                 value={formData.employee_code}
-                onChange={(e) => setFormData(prev => ({ ...prev, employee_code: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    employee_code: e.target.value,
+                  }))
+                }
                 placeholder="EMP001"
                 required
               />
@@ -221,7 +244,12 @@ export function ConvertToEmployeeDialog({
                 id="hire_date"
                 type="date"
                 value={formData.hire_date}
-                onChange={(e) => setFormData(prev => ({ ...prev, hire_date: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    hire_date: e.target.value,
+                  }))
+                }
                 required
               />
             </div>
@@ -230,7 +258,13 @@ export function ConvertToEmployeeDialog({
               <Label htmlFor="position">Vị trí tuyển dụng *</Label>
               <Select
                 value={formData.position}
-                onValueChange={(value) => setFormData(prev => ({ ...prev, position: value, job_title: value }))}
+                onValueChange={(value) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    position: value,
+                    job_title: value,
+                  }))
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Chọn vị trí" />
@@ -249,7 +283,9 @@ export function ConvertToEmployeeDialog({
               <Label htmlFor="department">Bộ phận</Label>
               <Select
                 value={formData.department}
-                onValueChange={(value) => setFormData(prev => ({ ...prev, department: value }))}
+                onValueChange={(value) =>
+                  setFormData((prev) => ({ ...prev, department: value }))
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Chọn bộ phận" />
@@ -269,7 +305,9 @@ export function ConvertToEmployeeDialog({
               <Input
                 id="team"
                 value={formData.team}
-                onChange={(e) => setFormData(prev => ({ ...prev, team: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, team: e.target.value }))
+                }
                 placeholder="Backend, Frontend, QA..."
               />
             </div>
@@ -279,7 +317,12 @@ export function ConvertToEmployeeDialog({
               <Input
                 id="office_location"
                 value={formData.office_location}
-                onChange={(e) => setFormData(prev => ({ ...prev, office_location: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    office_location: e.target.value,
+                  }))
+                }
                 placeholder="Hà Nội, TP.HCM..."
               />
             </div>
@@ -290,7 +333,12 @@ export function ConvertToEmployeeDialog({
             <Textarea
               id="interview_notes"
               value={formData.interview_notes}
-              onChange={(e) => setFormData(prev => ({ ...prev, interview_notes: e.target.value }))}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  interview_notes: e.target.value,
+                }))
+              }
               placeholder="Tóm tắt quá trình phỏng vấn..."
               rows={6}
               disabled={loadingHistory}

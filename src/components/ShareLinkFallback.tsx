@@ -1,22 +1,22 @@
 /**
  * 🛡️ ShareLink Fallback Component
- * 
+ *
  * Fallback UI khi database không khả dụng
  */
 
-import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { 
-  Database, 
-  AlertCircle, 
-  Wrench, 
+import React from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Database,
+  AlertCircle,
+  Wrench,
   ExternalLink,
   RefreshCw,
-  CheckCircle 
-} from 'lucide-react';
+  CheckCircle,
+} from "lucide-react";
 
 interface ShareLinkFallbackProps {
   error?: string;
@@ -27,7 +27,7 @@ interface ShareLinkFallbackProps {
 export const ShareLinkFallback: React.FC<ShareLinkFallbackProps> = ({
   error,
   onRetry,
-  showDatabaseInfo = true
+  showDatabaseInfo = true,
 }) => {
   return (
     <div className="space-y-4">
@@ -37,9 +37,13 @@ export const ShareLinkFallback: React.FC<ShareLinkFallbackProps> = ({
         <AlertDescription>
           <div className="flex items-center justify-between">
             <div>
-              <strong>Database Features Unavailable:</strong> ShareLink history and batch processing require database connection.
+              <strong>Database Features Unavailable:</strong> ShareLink history
+              and batch processing require database connection.
             </div>
-            <Badge variant="outline" className="text-yellow-700 border-yellow-300">
+            <Badge
+              variant="outline"
+              className="text-yellow-700 border-yellow-300"
+            >
               DB Required
             </Badge>
           </div>
@@ -57,7 +61,9 @@ export const ShareLinkFallback: React.FC<ShareLinkFallbackProps> = ({
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <h4 className="font-semibold text-green-700">✅ Working Features</h4>
+              <h4 className="font-semibold text-green-700">
+                ✅ Working Features
+              </h4>
               <ul className="text-sm space-y-1 text-muted-foreground">
                 <li>• Single ShareLink processing</li>
                 <li>• Document generation (MD, PDF)</li>
@@ -66,7 +72,9 @@ export const ShareLinkFallback: React.FC<ShareLinkFallbackProps> = ({
               </ul>
             </div>
             <div className="space-y-2">
-              <h4 className="font-semibold text-yellow-700">⚠️ Database Required</h4>
+              <h4 className="font-semibold text-yellow-700">
+                ⚠️ Database Required
+              </h4>
               <ul className="text-sm space-y-1 text-muted-foreground">
                 <li>• Processing history</li>
                 <li>• Batch processing</li>
@@ -89,9 +97,10 @@ export const ShareLinkFallback: React.FC<ShareLinkFallbackProps> = ({
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              To enable full ShareLink features, ensure Supabase is running and migrations are applied:
+              To enable full ShareLink features, ensure Supabase is running and
+              migrations are applied:
             </p>
-            
+
             <div className="bg-slate-100 p-3 rounded-lg font-mono text-sm">
               <div>npx supabase start</div>
               <div>npx supabase db push</div>
@@ -105,9 +114,9 @@ export const ShareLinkFallback: React.FC<ShareLinkFallbackProps> = ({
                 </Button>
               )}
               <Button variant="outline" size="sm" asChild>
-                <a 
-                  href="https://supabase.com/docs/guides/getting-started" 
-                  target="_blank" 
+                <a
+                  href="https://supabase.com/docs/guides/getting-started"
+                  target="_blank"
                   rel="noopener noreferrer"
                 >
                   <ExternalLink className="h-4 w-4 mr-2" />

@@ -14,12 +14,12 @@
  * />
  */
 
-import React, { ReactNode } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import React, { ReactNode } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Plus,
   Search,
@@ -29,7 +29,7 @@ import {
   Download,
   CheckCircle,
   XCircle,
-} from 'lucide-react';
+} from "lucide-react";
 
 export interface ListViewTemplateProps<T> {
   // Data
@@ -69,7 +69,7 @@ export interface ListViewTemplateProps<T> {
 export interface BulkAction {
   label: string;
   icon?: React.ComponentType<{ className?: string }>;
-  variant?: 'default' | 'outline' | 'destructive';
+  variant?: "default" | "outline" | "destructive";
   onClick: (selectedIds: Set<string>) => void | Promise<void>;
   confirmMessage?: string;
 }
@@ -85,7 +85,7 @@ export function ListViewTemplate<T>({
   isLoading = false,
   title,
   description,
-  emptyMessage = 'Chưa có dữ liệu',
+  emptyMessage = "Chưa có dữ liệu",
   renderItem,
   getItemId,
   isItemProtected,
@@ -101,7 +101,6 @@ export function ListViewTemplate<T>({
   onFilterChange,
   toolbarActions,
 }: ListViewTemplateProps<T>) {
-
   const handleSelectAll = () => {
     if (!onSelectionChange) return;
 
@@ -109,8 +108,8 @@ export function ListViewTemplate<T>({
       onSelectionChange(new Set());
     } else {
       const selectableIds = items
-        .filter(item => !isItemProtected?.(item))
-        .map(item => getItemId(item));
+        .filter((item) => !isItemProtected?.(item))
+        .map((item) => getItemId(item));
       onSelectionChange(new Set(selectableIds));
     }
   };
@@ -131,7 +130,9 @@ export function ListViewTemplate<T>({
     if (selectedIds.size === 0) return;
 
     if (action.confirmMessage) {
-      const confirmed = confirm(action.confirmMessage.replace('{count}', String(selectedIds.size)));
+      const confirmed = confirm(
+        action.confirmMessage.replace("{count}", String(selectedIds.size)),
+      );
       if (!confirmed) return;
     }
 
@@ -153,7 +154,9 @@ export function ListViewTemplate<T>({
       {(title || description) && (
         <div>
           {title && <h2 className="text-2xl font-bold">{title}</h2>}
-          {description && <p className="text-muted-foreground mt-1">{description}</p>}
+          {description && (
+            <p className="text-muted-foreground mt-1">{description}</p>
+          )}
         </div>
       )}
 
@@ -167,7 +170,9 @@ export function ListViewTemplate<T>({
               {filters.map((filter) => (
                 <Button
                   key={filter.value}
-                  variant={activeFilter === filter.value ? 'default' : 'outline'}
+                  variant={
+                    activeFilter === filter.value ? "default" : "outline"
+                  }
                   size="sm"
                   onClick={() => onFilterChange?.(filter.value)}
                   className="min-h-[44px] md:min-h-[40px]"
@@ -195,18 +200,20 @@ export function ListViewTemplate<T>({
         {/* Right: Actions */}
         <div className="flex gap-2 w-full sm:w-auto">
           {/* Bulk actions */}
-          {enableBulkSelect && selectedIds.size > 0 && bulkActions.map((action, index) => (
-            <Button
-              key={index}
-              onClick={() => handleBulkAction(action)}
-              variant={action.variant || 'outline'}
-              size="sm"
-              className="min-h-[44px] md:min-h-[40px]"
-            >
-              {action.icon && <action.icon className="h-4 w-4 mr-2" />}
-              {action.label.replace('{count}', String(selectedIds.size))}
-            </Button>
-          ))}
+          {enableBulkSelect &&
+            selectedIds.size > 0 &&
+            bulkActions.map((action, index) => (
+              <Button
+                key={index}
+                onClick={() => handleBulkAction(action)}
+                variant={action.variant || "outline"}
+                size="sm"
+                className="min-h-[44px] md:min-h-[40px]"
+              >
+                {action.icon && <action.icon className="h-4 w-4 mr-2" />}
+                {action.label.replace("{count}", String(selectedIds.size))}
+              </Button>
+            ))}
 
           {/* Custom toolbar actions */}
           {toolbarActions}
@@ -249,7 +256,7 @@ export function ListViewTemplate<T>({
           <span className="text-muted-foreground">
             {selectedIds.size > 0
               ? `Đã chọn ${selectedIds.size} / ${items.length}`
-              : 'Chọn tất cả'}
+              : "Chọn tất cả"}
           </span>
         </div>
       )}
@@ -275,9 +282,7 @@ export function ListViewTemplate<T>({
                 )}
 
                 {/* Item content */}
-                <div className="flex-1">
-                  {renderItem(item, index)}
-                </div>
+                <div className="flex-1">{renderItem(item, index)}</div>
               </div>
             );
           })}

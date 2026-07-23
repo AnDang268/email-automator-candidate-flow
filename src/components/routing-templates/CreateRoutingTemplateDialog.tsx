@@ -4,9 +4,9 @@
  * Multi-step dialog to create a new routing template with interview rounds
  */
 
-import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -14,21 +14,24 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { toast } from 'sonner';
-import { Loader2, Plus, Trash2, ArrowRight, ArrowLeft } from 'lucide-react';
-import { InterviewRoundForm, type InterviewRoundFormData } from './InterviewRoundForm';
-import { Card } from '@/components/ui/card';
+} from "@/components/ui/select";
+import { toast } from "sonner";
+import { Loader2, Plus, Trash2, ArrowRight, ArrowLeft } from "lucide-react";
+import {
+  InterviewRoundForm,
+  type InterviewRoundFormData,
+} from "./InterviewRoundForm";
+import { Card } from "@/components/ui/card";
 
 interface CreateRoutingTemplateDialogProps {
   open: boolean;
@@ -60,24 +63,26 @@ export function CreateRoutingTemplateDialog({
   open,
   onOpenChange,
   onSuccess,
-  hasDefaultTemplate = true // Default to true if not provided to avoid annoying users
+  hasDefaultTemplate = true, // Default to true if not provided to avoid annoying users
 }: CreateRoutingTemplateDialogProps) {
-  const [step, setStep] = useState<'basic' | 'rounds'>('basic');
+  const [step, setStep] = useState<"basic" | "rounds">("basic");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
 
   // Basic info state
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [companyId, setCompanyId] = useState<string>('__none__');
-  const [departmentId, setDepartmentId] = useState<string>('__none__');
-  const [positionPattern, setPositionPattern] = useState('');
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [companyId, setCompanyId] = useState<string>("__none__");
+  const [departmentId, setDepartmentId] = useState<string>("__none__");
+  const [positionPattern, setPositionPattern] = useState("");
 
   // Rounds state
   const [rounds, setRounds] = useState<InterviewRoundFormData[]>([]);
-  const [editingRoundIndex, setEditingRoundIndex] = useState<number | null>(null);
+  const [editingRoundIndex, setEditingRoundIndex] = useState<number | null>(
+    null,
+  );
 
   useEffect(() => {
     if (open) {
@@ -89,7 +94,7 @@ export function CreateRoutingTemplateDialog({
 
   // Load departments when company changes
   useEffect(() => {
-    if (companyId && companyId !== '__none__') {
+    if (companyId && companyId !== "__none__") {
       loadDepartments(companyId);
     } else {
       loadDepartments();
@@ -98,7 +103,7 @@ export function CreateRoutingTemplateDialog({
 
   // Load positions when department changes
   useEffect(() => {
-    if (departmentId && departmentId !== '__none__') {
+    if (departmentId && departmentId !== "__none__") {
       loadPositions(parseInt(departmentId));
     } else {
       setPositions([]);
@@ -108,79 +113,88 @@ export function CreateRoutingTemplateDialog({
   const loadCompanies = async () => {
     try {
       const { data, error } = await supabase
-        .from('company_info')
-        .select('id, company_name')
-        .eq('is_active', true);
+        .from("company_info")
+        .select("id, company_name")
+        .eq("is_active", true);
 
       if (error) throw error;
 
       // Map company_info to Company interface
-      const mappedCompanies = (data || []).map(c => ({
+      const mappedCompanies = (data || []).map((c) => ({
         id: c.id,
         name: c.company_name,
-        code: c.id // Use id as code for now
+        code: c.id, // Use id as code for now
       }));
 
       setCompanies(mappedCompanies);
     } catch (error) {
-      console.error('Error loading companies:', error);
-      toast.error('Không thể tải danh sách công ty');
+      console.error("Error loading companies:", error);
+      toast.error("Không thể tải danh sách công ty");
     }
   };
 
   const loadDepartments = async (filterCompanyId?: string) => {
     try {
       let query = supabase
-        .from('departments')
-        .select('id, name, company_id')
-        .eq('is_active', true);
+        .from("departments")
+        .select("id, name, company_id")
+        .eq("is_active", true);
 
       // Filter by company if specified
       if (filterCompanyId) {
-        query = query.eq('company_id', filterCompanyId);
+        query = query.eq("company_id", filterCompanyId);
       }
 
-      const { data, error } = await query.order('name');
+      const { data, error } = await query.order("name");
 
       if (error) throw error;
       setDepartments(data || []);
     } catch (error) {
-      console.error('Error loading departments:', error);
-      toast.error('Không thể tải danh sách phòng ban');
+      console.error("Error loading departments:", error);
+      toast.error("Không thể tải danh sách phòng ban");
     }
   };
 
   const loadPositions = async (deptId: number) => {
     try {
-      console.log('[CreateRoutingTemplateDialog] Loading positions for department:', deptId);
+      console.log(
+        "[CreateRoutingTemplateDialog] Loading positions for department:",
+        deptId,
+      );
 
       const { data, error } = await supabase
-        .from('positions')
-        .select('id, position_code, position_name, department_id')
-        .eq('department_id', deptId)
-        .eq('status', 'active')
-        .order('position_name');
+        .from("positions")
+        .select("id, position_code, position_name, department_id")
+        .eq("department_id", deptId)
+        .eq("status", "active")
+        .order("position_name");
 
       if (error) {
-        console.error('[CreateRoutingTemplateDialog] Error loading positions:', error);
+        console.error(
+          "[CreateRoutingTemplateDialog] Error loading positions:",
+          error,
+        );
         throw error;
       }
 
-      console.log('[CreateRoutingTemplateDialog] Loaded positions:', data?.length || 0);
+      console.log(
+        "[CreateRoutingTemplateDialog] Loaded positions:",
+        data?.length || 0,
+      );
       setPositions(data || []);
     } catch (error) {
-      console.error('Error loading positions:', error);
-      toast.error('Không thể tải danh sách vị trí');
+      console.error("Error loading positions:", error);
+      toast.error("Không thể tải danh sách vị trí");
     }
   };
 
   const resetForm = () => {
-    setStep('basic');
-    setName('');
-    setDescription('');
-    setCompanyId('__none__');
-    setDepartmentId('__none__');
-    setPositionPattern('');
+    setStep("basic");
+    setName("");
+    setDescription("");
+    setCompanyId("__none__");
+    setDepartmentId("__none__");
+    setPositionPattern("");
     setRounds([]);
     setEditingRoundIndex(null);
   };
@@ -206,23 +220,26 @@ export function CreateRoutingTemplateDialog({
     setEditingRoundIndex(index);
   };
 
-  const moveRound = (index: number, direction: 'up' | 'down') => {
+  const moveRound = (index: number, direction: "up" | "down") => {
     const newRounds = [...rounds];
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
 
     if (targetIndex < 0 || targetIndex >= rounds.length) return;
 
-    [newRounds[index], newRounds[targetIndex]] = [newRounds[targetIndex], newRounds[index]];
+    [newRounds[index], newRounds[targetIndex]] = [
+      newRounds[targetIndex],
+      newRounds[index],
+    ];
     setRounds(newRounds);
   };
 
   const validateBasicInfo = () => {
     if (!name.trim()) {
-      toast.error('Vui lòng nhập tên routing template');
+      toast.error("Vui lòng nhập tên routing template");
       return false;
     }
-    if (!companyId || companyId === '__none__') {
-      toast.error('Vui lòng chọn công ty');
+    if (!companyId || companyId === "__none__") {
+      toast.error("Vui lòng chọn công ty");
       return false;
     }
     return true;
@@ -230,13 +247,15 @@ export function CreateRoutingTemplateDialog({
 
   const validateRounds = () => {
     if (rounds.length === 0) {
-      toast.error('Vui lòng thêm ít nhất 1 vòng phỏng vấn');
+      toast.error("Vui lòng thêm ít nhất 1 vòng phỏng vấn");
       return false;
     }
 
     // Check for duplicate stages
-    const stageValues = rounds.map(r => r.stage);
-    const duplicates = stageValues.filter((stage, index) => stageValues.indexOf(stage) !== index);
+    const stageValues = rounds.map((r) => r.stage);
+    const duplicates = stageValues.filter(
+      (stage, index) => stageValues.indexOf(stage) !== index,
+    );
     if (duplicates.length > 0) {
       toast.error(`Stage "${duplicates[0]}" bị trùng lặp`);
       return false;
@@ -257,25 +276,28 @@ export function CreateRoutingTemplateDialog({
 
     setIsSubmitting(true);
     try {
-      console.log('📝 Creating routing template...');
+      console.log("📝 Creating routing template...");
 
       // Create routing template
       const { data: template, error: templateError } = await supabase
-        .from('routing_templates')
+        .from("routing_templates")
         .insert({
           name: name.trim(),
           description: description.trim() || null,
-          company_id: (companyId && companyId !== '__none__') ? companyId : null,
-          department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null,
+          company_id: companyId && companyId !== "__none__" ? companyId : null,
+          department_id:
+            departmentId && departmentId !== "__none__"
+              ? parseInt(departmentId)
+              : null,
           position_pattern: positionPattern.trim() || null,
-          is_active: true
+          is_active: true,
         })
         .select()
         .single();
 
       if (templateError) throw templateError;
 
-      console.log('✅ Created template:', template.id);
+      console.log("✅ Created template:", template.id);
 
       // Create interview rounds
       const roundsToInsert = rounds.map((round, index) => ({
@@ -291,25 +313,28 @@ export function CreateRoutingTemplateDialog({
         display_order: index + 1,
         is_final_stage: round.is_final_stage,
         is_active: true,
-        department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null,
+        department_id:
+          departmentId && departmentId !== "__none__"
+            ? parseInt(departmentId)
+            : null,
         assigned_interviewer_ids: round.assigned_interviewer_ids || [],
-        auto_select_from_pool: round.auto_select_from_pool ?? true
+        auto_select_from_pool: round.auto_select_from_pool ?? true,
       }));
 
       const { error: roundsError } = await supabase
-        .from('interview_routing_rules')
+        .from("interview_routing_rules")
         .insert(roundsToInsert);
 
       if (roundsError) throw roundsError;
 
-      console.log('✅ Created', roundsToInsert.length, 'rounds');
+      console.log("✅ Created", roundsToInsert.length, "rounds");
 
-      toast.success('Đã tạo routing template thành công');
+      toast.success("Đã tạo routing template thành công");
       onSuccess();
       onOpenChange(false);
     } catch (error) {
-      console.error('❌ Error creating template:', error);
-      toast.error('Không thể tạo routing template');
+      console.error("❌ Error creating template:", error);
+      toast.error("Không thể tạo routing template");
     } finally {
       setIsSubmitting(false);
     }
@@ -340,10 +365,13 @@ export function CreateRoutingTemplateDialog({
 
       <div>
         <Label htmlFor="company">Công ty *</Label>
-        <Select value={companyId} onValueChange={(value) => {
-          setCompanyId(value);
-          setDepartmentId('__none__'); // Reset department when company changes
-        }}>
+        <Select
+          value={companyId}
+          onValueChange={(value) => {
+            setCompanyId(value);
+            setDepartmentId("__none__"); // Reset department when company changes
+          }}
+        >
           <SelectTrigger>
             <SelectValue placeholder="Chọn công ty" />
           </SelectTrigger>
@@ -357,7 +385,8 @@ export function CreateRoutingTemplateDialog({
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground mt-1">
-          Chọn công ty để tạo routing template cho công ty hoặc phòng ban thuộc công ty
+          Chọn công ty để tạo routing template cho công ty hoặc phòng ban thuộc
+          công ty
         </p>
       </div>
 
@@ -366,13 +395,15 @@ export function CreateRoutingTemplateDialog({
         <Select
           value={departmentId}
           onValueChange={setDepartmentId}
-          disabled={!companyId || companyId === '__none__'}
+          disabled={!companyId || companyId === "__none__"}
         >
           <SelectTrigger>
             <SelectValue placeholder="Chọn phòng ban (để trống nếu áp dụng cho toàn công ty)" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__none__">Không chọn (Áp dụng cho toàn công ty)</SelectItem>
+            <SelectItem value="__none__">
+              Không chọn (Áp dụng cho toàn công ty)
+            </SelectItem>
             {departments.map((dept) => (
               <SelectItem key={dept.id} value={dept.id.toString()}>
                 {dept.name}
@@ -381,20 +412,21 @@ export function CreateRoutingTemplateDialog({
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground mt-1">
-          {!companyId || companyId === '__none__'
-            ? 'Vui lòng chọn công ty trước'
-            : 'Nếu không chọn phòng ban, template sẽ áp dụng cho toàn công ty (Default)'}
+          {!companyId || companyId === "__none__"
+            ? "Vui lòng chọn công ty trước"
+            : "Nếu không chọn phòng ban, template sẽ áp dụng cho toàn công ty (Default)"}
         </p>
 
-        {!hasDefaultTemplate && (!departmentId || departmentId === '__none__') && (
-          <div className="mt-2 text-xs text-yellow-600 bg-yellow-50 p-2 rounded flex items-start gap-2">
-            <span>💡</span>
-            <span>
-              Hệ thống chưa có <strong>Routing Mặc định</strong>.
-              Vui lòng giữ nguyên "Không chọn" ở mục Phòng ban để tạo template mặc định.
-            </span>
-          </div>
-        )}
+        {!hasDefaultTemplate &&
+          (!departmentId || departmentId === "__none__") && (
+            <div className="mt-2 text-xs text-yellow-600 bg-yellow-50 p-2 rounded flex items-start gap-2">
+              <span>💡</span>
+              <span>
+                Hệ thống chưa có <strong>Routing Mặc định</strong>. Vui lòng giữ
+                nguyên "Không chọn" ở mục Phòng ban để tạo template mặc định.
+              </span>
+            </div>
+          )}
       </div>
 
       <div>
@@ -410,16 +442,19 @@ export function CreateRoutingTemplateDialog({
         </p>
 
         {/* Debug info */}
-        {departmentId && departmentId !== '__none__' && (
+        {departmentId && departmentId !== "__none__" && (
           <p className="text-xs text-blue-600 mt-1">
-            🔍 Loading positions for department ID: {departmentId} | Found: {positions.length} positions
+            🔍 Loading positions for department ID: {departmentId} | Found:{" "}
+            {positions.length} positions
           </p>
         )}
 
         {/* Position list from database */}
         {positions.length > 0 && (
           <div className="mt-3 p-3 bg-muted rounded-md">
-            <Label className="text-sm font-medium mb-2 block">Vị trí có sẵn trong phòng ban:</Label>
+            <Label className="text-sm font-medium mb-2 block">
+              Vị trí có sẵn trong phòng ban:
+            </Label>
             <div className="space-y-1 max-h-40 overflow-y-auto">
               {positions.map((pos) => (
                 <div
@@ -449,13 +484,15 @@ export function CreateRoutingTemplateDialog({
         )}
 
         {/* No positions found message */}
-        {departmentId && departmentId !== '__none__' && positions.length === 0 && (
-          <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
-            <p className="text-sm text-yellow-800">
-              ⚠️ Không tìm thấy vị trí nào cho phòng ban này
-            </p>
-          </div>
-        )}
+        {departmentId &&
+          departmentId !== "__none__" &&
+          positions.length === 0 && (
+            <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+              <p className="text-sm text-yellow-800">
+                ⚠️ Không tìm thấy vị trí nào cho phòng ban này
+              </p>
+            </div>
+          )}
       </div>
     </div>
   );
@@ -473,7 +510,7 @@ export function CreateRoutingTemplateDialog({
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => moveRound(index, 'up')}
+                    onClick={() => moveRound(index, "up")}
                     disabled={index === 0}
                     className="h-6 px-2"
                   >
@@ -482,7 +519,7 @@ export function CreateRoutingTemplateDialog({
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => moveRound(index, 'down')}
+                    onClick={() => moveRound(index, "down")}
                     disabled={index === rounds.length - 1}
                     className="h-6 px-2"
                   >
@@ -492,7 +529,9 @@ export function CreateRoutingTemplateDialog({
 
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium">{index + 1}. {round.stage_name}</span>
+                    <span className="font-medium">
+                      {index + 1}. {round.stage_name}
+                    </span>
                     {round.is_final_stage && (
                       <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
                         Vòng cuối
@@ -504,7 +543,9 @@ export function CreateRoutingTemplateDialog({
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">Stage: {round.stage}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Stage: {round.stage}
+                  </p>
                 </div>
 
                 <div className="flex gap-1">
@@ -534,9 +575,15 @@ export function CreateRoutingTemplateDialog({
       <InterviewRoundForm
         onSubmit={handleAddRound}
         onCancel={() => setEditingRoundIndex(null)}
-        initialData={editingRoundIndex !== null ? rounds[editingRoundIndex] : undefined}
+        initialData={
+          editingRoundIndex !== null ? rounds[editingRoundIndex] : undefined
+        }
         isEditing={editingRoundIndex !== null}
-        departmentId={departmentId && departmentId !== '__none__' ? parseInt(departmentId) : null}
+        departmentId={
+          departmentId && departmentId !== "__none__"
+            ? parseInt(departmentId)
+            : null
+        }
       />
     </div>
   );
@@ -545,25 +592,22 @@ export function CreateRoutingTemplateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl h-[90vh] flex flex-col p-0">
         <DialogHeader className="px-6 pt-6">
-          <DialogTitle>
-            Tạo Routing Template Mới
-          </DialogTitle>
+          <DialogTitle>Tạo Routing Template Mới</DialogTitle>
           <DialogDescription>
-            {step === 'basic'
-              ? 'Nhập thông tin cơ bản của routing template'
-              : 'Thêm các vòng phỏng vấn cho routing template'
-            }
+            {step === "basic"
+              ? "Nhập thông tin cơ bản của routing template"
+              : "Thêm các vòng phỏng vấn cho routing template"}
           </DialogDescription>
         </DialogHeader>
 
         <div className="overflow-y-auto flex-1 min-h-0 px-6">
-          {step === 'basic' ? renderBasicInfoStep() : renderRoundsStep()}
+          {step === "basic" ? renderBasicInfoStep() : renderRoundsStep()}
         </div>
 
         <DialogFooter className="flex justify-between px-6 pb-6 flex-shrink-0">
           <div className="flex gap-2">
-            {step === 'rounds' && (
-              <Button variant="outline" onClick={() => setStep('basic')}>
+            {step === "rounds" && (
+              <Button variant="outline" onClick={() => setStep("basic")}>
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Quay lại
               </Button>
@@ -575,11 +619,11 @@ export function CreateRoutingTemplateDialog({
               Hủy
             </Button>
 
-            {step === 'basic' ? (
+            {step === "basic" ? (
               <Button
                 onClick={() => {
                   if (validateBasicInfo()) {
-                    setStep('rounds');
+                    setStep("rounds");
                   }
                 }}
               >
@@ -597,7 +641,7 @@ export function CreateRoutingTemplateDialog({
                     Đang tạo...
                   </>
                 ) : (
-                  'Tạo Template'
+                  "Tạo Template"
                 )}
               </Button>
             )}

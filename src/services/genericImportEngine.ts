@@ -5,15 +5,15 @@
  * All logic is driven by configurations loaded from database
  */
 
-import * as XLSX from 'xlsx';
-import { supabase } from '@/integrations/supabase/client';
+import * as XLSX from "xlsx";
+import { supabase } from "@/integrations/supabase/client";
 import {
   ImportSheetConfig,
   loadImportConfigs,
   applyTransform,
   generateUniqueKey,
-  validateRow
-} from './importConfigService';
+  validateRow,
+} from "./importConfigService";
 
 export interface ImportResult {
   success: boolean;
@@ -32,17 +32,19 @@ export interface ImportResult {
  */
 export async function importFromExcel(
   file: File,
-  onProgress?: (result: ImportResult) => void
+  onProgress?: (result: ImportResult) => void,
 ): Promise<ImportResult[]> {
   const results: ImportResult[] = [];
 
   try {
     // Step 1: Load configurations from database
-    console.log('📋 Loading import configurations from database...');
+    console.log("📋 Loading import configurations from database...");
     const configs = await loadImportConfigs();
 
     if (configs.length === 0) {
-      throw new Error('No import configurations found. Please initialize import configs first.');
+      throw new Error(
+        "No import configurations found. Please initialize import configs first.",
+      );
     }
 
     console.log(`✅ Loaded ${configs.length} sheet configurations`);
@@ -51,7 +53,9 @@ export async function importFromExcel(
     const arrayBuffer = await file.arrayBuffer();
     const workbook = XLSX.read(arrayBuffer);
 
-    console.log(`📊 Excel file loaded: ${workbook.SheetNames.length} sheets found`);
+    console.log(
+      `📊 Excel file loaded: ${workbook.SheetNames.length} sheets found`,
+    );
 
     // Step 3: Process each sheet based on config
     for (const config of configs) {
@@ -69,18 +73,17 @@ export async function importFromExcel(
     }
 
     return results;
-
   } catch (error: any) {
-    console.error('❌ Import error:', error);
+    console.error("❌ Import error:", error);
     results.push({
       success: false,
-      table: 'all',
-      sheet: 'all',
+      table: "all",
+      sheet: "all",
       sheetIndex: -1,
       recordsProcessed: 0,
       recordsInserted: 0,
       recordsFailed: 0,
-      error: error.message
+      error: error.message,
     });
     return results;
   }
@@ -91,7 +94,7 @@ export async function importFromExcel(
  */
 async function processSheet(
   workbook: XLSX.WorkBook,
-  config: ImportSheetConfig
+  config: ImportSheetConfig,
 ): Promise<ImportResult> {
   const result: ImportResult = {
     success: false,
@@ -100,7 +103,7 @@ async function processSheet(
     sheetIndex: config.sheetIndex,
     recordsProcessed: 0,
     recordsInserted: 0,
-    recordsFailed: 0
+    recordsFailed: 0,
   };
 
   try {
@@ -111,7 +114,10 @@ async function processSheet(
     }
 
     const sheet = workbook.Sheets[sheetName];
-    const rawData = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' }) as any[][];
+    const rawData = XLSX.utils.sheet_to_json(sheet, {
+      header: 1,
+      defval: "",
+    }) as any[][];
 
     console.log(`\n📄 Processing ${sheetName} (${rawData.length} rows)`);
 
@@ -122,7 +128,7 @@ async function processSheet(
       result.recordsProcessed++;
 
       // Skip empty rows
-      if (!row || row.every(cell => !cell)) {
+      if (!row || row.every((cell) => !cell)) {
         continue;
       }
 
@@ -138,7 +144,9 @@ async function processSheet(
       }
     }
 
-    console.log(`✓ Parsed ${records.length} valid records from ${result.recordsProcessed} rows`);
+    console.log(
+      `✓ Parsed ${records.length} valid records from ${result.recordsProcessed} rows`,
+    );
 
     // Insert to database
     if (records.length > 0) {
@@ -153,12 +161,13 @@ async function processSheet(
 
       result.recordsInserted = data?.length || 0;
       result.success = true;
-      console.log(`✅ Inserted ${result.recordsInserted} records into ${config.targetTable}`);
+      console.log(
+        `✅ Inserted ${result.recordsInserted} records into ${config.targetTable}`,
+      );
     } else {
       result.success = true;
       console.log(`⚠️ No records to insert from ${sheetName}`);
     }
-
   } catch (error: any) {
     result.success = false;
     result.error = error.message;
@@ -175,7 +184,7 @@ async function processSheet(
 function parseRow(
   row: any[],
   config: ImportSheetConfig,
-  rowIndex: number
+  rowIndex: number,
 ): Record<string, any> | null {
   try {
     const record: Record<string, any> = {};
@@ -196,7 +205,9 @@ function parseRow(
 
       // Handle required fields
       if (mapping.required && !value) {
-        console.warn(`Row ${rowIndex}: Required field ${mapping.dbField} is missing`);
+        console.warn(
+          `Row ${rowIndex}: Required field ${mapping.dbField} is missing`,
+        );
         return null;
       }
 
@@ -211,22 +222,25 @@ function parseRow(
     // Generate unique key (contract_number, asset_code, etc.)
     const uniqueKeyField = getUniqueKeyField(config.targetTable);
     if (!record[uniqueKeyField]) {
-      record[uniqueKeyField] = generateUniqueKey(config.uniqueKeyPrefix, row, rowIndex);
+      record[uniqueKeyField] = generateUniqueKey(
+        config.uniqueKeyPrefix,
+        row,
+        rowIndex,
+      );
     }
 
     // Special handling: Generate title if missing
-    if (config.targetTable === 'contracts' && !record.contract_title) {
+    if (config.targetTable === "contracts" && !record.contract_title) {
       record.contract_title = generateContractTitle(record, row);
     }
-    if (config.targetTable === 'assets' && !record.asset_name) {
+    if (config.targetTable === "assets" && !record.asset_name) {
       record.asset_name = generateAssetName(record, row);
     }
-    if (config.targetTable === 'user_resources' && !record.resource_name) {
+    if (config.targetTable === "user_resources" && !record.resource_name) {
       record.resource_name = generateResourceName(record, row);
     }
 
     return record;
-
   } catch (error) {
     console.error(`Error parsing row ${rowIndex}:`, error);
     return null;
@@ -238,16 +252,16 @@ function parseRow(
  */
 function getUniqueKeyField(table: string): string {
   switch (table) {
-    case 'contracts':
-      return 'contract_number';
-    case 'assets':
-      return 'asset_code';
-    case 'user_resources':
-      return 'resource_id';
-    case 'network_devices':
-      return 'device_code';
+    case "contracts":
+      return "contract_number";
+    case "assets":
+      return "asset_code";
+    case "user_resources":
+      return "resource_id";
+    case "network_devices":
+      return "device_code";
     default:
-      return 'id';
+      return "id";
   }
 }
 
@@ -302,9 +316,12 @@ export function summarizeResults(results: ImportResult[]): {
 } {
   return {
     totalSheets: results.length,
-    successfulSheets: results.filter(r => r.success).length,
-    failedSheets: results.filter(r => !r.success).length,
-    totalRecordsInserted: results.reduce((sum, r) => sum + r.recordsInserted, 0),
-    totalRecordsFailed: results.reduce((sum, r) => sum + r.recordsFailed, 0)
+    successfulSheets: results.filter((r) => r.success).length,
+    failedSheets: results.filter((r) => !r.success).length,
+    totalRecordsInserted: results.reduce(
+      (sum, r) => sum + r.recordsInserted,
+      0,
+    ),
+    totalRecordsFailed: results.reduce((sum, r) => sum + r.recordsFailed, 0),
   };
 }

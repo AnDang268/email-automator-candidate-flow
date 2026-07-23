@@ -1,14 +1,14 @@
 // Vercel Serverless Function for Universal AI Provider
 // Production-ready endpoint for /api/ai/universal
 
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from "@supabase/supabase-js";
 
 // Helper function to map provider names
 function mapProviderName(providerName) {
   const name = providerName.toLowerCase();
-  if (name.includes('gemini') || name.includes('google')) return 'gemini';
-  if (name.includes('openai') || name.includes('gpt')) return 'openai';
-  if (name.includes('claude') || name.includes('anthropic')) return 'claude';
+  if (name.includes("gemini") || name.includes("google")) return "gemini";
+  if (name.includes("openai") || name.includes("gpt")) return "openai";
+  if (name.includes("claude") || name.includes("anthropic")) return "claude";
   return null;
 }
 
@@ -16,22 +16,22 @@ function mapProviderName(providerName) {
 async function getAIProviders(supabase) {
   const providers = {};
 
-  console.log('📋 Loading AI providers from ai_providers table...');
+  console.log("📋 Loading AI providers from ai_providers table...");
 
   // Query ai_providers table (NEW dedicated table)
   const { data: aiProviders, error } = await supabase
-    .from('ai_providers')
-    .select('*')
-    .eq('enabled', true)
-    .order('priority');
+    .from("ai_providers")
+    .select("*")
+    .eq("enabled", true)
+    .order("priority");
 
   if (error) {
-    console.error('❌ Failed to load AI providers:', error);
+    console.error("❌ Failed to load AI providers:", error);
     return providers;
   }
 
   if (!aiProviders || aiProviders.length === 0) {
-    console.warn('⚠️ No enabled AI providers found in ai_providers table');
+    console.warn("⚠️ No enabled AI providers found in ai_providers table");
     return providers;
   }
 
@@ -47,17 +47,19 @@ async function getAIProviders(supabase) {
     }
 
     if (!provider.api_key || provider.api_key.length === 0) {
-      console.warn(`⚠️ Provider ${provider.name} (${providerName}) has no API key`);
+      console.warn(
+        `⚠️ Provider ${provider.name} (${providerName}) has no API key`,
+      );
       continue;
     }
 
     // Create provider function
     const providerFunc = await createProviderFunction(providerName, {
       apiKey: provider.api_key,
-      model: provider.model || 'default',
+      model: provider.model || "default",
       endpoint: provider.endpoint,
       temperature: provider.temperature || 0.7,
-      maxTokens: provider.max_tokens || 4096
+      maxTokens: provider.max_tokens || 4096,
     });
 
     if (providerFunc) {
@@ -67,7 +69,9 @@ async function getAIProviders(supabase) {
   }
 
   if (Object.keys(providers).length === 0) {
-    console.warn('⚠️ No AI providers could be loaded. Configure in System Admin → AI/ML tab.');
+    console.warn(
+      "⚠️ No AI providers could be loaded. Configure in System Admin → AI/ML tab.",
+    );
   } else {
     console.log(`✅ Total providers loaded: ${Object.keys(providers).length}`);
   }
@@ -79,64 +83,64 @@ async function getAIProviders(supabase) {
 // All config from database, no hardcoded values per project rules
 async function createProviderFunction(providerName, config) {
   switch (providerName) {
-    case 'gemini':
-      const { GoogleGenerativeAI } = await import('@google/generative-ai');
+    case "gemini":
+      const { GoogleGenerativeAI } = await import("@google/generative-ai");
       return async (content, options = {}) => {
         if (!config.apiKey) {
-          throw new Error('Gemini API key not configured in database');
+          throw new Error("Gemini API key not configured in database");
         }
         const genAI = new GoogleGenerativeAI(config.apiKey);
         const model = genAI.getGenerativeModel({ model: config.model });
-        
+
         const result = await model.generateContent(content);
         const response = await result.response;
         return {
           text: response.text(),
-          provider: 'gemini',
+          provider: "gemini",
           model: config.model,
-          usage: { tokens: response.text().length }
+          usage: { tokens: response.text().length },
         };
       };
 
-    case 'openai':
-      const { OpenAI } = await import('openai');
+    case "openai":
+      const { OpenAI } = await import("openai");
       return async (content, options = {}) => {
         if (!config.apiKey) {
-          throw new Error('OpenAI API key not configured in database');
+          throw new Error("OpenAI API key not configured in database");
         }
         const openai = new OpenAI({ apiKey: config.apiKey });
         const completion = await openai.chat.completions.create({
           model: config.model,
-          messages: [{ role: 'user', content }],
+          messages: [{ role: "user", content }],
           max_tokens: options.maxTokens || 1000,
         });
-        
+
         return {
           text: completion.choices[0].message.content,
-          provider: 'openai',
+          provider: "openai",
           model: config.model,
-          usage: completion.usage
+          usage: completion.usage,
         };
       };
 
-    case 'claude':
-      const { Anthropic } = await import('@anthropic-ai/sdk');
+    case "claude":
+      const { Anthropic } = await import("@anthropic-ai/sdk");
       return async (content, options = {}) => {
         if (!config.apiKey) {
-          throw new Error('Claude API key not configured in database');
+          throw new Error("Claude API key not configured in database");
         }
         const anthropic = new Anthropic({ apiKey: config.apiKey });
         const message = await anthropic.messages.create({
           model: config.model,
           max_tokens: options.maxTokens || 1000,
-          messages: [{ role: 'user', content }],
+          messages: [{ role: "user", content }],
         });
-        
+
         return {
           text: message.content[0].text,
-          provider: 'claude',
+          provider: "claude",
           model: config.model,
-          usage: message.usage
+          usage: message.usage,
         };
       };
 
@@ -147,35 +151,41 @@ async function createProviderFunction(providerName, config) {
 
 export default async function handler(req, res) {
   // CORS headers for production
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  
-  if (req.method === 'OPTIONS') {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
+  if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
-  
-  if (req.method !== 'POST') {
-    return res.status(405).json({ 
-      success: false, 
-      error: 'Method not allowed' 
+
+  if (req.method !== "POST") {
+    return res.status(405).json({
+      success: false,
+      error: "Method not allowed",
     });
   }
 
   try {
-    const { content, preferredProvider, format = 'text', fallback = true, maxTokens = 1000 } = req.body;
+    const {
+      content,
+      preferredProvider,
+      format = "text",
+      fallback = true,
+      maxTokens = 1000,
+    } = req.body;
 
     if (!content) {
       return res.status(400).json({
         success: false,
-        error: 'Content is required'
+        error: "Content is required",
       });
     }
 
     // Initialize Supabase client for config
     const supabase = createClient(
       process.env.VITE_SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY // Use service role for server-side
+      process.env.SUPABASE_SERVICE_ROLE_KEY, // Use service role for server-side
     );
 
     // Get dynamic AI providers from app_config
@@ -184,7 +194,7 @@ export default async function handler(req, res) {
     if (Object.keys(AI_PROVIDERS).length === 0) {
       return res.status(500).json({
         success: false,
-        error: 'No AI providers configured or available'
+        error: "No AI providers configured or available",
       });
     }
 
@@ -192,9 +202,9 @@ export default async function handler(req, res) {
     let activeProvider = preferredProvider;
     if (!activeProvider) {
       const { data: activeProviderData } = await supabase
-        .from('ai_providers')
-        .select('provider_type')
-        .eq('is_active', true)
+        .from("ai_providers")
+        .select("provider_type")
+        .eq("is_active", true)
         .single();
 
       if (activeProviderData) {
@@ -211,21 +221,20 @@ export default async function handler(req, res) {
     const availableProviders = Object.keys(AI_PROVIDERS);
     const providerOrder = [
       activeProvider,
-      ...availableProviders.filter(p => p !== activeProvider)
+      ...availableProviders.filter((p) => p !== activeProvider),
     ].filter(Boolean);
-    
+
     for (const provider of providerOrder) {
       if (!AI_PROVIDERS[provider]) continue;
-      
+
       try {
         console.log(`🤖 Trying provider: ${provider}`);
         result = await AI_PROVIDERS[provider](content, { maxTokens });
-        
+
         if (provider !== activeProvider) {
           fallbackUsed = true;
         }
         break;
-        
       } catch (error) {
         console.error(`❌ ${provider} failed:`, error.message);
         if (!fallback) {
@@ -238,12 +247,12 @@ export default async function handler(req, res) {
     if (!result) {
       return res.status(500).json({
         success: false,
-        error: 'All configured AI providers failed'
+        error: "All configured AI providers failed",
       });
     }
 
     // Format response based on requested format
-    if (format === 'json') {
+    if (format === "json") {
       try {
         const jsonMatch = result.text.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
@@ -261,15 +270,14 @@ export default async function handler(req, res) {
         fallbackUsed,
         format,
         timestamp: new Date().toISOString(),
-        availableProviders: availableProviders
-      }
+        availableProviders: availableProviders,
+      },
     });
-
   } catch (error) {
-    console.error('❌ Universal AI endpoint error:', error);
+    console.error("❌ Universal AI endpoint error:", error);
     return res.status(500).json({
       success: false,
-      error: error.message || 'Internal server error'
+      error: error.message || "Internal server error",
     });
   }
 }

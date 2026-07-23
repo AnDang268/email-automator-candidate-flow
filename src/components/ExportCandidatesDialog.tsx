@@ -161,7 +161,9 @@ export function ExportCandidatesDialog({
             <Label className="text-base font-medium">Định dạng file</Label>
             <RadioGroup
               value={exportFormat}
-              onValueChange={(value) => setExportFormat(value as "csv" | "excel" | "json")}
+              onValueChange={(value) =>
+                setExportFormat(value as "csv" | "excel" | "json")
+              }
               className="space-y-3"
             >
               {formatOptions.map((option) => (

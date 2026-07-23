@@ -4,7 +4,7 @@
  * Dialog for creating and editing calendar events
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -12,27 +12,30 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 
 import { EmployeeSelectionDialog } from "./EmployeeSelectionDialog";
 import { Users, Check, Bell } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
-import { CalendarEventService, CalendarEvent } from '@/services/calendarEventService';
-import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import {
+  CalendarEventService,
+  CalendarEvent,
+} from "@/services/calendarEventService";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2 } from "lucide-react";
 
 interface CreateEventDialogProps {
   open: boolean;
@@ -55,7 +58,7 @@ export default function CreateEventDialog({
   const checkTimeConflict = (eventData: Partial<CalendarEvent>): boolean => {
     if (eventData.all_day) return false; // All-day events don't conflict
 
-    const conflictingEvents = existingEvents.filter(existingEvent => {
+    const conflictingEvents = existingEvents.filter((existingEvent) => {
       // Skip checking against the same event when editing
       if (initialEvent?.id && existingEvent.id === initialEvent.id) {
         return false;
@@ -66,14 +69,14 @@ export default function CreateEventDialog({
       if (!isSameDate || existingEvent.all_day) return false;
 
       // Check time overlap
-      const newStart = eventData.start_time || '00:00';
-      const newEnd = eventData.end_time || '23:59';
-      const existingStart = existingEvent.start_time || '00:00';
-      const existingEnd = existingEvent.end_time || '23:59';
+      const newStart = eventData.start_time || "00:00";
+      const newEnd = eventData.end_time || "23:59";
+      const existingStart = existingEvent.start_time || "00:00";
+      const existingEnd = existingEvent.end_time || "23:59";
 
       // Convert to minutes for easier comparison
       const toMinutes = (time: string) => {
-        const [hours, minutes] = time.split(':').map(Number);
+        const [hours, minutes] = time.split(":").map(Number);
         return hours * 60 + minutes;
       };
 
@@ -83,7 +86,7 @@ export default function CreateEventDialog({
       const existingEndMin = toMinutes(existingEnd);
 
       // Check for overlap: (start1 < end2) && (start2 < end1)
-      return (newStartMin < existingEndMin) && (existingStartMin < newEndMin);
+      return newStartMin < existingEndMin && existingStartMin < newEndMin;
     });
 
     return conflictingEvents.length > 0;
@@ -95,22 +98,24 @@ export default function CreateEventDialog({
   const [meetingRooms, setMeetingRooms] = useState<any[]>([]);
 
   // Notification State
-  const [notificationType, setNotificationType] = useState<'NONE' | 'ALL' | 'CUSTOM'>('NONE');
+  const [notificationType, setNotificationType] = useState<
+    "NONE" | "ALL" | "CUSTOM"
+  >("NONE");
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [isEmployeeDialogOpen, setIsEmployeeDialogOpen] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState<Partial<CalendarEvent>>({
-    title: '',
-    description: '',
-    event_type: 'meeting',
-    start_date: new Date().toISOString().split('T')[0],
-    start_time: '09:00',
-    end_date: new Date().toISOString().split('T')[0],
-    end_time: '10:00',
+    title: "",
+    description: "",
+    event_type: "meeting",
+    start_date: new Date().toISOString().split("T")[0],
+    start_time: "09:00",
+    end_date: new Date().toISOString().split("T")[0],
+    end_time: "10:00",
     all_day: false,
-    location: '',
-    meeting_link: '',
+    location: "",
+    meeting_link: "",
     meeting_room_id: undefined,
   });
 
@@ -129,16 +134,16 @@ export default function CreateEventDialog({
     } else if (!open) {
       // Reset form when dialog closes
       setFormData({
-        title: '',
-        description: '',
-        event_type: 'meeting',
-        start_date: new Date().toISOString().split('T')[0],
-        start_time: '09:00',
-        end_date: new Date().toISOString().split('T')[0],
-        end_time: '10:00',
+        title: "",
+        description: "",
+        event_type: "meeting",
+        start_date: new Date().toISOString().split("T")[0],
+        start_time: "09:00",
+        end_date: new Date().toISOString().split("T")[0],
+        end_time: "10:00",
         all_day: false,
-        location: '',
-        meeting_link: '',
+        location: "",
+        meeting_link: "",
         meeting_room_id: undefined,
       });
     }
@@ -162,9 +167,9 @@ export default function CreateEventDialog({
       // Validate required fields
       if (!formData.title) {
         toast({
-          title: 'Thiếu thông tin',
-          description: 'Vui lòng nhập tiêu đề sự kiện',
-          variant: 'destructive',
+          title: "Thiếu thông tin",
+          description: "Vui lòng nhập tiêu đề sự kiện",
+          variant: "destructive",
         });
         setLoading(false);
         return;
@@ -172,9 +177,9 @@ export default function CreateEventDialog({
 
       if (!formData.event_type) {
         toast({
-          title: 'Thiếu thông tin',
-          description: 'Vui lòng chọn loại sự kiện',
-          variant: 'destructive',
+          title: "Thiếu thông tin",
+          description: "Vui lòng chọn loại sự kiện",
+          variant: "destructive",
         });
         setLoading(false);
         return;
@@ -183,14 +188,14 @@ export default function CreateEventDialog({
       // Validate date is not in the past
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const startDate = new Date(formData.start_date || '');
+      const startDate = new Date(formData.start_date || "");
       startDate.setHours(0, 0, 0, 0);
 
       if (startDate < today) {
         toast({
-          title: 'Lỗi',
-          description: 'Không thể tạo hoặc sửa sự kiện về ngày trong quá khứ',
-          variant: 'destructive',
+          title: "Lỗi",
+          description: "Không thể tạo hoặc sửa sự kiện về ngày trong quá khứ",
+          variant: "destructive",
         });
         setLoading(false);
         return;
@@ -199,9 +204,10 @@ export default function CreateEventDialog({
       // Check for time conflicts
       if (checkTimeConflict(formData)) {
         toast({
-          title: 'Xung đột thời gian',
-          description: 'Đã có sự kiện khác trong khoảng thời gian này. Vui lòng chọn thời gian khác.',
-          variant: 'destructive',
+          title: "Xung đột thời gian",
+          description:
+            "Đã có sự kiện khác trong khoảng thời gian này. Vui lòng chọn thời gian khác.",
+          variant: "destructive",
         });
         setLoading(false);
         return;
@@ -210,39 +216,43 @@ export default function CreateEventDialog({
       // Create or update event
       const isEditing = initialEvent?.id;
 
-      console.log('📝 Submitting event:', {
+      console.log("📝 Submitting event:", {
         isEditing,
         eventId: initialEvent?.id,
-        formData
+        formData,
       });
 
       const result = isEditing
-        ? await CalendarEventService.updateEvent(initialEvent.id!, formData as CalendarEvent)
+        ? await CalendarEventService.updateEvent(
+            initialEvent.id!,
+            formData as CalendarEvent,
+          )
         : await CalendarEventService.createEvent(formData as CalendarEvent);
 
-
       // Handle Broadcast Notification
-      if (result.success && result.data && notificationType !== 'NONE') {
+      if (result.success && result.data && notificationType !== "NONE") {
         await CalendarEventService.broadcastEvent(
           result.data.id,
           {
-            title: formData.title || '',
+            title: formData.title || "",
             description: formData.description,
-            start_time: formData.start_time || '',
+            start_time: formData.start_time || "",
             start_date: formData.start_date,
-            creator_id: String(result.data.created_by || '')
+            creator_id: String(result.data.created_by || ""),
           },
           {
-            type: notificationType === 'ALL' ? 'ALL' : 'CUSTOM',
-            recipients: notificationType === 'CUSTOM' ? selectedRecipients : undefined
-          }
+            type: notificationType === "ALL" ? "ALL" : "CUSTOM",
+            recipients:
+              notificationType === "CUSTOM" ? selectedRecipients : undefined,
+          },
         );
 
         toast({
           title: "Đã gửi thông báo",
-          description: notificationType === 'ALL'
-            ? "Đang gửi thông báo cho toàn bộ nhân viên"
-            : `Đang gửi thông báo cho ${selectedRecipients.length} người nhận`,
+          description:
+            notificationType === "ALL"
+              ? "Đang gửi thông báo cho toàn bộ nhân viên"
+              : `Đang gửi thông báo cho ${selectedRecipients.length} người nhận`,
         });
       }
 
@@ -250,22 +260,28 @@ export default function CreateEventDialog({
         onEventCreated(result.data!);
         onOpenChange(false);
         toast({
-          title: 'Thành công',
-          description: isEditing ? 'Sự kiện đã được cập nhật' : 'Sự kiện đã được tạo',
+          title: "Thành công",
+          description: isEditing
+            ? "Sự kiện đã được cập nhật"
+            : "Sự kiện đã được tạo",
         });
       } else {
         toast({
-          title: 'Lỗi',
-          description: result.error || (isEditing ? 'Không thể cập nhật sự kiện' : 'Không thể tạo sự kiện'),
-          variant: 'destructive',
+          title: "Lỗi",
+          description:
+            result.error ||
+            (isEditing
+              ? "Không thể cập nhật sự kiện"
+              : "Không thể tạo sự kiện"),
+          variant: "destructive",
         });
       }
     } catch (error) {
-      console.error('Error creating event:', error);
+      console.error("Error creating event:", error);
       toast({
-        title: 'Lỗi',
-        description: 'Đã xảy ra lỗi khi tạo sự kiện',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Đã xảy ra lỗi khi tạo sự kiện",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -277,7 +293,9 @@ export default function CreateEventDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-[500px] h-[650px] overflow-hidden flex flex-col">
           <DialogHeader>
-            <DialogTitle>{initialEvent?.id ? 'Sửa sự kiện' : 'Tạo sự kiện mới'}</DialogTitle>
+            <DialogTitle>
+              {initialEvent?.id ? "Sửa sự kiện" : "Tạo sự kiện mới"}
+            </DialogTitle>
             <DialogDescription>
               Tạo sự kiện trong lịch công ty.
             </DialogDescription>
@@ -292,7 +310,9 @@ export default function CreateEventDialog({
               <Input
                 id="title"
                 value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, title: e.target.value })
+                }
                 placeholder="Ví dụ: Họp team, Phỏng vấn ứng viên..."
                 required
               />
@@ -305,7 +325,9 @@ export default function CreateEventDialog({
               </Label>
               <Select
                 value={formData.event_type}
-                onValueChange={(value) => setFormData({ ...formData, event_type: value })}
+                onValueChange={(value) =>
+                  setFormData({ ...formData, event_type: value })
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Chọn loại sự kiện" />
@@ -328,8 +350,10 @@ export default function CreateEventDialog({
                   id="start_date"
                   type="date"
                   value={formData.start_date}
-                  onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
-                  min={new Date().toISOString().split('T')[0]}
+                  onChange={(e) =>
+                    setFormData({ ...formData, start_date: e.target.value })
+                  }
+                  min={new Date().toISOString().split("T")[0]}
                   required
                 />
               </div>
@@ -340,7 +364,9 @@ export default function CreateEventDialog({
                   id="start_time"
                   type="time"
                   value={formData.start_time}
-                  onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, start_time: e.target.value })
+                  }
                   disabled={formData.all_day}
                 />
               </div>
@@ -351,8 +377,13 @@ export default function CreateEventDialog({
                   id="end_date"
                   type="date"
                   value={formData.end_date}
-                  onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-                  min={formData.start_date || new Date().toISOString().split('T')[0]}
+                  onChange={(e) =>
+                    setFormData({ ...formData, end_date: e.target.value })
+                  }
+                  min={
+                    formData.start_date ||
+                    new Date().toISOString().split("T")[0]
+                  }
                   required
                 />
               </div>
@@ -363,7 +394,9 @@ export default function CreateEventDialog({
                   id="end_time"
                   type="time"
                   value={formData.end_time}
-                  onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, end_time: e.target.value })
+                  }
                   disabled={formData.all_day}
                 />
               </div>
@@ -387,7 +420,9 @@ export default function CreateEventDialog({
               <Input
                 id="location"
                 value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, location: e.target.value })
+                }
                 placeholder="Ví dụ: Phòng họp A, Zoom, v.v..."
               />
             </div>
@@ -396,9 +431,12 @@ export default function CreateEventDialog({
             <div className="space-y-2">
               <Label htmlFor="meeting_room">Phòng họp</Label>
               <Select
-                value={formData.meeting_room_id || 'none'}
+                value={formData.meeting_room_id || "none"}
                 onValueChange={(value) =>
-                  setFormData({ ...formData, meeting_room_id: value === 'none' ? undefined : value })
+                  setFormData({
+                    ...formData,
+                    meeting_room_id: value === "none" ? undefined : value,
+                  })
                 }
               >
                 <SelectTrigger>
@@ -417,7 +455,9 @@ export default function CreateEventDialog({
 
             {/* Meeting Link */}
             <div className="space-y-2">
-              <Label htmlFor="meeting_link">Link meeting (Zoom, Meet, etc.)</Label>
+              <Label htmlFor="meeting_link">
+                Link meeting (Zoom, Meet, etc.)
+              </Label>
               <Input
                 id="meeting_link"
                 value={formData.meeting_link}
@@ -457,22 +497,37 @@ export default function CreateEventDialog({
               >
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="NONE" id="notif-none" />
-                  <Label htmlFor="notif-none" className="font-normal cursor-pointer">Chỉ lưu (Không gửi thông báo)</Label>
+                  <Label
+                    htmlFor="notif-none"
+                    className="font-normal cursor-pointer"
+                  >
+                    Chỉ lưu (Không gửi thông báo)
+                  </Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="ALL" id="notif-all" />
-                  <Label htmlFor="notif-all" className="font-normal cursor-pointer">
+                  <Label
+                    htmlFor="notif-all"
+                    className="font-normal cursor-pointer"
+                  >
                     Gửi tất cả nhân viên
-                    <span className="ml-2 text-xs text-muted-foreground">(Email & Thông báo)</span>
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      (Email & Thông báo)
+                    </span>
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="CUSTOM" id="notif-custom" />
-                  <Label htmlFor="notif-custom" className="font-normal cursor-pointer">Chọn người nhận cụ thể</Label>
+                  <Label
+                    htmlFor="notif-custom"
+                    className="font-normal cursor-pointer"
+                  >
+                    Chọn người nhận cụ thể
+                  </Label>
                 </div>
               </RadioGroup>
 
-              {notificationType === 'CUSTOM' && (
+              {notificationType === "CUSTOM" && (
                 <div className="pl-6 pt-1">
                   <div className="flex items-center space-x-2">
                     <Button
@@ -498,7 +553,7 @@ export default function CreateEventDialog({
                   </div>
                   {selectedRecipients.length > 0 && (
                     <p className="mt-2 text-xs text-muted-foreground break-all line-clamp-2">
-                      {selectedRecipients.join(', ')}
+                      {selectedRecipients.join(", ")}
                     </p>
                   )}
                 </div>
@@ -516,7 +571,7 @@ export default function CreateEventDialog({
               </Button>
               <Button type="submit" disabled={loading}>
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {initialEvent?.id ? 'Cập nhật' : 'Tạo sự kiện'}
+                {initialEvent?.id ? "Cập nhật" : "Tạo sự kiện"}
               </Button>
             </DialogFooter>
           </form>

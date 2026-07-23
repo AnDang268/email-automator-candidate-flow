@@ -5,8 +5,8 @@
  * Sync data từ employees table sang company_contacts table
  */
 
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -15,13 +15,13 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
-import { UserPlus, Loader2, Check, ChevronsUpDown } from 'lucide-react';
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { UserPlus, Loader2, Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   Command,
@@ -57,10 +57,14 @@ export function CreateInterviewerFromEmployeeDialog({
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [departments, setDepartments] = useState<{ id: number; name: string; code: string }[]>([]);
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
-  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
-  const [interviewerTitle, setInterviewerTitle] = useState('');
+  const [departments, setDepartments] = useState<
+    { id: number; name: string; code: string }[]
+  >([]);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("");
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(
+    null,
+  );
+  const [interviewerTitle, setInterviewerTitle] = useState("");
   const [comboboxOpen, setComboboxOpen] = useState(false);
   const { toast } = useToast();
 
@@ -72,11 +76,11 @@ export function CreateInterviewerFromEmployeeDialog({
 
   useEffect(() => {
     if (selectedEmployeeId) {
-      const employee = employees.find(e => e.id === selectedEmployeeId);
+      const employee = employees.find((e) => e.id === selectedEmployeeId);
       if (employee) {
         setSelectedEmployee(employee);
         // Auto-fill interviewer title from employee position
-        setInterviewerTitle(employee.position || 'Interviewer');
+        setInterviewerTitle(employee.position || "Interviewer");
       }
     }
   }, [selectedEmployeeId, employees]);
@@ -87,8 +91,8 @@ export function CreateInterviewerFromEmployeeDialog({
 
       // Get all departments for mapping
       const { data: departmentsData } = await supabase
-        .from('departments')
-        .select('id, name, code');
+        .from("departments")
+        .select("id, name, code");
 
       if (departmentsData) {
         setDepartments(departmentsData);
@@ -96,51 +100,51 @@ export function CreateInterviewerFromEmployeeDialog({
 
       // Get all active employees
       const { data: employeesData, error: employeesError } = await supabase
-        .from('employees')
-        .select('id, employee_code, full_name, email, phone, position, department')
-        .eq('employment_status', 'ACTIVE')
-        .order('full_name');
+        .from("employees")
+        .select(
+          "id, employee_code, full_name, email, phone, position, department",
+        )
+        .eq("employment_status", "ACTIVE")
+        .order("full_name");
 
       if (employeesError) throw employeesError;
 
       // Get existing interviewers to exclude them
       // We check by employee_code since employee_id might not be linked in old records
       // or we check by email if employee_code is missing
-      const { data: existingInterviewers, error: interviewersError } = await supabase
-        .from('company_contacts')
-        .select('employee_code, email')
-        .eq('can_be_interviewer', true);
+      const { data: existingInterviewers, error: interviewersError } =
+        await supabase
+          .from("company_contacts")
+          .select("employee_code, email")
+          .eq("can_be_interviewer", true);
 
       if (interviewersError) throw interviewersError;
 
       // Filter out employees who are already interviewers
       const existingCodes = new Set(
         (existingInterviewers || [])
-          .map(i => i.employee_code)
-          .filter(Boolean)
+          .map((i) => i.employee_code)
+          .filter(Boolean),
       );
 
       const existingEmails = new Set(
-        (existingInterviewers || [])
-          .map(i => i.email)
-          .filter(Boolean)
+        (existingInterviewers || []).map((i) => i.email).filter(Boolean),
       );
 
-      const eligibleEmployees = (employeesData || []).filter(
-        emp => {
-          const hasCode = emp.employee_code && existingCodes.has(emp.employee_code);
-          const hasEmail = emp.email && existingEmails.has(emp.email);
-          return !hasCode && !hasEmail;
-        }
-      );
+      const eligibleEmployees = (employeesData || []).filter((emp) => {
+        const hasCode =
+          emp.employee_code && existingCodes.has(emp.employee_code);
+        const hasEmail = emp.email && existingEmails.has(emp.email);
+        return !hasCode && !hasEmail;
+      });
 
       setEmployees(eligibleEmployees);
     } catch (error) {
-      console.error('Error loading employees:', error);
+      console.error("Error loading employees:", error);
       toast({
-        title: 'Lỗi',
-        description: 'Không thể tải danh sách nhân viên',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Không thể tải danh sách nhân viên",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -150,18 +154,18 @@ export function CreateInterviewerFromEmployeeDialog({
   const handleCreateInterviewer = async () => {
     if (!selectedEmployee) {
       toast({
-        title: 'Lỗi',
-        description: 'Vui lòng chọn nhân viên',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Vui lòng chọn nhân viên",
+        variant: "destructive",
       });
       return;
     }
 
     if (!interviewerTitle.trim()) {
       toast({
-        title: 'Lỗi',
-        description: 'Vui lòng nhập chức danh người phỏng vấn',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Vui lòng nhập chức danh người phỏng vấn",
+        variant: "destructive",
       });
       return;
     }
@@ -171,14 +175,15 @@ export function CreateInterviewerFromEmployeeDialog({
 
       // Find department ID
       const empDeptName = selectedEmployee.department;
-      const department = departments.find(d =>
-        d.name?.toLowerCase() === empDeptName?.toLowerCase() ||
-        d.code?.toLowerCase() === empDeptName?.toLowerCase()
+      const department = departments.find(
+        (d) =>
+          d.name?.toLowerCase() === empDeptName?.toLowerCase() ||
+          d.code?.toLowerCase() === empDeptName?.toLowerCase(),
       );
       const departmentId = department?.id;
 
       // Create interviewer in company_contacts
-      const { error } = await supabase.from('company_contacts').insert([
+      const { error } = await supabase.from("company_contacts").insert([
         {
           full_name: selectedEmployee.full_name,
           position_title: interviewerTitle,
@@ -195,14 +200,14 @@ export function CreateInterviewerFromEmployeeDialog({
       if (error) throw error;
 
       toast({
-        title: 'Thành công',
+        title: "Thành công",
         description: `Đã tạo người phỏng vấn từ nhân viên ${selectedEmployee.full_name}`,
       });
 
       // Reset form
-      setSelectedEmployeeId('');
+      setSelectedEmployeeId("");
       setSelectedEmployee(null);
-      setInterviewerTitle('');
+      setInterviewerTitle("");
       setOpen(false);
 
       // Callback to refresh list
@@ -210,11 +215,14 @@ export function CreateInterviewerFromEmployeeDialog({
         onInterviewerCreated();
       }
     } catch (error) {
-      console.error('Error creating interviewer:', error);
+      console.error("Error creating interviewer:", error);
       toast({
-        title: 'Lỗi',
-        description: error instanceof Error ? error.message : 'Không thể tạo người phỏng vấn',
-        variant: 'destructive',
+        title: "Lỗi",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Không thể tạo người phỏng vấn",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -233,7 +241,8 @@ export function CreateInterviewerFromEmployeeDialog({
         <DialogHeader>
           <DialogTitle>Tạo người phỏng vấn từ nhân viên</DialogTitle>
           <DialogDescription>
-            Chọn nhân viên hiện có để tạo thành người phỏng vấn. Thông tin sẽ được sync tự động.
+            Chọn nhân viên hiện có để tạo thành người phỏng vấn. Thông tin sẽ
+            được sync tự động.
           </DialogDescription>
         </DialogHeader>
 
@@ -265,7 +274,7 @@ export function CreateInterviewerFromEmployeeDialog({
                       {employees.map((emp) => (
                         <CommandItem
                           key={emp.id}
-                          value={`${emp.full_name} ${emp.employee_code} ${emp.email || ''} ${emp.department || ''}`}
+                          value={`${emp.full_name} ${emp.employee_code} ${emp.email || ""} ${emp.department || ""}`}
                           onSelect={() => {
                             setSelectedEmployeeId(emp.id);
                             setComboboxOpen(false);
@@ -274,13 +283,16 @@ export function CreateInterviewerFromEmployeeDialog({
                           <Check
                             className={cn(
                               "mr-2 h-4 w-4",
-                              selectedEmployeeId === emp.id ? "opacity-100" : "opacity-0"
+                              selectedEmployeeId === emp.id
+                                ? "opacity-100"
+                                : "opacity-0",
                             )}
                           />
                           <div className="flex flex-col">
                             <span>{emp.full_name}</span>
                             <span className="text-xs text-muted-foreground">
-                              {emp.employee_code} - {emp.position || 'Chưa có chức vụ'}
+                              {emp.employee_code} -{" "}
+                              {emp.position || "Chưa có chức vụ"}
                             </span>
                           </div>
                         </CommandItem>
@@ -298,13 +310,21 @@ export function CreateInterviewerFromEmployeeDialog({
               <div className="text-sm font-medium">Thông tin nhân viên:</div>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <div className="text-muted-foreground">Mã NV:</div>
-                <div className="font-medium">{selectedEmployee.employee_code}</div>
+                <div className="font-medium">
+                  {selectedEmployee.employee_code}
+                </div>
                 <div className="text-muted-foreground">Email:</div>
-                <div className="font-medium">{selectedEmployee.email || 'Chưa có'}</div>
+                <div className="font-medium">
+                  {selectedEmployee.email || "Chưa có"}
+                </div>
                 <div className="text-muted-foreground">Điện thoại:</div>
-                <div className="font-medium">{selectedEmployee.phone || 'Chưa có'}</div>
+                <div className="font-medium">
+                  {selectedEmployee.phone || "Chưa có"}
+                </div>
                 <div className="text-muted-foreground">Bộ phận:</div>
-                <div className="font-medium">{selectedEmployee.department || 'Chưa có'}</div>
+                <div className="font-medium">
+                  {selectedEmployee.department || "Chưa có"}
+                </div>
               </div>
             </div>
           )}
@@ -326,10 +346,17 @@ export function CreateInterviewerFromEmployeeDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={loading}>
+          <Button
+            variant="outline"
+            onClick={() => setOpen(false)}
+            disabled={loading}
+          >
             Hủy
           </Button>
-          <Button onClick={handleCreateInterviewer} disabled={loading || !selectedEmployee}>
+          <Button
+            onClick={handleCreateInterviewer}
+            disabled={loading || !selectedEmployee}
+          >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Tạo người phỏng vấn
           </Button>

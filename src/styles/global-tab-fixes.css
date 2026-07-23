@@ -138,7 +138,7 @@
   .app-config-header h2 {
     font-size: 18px !important;
   }
-  
+
   .app-config-header p {
     font-size: 12px !important;
   }
@@ -194,11 +194,11 @@
     font-size: 12px !important;
     padding: 6px 10px !important;
   }
-  
+
   .master-data-header .action-button span {
     display: none;
   }
-  
+
   .master-data-header .action-button::after {
     content: attr(data-short-label);
   }
@@ -211,11 +211,11 @@
     overflow: hidden !important;
     text-overflow: ellipsis !important;
   }
-  
+
   .page-header h1 {
     font-size: 1.25rem !important;
   }
-  
+
   .page-header p {
     font-size: 0.875rem !important;
   }

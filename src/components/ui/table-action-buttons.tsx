@@ -7,14 +7,14 @@
  * - Reset columns button
  */
 
-import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from "@/components/ui/dropdown-menu";
 import {
   Download,
   Upload,
@@ -22,9 +22,9 @@ import {
   FileText,
   FileSpreadsheet,
   FileJson,
-} from 'lucide-react';
-import { ImportDialog } from '@/components/ui/import-dialog';
-import { ImportOptions } from '@/utils/tableImport';
+} from "lucide-react";
+import { ImportDialog } from "@/components/ui/import-dialog";
+import { ImportOptions } from "@/utils/tableImport";
 
 interface TableActionButtonsProps {
   // Export props

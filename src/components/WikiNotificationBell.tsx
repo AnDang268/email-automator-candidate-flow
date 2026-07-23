@@ -1,6 +1,6 @@
 /**
  * 🔔 Wiki Notification Bell Component
- * 
+ *
  * In-app notification dropdown for wiki posts
  * - Shows unread wiki notifications
  * - Mark as read on click
@@ -8,11 +8,11 @@
  * - Links to wiki posts
  */
 
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Bell, Check, CheckCheck, Trash2, ExternalLink } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { Bell, Check, CheckCheck, Trash2, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,27 +20,32 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { wikiNotificationService, WikiNotificationWithPost } from '@/services/wikiNotificationService';
-import { useToast } from '@/hooks/use-toast';
-import { formatDistanceToNow } from 'date-fns';
-import { vi } from 'date-fns/locale';
+} from "@/components/ui/dropdown-menu";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  wikiNotificationService,
+  WikiNotificationWithPost,
+} from "@/services/wikiNotificationService";
+import { useToast } from "@/hooks/use-toast";
+import { formatDistanceToNow } from "date-fns";
+import { vi } from "date-fns/locale";
 
 export function WikiNotificationBell() {
   const { toast } = useToast();
-  
-  const [notifications, setNotifications] = useState<WikiNotificationWithPost[]>([]);
+
+  const [notifications, setNotifications] = useState<
+    WikiNotificationWithPost[]
+  >([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     loadUnreadCount();
-    
+
     // Poll for new notifications every 30 seconds
     const interval = setInterval(loadUnreadCount, 30000);
-    
+
     return () => clearInterval(interval);
   }, []);
 
@@ -59,23 +64,26 @@ export function WikiNotificationBell() {
 
   const loadNotifications = async () => {
     setLoading(true);
-    
+
     const result = await wikiNotificationService.getUserNotifications(20, true);
-    
+
     if (result.success && result.data) {
       setNotifications(result.data);
     } else {
       toast({
         title: "Lỗi",
         description: result.error || "Không thể tải thông báo",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
-    
+
     setLoading(false);
   };
 
-  const handleMarkAsRead = async (notificationId: string, event: React.MouseEvent) => {
+  const handleMarkAsRead = async (
+    notificationId: string,
+    event: React.MouseEvent,
+  ) => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -83,16 +91,16 @@ export function WikiNotificationBell() {
 
     if (result.success) {
       // Update local state
-      setNotifications(prev => 
-        prev.map(n => 
-          n.id === notificationId 
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n.id === notificationId
             ? { ...n, is_read: true, read_at: new Date().toISOString() }
-            : n
-        )
+            : n,
+        ),
       );
-      
+
       // Update unread count
-      setUnreadCount(prev => Math.max(0, prev - 1));
+      setUnreadCount((prev) => Math.max(0, prev - 1));
     }
   };
 
@@ -102,9 +110,9 @@ export function WikiNotificationBell() {
     if (result.success) {
       toast({
         title: "Thành công",
-        description: `Đã đánh dấu đọc ${result.data} thông báo`
+        description: `Đã đánh dấu đọc ${result.data} thông báo`,
       });
-      
+
       // Reload notifications
       loadNotifications();
       setUnreadCount(0);
@@ -112,42 +120,47 @@ export function WikiNotificationBell() {
       toast({
         title: "Lỗi",
         description: result.error,
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
 
-  const handleDelete = async (notificationId: string, event: React.MouseEvent) => {
+  const handleDelete = async (
+    notificationId: string,
+    event: React.MouseEvent,
+  ) => {
     event.preventDefault();
     event.stopPropagation();
 
-    const result = await wikiNotificationService.deleteNotification(notificationId);
+    const result =
+      await wikiNotificationService.deleteNotification(notificationId);
 
     if (result.success) {
       // Remove from local state
-      setNotifications(prev => prev.filter(n => n.id !== notificationId));
-      
+      setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
+
       // Update unread count if notification was unread
-      const wasUnread = notifications.find(n => n.id === notificationId)?.is_read === false;
+      const wasUnread =
+        notifications.find((n) => n.id === notificationId)?.is_read === false;
       if (wasUnread) {
-        setUnreadCount(prev => Math.max(0, prev - 1));
+        setUnreadCount((prev) => Math.max(0, prev - 1));
       }
-      
+
       toast({
         title: "Đã xóa",
-        description: "Thông báo đã được xóa"
+        description: "Thông báo đã được xóa",
       });
     }
   };
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
-      case 'important_announcement':
-        return '⚠️';
-      case 'updated_post':
-        return '✏️';
+      case "important_announcement":
+        return "⚠️";
+      case "updated_post":
+        return "✏️";
       default:
-        return '📢';
+        return "📢";
     }
   };
 
@@ -155,10 +168,10 @@ export function WikiNotificationBell() {
     try {
       return formatDistanceToNow(new Date(dateString), {
         addSuffix: true,
-        locale: vi
+        locale: vi,
       });
     } catch {
-      return 'vừa xong';
+      return "vừa xong";
     }
   };
 
@@ -168,16 +181,16 @@ export function WikiNotificationBell() {
         <Button variant="ghost" size="icon" className="relative">
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
-            <Badge 
-              variant="destructive" 
+            <Badge
+              variant="destructive"
               className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
             >
-              {unreadCount > 99 ? '99+' : unreadCount}
+              {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>
           )}
         </Button>
       </DropdownMenuTrigger>
-      
+
       <DropdownMenuContent align="end" className="w-96">
         <DropdownMenuLabel className="flex items-center justify-between">
           <span>📚 Wiki ({unreadCount} chưa đọc)</span>
@@ -193,7 +206,7 @@ export function WikiNotificationBell() {
             </Button>
           )}
         </DropdownMenuLabel>
-        
+
         <DropdownMenuSeparator />
 
         <ScrollArea className="h-[400px]">
@@ -208,7 +221,7 @@ export function WikiNotificationBell() {
             </div>
           ) : (
             <div className="py-1">
-              {notifications.map(notification => (
+              {notifications.map((notification) => (
                 <Link
                   key={notification.id}
                   to={`/wiki/${notification.post.slug}`}
@@ -223,52 +236,58 @@ export function WikiNotificationBell() {
                   <div
                     className={`
                       px-4 py-3 hover:bg-gray-50 transition-colors border-l-4
-                      ${notification.is_read 
-                        ? 'border-transparent bg-white' 
-                        : 'border-blue-500 bg-blue-50'
+                      ${
+                        notification.is_read
+                          ? "border-transparent bg-white"
+                          : "border-blue-500 bg-blue-50"
                       }
                     `}
                   >
                     <div className="flex items-start gap-3">
                       <div className="text-2xl flex-shrink-0">
-                        {notification.post.icon_emoji || getNotificationIcon(notification.notification_type)}
+                        {notification.post.icon_emoji ||
+                          getNotificationIcon(notification.notification_type)}
                       </div>
-                      
+
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2 mb-1">
-                          <p className={`text-sm font-medium line-clamp-2 ${!notification.is_read ? 'font-semibold' : ''}`}>
+                          <p
+                            className={`text-sm font-medium line-clamp-2 ${!notification.is_read ? "font-semibold" : ""}`}
+                          >
                             {notification.title}
                           </p>
-                          
+
                           {!notification.is_read && (
                             <div className="h-2 w-2 bg-blue-500 rounded-full flex-shrink-0 mt-1" />
                           )}
                         </div>
-                        
+
                         {notification.message && (
                           <p className="text-xs text-gray-600 line-clamp-2 mb-2">
                             {notification.message}
                           </p>
                         )}
-                        
+
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs text-gray-500">
                             {formatTime(notification.created_at)}
                           </span>
-                          
+
                           <div className="flex items-center gap-1">
                             {!notification.is_read && (
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 className="h-6 px-2 text-xs"
-                                onClick={(e) => handleMarkAsRead(notification.id, e)}
+                                onClick={(e) =>
+                                  handleMarkAsRead(notification.id, e)
+                                }
                               >
                                 <Check className="h-3 w-3 mr-1" />
                                 Đọc
                               </Button>
                             )}
-                            
+
                             <Button
                               variant="ghost"
                               size="sm"
@@ -292,8 +311,8 @@ export function WikiNotificationBell() {
           <>
             <DropdownMenuSeparator />
             <div className="p-2 text-center">
-              <Link 
-                to="/wiki" 
+              <Link
+                to="/wiki"
                 className="text-sm text-blue-600 hover:text-blue-700 hover:underline"
                 onClick={() => setOpen(false)}
               >

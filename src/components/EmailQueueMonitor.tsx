@@ -173,61 +173,61 @@ export function EmailQueueMonitor() {
             {showAll && <TableHead>Lỗi</TableHead>}
           </TableRow>
         </TableHeader>
-      <TableBody>
-        {data.map((item) => (
-          <TableRow key={item.webhook_id}>
-            <TableCell className="text-sm">
-              {item.created_at
-                ? format(new Date(item.created_at), "dd/MM/yyyy HH:mm")
-                : "-"}
-            </TableCell>
-            <TableCell className="font-medium">
-              {item.candidate_name || "-"}
-            </TableCell>
-            <TableCell className="text-sm text-gray-600">
-              {item.candidate_email || "-"}
-            </TableCell>
-            <TableCell>{item.position || "-"}</TableCell>
-            <TableCell>
-              <div className="flex items-center space-x-1 text-sm">
-                <span>{item.status_from || "Mới"}</span>
-                <span>→</span>
-                <span className="font-medium">{item.target_status}</span>
-              </div>
-            </TableCell>
-            <TableCell>{getTemplateBadge(item.template_code)}</TableCell>
-            <TableCell>{getStatusBadge(item.email_status)}</TableCell>
-            <TableCell>
-              <span className="text-sm text-gray-500">
-                {item.attempts}/{item.max_attempts}
-              </span>
-            </TableCell>
-            {showAll && (
-              <TableCell className="max-w-xs">
-                {item.error_message && (
-                  <span
-                    className="text-sm text-red-600 truncate block"
-                    title={item.error_message}
-                  >
-                    {item.error_message}
-                  </span>
-                )}
+        <TableBody>
+          {data.map((item) => (
+            <TableRow key={item.webhook_id}>
+              <TableCell className="text-sm">
+                {item.created_at
+                  ? format(new Date(item.created_at), "dd/MM/yyyy HH:mm")
+                  : "-"}
               </TableCell>
-            )}
-          </TableRow>
-        ))}
-        {data.length === 0 && (
-          <TableRow>
-            <TableCell
-              colSpan={showAll ? 9 : 8}
-              className="text-center py-8 text-gray-500"
-            >
-              Không có dữ liệu
-            </TableCell>
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
+              <TableCell className="font-medium">
+                {item.candidate_name || "-"}
+              </TableCell>
+              <TableCell className="text-sm text-gray-600">
+                {item.candidate_email || "-"}
+              </TableCell>
+              <TableCell>{item.position || "-"}</TableCell>
+              <TableCell>
+                <div className="flex items-center space-x-1 text-sm">
+                  <span>{item.status_from || "Mới"}</span>
+                  <span>→</span>
+                  <span className="font-medium">{item.target_status}</span>
+                </div>
+              </TableCell>
+              <TableCell>{getTemplateBadge(item.template_code)}</TableCell>
+              <TableCell>{getStatusBadge(item.email_status)}</TableCell>
+              <TableCell>
+                <span className="text-sm text-gray-500">
+                  {item.attempts}/{item.max_attempts}
+                </span>
+              </TableCell>
+              {showAll && (
+                <TableCell className="max-w-xs">
+                  {item.error_message && (
+                    <span
+                      className="text-sm text-red-600 truncate block"
+                      title={item.error_message}
+                    >
+                      {item.error_message}
+                    </span>
+                  )}
+                </TableCell>
+              )}
+            </TableRow>
+          ))}
+          {data.length === 0 && (
+            <TableRow>
+              <TableCell
+                colSpan={showAll ? 9 : 8}
+                className="text-center py-8 text-gray-500"
+              >
+                Không có dữ liệu
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
     </div>
   );
 

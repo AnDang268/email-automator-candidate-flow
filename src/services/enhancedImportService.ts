@@ -1,8 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { CandidateService } from "./candidateService";
-import {
-  ParsedCandidate,
-} from "./fileProcessingService";
+import { ParsedCandidate } from "./fileProcessingService";
 import {
   RealTimeProcessingService,
   ProcessingProgress,
@@ -58,7 +56,9 @@ export class EnhancedImportService {
     // Generate cryptographically secure file ID
     const array = new Uint8Array(9);
     crypto.getRandomValues(array);
-    const secureRandom = Array.from(array, byte => byte.toString(36)).join('').slice(0, 9);
+    const secureRandom = Array.from(array, (byte) => byte.toString(36))
+      .join("")
+      .slice(0, 9);
     const fileId = `import_${Date.now()}_${secureRandom}`;
 
     // Initialize real-time processing
@@ -177,7 +177,12 @@ export class EnhancedImportService {
             await updateProgress("categorizing", 75, "Auto-categorizing CV...");
             const categorization = await AutoCategorizationService.categorizeCV(
               extractedText,
-              { ...candidateData, id: crypto.randomUUID(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+              {
+                ...candidateData,
+                id: crypto.randomUUID(),
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+              },
             );
 
             await updateProgress(
@@ -202,7 +207,10 @@ export class EnhancedImportService {
               throw new Error(`Tên không hợp lệ: ${candidateData.full_name}`);
             }
 
-            if (candidateData.phone && !ValidationUtils.isValidPhone(candidateData.phone)) {
+            if (
+              candidateData.phone &&
+              !ValidationUtils.isValidPhone(candidateData.phone)
+            ) {
               console.warn(`Invalid phone: ${candidateData.phone}`);
               candidateData.phone = null; // Clear invalid phone
             }
@@ -222,14 +230,17 @@ export class EnhancedImportService {
               const emailMatch = existingCandidates.find(
                 (c: { email: string }) => c.email === candidateData.email,
               );
-              const phoneMatch = candidateData.phone ? existingCandidates.find(
-                (c: { phone: string | null }) => c.phone === candidateData.phone,
-              ) : null;
+              const phoneMatch = candidateData.phone
+                ? existingCandidates.find(
+                    (c: { phone: string | null }) =>
+                      c.phone === candidateData.phone,
+                  )
+                : null;
 
               if (emailMatch) {
                 // Email duplicate - check if profile/documents exist and create if missing
                 const existingId = emailMatch.id;
-                
+
                 // Check if profile exists
                 const { data: existingProfile } = await supabase
                   .from("candidate_profiles")
@@ -245,7 +256,10 @@ export class EnhancedImportService {
                     extractedText,
                     categorization,
                   );
-                  console.log("✅ Created missing profile for existing candidate:", existingId);
+                  console.log(
+                    "✅ Created missing profile for existing candidate:",
+                    existingId,
+                  );
                 }
 
                 // Create document record if it doesn't exist
@@ -270,7 +284,10 @@ export class EnhancedImportService {
                       duplicate_check: duplicateResult,
                     },
                   );
-                  console.log("✅ Created document record for existing candidate:", existingId);
+                  console.log(
+                    "✅ Created document record for existing candidate:",
+                    existingId,
+                  );
                 }
 
                 result.duplicates++;
@@ -607,7 +624,12 @@ export class EnhancedImportService {
       certs: null,
       education: null,
       skills: categorization.keywords_found.join(", ") || null,
-      cv_summary: extractedText ? UnicodeSanitizer.sanitizeExtractedText(extractedText).substring(0, 2000) : null,
+      cv_summary: extractedText
+        ? UnicodeSanitizer.sanitizeExtractedText(extractedText).substring(
+            0,
+            2000,
+          )
+        : null,
       current_position: null,
       current_company: null,
       availability_date: null,
@@ -640,11 +662,17 @@ export class EnhancedImportService {
     fileName: string,
     filePath: string,
     extractedText: string,
-    optimizationData: { original_size: number; compressed_size: number; compression_ratio: number; categorization: CategorizationResult; duplicate_check: DuplicateResult },
+    optimizationData: {
+      original_size: number;
+      compressed_size: number;
+      compression_ratio: number;
+      categorization: CategorizationResult;
+      duplicate_check: DuplicateResult;
+    },
   ) {
     // Sanitize text content for safe database storage
     const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
-    
+
     const wordCount = sanitizedText
       .split(/\s+/)
       .filter((w) => w.length > 0).length;
@@ -688,7 +716,9 @@ export class EnhancedImportService {
           character_count: characterCount,
           has_email: hasEmail,
           has_phone: hasPhone,
-          text_preview: UnicodeSanitizer.sanitizeForJSON(sanitizedText.substring(0, 200)),
+          text_preview: UnicodeSanitizer.sanitizeForJSON(
+            sanitizedText.substring(0, 200),
+          ),
         },
 
         // Processing metadata
@@ -716,7 +746,10 @@ export class EnhancedImportService {
 
     if (error) {
       console.error("Error creating optimized document record:", error);
-      console.error("Document data that failed:", JSON.stringify(documentData, null, 2));
+      console.error(
+        "Document data that failed:",
+        JSON.stringify(documentData, null, 2),
+      );
       throw error;
     }
 

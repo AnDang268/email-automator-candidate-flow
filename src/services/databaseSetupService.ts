@@ -1,13 +1,13 @@
 /**
  * 🗄️ Database Setup Service
- * 
+ *
  * Service để setup database tables nếu chưa tồn tại
  * Fallback when migrations haven't been applied
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { logger } from '@/utils/logger';
-import { safeSupabaseRpc } from '@/utils/supabaseRpcWrapper';
+import { supabase } from "@/integrations/supabase/client";
+import { logger } from "@/utils/logger";
+import { safeSupabaseRpc } from "@/utils/supabaseRpcWrapper";
 
 export interface SetupResult {
   success: boolean;
@@ -130,19 +130,19 @@ export class DatabaseSetupService {
       GRANT EXECUTE ON FUNCTION public.exec_sql(text) TO service_role;
     `;
   }
-  
+
   /**
    * Check if assets table exists
    */
   static async checkAssetsTableExists(): Promise<boolean> {
     try {
-      const { error } = await supabase
-        .from('assets')
-        .select('id')
-        .limit(1);
+      const { error } = await supabase.from("assets").select("id").limit(1);
 
       if (error) {
-        if (error.message.includes('does not exist') || error.code === 'PGRST204') {
+        if (
+          error.message.includes("does not exist") ||
+          error.code === "PGRST204"
+        ) {
           return false;
         }
         throw error;
@@ -150,7 +150,10 @@ export class DatabaseSetupService {
 
       return true;
     } catch (error) {
-      logger.error('Error checking assets table:', error instanceof Error ? error.message : String(error));
+      logger.error(
+        "Error checking assets table:",
+        error instanceof Error ? error.message : String(error),
+      );
       return false;
     }
   }
@@ -160,13 +163,13 @@ export class DatabaseSetupService {
    */
   static async checkAppConfigTableExists(): Promise<boolean> {
     try {
-      const { error } = await supabase
-        .from('app_config')
-        .select('id')
-        .limit(1);
+      const { error } = await supabase.from("app_config").select("id").limit(1);
 
       if (error) {
-        if (error.message.includes('does not exist') || error.code === 'PGRST204') {
+        if (
+          error.message.includes("does not exist") ||
+          error.code === "PGRST204"
+        ) {
           return false;
         }
         throw error;
@@ -174,7 +177,10 @@ export class DatabaseSetupService {
 
       return true;
     } catch (error) {
-      logger.error('Error checking app_config table:', error instanceof Error ? error.message : String(error));
+      logger.error(
+        "Error checking app_config table:",
+        error instanceof Error ? error.message : String(error),
+      );
       return false;
     }
   }
@@ -187,8 +193,8 @@ export class DatabaseSetupService {
     error?: string;
   }> {
     try {
-      logger.info('🗄️ Creating app_config table...');
-      
+      logger.info("🗄️ Creating app_config table...");
+
       const createTableSQL = `
         -- Create app_config table for configuration management
         CREATE TABLE IF NOT EXISTS public.app_config (
@@ -243,34 +249,60 @@ export class DatabaseSetupService {
       // Try using exec_sql function, fallback to direct table creation if not available
       let error;
       try {
-        const result = await safeSupabaseRpc('exec_sql', {
-          sql_query: createTableSQL
+        const result = await safeSupabaseRpc("exec_sql", {
+          sql_query: createTableSQL,
         });
         error = result.error;
       } catch (rpcError) {
-        console.warn('exec_sql RPC not available for app_config, trying direct approach:', rpcError);
-        
+        console.warn(
+          "exec_sql RPC not available for app_config, trying direct approach:",
+          rpcError,
+        );
+
         // Fallback: Check if table exists and create basic structure
         try {
           const { error: checkError } = await supabase
-            .from('app_config')
-            .select('id')
+            .from("app_config")
+            .select("id")
             .limit(1);
-            
-          if (checkError && (checkError.code === 'PGRST116' || checkError.message?.includes('does not exist'))) {
+
+          if (
+            checkError &&
+            (checkError.code === "PGRST116" ||
+              checkError.message?.includes("does not exist"))
+          ) {
             // Table doesn't exist, create it manually via supabase client
             // Note: This won't work for table creation, but we can insert default configs
-            throw new Error('app_config table needs to be created via migrations. Please contact admin.');
+            throw new Error(
+              "app_config table needs to be created via migrations. Please contact admin.",
+            );
           }
-          
+
           // Table exists, insert default configs
           const { error: insertError } = await supabase
-            .from('app_config')
-            .upsert([
-              { key: 'sidebar.cookie_name', value: 'sidebar:state', description: 'Cookie name for sidebar state', category: 'ui', data_type: 'string', is_public: true },
-              { key: 'sidebar.cookie_max_age', value: '604800', description: 'Sidebar cookie max age in seconds', category: 'ui', data_type: 'number', is_public: true },
-            ], { onConflict: 'key' });
-            
+            .from("app_config")
+            .upsert(
+              [
+                {
+                  key: "sidebar.cookie_name",
+                  value: "sidebar:state",
+                  description: "Cookie name for sidebar state",
+                  category: "ui",
+                  data_type: "string",
+                  is_public: true,
+                },
+                {
+                  key: "sidebar.cookie_max_age",
+                  value: "604800",
+                  description: "Sidebar cookie max age in seconds",
+                  category: "ui",
+                  data_type: "number",
+                  is_public: true,
+                },
+              ],
+              { onConflict: "key" },
+            );
+
           error = insertError;
         } catch (fallbackError) {
           error = fallbackError;
@@ -281,14 +313,16 @@ export class DatabaseSetupService {
         throw error;
       }
 
-      logger.info('✅ app_config table created successfully');
+      logger.info("✅ app_config table created successfully");
       return { success: true };
-
     } catch (error) {
-      logger.error('❌ Failed to create app_config table:', error instanceof Error ? error.message : String(error));
-      return { 
-        success: false, 
-        error: error instanceof Error ? error.message : String(error) 
+      logger.error(
+        "❌ Failed to create app_config table:",
+        error instanceof Error ? error.message : String(error),
+      );
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }
@@ -301,8 +335,8 @@ export class DatabaseSetupService {
     error?: string;
   }> {
     try {
-      logger.info('🔒 Fixing app_config RLS policies...');
-      
+      logger.info("🔒 Fixing app_config RLS policies...");
+
       const policySQL = `
         -- Drop existing restrictive policies
         DROP POLICY IF EXISTS "Public configs are readable by everyone" ON public.app_config;
@@ -331,25 +365,29 @@ export class DatabaseSetupService {
       // Try using exec_sql function first
       let error;
       try {
-        const result = await safeSupabaseRpc('exec_sql', {
-          sql_query: policySQL
+        const result = await safeSupabaseRpc("exec_sql", {
+          sql_query: policySQL,
         });
         error = result.error;
       } catch (rpcError) {
-        console.warn('exec_sql RPC not available for policies, trying direct approach');
-        
+        console.warn(
+          "exec_sql RPC not available for policies, trying direct approach",
+        );
+
         // Fallback: Try direct policy creation via client (may not work but try)
         try {
           // Just ensure basic table access for now
           const { error: testError } = await supabase
-            .from('app_config')
-            .select('id')
+            .from("app_config")
+            .select("id")
             .limit(1);
-            
-          if (testError && testError.code === 'PGRST301') {
-            throw new Error('RLS policies prevent access. Please run migrations on server.');
+
+          if (testError && testError.code === "PGRST301") {
+            throw new Error(
+              "RLS policies prevent access. Please run migrations on server.",
+            );
           }
-          
+
           error = testError;
         } catch (fallbackError) {
           error = fallbackError;
@@ -360,14 +398,16 @@ export class DatabaseSetupService {
         throw error;
       }
 
-      logger.info('✅ app_config RLS policies fixed successfully');
+      logger.info("✅ app_config RLS policies fixed successfully");
       return { success: true };
-
     } catch (error) {
-      logger.error('❌ Failed to fix app_config policies:', error instanceof Error ? error.message : String(error));
-      return { 
-        success: false, 
-        error: error instanceof Error ? error.message : String(error) 
+      logger.error(
+        "❌ Failed to fix app_config policies:",
+        error instanceof Error ? error.message : String(error),
+      );
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }
@@ -380,8 +420,8 @@ export class DatabaseSetupService {
     error?: string;
   }> {
     try {
-      logger.info('🗄️ Creating AI provider functions...');
-      
+      logger.info("🗄️ Creating AI provider functions...");
+
       const createFunctionsSQL = `
         -- Create switch_ai_provider function
         CREATE OR REPLACE FUNCTION public.switch_ai_provider(new_provider TEXT)
@@ -470,8 +510,8 @@ export class DatabaseSetupService {
         GRANT EXECUTE ON FUNCTION public.get_active_ai_provider_config() TO authenticated;
       `;
 
-      const result = await safeSupabaseRpc('exec_sql', {
-        sql_query: createFunctionsSQL
+      const result = await safeSupabaseRpc("exec_sql", {
+        sql_query: createFunctionsSQL,
       });
       const { error } = result;
 
@@ -479,14 +519,16 @@ export class DatabaseSetupService {
         throw error;
       }
 
-      logger.info('✅ AI provider functions created successfully');
+      logger.info("✅ AI provider functions created successfully");
       return { success: true };
-
     } catch (error) {
-      logger.error('❌ Failed to create AI provider functions:', error instanceof Error ? error.message : String(error));
-      return { 
-        success: false, 
-        error: error instanceof Error ? error.message : String(error) 
+      logger.error(
+        "❌ Failed to create AI provider functions:",
+        error instanceof Error ? error.message : String(error),
+      );
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }
@@ -496,8 +538,8 @@ export class DatabaseSetupService {
     error?: string;
   }> {
     try {
-      logger.info('🗄️ Creating assets table...');
-      
+      logger.info("🗄️ Creating assets table...");
+
       const createTableSQL = `
         CREATE TABLE IF NOT EXISTS public.assets (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -664,33 +706,44 @@ export class DatabaseSetupService {
       `;
 
       // Execute SQL via RPC
-      console.log('🔄 Executing SQL to create/fix assets table...');
-      const result = await safeSupabaseRpc('exec_sql', {
-        sql_query: createTableSQL
+      console.log("🔄 Executing SQL to create/fix assets table...");
+      const result = await safeSupabaseRpc("exec_sql", {
+        sql_query: createTableSQL,
       });
 
       if (!result.success) {
-        console.error('❌ Failed to execute assets table setup via RPC:', result.error);
-        
-        let errorMessage = result.error?.message || 'Unknown error during table creation';
-        
-        if (result.error?.message?.includes('Authentication required') || result.error?.code === 'PGRST301') {
-          errorMessage = 'Quyền hạn hạn chế: Không thể thực hiện SQL tự động. Vui lòng sử dụng nút "Sao chép SQL" và chạy thủ công trong Supabase SQL Editor.';
-        } else if (result.error?.code === 'PGRST202') {
-          errorMessage = 'Hàm exec_sql chưa được cài đặt trong Supabase. Vui lòng cài đặt hàm này hoặc chạy SQL thủ công.';
+        console.error(
+          "❌ Failed to execute assets table setup via RPC:",
+          result.error,
+        );
+
+        let errorMessage =
+          result.error?.message || "Unknown error during table creation";
+
+        if (
+          result.error?.message?.includes("Authentication required") ||
+          result.error?.code === "PGRST301"
+        ) {
+          errorMessage =
+            'Quyền hạn hạn chế: Không thể thực hiện SQL tự động. Vui lòng sử dụng nút "Sao chép SQL" và chạy thủ công trong Supabase SQL Editor.';
+        } else if (result.error?.code === "PGRST202") {
+          errorMessage =
+            "Hàm exec_sql chưa được cài đặt trong Supabase. Vui lòng cài đặt hàm này hoặc chạy SQL thủ công.";
         }
-        
+
         throw new Error(errorMessage);
       }
 
-      console.log('✅ assets table setup successful');
+      console.log("✅ assets table setup successful");
       return { success: true };
-
     } catch (error) {
-      logger.error('❌ Failed to create assets table:', error instanceof Error ? error.message : String(error));
-      return { 
-        success: false, 
-        error: error instanceof Error ? error.message : String(error) 
+      logger.error(
+        "❌ Failed to create assets table:",
+        error instanceof Error ? error.message : String(error),
+      );
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }
@@ -703,8 +756,8 @@ export class DatabaseSetupService {
     error?: string;
   }> {
     try {
-      logger.info('🗄️ Creating label_templates table...');
-      
+      logger.info("🗄️ Creating label_templates table...");
+
       const createTableSQL = `
         CREATE TABLE IF NOT EXISTS public.label_templates (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -763,22 +816,27 @@ export class DatabaseSetupService {
         NOTIFY pgrst, 'reload schema';
       `;
 
-      const result = await safeSupabaseRpc('exec_sql', {
-        sql_query: createTableSQL
+      const result = await safeSupabaseRpc("exec_sql", {
+        sql_query: createTableSQL,
       });
 
       if (!result.success) {
-        throw new Error(result.error?.message || 'Unknown error during label_templates creation');
+        throw new Error(
+          result.error?.message ||
+            "Unknown error during label_templates creation",
+        );
       }
 
-      logger.info('✅ label_templates table setup successful');
+      logger.info("✅ label_templates table setup successful");
       return { success: true };
-
     } catch (error) {
-      logger.error('❌ Failed to create label_templates table:', error instanceof Error ? error.message : String(error));
-      return { 
-        success: false, 
-        error: error instanceof Error ? error.message : String(error) 
+      logger.error(
+        "❌ Failed to create label_templates table:",
+        error instanceof Error ? error.message : String(error),
+      );
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }
@@ -793,8 +851,8 @@ export class DatabaseSetupService {
     details: any;
   }> {
     try {
-      logger.info('🔍 Verifying schema integrity...');
-      
+      logger.info("🔍 Verifying schema integrity...");
+
       const verificationSQL = `
         WITH required_tables AS (
           SELECT unnest(ARRAY['assets', 'label_templates', 'app_config']) as table_name
@@ -834,8 +892,8 @@ export class DatabaseSetupService {
           (SELECT json_agg(table_name || '.' || column_name) FROM required_columns WHERE (table_name, column_name) NOT IN (SELECT table_name, column_name FROM existing_columns)) as missing_columns;
       `;
 
-      const result = await safeSupabaseRpc('exec_sql', {
-        sql_query: verificationSQL
+      const result = await safeSupabaseRpc("exec_sql", {
+        sql_query: verificationSQL,
       });
 
       if (!result.success || !result.data || !result.data[0]) {
@@ -843,7 +901,7 @@ export class DatabaseSetupService {
           success: false,
           missingTables: [],
           missingColumns: [],
-          details: result.error || 'No data returned from verification'
+          details: result.error || "No data returned from verification",
         };
       }
 
@@ -854,15 +912,15 @@ export class DatabaseSetupService {
         success: missingTables.length === 0 && missingColumns.length === 0,
         missingTables,
         missingColumns,
-        details: result.data[0]
+        details: result.data[0],
       };
     } catch (error: any) {
-      logger.error('Error verifying schema integrity:', error);
+      logger.error("Error verifying schema integrity:", error);
       return {
         success: false,
         missingTables: [],
         missingColumns: [],
-        details: error.message
+        details: error.message,
       };
     }
   }
@@ -875,7 +933,7 @@ export class DatabaseSetupService {
     const errors: string[] = [];
 
     try {
-      logger.info('🔧 Setting up required database tables...');
+      logger.info("🔧 Setting up required database tables...");
 
       // Check and create app_config table
       const appConfigExists = await this.checkAppConfigTableExists();
@@ -886,7 +944,7 @@ export class DatabaseSetupService {
           errors.push(`App config table: ${appConfigResult.error}`);
         }
       } else {
-        results.app_config = { success: true, message: 'Table already exists' };
+        results.app_config = { success: true, message: "Table already exists" };
       }
 
       // Setup assets table (Always run to ensure migrations/new columns are applied)
@@ -920,34 +978,44 @@ export class DatabaseSetupService {
       // 🔍 FINAL VERIFICATION
       const verification = await this.verifySchemaIntegrity();
       results.verification = verification;
-      
+
       if (!verification.success) {
         if (verification.missingTables.length > 0) {
-          errors.push(`Vẫn thiếu bảng: ${verification.missingTables.join(', ')}`);
+          errors.push(
+            `Vẫn thiếu bảng: ${verification.missingTables.join(", ")}`,
+          );
         }
         if (verification.missingColumns.length > 0) {
-          errors.push(`Vẫn thiếu cột: ${verification.missingColumns.join(', ')}`);
+          errors.push(
+            `Vẫn thiếu cột: ${verification.missingColumns.join(", ")}`,
+          );
         }
       }
 
       const overallSuccess = errors.length === 0 && verification.success;
 
-      logger.info(`${overallSuccess ? '✅' : '⚠️'} Database setup completed with ${errors.length} errors`);
+      logger.info(
+        `${overallSuccess ? "✅" : "⚠️"} Database setup completed with ${errors.length} errors`,
+      );
 
       return {
         success: overallSuccess,
         results,
         errors,
         missingColumns: verification.missingColumns,
-        missingTables: verification.missingTables
+        missingTables: verification.missingTables,
       };
-
     } catch (error) {
-      logger.error('Fatal error during database setup:', error instanceof Error ? error.message : String(error));
+      logger.error(
+        "Fatal error during database setup:",
+        error instanceof Error ? error.message : String(error),
+      );
       return {
         success: false,
         results: {},
-        errors: [`Fatal error: ${error instanceof Error ? error.message : String(error)}`]
+        errors: [
+          `Fatal error: ${error instanceof Error ? error.message : String(error)}`,
+        ],
       };
     }
   }
@@ -963,58 +1031,58 @@ export class DatabaseSetupService {
     try {
       const sampleAssets = [
         {
-          asset_code: 'LAPTOP-001',
-          asset_name: 'Dell Latitude 7420',
-          description: 'Laptop cho nhân viên phát triển',
-          category: 'COMPUTER',
-          department: 'IT',
-          location: 'Tầng 3 - Phòng IT',
-          status: 'ACTIVE',
-          condition: 'GOOD',
-          manufacturer: 'Dell',
-          model: 'Latitude 7420',
-          serial_number: 'DL7420001',
+          asset_code: "LAPTOP-001",
+          asset_name: "Dell Latitude 7420",
+          description: "Laptop cho nhân viên phát triển",
+          category: "COMPUTER",
+          department: "IT",
+          location: "Tầng 3 - Phòng IT",
+          status: "ACTIVE",
+          condition: "GOOD",
+          manufacturer: "Dell",
+          model: "Latitude 7420",
+          serial_number: "DL7420001",
           purchase_price: 25000000,
-          purchase_date: '2024-01-15',
-          notes: 'Laptop phát triển chính'
+          purchase_date: "2024-01-15",
+          notes: "Laptop phát triển chính",
         },
         {
-          asset_code: 'PRINTER-001',
-          asset_name: 'HP LaserJet Pro M404n',
-          description: 'Máy in văn phòng chính',
-          category: 'PRINTER',
-          department: 'ADMIN',
-          location: 'Tầng 2 - Phòng hành chính',
-          status: 'ACTIVE',
-          condition: 'EXCELLENT',
-          manufacturer: 'HP',
-          model: 'LaserJet Pro M404n',
-          serial_number: 'HP404001',
+          asset_code: "PRINTER-001",
+          asset_name: "HP LaserJet Pro M404n",
+          description: "Máy in văn phòng chính",
+          category: "PRINTER",
+          department: "ADMIN",
+          location: "Tầng 2 - Phòng hành chính",
+          status: "ACTIVE",
+          condition: "EXCELLENT",
+          manufacturer: "HP",
+          model: "LaserJet Pro M404n",
+          serial_number: "HP404001",
           purchase_price: 8500000,
-          purchase_date: '2024-02-20',
-          notes: 'Máy in chất lượng cao'
+          purchase_date: "2024-02-20",
+          notes: "Máy in chất lượng cao",
         },
         {
-          asset_code: 'DESK-001',
-          asset_name: 'Bàn làm việc gỗ',
-          description: 'Bàn làm việc cho nhân viên',
-          category: 'OTHER',
-          department: 'ADMIN',
-          location: 'Tầng 1 - Khu làm việc A',
-          status: 'ACTIVE',
-          condition: 'GOOD',
-          manufacturer: 'Local Supplier',
-          model: 'Standard Desk',
+          asset_code: "DESK-001",
+          asset_name: "Bàn làm việc gỗ",
+          description: "Bàn làm việc cho nhân viên",
+          category: "OTHER",
+          department: "ADMIN",
+          location: "Tầng 1 - Khu làm việc A",
+          status: "ACTIVE",
+          condition: "GOOD",
+          manufacturer: "Local Supplier",
+          model: "Standard Desk",
           purchase_price: 3200000,
-          purchase_date: '2024-01-10',
-          notes: 'Bàn làm việc tiêu chuẩn'
-        }
+          purchase_date: "2024-01-10",
+          notes: "Bàn làm việc tiêu chuẩn",
+        },
       ];
 
       const { data, error } = await supabase
-        .from('assets')
+        .from("assets")
         .insert(sampleAssets)
-        .select('id');
+        .select("id");
 
       if (error) throw error;
 
@@ -1022,15 +1090,17 @@ export class DatabaseSetupService {
 
       return {
         success: true,
-        inserted: data?.length || 0
+        inserted: data?.length || 0,
       };
-
     } catch (error) {
-      logger.error('Error inserting sample assets:', error instanceof Error ? error.message : String(error));
+      logger.error(
+        "Error inserting sample assets:",
+        error instanceof Error ? error.message : String(error),
+      );
       return {
         success: false,
         inserted: 0,
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       };
     }
   }

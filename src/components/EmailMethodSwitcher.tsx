@@ -1,104 +1,128 @@
 /**
  * 🔄 Email Method Switcher Component
- * 
+ *
  * Component để chuyển đổi nhanh từ N8N sang DIRECT SMTP
  * Đặc biệt hữu ích khi N8N host bị lỗi
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { 
-  Zap, 
-  Mail, 
-  AlertCircle, 
-  CheckCircle, 
+import { useState, useEffect, useCallback } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Zap,
+  Mail,
+  AlertCircle,
+  CheckCircle,
   ArrowRight,
   Settings,
   Loader2,
   User,
   Key,
   Eye,
-  EyeOff
-} from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { EmailConfigService } from '@/services/emailConfigService';
-import { configService } from '@/services/configService';
-import { UnifiedEmailService } from '@/services/unifiedEmailService';
-import type { EmailConfig } from '@/types/emailConfig';
+  EyeOff,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { EmailConfigService } from "@/services/emailConfigService";
+import { configService } from "@/services/configService";
+import { UnifiedEmailService } from "@/services/unifiedEmailService";
+import type { EmailConfig } from "@/types/emailConfig";
 
 interface EmailMethodSwitcherProps {
-  onMethodChanged?: (newMethod: 'N8N' | 'DIRECT') => void;
+  onMethodChanged?: (newMethod: "N8N" | "DIRECT") => void;
 }
 
-export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwitcherProps) {
+export default function EmailMethodSwitcher({
+  onMethodChanged,
+}: EmailMethodSwitcherProps) {
   const [configs, setConfigs] = useState<EmailConfig[]>([]);
   const [activeConfig, setActiveConfig] = useState<EmailConfig | null>(null);
   const [switching, setSwitching] = useState(false);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  console.log('🔄 EmailMethodSwitcher rendered:', { configs: configs.length, activeConfig: activeConfig?.config_name, loading });
+  console.log("🔄 EmailMethodSwitcher rendered:", {
+    configs: configs.length,
+    activeConfig: activeConfig?.config_name,
+    loading,
+  });
 
   const loadConfigs = useCallback(async () => {
     try {
       setLoading(true);
       const allConfigs = await EmailConfigService.getAllConfigs();
       const active = await EmailConfigService.getActiveConfig();
-      
+
       // Ensure both N8N and Gmail configs exist
-      const hasN8N = allConfigs.some(c => c.email_method === 'N8N');
-      const hasGmail = allConfigs.some(c => c.email_method === 'DIRECT' && c.smtp_host === 'smtp.gmail.com');
-      
-      console.log('📧 EmailMethodSwitcher config check:', { hasN8N, hasGmail, total: allConfigs.length });
-      
+      const hasN8N = allConfigs.some((c) => c.email_method === "N8N");
+      const hasGmail = allConfigs.some(
+        (c) => c.email_method === "DIRECT" && c.smtp_host === "smtp.gmail.com",
+      );
+
+      console.log("📧 EmailMethodSwitcher config check:", {
+        hasN8N,
+        hasGmail,
+        total: allConfigs.length,
+      });
+
       // If Gmail config missing, create a basic template
       if (!hasGmail) {
-        console.log('⚠️ Gmail config missing, creating template...');
+        console.log("⚠️ Gmail config missing, creating template...");
         try {
           await EmailConfigService.createConfig({
-            config_name: 'Gmail',
-            email_method: 'DIRECT',
-            smtp_host: 'smtp.gmail.com',
+            config_name: "Gmail",
+            email_method: "DIRECT",
+            smtp_host: "smtp.gmail.com",
             smtp_port: 587,
-            smtp_username: '',
-            smtp_password: '',
-            smtp_from_email: '',
-            smtp_from_name: '',
+            smtp_username: "",
+            smtp_password: "",
+            smtp_from_email: "",
+            smtp_from_name: "",
             smtp_use_tls: true,
             smtp_use_ssl: false,
             max_emails_per_hour: 100,
             max_emails_per_day: 1000,
             support_html: true,
             support_plaintext: true,
-            description: 'Gmail SMTP configuration template',
-            is_active: false
+            description: "Gmail SMTP configuration template",
+            is_active: false,
           });
-          
+
           // Reload configs after creating Gmail template
           const updatedConfigs = await EmailConfigService.getAllConfigs();
           setConfigs(updatedConfigs);
         } catch (createError) {
-          console.warn('Could not create Gmail template:', createError);
+          console.warn("Could not create Gmail template:", createError);
           setConfigs(allConfigs); // Use original configs
         }
       } else {
         setConfigs(allConfigs);
       }
-      
+
       setActiveConfig(active);
     } catch (error) {
-      console.error('EmailMethodSwitcher loadConfigs error:', error);
+      console.error("EmailMethodSwitcher loadConfigs error:", error);
       toast({
         title: "Lỗi tải cấu hình",
         description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -109,42 +133,43 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
     loadConfigs();
   }, [loadConfigs]);
 
-  const switchToMethod = async (targetMethod: 'N8N' | 'DIRECT') => {
+  const switchToMethod = async (targetMethod: "N8N" | "DIRECT") => {
     try {
       setSwitching(true);
-      
+
       // Tìm config với method mong muốn
-      const targetConfig = configs.find(c => c.email_method === targetMethod);
-      
+      const targetConfig = configs.find((c) => c.email_method === targetMethod);
+
       if (!targetConfig) {
         // Nếu không có config, tạo mới (chỉ cho DIRECT)
-        if (targetMethod === 'DIRECT') {
+        if (targetMethod === "DIRECT") {
           await createDefaultDirectConfig();
         } else {
-          throw new Error(`Không tìm thấy cấu hình ${targetMethod}. N8N config should already exist.`);
+          throw new Error(
+            `Không tìm thấy cấu hình ${targetMethod}. N8N config should already exist.`,
+          );
         }
         return;
       }
 
       // Chuyển active config
       await EmailConfigService.switchActiveConfig(targetConfig.config_name);
-      
+
       // Reload configs
       await loadConfigs();
-      
+
       onMethodChanged?.(targetMethod);
-      
+
       toast({
         title: "Chuyển đổi thành công",
         description: `Đã chuyển sang phương thức ${targetMethod}`,
-        variant: "default"
+        variant: "default",
       });
-
     } catch (error) {
       toast({
         title: "Lỗi chuyển đổi",
         description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setSwitching(false);
@@ -159,101 +184,101 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
   const createDefaultN8NConfig = async () => {
     try {
       const defaultN8NConfig = {
-        config_name: 'N8N Default',
-        email_method: 'N8N' as const,
+        config_name: "N8N Default",
+        email_method: "N8N" as const,
         is_active: true,
-        description: 'Default N8N webhook configuration for HR automation',
-        n8n_webhook_url: 'https://n8n.kienthanhtin.com/webhook/hr-automation',
+        description: "Default N8N webhook configuration for HR automation",
+        n8n_webhook_url: "https://n8n.kienthanhtin.com/webhook/hr-automation",
         support_html: true,
         support_plaintext: true,
         max_emails_per_hour: 1000,
-        max_emails_per_day: 5000
+        max_emails_per_day: 5000,
       };
 
       await EmailConfigService.createConfig(defaultN8NConfig);
       await loadConfigs();
-      
+
       toast({
         title: "N8N cấu hình đã tạo",
         description: "N8N Workflow đã sẵn sàng để sử dụng",
-        variant: "default"
+        variant: "default",
       });
     } catch (error) {
       toast({
         title: "Lỗi tạo N8N config",
         description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
 
   const [showSenderDialog, setShowSenderDialog] = useState(false);
   const [senderForm, setSenderForm] = useState({
-    senderEmail: '',
-    senderName: '',
-    password: '',
-    passwordType: 'app_password' as 'app_password' | 'personal'
+    senderEmail: "",
+    senderName: "",
+    password: "",
+    passwordType: "app_password" as "app_password" | "personal",
   });
   const [showPassword, setShowPassword] = useState(false);
-  
+
   // State for editing existing config
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [editingConfig, setEditingConfig] = useState<EmailConfig | null>(null);
   const [editForm, setEditForm] = useState({
-    config_name: '',
-    email_method: 'DIRECT' as 'DIRECT' | 'N8N',
-    smtp_host: '',
+    config_name: "",
+    email_method: "DIRECT" as "DIRECT" | "N8N",
+    smtp_host: "",
     smtp_port: 587,
-    smtp_username: '',
-    smtp_password: '',
-    smtp_from_email: '',
-    smtp_from_name: '',
+    smtp_username: "",
+    smtp_password: "",
+    smtp_from_email: "",
+    smtp_from_name: "",
     smtp_use_tls: true,
     smtp_use_ssl: false,
-    n8n_webhook_url: '',
-    description: '',
+    n8n_webhook_url: "",
+    description: "",
     max_emails_per_hour: 100,
-    max_emails_per_day: 1000
+    max_emails_per_day: 1000,
   });
   const [showEditPassword, setShowEditPassword] = useState(false);
-  
+
   // State for testing email
   const [testing, setTesting] = useState(false);
-  const [testEmail, setTestEmail] = useState('');
+  const [testEmail, setTestEmail] = useState("");
 
   const openEditConfig = async (config: EmailConfig) => {
     setEditingConfig(config);
-    
+
     // Load password from standard SMTP config
-    let loadedPassword = '';
+    let loadedPassword = "";
     try {
       // Get password from standard smtp_password key
-      const passwordConfig = await configService.getConfig('smtp_password');
+      const passwordConfig = await configService.getConfig("smtp_password");
       if (passwordConfig?.value) {
         loadedPassword = passwordConfig.value;
       }
     } catch (error) {
-      console.warn('Could not load existing password:', error);
+      console.warn("Could not load existing password:", error);
     }
-    
+
     setEditForm({
       config_name: config.config_name,
       email_method: config.email_method,
-      smtp_host: config.smtp_host ?? '',
+      smtp_host: config.smtp_host ?? "",
       smtp_port: config.smtp_port ?? 587,
-      smtp_username: config.smtp_username ?? '',
+      smtp_username: config.smtp_username ?? "",
       smtp_password: loadedPassword, // Load existing password
-      smtp_from_email: config.smtp_from_email ?? '',
-      smtp_from_name: config.smtp_from_name ?? '',
+      smtp_from_email: config.smtp_from_email ?? "",
+      smtp_from_name: config.smtp_from_name ?? "",
       smtp_use_tls: config.smtp_use_tls ?? true,
       smtp_use_ssl: config.smtp_use_ssl ?? false,
-      n8n_webhook_url: config.n8n_webhook_url ?? '',
-      description: config.description ?? '',
+      n8n_webhook_url: config.n8n_webhook_url ?? "",
+      description: config.description ?? "",
       max_emails_per_hour: config.max_emails_per_hour ?? 100,
-      max_emails_per_day: config.max_emails_per_day ?? 1000
+      max_emails_per_day: config.max_emails_per_day ?? 1000,
     });
     setShowEditDialog(true);
-    setTestEmail(''); // Reset test email
+    setTestEmail(""); // Reset test email
   };
 
   const updateConfig = async () => {
@@ -261,58 +286,65 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
 
     try {
       setSwitching(true);
-      await EmailConfigService.updateConfig(editingConfig.config_name, editForm);
+      await EmailConfigService.updateConfig(
+        editingConfig.config_name,
+        editForm,
+      );
       await loadConfigs();
       setShowEditDialog(false);
       setEditingConfig(null);
-      
+
       toast({
         title: "Cập nhật thành công",
         description: `Đã cập nhật cấu hình ${editForm.config_name}`,
-        variant: "default"
+        variant: "default",
       });
     } catch (error) {
       toast({
         title: "Lỗi cập nhật",
         description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setSwitching(false);
     }
   };
 
-
   // Helper function to send test email using unified service
   const sendTestEmailMessage = async (): Promise<void> => {
     // Additional validation before sending
-    if (!testEmail || typeof testEmail !== 'string') {
-      throw new Error('Email recipient is required');
+    if (!testEmail || typeof testEmail !== "string") {
+      throw new Error("Email recipient is required");
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(testEmail)) {
-      throw new Error('Invalid email format');
+      throw new Error("Invalid email format");
     }
 
-    console.log('📧 Sending test email via UnifiedEmailService:', {
+    console.log("📧 Sending test email via UnifiedEmailService:", {
       to: testEmail,
-      subject: "Test Email từ HR System"
+      subject: "Test Email từ HR System",
     });
 
     const emailResult = await UnifiedEmailService.sendEmail({
       to: testEmail,
       subject: "Test Email từ HR System",
-      htmlContent: "<div style='font-family: Arial, sans-serif;'><h2>Test Email từ HR System</h2><p>Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác.</p><hr><p><strong>Thời gian:</strong> " + new Date().toLocaleString('vi-VN') + "</p></div>",
-      textContent: "Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác.\n\nThời gian: " + new Date().toLocaleString('vi-VN')
+      htmlContent:
+        "<div style='font-family: Arial, sans-serif;'><h2>Test Email từ HR System</h2><p>Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác.</p><hr><p><strong>Thời gian:</strong> " +
+        new Date().toLocaleString("vi-VN") +
+        "</p></div>",
+      textContent:
+        "Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác.\n\nThời gian: " +
+        new Date().toLocaleString("vi-VN"),
     });
 
-    console.log('📧 Test email result:', emailResult);
+    console.log("📧 Test email result:", emailResult);
 
     toast({
       title: emailResult.success ? "Test thành công!" : "Test thất bại",
       description: emailResult.message,
-      variant: emailResult.success ? "default" : "destructive"
+      variant: emailResult.success ? "default" : "destructive",
     });
   };
 
@@ -321,7 +353,7 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
       toast({
         title: "Thiếu thông tin",
         description: "Vui lòng nhập email để test",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
@@ -332,7 +364,7 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
       toast({
         title: "Email không hợp lệ",
         description: "Vui lòng nhập địa chỉ email đúng định dạng",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
@@ -341,24 +373,23 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
       setTesting(true);
 
       // Debug logging - show current form data
-      console.log('🔍 Testing email with current form data:', {
+      console.log("🔍 Testing email with current form data:", {
         config_name: editForm.config_name,
         email_method: editForm.email_method,
         smtp_host: editForm.smtp_host,
         smtp_username: editForm.smtp_username,
-        test_email: testEmail
+        test_email: testEmail,
       });
 
       // Use UnifiedEmailService which will automatically use active config
       // No need for manual SMTP validation since UnifiedEmailService handles it
       await sendTestEmailMessage();
-
     } catch (error) {
-      console.error('Email test error:', error);
+      console.error("Email test error:", error);
       toast({
         title: "Lỗi test email",
         description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setTesting(false);
@@ -370,46 +401,53 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
       toast({
         title: "Thiếu thông tin",
         description: "Vui lòng điền đầy đủ email và password",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
 
     const directConfig = {
-      config_name: `SMTP-${senderForm.senderEmail.split('@')[0]}`,
-      email_method: 'DIRECT' as const,
+      config_name: `SMTP-${senderForm.senderEmail.split("@")[0]}`,
+      email_method: "DIRECT" as const,
       is_active: true,
       description: `SMTP cho ${senderForm.senderEmail} - thay thế N8N`,
-      smtp_host: 'smtp.gmail.com',
+      smtp_host: "smtp.gmail.com",
       smtp_port: 587,
       smtp_username: senderForm.senderEmail,
       smtp_password: senderForm.password,
       smtp_from_email: senderForm.senderEmail,
-      smtp_from_name: senderForm.senderName || 'HR Team',
+      smtp_from_name: senderForm.senderName || "HR Team",
       smtp_use_tls: true,
       smtp_use_ssl: false,
-      max_emails_per_hour: senderForm.passwordType === 'app_password' ? 500 : 100,
-      max_emails_per_day: senderForm.passwordType === 'app_password' ? 2000 : 500,
+      max_emails_per_hour:
+        senderForm.passwordType === "app_password" ? 500 : 100,
+      max_emails_per_day:
+        senderForm.passwordType === "app_password" ? 2000 : 500,
       support_html: true,
-      support_plaintext: true
+      support_plaintext: true,
     };
 
     try {
       await EmailConfigService.createConfig(directConfig);
       await loadConfigs();
       setShowSenderDialog(false);
-      setSenderForm({ senderEmail: '', senderName: '', password: '', passwordType: 'app_password' });
-      
+      setSenderForm({
+        senderEmail: "",
+        senderName: "",
+        password: "",
+        passwordType: "app_password",
+      });
+
       toast({
         title: "Tạo cấu hình thành công",
         description: `SMTP cho ${senderForm.senderEmail} đã sẵn sàng`,
-        variant: "default"
+        variant: "default",
       });
     } catch (error) {
       toast({
         title: "Lỗi tạo cấu hình",
         description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -430,8 +468,8 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
   }
 
   const currentMethod = activeConfig?.email_method;
-  const hasN8NConfig = configs.some(c => c.email_method === 'N8N');
-  const hasDirectConfig = configs.some(c => c.email_method === 'DIRECT');
+  const hasN8NConfig = configs.some((c) => c.email_method === "N8N");
+  const hasDirectConfig = configs.some((c) => c.email_method === "DIRECT");
 
   return (
     <Card>
@@ -448,12 +486,12 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
             <div>
               <p className="font-medium">Phương thức hiện tại:</p>
               <div className="flex items-center gap-2 mt-1">
-                {currentMethod === 'N8N' ? (
+                {currentMethod === "N8N" ? (
                   <>
                     <Zap className="h-4 w-4 text-blue-500" />
                     <Badge variant="default">N8N Workflow</Badge>
                   </>
-                ) : currentMethod === 'DIRECT' ? (
+                ) : currentMethod === "DIRECT" ? (
                   <>
                     <Mail className="h-4 w-4 text-green-500" />
                     <Badge variant="default">SMTP Trực tiếp</Badge>
@@ -465,9 +503,7 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
             </div>
             {activeConfig && (
               <div className="flex items-center gap-2">
-                <Badge variant="outline">
-                  {activeConfig.config_name}
-                </Badge>
+                <Badge variant="outline">{activeConfig.config_name}</Badge>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -499,17 +535,17 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                 <CheckCircle className="h-4 w-4 text-green-500" />
               )}
               <Button
-                variant={currentMethod === 'DIRECT' ? 'secondary' : 'default'}
+                variant={currentMethod === "DIRECT" ? "secondary" : "default"}
                 size="sm"
-                disabled={switching || currentMethod === 'DIRECT'}
-                onClick={() => switchToMethod('DIRECT')}
+                disabled={switching || currentMethod === "DIRECT"}
+                onClick={() => switchToMethod("DIRECT")}
               >
                 {switching ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
-                ) : currentMethod === 'DIRECT' ? (
-                  'Đang sử dụng'
+                ) : currentMethod === "DIRECT" ? (
+                  "Đang sử dụng"
                 ) : (
-                  'Chuyển sang'
+                  "Chuyển sang"
                 )}
               </Button>
             </div>
@@ -521,9 +557,7 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
               <Zap className="h-5 w-5 text-blue-500" />
               <div>
                 <p className="font-medium">N8N Workflow</p>
-                <p className="text-sm text-gray-600">
-                  Gửi qua N8N automation
-                </p>
+                <p className="text-sm text-gray-600">Gửi qua N8N automation</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -531,19 +565,19 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                 <CheckCircle className="h-4 w-4 text-green-500" />
               )}
               <Button
-                variant={currentMethod === 'N8N' ? 'secondary' : 'outline'}
+                variant={currentMethod === "N8N" ? "secondary" : "outline"}
                 size="sm"
-                disabled={switching || currentMethod === 'N8N' || !hasN8NConfig}
-                onClick={() => switchToMethod('N8N')}
+                disabled={switching || currentMethod === "N8N" || !hasN8NConfig}
+                onClick={() => switchToMethod("N8N")}
               >
                 {switching ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
-                ) : currentMethod === 'N8N' ? (
-                  'Đang sử dụng'
+                ) : currentMethod === "N8N" ? (
+                  "Đang sử dụng"
                 ) : !hasN8NConfig ? (
-                  'Chưa có config'
+                  "Chưa có config"
                 ) : (
-                  'Chuyển sang'
+                  "Chuyển sang"
                 )}
               </Button>
             </div>
@@ -567,7 +601,7 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
         )}
 
         {/* Migration Flow Visual */}
-        {currentMethod === 'N8N' && (
+        {currentMethod === "N8N" && (
           <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
             <div className="flex items-center gap-2 text-yellow-800">
               <AlertCircle className="h-4 w-4" />
@@ -605,7 +639,12 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                 type="email"
                 placeholder="example@gmail.com hoặc it@kienthanhtin.com"
                 value={senderForm.senderEmail}
-                onChange={(e) => setSenderForm(prev => ({ ...prev, senderEmail: e.target.value }))}
+                onChange={(e) =>
+                  setSenderForm((prev) => ({
+                    ...prev,
+                    senderEmail: e.target.value,
+                  }))
+                }
               />
             </div>
 
@@ -616,17 +655,26 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                 id="senderName"
                 placeholder="HR Team - Kiên Thành Tín"
                 value={senderForm.senderName}
-                onChange={(e) => setSenderForm(prev => ({ ...prev, senderName: e.target.value }))}
+                onChange={(e) =>
+                  setSenderForm((prev) => ({
+                    ...prev,
+                    senderName: e.target.value,
+                  }))
+                }
               />
             </div>
 
             {/* Loại password */}
             <div>
               <Label>Loại mật khẩu</Label>
-              <Select 
-                value={senderForm.passwordType} 
-                onValueChange={(value: 'app_password' | 'personal') => 
-                  setSenderForm(prev => ({ ...prev, passwordType: value, password: '' }))
+              <Select
+                value={senderForm.passwordType}
+                onValueChange={(value: "app_password" | "personal") =>
+                  setSenderForm((prev) => ({
+                    ...prev,
+                    passwordType: value,
+                    password: "",
+                  }))
                 }
               >
                 <SelectTrigger>
@@ -636,9 +684,7 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                   <SelectItem value="app_password">
                     App Password (Google) - Khuyến nghị
                   </SelectItem>
-                  <SelectItem value="personal">
-                    Mật khẩu cá nhân
-                  </SelectItem>
+                  <SelectItem value="personal">Mật khẩu cá nhân</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -646,19 +692,26 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
             {/* Password */}
             <div>
               <Label htmlFor="password">
-                {senderForm.passwordType === 'app_password' ? 'App Password *' : 'Mật khẩu *'}
+                {senderForm.passwordType === "app_password"
+                  ? "App Password *"
+                  : "Mật khẩu *"}
               </Label>
               <div className="relative">
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder={
-                    senderForm.passwordType === 'app_password' 
-                      ? "16 ký tự từ Google App Password" 
+                    senderForm.passwordType === "app_password"
+                      ? "16 ký tự từ Google App Password"
                       : "Mật khẩu Gmail của bạn"
                   }
                   value={senderForm.password}
-                  onChange={(e) => setSenderForm(prev => ({ ...prev, password: e.target.value }))}
+                  onChange={(e) =>
+                    setSenderForm((prev) => ({
+                      ...prev,
+                      password: e.target.value,
+                    }))
+                  }
                 />
                 <Button
                   type="button"
@@ -667,19 +720,25 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                   className="absolute right-0 top-0 h-full px-3"
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
                 </Button>
               </div>
-              
+
               {/* Password helper */}
-              {senderForm.passwordType === 'app_password' && (
+              {senderForm.passwordType === "app_password" && (
                 <p className="text-xs text-blue-600 mt-1">
-                  ℹ️ Tạo App Password tại: Google Account → Security → 2-Step Verification → App passwords
+                  ℹ️ Tạo App Password tại: Google Account → Security → 2-Step
+                  Verification → App passwords
                 </p>
               )}
-              {senderForm.passwordType === 'personal' && (
+              {senderForm.passwordType === "personal" && (
                 <div className="text-xs text-amber-600 mt-1">
-                  ⚠️ Cần bật "Less secure app access" hoặc dùng App Password để bảo mật hơn
+                  ⚠️ Cần bật "Less secure app access" hoặc dùng App Password để
+                  bảo mật hơn
                 </div>
               )}
             </div>
@@ -724,7 +783,12 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
               <Input
                 id="editConfigName"
                 value={editForm.config_name}
-                onChange={(e) => setEditForm(prev => ({ ...prev, config_name: e.target.value }))}
+                onChange={(e) =>
+                  setEditForm((prev) => ({
+                    ...prev,
+                    config_name: e.target.value,
+                  }))
+                }
                 placeholder="Tên cấu hình..."
               />
             </div>
@@ -735,7 +799,12 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
               <Input
                 id="editDescription"
                 value={editForm.description}
-                onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
+                onChange={(e) =>
+                  setEditForm((prev) => ({
+                    ...prev,
+                    description: e.target.value,
+                  }))
+                }
                 placeholder="Mô tả cấu hình..."
               />
             </div>
@@ -743,10 +812,10 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
             {/* Phương thức email */}
             <div>
               <Label>Phương thức gửi email</Label>
-              <Select 
-                value={editForm.email_method} 
-                onValueChange={(value: 'DIRECT' | 'N8N') => 
-                  setEditForm(prev => ({ ...prev, email_method: value }))
+              <Select
+                value={editForm.email_method}
+                onValueChange={(value: "DIRECT" | "N8N") =>
+                  setEditForm((prev) => ({ ...prev, email_method: value }))
                 }
               >
                 <SelectTrigger>
@@ -760,17 +829,22 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
             </div>
 
             {/* Cấu hình SMTP (chỉ hiển thị khi method = DIRECT) */}
-            {editForm.email_method === 'DIRECT' && (
+            {editForm.email_method === "DIRECT" && (
               <div className="space-y-4 p-4 border rounded-lg">
                 <h4 className="font-medium text-sm">Cấu hình SMTP</h4>
-                
+
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="editSmtpHost">SMTP Host</Label>
                     <Input
                       id="editSmtpHost"
                       value={editForm.smtp_host}
-                      onChange={(e) => setEditForm(prev => ({ ...prev, smtp_host: e.target.value }))}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          smtp_host: e.target.value,
+                        }))
+                      }
                       placeholder="smtp.gmail.com"
                     />
                   </div>
@@ -780,7 +854,12 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                       id="editSmtpPort"
                       type="number"
                       value={editForm.smtp_port}
-                      onChange={(e) => setEditForm(prev => ({ ...prev, smtp_port: parseInt(e.target.value) || 587 }))}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          smtp_port: parseInt(e.target.value) || 587,
+                        }))
+                      }
                       placeholder="587"
                     />
                   </div>
@@ -791,7 +870,12 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                   <Input
                     id="editSmtpUsername"
                     value={editForm.smtp_username}
-                    onChange={(e) => setEditForm(prev => ({ ...prev, smtp_username: e.target.value }))}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        smtp_username: e.target.value,
+                      }))
+                    }
                     placeholder="your-email@gmail.com"
                   />
                 </div>
@@ -800,7 +884,8 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                   <Label htmlFor="editSmtpPassword">Password</Label>
                   {editingConfig && !editForm.smtp_password && (
                     <p className="text-xs text-amber-600 mb-1">
-                      ⚠️ Password không hiển thị vì lý do bảo mật. Nhập lại để test hoặc cập nhật.
+                      ⚠️ Password không hiển thị vì lý do bảo mật. Nhập lại để
+                      test hoặc cập nhật.
                     </p>
                   )}
                   <div className="relative">
@@ -809,9 +894,16 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                       type={showEditPassword ? "text" : "password"}
                       value={editForm.smtp_password}
                       onChange={(e) => {
-                        setEditForm(prev => ({ ...prev, smtp_password: e.target.value }));
+                        setEditForm((prev) => ({
+                          ...prev,
+                          smtp_password: e.target.value,
+                        }));
                       }}
-                      placeholder={editingConfig ? "Nhập lại password để test/cập nhật" : "App Password hoặc mật khẩu"}
+                      placeholder={
+                        editingConfig
+                          ? "Nhập lại password để test/cập nhật"
+                          : "App Password hoặc mật khẩu"
+                      }
                     />
                     <Button
                       type="button"
@@ -820,7 +912,11 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                       className="absolute right-0 top-0 h-full px-3"
                       onClick={() => setShowEditPassword(!showEditPassword)}
                     >
-                      {showEditPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showEditPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
                     </Button>
                   </div>
                 </div>
@@ -832,7 +928,12 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                       id="editFromEmail"
                       type="email"
                       value={editForm.smtp_from_email}
-                      onChange={(e) => setEditForm(prev => ({ ...prev, smtp_from_email: e.target.value }))}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          smtp_from_email: e.target.value,
+                        }))
+                      }
                       placeholder="hr@company.com"
                     />
                   </div>
@@ -841,7 +942,12 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                     <Input
                       id="editFromName"
                       value={editForm.smtp_from_name}
-                      onChange={(e) => setEditForm(prev => ({ ...prev, smtp_from_name: e.target.value }))}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          smtp_from_name: e.target.value,
+                        }))
+                      }
                       placeholder="HR Team"
                     />
                   </div>
@@ -854,7 +960,12 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                       id="editMaxHour"
                       type="number"
                       value={editForm.max_emails_per_hour}
-                      onChange={(e) => setEditForm(prev => ({ ...prev, max_emails_per_hour: parseInt(e.target.value) || 100 }))}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          max_emails_per_hour: parseInt(e.target.value) || 100,
+                        }))
+                      }
                       placeholder="100"
                     />
                   </div>
@@ -864,7 +975,12 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                       id="editMaxDay"
                       type="number"
                       value={editForm.max_emails_per_day}
-                      onChange={(e) => setEditForm(prev => ({ ...prev, max_emails_per_day: parseInt(e.target.value) || 1000 }))}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          max_emails_per_day: parseInt(e.target.value) || 1000,
+                        }))
+                      }
                       placeholder="1000"
                     />
                   </div>
@@ -873,16 +989,21 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
             )}
 
             {/* Cấu hình N8N (chỉ hiển thị khi method = N8N) */}
-            {editForm.email_method === 'N8N' && (
+            {editForm.email_method === "N8N" && (
               <div className="space-y-4 p-4 border rounded-lg">
                 <h4 className="font-medium text-sm">Cấu hình N8N</h4>
-                
+
                 <div>
                   <Label htmlFor="editN8nUrl">N8N Webhook URL</Label>
                   <Input
                     id="editN8nUrl"
                     value={editForm.n8n_webhook_url}
-                    onChange={(e) => setEditForm(prev => ({ ...prev, n8n_webhook_url: e.target.value }))}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        n8n_webhook_url: e.target.value,
+                      }))
+                    }
                     placeholder="https://n8n.kienthanhtin.com/webhook/hr-automation"
                   />
                 </div>
@@ -894,7 +1015,12 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                       id="editN8nMaxHour"
                       type="number"
                       value={editForm.max_emails_per_hour}
-                      onChange={(e) => setEditForm(prev => ({ ...prev, max_emails_per_hour: parseInt(e.target.value) || 1000 }))}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          max_emails_per_hour: parseInt(e.target.value) || 1000,
+                        }))
+                      }
                       placeholder="1000"
                     />
                   </div>
@@ -904,7 +1030,12 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                       id="editN8nMaxDay"
                       type="number"
                       value={editForm.max_emails_per_day}
-                      onChange={(e) => setEditForm(prev => ({ ...prev, max_emails_per_day: parseInt(e.target.value) || 5000 }))}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          max_emails_per_day: parseInt(e.target.value) || 5000,
+                        }))
+                      }
                       placeholder="5000"
                     />
                   </div>
@@ -918,18 +1049,21 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                 <Mail className="h-4 w-4" />
                 Test Email qua Unified System
               </h4>
-              
+
               {/* Info about unified system */}
               <div className="p-2 bg-green-100 border border-green-300 rounded text-sm">
-                <p className="font-medium text-green-800">🚀 Real Nodemailer Backend</p>
+                <p className="font-medium text-green-800">
+                  🚀 Real Nodemailer Backend
+                </p>
                 <p className="text-green-700 text-xs mt-1">
-                  <strong>📧 Email thật với Nodemailer!</strong> Backend server localhost:3001 với HTML/plaintext, AI generation, templates.
+                  <strong>📧 Email thật với Nodemailer!</strong> Backend server
+                  localhost:3001 với HTML/plaintext, AI generation, templates.
                 </p>
                 <p className="text-green-600 text-xs mt-1">
                   Hỗ trợ Gmail SMTP với App Password. Kiểm tra console để debug.
                 </p>
               </div>
-              
+
               <div>
                 <Label htmlFor="testEmail">Email nhận test</Label>
                 <Input

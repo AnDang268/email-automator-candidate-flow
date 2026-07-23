@@ -6,7 +6,7 @@
 // Base interface cho tất cả AI providers
 export interface AIProvider {
   name: string;
-  type: 'gemini' | 'openai' | 'claude' | 'custom';
+  type: "gemini" | "openai" | "claude" | "custom";
   endpoint: string;
   apiKey: string;
   model: string;
@@ -21,7 +21,7 @@ export interface AIProvider {
 export interface AIRequest {
   prompt: string;
   context?: string;
-  format?: 'json' | 'text';
+  format?: "json" | "text";
   options?: Record<string, any>;
 }
 
@@ -61,7 +61,7 @@ export abstract class BaseAIProvider {
 
   protected validateRequest(request: AIRequest): void {
     if (!request.prompt || request.prompt.trim().length === 0) {
-      throw new Error('Prompt is required');
+      throw new Error("Prompt is required");
     }
   }
 }
@@ -73,24 +73,27 @@ export class GeminiProvider extends BaseAIProvider {
 
     try {
       const payload = {
-        contents: [{
-          parts: [{ text: request.prompt }]
-        }],
+        contents: [
+          {
+            parts: [{ text: request.prompt }],
+          },
+        ],
         generationConfig: {
           temperature: this.config.config.temperature,
           maxOutputTokens: this.config.config.maxTokens,
-          responseMimeType: request.format === 'json' ? 'application/json' : 'text/plain'
-        }
+          responseMimeType:
+            request.format === "json" ? "application/json" : "text/plain",
+        },
       };
 
       const response = await fetch(
         `${this.config.endpoint}?key=${this.config.apiKey}`,
         {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(this.config.config.timeout)
-        }
+          signal: AbortSignal.timeout(this.config.config.timeout),
+        },
       );
 
       if (!response.ok) {
@@ -98,31 +101,31 @@ export class GeminiProvider extends BaseAIProvider {
       }
 
       const data = await response.json();
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
 
       return {
         success: true,
         data: {
           text,
           usage: data.usageMetadata,
-          metadata: { model: this.config.model }
+          metadata: { model: this.config.model },
         },
-        provider: 'gemini',
-        model: this.config.model
+        provider: "gemini",
+        model: this.config.model,
       };
     } catch (error) {
       return {
         success: false,
         error: this.formatError(error),
-        provider: 'gemini',
-        model: this.config.model
+        provider: "gemini",
+        model: this.config.model,
       };
     }
   }
 
   async validateConfig(): Promise<boolean> {
     try {
-      const testRequest: AIRequest = { prompt: 'Test connection' };
+      const testRequest: AIRequest = { prompt: "Test connection" };
       const result = await this.generateContent(testRequest);
       return result.success;
     } catch {
@@ -133,7 +136,7 @@ export class GeminiProvider extends BaseAIProvider {
   getModelInfo() {
     return {
       name: this.config.model,
-      capabilities: ['text_generation', 'json_mode', 'function_calling']
+      capabilities: ["text_generation", "json_mode", "function_calling"],
     };
   }
 }
@@ -146,20 +149,22 @@ export class OpenAIProvider extends BaseAIProvider {
     try {
       const payload = {
         model: this.config.model,
-        messages: [{ role: 'user', content: request.prompt }],
+        messages: [{ role: "user", content: request.prompt }],
         temperature: this.config.config.temperature,
         max_tokens: this.config.config.maxTokens,
-        ...(request.format === 'json' && { response_format: { type: 'json_object' } })
+        ...(request.format === "json" && {
+          response_format: { type: "json_object" },
+        }),
       };
 
       const response = await fetch(this.config.endpoint, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.config.apiKey}`
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.config.apiKey}`,
         },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(this.config.config.timeout)
+        signal: AbortSignal.timeout(this.config.config.timeout),
       });
 
       if (!response.ok) {
@@ -167,31 +172,31 @@ export class OpenAIProvider extends BaseAIProvider {
       }
 
       const data = await response.json();
-      const text = data.choices?.[0]?.message?.content || '';
+      const text = data.choices?.[0]?.message?.content || "";
 
       return {
         success: true,
         data: {
           text,
           usage: data.usage,
-          metadata: { model: data.model }
+          metadata: { model: data.model },
         },
-        provider: 'openai',
-        model: this.config.model
+        provider: "openai",
+        model: this.config.model,
       };
     } catch (error) {
       return {
         success: false,
         error: this.formatError(error),
-        provider: 'openai',
-        model: this.config.model
+        provider: "openai",
+        model: this.config.model,
       };
     }
   }
 
   async validateConfig(): Promise<boolean> {
     try {
-      const testRequest: AIRequest = { prompt: 'Test connection' };
+      const testRequest: AIRequest = { prompt: "Test connection" };
       const result = await this.generateContent(testRequest);
       return result.success;
     } catch {
@@ -202,7 +207,12 @@ export class OpenAIProvider extends BaseAIProvider {
   getModelInfo() {
     return {
       name: this.config.model,
-      capabilities: ['text_generation', 'json_mode', 'function_calling', 'vision']
+      capabilities: [
+        "text_generation",
+        "json_mode",
+        "function_calling",
+        "vision",
+      ],
     };
   }
 }
@@ -217,18 +227,18 @@ export class ClaudeProvider extends BaseAIProvider {
         model: this.config.model,
         max_tokens: this.config.config.maxTokens,
         temperature: this.config.config.temperature,
-        messages: [{ role: 'user', content: request.prompt }]
+        messages: [{ role: "user", content: request.prompt }],
       };
 
       const response = await fetch(this.config.endpoint, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': this.config.apiKey,
-          'anthropic-version': '2023-06-01'
+          "Content-Type": "application/json",
+          "x-api-key": this.config.apiKey,
+          "anthropic-version": "2023-06-01",
         },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(this.config.config.timeout)
+        signal: AbortSignal.timeout(this.config.config.timeout),
       });
 
       if (!response.ok) {
@@ -236,31 +246,31 @@ export class ClaudeProvider extends BaseAIProvider {
       }
 
       const data = await response.json();
-      const text = data.content?.[0]?.text || '';
+      const text = data.content?.[0]?.text || "";
 
       return {
         success: true,
         data: {
           text,
           usage: data.usage,
-          metadata: { model: data.model }
+          metadata: { model: data.model },
         },
-        provider: 'claude',
-        model: this.config.model
+        provider: "claude",
+        model: this.config.model,
       };
     } catch (error) {
       return {
         success: false,
         error: this.formatError(error),
-        provider: 'claude',
-        model: this.config.model
+        provider: "claude",
+        model: this.config.model,
       };
     }
   }
 
   async validateConfig(): Promise<boolean> {
     try {
-      const testRequest: AIRequest = { prompt: 'Test connection' };
+      const testRequest: AIRequest = { prompt: "Test connection" };
       const result = await this.generateContent(testRequest);
       return result.success;
     } catch {
@@ -271,7 +281,7 @@ export class ClaudeProvider extends BaseAIProvider {
   getModelInfo() {
     return {
       name: this.config.model,
-      capabilities: ['text_generation', 'large_context', 'reasoning']
+      capabilities: ["text_generation", "large_context", "reasoning"],
     };
   }
 }

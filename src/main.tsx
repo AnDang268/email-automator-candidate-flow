@@ -4,35 +4,39 @@ import "./index.css";
 import "./config/i18n";
 
 // Polyfill Buffer for browser environment (required by pdf-parse and other Node.js libraries)
-import { Buffer } from 'buffer';
+import { Buffer } from "buffer";
 window.Buffer = Buffer;
 
 // Enhanced error handling to suppress Chrome extension and runtime errors
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   // Handle unhandled promise rejections
-  window.addEventListener('unhandledrejection', (event) => {
-    const message = event.reason?.message || '';
+  window.addEventListener("unhandledrejection", (event) => {
+    const message = event.reason?.message || "";
 
     // Suppress Chrome extension and runtime errors that don't affect functionality
-    if (message.includes('message port closed') ||
-        message.includes('Extension context') ||
-        message.includes('chrome-extension') ||
-        message.includes('runtime.lastError')) {
+    if (
+      message.includes("message port closed") ||
+      message.includes("Extension context") ||
+      message.includes("chrome-extension") ||
+      message.includes("runtime.lastError")
+    ) {
       event.preventDefault();
       return;
     }
   });
 
   // Handle general JavaScript errors
-  window.addEventListener('error', (event) => {
-    const message = event.message || '';
+  window.addEventListener("error", (event) => {
+    const message = event.message || "";
 
     // Auto-recover from failed dynamic import (chunk fetch) by reloading once
-    if (message.includes('Failed to fetch dynamically imported module') ||
-        message.includes('Importing a module script failed')) {
-      const hasReloaded = sessionStorage.getItem('reloaded_after_chunk_error');
+    if (
+      message.includes("Failed to fetch dynamically imported module") ||
+      message.includes("Importing a module script failed")
+    ) {
+      const hasReloaded = sessionStorage.getItem("reloaded_after_chunk_error");
       if (!hasReloaded) {
-        sessionStorage.setItem('reloaded_after_chunk_error', '1');
+        sessionStorage.setItem("reloaded_after_chunk_error", "1");
         // Hard reload to refresh asset cache/CDN
         window.location.reload();
         return;
@@ -40,9 +44,11 @@ if (typeof window !== 'undefined') {
     }
 
     // Suppress Chrome extension errors
-    if (message.includes('chrome-extension') ||
-        message.includes('runtime.lastError') ||
-        event.filename?.includes('chrome-extension')) {
+    if (
+      message.includes("chrome-extension") ||
+      message.includes("runtime.lastError") ||
+      event.filename?.includes("chrome-extension")
+    ) {
       event.preventDefault();
       return;
     }
@@ -51,13 +57,15 @@ if (typeof window !== 'undefined') {
   // Override console.error to filter out runtime errors
   const originalError = console.error;
   console.error = (...args) => {
-    const message = args.join(' ');
+    const message = args.join(" ");
 
     // Don't log Chrome extension or runtime errors
-    if (message.includes('runtime.lastError') ||
-        message.includes('message port closed') ||
-        message.includes('chrome-extension') ||
-        message.includes('Unchecked runtime')) {
+    if (
+      message.includes("runtime.lastError") ||
+      message.includes("message port closed") ||
+      message.includes("chrome-extension") ||
+      message.includes("Unchecked runtime")
+    ) {
       return; // Silently ignore
     }
 
@@ -68,13 +76,15 @@ if (typeof window !== 'undefined') {
   // Override console.warn to filter out runtime warnings
   const originalWarn = console.warn;
   console.warn = (...args) => {
-    const message = args.join(' ');
+    const message = args.join(" ");
 
     // Don't log Chrome extension warnings
-    if (message.includes('runtime.lastError') ||
-        message.includes('message port closed') ||
-        message.includes('chrome-extension') ||
-        message.includes('Unchecked runtime')) {
+    if (
+      message.includes("runtime.lastError") ||
+      message.includes("message port closed") ||
+      message.includes("chrome-extension") ||
+      message.includes("Unchecked runtime")
+    ) {
       return; // Silently ignore
     }
 
@@ -83,9 +93,9 @@ if (typeof window !== 'undefined') {
   };
 
   // Intercept Chrome runtime errors at the source
-  if (typeof chrome !== 'undefined' && chrome.runtime) {
+  if (typeof chrome !== "undefined" && chrome.runtime) {
     const originalSendMessage = chrome.runtime.sendMessage;
-    chrome.runtime.sendMessage = function(...args) {
+    chrome.runtime.sendMessage = function (...args) {
       try {
         return originalSendMessage.apply(this, args);
       } catch (error) {

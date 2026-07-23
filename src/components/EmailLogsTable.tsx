@@ -49,8 +49,7 @@ const statusColors = {
 
 export function EmailLogsTable() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [, setSelectedEmail] =
-    useState<EmailLogWithCandidate | null>(null);
+  const [, setSelectedEmail] = useState<EmailLogWithCandidate | null>(null);
   const [emailLogs, setEmailLogs] = useState<EmailLogWithCandidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [fromDate, setFromDate] = useState<Date | undefined>(undefined);

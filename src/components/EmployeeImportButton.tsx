@@ -8,20 +8,23 @@
  * - Reports inserted vs updated counts
  */
 
-import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
-import { Upload, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
-import { employeeUpsertService, EmployeeImportData } from '@/services/employeeUpsertService';
-import { parseCSV } from '@/utils/csvUtils';
+import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Upload, CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import {
+  employeeUpsertService,
+  EmployeeImportData,
+} from "@/services/employeeUpsertService";
+import { parseCSV } from "@/utils/csvUtils";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Progress } from '@/components/ui/progress';
+} from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
 import {
   Table,
   TableBody,
@@ -29,7 +32,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from "@/components/ui/table";
 
 export const EmployeeImportButton: React.FC = () => {
   const { toast } = useToast();
@@ -44,7 +47,9 @@ export const EmployeeImportButton: React.FC = () => {
     errors: Array<{ row: number; message: string }>;
   } | null>(null);
 
-  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -59,8 +64,8 @@ export const EmployeeImportButton: React.FC = () => {
 
       if (parseErrors.length > 0) {
         toast({
-          variant: 'destructive',
-          title: 'CSV Parse Error',
+          variant: "destructive",
+          title: "CSV Parse Error",
           description: `${parseErrors.length} errors found in CSV file`,
         });
         setImportResult({
@@ -79,8 +84,8 @@ export const EmployeeImportButton: React.FC = () => {
 
       // Step 2: Validate employee data (30-50%)
       const employees: EmployeeImportData[] = records.map((record) => ({
-        email: record.email || '',
-        full_name: record.full_name || '',
+        email: record.email || "",
+        full_name: record.full_name || "",
         phone: record.phone || undefined,
         employee_code: record.employee_code || undefined,
         position: record.position || undefined,
@@ -88,14 +93,15 @@ export const EmployeeImportButton: React.FC = () => {
         team: record.team || undefined,
         office_location: record.office_location || undefined,
         hire_date: record.hire_date || undefined,
-        employment_status: record.employment_status?.toUpperCase() || 'ACTIVE',
+        employment_status: record.employment_status?.toUpperCase() || "ACTIVE",
       }));
 
-      const validationErrors = employeeUpsertService.validateEmployees(employees);
+      const validationErrors =
+        employeeUpsertService.validateEmployees(employees);
       if (validationErrors.length > 0) {
         toast({
-          variant: 'destructive',
-          title: 'Validation Failed',
+          variant: "destructive",
+          title: "Validation Failed",
           description: `${validationErrors.length} validation errors found`,
         });
         setImportResult({
@@ -117,9 +123,9 @@ export const EmployeeImportButton: React.FC = () => {
 
       if (!result.success) {
         toast({
-          variant: 'destructive',
-          title: 'Import Failed',
-          description: result.error || 'Unknown error occurred',
+          variant: "destructive",
+          title: "Import Failed",
+          description: result.error || "Unknown error occurred",
         });
         setIsProcessing(false);
         return;
@@ -140,27 +146,27 @@ export const EmployeeImportButton: React.FC = () => {
       // Success toast
       if (result.data!.errorCount === 0) {
         toast({
-          title: 'Import Successful! 🎉',
+          title: "Import Successful! 🎉",
           description: `${result.data!.insertedCount} new, ${result.data!.updatedCount} updated`,
         });
         onImportComplete?.(); // Refresh parent data
       } else {
         toast({
-          variant: 'destructive',
-          title: 'Import Completed with Errors',
+          variant: "destructive",
+          title: "Import Completed with Errors",
           description: `${result.data!.insertedCount + result.data!.updatedCount} succeeded, ${result.data!.errorCount} failed`,
         });
       }
     } catch (error) {
-      console.error('Import error:', error);
+      console.error("Import error:", error);
       toast({
-        variant: 'destructive',
-        title: 'Import Failed',
-        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: "destructive",
+        title: "Import Failed",
+        description: error instanceof Error ? error.message : "Unknown error",
       });
     } finally {
       setIsProcessing(false);
-      event.target.value = ''; // Reset file input
+      event.target.value = ""; // Reset file input
     }
   };
 
@@ -179,7 +185,9 @@ export const EmployeeImportButton: React.FC = () => {
           <Button asChild disabled={isProcessing}>
             <span>
               <Upload className="h-4 w-4 mr-2" />
-              {isProcessing ? `Importing... ${progress}%` : 'Import Employees CSV'}
+              {isProcessing
+                ? `Importing... ${progress}%`
+                : "Import Employees CSV"}
             </span>
           </Button>
         </label>
@@ -263,8 +271,12 @@ export const EmployeeImportButton: React.FC = () => {
                       <TableBody>
                         {importResult.errors.map((error, index) => (
                           <TableRow key={index}>
-                            <TableCell className="font-mono">{error.row}</TableCell>
-                            <TableCell className="text-red-600">{error.message}</TableCell>
+                            <TableCell className="font-mono">
+                              {error.row}
+                            </TableCell>
+                            <TableCell className="text-red-600">
+                              {error.message}
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>

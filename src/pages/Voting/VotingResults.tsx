@@ -1,12 +1,30 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
 import { Separator } from "../../components/ui/separator";
 import { Link } from "react-router-dom";
-import { Trophy, Star, BarChart3, ArrowLeft, Medal, Crown, Download, FileText, FileSpreadsheet, FileJson, TrendingUp } from "lucide-react";
+import {
+  Trophy,
+  Star,
+  BarChart3,
+  ArrowLeft,
+  Medal,
+  Crown,
+  Download,
+  FileText,
+  FileSpreadsheet,
+  FileJson,
+  TrendingUp,
+} from "lucide-react";
 import { VoteScoringService } from "../../services/voting/voteScoringService";
 import { usePermissions } from "../../hooks/usePermissions";
 import { VoteExportService } from "../../services/voting/voteExportService";
@@ -25,31 +43,40 @@ import type { VoteActScoreSummary } from "../../types/voting";
 const VotingResults: React.FC = () => {
   // Removed unused user variable
   const { can } = usePermissions();
-  
+
   // Export state
   const [isExporting, setIsExporting] = React.useState(false);
 
   // Set page metadata
   React.useEffect(() => {
     document.title = "Kết quả Voting - Bảng xếp hạng";
-    const meta = document.querySelector('meta[name="description"]') || document.createElement("meta");
+    const meta =
+      document.querySelector('meta[name="description"]') ||
+      document.createElement("meta");
     meta.setAttribute("name", "description");
-    meta.setAttribute("content", "Kết quả bình chọn chi tiết với bảng xếp hạng và thống kê theo từng tiêu chí");
+    meta.setAttribute(
+      "content",
+      "Kết quả bình chọn chi tiết với bảng xếp hạng và thống kê theo từng tiêu chí",
+    );
     document.head.appendChild(meta);
   }, []);
 
   // Fetch detailed leaderboard
-  const { data: leaderboard, isLoading: loadingLeaderboard, error } = useQuery<VoteActScoreSummary[]>({
+  const {
+    data: leaderboard,
+    isLoading: loadingLeaderboard,
+    error,
+  } = useQuery<VoteActScoreSummary[]>({
     queryKey: ["detailed_leaderboard"],
     queryFn: VoteScoringService.getDetailedLeaderboard,
-    refetchInterval: 30000 // Refresh every 30 seconds for live results
+    refetchInterval: 30000, // Refresh every 30 seconds for live results
   });
 
   // Fetch statistics
   const { data: stats, isLoading: loadingStats } = useQuery({
     queryKey: ["scoring_stats"],
     queryFn: VoteScoringService.getScoringStats,
-    refetchInterval: 30000
+    refetchInterval: 30000,
   });
 
   // Get rank medal/icon
@@ -84,38 +111,42 @@ const VotingResults: React.FC = () => {
   };
 
   // Export handlers
-  const handleExport = async (type: 'csv' | 'detailed' | 'progress' | 'comprehensive' | 'json') => {
+  const handleExport = async (
+    type: "csv" | "detailed" | "progress" | "comprehensive" | "json",
+  ) => {
     if (isExporting) return;
-    
+
     setIsExporting(true);
     const contestName = "Cuoc_thi_tai_nang";
-    
+
     try {
       switch (type) {
-        case 'csv':
+        case "csv":
           await VoteExportService.exportResultsToCSV(contestName);
           toast.success("Đã xuất kết quả CSV thành công");
           break;
-        case 'detailed':
+        case "detailed":
           await VoteExportService.exportDetailedScoringToCSV(contestName);
           toast.success("Đã xuất bảng điểm chi tiết CSV");
           break;
-        case 'progress':
+        case "progress":
           await VoteExportService.exportJudgeProgressToCSV(contestName);
           toast.success("Đã xuất báo cáo tiến độ CSV");
           break;
-        case 'comprehensive':
+        case "comprehensive":
           await VoteExportService.exportComprehensiveReport(contestName);
           toast.success("Đã xuất báo cáo tổng hợp CSV");
           break;
-        case 'json':
+        case "json":
           await VoteExportService.exportResultsToJSON(contestName);
           toast.success("Đã xuất dữ liệu JSON");
           break;
       }
     } catch (error) {
       console.error("Export error:", error);
-      toast.error(`Lỗi xuất dữ liệu: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      toast.error(
+        `Lỗi xuất dữ liệu: ${error instanceof Error ? error.message : "Unknown error"}`,
+      );
     } finally {
       setIsExporting(false);
     }
@@ -151,13 +182,17 @@ const VotingResults: React.FC = () => {
         breadcrumbs={[
           { label: "Dashboard", href: "/" },
           { label: "Voting", href: "/voting" },
-          { label: "Kết quả", href: "/voting/results" }
+          { label: "Kết quả", href: "/voting/results" },
         ]}
         actions={
           <>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" disabled={isExporting} className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <Button
+                  variant="outline"
+                  disabled={isExporting}
+                  className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
                   {isExporting ? (
                     <>
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600 mr-2"></div>
@@ -174,37 +209,60 @@ const VotingResults: React.FC = () => {
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>Xuất kết quả</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => handleExport('csv')} className="cursor-pointer">
+                <DropdownMenuItem
+                  onClick={() => handleExport("csv")}
+                  className="cursor-pointer"
+                >
                   <FileSpreadsheet className="w-4 h-4 mr-2" />
                   Kết quả CSV
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleExport('detailed')} className="cursor-pointer">
+                <DropdownMenuItem
+                  onClick={() => handleExport("detailed")}
+                  className="cursor-pointer"
+                >
                   <FileText className="w-4 h-4 mr-2" />
                   Bảng điểm chi tiết CSV
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleExport('progress')} className="cursor-pointer">
+                <DropdownMenuItem
+                  onClick={() => handleExport("progress")}
+                  className="cursor-pointer"
+                >
                   <TrendingUp className="w-4 h-4 mr-2" />
                   Tiến độ giám khảo CSV
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => handleExport('comprehensive')} className="cursor-pointer">
+                <DropdownMenuItem
+                  onClick={() => handleExport("comprehensive")}
+                  className="cursor-pointer"
+                >
                   <BarChart3 className="w-4 h-4 mr-2" />
                   Báo cáo tổng hợp CSV
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleExport('json')} className="cursor-pointer">
+                <DropdownMenuItem
+                  onClick={() => handleExport("json")}
+                  className="cursor-pointer"
+                >
                   <FileJson className="w-4 h-4 mr-2" />
                   Dữ liệu JSON (API)
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="outline" asChild className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <Button
+              variant="outline"
+              asChild
+              className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
               <Link to="/voting">
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Về Dashboard
               </Link>
             </Button>
             {can.canManageVoteShow() && (
-              <Button variant="outline" asChild className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <Button
+                variant="outline"
+                asChild
+                className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
                 <Link to="/voting/admin">Quản lý</Link>
               </Button>
             )}
@@ -223,7 +281,7 @@ const VotingResults: React.FC = () => {
               <div className="text-sm text-muted-foreground">Tiết mục</div>
             </CardContent>
           </Card>
-          
+
           <Card>
             <CardContent className="py-4 text-center">
               <div className="text-2xl font-bold text-primary num">
@@ -232,7 +290,7 @@ const VotingResults: React.FC = () => {
               <div className="text-sm text-muted-foreground">Giám khảo</div>
             </CardContent>
           </Card>
-          
+
           <Card>
             <CardContent className="py-4 text-center">
               <div className="text-2xl font-bold text-primary num">
@@ -241,7 +299,7 @@ const VotingResults: React.FC = () => {
               <div className="text-sm text-muted-foreground">Điểm đã chấm</div>
             </CardContent>
           </Card>
-          
+
           <Card>
             <CardContent className="py-4 text-center">
               <div className="text-2xl font-bold text-success num">
@@ -262,7 +320,8 @@ const VotingResults: React.FC = () => {
                   Bảng xếp hạng chính thức
                 </CardTitle>
                 <CardDescription>
-                  Kết quả được cập nhật theo thời gian thực dựa trên điểm trung bình
+                  Kết quả được cập nhật theo thời gian thực dựa trên điểm trung
+                  bình
                 </CardDescription>
               </div>
               <Badge variant="secondary" className="text-xs">
@@ -273,8 +332,11 @@ const VotingResults: React.FC = () => {
           <CardContent>
             {loadingLeaderboard ? (
               <div className="space-y-4">
-                {[1, 2, 3, 4, 5].map(i => (
-                  <div key={i} className="h-16 bg-gray-100 rounded animate-pulse" />
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div
+                    key={i}
+                    className="h-16 bg-gray-100 rounded animate-pulse"
+                  />
                 ))}
               </div>
             ) : leaderboard && leaderboard.length > 0 ? (
@@ -290,7 +352,9 @@ const VotingResults: React.FC = () => {
                         <div className="flex items-center gap-4">
                           {getRankIcon(rank)}
                           <div>
-                            <h3 className="font-bold text-lg">{act.act_name}</h3>
+                            <h3 className="font-bold text-lg">
+                              {act.act_name}
+                            </h3>
                             {act.act_description && (
                               <p className="text-sm text-muted-foreground">
                                 {act.act_description}
@@ -299,11 +363,17 @@ const VotingResults: React.FC = () => {
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className={`text-2xl font-bold num ${
-                            rank === 1 ? 'text-amber-600' : 
-                            rank === 2 ? 'text-slate-600' : 
-                            rank === 3 ? 'text-amber-800' : 'text-primary'
-                          }`}>
+                          <div
+                            className={`text-2xl font-bold num ${
+                              rank === 1
+                                ? "text-amber-600"
+                                : rank === 2
+                                  ? "text-slate-600"
+                                  : rank === 3
+                                    ? "text-amber-800"
+                                    : "text-primary"
+                            }`}
+                          >
                             {act.average_score.toFixed(1)}
                           </div>
                           <div className="text-sm text-muted-foreground num">
@@ -320,9 +390,9 @@ const VotingResults: React.FC = () => {
                           </div>
                           <div className="flex flex-wrap gap-2">
                             {act.scores.map((score, scoreIndex: number) => (
-                              <Badge 
+                              <Badge
                                 key={scoreIndex}
-                                variant="outline" 
+                                variant="outline"
                                 className="text-xs"
                               >
                                 {score.judge_name}: {score.score.toFixed(1)}
@@ -336,10 +406,17 @@ const VotingResults: React.FC = () => {
                       <div className="mt-3">
                         <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
                           <span>Tiến độ chấm điểm</span>
-                          <span>{act.judge_count}/{stats?.total_judges || 0} giám khảo</span>
+                          <span>
+                            {act.judge_count}/{stats?.total_judges || 0} giám
+                            khảo
+                          </span>
                         </div>
-                        <Progress 
-                          value={stats?.total_judges ? (act.judge_count / stats.total_judges) * 100 : 0} 
+                        <Progress
+                          value={
+                            stats?.total_judges
+                              ? (act.judge_count / stats.total_judges) * 100
+                              : 0
+                          }
                           className="h-2"
                         />
                       </div>
@@ -380,17 +457,22 @@ const VotingResults: React.FC = () => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {leaderboard.slice(0, 3).map((act: VoteActScoreSummary, index: number) => (
-                    <div key={act.act_id} className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        {getRankIcon(index + 1)}
-                        <span className="font-medium">{act.act_name}</span>
+                  {leaderboard
+                    .slice(0, 3)
+                    .map((act: VoteActScoreSummary, index: number) => (
+                      <div
+                        key={act.act_id}
+                        className="flex items-center justify-between"
+                      >
+                        <div className="flex items-center gap-3">
+                          {getRankIcon(index + 1)}
+                          <span className="font-medium">{act.act_name}</span>
+                        </div>
+                        <Badge variant="outline">
+                          {act.average_score.toFixed(1)} điểm
+                        </Badge>
                       </div>
-                      <Badge variant="outline">
-                        {act.average_score.toFixed(1)} điểm
-                      </Badge>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               </CardContent>
             </Card>
@@ -413,21 +495,34 @@ const VotingResults: React.FC = () => {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Điểm thấp nhất:</span>
                   <span className="font-medium">
-                    {leaderboard[leaderboard.length - 1]?.average_score.toFixed(1) || "0"} điểm
+                    {leaderboard[leaderboard.length - 1]?.average_score.toFixed(
+                      1,
+                    ) || "0"}{" "}
+                    điểm
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Điểm trung bình:</span>
+                  <span className="text-muted-foreground">
+                    Điểm trung bình:
+                  </span>
                   <span className="font-medium">
-                    {leaderboard.length > 0 
-                      ? (leaderboard.reduce((sum: number, act: VoteActScoreSummary) => sum + act.average_score, 0) / leaderboard.length).toFixed(1)
-                      : "0"
-                    } điểm
+                    {leaderboard.length > 0
+                      ? (
+                          leaderboard.reduce(
+                            (sum: number, act: VoteActScoreSummary) =>
+                              sum + act.average_score,
+                            0,
+                          ) / leaderboard.length
+                        ).toFixed(1)
+                      : "0"}{" "}
+                    điểm
                   </span>
                 </div>
                 <Separator />
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Tổng số tiết mục:</span>
+                  <span className="text-muted-foreground">
+                    Tổng số tiết mục:
+                  </span>
                   <span className="font-bold">{leaderboard.length}</span>
                 </div>
               </CardContent>
@@ -445,7 +540,8 @@ const VotingResults: React.FC = () => {
                   Kết quả cập nhật trực tiếp
                 </p>
                 <p className="text-xs text-blue-700 mt-1">
-                  Bảng xếp hạng được cập nhật tự động mỗi 30 giây khi có điểm mới
+                  Bảng xếp hạng được cập nhật tự động mỗi 30 giây khi có điểm
+                  mới
                 </p>
               </div>
             </div>

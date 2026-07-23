@@ -2,10 +2,10 @@
  * Error Boundary Wrapper for debugging
  */
 
-import React from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { AlertCircle, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import React from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -19,7 +19,10 @@ interface ErrorBoundaryProps {
   fallbackMessage?: string;
 }
 
-export class ErrorBoundaryWrapper extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+export class ErrorBoundaryWrapper extends React.Component<
+  ErrorBoundaryProps,
+  ErrorBoundaryState
+> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false };
@@ -30,22 +33,24 @@ export class ErrorBoundaryWrapper extends React.Component<ErrorBoundaryProps, Er
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    console.error("ErrorBoundary caught an error:", error, errorInfo);
     this.setState({ error, errorInfo });
 
     // Check if it's a dynamic import failure (Vite build chunk 404 after deployment)
     if (
-      error.message && 
-      (error.message.includes('Failed to fetch dynamically imported module') ||
-       error.message.includes('dynamically imported module') ||
-       error.message.includes('Loading chunk'))
+      error.message &&
+      (error.message.includes("Failed to fetch dynamically imported module") ||
+        error.message.includes("dynamically imported module") ||
+        error.message.includes("Loading chunk"))
     ) {
-      console.warn('Dynamic import failed (likely due to new deployment). Reloading page...');
+      console.warn(
+        "Dynamic import failed (likely due to new deployment). Reloading page...",
+      );
       try {
-        const lastReload = sessionStorage.getItem('chunk_error_reload');
+        const lastReload = sessionStorage.getItem("chunk_error_reload");
         const now = Date.now();
         if (!lastReload || now - parseInt(lastReload, 10) > 10000) {
-          sessionStorage.setItem('chunk_error_reload', now.toString());
+          sessionStorage.setItem("chunk_error_reload", now.toString());
           window.location.reload();
           return;
         }
@@ -67,15 +72,18 @@ export class ErrorBoundaryWrapper extends React.Component<ErrorBoundaryProps, Er
           <CardContent className="p-8 text-center">
             <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
             <h2 className="text-xl font-semibold text-gray-900 mb-2">
-              {this.props.fallbackTitle || 'Đã xảy ra lỗi'}
+              {this.props.fallbackTitle || "Đã xảy ra lỗi"}
             </h2>
             <p className="text-gray-600 mb-4">
-              {this.props.fallbackMessage || 'Có lỗi xảy ra khi tải component này.'}
+              {this.props.fallbackMessage ||
+                "Có lỗi xảy ra khi tải component này."}
             </p>
-            
-            {process.env.NODE_ENV === 'development' && this.state.error && (
+
+            {process.env.NODE_ENV === "development" && this.state.error && (
               <div className="mt-4 p-4 bg-gray-100 rounded-lg text-left">
-                <h3 className="font-semibold mb-2 text-red-600">Error Details (Development Only):</h3>
+                <h3 className="font-semibold mb-2 text-red-600">
+                  Error Details (Development Only):
+                </h3>
                 <pre className="text-xs text-red-800 overflow-auto max-h-40">
                   {this.state.error.toString()}
                   {this.state.errorInfo?.componentStack}
@@ -83,7 +91,7 @@ export class ErrorBoundaryWrapper extends React.Component<ErrorBoundaryProps, Er
               </div>
             )}
 
-            <Button 
+            <Button
               onClick={this.handleReset}
               className="mt-4"
               variant="outline"
@@ -91,7 +99,7 @@ export class ErrorBoundaryWrapper extends React.Component<ErrorBoundaryProps, Er
               <RefreshCw className="w-4 h-4 mr-2" />
               Thử lại
             </Button>
-            <Button 
+            <Button
               onClick={() => window.location.reload()}
               className="mt-4 ml-2"
             >

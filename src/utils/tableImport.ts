@@ -7,7 +7,7 @@
  * - JSON import
  */
 
-import * as XLSX from 'xlsx';
+import * as XLSX from "xlsx";
 
 export interface ImportColumn {
   key: string;
@@ -41,7 +41,7 @@ export interface ImportError {
  */
 export const importFromCSV = async (
   file: File,
-  options: ImportOptions = {}
+  options: ImportOptions = {},
 ): Promise<ImportResult> => {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -55,12 +55,14 @@ export const importFromCSV = async (
         resolve({
           success: false,
           data: [],
-          errors: [{
-            row: 0,
-            column: '',
-            message: `Failed to parse CSV: ${error instanceof Error ? error.message : 'Unknown error'}`
-          }],
-          warnings: []
+          errors: [
+            {
+              row: 0,
+              column: "",
+              message: `Failed to parse CSV: ${error instanceof Error ? error.message : "Unknown error"}`,
+            },
+          ],
+          warnings: [],
         });
       }
     };
@@ -69,12 +71,14 @@ export const importFromCSV = async (
       resolve({
         success: false,
         data: [],
-        errors: [{
-          row: 0,
-          column: '',
-          message: 'Failed to read file'
-        }],
-        warnings: []
+        errors: [
+          {
+            row: 0,
+            column: "",
+            message: "Failed to read file",
+          },
+        ],
+        warnings: [],
       });
     };
 
@@ -87,7 +91,7 @@ export const importFromCSV = async (
  */
 export const importFromExcel = async (
   file: File,
-  options: ImportOptions = {}
+  options: ImportOptions = {},
 ): Promise<ImportResult> => {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -95,7 +99,7 @@ export const importFromExcel = async (
     reader.onload = (e) => {
       try {
         const data = e.target?.result;
-        const workbook = XLSX.read(data, { type: 'array' });
+        const workbook = XLSX.read(data, { type: "array" });
 
         // Get first sheet
         const firstSheetName = workbook.SheetNames[0];
@@ -110,12 +114,14 @@ export const importFromExcel = async (
         resolve({
           success: false,
           data: [],
-          errors: [{
-            row: 0,
-            column: '',
-            message: `Failed to parse Excel: ${error instanceof Error ? error.message : 'Unknown error'}`
-          }],
-          warnings: []
+          errors: [
+            {
+              row: 0,
+              column: "",
+              message: `Failed to parse Excel: ${error instanceof Error ? error.message : "Unknown error"}`,
+            },
+          ],
+          warnings: [],
         });
       }
     };
@@ -124,12 +130,14 @@ export const importFromExcel = async (
       resolve({
         success: false,
         data: [],
-        errors: [{
-          row: 0,
-          column: '',
-          message: 'Failed to read file'
-        }],
-        warnings: []
+        errors: [
+          {
+            row: 0,
+            column: "",
+            message: "Failed to read file",
+          },
+        ],
+        warnings: [],
       });
     };
 
@@ -142,7 +150,7 @@ export const importFromExcel = async (
  */
 export const importFromJSON = async (
   file: File,
-  options: ImportOptions = {}
+  options: ImportOptions = {},
 ): Promise<ImportResult> => {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -153,7 +161,7 @@ export const importFromJSON = async (
         const jsonData = JSON.parse(text);
 
         if (!Array.isArray(jsonData)) {
-          throw new Error('JSON must contain an array of objects');
+          throw new Error("JSON must contain an array of objects");
         }
 
         const result = validateAndTransformData(jsonData, options);
@@ -162,12 +170,14 @@ export const importFromJSON = async (
         resolve({
           success: false,
           data: [],
-          errors: [{
-            row: 0,
-            column: '',
-            message: `Failed to parse JSON: ${error instanceof Error ? error.message : 'Unknown error'}`
-          }],
-          warnings: []
+          errors: [
+            {
+              row: 0,
+              column: "",
+              message: `Failed to parse JSON: ${error instanceof Error ? error.message : "Unknown error"}`,
+            },
+          ],
+          warnings: [],
         });
       }
     };
@@ -176,12 +186,14 @@ export const importFromJSON = async (
       resolve({
         success: false,
         data: [],
-        errors: [{
-          row: 0,
-          column: '',
-          message: 'Failed to read file'
-        }],
-        warnings: []
+        errors: [
+          {
+            row: 0,
+            column: "",
+            message: "Failed to read file",
+          },
+        ],
+        warnings: [],
       });
     };
 
@@ -193,14 +205,14 @@ export const importFromJSON = async (
  * Parse CSV text content
  */
 const parseCSV = (text: string, options: ImportOptions): ImportResult => {
-  const lines = text.split('\n').filter(line => line.trim());
+  const lines = text.split("\n").filter((line) => line.trim());
 
   if (lines.length === 0) {
     return {
       success: false,
       data: [],
-      errors: [{ row: 0, column: '', message: 'Empty file' }],
-      warnings: []
+      errors: [{ row: 0, column: "", message: "Empty file" }],
+      warnings: [],
     };
   }
 
@@ -218,7 +230,7 @@ const parseCSV = (text: string, options: ImportOptions): ImportResult => {
     const row: any = {};
 
     headers.forEach((header, index) => {
-      row[header] = values[index] || '';
+      row[header] = values[index] || "";
     });
 
     dataRows.push(row);
@@ -232,7 +244,7 @@ const parseCSV = (text: string, options: ImportOptions): ImportResult => {
  */
 const parseCSVLine = (line: string): string[] => {
   const result: string[] = [];
-  let current = '';
+  let current = "";
   let inQuotes = false;
 
   for (let i = 0; i < line.length; i++) {
@@ -246,9 +258,9 @@ const parseCSVLine = (line: string): string[] => {
       } else {
         inQuotes = !inQuotes;
       }
-    } else if (char === ',' && !inQuotes) {
+    } else if (char === "," && !inQuotes) {
       result.push(current.trim());
-      current = '';
+      current = "";
     } else {
       current += char;
     }
@@ -261,18 +273,21 @@ const parseCSVLine = (line: string): string[] => {
 /**
  * Parse Excel data array
  */
-const parseExcelData = (data: any[][], options: ImportOptions): ImportResult => {
+const parseExcelData = (
+  data: any[][],
+  options: ImportOptions,
+): ImportResult => {
   if (data.length === 0) {
     return {
       success: false,
       data: [],
-      errors: [{ row: 0, column: '', message: 'Empty file' }],
-      warnings: []
+      errors: [{ row: 0, column: "", message: "Empty file" }],
+      warnings: [],
     };
   }
 
   // First row is headers
-  const headers = data[0].map(h => String(h).trim());
+  const headers = data[0].map((h) => String(h).trim());
 
   // Convert rows to objects
   const dataRows: any[] = [];
@@ -284,7 +299,7 @@ const parseExcelData = (data: any[][], options: ImportOptions): ImportResult => 
     const values = data[i];
 
     headers.forEach((header, index) => {
-      row[header] = values[index] !== undefined ? values[index] : '';
+      row[header] = values[index] !== undefined ? values[index] : "";
     });
 
     dataRows.push(row);
@@ -298,7 +313,7 @@ const parseExcelData = (data: any[][], options: ImportOptions): ImportResult => 
  */
 const validateAndTransformData = (
   data: any[],
-  options: ImportOptions
+  options: ImportOptions,
 ): ImportResult => {
   const errors: ImportError[] = [];
   const warnings: string[] = [];
@@ -309,28 +324,40 @@ const validateAndTransformData = (
     let rowHasErrors = false;
 
     if (options.columns) {
-      options.columns.forEach(col => {
-        const value = row[col.label] !== undefined ? row[col.label] : row[col.key];
+      options.columns.forEach((col) => {
+        const value =
+          row[col.label] !== undefined ? row[col.label] : row[col.key];
 
         // Check required
-        if (col.required && (value === undefined || value === null || value === '')) {
+        if (
+          col.required &&
+          (value === undefined || value === null || value === "")
+        ) {
           errors.push({
             row: rowIndex + 1,
             column: col.label,
-            message: 'Required field is missing'
+            message: "Required field is missing",
           });
           rowHasErrors = true;
           return;
         }
 
         // Validate
-        if (col.validate && value !== undefined && value !== null && value !== '') {
+        if (
+          col.validate &&
+          value !== undefined &&
+          value !== null &&
+          value !== ""
+        ) {
           const validationResult = col.validate(value);
           if (validationResult !== true) {
             errors.push({
               row: rowIndex + 1,
               column: col.label,
-              message: typeof validationResult === 'string' ? validationResult : 'Invalid value'
+              message:
+                typeof validationResult === "string"
+                  ? validationResult
+                  : "Invalid value",
             });
             rowHasErrors = true;
             return;
@@ -354,7 +381,7 @@ const validateAndTransformData = (
     success: errors.length === 0,
     data: transformedData,
     errors,
-    warnings
+    warnings,
   };
 };
 
@@ -363,30 +390,33 @@ const validateAndTransformData = (
  */
 export const validators = {
   required: (value: any): boolean | string => {
-    return value !== undefined && value !== null && value !== '' || 'This field is required';
+    return (
+      (value !== undefined && value !== null && value !== "") ||
+      "This field is required"
+    );
   },
 
   email: (value: any): boolean | string => {
     if (!value) return true; // Allow empty if not required
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(String(value)) || 'Invalid email format';
+    return emailRegex.test(String(value)) || "Invalid email format";
   },
 
   number: (value: any): boolean | string => {
     if (!value) return true;
-    return !isNaN(Number(value)) || 'Must be a number';
+    return !isNaN(Number(value)) || "Must be a number";
   },
 
   positiveNumber: (value: any): boolean | string => {
     if (!value) return true;
     const num = Number(value);
-    return (!isNaN(num) && num > 0) || 'Must be a positive number';
+    return (!isNaN(num) && num > 0) || "Must be a positive number";
   },
 
   date: (value: any): boolean | string => {
     if (!value) return true;
     const date = new Date(value);
-    return !isNaN(date.getTime()) || 'Invalid date format';
+    return !isNaN(date.getTime()) || "Invalid date format";
   },
 
   url: (value: any): boolean | string => {
@@ -395,9 +425,9 @@ export const validators = {
       new URL(String(value));
       return true;
     } catch {
-      return 'Invalid URL format';
+      return "Invalid URL format";
     }
-  }
+  },
 };
 
 /**
@@ -405,32 +435,32 @@ export const validators = {
  */
 export const transformers = {
   trim: (value: any): any => {
-    return typeof value === 'string' ? value.trim() : value;
+    return typeof value === "string" ? value.trim() : value;
   },
 
   toLowerCase: (value: any): any => {
-    return typeof value === 'string' ? value.toLowerCase() : value;
+    return typeof value === "string" ? value.toLowerCase() : value;
   },
 
   toUpperCase: (value: any): any => {
-    return typeof value === 'string' ? value.toUpperCase() : value;
+    return typeof value === "string" ? value.toUpperCase() : value;
   },
 
   toNumber: (value: any): number | null => {
-    if (value === null || value === undefined || value === '') return null;
+    if (value === null || value === undefined || value === "") return null;
     const num = Number(value);
     return isNaN(num) ? null : num;
   },
 
   toBoolean: (value: any): boolean => {
-    if (typeof value === 'boolean') return value;
+    if (typeof value === "boolean") return value;
     const str = String(value).toLowerCase().trim();
-    return ['true', '1', 'yes', 'có'].includes(str);
+    return ["true", "1", "yes", "có"].includes(str);
   },
 
   toDate: (value: any): string | null => {
     if (!value) return null;
     const date = new Date(value);
     return isNaN(date.getTime()) ? null : date.toISOString();
-  }
+  },
 };

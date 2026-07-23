@@ -5,9 +5,9 @@
  * Following Vercel UI Design System Pattern 8
  */
 
-import { useState, useMemo } from 'react';
-import { CalendarEvent } from '@/services/calendarEventService';
-import { useTranslation } from 'react-i18next';
+import { useState, useMemo } from "react";
+import { CalendarEvent } from "@/services/calendarEventService";
+import { useTranslation } from "react-i18next";
 import {
   Table,
   TableBody,
@@ -15,20 +15,37 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Calendar, Clock, MapPin, Video, Trash2, Edit, AlertTriangle, Search, Filter, X } from 'lucide-react';
+} from "@/components/ui/select";
+import {
+  Calendar,
+  Clock,
+  MapPin,
+  Video,
+  Trash2,
+  Edit,
+  AlertTriangle,
+  Search,
+  Filter,
+  X,
+} from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,11 +56,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { CalendarEventService } from '@/services/calendarEventService';
-import { useToast } from '@/hooks/use-toast';
+} from "@/components/ui/alert-dialog";
+import { CalendarEventService } from "@/services/calendarEventService";
+import { useToast } from "@/hooks/use-toast";
 
-type FilterType = 'all' | 'upcoming' | 'past';
+type FilterType = "all" | "upcoming" | "past";
 
 interface EventsListProps {
   events: CalendarEvent[];
@@ -62,38 +79,41 @@ export default function EventsList({
 }: EventsListProps) {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
-  const [filterType, setFilterType] = useState<FilterType>('all');
+  const [filterType, setFilterType] = useState<FilterType>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [eventTypeFilter, setEventTypeFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [eventTypeFilter, setEventTypeFilter] = useState<string>("all");
   const pageSize = 10;
 
   // Helper functions
   const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN', {
-      weekday: 'short',
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
+    return new Date(date).toLocaleDateString(
+      i18n.language === "en" ? "en-US" : "vi-VN",
+      {
+        weekday: "short",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      },
+    );
   };
 
   const formatTime = (time?: string) => {
-    if (!time) return '';
+    if (!time) return "";
     return time;
   };
 
   const getEventTypeColor = (type: string) => {
     const colors: Record<string, string> = {
-      interview: 'bg-blue-100 text-blue-800',
-      meeting: 'bg-purple-100 text-purple-800',
-      holiday: 'bg-red-100 text-red-800',
-      training: 'bg-green-100 text-green-800',
-      company_event: 'bg-yellow-100 text-yellow-800',
-      deadline: 'bg-orange-100 text-orange-800',
-      other: 'bg-gray-100 text-gray-800',
+      interview: "bg-blue-100 text-blue-800",
+      meeting: "bg-purple-100 text-purple-800",
+      holiday: "bg-red-100 text-red-800",
+      training: "bg-green-100 text-green-800",
+      company_event: "bg-yellow-100 text-yellow-800",
+      deadline: "bg-orange-100 text-orange-800",
+      other: "bg-gray-100 text-gray-800",
     };
     return colors[type] || colors.other;
   };
@@ -114,7 +134,7 @@ export default function EventsList({
 
   // Get unique event types from all events
   const uniqueEventTypes = useMemo(() => {
-    const types = new Set(events.map(e => e.event_type));
+    const types = new Set(events.map((e) => e.event_type));
     return Array.from(types).sort();
   }, [events]);
 
@@ -123,17 +143,17 @@ export default function EventsList({
     const now = new Date();
     now.setHours(0, 0, 0, 0);
 
-    return events.filter(event => {
+    return events.filter((event) => {
       const eventDate = new Date(event.start_date);
       eventDate.setHours(0, 0, 0, 0);
 
       // Time-based filter
       let passesTimeFilter = true;
       switch (filterType) {
-        case 'upcoming':
+        case "upcoming":
           passesTimeFilter = eventDate >= now;
           break;
-        case 'past':
+        case "past":
           passesTimeFilter = eventDate < now;
           break;
         default:
@@ -141,26 +161,35 @@ export default function EventsList({
       }
 
       // Event type filter
-      const passesEventTypeFilter = eventTypeFilter === 'all' || event.event_type === eventTypeFilter;
+      const passesEventTypeFilter =
+        eventTypeFilter === "all" || event.event_type === eventTypeFilter;
 
       // Search filter
-      const passesSearchFilter = searchQuery === '' ||
+      const passesSearchFilter =
+        searchQuery === "" ||
         event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (event.description && event.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (event.location && event.location.toLowerCase().includes(searchQuery.toLowerCase()));
+        (event.description &&
+          event.description
+            .toLowerCase()
+            .includes(searchQuery.toLowerCase())) ||
+        (event.location &&
+          event.location.toLowerCase().includes(searchQuery.toLowerCase()));
 
       return passesTimeFilter && passesEventTypeFilter && passesSearchFilter;
     });
   }, [events, filterType, eventTypeFilter, searchQuery]);
 
   const totalCount = events.length;
-  const upcomingCount = events.filter(e => !isEventPast(e)).length;
+  const upcomingCount = events.filter((e) => !isEventPast(e)).length;
   const pastCount = totalCount - upcomingCount;
 
   // Pagination
   const totalPages = Math.ceil(filteredEvents.length / pageSize);
   const startIndex = (currentPage - 1) * pageSize;
-  const paginatedEvents = filteredEvents.slice(startIndex, startIndex + pageSize);
+  const paginatedEvents = filteredEvents.slice(
+    startIndex,
+    startIndex + pageSize,
+  );
 
   // Selection handlers
   const handleSelectToggle = (eventId: string) => {
@@ -177,7 +206,7 @@ export default function EventsList({
     if (selectedIds.size === paginatedEvents.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(paginatedEvents.map(e => e.id).filter(Boolean)));
+      setSelectedIds(new Set(paginatedEvents.map((e) => e.id).filter(Boolean)));
     }
   };
 
@@ -187,14 +216,14 @@ export default function EventsList({
     if (result.success) {
       onEventDeleted(eventId);
       toast({
-        title: t('common.success'),
-        description: t('calendar.eventDeleted'),
+        title: t("common.success"),
+        description: t("calendar.eventDeleted"),
       });
     } else {
       toast({
-        title: t('common.error'),
-        description: result.error || t('calendar.errorLoadingDesc'),
-        variant: 'destructive',
+        title: t("common.error"),
+        description: result.error || t("calendar.errorLoadingDesc"),
+        variant: "destructive",
       });
     }
   };
@@ -223,15 +252,15 @@ export default function EventsList({
 
     if (successCount > 0) {
       toast({
-        title: t('common.success'),
-        description: t('calendar.eventDeleted'),
+        title: t("common.success"),
+        description: t("calendar.eventDeleted"),
       });
     }
     if (errorCount > 0) {
       toast({
-        title: t('common.error'),
-        description: t('calendar.errorLoadingDesc'),
-        variant: 'destructive',
+        title: t("common.error"),
+        description: t("calendar.errorLoadingDesc"),
+        variant: "destructive",
       });
     }
   };
@@ -245,23 +274,26 @@ export default function EventsList({
 
   // Reset all filters
   const handleClearFilters = () => {
-    setSearchQuery('');
-    setEventTypeFilter('all');
-    setFilterType('all');
+    setSearchQuery("");
+    setEventTypeFilter("all");
+    setFilterType("all");
     setCurrentPage(1);
     setSelectedIds(new Set());
   };
 
   // Check if any filter is active
-  const hasActiveFilters = searchQuery !== '' || eventTypeFilter !== 'all' || filterType !== 'all';
+  const hasActiveFilters =
+    searchQuery !== "" || eventTypeFilter !== "all" || filterType !== "all";
 
   if (events.length === 0) {
     return (
       <Card className="p-8">
         <div className="text-center">
           <Calendar className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-          <h3 className="text-lg font-semibold mb-2">{t('calendar.noEvents')}</h3>
-          <p className="text-muted-foreground">{t('calendar.clickToCreate')}</p>
+          <h3 className="text-lg font-semibold mb-2">
+            {t("calendar.noEvents")}
+          </h3>
+          <p className="text-muted-foreground">{t("calendar.clickToCreate")}</p>
         </div>
       </Card>
     );
@@ -275,38 +307,43 @@ export default function EventsList({
           <div className="flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
               <div>
-                <CardTitle>{t('calendar.viewList')}</CardTitle>
+                <CardTitle>{t("calendar.viewList")}</CardTitle>
                 <CardDescription>
-                  {t('interviewer.pageText')} {currentPage} / {totalPages} - {t('hr.showingResults', { start: startIndex + 1, end: Math.min(startIndex + pageSize, filteredEvents.length), total: filteredEvents.length })}
-                  {hasActiveFilters && ` (${t('common.settings')})`}
+                  {t("interviewer.pageText")} {currentPage} / {totalPages} -{" "}
+                  {t("hr.showingResults", {
+                    start: startIndex + 1,
+                    end: Math.min(startIndex + pageSize, filteredEvents.length),
+                    total: filteredEvents.length,
+                  })}
+                  {hasActiveFilters && ` (${t("common.settings")})`}
                 </CardDescription>
               </div>
 
               {/* Time-based Filter Buttons */}
               <div className="flex gap-2 flex-wrap">
                 <Button
-                  variant={filterType === 'all' ? 'default' : 'outline'}
+                  variant={filterType === "all" ? "default" : "outline"}
                   size="sm"
-                  onClick={() => handleFilterChange('all')}
+                  onClick={() => handleFilterChange("all")}
                   className="min-h-[44px] md:min-h-[40px]"
                 >
-                  {t('calendar.all')} ({totalCount})
+                  {t("calendar.all")} ({totalCount})
                 </Button>
                 <Button
-                  variant={filterType === 'upcoming' ? 'default' : 'outline'}
+                  variant={filterType === "upcoming" ? "default" : "outline"}
                   size="sm"
-                  onClick={() => handleFilterChange('upcoming')}
+                  onClick={() => handleFilterChange("upcoming")}
                   className="min-h-[44px] md:min-h-[40px]"
                 >
-                  {t('calendar.upcomingEvents')} ({upcomingCount})
+                  {t("calendar.upcomingEvents")} ({upcomingCount})
                 </Button>
                 <Button
-                  variant={filterType === 'past' ? 'default' : 'outline'}
+                  variant={filterType === "past" ? "default" : "outline"}
                   size="sm"
-                  onClick={() => handleFilterChange('past')}
+                  onClick={() => handleFilterChange("past")}
                   className="min-h-[44px] md:min-h-[40px]"
                 >
-                  {i18n.language === 'en' ? 'Past' : 'Đã qua'} ({pastCount})
+                  {i18n.language === "en" ? "Past" : "Đã qua"} ({pastCount})
                 </Button>
               </div>
             </div>
@@ -316,12 +353,12 @@ export default function EventsList({
               {/* Search Input */}
               <div className="flex-1 w-full">
                 <label className="text-sm font-medium text-muted-foreground mb-1.5 block">
-                  {t('hr.searchPlaceholder').split(' ')[0]}
+                  {t("hr.searchPlaceholder").split(" ")[0]}
                 </label>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder={t('interviewer.searchPlaceholder')}
+                    placeholder={t("interviewer.searchPlaceholder")}
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
@@ -331,7 +368,7 @@ export default function EventsList({
                   />
                   {searchQuery && (
                     <button
-                      onClick={() => setSearchQuery('')}
+                      onClick={() => setSearchQuery("")}
                       className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     >
                       <X className="h-4 w-4" />
@@ -343,7 +380,7 @@ export default function EventsList({
               {/* Event Type Filter */}
               <div className="w-full sm:w-[220px]">
                 <label className="text-sm font-medium text-muted-foreground mb-1.5 block">
-                  {t('calendar.eventType')}
+                  {t("calendar.eventType")}
                 </label>
                 <Select
                   value={eventTypeFilter}
@@ -354,10 +391,10 @@ export default function EventsList({
                 >
                   <SelectTrigger className="min-h-[44px] md:min-h-[40px]">
                     <Filter className="w-4 h-4 mr-2" />
-                    <SelectValue placeholder={t('calendar.eventType')} />
+                    <SelectValue placeholder={t("calendar.eventType")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">{t('calendar.all')}</SelectItem>
+                    <SelectItem value="all">{t("calendar.all")}</SelectItem>
                     {uniqueEventTypes.map((type) => (
                       <SelectItem key={type} value={type}>
                         {type}
@@ -376,7 +413,7 @@ export default function EventsList({
                   className="min-h-[44px] md:min-h-[40px] whitespace-nowrap"
                 >
                   <X className="w-4 h-4 mr-2" />
-                  {t('mobileTicket.clearFilters')}
+                  {t("mobileTicket.clearFilters")}
                 </Button>
               )}
             </div>
@@ -388,14 +425,17 @@ export default function EventsList({
             <div className="flex items-center gap-4 mb-4">
               <div className="flex items-center gap-2">
                 <Checkbox
-                  checked={selectedIds.size === paginatedEvents.length && paginatedEvents.length > 0}
+                  checked={
+                    selectedIds.size === paginatedEvents.length &&
+                    paginatedEvents.length > 0
+                  }
                   onCheckedChange={handleSelectAll}
-                  aria-label={t('hr.selectAll')}
+                  aria-label={t("hr.selectAll")}
                 />
                 <span className="text-sm">
                   {selectedIds.size > 0
-                    ? `${t('hr.showingResults', { start: selectedIds.size, end: paginatedEvents.length, total: paginatedEvents.length }).split('-')[0].trim()}`
-                    : t('hr.selectAll')}
+                    ? `${t("hr.showingResults", { start: selectedIds.size, end: paginatedEvents.length, total: paginatedEvents.length }).split("-")[0].trim()}`
+                    : t("hr.selectAll")}
                 </span>
               </div>
 
@@ -409,7 +449,7 @@ export default function EventsList({
                     className="min-h-[44px] md:min-h-[40px]"
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
-                    {t('hr.bulkDeleteBtn')} ({selectedIds.size})
+                    {t("hr.bulkDeleteBtn")} ({selectedIds.size})
                   </Button>
                 </div>
               )}
@@ -423,12 +463,13 @@ export default function EventsList({
         <Card className="p-8">
           <div className="text-center">
             <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-lg font-semibold mb-2">{t('calendar.noEvents')}</h3>
+            <h3 className="text-lg font-semibold mb-2">
+              {t("calendar.noEvents")}
+            </h3>
             <p className="text-muted-foreground mb-4">
-              {filterType === 'all' 
-                ? t('calendar.noEvents')
-                : `${t('calendar.noEvents')} (${filterType})`
-              }
+              {filterType === "all"
+                ? t("calendar.noEvents")
+                : `${t("calendar.noEvents")} (${filterType})`}
             </p>
           </div>
         </Card>
@@ -440,12 +481,18 @@ export default function EventsList({
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-[50px]"></TableHead>
-                    <TableHead>{t('calendar.details.description').split(' ')[0]}</TableHead>
-                    <TableHead>{t('calendar.details.type')}</TableHead>
-                    <TableHead>{t('mobileTicket.auditDate').split(' ')[0]}</TableHead>
-                    <TableHead>{t('calendar.details.time')}</TableHead>
-                    <TableHead>{t('calendar.details.location')}</TableHead>
-                    <TableHead className="text-right">{t('profile.actions')}</TableHead>
+                    <TableHead>
+                      {t("calendar.details.description").split(" ")[0]}
+                    </TableHead>
+                    <TableHead>{t("calendar.details.type")}</TableHead>
+                    <TableHead>
+                      {t("mobileTicket.auditDate").split(" ")[0]}
+                    </TableHead>
+                    <TableHead>{t("calendar.details.time")}</TableHead>
+                    <TableHead>{t("calendar.details.location")}</TableHead>
+                    <TableHead className="text-right">
+                      {t("profile.actions")}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -461,7 +508,11 @@ export default function EventsList({
                           onCheckedChange={() => handleSelectToggle(event.id!)}
                           disabled={isEventProtected(event)}
                           onClick={(e) => e.stopPropagation()}
-                          className={isEventProtected(event) ? 'opacity-50 cursor-not-allowed' : ''}
+                          className={
+                            isEventProtected(event)
+                              ? "opacity-50 cursor-not-allowed"
+                              : ""
+                          }
                           aria-label={`Select ${event.title}`}
                         />
                       </TableCell>
@@ -472,7 +523,11 @@ export default function EventsList({
                             {event.title}
                             {isEventProtected(event) && (
                               <Badge variant="outline" className="text-xs">
-                                {t('calendar.details.confirmDeleteTitle').split(' ')[0]}
+                                {
+                                  t(
+                                    "calendar.details.confirmDeleteTitle",
+                                  ).split(" ")[0]
+                                }
                               </Badge>
                             )}
                           </div>
@@ -499,11 +554,14 @@ export default function EventsList({
 
                       <TableCell>
                         {event.all_day ? (
-                          <Badge variant="outline">{t('calendar.allDay')}</Badge>
+                          <Badge variant="outline">
+                            {t("calendar.allDay")}
+                          </Badge>
                         ) : (
                           <div className="flex items-center gap-2">
                             <Clock className="w-4 h-4 text-muted-foreground" />
-                            {formatTime(event.start_time)} - {formatTime(event.end_time)}
+                            {formatTime(event.start_time)} -{" "}
+                            {formatTime(event.end_time)}
                           </div>
                         )}
                       </TableCell>
@@ -513,7 +571,9 @@ export default function EventsList({
                           {event.location && (
                             <div className="flex items-center gap-2 text-sm">
                               <MapPin className="w-3 h-3 text-muted-foreground" />
-                              <span className="line-clamp-1">{event.location}</span>
+                              <span className="line-clamp-1">
+                                {event.location}
+                              </span>
                             </div>
                           )}
                           {event.meeting_link && (
@@ -526,7 +586,7 @@ export default function EventsList({
                                 className="text-blue-600 hover:underline"
                                 onClick={(e) => e.stopPropagation()}
                               >
-                                {t('calendar.details.meetingLink')}
+                                {t("calendar.details.meetingLink")}
                               </a>
                             </div>
                           )}
@@ -564,18 +624,26 @@ export default function EventsList({
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                               <AlertDialogHeader>
-                                <AlertDialogTitle>{t('calendar.details.confirmDeleteTitle')}</AlertDialogTitle>
+                                <AlertDialogTitle>
+                                  {t("calendar.details.confirmDeleteTitle")}
+                                </AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  {t('calendar.details.confirmDeleteDesc', { title: event.title })}
+                                  {t("calendar.details.confirmDeleteDesc", {
+                                    title: event.title,
+                                  })}
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
-                                <AlertDialogCancel>{t('mobileTicket.cancel')}</AlertDialogCancel>
+                                <AlertDialogCancel>
+                                  {t("mobileTicket.cancel")}
+                                </AlertDialogCancel>
                                 <AlertDialogAction
-                                  onClick={() => event.id && handleDelete(event.id)}
+                                  onClick={() =>
+                                    event.id && handleDelete(event.id)
+                                  }
                                   className="bg-red-600 hover:bg-red-700"
                                 >
-                                  {t('mobileTicket.delete')}
+                                  {t("mobileTicket.delete")}
                                 </AlertDialogAction>
                               </AlertDialogFooter>
                             </AlertDialogContent>
@@ -597,7 +665,11 @@ export default function EventsList({
           <CardContent className="p-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="text-sm text-muted-foreground">
-                {t('hr.showingResults', { start: startIndex + 1, end: Math.min(startIndex + pageSize, filteredEvents.length), total: filteredEvents.length })}
+                {t("hr.showingResults", {
+                  start: startIndex + 1,
+                  end: Math.min(startIndex + pageSize, filteredEvents.length),
+                  total: filteredEvents.length,
+                })}
               </div>
               <div className="flex items-center gap-2">
                 <Button
@@ -607,19 +679,21 @@ export default function EventsList({
                   disabled={currentPage === 1}
                   className="min-h-[44px] md:min-h-[40px]"
                 >
-                  {t('calendar.previous')}
+                  {t("calendar.previous")}
                 </Button>
                 <span className="text-sm px-3 py-2 bg-muted rounded">
-                  {t('interviewer.pageText')} {currentPage} / {totalPages}
+                  {t("interviewer.pageText")} {currentPage} / {totalPages}
                 </span>
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                  onClick={() =>
+                    setCurrentPage(Math.min(totalPages, currentPage + 1))
+                  }
                   disabled={currentPage === totalPages}
                   className="min-h-[44px] md:min-h-[40px]"
                 >
-                  {t('calendar.next')}
+                  {t("calendar.next")}
                 </Button>
               </div>
             </div>
@@ -628,21 +702,29 @@ export default function EventsList({
       )}
 
       {/* Bulk Delete Confirmation Dialog */}
-      <AlertDialog open={bulkDeleteDialogOpen} onOpenChange={setBulkDeleteDialogOpen}>
+      <AlertDialog
+        open={bulkDeleteDialogOpen}
+        onOpenChange={setBulkDeleteDialogOpen}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('calendar.details.confirmDeleteTitle')}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("calendar.details.confirmDeleteTitle")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {t('mobileTicket.confirmBulkDeleteDesc', { count: selectedIds.size })}
+              {t("mobileTicket.confirmBulkDeleteDesc", {
+                count: selectedIds.size,
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t('mobileTicket.cancel')}</AlertDialogCancel>
+            <AlertDialogCancel>{t("mobileTicket.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleBulkDelete}
               className="bg-red-600 hover:bg-red-700"
             >
-              {t('mobileTicket.delete')} {selectedIds.size} {t('calendar.details.description').split(' ')[0].toLowerCase()}
+              {t("mobileTicket.delete")} {selectedIds.size}{" "}
+              {t("calendar.details.description").split(" ")[0].toLowerCase()}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

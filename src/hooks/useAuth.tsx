@@ -52,7 +52,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const fetchProfile = async (userId: string) => {
     try {
-      console.log('🔍 Fetching profile for user:', userId);
+      console.log("🔍 Fetching profile for user:", userId);
 
       // Simple direct query to avoid RPC call errors during authentication
       // Use maybeSingle() to avoid 406 error when profile doesn't exist
@@ -64,27 +64,32 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
       if (error) {
         // Only log error, don't show toast to avoid spam during auth flow
-        console.error('❌ Failed to fetch profile:', error);
+        console.error("❌ Failed to fetch profile:", error);
 
         // Only show toast for non-auth related errors
-        if (error.code !== 'PGRST301' && !error.message.includes('JWT')) {
+        if (error.code !== "PGRST301" && !error.message.includes("JWT")) {
           toast.error(`Lỗi tải profile: ${error.message}`);
         }
         return;
       }
 
       if (data) {
-        console.log('✅ Profile loaded successfully');
+        console.log("✅ Profile loaded successfully");
         setProfile(data);
       } else {
-        console.warn('⚠️ Profile not found for user:', userId);
+        console.warn("⚠️ Profile not found for user:", userId);
       }
     } catch (error: any) {
-      console.error('💥 Critical error in fetchProfile:', error);
+      console.error("💥 Critical error in fetchProfile:", error);
 
       // Only show toast for non-auth related errors
-      if (!error?.message?.includes('JWT') && !error?.message?.includes('401')) {
-        toast.error(`Lỗi hệ thống authentication: ${error?.message || 'Unknown error'}`);
+      if (
+        !error?.message?.includes("JWT") &&
+        !error?.message?.includes("401")
+      ) {
+        toast.error(
+          `Lỗi hệ thống authentication: ${error?.message || "Unknown error"}`,
+        );
       }
     }
   };
@@ -92,7 +97,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // Auto logout after 30 minutes of inactivity
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
-    const ACTIVITY_KEY = 'lastActivityTimestamp';
+    const ACTIVITY_KEY = "lastActivityTimestamp";
     const TIMEOUT_DURATION = 30 * 60 * 1000; // 30 minutes
 
     const checkInactivity = () => {
@@ -180,11 +185,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     });
 
     // THEN check for existing session
-    supabase.auth.getSession()
+    supabase.auth
+      .getSession()
       .then(({ data: { session } }) => {
         if (!isMounted) return;
 
-        console.log('✅ Session check successful:', session ? 'User logged in' : 'No active session');
+        console.log(
+          "✅ Session check successful:",
+          session ? "User logged in" : "No active session",
+        );
         setSession(session);
         setUser(session?.user ?? null);
 
@@ -197,7 +206,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       .catch((error) => {
         if (!isMounted) return;
 
-        console.error('❌ Failed to get session:', error);
+        console.error("❌ Failed to get session:", error);
         toast.error(`Lỗi kiểm tra phiên đăng nhập: ${error.message}`);
         setLoading(false);
       });
@@ -216,13 +225,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       loading,
       signOut,
     }),
-    [user, session, profile, loading, signOut]
+    [user, session, profile, loading, signOut],
   );
 
   return (
-    <AuthContext.Provider value={contextValue}>
-      {children}
-    </AuthContext.Provider>
+    <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
   );
 };
 

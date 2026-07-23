@@ -3,8 +3,8 @@
  * Provides comprehensive tracking of configuration changes
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { logger } from '@/utils/logger';
+import { supabase } from "@/integrations/supabase/client";
+import { logger } from "@/utils/logger";
 
 export interface ConfigAuditLog {
   id?: string;
@@ -13,20 +13,19 @@ export interface ConfigAuditLog {
   new_value: string;
   changed_by: string;
   change_reason?: string;
-  change_type: 'create' | 'update' | 'delete';
+  change_type: "create" | "update" | "delete";
   timestamp: string;
-  environment: 'development' | 'staging' | 'production';
+  environment: "development" | "staging" | "production";
 }
 
 export interface ConfigHealthCheck {
   key: string;
-  status: 'healthy' | 'warning' | 'error';
+  status: "healthy" | "warning" | "error";
   last_checked: string;
   message?: string;
 }
 
 class ConfigAuditService {
-  
   /**
    * Log configuration changes
    */
@@ -35,7 +34,7 @@ class ConfigAuditService {
     newValue: string,
     oldValue: string | null,
     changedBy: string,
-    reason?: string
+    reason?: string,
   ): Promise<void> {
     try {
       const auditLog: ConfigAuditLog = {
@@ -44,27 +43,28 @@ class ConfigAuditService {
         new_value: newValue,
         changed_by: changedBy,
         change_reason: reason,
-        change_type: oldValue ? 'update' : 'create',
+        change_type: oldValue ? "update" : "create",
         timestamp: new Date().toISOString(),
-        environment: this.getCurrentEnvironment()
+        environment: this.getCurrentEnvironment(),
       };
 
       // Store in audit table (create if needed)
       const { error } = await supabase
-        .from('config_audit_log')
+        .from("config_audit_log")
         .insert(auditLog);
 
-      if (error && error.code === '42P01') { // Table doesn't exist
+      if (error && error.code === "42P01") {
+        // Table doesn't exist
         await this.createAuditTable();
         // Retry insert
-        await supabase.from('config_audit_log').insert(auditLog);
+        await supabase.from("config_audit_log").insert(auditLog);
       } else if (error) {
         throw error;
       }
 
-      logger.info('Config change logged:', auditLog);
+      logger.info("Config change logged:", auditLog);
     } catch (error) {
-      logger.error('Failed to log config change:', { key, error });
+      logger.error("Failed to log config change:", { key, error });
     }
   }
 
@@ -74,13 +74,13 @@ class ConfigAuditService {
   async getConfigHistory(key?: string, limit = 50): Promise<ConfigAuditLog[]> {
     try {
       let query = supabase
-        .from('config_audit_log')
-        .select('*')
-        .order('timestamp', { ascending: false })
+        .from("config_audit_log")
+        .select("*")
+        .order("timestamp", { ascending: false })
         .limit(limit);
 
       if (key) {
-        query = query.eq('config_key', key);
+        query = query.eq("config_key", key);
       }
 
       const { data, error } = await query;
@@ -88,7 +88,7 @@ class ConfigAuditService {
 
       return data || [];
     } catch (error) {
-      logger.error('Error getting config history:', { key, error });
+      logger.error("Error getting config history:", { key, error });
       return [];
     }
   }
@@ -98,10 +98,10 @@ class ConfigAuditService {
    */
   async performHealthCheck(): Promise<ConfigHealthCheck[]> {
     const criticalConfigs = [
-      'supabase.url',
-      'supabase.anon_key',
-      'gmail.smtp_username',
-      'gmail.smtp_password'
+      "supabase.url",
+      "supabase.anon_key",
+      "gmail.smtp_username",
+      "gmail.smtp_password",
     ];
 
     const results: ConfigHealthCheck[] = [];
@@ -109,34 +109,35 @@ class ConfigAuditService {
     for (const key of criticalConfigs) {
       try {
         const { data, error } = await supabase
-          .from('app_config')
-          .select('value, encrypted_value, updated_at')
-          .eq('key', key)
-          .eq('is_active', true)
+          .from("app_config")
+          .select("value, encrypted_value, updated_at")
+          .eq("key", key)
+          .eq("is_active", true)
           .single();
 
         if (error || !data) {
           results.push({
             key,
-            status: 'error',
+            status: "error",
             last_checked: new Date().toISOString(),
-            message: 'Configuration missing or inactive'
+            message: "Configuration missing or inactive",
           });
           continue;
         }
 
         const hasValue = data.value || data.encrypted_value;
         const lastUpdated = new Date(data.updated_at);
-        const daysSinceUpdate = (Date.now() - lastUpdated.getTime()) / (1000 * 60 * 60 * 24);
+        const daysSinceUpdate =
+          (Date.now() - lastUpdated.getTime()) / (1000 * 60 * 60 * 24);
 
-        let status: 'healthy' | 'warning' | 'error' = 'healthy';
-        let message = 'Configuration is healthy';
+        let status: "healthy" | "warning" | "error" = "healthy";
+        let message = "Configuration is healthy";
 
         if (!hasValue) {
-          status = 'error';
-          message = 'Configuration value is empty';
+          status = "error";
+          message = "Configuration value is empty";
         } else if (daysSinceUpdate > 90) {
-          status = 'warning';
+          status = "warning";
           message = `Configuration not updated for ${Math.floor(daysSinceUpdate)} days`;
         }
 
@@ -144,15 +145,14 @@ class ConfigAuditService {
           key,
           status,
           last_checked: new Date().toISOString(),
-          message
+          message,
         });
-
       } catch (error) {
         results.push({
           key,
-          status: 'error',
+          status: "error",
           last_checked: new Date().toISOString(),
-          message: `Health check failed: ${error.message}`
+          message: `Health check failed: ${error.message}`,
         });
       }
     }
@@ -163,7 +163,10 @@ class ConfigAuditService {
   /**
    * Compare configurations between environments
    */
-  async compareEnvironments(env1: string, env2: string): Promise<{
+  async compareEnvironments(
+    env1: string,
+    env2: string,
+  ): Promise<{
     missing_in_env1: string[];
     missing_in_env2: string[];
     different_values: string[];
@@ -173,7 +176,7 @@ class ConfigAuditService {
     return {
       missing_in_env1: [],
       missing_in_env2: [],
-      different_values: []
+      different_values: [],
     };
   }
 
@@ -183,22 +186,22 @@ class ConfigAuditService {
   async exportConfiguration(): Promise<Record<string, any>> {
     try {
       const { data, error } = await supabase
-        .from('app_config')
-        .select('key, value, category, description, is_public, is_encrypted')
-        .eq('is_active', true)
-        .order('category', { ascending: true });
+        .from("app_config")
+        .select("key, value, category, description, is_public, is_encrypted")
+        .eq("is_active", true)
+        .order("category", { ascending: true });
 
       if (error) throw error;
 
       const exportData: Record<string, any> = {};
-      data?.forEach(config => {
+      data?.forEach((config) => {
         exportData[config.key] = {
           category: config.category,
           description: config.description,
           is_public: config.is_public,
           is_encrypted: config.is_encrypted,
           // Only export non-sensitive values
-          value: config.is_encrypted ? '[ENCRYPTED]' : config.value
+          value: config.is_encrypted ? "[ENCRYPTED]" : config.value,
         };
       });
 
@@ -206,24 +209,24 @@ class ConfigAuditService {
         exported_at: new Date().toISOString(),
         environment: this.getCurrentEnvironment(),
         total_configs: Object.keys(exportData).length,
-        configurations: exportData
+        configurations: exportData,
       };
     } catch (error) {
-      logger.error('Error exporting configuration:', error);
+      logger.error("Error exporting configuration:", error);
       return {};
     }
   }
 
-  private getCurrentEnvironment(): 'development' | 'staging' | 'production' {
-    if (typeof window !== 'undefined') {
+  private getCurrentEnvironment(): "development" | "staging" | "production" {
+    if (typeof window !== "undefined") {
       const hostname = window.location.hostname;
-      if (hostname === 'localhost' || hostname === '127.0.0.1') {
-        return 'development';
-      } else if (hostname.includes('staging') || hostname.includes('dev')) {
-        return 'staging';
+      if (hostname === "localhost" || hostname === "127.0.0.1") {
+        return "development";
+      } else if (hostname.includes("staging") || hostname.includes("dev")) {
+        return "staging";
       }
     }
-    return process.env.NODE_ENV === 'production' ? 'production' : 'development';
+    return process.env.NODE_ENV === "production" ? "production" : "development";
   }
 
   private async createAuditTable(): Promise<void> {
@@ -245,9 +248,11 @@ class ConfigAuditService {
       CREATE INDEX IF NOT EXISTS idx_config_audit_timestamp ON config_audit_log(timestamp DESC);
     `;
 
-    const { error } = await supabase.rpc('exec_sql', { query: createTableQuery });
+    const { error } = await supabase.rpc("exec_sql", {
+      query: createTableQuery,
+    });
     if (error) {
-      logger.error('Failed to create audit table:', error);
+      logger.error("Failed to create audit table:", error);
     }
   }
 }

@@ -23,15 +23,16 @@ const emailBody = `Chào ${name}, bạn đã được mời phỏng vấn...`;
 
 // ✅ CORRECT - From database
 const template = await supabase
-  .from('email_templates')
-  .select('*')
-  .eq('template_code', 'INTERVIEW_INVITATION')
+  .from("email_templates")
+  .select("*")
+  .eq("template_code", "INTERVIEW_INVITATION")
   .single();
 
 const emailBody = replaceVariables(template.body_template, variables);
 ```
 
 **Lý do:**
+
 - ✅ HR có thể edit templates qua UI (không cần dev)
 - ✅ Version control trong database
 - ✅ A/B testing templates
@@ -45,6 +46,7 @@ const emailBody = replaceVariables(template.body_template, variables);
 ### Database Table: `email_templates`
 
 **Schema:**
+
 ```sql
 CREATE TABLE email_templates (
   id UUID PRIMARY KEY,
@@ -64,15 +66,15 @@ CREATE TABLE email_templates (
 
 ### 7 Core Templates (Kiên Thành Tín)
 
-| Code | Name | Trigger | Variables |
-|------|------|---------|-----------|
-| `POLITE_REJECTION` | Thư từ chối lịch sự | Status → REJECT | candidateName, position |
-| `INTERVIEW_INVITATION` | Thư mời phỏng vấn | Status → INTERVIEW | candidateName, position, interviewDate, location, interviewer |
-| `JOB_OFFER` | Thư mời nhận việc | Status → ACCEPT | candidateName, position, startDate, salary |
-| `PENDING_NOTIFICATION` | Thông báo chờ xử lý | Status → PENDING | candidateName, position |
-| `WITHDRAWN_NOTIFICATION` | Xác nhận rút đơn | Status → WITHDRAWN | candidateName, position |
-| `GENERAL_INQUIRY` | Thư trả lời thắc mắc | Manual send | candidateName, customMessage |
-| `FOLLOW_UP` | Thư nhắc nhở | Scheduled | candidateName, position, action |
+| Code                     | Name                 | Trigger            | Variables                                                     |
+| ------------------------ | -------------------- | ------------------ | ------------------------------------------------------------- |
+| `POLITE_REJECTION`       | Thư từ chối lịch sự  | Status → REJECT    | candidateName, position                                       |
+| `INTERVIEW_INVITATION`   | Thư mời phỏng vấn    | Status → INTERVIEW | candidateName, position, interviewDate, location, interviewer |
+| `JOB_OFFER`              | Thư mời nhận việc    | Status → ACCEPT    | candidateName, position, startDate, salary                    |
+| `PENDING_NOTIFICATION`   | Thông báo chờ xử lý  | Status → PENDING   | candidateName, position                                       |
+| `WITHDRAWN_NOTIFICATION` | Xác nhận rút đơn     | Status → WITHDRAWN | candidateName, position                                       |
+| `GENERAL_INQUIRY`        | Thư trả lời thắc mắc | Manual send        | candidateName, customMessage                                  |
+| `FOLLOW_UP`              | Thư nhắc nhở         | Scheduled          | candidateName, position, action                               |
 
 **Full templates:** See `docs/HR_Email_Templates_KTT.md`
 
@@ -112,6 +114,7 @@ CREATE TABLE email_templates (
 ### Template-Specific Variables
 
 **INTERVIEW_INVITATION:**
+
 ```typescript
 {
   interviewDate: string,         // "14:00 ngày 15/10/2024"
@@ -124,6 +127,7 @@ CREATE TABLE email_templates (
 ```
 
 **JOB_OFFER:**
+
 ```typescript
 {
   startDate: string,
@@ -139,7 +143,7 @@ CREATE TABLE email_templates (
 // src/lib/emailTemplateUtils.ts
 function replaceVariables(template: string, variables: object): string {
   return template.replace(/\{\{(\w+)\}\}/g, (match, key) => {
-    return variables[key] || match;  // Keep {{key}} if undefined
+    return variables[key] || match; // Keep {{key}} if undefined
   });
 }
 ```
@@ -150,15 +154,16 @@ function replaceVariables(template: string, variables: object): string {
 
 ### Trigger Rules (Database: `application_status_options`)
 
-| Status Change | Email Template | Auto-Send |
-|---------------|----------------|-----------|
-| → PENDING | PENDING_NOTIFICATION | ❌ Optional |
-| → INTERVIEW | INTERVIEW_INVITATION | ✅ Auto |
-| → ACCEPT | JOB_OFFER | ✅ Auto |
-| → REJECT | POLITE_REJECTION | ✅ Auto |
-| → WITHDRAWN | WITHDRAWN_NOTIFICATION | ❌ Optional |
+| Status Change | Email Template         | Auto-Send   |
+| ------------- | ---------------------- | ----------- |
+| → PENDING     | PENDING_NOTIFICATION   | ❌ Optional |
+| → INTERVIEW   | INTERVIEW_INVITATION   | ✅ Auto     |
+| → ACCEPT      | JOB_OFFER              | ✅ Auto     |
+| → REJECT      | POLITE_REJECTION       | ✅ Auto     |
+| → WITHDRAWN   | WITHDRAWN_NOTIFICATION | ❌ Optional |
 
 **Configuration:**
+
 ```sql
 SELECT * FROM application_status_options;
 
@@ -171,16 +176,19 @@ template_code: 'INTERVIEW_INVITATION'  -- Foreign key to email_templates
 ### Email Rules (See: `docs/HR_Email_Rules_KTT.md`)
 
 **Rule 1: Automatic Sending**
+
 - Status changes trigger emails immediately
 - Uses template linked in `application_status_options`
 - Variables auto-populated from `applications` + `candidates` tables
 
 **Rule 2: Manual Override**
+
 - HR can edit email before sending
 - Can change template
 - Can add custom message
 
 **Rule 3: AI-Generated Emails**
+
 - AI suggests email based on candidate profile
 - Must use template from database
 - AI fills variables, HR reviews
@@ -216,31 +224,28 @@ Log to email_logs table
 ```typescript
 // src/services/emailService.ts
 
-async function sendStatusEmail(
-  applicationId: string,
-  newStatus: string
-) {
+async function sendStatusEmail(applicationId: string, newStatus: string) {
   // 1. Get status config
   const { data: statusConfig } = await supabase
-    .from('application_status_options')
-    .select('template_code')
-    .eq('code', newStatus)
+    .from("application_status_options")
+    .select("template_code")
+    .eq("code", newStatus)
     .single();
 
   if (!statusConfig?.template_code) return;
 
   // 2. Get template from database
   const { data: template } = await supabase
-    .from('email_templates')
-    .select('*')
-    .eq('template_code', statusConfig.template_code)
+    .from("email_templates")
+    .select("*")
+    .eq("template_code", statusConfig.template_code)
     .single();
 
   // 3. Get application + candidate data
   const { data: app } = await supabase
-    .from('applications')
-    .select('*, candidates(*)')
-    .eq('id', applicationId)
+    .from("applications")
+    .select("*, candidates(*)")
+    .eq("id", applicationId)
     .single();
 
   // 4. Prepare variables
@@ -248,8 +253,8 @@ async function sendStatusEmail(
     candidateName: app.candidates.full_name,
     candidateTitle: getTitle(app.candidates.gender),
     position: app.position,
-    ...getCompanyInfo(),  // From company_info table
-    ...getHRInfo()        // From company_contacts table
+    ...getCompanyInfo(), // From company_info table
+    ...getHRInfo(), // From company_contacts table
   };
 
   // 5. Replace variables
@@ -260,7 +265,7 @@ async function sendStatusEmail(
   await sendEmail({
     to: app.candidates.email,
     subject,
-    body
+    body,
   });
 
   // 7. Log
@@ -277,6 +282,7 @@ async function sendStatusEmail(
 **Location:** `docs/REAL_EMAIL_TESTING.md`
 
 **Quick test:**
+
 ```bash
 # 1. Setup GMAIL_APP_PASSWORD in .env
 GMAIL_USERNAME=nhansu@kienthanhtin.com
@@ -298,16 +304,17 @@ function validateTemplate(template: EmailTemplate): string[] {
 
   // Check required variables exist in body
   const bodyVars = extractVariables(template.body_template);
-  const missing = template.required_variables
-    .filter(v => !bodyVars.includes(v));
+  const missing = template.required_variables.filter(
+    (v) => !bodyVars.includes(v),
+  );
 
   if (missing.length > 0) {
-    errors.push(`Missing variables: ${missing.join(', ')}`);
+    errors.push(`Missing variables: ${missing.join(", ")}`);
   }
 
   // Check subject not empty
   if (!template.subject_template.trim()) {
-    errors.push('Subject cannot be empty');
+    errors.push("Subject cannot be empty");
   }
 
   return errors;
@@ -317,6 +324,7 @@ function validateTemplate(template: EmailTemplate): string[] {
 ### Email Preview
 
 **UI Component:** `src/components/email/EmailPreview.tsx`
+
 - Shows final email before sending
 - Highlights unfilled variables `{{variable}}`
 - Allows editing before send
@@ -334,33 +342,36 @@ function validateTemplate(template: EmailTemplate): string[] {
 ## Quick Reference
 
 ### Get Template
+
 ```typescript
 const template = await supabase
-  .from('email_templates')
-  .select('*')
-  .eq('template_code', 'INTERVIEW_INVITATION')
+  .from("email_templates")
+  .select("*")
+  .eq("template_code", "INTERVIEW_INVITATION")
   .single();
 ```
 
 ### Send Email
+
 ```typescript
 await sendEmail({
-  to: 'candidate@email.com',
-  subject: 'Interview Invitation',
+  to: "candidate@email.com",
+  subject: "Interview Invitation",
   body: emailBody,
-  templateCode: 'INTERVIEW_INVITATION'
+  templateCode: "INTERVIEW_INVITATION",
 });
 ```
 
 ### Log Email
+
 ```typescript
-await supabase.from('email_logs').insert({
+await supabase.from("email_logs").insert({
   application_id: appId,
-  template_used: 'INTERVIEW_INVITATION',
-  candidate_email: 'candidate@email.com',
+  template_used: "INTERVIEW_INVITATION",
+  candidate_email: "candidate@email.com",
   subject: subject,
   email_body: body,
-  status: 'SENT'
+  status: "SENT",
 });
 ```
 

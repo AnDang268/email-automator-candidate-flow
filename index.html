@@ -1,15 +1,18 @@
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kiên Thành Tín - Cổng thông tin tích hợp nội bộ</title>
+    <meta
+      name="description"
+      content="Cổng thông tin tích hợp nội bộ của Kiên Thành Tín & Tflexvn - Tuyển dụng AI, quản lý tài sản IT, Wiki nội bộ và số hóa quy trình vận hành."
+    />
 
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kiên Thành Tín - Cổng thông tin tích hợp nội bộ</title>
-  <meta name="description"
-    content="Cổng thông tin tích hợp nội bộ của Kiên Thành Tín & Tflexvn - Tuyển dụng AI, quản lý tài sản IT, Wiki nội bộ và số hóa quy trình vận hành." />
-
-  <!-- Content Security Policy -->
-  <meta http-equiv="Content-Security-Policy" content="
+    <!-- Content Security Policy -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="
       default-src 'self';
       script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://vercel.live https://*.vercel.app https://*.vercel-insights.com;
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
@@ -18,104 +21,145 @@
       connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.ipify.org https://vercel.live https://*.vercel.app https://*.vercel-insights.com https://vitals.vercel-insights.com https://*.pusher.com wss://*.pusher.com;
       frame-src 'self' https://vercel.live https://*.supabase.co https://docs.google.com https://drive.google.com https://*.googleusercontent.com https://content.googleapis.com https://*.google.com;
       object-src 'self' https://*.supabase.co blob:;
-    ">
+    "
+    />
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/logo-ktt-square.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/logo-ktt-square.png" />
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="/logo-ktt-square.png"
+    />
+    <link rel="apple-touch-icon" sizes="180x180" href="/logo-ktt-square.png" />
 
-  <!-- Open Graph / Link Preview Metadata -->
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="Kiên Thành Tín - Cổng thông tin tích hợp nội bộ" />
-  <meta property="og:description" content="Cổng thông tin tích hợp nội bộ của Kiên Thành Tín & Tflexvn - Tuyển dụng AI, quản lý tài sản IT, Wiki nội bộ và số hóa quy trình vận hành." />
-  <meta property="og:image" content="/logo-ktt-og.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
+    <!-- Open Graph / Link Preview Metadata -->
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="Kiên Thành Tín - Cổng thông tin tích hợp nội bộ"
+    />
+    <meta
+      property="og:description"
+      content="Cổng thông tin tích hợp nội bộ của Kiên Thành Tín & Tflexvn - Tuyển dụng AI, quản lý tài sản IT, Wiki nội bộ và số hóa quy trình vận hành."
+    />
+    <meta property="og:image" content="/logo-ktt-og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
 
-  <!-- Twitter Metadata -->
-  <meta property="twitter:card" content="summary_large_image" />
-  <meta property="twitter:title" content="Kiên Thành Tín - Cổng thông tin tích hợp nội bộ" />
-  <meta property="twitter:description" content="Cổng thông tin tích hợp nội bộ của Kiên Thành Tín & Tflexvn - Tuyển dụng AI, quản lý tài sản IT, Wiki nội bộ và số hóa quy trình vận hành." />
-  <meta property="twitter:image" content="/logo-ktt-og.png" />
+    <!-- Twitter Metadata -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta
+      property="twitter:title"
+      content="Kiên Thành Tín - Cổng thông tin tích hợp nội bộ"
+    />
+    <meta
+      property="twitter:description"
+      content="Cổng thông tin tích hợp nội bộ của Kiên Thành Tín & Tflexvn - Tuyển dụng AI, quản lý tài sản IT, Wiki nội bộ và số hóa quy trình vận hành."
+    />
+    <meta property="twitter:image" content="/logo-ktt-og.png" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Montserrat:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
 
-  <!-- Suppress Chrome extension errors aggressively (before React loads) -->
-  <script>
-    // Comprehensive Chrome extension error suppression
-    (function () {
-      // 1. Override console methods
-      const originalError = console.error;
-      const originalWarn = console.warn;
+    <!-- Suppress Chrome extension errors aggressively (before React loads) -->
+    <script>
+      // Comprehensive Chrome extension error suppression
+      (function () {
+        // 1. Override console methods
+        const originalError = console.error;
+        const originalWarn = console.warn;
 
-      console.error = function (...args) {
-        const message = args.join(' ');
-        if (message.includes('runtime.lastError') ||
-          message.includes('message port') ||
-          message.includes('Unchecked runtime') ||
-          message.includes('chrome-extension') ||
-          message.includes('extension') && message.includes('port')) {
-          return; // Silently ignore
-        }
-        originalError.apply(console, args);
-      };
-
-      console.warn = function (...args) {
-        const message = args.join(' ');
-        if (message.includes('runtime.lastError') ||
-          message.includes('message port') ||
-          message.includes('chrome-extension')) {
-          return; // Silently ignore
-        }
-        originalWarn.apply(console, args);
-      };
-
-      // 2. Suppress unhandled errors from extensions
-      window.addEventListener('error', function (event) {
-        const message = event.message || '';
-        if (message.includes('runtime.lastError') ||
-          message.includes('message port') ||
-          message.includes('chrome-extension')) {
-          event.preventDefault();
-          event.stopPropagation();
-          return true;
-        }
-      }, true);
-
-      // 3. Suppress unhandled promise rejections from extensions
-      window.addEventListener('unhandledrejection', function (event) {
-        const reason = String(event.reason || '');
-        if (reason.includes('runtime.lastError') ||
-          reason.includes('message port') ||
-          reason.includes('chrome-extension')) {
-          event.preventDefault();
-          event.stopPropagation();
-          return true;
-        }
-      }, true);
-
-      // 4. Polyfill chrome.runtime if needed (prevents errors from extensions)
-      if (typeof chrome === 'undefined') {
-        window.chrome = {};
-      }
-      if (chrome && !chrome.runtime) {
-        chrome.runtime = {
-          lastError: null,
-          connect: function () { return { postMessage: function () { }, disconnect: function () { } }; },
-          sendMessage: function () { },
-          onMessage: { addListener: function () { } }
+        console.error = function (...args) {
+          const message = args.join(" ");
+          if (
+            message.includes("runtime.lastError") ||
+            message.includes("message port") ||
+            message.includes("Unchecked runtime") ||
+            message.includes("chrome-extension") ||
+            (message.includes("extension") && message.includes("port"))
+          ) {
+            return; // Silently ignore
+          }
+          originalError.apply(console, args);
         };
-      }
-    })();
-  </script>
-</head>
 
-<body>
-  <div id="root"></div>
-  <script type="module" src="/src/main.tsx"></script>
-</body>
+        console.warn = function (...args) {
+          const message = args.join(" ");
+          if (
+            message.includes("runtime.lastError") ||
+            message.includes("message port") ||
+            message.includes("chrome-extension")
+          ) {
+            return; // Silently ignore
+          }
+          originalWarn.apply(console, args);
+        };
 
+        // 2. Suppress unhandled errors from extensions
+        window.addEventListener(
+          "error",
+          function (event) {
+            const message = event.message || "";
+            if (
+              message.includes("runtime.lastError") ||
+              message.includes("message port") ||
+              message.includes("chrome-extension")
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              return true;
+            }
+          },
+          true,
+        );
+
+        // 3. Suppress unhandled promise rejections from extensions
+        window.addEventListener(
+          "unhandledrejection",
+          function (event) {
+            const reason = String(event.reason || "");
+            if (
+              reason.includes("runtime.lastError") ||
+              reason.includes("message port") ||
+              reason.includes("chrome-extension")
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              return true;
+            }
+          },
+          true,
+        );
+
+        // 4. Polyfill chrome.runtime if needed (prevents errors from extensions)
+        if (typeof chrome === "undefined") {
+          window.chrome = {};
+        }
+        if (chrome && !chrome.runtime) {
+          chrome.runtime = {
+            lastError: null,
+            connect: function () {
+              return {
+                postMessage: function () {},
+                disconnect: function () {},
+              };
+            },
+            sendMessage: function () {},
+            onMessage: { addListener: function () {} },
+          };
+        }
+      })();
+    </script>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

@@ -199,14 +199,14 @@ export type Priority = "HIGH" | "NORMAL" | "LOW";
 
 // Candidate lifecycle status (migration: 20251114110000)
 export type CandidateStatus =
-  | "ACTIVE"       // Candidate is actively being considered (default)
-  | "SCREENING"    // In CV screening stage
+  | "ACTIVE" // Candidate is actively being considered (default)
+  | "SCREENING" // In CV screening stage
   | "INTERVIEWING" // In interview process
-  | "OFFERED"      // Job offer made
-  | "HIRED"        // Accepted offer and hired
-  | "REJECTED"     // Rejected at any stage
-  | "WITHDRAWN"    // Candidate withdrew application
-  | "ON_HOLD";     // Temporarily paused
+  | "OFFERED" // Job offer made
+  | "HIRED" // Accepted offer and hired
+  | "REJECTED" // Rejected at any stage
+  | "WITHDRAWN" // Candidate withdrew application
+  | "ON_HOLD"; // Temporarily paused
 
 // Form data types
 export interface CandidateFormData {

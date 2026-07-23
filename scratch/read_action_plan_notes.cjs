@@ -1,7 +1,8 @@
-const { createClient } = require('@supabase/supabase-js');
-require('dotenv').config();
+const { createClient } = require("@supabase/supabase-js");
+require("dotenv").config();
 
-const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://kpbmlvswkcrpyobnplqq.supabase.co';
+const supabaseUrl =
+  process.env.VITE_SUPABASE_URL || "https://kpbmlvswkcrpyobnplqq.supabase.co";
 const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY;
 
 if (!supabaseKey) {
@@ -13,9 +14,9 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function main() {
   const { data, error } = await supabase
-    .from('app_config')
-    .select('value')
-    .eq('key', 'bsc.action_plan.notes')
+    .from("app_config")
+    .select("value")
+    .eq("key", "bsc.action_plan.notes")
     .maybeSingle();
 
   if (error) {

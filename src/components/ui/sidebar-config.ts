@@ -33,16 +33,34 @@ export function useSidebarConfig(): SidebarConfig {
         const result = await AppConfigService.getSidebarConfig();
         if (result.success && result.data) {
           setConfig({
-            cookieName: String(result.data['sidebar.cookie_name'] ?? DEFAULT_SIDEBAR_COOKIE_NAME),
-            cookieMaxAge: Number(result.data['sidebar.cookie_max_age'] ?? DEFAULT_SIDEBAR_COOKIE_MAX_AGE),
-            width: String(result.data['sidebar.width'] ?? DEFAULT_SIDEBAR_WIDTH),
-            widthMobile: String(result.data['sidebar.width_mobile'] ?? DEFAULT_SIDEBAR_WIDTH_MOBILE),
-            widthIcon: String(result.data['sidebar.width_icon'] ?? DEFAULT_SIDEBAR_WIDTH_ICON),
-            keyboardShortcut: String(result.data['sidebar.keyboard_shortcut'] ?? DEFAULT_SIDEBAR_KEYBOARD_SHORTCUT),
+            cookieName: String(
+              result.data["sidebar.cookie_name"] ?? DEFAULT_SIDEBAR_COOKIE_NAME,
+            ),
+            cookieMaxAge: Number(
+              result.data["sidebar.cookie_max_age"] ??
+                DEFAULT_SIDEBAR_COOKIE_MAX_AGE,
+            ),
+            width: String(
+              result.data["sidebar.width"] ?? DEFAULT_SIDEBAR_WIDTH,
+            ),
+            widthMobile: String(
+              result.data["sidebar.width_mobile"] ??
+                DEFAULT_SIDEBAR_WIDTH_MOBILE,
+            ),
+            widthIcon: String(
+              result.data["sidebar.width_icon"] ?? DEFAULT_SIDEBAR_WIDTH_ICON,
+            ),
+            keyboardShortcut: String(
+              result.data["sidebar.keyboard_shortcut"] ??
+                DEFAULT_SIDEBAR_KEYBOARD_SHORTCUT,
+            ),
           });
         }
       } catch (error) {
-        console.warn('Failed to load sidebar config from database, using defaults:', error);
+        console.warn(
+          "Failed to load sidebar config from database, using defaults:",
+          error,
+        );
       }
     };
     loadConfig();

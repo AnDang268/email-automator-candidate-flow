@@ -1,30 +1,36 @@
 /**
  * 👤 Sender Configuration Form
- * 
+ *
  * Component form để cấu hình thông tin người gửi email linh hoạt
  * Hỗ trợ thay đổi email, tên hiển thị và loại password
  */
 
-import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { 
-  User, 
-  Mail, 
-  Key, 
-  Eye, 
-  EyeOff, 
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  User,
+  Mail,
+  Key,
+  Eye,
+  EyeOff,
   TestTube,
   AlertCircle,
   CheckCircle,
   Loader2,
-  HelpCircle
-} from 'lucide-react';
+  HelpCircle,
+} from "lucide-react";
 
 interface SenderConfigFormProps {
   initialData?: {
@@ -33,7 +39,9 @@ interface SenderConfigFormProps {
     password: string;
   };
   onSave?: (data: SenderFormData) => void;
-  onTest?: (data: SenderFormData) => Promise<{ success: boolean; message: string }>;
+  onTest?: (
+    data: SenderFormData,
+  ) => Promise<{ success: boolean; message: string }>;
   showAdvanced?: boolean;
 }
 
@@ -41,78 +49,81 @@ export interface SenderFormData {
   senderEmail: string;
   senderName: string;
   password: string;
-  passwordType: 'app_password' | 'personal';
+  passwordType: "app_password" | "personal";
   smtpHost: string;
   smtpPort: number;
   useTLS: boolean;
 }
 
-export default function SenderConfigForm({ 
-  initialData, 
-  onSave, 
+export default function SenderConfigForm({
+  initialData,
+  onSave,
   onTest,
-  showAdvanced = false 
+  showAdvanced = false,
 }: SenderConfigFormProps) {
   const [formData, setFormData] = useState<SenderFormData>({
-    senderEmail: initialData?.senderEmail || '',
-    senderName: initialData?.senderName || '',
-    password: initialData?.password || '',
-    passwordType: 'app_password',
-    smtpHost: 'smtp.gmail.com',
+    senderEmail: initialData?.senderEmail || "",
+    senderName: initialData?.senderName || "",
+    password: initialData?.password || "",
+    passwordType: "app_password",
+    smtpHost: "smtp.gmail.com",
     smtpPort: 587,
-    useTLS: true
+    useTLS: true,
   });
 
   const [showPassword, setShowPassword] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [testResult, setTestResult] = useState<{
+    success: boolean;
+    message: string;
+  } | null>(null);
 
   // Auto-detect SMTP settings based on email domain
   const handleEmailChange = (email: string) => {
-    setFormData(prev => ({ ...prev, senderEmail: email }));
-    
-    const domain = email.split('@')[1]?.toLowerCase();
+    setFormData((prev) => ({ ...prev, senderEmail: email }));
+
+    const domain = email.split("@")[1]?.toLowerCase();
     if (domain) {
-      let smtpSettings = { host: 'smtp.gmail.com', port: 587 }; // Default to Gmail
-      
+      let smtpSettings = { host: "smtp.gmail.com", port: 587 }; // Default to Gmail
+
       switch (domain) {
-        case 'gmail.com':
-          smtpSettings = { host: 'smtp.gmail.com', port: 587 };
+        case "gmail.com":
+          smtpSettings = { host: "smtp.gmail.com", port: 587 };
           break;
-        case 'outlook.com':
-        case 'hotmail.com':
-        case 'live.com':
-          smtpSettings = { host: 'smtp-mail.outlook.com', port: 587 };
+        case "outlook.com":
+        case "hotmail.com":
+        case "live.com":
+          smtpSettings = { host: "smtp-mail.outlook.com", port: 587 };
           break;
-        case 'yahoo.com':
-          smtpSettings = { host: 'smtp.mail.yahoo.com', port: 587 };
+        case "yahoo.com":
+          smtpSettings = { host: "smtp.mail.yahoo.com", port: 587 };
           break;
         default:
           // Keep current settings for custom domains
           return;
       }
-      
-      setFormData(prev => ({
+
+      setFormData((prev) => ({
         ...prev,
         smtpHost: smtpSettings.host,
-        smtpPort: smtpSettings.port
+        smtpPort: smtpSettings.port,
       }));
     }
   };
 
   const handleTest = async () => {
     if (!onTest) return;
-    
+
     setTesting(true);
     setTestResult(null);
-    
+
     try {
       const result = await onTest(formData);
       setTestResult(result);
     } catch (error) {
       setTestResult({
         success: false,
-        message: error instanceof Error ? error.message : 'Test failed'
+        message: error instanceof Error ? error.message : "Test failed",
       });
     } finally {
       setTesting(false);
@@ -146,14 +157,16 @@ export default function SenderConfigForm({
               />
             </div>
           </div>
-          
+
           <div>
             <Label htmlFor="senderName">Tên hiển thị</Label>
             <Input
               id="senderName"
               placeholder="HR Team - Công ty ABC"
               value={formData.senderName}
-              onChange={(e) => setFormData(prev => ({ ...prev, senderName: e.target.value }))}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, senderName: e.target.value }))
+              }
             />
           </div>
         </div>
@@ -161,10 +174,14 @@ export default function SenderConfigForm({
         {/* Loại password */}
         <div>
           <Label>Loại mật khẩu</Label>
-          <Select 
-            value={formData.passwordType} 
-            onValueChange={(value: 'app_password' | 'personal') => 
-              setFormData(prev => ({ ...prev, passwordType: value, password: '' }))
+          <Select
+            value={formData.passwordType}
+            onValueChange={(value: "app_password" | "personal") =>
+              setFormData((prev) => ({
+                ...prev,
+                passwordType: value,
+                password: "",
+              }))
             }
           >
             <SelectTrigger>
@@ -191,28 +208,32 @@ export default function SenderConfigForm({
         <div>
           <div className="flex items-center gap-2 mb-2">
             <Label htmlFor="password">
-              {formData.passwordType === 'app_password' ? 'App Password *' : 'Mật khẩu *'}
+              {formData.passwordType === "app_password"
+                ? "App Password *"
+                : "Mật khẩu *"}
             </Label>
-            {formData.passwordType === 'app_password' && (
+            {formData.passwordType === "app_password" && (
               <Badge variant="outline" className="text-xs">
                 <HelpCircle className="h-3 w-3 mr-1" />
                 16 ký tự
               </Badge>
             )}
           </div>
-          
+
           <div className="relative">
             <Key className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
               placeholder={
-                formData.passwordType === 'app_password' 
-                  ? "abcd efgh ijkl mnop" 
+                formData.passwordType === "app_password"
+                  ? "abcd efgh ijkl mnop"
                   : "Mật khẩu Gmail của bạn"
               }
               value={formData.password}
-              onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, password: e.target.value }))
+              }
               className="pl-10 pr-10"
             />
             <Button
@@ -222,12 +243,16 @@ export default function SenderConfigForm({
               className="absolute right-0 top-0 h-full px-3"
               onClick={() => setShowPassword(!showPassword)}
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
             </Button>
           </div>
-          
+
           {/* Password helpers */}
-          {formData.passwordType === 'app_password' && (
+          {formData.passwordType === "app_password" && (
             <Alert className="mt-2">
               <CheckCircle className="h-4 w-4" />
               <AlertDescription>
@@ -243,13 +268,14 @@ export default function SenderConfigForm({
               </AlertDescription>
             </Alert>
           )}
-          
-          {formData.passwordType === 'personal' && (
+
+          {formData.passwordType === "personal" && (
             <Alert variant="destructive" className="mt-2">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
-                <strong>Cảnh báo bảo mật:</strong> Dùng mật khẩu cá nhân có thể gặp lỗi "Less secure app".
-                Khuyến nghị sử dụng App Password để bảo mật tốt hơn.
+                <strong>Cảnh báo bảo mật:</strong> Dùng mật khẩu cá nhân có thể
+                gặp lỗi "Less secure app". Khuyến nghị sử dụng App Password để
+                bảo mật tốt hơn.
               </AlertDescription>
             </Alert>
           )}
@@ -265,26 +291,41 @@ export default function SenderConfigForm({
                 <Input
                   id="smtpHost"
                   value={formData.smtpHost}
-                  onChange={(e) => setFormData(prev => ({ ...prev, smtpHost: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      smtpHost: e.target.value,
+                    }))
+                  }
                 />
               </div>
-              
+
               <div>
                 <Label htmlFor="smtpPort">SMTP Port</Label>
                 <Input
                   id="smtpPort"
                   type="number"
                   value={formData.smtpPort}
-                  onChange={(e) => setFormData(prev => ({ ...prev, smtpPort: parseInt(e.target.value) || 587 }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      smtpPort: parseInt(e.target.value) || 587,
+                    }))
+                  }
                 />
               </div>
-              
+
               <div className="flex items-center space-x-2 pt-6">
                 <input
                   type="checkbox"
                   id="useTLS"
                   checked={formData.useTLS}
-                  onChange={(e) => setFormData(prev => ({ ...prev, useTLS: e.target.checked }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      useTLS: e.target.checked,
+                    }))
+                  }
                 />
                 <Label htmlFor="useTLS">Use TLS</Label>
               </div>
@@ -301,7 +342,9 @@ export default function SenderConfigForm({
               <AlertCircle className="h-4 w-4" />
             )}
             <AlertDescription>
-              <strong>{testResult.success ? 'Test thành công!' : 'Test thất bại:'}</strong>
+              <strong>
+                {testResult.success ? "Test thành công!" : "Test thất bại:"}
+              </strong>
               <br />
               {testResult.message}
             </AlertDescription>
@@ -322,11 +365,8 @@ export default function SenderConfigForm({
             )}
             Test kết nối
           </Button>
-          
-          <Button
-            onClick={() => onSave?.(formData)}
-            disabled={!isFormValid}
-          >
+
+          <Button onClick={() => onSave?.(formData)} disabled={!isFormValid}>
             <CheckCircle className="h-4 w-4 mr-2" />
             Lưu cấu hình
           </Button>

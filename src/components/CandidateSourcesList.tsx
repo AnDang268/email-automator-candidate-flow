@@ -1,6 +1,6 @@
 /**
  * 📋 Candidate Sources Management Component
- * 
+ *
  * Similar to PositionsManagement - list style with pagination and filters
  * Without bulk operations for consistency with positions tab
  */
@@ -46,7 +46,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Search, RefreshCw, Edit, Trash2, Database, Download, FileText } from "lucide-react";
+import {
+  Plus,
+  Search,
+  RefreshCw,
+  Edit,
+  Trash2,
+  Database,
+  Download,
+  FileText,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   DropdownMenu,
@@ -77,44 +86,48 @@ interface FormData {
 }
 
 const defaultFormData: FormData = {
-  code: '',
-  label: '',
-  name: '',
+  code: "",
+  label: "",
+  name: "",
   is_active: true,
   sort_order: 0,
 };
 
 export default function CandidateSourcesList() {
   const { toast } = useToast();
-  
+
   // State
   const [sources, setSources] = useState<CandidateSource[]>([]);
   const [loading, setLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingSource, setEditingSource] = useState<CandidateSource | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  
+  const [editingSource, setEditingSource] = useState<CandidateSource | null>(
+    null,
+  );
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
-  
-  // Bulk selection state  
-  const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set());
+
+  // Bulk selection state
+  const [selectedSources, setSelectedSources] = useState<Set<string>>(
+    new Set(),
+  );
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
-  
+
   const [formData, setFormData] = useState<FormData>(defaultFormData);
 
   // Export functionality
   const { exportCSV, exportExcel } = useTableExport({
-    filename: 'candidate-sources',
+    filename: "candidate-sources",
     columns: [
-      { key: 'code', label: 'Mã nguồn' },
-      { key: 'name', label: 'Tên nguồn' },
-      { key: 'label', label: 'Nhãn' },
-      { key: 'is_active', label: 'Trạng thái', format: formatters.boolean },
-      { key: 'sort_order', label: 'Thứ tự sắp xếp' },
-      { key: 'created_at', label: 'Ngày tạo', format: formatters.datetime },
+      { key: "code", label: "Mã nguồn" },
+      { key: "name", label: "Tên nguồn" },
+      { key: "label", label: "Nhãn" },
+      { key: "is_active", label: "Trạng thái", format: formatters.boolean },
+      { key: "sort_order", label: "Thứ tự sắp xếp" },
+      { key: "created_at", label: "Ngày tạo", format: formatters.datetime },
     ],
   });
 
@@ -123,14 +136,14 @@ export default function CandidateSourcesList() {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('candidate_sources')
-        .select('*')
-        .order('sort_order', { ascending: true });
-      
+        .from("candidate_sources")
+        .select("*")
+        .order("sort_order", { ascending: true });
+
       if (error) throw error;
       setSources(data || []);
     } catch (error) {
-      console.error('Error loading candidate sources:', error);
+      console.error("Error loading candidate sources:", error);
       toast({
         title: "Lỗi",
         description: "Không thể tải danh sách nguồn ứng viên",
@@ -155,15 +168,17 @@ export default function CandidateSourcesList() {
   const getFilteredSources = () => {
     return sources.filter((source) => {
       // Search filter
-      const matchesSearch = !searchTerm || 
+      const matchesSearch =
+        !searchTerm ||
         source.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
         source.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
         source.name.toLowerCase().includes(searchTerm.toLowerCase());
 
       // Status filter
-      const matchesStatus = statusFilter === 'all' || 
-        (statusFilter === 'active' && source.is_active) ||
-        (statusFilter === 'inactive' && !source.is_active);
+      const matchesStatus =
+        statusFilter === "all" ||
+        (statusFilter === "active" && source.is_active) ||
+        (statusFilter === "inactive" && !source.is_active);
 
       return matchesSearch && matchesStatus;
     });
@@ -172,19 +187,23 @@ export default function CandidateSourcesList() {
   const filteredSources = getFilteredSources();
 
   // Pagination helper function
-  const paginateData = <T,>(data: T[], page: number, perPage: number = itemsPerPage) => {
+  const paginateData = <T,>(
+    data: T[],
+    page: number,
+    perPage: number = itemsPerPage,
+  ) => {
     const startIndex = (page - 1) * perPage;
     const endIndex = startIndex + perPage;
     const paginatedItems = data.slice(startIndex, endIndex);
     const totalPages = Math.ceil(data.length / perPage);
-    
+
     return {
       items: paginatedItems,
       currentPage: page,
       totalPages,
       totalItems: data.length,
       hasNext: page < totalPages,
-      hasPrev: page > 1
+      hasPrev: page > 1,
     };
   };
 
@@ -195,14 +214,16 @@ export default function CandidateSourcesList() {
     if (checked) {
       // Select only items on current page that are not protected
       const pageIds = paginatedSources.items
-        .filter(s => s.is_active) // Can select active items
-        .map(s => s.id);
+        .filter((s) => s.is_active) // Can select active items
+        .map((s) => s.id);
       const newSelection = new Set([...selectedSources, ...pageIds]);
       setSelectedSources(newSelection);
     } else {
       // Unselect only items on current page
-      const pageIds = new Set(paginatedSources.items.map(s => s.id));
-      const newSelection = new Set([...selectedSources].filter(id => !pageIds.has(id)));
+      const pageIds = new Set(paginatedSources.items.map((s) => s.id));
+      const newSelection = new Set(
+        [...selectedSources].filter((id) => !pageIds.has(id)),
+      );
       setSelectedSources(newSelection);
     }
   };
@@ -221,23 +242,23 @@ export default function CandidateSourcesList() {
     try {
       for (const id of selectedSources) {
         const { error } = await supabase
-          .from('candidate_sources')
+          .from("candidate_sources")
           .delete()
-          .eq('id', id);
-        
+          .eq("id", id);
+
         if (error) throw error;
       }
-      
+
       toast({
         title: "Thành công",
         description: `Đã xóa ${selectedSources.size} nguồn ứng viên`,
       });
-      
+
       setSelectedSources(new Set());
       setShowBulkDeleteDialog(false);
       await fetchSources();
     } catch (error) {
-      console.error('Error bulk deleting sources:', error);
+      console.error("Error bulk deleting sources:", error);
       toast({
         title: "Lỗi",
         description: "Không thể xóa nguồn ứng viên",
@@ -270,12 +291,12 @@ export default function CandidateSourcesList() {
       if (editingSource) {
         // Update existing source
         const { error } = await supabase
-          .from('candidate_sources')
+          .from("candidate_sources")
           .update(formData)
-          .eq('id', editingSource.id);
-        
+          .eq("id", editingSource.id);
+
         if (error) throw error;
-        
+
         toast({
           title: "Thành công",
           description: "Đã cập nhật nguồn ứng viên",
@@ -283,13 +304,13 @@ export default function CandidateSourcesList() {
       } else {
         // Create new source
         const { error } = await supabase
-          .from('candidate_sources')
+          .from("candidate_sources")
           .insert([formData]);
-        
+
         if (error) throw error;
-        
+
         toast({
-          title: "Thành công", 
+          title: "Thành công",
           description: "Đã tạo nguồn ứng viên mới",
         });
       }
@@ -299,7 +320,7 @@ export default function CandidateSourcesList() {
       setEditingSource(null);
       await fetchSources();
     } catch (error) {
-      console.error('Error saving source:', error);
+      console.error("Error saving source:", error);
       toast({
         title: "Lỗi",
         description: "Không thể lưu nguồn ứng viên",
@@ -311,22 +332,22 @@ export default function CandidateSourcesList() {
   const handleDelete = async (id: string) => {
     try {
       const { error } = await supabase
-        .from('candidate_sources')
+        .from("candidate_sources")
         .delete()
-        .eq('id', id);
-      
+        .eq("id", id);
+
       if (error) throw error;
-      
+
       toast({
         title: "Thành công",
         description: "Đã xóa nguồn ứng viên",
       });
-      
+
       await fetchSources();
     } catch (error) {
-      console.error('Error deleting source:', error);
+      console.error("Error deleting source:", error);
       toast({
-        title: "Lỗi", 
+        title: "Lỗi",
         description: "Không thể xóa nguồn ứng viên",
         variant: "destructive",
       });
@@ -391,10 +412,10 @@ export default function CandidateSourcesList() {
                 Tất cả ({filteredSources.length})
               </SelectItem>
               <SelectItem value="active">
-                Hoạt động ({sources.filter(s => s.is_active).length})
+                Hoạt động ({sources.filter((s) => s.is_active).length})
               </SelectItem>
               <SelectItem value="inactive">
-                Không hoạt động ({sources.filter(s => !s.is_active).length})
+                Không hoạt động ({sources.filter((s) => !s.is_active).length})
               </SelectItem>
             </SelectContent>
           </Select>
@@ -406,15 +427,18 @@ export default function CandidateSourcesList() {
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
                 <Checkbox
-                  checked={paginatedSources.items.length > 0 && 
-                    paginatedSources.items.filter(s => s.is_active)
-                      .every(s => selectedSources.has(s.id))}
+                  checked={
+                    paginatedSources.items.length > 0 &&
+                    paginatedSources.items
+                      .filter((s) => s.is_active)
+                      .every((s) => selectedSources.has(s.id))
+                  }
                   onCheckedChange={handleSelectAll}
                 />
                 <span className="text-sm font-medium">
                   {selectedSources.size > 0
                     ? `Đã chọn ${selectedSources.size} / ${paginatedSources.totalItems}`
-                    : 'Chọn tất cả trang này'}
+                    : "Chọn tất cả trang này"}
                 </span>
               </div>
             </div>
@@ -447,9 +471,12 @@ export default function CandidateSourcesList() {
                 <TableRow>
                   <TableHead className="w-12">
                     <Checkbox
-                      checked={paginatedSources.items.length > 0 && 
-                        paginatedSources.items.filter(s => s.is_active)
-                          .every(s => selectedSources.has(s.id))}
+                      checked={
+                        paginatedSources.items.length > 0 &&
+                        paginatedSources.items
+                          .filter((s) => s.is_active)
+                          .every((s) => selectedSources.has(s.id))
+                      }
                       onCheckedChange={handleSelectAll}
                       aria-label="Select all"
                     />
@@ -462,58 +489,58 @@ export default function CandidateSourcesList() {
                   <TableHead>Thao tác</TableHead>
                 </TableRow>
               </TableHeader>
-            <TableBody>
-              {paginatedSources.items.map((source) => (
-                <TableRow key={source.id}>
-                  <TableCell>
-                    <Checkbox
-                      checked={selectedSources.has(source.id)}
-                      onCheckedChange={() => handleSelectSource(source.id)}
-                      disabled={!source.is_active}
-                      className={!source.is_active ? 'opacity-50 cursor-not-allowed' : ''}
-                      aria-label={`Select ${source.name}`}
-                    />
-                  </TableCell>
-                  <TableCell className="font-mono text-sm">
-                    {source.code}
-                  </TableCell>
-                  <TableCell className="font-medium">
-                    {source.name}
-                  </TableCell>
-                  <TableCell>
-                    {source.label}
-                  </TableCell>
-                  <TableCell>
-                    {source.sort_order}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={source.is_active ? "default" : "secondary"}>
-                      {source.is_active ? "Hoạt động" : "Không hoạt động"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleEdit(source)}
-                        className="min-h-[40px]"
+              <TableBody>
+                {paginatedSources.items.map((source) => (
+                  <TableRow key={source.id}>
+                    <TableCell>
+                      <Checkbox
+                        checked={selectedSources.has(source.id)}
+                        onCheckedChange={() => handleSelectSource(source.id)}
+                        disabled={!source.is_active}
+                        className={
+                          !source.is_active
+                            ? "opacity-50 cursor-not-allowed"
+                            : ""
+                        }
+                        aria-label={`Select ${source.name}`}
+                      />
+                    </TableCell>
+                    <TableCell className="font-mono text-sm">
+                      {source.code}
+                    </TableCell>
+                    <TableCell className="font-medium">{source.name}</TableCell>
+                    <TableCell>{source.label}</TableCell>
+                    <TableCell>{source.sort_order}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={source.is_active ? "default" : "secondary"}
                       >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDelete(source.id)}
-                        className="min-h-[40px] text-red-600 hover:text-red-700"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
+                        {source.is_active ? "Hoạt động" : "Không hoạt động"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEdit(source)}
+                          className="min-h-[40px]"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDelete(source.id)}
+                          className="min-h-[40px] text-red-600 hover:text-red-700"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
             </Table>
           </div>
         )}
@@ -528,42 +555,57 @@ export default function CandidateSourcesList() {
         {!loading && paginatedSources.totalPages > 1 && (
           <div className="flex items-center justify-between mt-6 p-4 border-t">
             <div className="text-sm text-muted-foreground">
-              Hiển thị {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, paginatedSources.totalItems)} 
+              Hiển thị {(currentPage - 1) * itemsPerPage + 1} -{" "}
+              {Math.min(
+                currentPage * itemsPerPage,
+                paginatedSources.totalItems,
+              )}
               trong tổng số {paginatedSources.totalItems} nguồn
             </div>
             <div className="flex items-center space-x-2">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                 disabled={!paginatedSources.hasPrev}
                 className="min-h-[40px]"
               >
                 Trước
               </Button>
-              
+
               <div className="flex items-center space-x-1">
-                {Array.from({ length: Math.min(5, paginatedSources.totalPages) }, (_, i) => {
-                  const pageNum = i + 1;
-                  return (
-                    <Button
-                      key={pageNum}
-                      variant={currentPage === pageNum ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setCurrentPage(pageNum)}
-                      className="min-h-[40px] min-w-[40px]"
-                    >
-                      {pageNum}
-                    </Button>
-                  );
-                })}
+                {Array.from(
+                  { length: Math.min(5, paginatedSources.totalPages) },
+                  (_, i) => {
+                    const pageNum = i + 1;
+                    return (
+                      <Button
+                        key={pageNum}
+                        variant={
+                          currentPage === pageNum ? "default" : "outline"
+                        }
+                        size="sm"
+                        onClick={() => setCurrentPage(pageNum)}
+                        className="min-h-[40px] min-w-[40px]"
+                      >
+                        {pageNum}
+                      </Button>
+                    );
+                  },
+                )}
                 {paginatedSources.totalPages > 5 && (
                   <>
                     <span className="px-2 text-muted-foreground">...</span>
                     <Button
-                      variant={currentPage === paginatedSources.totalPages ? "default" : "outline"}
+                      variant={
+                        currentPage === paginatedSources.totalPages
+                          ? "default"
+                          : "outline"
+                      }
                       size="sm"
-                      onClick={() => setCurrentPage(paginatedSources.totalPages)}
+                      onClick={() =>
+                        setCurrentPage(paginatedSources.totalPages)
+                      }
                       className="min-h-[40px] min-w-[40px]"
                     >
                       {paginatedSources.totalPages}
@@ -575,7 +617,11 @@ export default function CandidateSourcesList() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setCurrentPage(prev => Math.min(paginatedSources.totalPages, prev + 1))}
+                onClick={() =>
+                  setCurrentPage((prev) =>
+                    Math.min(paginatedSources.totalPages, prev + 1),
+                  )
+                }
                 disabled={!paginatedSources.hasNext}
                 className="min-h-[40px]"
               >
@@ -591,13 +637,14 @@ export default function CandidateSourcesList() {
         <DialogContent className="w-[95vw] sm:max-w-[800px]">
           <DialogHeader>
             <DialogTitle>
-              {editingSource ? 'Chỉnh sửa nguồn ứng viên' : 'Thêm nguồn ứng viên mới'}
+              {editingSource
+                ? "Chỉnh sửa nguồn ứng viên"
+                : "Thêm nguồn ứng viên mới"}
             </DialogTitle>
             <DialogDescription>
-              {editingSource 
-                ? 'Cập nhật thông tin nguồn ứng viên'
-                : 'Tạo nguồn ứng viên mới cho hệ thống'
-              }
+              {editingSource
+                ? "Cập nhật thông tin nguồn ứng viên"
+                : "Tạo nguồn ứng viên mới cho hệ thống"}
             </DialogDescription>
           </DialogHeader>
 
@@ -607,7 +654,9 @@ export default function CandidateSourcesList() {
               <Input
                 id="code"
                 value={formData.code}
-                onChange={(e) => setFormData(prev => ({ ...prev, code: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, code: e.target.value }))
+                }
                 placeholder="linkedin"
                 className="min-h-[44px] md:min-h-[40px]"
               />
@@ -618,7 +667,9 @@ export default function CandidateSourcesList() {
               <Input
                 id="name"
                 value={formData.name}
-                onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, name: e.target.value }))
+                }
                 placeholder="LinkedIn"
                 className="min-h-[44px] md:min-h-[40px]"
               />
@@ -629,7 +680,9 @@ export default function CandidateSourcesList() {
               <Input
                 id="label"
                 value={formData.label}
-                onChange={(e) => setFormData(prev => ({ ...prev, label: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, label: e.target.value }))
+                }
                 placeholder="Mạng xã hội chuyên nghiệp"
                 className="min-h-[44px] md:min-h-[40px]"
               />
@@ -641,7 +694,12 @@ export default function CandidateSourcesList() {
                 id="sort_order"
                 type="number"
                 value={formData.sort_order}
-                onChange={(e) => setFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    sort_order: parseInt(e.target.value) || 0,
+                  }))
+                }
                 placeholder="0"
                 className="min-h-[44px] md:min-h-[40px]"
               />
@@ -651,36 +709,51 @@ export default function CandidateSourcesList() {
               <Checkbox
                 id="is_active"
                 checked={formData.is_active}
-                onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_active: !!checked }))}
+                onCheckedChange={(checked) =>
+                  setFormData((prev) => ({ ...prev, is_active: !!checked }))
+                }
               />
               <Label htmlFor="is_active">Hoạt động</Label>
             </div>
           </div>
 
           <DialogFooter className="flex-col-reverse sm:flex-row">
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="min-h-[44px] md:min-h-[40px]">
+            <Button
+              variant="outline"
+              onClick={() => setIsDialogOpen(false)}
+              className="min-h-[44px] md:min-h-[40px]"
+            >
               Hủy
             </Button>
-            <Button onClick={handleSave} className="min-h-[44px] md:min-h-[40px]">
-              {editingSource ? 'Cập nhật' : 'Tạo mới'}
+            <Button
+              onClick={handleSave}
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              {editingSource ? "Cập nhật" : "Tạo mới"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Bulk Delete Dialog */}
-      <AlertDialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+      <AlertDialog
+        open={showBulkDeleteDialog}
+        onOpenChange={setShowBulkDeleteDialog}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa {selectedSources.size} nguồn ứng viên đã chọn? 
-              Thao tác này không thể hoàn tác.
+              Bạn có chắc chắn muốn xóa {selectedSources.size} nguồn ứng viên đã
+              chọn? Thao tác này không thể hoàn tác.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={handleBulkDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
               Xóa {selectedSources.size} nguồn
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -28,7 +28,7 @@ interface AppConfig {
   id?: string;
   key: string;
   value: string;
-  data_type?: 'string' | 'number' | 'boolean' | 'json';
+  data_type?: "string" | "number" | "boolean" | "json";
   category?: string;
   description?: string;
   is_active?: boolean;
@@ -41,7 +41,7 @@ interface AppConfig {
 interface FormData {
   key: string;
   value: string;
-  data_type: 'string' | 'number' | 'boolean' | 'json';
+  data_type: "string" | "number" | "boolean" | "json";
   category: string;
   description: string;
   is_active: boolean;
@@ -49,24 +49,24 @@ interface FormData {
 }
 
 const defaultFormData: FormData = {
-  key: '',
-  value: '',
-  data_type: 'string',
-  category: '',
-  description: '',
+  key: "",
+  value: "",
+  data_type: "string",
+  category: "",
+  description: "",
   is_active: true,
   is_public: false,
 };
 
 export default function EnhancedAppConfigManager() {
   const { toast } = useToast();
-  
+
   // State
   const [configs, setConfigs] = useState<AppConfig[]>([]);
   const [filteredConfigs, setFilteredConfigs] = useState<AppConfig[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingConfig, setEditingConfig] = useState<AppConfig | null>(null);
@@ -80,15 +80,15 @@ export default function EnhancedAppConfigManager() {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('app_config')
-        .select('*')
-        .order('category', { ascending: true })
-        .order('key', { ascending: true });
-      
+        .from("app_config")
+        .select("*")
+        .order("category", { ascending: true })
+        .order("key", { ascending: true });
+
       if (error) throw error;
       setConfigs(data || []);
     } catch (error) {
-      console.error('Error loading configs:', error);
+      console.error("Error loading configs:", error);
       toast({
         title: "Lỗi",
         description: "Không thể tải danh sách cấu hình",
@@ -104,17 +104,21 @@ export default function EnhancedAppConfigManager() {
     let filtered = configs;
 
     // Filter by category
-    if (selectedCategory !== 'all') {
-      filtered = filtered.filter(config => config.category === selectedCategory);
+    if (selectedCategory !== "all") {
+      filtered = filtered.filter(
+        (config) => config.category === selectedCategory,
+      );
     }
 
     // Filter by search term
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
-      filtered = filtered.filter(config => 
-        config.key.toLowerCase().includes(term) ||
-        config.category.toLowerCase().includes(term) ||
-        (config.description && config.description.toLowerCase().includes(term))
+      filtered = filtered.filter(
+        (config) =>
+          config.key.toLowerCase().includes(term) ||
+          config.category.toLowerCase().includes(term) ||
+          (config.description &&
+            config.description.toLowerCase().includes(term)),
       );
     }
 
@@ -123,26 +127,32 @@ export default function EnhancedAppConfigManager() {
   }, [configs, selectedCategory, searchTerm]);
 
   // Pagination
-  const paginateData = <T,>(data: T[], page: number, perPage: number = itemsPerPage) => {
+  const paginateData = <T,>(
+    data: T[],
+    page: number,
+    perPage: number = itemsPerPage,
+  ) => {
     const startIndex = (page - 1) * perPage;
     const endIndex = startIndex + perPage;
     const paginatedItems = data.slice(startIndex, endIndex);
     const totalPages = Math.ceil(data.length / perPage);
-    
+
     return {
       items: paginatedItems,
       currentPage: page,
       totalPages,
       totalItems: data.length,
       hasNext: page < totalPages,
-      hasPrev: page > 1
+      hasPrev: page > 1,
     };
   };
 
   const paginatedConfigs = paginateData(filteredConfigs, currentPage);
 
   // Get unique categories
-  const categories = Array.from(new Set(configs.map(config => config.category))).sort();
+  const categories = Array.from(
+    new Set(configs.map((config) => config.category)),
+  ).sort();
 
   // Load data on mount
   useEffect(() => {
@@ -150,14 +160,17 @@ export default function EnhancedAppConfigManager() {
   }, [loadConfigs]);
 
   // Bulk handlers
-  const handleBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
+  const handleBulkEnable = async (
+    ids: (string | number)[],
+    enabled: boolean,
+  ) => {
     try {
       for (const id of ids) {
         const { error } = await supabase
-          .from('app_config')
+          .from("app_config")
           .update({ is_active: enabled })
-          .eq('id', id);
-        
+          .eq("id", id);
+
         if (error) {
           console.error(`Error updating config ${id}:`, error);
           throw error;
@@ -165,7 +178,7 @@ export default function EnhancedAppConfigManager() {
       }
       await loadConfigs();
     } catch (error) {
-      console.error('Bulk config enable error:', error);
+      console.error("Bulk config enable error:", error);
       throw error;
     }
   };
@@ -174,10 +187,10 @@ export default function EnhancedAppConfigManager() {
     try {
       for (const id of ids) {
         const { error } = await supabase
-          .from('app_config')
+          .from("app_config")
           .delete()
-          .eq('id', id);
-        
+          .eq("id", id);
+
         if (error) {
           console.error(`Error deleting config ${id}:`, error);
           throw error;
@@ -185,7 +198,7 @@ export default function EnhancedAppConfigManager() {
       }
       await loadConfigs();
     } catch (error) {
-      console.error('Bulk config delete error:', error);
+      console.error("Bulk config delete error:", error);
       throw error;
     }
   };
@@ -202,9 +215,9 @@ export default function EnhancedAppConfigManager() {
     setFormData({
       key: config.key,
       value: config.value,
-      data_type: config.data_type || 'string',
-      category: config.category || '',
-      description: config.description || '',
+      data_type: config.data_type || "string",
+      category: config.category || "",
+      description: config.description || "",
       is_active: config.is_active || true,
       is_public: config.is_public || false,
     });
@@ -214,7 +227,7 @@ export default function EnhancedAppConfigManager() {
   const handleSave = async () => {
     try {
       setSaving(true);
-      
+
       const configData = {
         key: formData.key,
         value: formData.value,
@@ -228,12 +241,12 @@ export default function EnhancedAppConfigManager() {
       if (editingConfig) {
         // Update existing config
         const { error } = await supabase
-          .from('app_config')
+          .from("app_config")
           .update(configData)
-          .eq('id', editingConfig.id);
-        
+          .eq("id", editingConfig.id);
+
         if (error) throw error;
-        
+
         toast({
           title: "Thành công",
           description: "Đã cập nhật cấu hình",
@@ -241,13 +254,13 @@ export default function EnhancedAppConfigManager() {
       } else {
         // Create new config
         const { error } = await supabase
-          .from('app_config')
+          .from("app_config")
           .insert([configData]);
-        
+
         if (error) throw error;
-        
+
         toast({
-          title: "Thành công", 
+          title: "Thành công",
           description: "Đã tạo cấu hình mới",
         });
       }
@@ -257,7 +270,7 @@ export default function EnhancedAppConfigManager() {
       setEditingConfig(null);
       await loadConfigs();
     } catch (error) {
-      console.error('Error saving config:', error);
+      console.error("Error saving config:", error);
       toast({
         title: "Lỗi",
         description: "Không thể lưu cấu hình",
@@ -270,23 +283,20 @@ export default function EnhancedAppConfigManager() {
 
   const handleDelete = async (id: string | number) => {
     try {
-      const { error } = await supabase
-        .from('app_config')
-        .delete()
-        .eq('id', id);
-      
+      const { error } = await supabase.from("app_config").delete().eq("id", id);
+
       if (error) throw error;
-      
+
       toast({
         title: "Thành công",
         description: "Đã xóa cấu hình",
       });
-      
+
       await loadConfigs();
     } catch (error) {
-      console.error('Error deleting config:', error);
+      console.error("Error deleting config:", error);
       toast({
-        title: "Lỗi", 
+        title: "Lỗi",
         description: "Không thể xóa cấu hình",
         variant: "destructive",
       });
@@ -294,7 +304,7 @@ export default function EnhancedAppConfigManager() {
   };
 
   // Convert configs to BulkMasterDataList format
-  const bulkListItems = paginatedConfigs.items.map(config => ({
+  const bulkListItems = paginatedConfigs.items.map((config) => ({
     id: config.id!,
     code: config.key,
     label: config.key,
@@ -306,7 +316,7 @@ export default function EnhancedAppConfigManager() {
 
   // Custom render for config items
   const renderConfigItem = (item: any) => {
-    const config = configs.find(c => c.id === item.id);
+    const config = configs.find((c) => c.id === item.id);
     if (!config) return null;
 
     return (
@@ -315,7 +325,9 @@ export default function EnhancedAppConfigManager() {
           <div className="flex items-center gap-3">
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
-                <span className="font-mono text-sm font-medium">{config.key}</span>
+                <span className="font-mono text-sm font-medium">
+                  {config.key}
+                </span>
                 <Badge variant="outline" className="text-xs">
                   {config.category}
                 </Badge>
@@ -323,7 +335,7 @@ export default function EnhancedAppConfigManager() {
                   {config.data_type}
                 </Badge>
                 <Badge variant={config.is_active ? "default" : "secondary"}>
-                  {config.is_active ? 'Hoạt động' : 'Không hoạt động'}
+                  {config.is_active ? "Hoạt động" : "Không hoạt động"}
                 </Badge>
                 {config.is_encrypted && (
                   <Badge variant="destructive" className="text-xs">
@@ -333,21 +345,22 @@ export default function EnhancedAppConfigManager() {
               </div>
               <div className="text-sm text-muted-foreground space-y-1">
                 <p>
-                  <strong>Giá trị:</strong> {
-                    config.is_encrypted 
-                      ? '***' 
-                      : config.value.length > 50 
-                        ? `${config.value.substring(0, 50)}...` 
-                        : config.value
-                  }
+                  <strong>Giá trị:</strong>{" "}
+                  {config.is_encrypted
+                    ? "***"
+                    : config.value.length > 50
+                      ? `${config.value.substring(0, 50)}...`
+                      : config.value}
                 </p>
                 {config.description && (
-                  <p><strong>Mô tả:</strong> {config.description}</p>
+                  <p>
+                    <strong>Mô tả:</strong> {config.description}
+                  </p>
                 )}
               </div>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -394,9 +407,10 @@ export default function EnhancedAppConfigManager() {
             aria-label="Chọn danh mục cấu hình"
           >
             <option value="all">Tất cả danh mục</option>
-            {categories.map(category => (
+            {categories.map((category) => (
               <option key={category} value={category}>
-                {category} ({configs.filter(c => c.category === category).length})
+                {category} (
+                {configs.filter((c) => c.category === category).length})
               </option>
             ))}
           </select>
@@ -414,7 +428,7 @@ export default function EnhancedAppConfigManager() {
         onPageChange={setCurrentPage}
         onAdd={handleAdd}
         onEdit={(item) => {
-          const config = configs.find(c => c.id === item.id);
+          const config = configs.find((c) => c.id === item.id);
           if (config) handleEdit(config);
         }}
         onDelete={handleDelete}
@@ -427,10 +441,9 @@ export default function EnhancedAppConfigManager() {
             <Filter className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-semibold">Không tìm thấy cấu hình</h3>
             <p className="text-muted-foreground mb-4">
-              {searchTerm || selectedCategory !== 'all' 
-                ? 'Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm'
-                : 'Chưa có cấu hình nào trong hệ thống'
-              }
+              {searchTerm || selectedCategory !== "all"
+                ? "Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm"
+                : "Chưa có cấu hình nào trong hệ thống"}
             </p>
             <Button onClick={handleAdd}>
               <Plus className="mr-2 h-4 w-4" />
@@ -445,13 +458,12 @@ export default function EnhancedAppConfigManager() {
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>
-              {editingConfig ? 'Chỉnh sửa cấu hình' : 'Thêm cấu hình mới'}
+              {editingConfig ? "Chỉnh sửa cấu hình" : "Thêm cấu hình mới"}
             </DialogTitle>
             <DialogDescription>
-              {editingConfig 
-                ? 'Cập nhật thông tin cấu hình hệ thống'
-                : 'Tạo cấu hình mới cho hệ thống'
-              }
+              {editingConfig
+                ? "Cập nhật thông tin cấu hình hệ thống"
+                : "Tạo cấu hình mới cho hệ thống"}
             </DialogDescription>
           </DialogHeader>
 
@@ -461,7 +473,9 @@ export default function EnhancedAppConfigManager() {
               <Input
                 id="key"
                 value={formData.key}
-                onChange={(e) => setFormData(prev => ({ ...prev, key: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, key: e.target.value }))
+                }
                 placeholder="email.smtp.host"
                 className="font-mono"
               />
@@ -472,7 +486,9 @@ export default function EnhancedAppConfigManager() {
               <Input
                 id="category"
                 value={formData.category}
-                onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, category: e.target.value }))
+                }
                 placeholder="email"
               />
             </div>
@@ -482,7 +498,12 @@ export default function EnhancedAppConfigManager() {
               <select
                 id="data_type"
                 value={formData.data_type}
-                onChange={(e) => setFormData(prev => ({ ...prev, data_type: e.target.value as any }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    data_type: e.target.value as any,
+                  }))
+                }
                 className="w-full px-3 py-2 border rounded-md bg-background"
                 aria-label="Chọn loại dữ liệu"
               >
@@ -498,7 +519,9 @@ export default function EnhancedAppConfigManager() {
               <Textarea
                 id="value"
                 value={formData.value}
-                onChange={(e) => setFormData(prev => ({ ...prev, value: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, value: e.target.value }))
+                }
                 placeholder="smtp.gmail.com"
                 className="font-mono"
                 rows={3}
@@ -510,7 +533,12 @@ export default function EnhancedAppConfigManager() {
               <Textarea
                 id="description"
                 value={formData.description}
-                onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    description: e.target.value,
+                  }))
+                }
                 placeholder="SMTP server hostname for email sending"
                 rows={2}
               />
@@ -521,7 +549,9 @@ export default function EnhancedAppConfigManager() {
                 <Switch
                   id="is_active"
                   checked={formData.is_active}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_active: checked }))}
+                  onCheckedChange={(checked) =>
+                    setFormData((prev) => ({ ...prev, is_active: checked }))
+                  }
                 />
                 <Label htmlFor="is_active">Hoạt động</Label>
               </div>
@@ -530,7 +560,9 @@ export default function EnhancedAppConfigManager() {
                 <Switch
                   id="is_public"
                   checked={formData.is_public}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_public: checked }))}
+                  onCheckedChange={(checked) =>
+                    setFormData((prev) => ({ ...prev, is_public: checked }))
+                  }
                 />
                 <Label htmlFor="is_public">Public</Label>
               </div>
@@ -542,7 +574,7 @@ export default function EnhancedAppConfigManager() {
               Hủy
             </Button>
             <Button onClick={handleSave} disabled={saving}>
-              {saving ? 'Đang lưu...' : (editingConfig ? 'Cập nhật' : 'Tạo mới')}
+              {saving ? "Đang lưu..." : editingConfig ? "Cập nhật" : "Tạo mới"}
             </Button>
           </DialogFooter>
         </DialogContent>

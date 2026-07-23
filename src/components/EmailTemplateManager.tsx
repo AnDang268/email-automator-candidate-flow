@@ -1,10 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,129 +54,156 @@ type EditingState = {
 // Utility functions for converting between plaintext and HTML
 const convertPlaintextToHTML = (plaintext: string): string => {
   try {
-    if (!plaintext || typeof plaintext !== 'string') return "";
+    if (!plaintext || typeof plaintext !== "string") return "";
 
     let html = plaintext;
 
     // BULLETPROOF CLEANUP - Fix all template issues at runtime
 
     // 1. Remove any existing HTML tags completely
-    html = html.replace(/<[^>]*>/g, '');
+    html = html.replace(/<[^>]*>/g, "");
 
     // 2. COMPREHENSIVE "Liên hệ" REMOVAL - ALL patterns
-    html = html.replace(/\r?\n\r?\nLiên hệ:[\s\S]*$/g, ''); // At end with line breaks
-    html = html.replace(/\r?\nLiên hệ:[\s\S]*$/g, ''); // At end with single break
-    html = html.replace(/Liên hệ:[\s\S]*$/g, ''); // At very end
-    html = html.replace(/Liên hệ:[^}]*nhansu@kienthanhtin\.com[^}]*www\.kienthanhtin\.com/g, ''); // Full contact section
-    html = html.replace(/Liên hệ:[^}]*Email:[^}]*Điện thoại:[^}]*Website:[^}]*/g, ''); // Contact with pipes
+    html = html.replace(/\r?\n\r?\nLiên hệ:[\s\S]*$/g, ""); // At end with line breaks
+    html = html.replace(/\r?\nLiên hệ:[\s\S]*$/g, ""); // At end with single break
+    html = html.replace(/Liên hệ:[\s\S]*$/g, ""); // At very end
+    html = html.replace(
+      /Liên hệ:[^}]*nhansu@kienthanhtin\.com[^}]*www\.kienthanhtin\.com/g,
+      "",
+    ); // Full contact section
+    html = html.replace(
+      /Liên hệ:[^}]*Email:[^}]*Điện thoại:[^}]*Website:[^}]*/g,
+      "",
+    ); // Contact with pipes
 
     // 3. Fix wrong contact variables and info
-    html = html.replace(/{{contactPerson}}\s*–\s*{{contactPhone}}/g, 'Trần Thùy Ngọc – 0919 534 349');
-    html = html.replace(/Hr Team\s*–\s*0123456789/g, 'Trần Thùy Ngọc – 0919 534 349');
-    html = html.replace(/{{interviewLocation}}/g, '66 An Dương Vương, P. An Lạc, TP. HCM');
+    html = html.replace(
+      /{{contactPerson}}\s*–\s*{{contactPhone}}/g,
+      "Trần Thùy Ngọc – 0919 534 349",
+    );
+    html = html.replace(
+      /Hr Team\s*–\s*0123456789/g,
+      "Trần Thùy Ngọc – 0919 534 349",
+    );
+    html = html.replace(
+      /{{interviewLocation}}/g,
+      "66 An Dương Vương, P. An Lạc, TP. HCM",
+    );
 
     // 4. Remove ALL separator lines and decorations
-    html = html.replace(/^[═\-_*]+$/gm, '');
-    html = html.replace(/^[│┌┐└┘├┤┬┴┼]+$/gm, '');
+    html = html.replace(/^[═\-_*]+$/gm, "");
+    html = html.replace(/^[│┌┐└┘├┤┬┴┼]+$/gm, "");
 
     // 5. Normalize line breaks
-    html = html.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-    html = html.replace(/\n\s*\n\s*\n/g, '\n\n');
+    html = html.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    html = html.replace(/\n\s*\n\s*\n/g, "\n\n");
 
     // 6. Auto-bold ALL variables {{}} per hr_email_rules_updated.md
-    html = html.replace(/\{\{([^}]+)\}\}/g, '<strong>{{$1}}</strong>');
+    html = html.replace(/\{\{([^}]+)\}\}/g, "<strong>{{$1}}</strong>");
 
     // 7. Bold other important text but remove ** markers
-    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
 
     // 8. Bold company name when it appears
-    html = html.replace(/(Công ty TNHH Kiên Thành Tín|CÔNG TY TNHH KIÊN THÀNH TÍN|Kiên Thành Tín)/g, '<strong>$1</strong>');
+    html = html.replace(
+      /(Công ty TNHH Kiên Thành Tín|CÔNG TY TNHH KIÊN THÀNH TÍN|Kiên Thành Tín)/g,
+      "<strong>$1</strong>",
+    );
 
     // 9. Convert to simple HTML with natural line breaks
     html = html
-      .replace(/\n\n/g, '<br><br>')  // Double line breaks for paragraphs
-      .replace(/\n/g, '<br>');       // Single line breaks
+      .replace(/\n\n/g, "<br><br>") // Double line breaks for paragraphs
+      .replace(/\n/g, "<br>"); // Single line breaks
 
     // 10. Enhanced signature replacement with NEW KTT RED LOGO and full-width natural layout
     html = html.replace(
       /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự<br><strong>CÔNG TY TNHH KIÊN THÀNH TÍN<\/strong>)/g,
-      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
+      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>',
     );
 
     // Also match the plain text version
     html = html.replace(
       /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự<br>CÔNG TY TNHH KIÊN THÀNH TÍN)/g,
-      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
+      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>',
     );
 
     // 11. FINAL "Liên hệ" cleanup after HTML conversion
-    html = html.replace(/<br><br>Liên hệ:[\s\S]*$/g, '');
-    html = html.replace(/<br>Liên hệ:[\s\S]*$/g, '');
-    html = html.replace(/Liên hệ:[\s\S]*$/g, '');
-    html = html.replace(/Liên hệ:<br>[\s\S]*$/g, '');
+    html = html.replace(/<br><br>Liên hệ:[\s\S]*$/g, "");
+    html = html.replace(/<br>Liên hệ:[\s\S]*$/g, "");
+    html = html.replace(/Liên hệ:[\s\S]*$/g, "");
+    html = html.replace(/Liên hệ:<br>[\s\S]*$/g, "");
 
     // 12. Clean up multiple consecutive breaks
-    html = html.replace(/(<br>){3,}/g, '<br><br>');
+    html = html.replace(/(<br>){3,}/g, "<br><br>");
 
     // 13. Ensure proper bullet point indentation with forced black color
-    html = html.replace(/(\s{3})([•-]) (.+)/g, '<div style="margin-left: 20px; color: #000000 !important;">$2 $3</div>');
+    html = html.replace(
+      /(\s{3})([•-]) (.+)/g,
+      '<div style="margin-left: 20px; color: #000000 !important;">$2 $3</div>',
+    );
 
     // 14. AGGRESSIVE color fixing - Force ALL text to be black
-    html = html.replace(/color:\s*[^;!]+;/g, 'color: #000000 !important;');
-    html = html.replace(/color:\s*[^;!]+!important;/g, 'color: #000000 !important;');
+    html = html.replace(/color:\s*[^;!]+;/g, "color: #000000 !important;");
+    html = html.replace(
+      /color:\s*[^;!]+!important;/g,
+      "color: #000000 !important;",
+    );
 
     // 15. Force black color on all remaining elements
-    html = html.replace(/<(strong|span|div|p|td|th|a)([^>]*?)>/g, (_, tag, attrs) => {
-      // Remove existing color styles and add black
-      const cleanAttrs = attrs.replace(/color:\s*[^;"]+;?/g, '');
-      const styleMatch = cleanAttrs.match(/style="([^"]*)"/);
-      if (styleMatch) {
-        const existingStyle = styleMatch[1];
-        const newStyle = `${existingStyle}${existingStyle.endsWith(';') ? '' : ';'} color: #000000 !important;`;
-        return `<${tag}${cleanAttrs.replace(/style="[^"]*"/, `style="${newStyle}"`)}>`;
-      } else {
-        return `<${tag}${cleanAttrs} style="color: #000000 !important;">`;
-      }
-    });
+    html = html.replace(
+      /<(strong|span|div|p|td|th|a)([^>]*?)>/g,
+      (_, tag, attrs) => {
+        // Remove existing color styles and add black
+        const cleanAttrs = attrs.replace(/color:\s*[^;"]+;?/g, "");
+        const styleMatch = cleanAttrs.match(/style="([^"]*)"/);
+        if (styleMatch) {
+          const existingStyle = styleMatch[1];
+          const newStyle = `${existingStyle}${existingStyle.endsWith(";") ? "" : ";"} color: #000000 !important;`;
+          return `<${tag}${cleanAttrs.replace(/style="[^"]*"/, `style="${newStyle}"`)}>`;
+        } else {
+          return `<${tag}${cleanAttrs} style="color: #000000 !important;">`;
+        }
+      },
+    );
 
     // 16. Wrap in natural email layout - NO max-width constraint for mobile-friendly emails
     return `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000 !important;">${html}</div>`;
   } catch (error) {
-    console.error('Error in convertPlaintextToHTML:', error);
+    console.error("Error in convertPlaintextToHTML:", error);
     return `<p>${plaintext}</p>`; // Return simple HTML if conversion fails
   }
 };
 
 const convertHTMLToPlaintext = (html: string): string => {
   try {
-    if (!html || typeof html !== 'string') return "";
-    
+    if (!html || typeof html !== "string") return "";
+
     // Remove HTML tags and convert to plaintext
     let plaintext = html
-      .replace(/<style[^>]*>.*?<\/style>/gs, '') // Remove style tags
-      .replace(/<script[^>]*>.*?<\/script>/gs, '') // Remove script tags
-      .replace(/<br\s*\/?>/gi, '\n') // Convert <br> to newlines
-      .replace(/<\/p>/gi, '\n\n') // Convert </p> to double newlines
-      .replace(/<[^>]*>/g, '') // Remove all HTML tags
-      .replace(/&nbsp;/g, ' ') // Replace non-breaking spaces
-      .replace(/&amp;/g, '&') // Decode HTML entities
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
+      .replace(/<style[^>]*>.*?<\/style>/gs, "") // Remove style tags
+      .replace(/<script[^>]*>.*?<\/script>/gs, "") // Remove script tags
+      .replace(/<br\s*\/?>/gi, "\n") // Convert <br> to newlines
+      .replace(/<\/p>/gi, "\n\n") // Convert </p> to double newlines
+      .replace(/<[^>]*>/g, "") // Remove all HTML tags
+      .replace(/&nbsp;/g, " ") // Replace non-breaking spaces
+      .replace(/&amp;/g, "&") // Decode HTML entities
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
       .replace(/&quot;/g, '"')
       .replace(/&#39;/g, "'")
-      .replace(/\s+/g, ' ') // Normalize whitespace
+      .replace(/\s+/g, " ") // Normalize whitespace
       .trim();
 
     // Clean up extra spaces and newlines
     plaintext = plaintext
-      .split('\n')
-      .map(line => line.trim())
-      .filter(line => line.length > 0)
-      .join('\n');
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0)
+      .join("\n");
 
     return plaintext;
   } catch (error) {
-    console.error('Error in convertHTMLToPlaintext:', error);
+    console.error("Error in convertHTMLToPlaintext:", error);
     return html; // Return original if conversion fails
   }
 };
@@ -192,13 +214,13 @@ export function EmailTemplateManager() {
   const [editingInline, setEditingInline] = useState<EditingState | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [previewTemplate, setPreviewTemplate] = useState<string | null>(null);
-  
+
   // Search and pagination states
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
-  
+
   const { toast } = useToast();
 
   const [createFormData, setCreateFormData] = useState({
@@ -257,10 +279,10 @@ export function EmailTemplateManager() {
       // Map form data to database schema
       const templateData = {
         template_code: createFormData.template_code,
-        template_name: createFormData.template_code.replace(/_/g, ' '), // Generate name from code
+        template_name: createFormData.template_code.replace(/_/g, " "), // Generate name from code
         subject_template: createFormData.subject,
         body_template: createFormData.content,
-        category: 'candidate_communication',
+        category: "candidate_communication",
         is_active: createFormData.is_active,
       };
 
@@ -280,7 +302,8 @@ export function EmailTemplateManager() {
       fetchTemplates();
     } catch (error: unknown) {
       console.error("Error creating template:", error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
       toast({
         title: "Lỗi tạo mẫu",
         description: errorMessage || "Không thể tạo mẫu email mới.",
@@ -290,7 +313,7 @@ export function EmailTemplateManager() {
   };
 
   const startInlineEdit = (template: EmailTemplate) => {
-    console.log('🔧 Starting edit for template:', template);
+    console.log("🔧 Starting edit for template:", template);
     setEditingInline({
       id: template.id,
       data: {
@@ -313,7 +336,7 @@ export function EmailTemplateManager() {
     if (!editingInline) return;
 
     try {
-      console.log('💾 Saving template update:', editingInline.data);
+      console.log("💾 Saving template update:", editingInline.data);
 
       // Only send database fields, not UI helper fields
       const dbData = {
@@ -330,7 +353,7 @@ export function EmailTemplateManager() {
         .eq("id", editingInline.id);
 
       if (error) {
-        console.error('❌ Database update error:', error);
+        console.error("❌ Database update error:", error);
         throw error;
       }
 
@@ -355,7 +378,8 @@ export function EmailTemplateManager() {
       setEditingInline(null);
     } catch (error: unknown) {
       console.error("Error updating template:", error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
       toast({
         title: "Lỗi cập nhật",
         description: errorMessage || "Không thể cập nhật mẫu email.",
@@ -376,13 +400,13 @@ export function EmailTemplateManager() {
     };
 
     // Sync related fields to maintain consistency
-    if (field === 'subject') {
+    if (field === "subject") {
       updatedData.subject_template = value as string;
-    } else if (field === 'content') {
+    } else if (field === "content") {
       updatedData.body_template = value as string;
-    } else if (field === 'subject_template') {
+    } else if (field === "subject_template") {
       updatedData.subject = value as string;
-    } else if (field === 'body_template') {
+    } else if (field === "body_template") {
       updatedData.content = value as string;
     }
 
@@ -407,7 +431,9 @@ export function EmailTemplateManager() {
 
       // If still no content, try to get from predefined plaintext and convert
       if (!htmlContent) {
-        const plaintextContent = getEmailTemplateContent(template.template_code);
+        const plaintextContent = getEmailTemplateContent(
+          template.template_code,
+        );
         if (plaintextContent) {
           htmlContent = convertPlaintextToHTML(plaintextContent);
         }
@@ -419,7 +445,8 @@ export function EmailTemplateManager() {
           data: {
             template_code: template.template_code,
             template_name: template.template_name,
-            subject_template: subjectContent || template.subject_template || template.subject,
+            subject_template:
+              subjectContent || template.subject_template || template.subject,
             body_template: htmlContent,
             is_active: template.is_active ?? false,
           },
@@ -432,13 +459,17 @@ export function EmailTemplateManager() {
       } else {
         toast({
           title: "Lỗi",
-          description: "Không thể chuyển đổi template sang HTML. Template code không tìm thấy.",
+          description:
+            "Không thể chuyển đổi template sang HTML. Template code không tìm thấy.",
           variant: "destructive",
         });
       }
     } catch (error: unknown) {
       console.error("Error updating to HTML:", error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error during HTML conversion';
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Unknown error during HTML conversion";
       toast({
         title: "Lỗi chuyển đổi HTML",
         description: `Không thể chuyển đổi sang HTML: ${errorMessage}`,
@@ -450,11 +481,15 @@ export function EmailTemplateManager() {
   const handlePreviewHTML = (template: EmailTemplate) => {
     // First try to get predefined HTML template by code
     let htmlContent = getEmailTemplateHTML(template.template_code);
-    
+
     // If no predefined template, try to use current body_template or content
     if (!htmlContent) {
       const currentContent = template.body_template || template.content || "";
-      if (currentContent.includes('<html>') || currentContent.includes('<div>') || currentContent.includes('<p>')) {
+      if (
+        currentContent.includes("<html>") ||
+        currentContent.includes("<div>") ||
+        currentContent.includes("<p>")
+      ) {
         // Already HTML format
         htmlContent = currentContent;
       } else if (currentContent) {
@@ -483,7 +518,7 @@ export function EmailTemplateManager() {
   };
 
   // Ensure it's used elsewhere or check buttons.
-  console.log('Preview function ready:', !!handlePreviewHTML);
+  console.log("Preview function ready:", !!handlePreviewHTML);
 
   const handleConvertToPlaintext = (template: EmailTemplate) => {
     try {
@@ -504,7 +539,8 @@ export function EmailTemplateManager() {
           data: {
             template_code: template.template_code,
             template_name: template.template_name,
-            subject_template: subjectContent || template.subject_template || template.subject,
+            subject_template:
+              subjectContent || template.subject_template || template.subject,
             body_template: plaintextContent,
             is_active: template.is_active ?? false,
           },
@@ -523,7 +559,10 @@ export function EmailTemplateManager() {
       }
     } catch (error: unknown) {
       console.error("Error converting to plaintext:", error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error during conversion';
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Unknown error during conversion";
       toast({
         title: "Lỗi chuyển đổi",
         description: `Không thể chuyển đổi sang plaintext: ${errorMessage}`,
@@ -553,7 +592,8 @@ export function EmailTemplateManager() {
       );
     } catch (error: unknown) {
       console.error("Error deleting template:", error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
       toast({
         title: "Lỗi xóa mẫu",
         description: errorMessage || "Không thể xóa mẫu email.",
@@ -697,33 +737,43 @@ export function EmailTemplateManager() {
   // Filter logic
   const filteredTemplates = templates.filter((template) => {
     // Search filter
-    const matchesSearch = !searchTerm || 
-      template.template_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      template.template_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch =
+      !searchTerm ||
+      template.template_code
+        ?.toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      template.template_name
+        ?.toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
       template.subject?.toLowerCase().includes(searchTerm.toLowerCase());
-    
+
     // Status filter
-    const matchesStatus = statusFilter === 'all' || 
-      (statusFilter === 'active' && template.is_active) ||
-      (statusFilter === 'inactive' && !template.is_active);
-    
+    const matchesStatus =
+      statusFilter === "all" ||
+      (statusFilter === "active" && template.is_active) ||
+      (statusFilter === "inactive" && !template.is_active);
+
     return matchesSearch && matchesStatus;
   });
 
   // Pagination logic
-  const paginateData = <T,>(data: T[], page: number, perPage: number = itemsPerPage) => {
+  const paginateData = <T,>(
+    data: T[],
+    page: number,
+    perPage: number = itemsPerPage,
+  ) => {
     const startIndex = (page - 1) * perPage;
     const endIndex = startIndex + perPage;
     const paginatedItems = data.slice(startIndex, endIndex);
     const totalPages = Math.ceil(data.length / perPage);
-    
+
     return {
       items: paginatedItems,
       currentPage: page,
       totalPages,
       totalItems: data.length,
       hasNext: page < totalPages,
-      hasPrev: page > 1
+      hasPrev: page > 1,
     };
   };
 
@@ -746,7 +796,9 @@ export function EmailTemplateManager() {
             </DialogHeader>
             <div className="border rounded-lg overflow-hidden">
               <div
-                dangerouslySetInnerHTML={{ __html: sanitizeEmailHTML(previewTemplate) }}
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeEmailHTML(previewTemplate),
+                }}
                 className="max-h-96 overflow-y-auto"
               />
             </div>
@@ -801,28 +853,28 @@ export function EmailTemplateManager() {
             </div>
             <div className="flex gap-2">
               <Button
-                variant={statusFilter === 'all' ? 'default' : 'outline'}
+                variant={statusFilter === "all" ? "default" : "outline"}
                 size="sm"
-                onClick={() => setStatusFilter('all')}
+                onClick={() => setStatusFilter("all")}
                 className="min-h-[40px]"
               >
                 Tất cả ({templates.length})
               </Button>
               <Button
-                variant={statusFilter === 'active' ? 'default' : 'outline'}
+                variant={statusFilter === "active" ? "default" : "outline"}
                 size="sm"
-                onClick={() => setStatusFilter('active')}
+                onClick={() => setStatusFilter("active")}
                 className="min-h-[40px]"
               >
-                Hoạt động ({templates.filter(t => t.is_active).length})
+                Hoạt động ({templates.filter((t) => t.is_active).length})
               </Button>
               <Button
-                variant={statusFilter === 'inactive' ? 'default' : 'outline'}
+                variant={statusFilter === "inactive" ? "default" : "outline"}
                 size="sm"
-                onClick={() => setStatusFilter('inactive')}
+                onClick={() => setStatusFilter("inactive")}
                 className="min-h-[40px]"
               >
-                Không hoạt động ({templates.filter(t => !t.is_active).length})
+                Không hoạt động ({templates.filter((t) => !t.is_active).length})
               </Button>
             </div>
           </div>
@@ -831,10 +883,9 @@ export function EmailTemplateManager() {
             <div className="text-center py-8">Đang tải...</div>
           ) : filteredTemplates.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              {searchTerm || statusFilter !== 'all' 
-                ? 'Không tìm thấy mẫu email nào phù hợp với bộ lọc'
-                : 'Chưa có mẫu email nào. Tạo mẫu đầu tiên!'
-              }
+              {searchTerm || statusFilter !== "all"
+                ? "Không tìm thấy mẫu email nào phù hợp với bộ lọc"
+                : "Chưa có mẫu email nào. Tạo mẫu đầu tiên!"}
             </div>
           ) : (
             <div className="space-y-4">
@@ -886,15 +937,21 @@ export function EmailTemplateManager() {
                               {/* Preview Subject & Content */}
                               <div className="mt-3 space-y-2">
                                 <div>
-                                  <span className="text-xs font-medium text-muted-foreground">Tiêu đề:</span>
+                                  <span className="text-xs font-medium text-muted-foreground">
+                                    Tiêu đề:
+                                  </span>
                                   <p className="text-sm mt-1 p-2 bg-muted/50 rounded text-gray-700 truncate">
-                                    {template.subject_template || "Chưa có tiêu đề"}
+                                    {template.subject_template ||
+                                      "Chưa có tiêu đề"}
                                   </p>
                                 </div>
                                 <div>
-                                  <span className="text-xs font-medium text-muted-foreground">Nội dung:</span>
+                                  <span className="text-xs font-medium text-muted-foreground">
+                                    Nội dung:
+                                  </span>
                                   <p className="text-sm mt-1 p-2 bg-muted/50 rounded text-gray-700 line-clamp-3 whitespace-pre-line">
-                                    {template.body_template || "Chưa có nội dung"}
+                                    {template.body_template ||
+                                      "Chưa có nội dung"}
                                   </p>
                                 </div>
                               </div>
@@ -905,7 +962,11 @@ export function EmailTemplateManager() {
                         <div className="flex items-center space-x-2 flex-shrink-0">
                           {isEditing ? (
                             <>
-                              <Button size="sm" onClick={saveInlineEdit} className="min-h-[36px]">
+                              <Button
+                                size="sm"
+                                onClick={saveInlineEdit}
+                                className="min-h-[36px]"
+                              >
                                 <Check className="h-4 w-4" />
                               </Button>
                               <Button
@@ -926,9 +987,15 @@ export function EmailTemplateManager() {
                                 }
                               />
                               <Button
-                                variant="outline" 
+                                variant="outline"
                                 size="sm"
-                                onClick={() => setPreviewTemplate(template.body_template || template.content || null)}
+                                onClick={() =>
+                                  setPreviewTemplate(
+                                    template.body_template ||
+                                      template.content ||
+                                      null,
+                                  )
+                                }
                                 title="Xem HTML"
                                 className="min-h-[36px]"
                               >
@@ -946,7 +1013,9 @@ export function EmailTemplateManager() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => handleConvertToPlaintext(template)}
+                                onClick={() =>
+                                  handleConvertToPlaintext(template)
+                                }
                                 title="Convert to Plaintext"
                                 className="min-h-[36px]"
                               >
@@ -986,10 +1055,7 @@ export function EmailTemplateManager() {
                             <Input
                               value={editingInline.data.subject}
                               onChange={(e) =>
-                                updateEditingData(
-                                  "subject",
-                                  e.target.value,
-                                )
+                                updateEditingData("subject", e.target.value)
                               }
                               placeholder="Tiêu đề email"
                               className="mt-1"
@@ -1003,10 +1069,7 @@ export function EmailTemplateManager() {
                             <Textarea
                               value={editingInline.data.content}
                               onChange={(e) =>
-                                updateEditingData(
-                                  "content",
-                                  e.target.value,
-                                )
+                                updateEditingData("content", e.target.value)
                               }
                               placeholder="Nội dung email"
                               rows={6}
@@ -1029,7 +1092,7 @@ export function EmailTemplateManager() {
                   </Card>
                 );
               })}
-              
+
               {/* Pagination Controls */}
               <PaginationControls
                 currentPage={currentPage}
@@ -1058,7 +1121,9 @@ export function EmailTemplateManager() {
             <div className="space-y-4">
               <div className="border rounded-lg p-4 bg-gray-50">
                 <div
-                  dangerouslySetInnerHTML={{ __html: sanitizeEmailHTML(previewTemplate) }}
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeEmailHTML(previewTemplate),
+                  }}
                   className="prose max-w-none"
                 />
               </div>

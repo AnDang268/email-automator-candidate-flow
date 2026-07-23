@@ -3,15 +3,15 @@
  * Sử dụng Universal AI Manager để abstract away provider details
  */
 
-import { universalAI } from './ai/UniversalAIManager';
-import { BaseService } from './core/BaseService';
+import { universalAI } from "./ai/UniversalAIManager";
+import { BaseService } from "./core/BaseService";
 
 /**
  * CV Processing Service - Business logic thuần túy
  */
 export class CVProcessingService extends BaseService {
   constructor() {
-    super('CVProcessingService');
+    super("CVProcessingService");
   }
 
   /**
@@ -22,21 +22,24 @@ export class CVProcessingService extends BaseService {
       async () => {
         // Chuẩn bị prompt cho CV extraction
         const prompt = this.buildCVExtractionPrompt(cvText);
-        
+
         // Gọi AI thông qua Universal Manager
-        const result = await universalAI.generateContent({
-          prompt,
-          format: 'json',
-          context: 'cv_extraction'
-        }, preferredProvider);
+        const result = await universalAI.generateContent(
+          {
+            prompt,
+            format: "json",
+            context: "cv_extraction",
+          },
+          preferredProvider,
+        );
 
         if (!result.success || !result.data) {
-          throw new Error(result.error || 'AI extraction failed');
+          throw new Error(result.error || "AI extraction failed");
         }
 
         // Parse và validate response
         const parsedData = this.parseAndValidateCVData(result.data.text);
-        
+
         return {
           candidates: parsedData.candidates || {},
           candidate_profiles: parsedData.candidate_profiles || {},
@@ -44,31 +47,35 @@ export class CVProcessingService extends BaseService {
             provider: result.provider,
             model: result.model,
             tokens_used: result.data.usage,
-            confidence: this.calculateConfidence(parsedData)
-          }
+            confidence: this.calculateConfidence(parsedData),
+          },
         };
       },
-      'extractCVData',
-      { textLength: cvText.length, preferredProvider }
+      "extractCVData",
+      { textLength: cvText.length, preferredProvider },
     );
   }
 
   /**
    * Generate email content - Business logic không đổi
    */
-  async generateEmailContent(template: string, candidateData: any, context: any) {
+  async generateEmailContent(
+    template: string,
+    candidateData: any,
+    context: any,
+  ) {
     return this.execute(
       async () => {
         const prompt = this.buildEmailPrompt(template, candidateData, context);
-        
+
         const result = await universalAI.generateContent({
           prompt,
-          format: 'json',
-          context: 'email_generation'
+          format: "json",
+          context: "email_generation",
         });
 
         if (!result.success || !result.data) {
-          throw new Error(result.error || 'Email generation failed');
+          throw new Error(result.error || "Email generation failed");
         }
 
         return {
@@ -76,12 +83,12 @@ export class CVProcessingService extends BaseService {
           content: this.extractEmailContent(result.data.text),
           metadata: {
             provider: result.provider,
-            model: result.model
-          }
+            model: result.model,
+          },
         };
       },
-      'generateEmailContent',
-      { template, candidateData }
+      "generateEmailContent",
+      { template, candidateData },
     );
   }
 
@@ -92,21 +99,21 @@ export class CVProcessingService extends BaseService {
     return this.execute(
       async () => {
         const prompt = this.buildQualityAnalysisPrompt(cvText);
-        
+
         const result = await universalAI.generateContent({
           prompt,
-          format: 'json',
-          context: 'quality_analysis'
+          format: "json",
+          context: "quality_analysis",
         });
 
         if (!result.success || !result.data) {
-          throw new Error(result.error || 'Quality analysis failed');
+          throw new Error(result.error || "Quality analysis failed");
         }
 
         return this.parseQualityReport(result.data.text);
       },
-      'analyzeResumeQuality',
-      { textLength: cvText.length }
+      "analyzeResumeQuality",
+      { textLength: cvText.length },
     );
   }
 
@@ -140,7 +147,11 @@ ${cvText.substring(0, 10000)}
 `;
   }
 
-  private buildEmailPrompt(template: string, candidateData: any, context: any): string {
+  private buildEmailPrompt(
+    template: string,
+    candidateData: any,
+    context: any,
+  ): string {
     return `
 Generate professional email based on:
 
@@ -174,10 +185,14 @@ CV: ${cvText.substring(0, 5000)}
 
   private parseAndValidateCVData(jsonText: string): any {
     try {
-      const cleaned = jsonText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      const cleaned = jsonText
+        .replace(/```json\n?/g, "")
+        .replace(/```\n?/g, "")
+        .trim();
       return JSON.parse(cleaned);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
       throw new Error(`Invalid JSON response: ${errorMessage}`);
     }
   }
@@ -194,12 +209,12 @@ CV: ${cvText.substring(0, 5000)}
 
   private extractEmailSubject(text: string): string {
     const parsed = JSON.parse(text);
-    return parsed.subject || 'Generated Email';
+    return parsed.subject || "Generated Email";
   }
 
   private extractEmailContent(text: string): string {
     const parsed = JSON.parse(text);
-    return parsed.content || 'Generated content';
+    return parsed.content || "Generated content";
   }
 
   private parseQualityReport(text: string): any {
@@ -211,7 +226,7 @@ CV: ${cvText.substring(0, 5000)}
         completeness: 0,
         clarity: 0,
         experience_relevance: 0,
-        recommendations: ['Unable to analyze']
+        recommendations: ["Unable to analyze"],
       };
     }
   }

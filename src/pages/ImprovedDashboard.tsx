@@ -7,16 +7,37 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-  PaginationEllipsis
+  PaginationEllipsis,
 } from "@/components/ui/pagination";
 import {
-  Plus, UserPlus, Download, Users, Eye, Edit, Trash2, RefreshCw,
-  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target, Star
+  Plus,
+  UserPlus,
+  Download,
+  Users,
+  Eye,
+  Edit,
+  Trash2,
+  RefreshCw,
+  Upload,
+  Vote,
+  Settings,
+  CheckCircle2,
+  Zap,
+  Clock,
+  UserX,
+  Target,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -30,7 +51,7 @@ import {
   StatsCard,
   ActionButtonGroup,
   ListView,
-  MobileCard
+  MobileCard,
 } from "@/components/ui/responsive-layout";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
@@ -49,9 +70,15 @@ const Dashboard = () => {
 
   // State management
   const [candidates, setCandidates] = useState<CandidateWithApplication[]>([]);
-  const [talentPoolCandidates, setTalentPoolCandidates] = useState<CandidateWithApplication[]>([]);
+  const [talentPoolCandidates, setTalentPoolCandidates] = useState<
+    CandidateWithApplication[]
+  >([]);
   const [loading, setLoading] = useState(true);
-  const [dashboardStats, setDashboardStats] = useState({ candidates: 0, applications: 0, voting: 0 });
+  const [dashboardStats, setDashboardStats] = useState({
+    candidates: 0,
+    applications: 0,
+    voting: 0,
+  });
   const [searchTerm, setSearchTerm] = useState("");
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -69,10 +96,14 @@ const Dashboard = () => {
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showBatchImportDialog, setShowBatchImportDialog] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
-  const [selectedCandidate, setSelectedCandidate] = useState<CandidateWithApplication | null>(null);
-  const [editCandidate, setEditCandidate] = useState<CandidateWithApplication | null>(null);
-  const [candidateToDelete, setCandidateToDelete] = useState<CandidateWithApplication | null>(null);
-  const [applicationCandidate, setApplicationCandidate] = useState<CandidateWithApplication | null>(null);
+  const [selectedCandidate, setSelectedCandidate] =
+    useState<CandidateWithApplication | null>(null);
+  const [editCandidate, setEditCandidate] =
+    useState<CandidateWithApplication | null>(null);
+  const [candidateToDelete, setCandidateToDelete] =
+    useState<CandidateWithApplication | null>(null);
+  const [applicationCandidate, setApplicationCandidate] =
+    useState<CandidateWithApplication | null>(null);
 
   // Fetch candidates data and dashboard stats
   // Fetch candidates data and dashboard stats
@@ -96,31 +127,31 @@ const Dashboard = () => {
       }
 
       // Fetch Paginated Candidates (Server-side filtering)
-      const result = await CandidateService.getCandidatesWithApplicationsPaginated({
-        page,
-        pageSize,
-        searchTerm: debouncedSearchTerm,
-        statusFilter: statusFilter === 'all' ? undefined : statusFilter,
-        sourceFilter: sourceFilter === 'all' ? undefined : sourceFilter,
-      });
+      const result =
+        await CandidateService.getCandidatesWithApplicationsPaginated({
+          page,
+          pageSize,
+          searchTerm: debouncedSearchTerm,
+          statusFilter: statusFilter === "all" ? undefined : statusFilter,
+          sourceFilter: sourceFilter === "all" ? undefined : sourceFilter,
+        });
 
       if (result.success && Array.isArray(result.data)) {
         setCandidates(result.data);
         setTotalPages(result.totalPages);
         setTotalCount(result.total);
-        console.log('✅ Loaded paginated candidates:', {
+        console.log("✅ Loaded paginated candidates:", {
           count: result.data.length,
           total: result.total,
-          page: result.page
+          page: result.page,
         });
       } else {
         console.warn("Candidates pagination failed:", result);
         setCandidates([]);
         setTotalCount(0);
       }
-
     } catch (error) {
-      console.error('❌ Error loading candidates:', error);
+      console.error("❌ Error loading candidates:", error);
 
       // Test user permissions for debugging
       DashboardStatsService.testUserPermissions();
@@ -147,33 +178,37 @@ const Dashboard = () => {
 
   // Handle URL parameters for deep linking
   useEffect(() => {
-    const candidateId = searchParams.get('candidate');
-    const action = searchParams.get('action');
+    const candidateId = searchParams.get("candidate");
+    const action = searchParams.get("action");
 
     // Handle actions only once, then clear to prevent re-triggering
-    if (action === 'add-candidate') {
+    if (action === "add-candidate") {
       setShowAddDialog(true);
       // Clear action parameter after handling
       const newSearchParams = new URLSearchParams(searchParams);
-      newSearchParams.delete('action');
+      newSearchParams.delete("action");
       setSearchParams(newSearchParams, { replace: true });
-    } else if (action === 'import') {
+    } else if (action === "import") {
       setShowImportDialog(true);
       // Clear action parameter after handling
       const newSearchParams = new URLSearchParams(searchParams);
-      newSearchParams.delete('action');
+      newSearchParams.delete("action");
       setSearchParams(newSearchParams, { replace: true });
     }
 
     // Handle candidate-specific actions
-    if (candidateId && action === 'create-app' && Array.isArray(talentPoolCandidates)) {
-      const candidate = talentPoolCandidates.find(c => c.id === candidateId);
+    if (
+      candidateId &&
+      action === "create-app" &&
+      Array.isArray(talentPoolCandidates)
+    ) {
+      const candidate = talentPoolCandidates.find((c) => c.id === candidateId);
       if (candidate) {
         setSelectedCandidate(candidate);
         // Clear parameters after handling
         const newSearchParams = new URLSearchParams(searchParams);
-        newSearchParams.delete('action');
-        newSearchParams.delete('candidate');
+        newSearchParams.delete("action");
+        newSearchParams.delete("candidate");
         setSearchParams(newSearchParams, { replace: true });
       }
     }
@@ -182,24 +217,35 @@ const Dashboard = () => {
   // Statistics calculations
   const stats = useMemo(() => {
     // Use dashboard stats if available and candidates array is empty/problematic
-    if ((!candidates || !Array.isArray(candidates) || candidates.length === 0) && dashboardStats.candidates > 0) {
-      console.log('📊 Using dashboard stats fallback:', dashboardStats);
+    if (
+      (!candidates || !Array.isArray(candidates) || candidates.length === 0) &&
+      dashboardStats.candidates > 0
+    ) {
+      console.log("📊 Using dashboard stats fallback:", dashboardStats);
       return {
         total: dashboardStats.candidates,
         pending: Math.floor(dashboardStats.applications * 0.4), // Estimate pending
         interview: Math.floor(dashboardStats.applications * 0.3), // Estimate interview
         accepted: Math.floor(dashboardStats.applications * 0.2), // Estimate accepted
-        rejected: Math.floor(dashboardStats.applications * 0.1) // Estimate rejected
+        rejected: Math.floor(dashboardStats.applications * 0.1), // Estimate rejected
       };
     }
 
     // Use actual candidate data if available
     if (candidates && Array.isArray(candidates) && candidates.length > 0) {
       const total = candidates.length;
-      const pending = candidates.filter(c => c?.application?.status === 'PENDING').length;
-      const interview = candidates.filter(c => c?.application?.status === 'INTERVIEW').length;
-      const accepted = candidates.filter(c => c?.application?.status === 'ACCEPT').length;
-      const rejected = candidates.filter(c => c?.application?.status === 'REJECT').length;
+      const pending = candidates.filter(
+        (c) => c?.application?.status === "PENDING",
+      ).length;
+      const interview = candidates.filter(
+        (c) => c?.application?.status === "INTERVIEW",
+      ).length;
+      const accepted = candidates.filter(
+        (c) => c?.application?.status === "ACCEPT",
+      ).length;
+      const rejected = candidates.filter(
+        (c) => c?.application?.status === "REJECT",
+      ).length;
 
       return { total, pending, interview, accepted, rejected };
     }
@@ -216,7 +262,7 @@ const Dashboard = () => {
 
   // Event handlers
   const handleStatClick = (status: string) => {
-    setStatusFilter(status === 'total' ? 'all' : status.toUpperCase());
+    setStatusFilter(status === "total" ? "all" : status.toUpperCase());
   };
 
   // Removed unused handleRefresh function
@@ -236,7 +282,7 @@ const Dashboard = () => {
   const handleCreateApplication = async (candidateId: string) => {
     if (!Array.isArray(talentPoolCandidates)) return;
 
-    const candidate = talentPoolCandidates.find(c => c.id === candidateId);
+    const candidate = talentPoolCandidates.find((c) => c.id === candidateId);
     if (candidate) {
       // Open status update dialog to create application
       setApplicationCandidate(candidate);
@@ -260,69 +306,84 @@ const Dashboard = () => {
       label: "Thêm ứng viên",
       icon: <UserPlus className="h-4 w-4" />,
       onClick: () => setShowAddDialog(true),
-      variant: "secondary" as const
+      variant: "secondary" as const,
     },
     {
       label: "Import CV",
       icon: <Upload className="h-4 w-4" />,
       onClick: () => setShowImportDialog(true),
-      variant: "secondary" as const
+      variant: "secondary" as const,
     },
     {
       label: "Import Batch",
       icon: <Zap className="h-4 w-4" />,
       onClick: () => setShowBatchImportDialog(true),
-      variant: "secondary" as const
+      variant: "secondary" as const,
     },
     {
       label: "Export báo cáo",
       icon: <Download className="h-4 w-4" />,
       onClick: () => setShowExportDialog(true),
-      variant: "secondary" as const
-    }
+      variant: "secondary" as const,
+    },
   ];
 
-  const votingActions = can.canManageVoteShow() ? [
-    {
-      label: "Tham gia Voting",
-      icon: <Vote className="h-4 w-4" />,
-      onClick: () => navigate('/voting'),
-      variant: "outline" as const
-    },
-    {
-      label: "Quản lý Voting",
-      icon: <Settings className="h-4 w-4" />,
-      onClick: () => navigate('/voting/admin'),
-      variant: "outline" as const
-    }
-  ] : [];
+  const votingActions = can.canManageVoteShow()
+    ? [
+        {
+          label: "Tham gia Voting",
+          icon: <Vote className="h-4 w-4" />,
+          onClick: () => navigate("/voting"),
+          variant: "outline" as const,
+        },
+        {
+          label: "Quản lý Voting",
+          icon: <Settings className="h-4 w-4" />,
+          onClick: () => navigate("/voting/admin"),
+          variant: "outline" as const,
+        },
+      ]
+    : [];
 
   // Render candidate item for list view
   const renderCandidateItem = (candidate: CandidateWithApplication) => {
     const application = candidate.application;
     const statusConfig = {
-      'PENDING': { label: 'Chờ xử lý', variant: 'secondary' as const },
-      'INTERVIEW': { label: 'Phỏng vấn', variant: 'default' as const },
-      'ACCEPT': { label: 'Chấp nhận', variant: 'default' as const },
-      'REJECT': { label: 'Từ chối', variant: 'destructive' as const }
+      PENDING: { label: "Chờ xử lý", variant: "secondary" as const },
+      INTERVIEW: { label: "Phỏng vấn", variant: "default" as const },
+      ACCEPT: { label: "Chấp nhận", variant: "default" as const },
+      REJECT: { label: "Từ chối", variant: "destructive" as const },
     };
 
-    const status = application?.status && statusConfig[application.status as keyof typeof statusConfig] ? statusConfig[application.status as keyof typeof statusConfig] : null;
+    const status =
+      application?.status &&
+      statusConfig[application.status as keyof typeof statusConfig]
+        ? statusConfig[application.status as keyof typeof statusConfig]
+        : null;
 
     return (
       <MobileCard
         key={candidate.id}
         title={candidate.full_name}
         subtitle={candidate.email}
-        status={status ? { label: status.label, variant: status.variant } : undefined}
+        status={
+          status ? { label: status.label, variant: status.variant } : undefined
+        }
         metadata={[
           { label: "Nguồn", value: candidate.source || "N/A" },
           { label: "Vị trí", value: application?.position || "N/A" },
-          { label: "Ngày tạo", value: new Date(candidate.created_at).toLocaleDateString('vi-VN') }
+          {
+            label: "Ngày tạo",
+            value: new Date(candidate.created_at).toLocaleDateString("vi-VN"),
+          },
         ]}
         actions={
           <div className="flex gap-1">
-            <Button size="sm" variant="ghost" onClick={() => handleViewCandidate(candidate)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => handleViewCandidate(candidate)}
+            >
               <Eye className="h-4 w-4" />
             </Button>
             {/* Action buttons... logic remains same */}
@@ -339,7 +400,11 @@ const Dashboard = () => {
               </Button>
             )}
             {can.editCandidate() && (
-              <Button size="sm" variant="ghost" onClick={() => handleEditCandidate(candidate)}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => handleEditCandidate(candidate)}
+              >
                 <Edit className="h-4 w-4" />
               </Button>
             )}
@@ -369,8 +434,10 @@ const Dashboard = () => {
         <PaginationContent>
           <PaginationItem>
             <PaginationPrevious
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              className={page === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className={
+                page === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"
+              }
             />
           </PaginationItem>
 
@@ -397,15 +464,23 @@ const Dashboard = () => {
               (p === page - 2 && p > 1) ||
               (p === page + 2 && p < totalPages)
             ) {
-              return <PaginationItem key={p}><PaginationEllipsis /></PaginationItem>;
+              return (
+                <PaginationItem key={p}>
+                  <PaginationEllipsis />
+                </PaginationItem>
+              );
             }
             return null;
           })}
 
           <PaginationItem>
             <PaginationNext
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-              className={page === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className={
+                page === totalPages
+                  ? "pointer-events-none opacity-50"
+                  : "cursor-pointer"
+              }
             />
           </PaginationItem>
         </PaginationContent>
@@ -422,7 +497,6 @@ const Dashboard = () => {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="w-full"
-
         />
       </div>
       <div className="flex gap-2">
@@ -451,12 +525,14 @@ const Dashboard = () => {
       <PageHeader
         title="HR Management"
         description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
-        breadcrumbs={[
-          { label: "HR Management", href: "/" }
-        ]}
+        breadcrumbs={[{ label: "HR Management", href: "/" }]}
         actions={
           <div className="flex flex-col sm:flex-row gap-2">
-            <ActionButtonGroup actions={votingActions} size="sm" context="header" />
+            <ActionButtonGroup
+              actions={votingActions}
+              size="sm"
+              context="header"
+            />
             <ActionButtonGroup actions={mainActions} context="header" />
           </div>
         }
@@ -471,7 +547,7 @@ const Dashboard = () => {
               value={stats.total}
               icon={<Users className="h-4 w-4" />}
               trend="up"
-              onClick={() => handleStatClick('total')}
+              onClick={() => handleStatClick("total")}
               loading={loading}
             />
             <StatsCard
@@ -479,7 +555,7 @@ const Dashboard = () => {
               value={stats.pending}
               description="Cần xem xét"
               icon={<Clock className="h-4 w-4" />}
-              onClick={() => handleStatClick('pending')}
+              onClick={() => handleStatClick("pending")}
               loading={loading}
             />
             <StatsCard
@@ -487,7 +563,7 @@ const Dashboard = () => {
               value={stats.interview}
               description="Đang phỏng vấn"
               icon={<Users className="h-4 w-4" />}
-              onClick={() => handleStatClick('interview')}
+              onClick={() => handleStatClick("interview")}
               loading={loading}
             />
             <StatsCard
@@ -495,7 +571,7 @@ const Dashboard = () => {
               value={stats.accepted}
               description="Đã tuyển"
               icon={<CheckCircle2 className="h-4 w-4" />}
-              onClick={() => handleStatClick('accept')}
+              onClick={() => handleStatClick("accept")}
               loading={loading}
             />
             <StatsCard
@@ -503,24 +579,28 @@ const Dashboard = () => {
               value={stats.rejected}
               description="Không phù hợp"
               icon={<UserX className="h-4 w-4" />}
-              onClick={() => handleStatClick('reject')}
+              onClick={() => handleStatClick("reject")}
               loading={loading}
             />
           </ResponsiveGrid>
 
           {/* Main Content Tabs */}
           <Tabs
-            value={searchParams.get('tab') || 'candidates'}
+            value={searchParams.get("tab") || "candidates"}
             onValueChange={(value) => {
               const newSearchParams = new URLSearchParams(searchParams);
-              newSearchParams.set('tab', value);
+              newSearchParams.set("tab", value);
               setSearchParams(newSearchParams);
             }}
             className="w-full"
           >
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="candidates">Ứng viên ({candidates?.length || 0})</TabsTrigger>
-              <TabsTrigger value="talent-pool">Talent Pool ({talentPoolCandidates?.length || 0})</TabsTrigger>
+              <TabsTrigger value="candidates">
+                Ứng viên ({candidates?.length || 0})
+              </TabsTrigger>
+              <TabsTrigger value="talent-pool">
+                Talent Pool ({talentPoolCandidates?.length || 0})
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="candidates" className="mt-6">
@@ -528,14 +608,18 @@ const Dashboard = () => {
                 title="Danh sách ứng viên"
                 description={`Quản lý ${totalCount} ứng viên trong hệ thống (Trang ${page}/${totalPages})`}
                 items={candidates}
-                renderItem={(candidate: unknown) => renderCandidateItem(candidate as CandidateWithApplication)}
+                renderItem={(candidate: unknown) =>
+                  renderCandidateItem(candidate as CandidateWithApplication)
+                }
                 filters={filterControls}
                 loading={loading}
                 pagination={renderPagination()}
                 emptyState={
                   <div className="text-center py-12">
                     <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Chưa có ứng viên nào</h3>
+                    <h3 className="text-lg font-semibold">
+                      Chưa có ứng viên nào
+                    </h3>
                     <p className="text-muted-foreground mb-4">
                       {searchTerm
                         ? "Không tìm thấy kết quả phù hợp"
@@ -561,16 +645,41 @@ const Dashboard = () => {
                     title={(candidate as CandidateWithApplication).full_name}
                     subtitle={(candidate as CandidateWithApplication).email}
                     metadata={[
-                      { label: "Nguồn", value: (candidate as CandidateWithApplication).source || "N/A" },
-                      { label: "Ngày tạo", value: new Date((candidate as CandidateWithApplication).created_at).toLocaleDateString('vi-VN') }
+                      {
+                        label: "Nguồn",
+                        value:
+                          (candidate as CandidateWithApplication).source ||
+                          "N/A",
+                      },
+                      {
+                        label: "Ngày tạo",
+                        value: new Date(
+                          (candidate as CandidateWithApplication).created_at,
+                        ).toLocaleDateString("vi-VN"),
+                      },
                     ]}
                     actions={
                       <div className="flex gap-1">
-                        <Button size="sm" onClick={() => handleViewCandidate(candidate as CandidateWithApplication)}>
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            handleViewCandidate(
+                              candidate as CandidateWithApplication,
+                            )
+                          }
+                        >
                           <Eye className="h-4 w-4 mr-1" />
                           Xem
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => handleCreateApplication((candidate as CandidateWithApplication).id)}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            handleCreateApplication(
+                              (candidate as CandidateWithApplication).id,
+                            )
+                          }
+                        >
                           <Plus className="h-4 w-4 mr-1" />
                           Tạo hồ sơ
                         </Button>
@@ -645,15 +754,18 @@ const Dashboard = () => {
 
               // Clear URL parameters to prevent unwanted dialog reopening
               const newSearchParams = new URLSearchParams(searchParams);
-              newSearchParams.delete('action');
-              newSearchParams.delete('candidate');
+              newSearchParams.delete("action");
+              newSearchParams.delete("candidate");
               setSearchParams(newSearchParams);
 
               fetchCandidates();
             } catch (error) {
               toast({
                 title: "Lỗi xóa ứng viên",
-                description: error instanceof Error ? error.message : "Không thể xóa ứng viên. Vui lòng thử lại.",
+                description:
+                  error instanceof Error
+                    ? error.message
+                    : "Không thể xóa ứng viên. Vui lòng thử lại.",
                 variant: "destructive",
               });
             }

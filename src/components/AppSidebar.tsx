@@ -96,7 +96,9 @@ export function AppSidebar() {
                 alt="Kiên Thành Tín Logo"
                 className="h-8 w-auto"
               />
-              <span className="font-semibold text-lg text-primary">{APP_INFO.SHORT_NAME}</span>
+              <span className="font-semibold text-lg text-primary">
+                {APP_INFO.SHORT_NAME}
+              </span>
             </div>
           ) : (
             <img
@@ -109,7 +111,9 @@ export function AppSidebar() {
 
         {/* Navigation Menu */}
         <SidebarGroup>
-          <SidebarGroupLabel className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Menu chính</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+            Menu chính
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {visibleMenuItems.map((item) => (

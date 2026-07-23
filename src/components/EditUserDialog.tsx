@@ -39,7 +39,11 @@ interface EditUserDialogProps {
   trigger?: React.ReactNode;
 }
 
-const EditUserDialog = ({ profile, onUserUpdated, trigger }: EditUserDialogProps) => {
+const EditUserDialog = ({
+  profile,
+  onUserUpdated,
+  trigger,
+}: EditUserDialogProps) => {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -99,7 +103,8 @@ const EditUserDialog = ({ profile, onUserUpdated, trigger }: EditUserDialogProps
     } catch (error: unknown) {
       console.error("Update error:", error);
       // Enhanced error handling for security errors
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
       if (
         errorMessage.includes("Access denied") ||
         errorMessage.includes("permission")
@@ -117,13 +122,14 @@ const EditUserDialog = ({ profile, onUserUpdated, trigger }: EditUserDialogProps
     setLoading(true);
     try {
       // Generate activation token
-      const activationToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+      const activationToken =
+        Math.random().toString(36).substring(2) + Date.now().toString(36);
 
       // Use new AuthEmailService for production email sending
       const success = await AuthEmailService.sendActivationEmail(
         formData.email,
         formData.full_name,
-        activationToken
+        activationToken,
       );
 
       if (success) {
@@ -132,7 +138,8 @@ const EditUserDialog = ({ profile, onUserUpdated, trigger }: EditUserDialogProps
         toast.error("❌ Không thể gửi email kích hoạt. Vui lòng thử lại.");
       }
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
       toast.error("Có lỗi xảy ra: " + errorMessage);
     } finally {
       setLoading(false);
@@ -195,7 +202,10 @@ const EditUserDialog = ({ profile, onUserUpdated, trigger }: EditUserDialogProps
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Chọn quyền" />
               </SelectTrigger>
-              <SelectContent align="start" className="w-full min-w-[--radix-select-trigger-width]">
+              <SelectContent
+                align="start"
+                className="w-full min-w-[--radix-select-trigger-width]"
+              >
                 <SelectItem value="user">👀 User</SelectItem>
                 <SelectItem value="hr_staff">👥 HR Staff</SelectItem>
                 <SelectItem value="hr_admin">🛡️ HR Admin</SelectItem>
@@ -230,8 +240,8 @@ const EditUserDialog = ({ profile, onUserUpdated, trigger }: EditUserDialogProps
             <Mail className="w-4 h-4 mr-2" />
             Gửi email kích hoạt
           </Button>
-          <Button 
-            onClick={handleSubmit} 
+          <Button
+            onClick={handleSubmit}
             disabled={loading}
             className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
           >

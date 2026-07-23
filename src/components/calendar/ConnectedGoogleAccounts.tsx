@@ -9,11 +9,17 @@
  * - Connect new accounts
  */
 
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useState, useEffect } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Calendar,
   CheckCircle,
@@ -21,11 +27,11 @@ import {
   Loader2,
   Plus,
   Trash2,
-  Star
-} from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
-import { GoogleCalendarService } from '@/services/googleCalendarService';
+  Star,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { GoogleCalendarService } from "@/services/googleCalendarService";
 
 interface GoogleCalendarAccount {
   id: string;
@@ -50,26 +56,28 @@ export const ConnectedGoogleAccounts = () => {
   const loadAccounts = async () => {
     setIsLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) {
-        throw new Error('Not authenticated');
+        throw new Error("Not authenticated");
       }
 
       const { data, error } = await supabase
-        .from('google_calendar_accounts')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: true });
+        .from("google_calendar_accounts")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: true });
 
       if (error) throw error;
 
       setAccounts(data || []);
     } catch (error) {
-      console.error('Failed to load accounts:', error);
+      console.error("Failed to load accounts:", error);
       toast({
-        title: 'Lỗi tải danh sách accounts',
-        description: error instanceof Error ? error.message : 'Unknown error',
-        variant: 'destructive',
+        title: "Lỗi tải danh sách accounts",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
@@ -81,17 +89,19 @@ export const ConnectedGoogleAccounts = () => {
     try {
       const authUrl = await GoogleCalendarService.getAuthUrl();
       if (!authUrl) {
-        throw new Error('Google Calendar chưa được cấu hình. Vui lòng liên hệ admin.');
+        throw new Error(
+          "Google Calendar chưa được cấu hình. Vui lòng liên hệ admin.",
+        );
       }
 
       // Open OAuth popup
       window.location.href = authUrl;
     } catch (error) {
-      console.error('Failed to connect:', error);
+      console.error("Failed to connect:", error);
       toast({
-        title: 'Lỗi kết nối',
-        description: error instanceof Error ? error.message : 'Unknown error',
-        variant: 'destructive',
+        title: "Lỗi kết nối",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
       });
       setIsConnecting(false);
     }
@@ -99,35 +109,37 @@ export const ConnectedGoogleAccounts = () => {
 
   const handleSetDefault = async (accountId: string) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
 
       // Set all accounts to non-default
       await supabase
-        .from('google_calendar_accounts')
+        .from("google_calendar_accounts")
         .update({ is_default: false })
-        .eq('user_id', user.id);
+        .eq("user_id", user.id);
 
       // Set selected account as default
       const { error } = await supabase
-        .from('google_calendar_accounts')
+        .from("google_calendar_accounts")
         .update({ is_default: true })
-        .eq('id', accountId);
+        .eq("id", accountId);
 
       if (error) throw error;
 
       toast({
-        title: 'Thành công',
-        description: 'Đã đặt account mặc định',
+        title: "Thành công",
+        description: "Đã đặt account mặc định",
       });
 
       loadAccounts();
     } catch (error) {
-      console.error('Failed to set default:', error);
+      console.error("Failed to set default:", error);
       toast({
-        title: 'Lỗi',
-        description: error instanceof Error ? error.message : 'Unknown error',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
       });
     }
   };
@@ -139,24 +151,24 @@ export const ConnectedGoogleAccounts = () => {
 
     try {
       const { error } = await supabase
-        .from('google_calendar_accounts')
+        .from("google_calendar_accounts")
         .delete()
-        .eq('id', accountId);
+        .eq("id", accountId);
 
       if (error) throw error;
 
       toast({
-        title: 'Thành công',
+        title: "Thành công",
         description: `Đã ngắt kết nối với ${email}`,
       });
 
       loadAccounts();
     } catch (error) {
-      console.error('Failed to disconnect:', error);
+      console.error("Failed to disconnect:", error);
       toast({
-        title: 'Lỗi',
-        description: error instanceof Error ? error.message : 'Unknown error',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
       });
     }
   };
@@ -190,7 +202,9 @@ export const ConnectedGoogleAccounts = () => {
             ) : (
               <Plus className="h-4 w-4 mr-2" />
             )}
-            {accounts.length > 0 ? 'Kết nối thêm account' : 'Kết nối Google Calendar'}
+            {accounts.length > 0
+              ? "Kết nối thêm account"
+              : "Kết nối Google Calendar"}
           </Button>
         </div>
       </CardHeader>
@@ -199,9 +213,12 @@ export const ConnectedGoogleAccounts = () => {
           <Alert>
             <AlertDescription>
               <div className="space-y-2">
-                <p className="font-semibold">Chưa có account nào được kết nối</p>
+                <p className="font-semibold">
+                  Chưa có account nào được kết nối
+                </p>
                 <p className="text-sm text-muted-foreground">
-                  Click nút "Kết nối Google Calendar" ở trên, sau đó chọn Google account bạn muốn kết nối khi popup xuất hiện.
+                  Click nút "Kết nối Google Calendar" ở trên, sau đó chọn Google
+                  account bạn muốn kết nối khi popup xuất hiện.
                 </p>
               </div>
             </AlertDescription>
@@ -221,7 +238,9 @@ export const ConnectedGoogleAccounts = () => {
                   )}
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-medium">{account.account_email}</span>
+                      <span className="font-medium">
+                        {account.account_email}
+                      </span>
                       {account.is_default && (
                         <Badge variant="default" className="text-xs">
                           Mặc định
@@ -230,7 +249,8 @@ export const ConnectedGoogleAccounts = () => {
                     </div>
                     {account.last_sync_at && (
                       <p className="text-xs text-muted-foreground">
-                        Last sync: {new Date(account.last_sync_at).toLocaleString('vi-VN')}
+                        Last sync:{" "}
+                        {new Date(account.last_sync_at).toLocaleString("vi-VN")}
                       </p>
                     )}
                   </div>
@@ -249,7 +269,9 @@ export const ConnectedGoogleAccounts = () => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleDisconnect(account.id, account.account_email)}
+                    onClick={() =>
+                      handleDisconnect(account.id, account.account_email)
+                    }
                   >
                     <Trash2 className="h-4 w-4 text-red-600" />
                   </Button>
@@ -263,8 +285,9 @@ export const ConnectedGoogleAccounts = () => {
           <Alert className="mt-4">
             <AlertDescription>
               <p className="text-sm">
-                💡 <strong>Mẹo:</strong> Account mặc định sẽ được dùng tự động khi tạo event mới.
-                Bạn có thể kết nối nhiều accounts để quản lý nhiều calendars khác nhau.
+                💡 <strong>Mẹo:</strong> Account mặc định sẽ được dùng tự động
+                khi tạo event mới. Bạn có thể kết nối nhiều accounts để quản lý
+                nhiều calendars khác nhau.
               </p>
             </AlertDescription>
           </Alert>

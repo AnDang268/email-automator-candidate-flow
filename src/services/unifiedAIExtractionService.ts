@@ -11,10 +11,10 @@
  * 4. Map to database columns → Return complete candidate data
  */
 
-import { aiMappingConfigService } from './aiMappingConfigService';
-import { getAIPromptExtractor } from './aiPromptBasedExtractor';
-import { FuzzyValidator } from './fuzzyValidator';
-import type { AIMappingConfig } from '@/types/aiMappingConfig';
+import { aiMappingConfigService } from "./aiMappingConfigService";
+import { getAIPromptExtractor } from "./aiPromptBasedExtractor";
+import { FuzzyValidator } from "./fuzzyValidator";
+import type { AIMappingConfig } from "@/types/aiMappingConfig";
 
 export interface UnifiedExtractionContext {
   cvText: string;
@@ -27,7 +27,7 @@ export interface UnifiedExtractionContext {
 export interface UnifiedExtractionResult {
   // Extraction metadata
   success: boolean;
-  method: 'ai_prompts' | 'regex_fallback';
+  method: "ai_prompts" | "regex_fallback";
   ai_mapping_config_used?: AIMappingConfig;
 
   // Extracted data (mapped to database columns)
@@ -79,11 +79,12 @@ export interface UnifiedExtractionResult {
 }
 
 export class UnifiedAIExtractionService {
-
   /**
    * Main extraction method - Unified approach
    */
-  static async extractFromCV(context: UnifiedExtractionContext): Promise<UnifiedExtractionResult> {
+  static async extractFromCV(
+    context: UnifiedExtractionContext,
+  ): Promise<UnifiedExtractionResult> {
     const startTime = Date.now();
     const warnings: string[] = [];
     let fuzzyCorrectionCount = 0;
@@ -115,11 +116,16 @@ export class UnifiedAIExtractionService {
       if (aiResults.full_name?.value) {
         const fuzzyResult = FuzzyValidator.validateFullName(
           aiResults.full_name.value,
-          context.cvText
+          context.cvText,
         );
 
-        if (fuzzyResult.correctedValue && fuzzyResult.correctedValue !== aiResults.full_name.value) {
-          console.warn(`🔧 Name corrected: "${aiResults.full_name.value}" → "${fuzzyResult.correctedValue}"`);
+        if (
+          fuzzyResult.correctedValue &&
+          fuzzyResult.correctedValue !== aiResults.full_name.value
+        ) {
+          console.warn(
+            `🔧 Name corrected: "${aiResults.full_name.value}" → "${fuzzyResult.correctedValue}"`,
+          );
           correctedData.full_name = fuzzyResult.correctedValue;
           fuzzyCorrectionCount++;
           warnings.push(`Tên đã được chỉnh sửa bởi FuzzyValidator`);
@@ -132,11 +138,16 @@ export class UnifiedAIExtractionService {
       if (aiResults.email?.value) {
         const fuzzyResult = FuzzyValidator.validateEmail(
           aiResults.email.value,
-          context.cvText
+          context.cvText,
         );
 
-        if (fuzzyResult.correctedValue && fuzzyResult.correctedValue !== aiResults.email.value) {
-          console.warn(`🔧 Email corrected: "${aiResults.email.value}" → "${fuzzyResult.correctedValue}"`);
+        if (
+          fuzzyResult.correctedValue &&
+          fuzzyResult.correctedValue !== aiResults.email.value
+        ) {
+          console.warn(
+            `🔧 Email corrected: "${aiResults.email.value}" → "${fuzzyResult.correctedValue}"`,
+          );
           correctedData.email = fuzzyResult.correctedValue;
           fuzzyCorrectionCount++;
           warnings.push(`Email đã được chỉnh sửa bởi FuzzyValidator`);
@@ -145,14 +156,16 @@ export class UnifiedAIExtractionService {
         }
       } else {
         // AI missed email, try fuzzy extraction
-        const fuzzyResult = FuzzyValidator.validateEmail('', context.cvText);
+        const fuzzyResult = FuzzyValidator.validateEmail("", context.cvText);
         if (fuzzyResult.correctedValue) {
-          console.warn(`🔧 Email found by FuzzyValidator: "${fuzzyResult.correctedValue}"`);
+          console.warn(
+            `🔧 Email found by FuzzyValidator: "${fuzzyResult.correctedValue}"`,
+          );
           correctedData.email = fuzzyResult.correctedValue;
           fuzzyCorrectionCount++;
           warnings.push(`Email được tìm thấy bởi FuzzyValidator (AI bỏ sót)`);
         } else {
-          correctedData.email = '';
+          correctedData.email = "";
         }
       }
 
@@ -160,11 +173,16 @@ export class UnifiedAIExtractionService {
       if (aiResults.phone?.value) {
         const fuzzyResult = FuzzyValidator.validatePhone(
           aiResults.phone.value,
-          context.cvText
+          context.cvText,
         );
 
-        if (fuzzyResult.correctedValue && fuzzyResult.correctedValue !== aiResults.phone.value) {
-          console.warn(`🔧 Phone corrected: "${aiResults.phone.value}" → "${fuzzyResult.correctedValue}"`);
+        if (
+          fuzzyResult.correctedValue &&
+          fuzzyResult.correctedValue !== aiResults.phone.value
+        ) {
+          console.warn(
+            `🔧 Phone corrected: "${aiResults.phone.value}" → "${fuzzyResult.correctedValue}"`,
+          );
           correctedData.phone = fuzzyResult.correctedValue;
           fuzzyCorrectionCount++;
           warnings.push(`Số điện thoại đã được chỉnh sửa bởi FuzzyValidator`);
@@ -173,40 +191,44 @@ export class UnifiedAIExtractionService {
         }
       } else {
         // AI missed phone, try fuzzy extraction
-        const fuzzyResult = FuzzyValidator.validatePhone('', context.cvText);
+        const fuzzyResult = FuzzyValidator.validatePhone("", context.cvText);
         if (fuzzyResult.correctedValue) {
-          console.warn(`🔧 Phone found by FuzzyValidator: "${fuzzyResult.correctedValue}"`);
+          console.warn(
+            `🔧 Phone found by FuzzyValidator: "${fuzzyResult.correctedValue}"`,
+          );
           correctedData.phone = fuzzyResult.correctedValue;
           fuzzyCorrectionCount++;
-          warnings.push(`Số điện thoại được tìm thấy bởi FuzzyValidator (AI bỏ sót)`);
+          warnings.push(
+            `Số điện thoại được tìm thấy bởi FuzzyValidator (AI bỏ sót)`,
+          );
         } else {
-          correctedData.phone = '';
+          correctedData.phone = "";
         }
       }
 
       // ⭐ STEP 4: Map all other fields to database columns
       const candidateData = {
         // Core fields (corrected by FuzzyValidator)
-        full_name: correctedData.full_name || '',
-        email: correctedData.email || '',
-        phone: correctedData.phone || '',
+        full_name: correctedData.full_name || "",
+        email: correctedData.email || "",
+        phone: correctedData.phone || "",
 
         // Additional fields (from AI)
-        address: aiResults.address?.value || '',
-        dob: aiResults.dob?.value || '',
-        linkedin_url: aiResults.linkedin_url?.value || '',
+        address: aiResults.address?.value || "",
+        dob: aiResults.dob?.value || "",
+        linkedin_url: aiResults.linkedin_url?.value || "",
 
         // Professional fields
-        position: aiResults.position?.value || '',
+        position: aiResults.position?.value || "",
         experience_years: aiResults.experience_years?.value || 0,
-        education: aiResults.education?.value || '',
-        skills: aiResults.skills?.value || '',
-        career_objectives: aiResults.career_objectives?.value || '',
+        education: aiResults.education?.value || "",
+        skills: aiResults.skills?.value || "",
+        career_objectives: aiResults.career_objectives?.value || "",
         salary_expectation: aiResults.salary_expectation?.value || 0,
-        location: aiResults.location?.value || '',
+        location: aiResults.location?.value || "",
 
         // CV metadata
-        cv_file_name: context.fileName || '',
+        cv_file_name: context.fileName || "",
         cv_file_size: context.fileSize || 0,
         extracted_text: context.cvText,
       };
@@ -217,11 +239,10 @@ export class UnifiedAIExtractionService {
       // Calculate AI confidence (average of all valid fields)
       const allResults = Object.values(aiResults);
       const confidenceSum = allResults
-        .filter(r => r.validated && r.confidence)
+        .filter((r) => r.validated && r.confidence)
         .reduce((sum, r) => sum + (r.confidence || 0), 0);
-      const avgConfidence = allResults.length > 0
-        ? confidenceSum / allResults.length
-        : 0;
+      const avgConfidence =
+        allResults.length > 0 ? confidenceSum / allResults.length : 0;
 
       // Update AI Mapping Config stats
       if (triggerDecision.config) {
@@ -230,13 +251,13 @@ export class UnifiedAIExtractionService {
           triggerDecision.config.id,
           validationReport.invalidFields === 0, // success if no invalid fields
           avgConfidence,
-          processingTime
+          processingTime,
         );
       }
 
       return {
         success: true,
-        method: 'ai_prompts',
+        method: "ai_prompts",
         ai_mapping_config_used: triggerDecision.config,
         candidate_data: candidateData,
         validation: {
@@ -253,14 +274,13 @@ export class UnifiedAIExtractionService {
         },
         warnings: warnings.length > 0 ? warnings : undefined,
       };
-
     } catch (error: any) {
-      console.error('❌ Unified AI extraction failed:', error);
+      console.error("❌ Unified AI extraction failed:", error);
 
       // Fallback to regex on error
       return this.fallbackToRegex(context, startTime, [
         ...warnings,
-        `AI extraction failed: ${error.message}`
+        `AI extraction failed: ${error.message}`,
       ]);
     }
   }
@@ -268,7 +288,9 @@ export class UnifiedAIExtractionService {
   /**
    * Check if AI Mapping should be triggered
    */
-  private static async checkAIMappingTrigger(context: UnifiedExtractionContext): Promise<{
+  private static async checkAIMappingTrigger(
+    context: UnifiedExtractionContext,
+  ): Promise<{
     should_trigger: boolean;
     config?: AIMappingConfig;
     reason: string;
@@ -277,7 +299,7 @@ export class UnifiedAIExtractionService {
     if (context.userManualMode === false) {
       return {
         should_trigger: false,
-        reason: 'User manually disabled AI mode'
+        reason: "User manually disabled AI mode",
       };
     }
 
@@ -287,7 +309,7 @@ export class UnifiedAIExtractionService {
       return {
         should_trigger: true,
         config: configResult.data,
-        reason: 'User manually enabled AI mode'
+        reason: "User manually enabled AI mode",
       };
     }
 
@@ -297,13 +319,13 @@ export class UnifiedAIExtractionService {
 
     const triggerCheck = await aiMappingConfigService.shouldTriggerMapping(
       ocrConfidence,
-      textLength
+      textLength,
     );
 
     return {
       should_trigger: triggerCheck.should_trigger,
       config: triggerCheck.config,
-      reason: triggerCheck.reason || 'Unknown'
+      reason: triggerCheck.reason || "Unknown",
     };
   }
 
@@ -313,26 +335,26 @@ export class UnifiedAIExtractionService {
   private static async fallbackToRegex(
     context: UnifiedExtractionContext,
     startTime: number,
-    warnings: string[]
+    warnings: string[],
   ): Promise<UnifiedExtractionResult> {
     try {
       // Import VietnameseCVExtractor dynamically
-      const { VietnameseCVExtractor } = await import('./vietnameseCVExtractor');
+      const { VietnameseCVExtractor } = await import("./vietnameseCVExtractor");
 
       const regexResult = VietnameseCVExtractor.extractCandidateInfo(
         context.cvText,
-        context.fileName
+        context.fileName,
       );
 
       if (!regexResult) {
         return {
           success: false,
-          method: 'regex_fallback',
+          method: "regex_fallback",
           candidate_data: {
-            full_name: '',
-            email: '',
-            phone: '',
-            cv_file_name: context.fileName || '',
+            full_name: "",
+            email: "",
+            phone: "",
+            cv_file_name: context.fileName || "",
             cv_file_size: context.fileSize || 0,
             extracted_text: context.cvText,
           },
@@ -341,41 +363,46 @@ export class UnifiedAIExtractionService {
             valid_fields: 0,
             invalid_fields: 0,
             fuzzy_corrections: 0,
-            errors: [{ field: 'all', error: 'Regex extraction failed completely' }],
+            errors: [
+              { field: "all", error: "Regex extraction failed completely" },
+            ],
           },
           metrics: {
             extraction_time_ms: Date.now() - startTime,
             ai_confidence: 0,
           },
-          error: 'Regex extraction returned null',
+          error: "Regex extraction returned null",
           warnings,
         };
       }
 
       return {
         success: true,
-        method: 'regex_fallback',
+        method: "regex_fallback",
         candidate_data: {
-          full_name: regexResult.full_name || '',
-          email: regexResult.email || '',
-          phone: regexResult.phone || '',
-          address: regexResult.address || '',
-          linkedin_url: regexResult.linkedin_url || '',
-          skills: regexResult.skills || '',
+          full_name: regexResult.full_name || "",
+          email: regexResult.email || "",
+          phone: regexResult.phone || "",
+          address: regexResult.address || "",
+          linkedin_url: regexResult.linkedin_url || "",
+          skills: regexResult.skills || "",
           experience_years: 0,
-          education: regexResult.education || '',
-          position: '',
-          career_objectives: '',
+          education: regexResult.education || "",
+          position: "",
+          career_objectives: "",
           salary_expectation: 0,
-          location: '',
-          cv_file_name: context.fileName || '',
+          location: "",
+          cv_file_name: context.fileName || "",
           cv_file_size: context.fileSize || 0,
           extracted_text: regexResult.extractedText,
         },
         validation: {
           total_fields: 3,
-          valid_fields: [regexResult.full_name, regexResult.email, regexResult.phone]
-            .filter(Boolean).length,
+          valid_fields: [
+            regexResult.full_name,
+            regexResult.email,
+            regexResult.phone,
+          ].filter(Boolean).length,
           invalid_fields: 0,
           fuzzy_corrections: 0,
           errors: [],
@@ -383,20 +410,19 @@ export class UnifiedAIExtractionService {
         metrics: {
           extraction_time_ms: Date.now() - startTime,
           ai_confidence: 0,
-          trigger_reason: 'Fallback to regex',
+          trigger_reason: "Fallback to regex",
         },
-        warnings: [...warnings, 'Sử dụng regex fallback thay vì AI'],
+        warnings: [...warnings, "Sử dụng regex fallback thay vì AI"],
       };
-
     } catch (error: any) {
       return {
         success: false,
-        method: 'regex_fallback',
+        method: "regex_fallback",
         candidate_data: {
-          full_name: '',
-          email: '',
-          phone: '',
-          cv_file_name: context.fileName || '',
+          full_name: "",
+          email: "",
+          phone: "",
+          cv_file_name: context.fileName || "",
           cv_file_size: context.fileSize || 0,
           extracted_text: context.cvText,
         },
@@ -405,7 +431,7 @@ export class UnifiedAIExtractionService {
           valid_fields: 0,
           invalid_fields: 0,
           fuzzy_corrections: 0,
-          errors: [{ field: 'all', error: error.message }],
+          errors: [{ field: "all", error: error.message }],
         },
         metrics: {
           extraction_time_ms: Date.now() - startTime,

@@ -65,15 +65,26 @@ mark,
 }
 
 /* Fix specific text elements that might be affected */
-h1, h2, h3, h4, h5, h6,
-.text-lg, .text-xl, .text-2xl,
-.text-gray-900, .text-gray-800, .text-gray-700 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.text-lg,
+.text-xl,
+.text-2xl,
+.text-gray-900,
+.text-gray-800,
+.text-gray-700 {
   -webkit-text-fill-color: currentColor !important;
   color: inherit !important;
 }
 
 /* Ensure all buttons and interactive elements have proper text color */
-button, .btn, [role="button"] {
+button,
+.btn,
+[role="button"] {
   -webkit-text-fill-color: inherit !important;
 }
 
@@ -152,11 +163,14 @@ main {
 
 /* Ensure proper content area adjustment when sidebar changes */
 .transition-all {
-  transition: margin-left 0.3s ease, width 0.3s ease !important;
+  transition:
+    margin-left 0.3s ease,
+    width 0.3s ease !important;
 }
 
 /* Fix any overflow issues */
-body, html {
+body,
+html {
   overflow-x: hidden !important;
 }
 

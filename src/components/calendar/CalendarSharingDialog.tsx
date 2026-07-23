@@ -4,7 +4,7 @@
  * Allow users to share their calendar with others and manage shared calendars
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -13,11 +13,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -25,20 +25,28 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import { Share2, Users, UserPlus, Trash2, Calendar, Loader2, Mail } from 'lucide-react';
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Share2,
+  Users,
+  UserPlus,
+  Trash2,
+  Calendar,
+  Loader2,
+  Mail,
+} from "lucide-react";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { UnifiedEmailService } from '@/services/unifiedEmailService';
+} from "@/components/ui/select";
+import { UnifiedEmailService } from "@/services/unifiedEmailService";
 
 interface CalendarShare {
   id: string;
@@ -77,11 +85,11 @@ export function CalendarSharingDialog({
   const [loadingShares, setLoadingShares] = useState(false);
 
   // Share form state
-  const [selectedUser, setSelectedUser] = useState<string>('');
+  const [selectedUser, setSelectedUser] = useState<string>("");
   const [canView, setCanView] = useState(true);
   const [canEdit, setCanEdit] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
-  const [shareNotes, setShareNotes] = useState('');
+  const [shareNotes, setShareNotes] = useState("");
   const [sendEmailNotification, setSendEmailNotification] = useState(true);
 
   // Lists
@@ -99,21 +107,23 @@ export function CalendarSharingDialog({
 
   const loadAvailableUsers = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) return;
 
       // Get all profiles except current user
       const { data, error } = await supabase
-        .from('profiles')
-        .select('id, full_name, email')
-        .neq('id', user.id)
-        .order('full_name');
+        .from("profiles")
+        .select("id, full_name, email")
+        .neq("id", user.id)
+        .order("full_name");
 
       if (error) throw error;
 
       setAvailableUsers(data || []);
     } catch (error) {
-      console.error('Error loading users:', error);
+      console.error("Error loading users:", error);
     }
   };
 
@@ -122,28 +132,29 @@ export function CalendarSharingDialog({
     try {
       // Load shares I created (my_shared_calendars view)
       const { data: mySharesData, error: mySharesError } = await supabase
-        .from('my_shared_calendars')
-        .select('*')
-        .order('shared_at', { ascending: false });
+        .from("my_shared_calendars")
+        .select("*")
+        .order("shared_at", { ascending: false });
 
       if (mySharesError) throw mySharesError;
 
       // Load shares given to me (calendars_shared_with_me view)
-      const { data: sharedWithMeData, error: sharedWithMeError } = await supabase
-        .from('calendars_shared_with_me')
-        .select('*')
-        .order('shared_at', { ascending: false });
+      const { data: sharedWithMeData, error: sharedWithMeError } =
+        await supabase
+          .from("calendars_shared_with_me")
+          .select("*")
+          .order("shared_at", { ascending: false });
 
       if (sharedWithMeError) throw sharedWithMeError;
 
       setMyShares(mySharesData || []);
       setSharedWithMe(sharedWithMeData || []);
     } catch (error) {
-      console.error('Error loading shares:', error);
+      console.error("Error loading shares:", error);
       toast({
-        title: 'Lỗi',
-        description: 'Không thể tải danh sách chia sẻ',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Không thể tải danh sách chia sẻ",
+        variant: "destructive",
       });
     } finally {
       setLoadingShares(false);
@@ -153,53 +164,55 @@ export function CalendarSharingDialog({
   const handleShareCalendar = async () => {
     if (!selectedUser) {
       toast({
-        title: 'Lỗi',
-        description: 'Vui lòng chọn người dùng',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Vui lòng chọn người dùng",
+        variant: "destructive",
       });
       return;
     }
 
     setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('User not authenticated');
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("User not authenticated");
 
-      const { error } = await supabase
-        .from('calendar_shares')
-        .insert({
-          calendar_owner_id: user.id,
-          shared_with_user_id: selectedUser,
-          can_view: canView,
-          can_edit: canEdit,
-          can_delete: canDelete,
-          notes: shareNotes || null,
-          shared_by: user.id,
-          status: 'active',
-        });
+      const { error } = await supabase.from("calendar_shares").insert({
+        calendar_owner_id: user.id,
+        shared_with_user_id: selectedUser,
+        can_view: canView,
+        can_edit: canEdit,
+        can_delete: canDelete,
+        notes: shareNotes || null,
+        shared_by: user.id,
+        status: "active",
+      });
 
       if (error) throw error;
 
       // Send email notification if enabled
       if (sendEmailNotification) {
-        const selectedUserInfo = availableUsers.find(u => u.id === selectedUser);
+        const selectedUserInfo = availableUsers.find(
+          (u) => u.id === selectedUser,
+        );
         if (selectedUserInfo) {
           try {
             // Get current user info
             const { data: currentUserProfile } = await supabase
-              .from('profiles')
-              .select('full_name, email')
-              .eq('id', user.id)
+              .from("profiles")
+              .select("full_name, email")
+              .eq("id", user.id)
               .single();
 
-            const ownerName = currentUserProfile?.full_name || 'Người dùng';
+            const ownerName = currentUserProfile?.full_name || "Người dùng";
 
             // Build permission text
             const permissions = [];
-            if (canView) permissions.push('Xem lịch');
-            if (canEdit) permissions.push('Sửa sự kiện');
-            if (canDelete) permissions.push('Xóa sự kiện');
-            const permissionText = permissions.join(', ');
+            if (canView) permissions.push("Xem lịch");
+            if (canEdit) permissions.push("Sửa sự kiện");
+            if (canDelete) permissions.push("Xóa sự kiện");
+            const permissionText = permissions.join(", ");
 
             // Send email
             const emailResult = await UnifiedEmailService.sendEmail({
@@ -215,7 +228,7 @@ export function CalendarSharingDialog({
                     <h3 style="margin-top: 0;">📋 Chi tiết quyền truy cập</h3>
                     <ul style="list-style: none; padding: 0;">
                       <li>• Quyền: <strong>${permissionText}</strong></li>
-                      ${shareNotes ? `<li>• Ghi chú: ${shareNotes}</li>` : ''}
+                      ${shareNotes ? `<li>• Ghi chú: ${shareNotes}</li>` : ""}
                     </ul>
                   </div>
 
@@ -237,37 +250,46 @@ ${ownerName} đã chia sẻ lịch với bạn trong hệ thống HR.
 
 Chi tiết quyền truy cập:
 - Quyền: ${permissionText}
-${shareNotes ? `- Ghi chú: ${shareNotes}` : ''}
+${shareNotes ? `- Ghi chú: ${shareNotes}` : ""}
 
 Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia sẻ.
-              `.trim()
+              `.trim(),
             });
 
             if (emailResult.success) {
-              console.log('✅ Share notification email sent to:', selectedUserInfo.email);
+              console.log(
+                "✅ Share notification email sent to:",
+                selectedUserInfo.email,
+              );
             } else {
-              console.warn('⚠️ Failed to send share notification:', emailResult.message);
+              console.warn(
+                "⚠️ Failed to send share notification:",
+                emailResult.message,
+              );
             }
           } catch (emailError) {
-            console.error('Error sending share notification email:', emailError);
+            console.error(
+              "Error sending share notification email:",
+              emailError,
+            );
             // Don't fail the share if email fails
           }
         }
       }
 
       toast({
-        title: 'Thành công',
+        title: "Thành công",
         description: sendEmailNotification
-          ? 'Đã chia sẻ lịch và gửi email thông báo'
-          : 'Đã chia sẻ lịch thành công',
+          ? "Đã chia sẻ lịch và gửi email thông báo"
+          : "Đã chia sẻ lịch thành công",
       });
 
       // Reset form
-      setSelectedUser('');
+      setSelectedUser("");
       setCanView(true);
       setCanEdit(false);
       setCanDelete(false);
-      setShareNotes('');
+      setShareNotes("");
       setSendEmailNotification(true);
 
       // Reload shares
@@ -275,19 +297,19 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
 
       onShared?.();
     } catch (error: any) {
-      console.error('Error sharing calendar:', error);
+      console.error("Error sharing calendar:", error);
 
-      if (error.code === '23505') {
+      if (error.code === "23505") {
         toast({
-          title: 'Lỗi',
-          description: 'Bạn đã chia sẻ lịch với người này rồi',
-          variant: 'destructive',
+          title: "Lỗi",
+          description: "Bạn đã chia sẻ lịch với người này rồi",
+          variant: "destructive",
         });
       } else {
         toast({
-          title: 'Lỗi',
-          description: error.message || 'Không thể chia sẻ lịch',
-          variant: 'destructive',
+          title: "Lỗi",
+          description: error.message || "Không thể chia sẻ lịch",
+          variant: "destructive",
         });
       }
     } finally {
@@ -298,25 +320,25 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
   const handleRevokeShare = async (shareId: string) => {
     try {
       const { error } = await supabase
-        .from('calendar_shares')
-        .update({ status: 'revoked' })
-        .eq('id', shareId);
+        .from("calendar_shares")
+        .update({ status: "revoked" })
+        .eq("id", shareId);
 
       if (error) throw error;
 
       toast({
-        title: 'Thành công',
-        description: 'Đã thu hồi quyền truy cập',
+        title: "Thành công",
+        description: "Đã thu hồi quyền truy cập",
       });
 
       await loadShares();
       onShared?.();
     } catch (error) {
-      console.error('Error revoking share:', error);
+      console.error("Error revoking share:", error);
       toast({
-        title: 'Lỗi',
-        description: 'Không thể thu hồi quyền truy cập',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Không thể thu hồi quyền truy cập",
+        variant: "destructive",
       });
     }
   };
@@ -324,34 +346,49 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
   const handleRemoveShare = async (shareId: string) => {
     try {
       const { error } = await supabase
-        .from('calendar_shares')
+        .from("calendar_shares")
         .delete()
-        .eq('id', shareId);
+        .eq("id", shareId);
 
       if (error) throw error;
 
       toast({
-        title: 'Thành công',
-        description: 'Đã xóa lịch chia sẻ',
+        title: "Thành công",
+        description: "Đã xóa lịch chia sẻ",
       });
 
       await loadShares();
       onShared?.();
     } catch (error) {
-      console.error('Error removing share:', error);
+      console.error("Error removing share:", error);
       toast({
-        title: 'Lỗi',
-        description: 'Không thể xóa lịch chia sẻ',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Không thể xóa lịch chia sẻ",
+        variant: "destructive",
       });
     }
   };
 
   const getPermissionBadges = (share: CalendarShare) => {
     const badges = [];
-    if (share.can_view) badges.push(<Badge key="view" variant="outline">Xem</Badge>);
-    if (share.can_edit) badges.push(<Badge key="edit" variant="outline">Sửa</Badge>);
-    if (share.can_delete) badges.push(<Badge key="delete" variant="outline">Xóa</Badge>);
+    if (share.can_view)
+      badges.push(
+        <Badge key="view" variant="outline">
+          Xem
+        </Badge>,
+      );
+    if (share.can_edit)
+      badges.push(
+        <Badge key="edit" variant="outline">
+          Sửa
+        </Badge>,
+      );
+    if (share.can_delete)
+      badges.push(
+        <Badge key="delete" variant="outline">
+          Xóa
+        </Badge>,
+      );
     return badges;
   };
 
@@ -410,9 +447,14 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
                     <Checkbox
                       id="can_view"
                       checked={canView}
-                      onCheckedChange={(checked) => setCanView(checked as boolean)}
+                      onCheckedChange={(checked) =>
+                        setCanView(checked as boolean)
+                      }
                     />
-                    <label htmlFor="can_view" className="text-sm cursor-pointer">
+                    <label
+                      htmlFor="can_view"
+                      className="text-sm cursor-pointer"
+                    >
                       Xem lịch
                     </label>
                   </div>
@@ -420,9 +462,14 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
                     <Checkbox
                       id="can_edit"
                       checked={canEdit}
-                      onCheckedChange={(checked) => setCanEdit(checked as boolean)}
+                      onCheckedChange={(checked) =>
+                        setCanEdit(checked as boolean)
+                      }
                     />
-                    <label htmlFor="can_edit" className="text-sm cursor-pointer">
+                    <label
+                      htmlFor="can_edit"
+                      className="text-sm cursor-pointer"
+                    >
                       Sửa sự kiện
                     </label>
                   </div>
@@ -430,9 +477,14 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
                     <Checkbox
                       id="can_delete"
                       checked={canDelete}
-                      onCheckedChange={(checked) => setCanDelete(checked as boolean)}
+                      onCheckedChange={(checked) =>
+                        setCanDelete(checked as boolean)
+                      }
                     />
-                    <label htmlFor="can_delete" className="text-sm cursor-pointer">
+                    <label
+                      htmlFor="can_delete"
+                      className="text-sm cursor-pointer"
+                    >
                       Xóa sự kiện
                     </label>
                   </div>
@@ -454,17 +506,28 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
                 <Checkbox
                   id="send_email"
                   checked={sendEmailNotification}
-                  onCheckedChange={(checked) => setSendEmailNotification(checked as boolean)}
+                  onCheckedChange={(checked) =>
+                    setSendEmailNotification(checked as boolean)
+                  }
                 />
-                <label htmlFor="send_email" className="text-sm cursor-pointer flex items-center gap-2">
+                <label
+                  htmlFor="send_email"
+                  className="text-sm cursor-pointer flex items-center gap-2"
+                >
                   <Mail className="h-4 w-4 text-blue-500" />
                   Gửi email thông báo cho người được chia sẻ
                 </label>
               </div>
 
-              <Button onClick={handleShareCalendar} disabled={loading || !selectedUser} className="w-full">
+              <Button
+                onClick={handleShareCalendar}
+                disabled={loading || !selectedUser}
+                className="w-full"
+              >
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {sendEmailNotification ? 'Chia sẻ lịch và gửi email' : 'Chia sẻ lịch'}
+                {sendEmailNotification
+                  ? "Chia sẻ lịch và gửi email"
+                  : "Chia sẻ lịch"}
               </Button>
             </div>
           </TabsContent>
@@ -494,15 +557,21 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
                     <TableRow key={share.id}>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{share.shared_with_name}</div>
-                          <div className="text-sm text-muted-foreground">{share.shared_with_email}</div>
+                          <div className="font-medium">
+                            {share.shared_with_name}
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            {share.shared_with_email}
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex gap-1">{getPermissionBadges(share)}</div>
+                        <div className="flex gap-1">
+                          {getPermissionBadges(share)}
+                        </div>
                       </TableCell>
                       <TableCell>
-                        {new Date(share.shared_at).toLocaleDateString('vi-VN')}
+                        {new Date(share.shared_at).toLocaleDateString("vi-VN")}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button
@@ -546,14 +615,18 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
                       <TableCell>
                         <div>
                           <div className="font-medium">{share.owner_name}</div>
-                          <div className="text-sm text-muted-foreground">{share.owner_email}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {share.owner_email}
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex gap-1">{getPermissionBadges(share)}</div>
+                        <div className="flex gap-1">
+                          {getPermissionBadges(share)}
+                        </div>
                       </TableCell>
                       <TableCell>
-                        {new Date(share.shared_at).toLocaleDateString('vi-VN')}
+                        {new Date(share.shared_at).toLocaleDateString("vi-VN")}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button

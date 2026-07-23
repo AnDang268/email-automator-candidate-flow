@@ -14,21 +14,31 @@ interface PaginationControlsProps {
 /**
  * Unified Pagination Controls used across Master Data tabs
  */
-export const PaginationControls = ({ 
-  currentPage, 
-  totalPages, 
-  onPageChange, 
-  totalItems, 
-  itemsPerPage, 
-  label 
+export const PaginationControls = ({
+  currentPage,
+  totalPages,
+  onPageChange,
+  totalItems,
+  itemsPerPage,
+  label,
 }: PaginationControlsProps) => {
   if (totalItems === 0) return null;
-  
+
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 px-4 py-5 border-t border-gray-100 bg-white/50 backdrop-blur-sm rounded-b-lg">
       <div className="text-sm text-muted-foreground order-2 sm:order-1 flex items-center gap-2">
         <span className="flex h-2 w-2 rounded-full bg-primary/40 animate-pulse" />
-        Hiển thị <span className="font-semibold text-foreground">{(currentPage - 1) * itemsPerPage + 1}</span> đến <span className="font-semibold text-foreground">{Math.min(currentPage * itemsPerPage, totalItems)}</span> trong <span className="font-semibold text-foreground">{totalItems}</span> {label}
+        Hiển thị{" "}
+        <span className="font-semibold text-foreground">
+          {(currentPage - 1) * itemsPerPage + 1}
+        </span>{" "}
+        đến{" "}
+        <span className="font-semibold text-foreground">
+          {Math.min(currentPage * itemsPerPage, totalItems)}
+        </span>{" "}
+        trong{" "}
+        <span className="font-semibold text-foreground">{totalItems}</span>{" "}
+        {label}
       </div>
       <div className="flex items-center gap-2 order-1 sm:order-2">
         <Button

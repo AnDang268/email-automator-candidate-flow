@@ -1,13 +1,27 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Progress } from "../../components/ui/progress";
 import { Link, useNavigate } from "react-router-dom";
-import { 
-  Trophy, Users, Vote, BarChart3, Settings, Eye, Plus, 
-  AlertTriangle, CheckCircle, RefreshCw
+import {
+  Trophy,
+  Users,
+  Vote,
+  BarChart3,
+  Settings,
+  Eye,
+  Plus,
+  AlertTriangle,
+  CheckCircle,
+  RefreshCw,
 } from "lucide-react";
 import { usePermissions } from "../../hooks/usePermissions";
 import { VoteActService } from "../../services/voting/voteActService";
@@ -17,13 +31,18 @@ import { VotingPeriodStatus } from "../../components/voting/VotingPeriodStatus";
 import { VoteDataInitializer } from "../../services/voting/voteDataInitializer";
 import { useToast } from "../../hooks/use-toast";
 import { PageHeader, StatsCard } from "../../components/ui/responsive-layout";
-import type { VoteActScoreSummary, VoteJudgeScoringProgress, VoteAct, VoteJudge } from "../../types/voting";
+import type {
+  VoteActScoreSummary,
+  VoteJudgeScoringProgress,
+  VoteAct,
+  VoteJudge,
+} from "../../types/voting";
 
 const ImprovedVotingDashboard: React.FC = () => {
   const { can } = usePermissions();
   const { toast } = useToast();
   const isAdmin = can.canManageVoteShow();
-  
+
   const [isInitializing, setIsInitializing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -31,71 +50,95 @@ const ImprovedVotingDashboard: React.FC = () => {
 
   React.useEffect(() => {
     document.title = "Voting Dashboard - HR Management";
-    const meta = document.querySelector('meta[name="description"]') || document.createElement("meta");
+    const meta =
+      document.querySelector('meta[name="description"]') ||
+      document.createElement("meta");
     meta.setAttribute("name", "description");
-    meta.setAttribute("content", "Voting system dashboard with leaderboard and statistics");
+    meta.setAttribute(
+      "content",
+      "Voting system dashboard with leaderboard and statistics",
+    );
     document.head.appendChild(meta);
   }, []);
 
-  const { data: leaderboard, isLoading: loadingLeaderboard, error: leaderboardError } = useQuery<VoteActScoreSummary[]>({
+  const {
+    data: leaderboard,
+    isLoading: loadingLeaderboard,
+    error: leaderboardError,
+  } = useQuery<VoteActScoreSummary[]>({
     queryKey: ["vote_leaderboard", refreshKey],
     queryFn: VoteActService.getLeaderboard,
     retry: 2,
-    retryDelay: 1000
+    retryDelay: 1000,
   });
 
-  const { data: stats, error: statsError } = useQuery<{ total_scores: number; max_possible_scores: number; completion_rate: number; }>({
+  const { data: stats, error: statsError } = useQuery<{
+    total_scores: number;
+    max_possible_scores: number;
+    completion_rate: number;
+  }>({
     queryKey: ["vote_stats", refreshKey],
     queryFn: VoteScoringService.getScoringStats,
     retry: 2,
-    retryDelay: 1000
+    retryDelay: 1000,
   });
 
-  const { data: judgeProgress, isLoading: loadingProgress, error: progressError } = useQuery<VoteJudgeScoringProgress[]>({
+  const {
+    data: judgeProgress,
+    isLoading: loadingProgress,
+    error: progressError,
+  } = useQuery<VoteJudgeScoringProgress[]>({
     queryKey: ["judge_progress", refreshKey],
     queryFn: VoteScoringService.getJudgeScoringProgress,
     retry: 2,
-    retryDelay: 1000
+    retryDelay: 1000,
   });
 
   const { data: acts, error: actsError } = useQuery<VoteAct[]>({
     queryKey: ["vote_acts_count", refreshKey],
     queryFn: VoteActService.fetchAll,
     retry: 2,
-    retryDelay: 1000
+    retryDelay: 1000,
   });
 
   const { data: judges, error: judgesError } = useQuery<VoteJudge[]>({
     queryKey: ["vote_judges_count", refreshKey],
     queryFn: VoteJudgeService.fetchAll,
     retry: 2,
-    retryDelay: 1000
+    retryDelay: 1000,
   });
 
-  const { data: dataStatus, isLoading: loadingStatus } = useQuery<{ hasSettings: boolean; actsCount: number; judgesCount: number; scoresCount: number; }>({
+  const { data: dataStatus, isLoading: loadingStatus } = useQuery<{
+    hasSettings: boolean;
+    actsCount: number;
+    judgesCount: number;
+    scoresCount: number;
+  }>({
     queryKey: ["voting_data_status", refreshKey],
     queryFn: VoteDataInitializer.checkVotingDataStatus,
-    retry: 1
+    retry: 1,
   });
 
-  const hasData = dataStatus?.hasSettings && 
-                  dataStatus?.actsCount > 0 && 
-                  dataStatus?.judgesCount > 0;
-  
-  const hasErrors = leaderboardError || statsError || progressError || actsError || judgesError;
+  const hasData =
+    dataStatus?.hasSettings &&
+    dataStatus?.actsCount > 0 &&
+    dataStatus?.judgesCount > 0;
+
+  const hasErrors =
+    leaderboardError || statsError || progressError || actsError || judgesError;
 
   const handleInitializeData = async () => {
     setIsInitializing(true);
     try {
       const result = await VoteDataInitializer.initializeVotingData();
-      
+
       if (result.success) {
         toast({
           title: "Khởi tạo thành công",
           description: result.message,
         });
-        
-        setRefreshKey(prev => prev + 1);
+
+        setRefreshKey((prev) => prev + 1);
       } else {
         toast({
           title: "Lỗi khởi tạo",
@@ -106,7 +149,7 @@ const ImprovedVotingDashboard: React.FC = () => {
     } catch (error) {
       toast({
         title: "Lỗi hệ thống",
-        description: `Không thể khởi tạo dữ liệu: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        description: `Không thể khởi tạo dữ liệu: ${error instanceof Error ? error.message : "Unknown error"}`,
         variant: "destructive",
       });
     } finally {
@@ -115,7 +158,7 @@ const ImprovedVotingDashboard: React.FC = () => {
   };
 
   const handleRefresh = () => {
-    setRefreshKey(prev => prev + 1);
+    setRefreshKey((prev) => prev + 1);
     toast({
       title: "Đang làm mới",
       description: "Cập nhật dữ liệu mới nhất...",
@@ -130,7 +173,7 @@ const ImprovedVotingDashboard: React.FC = () => {
         badge="VOTING"
         breadcrumbs={[
           { label: "Dashboard", href: "/" },
-          { label: "Voting", href: "/voting" }
+          { label: "Voting", href: "/voting" },
         ]}
         actions={
           <>
@@ -187,7 +230,11 @@ const ImprovedVotingDashboard: React.FC = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <Button onClick={handleRefresh} variant="outline" className="border-red-300 text-red-700">
+                <Button
+                  onClick={handleRefresh}
+                  variant="outline"
+                  className="border-red-300 text-red-700"
+                >
                   <RefreshCw className="w-4 h-4 mr-2" />
                   Thử lại
                 </Button>
@@ -205,14 +252,15 @@ const ImprovedVotingDashboard: React.FC = () => {
                       Hệ thống voting chưa được khởi tạo
                     </CardTitle>
                     <CardDescription className="text-amber-700/80 dark:text-amber-400/80 text-sm mt-1">
-                      Chưa có dữ liệu cuộc thi. Vui lòng khởi tạo dữ liệu mẫu để bắt đầu sử dụng hệ thống voting.
+                      Chưa có dữ liệu cuộc thi. Vui lòng khởi tạo dữ liệu mẫu để
+                      bắt đầu sử dụng hệ thống voting.
                     </CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap items-center gap-4">
-                  <Button 
+                  <Button
                     onClick={handleInitializeData}
                     disabled={isInitializing}
                     variant="outline"
@@ -223,10 +271,13 @@ const ImprovedVotingDashboard: React.FC = () => {
                     ) : (
                       <Plus className="w-4 h-4 mr-2" />
                     )}
-                    {isInitializing ? "Đang khởi tạo..." : "Khởi tạo dữ liệu mẫu"}
+                    {isInitializing
+                      ? "Đang khởi tạo..."
+                      : "Khởi tạo dữ liệu mẫu"}
                   </Button>
                   <p className="text-sm text-amber-700 dark:text-amber-400">
-                    Sẽ tạo: 5 tiết mục, 5 giám khảo, cấu hình cuộc thi và điểm mẫu.
+                    Sẽ tạo: 5 tiết mục, 5 giám khảo, cấu hình cuộc thi và điểm
+                    mẫu.
                   </p>
                 </div>
               </CardContent>
@@ -284,54 +335,63 @@ const ImprovedVotingDashboard: React.FC = () => {
               <CardContent>
                 {loadingLeaderboard ? (
                   <div className="space-y-3">
-                    {[1, 2, 3, 4, 5].map(i => (
-                      <div key={i} className="h-12 bg-gray-100 rounded animate-pulse" />
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <div
+                        key={i}
+                        className="h-12 bg-gray-100 rounded animate-pulse"
+                      />
                     ))}
                   </div>
                 ) : leaderboard && leaderboard.length > 0 ? (
                   <div className="space-y-3">
-                    {leaderboard.slice(0, 5).map((act: VoteActScoreSummary, index: number) => (
-                      <div
-                        key={act.act_id}
-                        className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
-                          index === 0 
-                            ? 'bg-gradient-to-r from-yellow-50 to-orange-50 border-yellow-200 shadow-sm' 
-                            : index === 1 
-                            ? 'bg-gradient-to-r from-gray-50 to-slate-50 border-gray-200'
-                            : index === 2
-                            ? 'bg-gradient-to-r from-orange-50 to-amber-50 border-orange-200'
-                            : 'bg-gray-50/50 border-gray-100 hover:bg-gray-50'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
-                            index === 0 
-                              ? 'bg-yellow-500 text-white shadow-md' 
-                              : index === 1 
-                              ? 'bg-gray-400 text-white'
-                              : index === 2
-                              ? 'bg-orange-500 text-white'
-                              : 'bg-blue-100 text-blue-600'
-                          }`}>
-                            {index + 1}
+                    {leaderboard
+                      .slice(0, 5)
+                      .map((act: VoteActScoreSummary, index: number) => (
+                        <div
+                          key={act.act_id}
+                          className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
+                            index === 0
+                              ? "bg-gradient-to-r from-yellow-50 to-orange-50 border-yellow-200 shadow-sm"
+                              : index === 1
+                                ? "bg-gradient-to-r from-gray-50 to-slate-50 border-gray-200"
+                                : index === 2
+                                  ? "bg-gradient-to-r from-orange-50 to-amber-50 border-orange-200"
+                                  : "bg-gray-50/50 border-gray-100 hover:bg-gray-50"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
+                                index === 0
+                                  ? "bg-yellow-500 text-white shadow-md"
+                                  : index === 1
+                                    ? "bg-gray-400 text-white"
+                                    : index === 2
+                                      ? "bg-orange-500 text-white"
+                                      : "bg-blue-100 text-blue-600"
+                              }`}
+                            >
+                              {index + 1}
+                            </div>
+                            <div>
+                              <div className="font-medium text-sm">
+                                {act.act_name}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {act.judge_count} giám khảo • Performance
+                              </div>
+                            </div>
                           </div>
-                          <div>
-                            <div className="font-medium text-sm">{act.act_name}</div>
+                          <div className="text-right">
+                            <div className="font-bold text-sm">
+                              {act.average_score.toFixed(1)} điểm
+                            </div>
                             <div className="text-xs text-muted-foreground">
-                              {act.judge_count} giám khảo • Performance
+                              Trung bình
                             </div>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <div className="font-bold text-sm">
-                            {act.average_score.toFixed(1)} điểm
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            Trung bình
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                      ))}
                   </div>
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
@@ -356,7 +416,7 @@ const ImprovedVotingDashboard: React.FC = () => {
               <CardContent>
                 {loadingProgress ? (
                   <div className="space-y-4">
-                    {[1, 2, 3].map(i => (
+                    {[1, 2, 3].map((i) => (
                       <div key={i} className="space-y-2">
                         <div className="h-4 bg-gray-100 rounded animate-pulse" />
                         <div className="h-2 bg-gray-100 rounded animate-pulse" />
@@ -365,35 +425,45 @@ const ImprovedVotingDashboard: React.FC = () => {
                   </div>
                 ) : (judgeProgress?.length ?? 0) > 0 ? (
                   <div className="space-y-4">
-                    {judgeProgress?.slice(0, 6).map((judge: VoteJudgeScoringProgress) => (
-                      <div key={judge.judge_id} className="space-y-2">
-                        <div className="flex items-center justify-between text-sm">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium">{judge.judge_name}</span>
-                            <Badge 
-                              variant={judge.completion_percentage === 100 ? "default" : "secondary"}
-                              className="text-xs"
+                    {judgeProgress
+                      ?.slice(0, 6)
+                      .map((judge: VoteJudgeScoringProgress) => (
+                        <div key={judge.judge_id} className="space-y-2">
+                          <div className="flex items-center justify-between text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium">
+                                {judge.judge_name}
+                              </span>
+                              <Badge
+                                variant={
+                                  judge.completion_percentage === 100
+                                    ? "default"
+                                    : "secondary"
+                                }
+                                className="text-xs"
+                              >
+                                {judge.scored_acts}/{judge.total_acts}
+                              </Badge>
+                            </div>
+                            <span
+                              className={`font-medium ${
+                                judge.completion_percentage === 100
+                                  ? "text-green-600"
+                                  : judge.completion_percentage > 50
+                                    ? "text-blue-600"
+                                    : "text-orange-600"
+                              }`}
                             >
-                              {judge.scored_acts}/{judge.total_acts}
-                            </Badge>
+                              {judge.completion_percentage}%
+                            </span>
                           </div>
-                          <span className={`font-medium ${
-                            judge.completion_percentage === 100 
-                              ? 'text-green-600' 
-                              : judge.completion_percentage > 50 
-                              ? 'text-blue-600' 
-                              : 'text-orange-600'
-                          }`}>
-                            {judge.completion_percentage}%
-                          </span>
+                          <Progress
+                            value={judge.completion_percentage}
+                            className="h-2"
+                          />
                         </div>
-                        <Progress 
-                          value={judge.completion_percentage} 
-                          className="h-2"
-                        />
-                      </div>
-                    ))}
-                    
+                      ))}
+
                     {(judgeProgress?.length ?? 0) > 6 && (
                       <div className="text-center pt-2">
                         <Button variant="outline" size="sm" asChild>
@@ -409,7 +479,12 @@ const ImprovedVotingDashboard: React.FC = () => {
                     <Users className="mx-auto h-12 w-12 mb-4 opacity-50" />
                     <p className="font-medium">Chưa có giám khảo nào</p>
                     {isAdmin && (
-                      <Button variant="outline" size="sm" className="mt-2" asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-2"
+                        asChild
+                      >
                         <Link to="/voting/admin">
                           <Plus className="w-4 h-4 mr-2" />
                           Thêm giám khảo
@@ -432,28 +507,44 @@ const ImprovedVotingDashboard: React.FC = () => {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <Button variant="outline" asChild className="h-auto flex-col p-4">
+                  <Button
+                    variant="outline"
+                    asChild
+                    className="h-auto flex-col p-4"
+                  >
                     <Link to="/voting/admin">
                       <Settings className="w-6 h-6 mb-2" />
                       <span>Cấu hình</span>
                     </Link>
                   </Button>
-                  
-                  <Button variant="outline" asChild className="h-auto flex-col p-4">
+
+                  <Button
+                    variant="outline"
+                    asChild
+                    className="h-auto flex-col p-4"
+                  >
                     <Link to="/voting/results">
                       <BarChart3 className="w-6 h-6 mb-2" />
                       <span>Kết quả</span>
                     </Link>
                   </Button>
-                  
-                  <Button variant="outline" asChild className="h-auto flex-col p-4">
+
+                  <Button
+                    variant="outline"
+                    asChild
+                    className="h-auto flex-col p-4"
+                  >
                     <Link to="/voting/judges">
                       <Users className="w-6 h-6 mb-2" />
                       <span>Giám khảo</span>
                     </Link>
                   </Button>
-                  
-                  <Button variant="outline" asChild className="h-auto flex-col p-4">
+
+                  <Button
+                    variant="outline"
+                    asChild
+                    className="h-auto flex-col p-4"
+                  >
                     <Link to="/voting/acts">
                       <Vote className="w-6 h-6 mb-2" />
                       <span>Tiết mục</span>
@@ -472,9 +563,12 @@ const ImprovedVotingDashboard: React.FC = () => {
                     <CheckCircle className="w-6 h-6 text-green-600" />
                   </div>
                   <div>
-                    <h3 className="font-medium text-green-900">Hệ thống hoạt động tốt</h3>
+                    <h3 className="font-medium text-green-900">
+                      Hệ thống hoạt động tốt
+                    </h3>
                     <p className="text-sm text-green-700 mt-1">
-                      Voting system đang chạy bình thường. Bạn có thể xem kết quả và theo dõi tiến độ.
+                      Voting system đang chạy bình thường. Bạn có thể xem kết
+                      quả và theo dõi tiến độ.
                     </p>
                   </div>
                 </div>

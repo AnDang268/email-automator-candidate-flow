@@ -1,8 +1,8 @@
-
 /* ============================================
    LAYER 0 — PAGE SHELL
    ============================================ */
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -11,7 +11,9 @@ html, body {
   font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: inherit;
 }
 
@@ -86,13 +88,13 @@ html, body {
   white-space: nowrap;
   gap: 4px;
   padding: 8px 16px;
-  scrollbar-width: none;          /* Firefox */
-  -ms-overflow-style: none;       /* IE */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE */
   border-bottom: 1px solid #e2e8f0;
   background: white;
 }
 .tab-bar::-webkit-scrollbar {
-  display: none;                  /* Chrome/Safari */
+  display: none; /* Chrome/Safari */
 }
 
 .page-body {
@@ -122,7 +124,7 @@ html, body {
   table-layout: fixed;
 }
 
-.standard-table td, 
+.standard-table td,
 .standard-table th {
   padding: 12px 16px;
   vertical-align: middle;
@@ -146,11 +148,25 @@ html, body {
 }
 
 /* Column widths */
-.col-selection { width: 48px; }
-.col-code      { width: 120px; min-width: 100px; }
-.col-name      { width: 220px; min-width: 160px; }
-.col-status    { width: 120px; min-width: 100px; }
-.col-actions   { width: 90px;  min-width: 90px; }
+.col-selection {
+  width: 48px;
+}
+.col-code {
+  width: 120px;
+  min-width: 100px;
+}
+.col-name {
+  width: 220px;
+  min-width: 160px;
+}
+.col-status {
+  width: 120px;
+  min-width: 100px;
+}
+.col-actions {
+  width: 90px;
+  min-width: 90px;
+}
 
 /* ============================================
    LAYER 3 — BADGE / PILL
@@ -168,9 +184,18 @@ html, body {
   line-height: 1.4;
 }
 
-.badge-active   { background: #1D9E75; color: #fff; }
-.badge-inactive { background: #e5e7eb; color: #374151; }
-.badge-warning  { background: #F59E0B; color: #fff; }
+.badge-active {
+  background: #1d9e75;
+  color: #fff;
+}
+.badge-inactive {
+  background: #e5e7eb;
+  color: #374151;
+}
+.badge-warning {
+  background: #f59e0b;
+  color: #fff;
+}
 
 /* ============================================
    LAYER 3 — SIDEBAR / EMPTY / RED

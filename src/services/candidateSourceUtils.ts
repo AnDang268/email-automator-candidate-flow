@@ -6,7 +6,10 @@ export async function mapToValidCandidateSource(
   input?: string | null,
   fallback: string = "OTHER",
 ): Promise<string> {
-  return await CandidateSourceService.getValidSourceCode(input ?? undefined, fallback);
+  return await CandidateSourceService.getValidSourceCode(
+    input ?? undefined,
+    fallback,
+  );
 }
 
 // Get default source for imports

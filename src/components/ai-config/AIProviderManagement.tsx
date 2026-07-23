@@ -1,57 +1,70 @@
 /**
  * 🤖 AI Provider Management Component
- * 
+ *
  * Main component for managing multiple AI providers
  */
 
-import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Brain, 
-  Zap, 
-  Settings, 
+import React, { useState, useEffect } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Brain,
+  Zap,
+  Settings,
   Activity,
   TrendingUp,
   AlertCircle,
   CheckCircle,
   RefreshCw,
-  Loader2
-} from 'lucide-react';
-import { AIProviderCard } from './AIProviderCard';
-import { AIProviderService, AIProvider, AIProviderConfig, AISystemStatus } from '@/services/aiProviderService';
-import { useToast } from '@/hooks/use-toast';
+  Loader2,
+} from "lucide-react";
+import { AIProviderCard } from "./AIProviderCard";
+import {
+  AIProviderService,
+  AIProvider,
+  AIProviderConfig,
+  AISystemStatus,
+} from "@/services/aiProviderService";
+import { useToast } from "@/hooks/use-toast";
 
 interface AIProviderManagementProps {
   onConfigSaved?: () => void;
 }
 
 export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
-  onConfigSaved
+  onConfigSaved,
 }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [systemStatus, setSystemStatus] = useState<AISystemStatus | null>(null);
-  const [providerConfigs, setProviderConfigs] = useState<Record<AIProvider, AIProviderConfig>>({} as any);
+  const [providerConfigs, setProviderConfigs] = useState<
+    Record<AIProvider, AIProviderConfig>
+  >({} as any);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const { toast } = useToast();
 
   // Load configurations
   const loadConfigurations = async () => {
-    console.log('🔍 AIProviderManagement.loadConfigurations() - Starting...');
+    console.log("🔍 AIProviderManagement.loadConfigurations() - Starting...");
     setIsLoading(true);
     try {
-      console.log('📡 Calling AIProviderService methods...');
+      console.log("📡 Calling AIProviderService methods...");
       const [status, configs] = await Promise.all([
         AIProviderService.getSystemStatus(),
-        AIProviderService.getAllProviderConfigs()
+        AIProviderService.getAllProviderConfigs(),
       ]);
-      
-      console.log('📊 Received data:', { status, configs });
-      
+
+      console.log("📊 Received data:", { status, configs });
+
       setSystemStatus(status);
       setProviderConfigs(configs);
       setHasUnsavedChanges(false);
@@ -59,7 +72,7 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
       toast({
         title: "Failed to load AI configurations",
         description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
@@ -71,25 +84,29 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
     setIsSaving(true);
     try {
       const providers = Object.keys(providerConfigs) as AIProvider[];
-      
+
       for (const provider of providers) {
         await AIProviderService.saveProviderConfig(providerConfigs[provider]);
       }
-      
+
       // Refresh status after saving
       await loadConfigurations();
-      
+
       toast({
         title: "Configurations Saved",
-        description: "All AI provider configurations have been saved successfully"
+        description:
+          "All AI provider configurations have been saved successfully",
       });
-      
+
       onConfigSaved?.();
     } catch (error) {
       toast({
         title: "Save Failed",
-        description: error instanceof Error ? error.message : "Failed to save configurations",
-        variant: "destructive"
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to save configurations",
+        variant: "destructive",
       });
     } finally {
       setIsSaving(false);
@@ -97,10 +114,13 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
   };
 
   // Handle provider configuration changes
-  const handleProviderConfigChange = (provider: AIProvider, config: AIProviderConfig) => {
-    setProviderConfigs(prev => ({
+  const handleProviderConfigChange = (
+    provider: AIProvider,
+    config: AIProviderConfig,
+  ) => {
+    setProviderConfigs((prev) => ({
       ...prev,
-      [provider]: config
+      [provider]: config,
     }));
     setHasUnsavedChanges(true);
   };
@@ -117,13 +137,13 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
       await loadConfigurations();
       toast({
         title: "Active Provider Changed",
-        description: `${provider} is now the active AI provider`
+        description: `${provider} is now the active AI provider`,
       });
     } catch (error) {
       toast({
         title: "Failed to Switch Provider",
         description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -146,15 +166,19 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
 
   const getSystemStatusBadge = () => {
     if (!systemStatus) return null;
-    
+
     if (systemStatus.enabledProviders.length === 0) {
       return <Badge variant="secondary">No Providers Enabled</Badge>;
     }
-    
+
     if (systemStatus.activeProvider) {
-      return <Badge variant="default" className="bg-green-600">Active: {systemStatus.activeProvider}</Badge>;
+      return (
+        <Badge variant="default" className="bg-green-600">
+          Active: {systemStatus.activeProvider}
+        </Badge>
+      );
     }
-    
+
     return <Badge variant="outline">Configured</Badge>;
   };
 
@@ -169,23 +193,23 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
             {getSystemStatusBadge()}
           </div>
           <p className="text-muted-foreground">
-            Configure and manage multiple AI providers for enhanced functionality
+            Configure and manage multiple AI providers for enhanced
+            functionality
           </p>
         </div>
         <div className="flex gap-2">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             onClick={loadConfigurations}
             disabled={isLoading}
           >
-            <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`}
+            />
             Refresh
           </Button>
           {hasUnsavedChanges && (
-            <Button 
-              onClick={saveConfigurations}
-              disabled={isSaving}
-            >
+            <Button onClick={saveConfigurations} disabled={isSaving}>
               {isSaving ? (
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
               ) : (
@@ -209,21 +233,25 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="flex items-center gap-2">
-                <div className={`w-2 h-2 rounded-full ${
-                  systemStatus.activeProvider ? 'bg-green-500' : 'bg-gray-400'
-                }`} />
+                <div
+                  className={`w-2 h-2 rounded-full ${
+                    systemStatus.activeProvider ? "bg-green-500" : "bg-gray-400"
+                  }`}
+                />
                 <span className="text-sm">
-                  Active Provider: {systemStatus.activeProvider || 'None'}
+                  Active Provider: {systemStatus.activeProvider || "None"}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-sm">
-                  Enabled Providers: {systemStatus.enabledProviders.length}/{systemStatus.availableProviders.length}
+                  Enabled Providers: {systemStatus.enabledProviders.length}/
+                  {systemStatus.availableProviders.length}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-sm">
-                  Fallback: {systemStatus.fallbackEnabled ? 'Enabled' : 'Disabled'}
+                  Fallback:{" "}
+                  {systemStatus.fallbackEnabled ? "Enabled" : "Disabled"}
                 </span>
               </div>
             </div>
@@ -232,15 +260,19 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
             <div className="mt-4 pt-4 border-t">
               <h4 className="font-medium mb-2">AI Features</h4>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                {Object.entries(systemStatus.features).map(([feature, enabled]) => (
-                  <Badge
-                    key={feature}
-                    variant={enabled ? "default" : "secondary"}
-                    className="justify-center"
-                  >
-                    {feature.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
-                  </Badge>
-                ))}
+                {Object.entries(systemStatus.features).map(
+                  ([feature, enabled]) => (
+                    <Badge
+                      key={feature}
+                      variant={enabled ? "default" : "secondary"}
+                      className="justify-center"
+                    >
+                      {feature
+                        .replace(/([A-Z])/g, " $1")
+                        .replace(/^./, (str) => str.toUpperCase())}
+                    </Badge>
+                  ),
+                )}
               </div>
             </div>
           </CardContent>
@@ -262,13 +294,15 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
 
         {/* Providers Tab */}
         <TabsContent value="providers" className="space-y-4">
-          {systemStatus?.availableProviders.map(provider => (
+          {systemStatus?.availableProviders.map((provider) => (
             <AIProviderCard
               key={provider}
               provider={provider}
               config={providerConfigs[provider]}
               isActive={systemStatus.activeProvider === provider}
-              onConfigChange={(config) => handleProviderConfigChange(provider, config)}
+              onConfigChange={(config) =>
+                handleProviderConfigChange(provider, config)
+              }
               onTest={handleTestProvider}
               onMakeActive={handleMakeProviderActive}
               disabled={isSaving}
@@ -280,7 +314,8 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
-                No AI providers are currently enabled. Enable at least one provider to use AI features.
+                No AI providers are currently enabled. Enable at least one
+                provider to use AI features.
               </AlertDescription>
             </Alert>
           )}
@@ -302,11 +337,23 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <CardTitle className="text-lg">Smart Email Composer</CardTitle>
-                        <CardDescription>AI-powered email generation</CardDescription>
+                        <CardTitle className="text-lg">
+                          Smart Email Composer
+                        </CardTitle>
+                        <CardDescription>
+                          AI-powered email generation
+                        </CardDescription>
                       </div>
-                      <Badge variant={systemStatus?.features.smartComposer ? "default" : "secondary"}>
-                        {systemStatus?.features.smartComposer ? "Enabled" : "Disabled"}
+                      <Badge
+                        variant={
+                          systemStatus?.features.smartComposer
+                            ? "default"
+                            : "secondary"
+                        }
+                      >
+                        {systemStatus?.features.smartComposer
+                          ? "Enabled"
+                          : "Disabled"}
                       </Badge>
                     </div>
                   </CardHeader>
@@ -322,11 +369,23 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <CardTitle className="text-lg">ShareLink Processor</CardTitle>
-                        <CardDescription>AI content extraction and summary</CardDescription>
+                        <CardTitle className="text-lg">
+                          ShareLink Processor
+                        </CardTitle>
+                        <CardDescription>
+                          AI content extraction and summary
+                        </CardDescription>
                       </div>
-                      <Badge variant={systemStatus?.features.shareLinkProcessor ? "default" : "secondary"}>
-                        {systemStatus?.features.shareLinkProcessor ? "Enabled" : "Disabled"}
+                      <Badge
+                        variant={
+                          systemStatus?.features.shareLinkProcessor
+                            ? "default"
+                            : "secondary"
+                        }
+                      >
+                        {systemStatus?.features.shareLinkProcessor
+                          ? "Enabled"
+                          : "Disabled"}
                       </Badge>
                     </div>
                   </CardHeader>
@@ -343,10 +402,20 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
                     <div className="flex items-center justify-between">
                       <div>
                         <CardTitle className="text-lg">CV Parser</CardTitle>
-                        <CardDescription>Enhanced CV data extraction</CardDescription>
+                        <CardDescription>
+                          Enhanced CV data extraction
+                        </CardDescription>
                       </div>
-                      <Badge variant={systemStatus?.features.cvParser ? "default" : "secondary"}>
-                        {systemStatus?.features.cvParser ? "Enabled" : "Disabled"}
+                      <Badge
+                        variant={
+                          systemStatus?.features.cvParser
+                            ? "default"
+                            : "secondary"
+                        }
+                      >
+                        {systemStatus?.features.cvParser
+                          ? "Enabled"
+                          : "Disabled"}
                       </Badge>
                     </div>
                   </CardHeader>
@@ -362,11 +431,23 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <CardTitle className="text-lg">Email Templates</CardTitle>
-                        <CardDescription>Dynamic template generation</CardDescription>
+                        <CardTitle className="text-lg">
+                          Email Templates
+                        </CardTitle>
+                        <CardDescription>
+                          Dynamic template generation
+                        </CardDescription>
                       </div>
-                      <Badge variant={systemStatus?.features.emailTemplates ? "default" : "secondary"}>
-                        {systemStatus?.features.emailTemplates ? "Enabled" : "Disabled"}
+                      <Badge
+                        variant={
+                          systemStatus?.features.emailTemplates
+                            ? "default"
+                            : "secondary"
+                        }
+                      >
+                        {systemStatus?.features.emailTemplates
+                          ? "Enabled"
+                          : "Disabled"}
                       </Badge>
                     </div>
                   </CardHeader>
@@ -387,7 +468,8 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
         <Alert>
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            You have unsaved changes. Click "Save Changes" to apply your configuration updates.
+            You have unsaved changes. Click "Save Changes" to apply your
+            configuration updates.
           </AlertDescription>
         </Alert>
       )}

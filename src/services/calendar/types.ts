@@ -20,7 +20,7 @@ export interface CalendarEvent {
   }>;
   reminders?: Array<{
     minutesBefore: number;
-    method: 'email' | 'notification';
+    method: "email" | "notification";
   }>;
 }
 
@@ -51,7 +51,7 @@ export interface CalendarConfig {
   redirectUri: string;
 }
 
-export type CalendarProviderType = 'google' | 'outlook';
+export type CalendarProviderType = "google" | "outlook";
 
 export interface CalendarAccountInfo {
   id: string;
@@ -100,7 +100,7 @@ export interface ICalendarProvider {
   updateEvent(
     eventId: string,
     event: Partial<CalendarEvent>,
-    accountId?: string
+    accountId?: string,
   ): Promise<Result>;
 
   /**

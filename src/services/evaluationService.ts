@@ -4,14 +4,14 @@
  * Handles CRUD operations for candidate evaluations
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from "@/integrations/supabase/client";
 import type {
   CandidateEvaluation,
   CreateEvaluationInput,
   UpdateEvaluationInput,
   EvaluationSummary,
-  EvaluatorStatistics
-} from '@/types/evaluation';
+  EvaluatorStatistics,
+} from "@/types/evaluation";
 
 export class EvaluationService {
   /**
@@ -23,7 +23,7 @@ export class EvaluationService {
    */
   static async createEvaluation(
     input: CreateEvaluationInput,
-    onBehalfOf?: { name: string; role: string; department?: string }
+    onBehalfOf?: { name: string; role: string; department?: string },
   ): Promise<{
     success: boolean;
     data?: CandidateEvaluation;
@@ -31,14 +31,15 @@ export class EvaluationService {
   }> {
     try {
       // Get current user info (who is entering the data)
-      const { data: userData, error: userError } = await supabase.auth.getUser();
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
       if (userError || !userData.user) {
-        throw new Error('User not authenticated');
+        throw new Error("User not authenticated");
       }
 
       let evaluatorId = userData.user.id;
-      let evaluatorName = '';
-      let evaluatorRole = input.evaluator_role || 'hr';
+      let evaluatorName = "";
+      let evaluatorRole = input.evaluator_role || "hr";
       let evaluatorDepartment = input.evaluator_department;
 
       // If HR is entering on behalf of interviewer
@@ -51,39 +52,40 @@ export class EvaluationService {
       } else {
         // Get current user profile for name
         const { data: profile } = await supabase
-          .from('auth.users')
-          .select('raw_user_meta_data')
-          .eq('id', userData.user.id)
+          .from("auth.users")
+          .select("raw_user_meta_data")
+          .eq("id", userData.user.id)
           .single();
 
-        evaluatorName = profile?.raw_user_meta_data?.full_name ||
-                       profile?.raw_user_meta_data?.name ||
-                       userData.user.email?.split('@')[0] ||
-                       'Unknown';
+        evaluatorName =
+          profile?.raw_user_meta_data?.full_name ||
+          profile?.raw_user_meta_data?.name ||
+          userData.user.email?.split("@")[0] ||
+          "Unknown";
       }
 
       // Create evaluation record
       const { data, error } = await supabase
-        .from('candidate_evaluations')
+        .from("candidate_evaluations")
         .insert({
           ...input,
           evaluator_id: evaluatorId,
           evaluator_name: evaluatorName,
           evaluator_role: evaluatorRole,
-          evaluator_department: evaluatorDepartment
+          evaluator_department: evaluatorDepartment,
         })
         .select()
         .single();
 
       if (error) {
-        console.error('❌ Error creating evaluation:', error);
+        console.error("❌ Error creating evaluation:", error);
         throw error;
       }
 
-      console.log('✅ Evaluation created successfully:', data.id);
+      console.log("✅ Evaluation created successfully:", data.id);
       return { success: true, data };
     } catch (error) {
-      console.error('❌ EvaluationService.createEvaluation error:', error);
+      console.error("❌ EvaluationService.createEvaluation error:", error);
       return { success: false, error };
     }
   }
@@ -93,7 +95,7 @@ export class EvaluationService {
    */
   static async updateEvaluation(
     evaluationId: string,
-    input: UpdateEvaluationInput
+    input: UpdateEvaluationInput,
   ): Promise<{
     success: boolean;
     data?: CandidateEvaluation;
@@ -101,21 +103,21 @@ export class EvaluationService {
   }> {
     try {
       const { data, error } = await supabase
-        .from('candidate_evaluations')
+        .from("candidate_evaluations")
         .update(input)
-        .eq('id', evaluationId)
+        .eq("id", evaluationId)
         .select()
         .single();
 
       if (error) {
-        console.error('❌ Error updating evaluation:', error);
+        console.error("❌ Error updating evaluation:", error);
         throw error;
       }
 
-      console.log('✅ Evaluation updated successfully:', evaluationId);
+      console.log("✅ Evaluation updated successfully:", evaluationId);
       return { success: true, data };
     } catch (error) {
-      console.error('❌ EvaluationService.updateEvaluation error:', error);
+      console.error("❌ EvaluationService.updateEvaluation error:", error);
       return { success: false, error };
     }
   }
@@ -130,19 +132,22 @@ export class EvaluationService {
   }> {
     try {
       const { data, error } = await supabase
-        .from('candidate_evaluations')
-        .select('*')
-        .eq('candidate_id', candidateId)
-        .order('evaluated_at', { ascending: false });
+        .from("candidate_evaluations")
+        .select("*")
+        .eq("candidate_id", candidateId)
+        .order("evaluated_at", { ascending: false });
 
       if (error) {
-        console.error('❌ Error fetching evaluations:', error);
+        console.error("❌ Error fetching evaluations:", error);
         throw error;
       }
 
       return { success: true, data: data || [] };
     } catch (error) {
-      console.error('❌ EvaluationService.getCandidateEvaluations error:', error);
+      console.error(
+        "❌ EvaluationService.getCandidateEvaluations error:",
+        error,
+      );
       return { success: false, error };
     }
   }
@@ -156,19 +161,24 @@ export class EvaluationService {
     error?: any;
   }> {
     try {
-      const { data, error } = await supabase
-        .rpc('get_candidate_evaluation_summary', {
-          p_candidate_id: candidateId
-        });
+      const { data, error } = await supabase.rpc(
+        "get_candidate_evaluation_summary",
+        {
+          p_candidate_id: candidateId,
+        },
+      );
 
       if (error) {
-        console.error('❌ Error fetching evaluation summary:', error);
+        console.error("❌ Error fetching evaluation summary:", error);
         throw error;
       }
 
       return { success: true, data };
     } catch (error) {
-      console.error('❌ EvaluationService.getCandidateEvaluationSummary error:', error);
+      console.error(
+        "❌ EvaluationService.getCandidateEvaluationSummary error:",
+        error,
+      );
       return { success: false, error };
     }
   }
@@ -178,27 +188,29 @@ export class EvaluationService {
    */
   static async getEvaluatorStatistics(
     evaluatorId: string,
-    days: number = 30
+    days: number = 30,
   ): Promise<{
     success: boolean;
     data?: EvaluatorStatistics;
     error?: any;
   }> {
     try {
-      const { data, error } = await supabase
-        .rpc('get_evaluator_statistics', {
-          p_evaluator_id: evaluatorId,
-          p_days: days
-        });
+      const { data, error } = await supabase.rpc("get_evaluator_statistics", {
+        p_evaluator_id: evaluatorId,
+        p_days: days,
+      });
 
       if (error) {
-        console.error('❌ Error fetching evaluator statistics:', error);
+        console.error("❌ Error fetching evaluator statistics:", error);
         throw error;
       }
 
       return { success: true, data };
     } catch (error) {
-      console.error('❌ EvaluationService.getEvaluatorStatistics error:', error);
+      console.error(
+        "❌ EvaluationService.getEvaluatorStatistics error:",
+        error,
+      );
       return { success: false, error };
     }
   }
@@ -213,25 +225,25 @@ export class EvaluationService {
   }> {
     try {
       const { data, error } = await supabase
-        .from('candidate_evaluations')
-        .select('*')
-        .eq('candidate_id', candidateId)
-        .order('evaluated_at', { ascending: false })
+        .from("candidate_evaluations")
+        .select("*")
+        .eq("candidate_id", candidateId)
+        .order("evaluated_at", { ascending: false })
         .limit(1)
         .single();
 
       if (error) {
         // Not found is not an error
-        if (error.code === 'PGRST116') {
+        if (error.code === "PGRST116") {
           return { success: true, data: null };
         }
-        console.error('❌ Error fetching latest evaluation:', error);
+        console.error("❌ Error fetching latest evaluation:", error);
         throw error;
       }
 
       return { success: true, data };
     } catch (error) {
-      console.error('❌ EvaluationService.getLatestEvaluation error:', error);
+      console.error("❌ EvaluationService.getLatestEvaluation error:", error);
       return { success: false, error };
     }
   }
@@ -241,7 +253,7 @@ export class EvaluationService {
    */
   static async getEvaluationsByStage(
     stage: string,
-    limit: number = 100
+    limit: number = 100,
   ): Promise<{
     success: boolean;
     data?: CandidateEvaluation[];
@@ -249,20 +261,20 @@ export class EvaluationService {
   }> {
     try {
       const { data, error } = await supabase
-        .from('candidate_evaluations')
-        .select('*')
-        .eq('evaluation_stage', stage)
-        .order('evaluated_at', { ascending: false })
+        .from("candidate_evaluations")
+        .select("*")
+        .eq("evaluation_stage", stage)
+        .order("evaluated_at", { ascending: false })
         .limit(limit);
 
       if (error) {
-        console.error('❌ Error fetching evaluations by stage:', error);
+        console.error("❌ Error fetching evaluations by stage:", error);
         throw error;
       }
 
       return { success: true, data: data || [] };
     } catch (error) {
-      console.error('❌ EvaluationService.getEvaluationsByStage error:', error);
+      console.error("❌ EvaluationService.getEvaluationsByStage error:", error);
       return { success: false, error };
     }
   }
@@ -280,36 +292,57 @@ export class EvaluationService {
       const latestResult = await this.getLatestEvaluation(candidateId);
 
       if (!latestResult.success) {
-        return { success: false, canReEvaluate: false, reason: 'Error checking evaluation status' };
+        return {
+          success: false,
+          canReEvaluate: false,
+          reason: "Error checking evaluation status",
+        };
       }
 
       if (!latestResult.data) {
-        return { success: true, canReEvaluate: true, reason: 'No previous evaluations' };
+        return {
+          success: true,
+          canReEvaluate: true,
+          reason: "No previous evaluations",
+        };
       }
 
       const latest = latestResult.data;
 
       // Can't re-evaluate if final decision is reject and can_reconsider is false
-      if (latest.is_final && latest.evaluation_type === 'reject' && !latest.can_reconsider) {
-        return { success: true, canReEvaluate: false, reason: 'Final rejection - cannot reconsider' };
+      if (
+        latest.is_final &&
+        latest.evaluation_type === "reject" &&
+        !latest.can_reconsider
+      ) {
+        return {
+          success: true,
+          canReEvaluate: false,
+          reason: "Final rejection - cannot reconsider",
+        };
       }
 
       // Can't re-evaluate within 24 hours unless it's marked as can_reconsider
       const evaluatedAt = new Date(latest.evaluated_at);
-      const hoursSinceEval = (Date.now() - evaluatedAt.getTime()) / (1000 * 60 * 60);
+      const hoursSinceEval =
+        (Date.now() - evaluatedAt.getTime()) / (1000 * 60 * 60);
 
       if (hoursSinceEval < 24 && !latest.can_reconsider) {
         return {
           success: true,
           canReEvaluate: false,
-          reason: `Must wait ${Math.ceil(24 - hoursSinceEval)} hours before re-evaluation`
+          reason: `Must wait ${Math.ceil(24 - hoursSinceEval)} hours before re-evaluation`,
         };
       }
 
       return { success: true, canReEvaluate: true };
     } catch (error) {
-      console.error('❌ EvaluationService.canReEvaluate error:', error);
-      return { success: false, canReEvaluate: false, reason: 'Error checking evaluation status' };
+      console.error("❌ EvaluationService.canReEvaluate error:", error);
+      return {
+        success: false,
+        canReEvaluate: false,
+        reason: "Error checking evaluation status",
+      };
     }
   }
 
@@ -324,21 +357,23 @@ export class EvaluationService {
     try {
       // Mark as cancelled by updating notes
       const { error } = await supabase
-        .from('candidate_evaluations')
+        .from("candidate_evaluations")
         .update({
-          notes: '[CANCELLED] ' + (await this.getEvaluation(evaluationId)).data?.notes || ''
+          notes:
+            "[CANCELLED] " +
+              (await this.getEvaluation(evaluationId)).data?.notes || "",
         })
-        .eq('id', evaluationId);
+        .eq("id", evaluationId);
 
       if (error) {
-        console.error('❌ Error cancelling evaluation:', error);
+        console.error("❌ Error cancelling evaluation:", error);
         throw error;
       }
 
-      console.log('✅ Evaluation cancelled:', evaluationId);
+      console.log("✅ Evaluation cancelled:", evaluationId);
       return { success: true };
     } catch (error) {
-      console.error('❌ EvaluationService.cancelEvaluation error:', error);
+      console.error("❌ EvaluationService.cancelEvaluation error:", error);
       return { success: false, error };
     }
   }
@@ -353,19 +388,19 @@ export class EvaluationService {
   }> {
     try {
       const { data, error } = await supabase
-        .from('candidate_evaluations')
-        .select('*')
-        .eq('id', evaluationId)
+        .from("candidate_evaluations")
+        .select("*")
+        .eq("id", evaluationId)
         .single();
 
       if (error) {
-        console.error('❌ Error fetching evaluation:', error);
+        console.error("❌ Error fetching evaluation:", error);
         throw error;
       }
 
       return { success: true, data };
     } catch (error) {
-      console.error('❌ EvaluationService.getEvaluation error:', error);
+      console.error("❌ EvaluationService.getEvaluation error:", error);
       return { success: false, error };
     }
   }
@@ -379,19 +414,19 @@ export class EvaluationService {
   }> {
     try {
       const { error } = await supabase
-        .from('candidate_evaluations')
+        .from("candidate_evaluations")
         .delete()
-        .eq('id', evaluationId);
+        .eq("id", evaluationId);
 
       if (error) {
-        console.error('❌ Error deleting evaluation:', error);
+        console.error("❌ Error deleting evaluation:", error);
         throw error;
       }
 
-      console.log('✅ Evaluation deleted:', evaluationId);
+      console.log("✅ Evaluation deleted:", evaluationId);
       return { success: true };
     } catch (error) {
-      console.error('❌ EvaluationService.deleteEvaluation error:', error);
+      console.error("❌ EvaluationService.deleteEvaluation error:", error);
       return { success: false, error };
     }
   }
@@ -412,27 +447,32 @@ export class EvaluationService {
       console.log(`🗑️ Batch deleting ${evaluationIds.length} evaluations...`);
 
       const { error, count } = await supabase
-        .from('candidate_evaluations')
+        .from("candidate_evaluations")
         .delete()
-        .in('id', evaluationIds);
+        .in("id", evaluationIds);
 
       if (error) {
-        console.error('❌ Error batch deleting evaluations:', error);
+        console.error("❌ Error batch deleting evaluations:", error);
         throw error;
       }
 
-      console.log(`✅ Batch deleted ${count || evaluationIds.length} evaluations`);
+      console.log(
+        `✅ Batch deleted ${count || evaluationIds.length} evaluations`,
+      );
       return {
         success: true,
         deletedCount: count || evaluationIds.length,
-        errors: []
+        errors: [],
       };
     } catch (error) {
-      console.error('❌ EvaluationService.batchDeleteEvaluations error:', error);
+      console.error(
+        "❌ EvaluationService.batchDeleteEvaluations error:",
+        error,
+      );
       return {
         success: false,
         deletedCount: 0,
-        errors: evaluationIds.map(id => ({ id, error }))
+        errors: evaluationIds.map((id) => ({ id, error })),
       };
     }
   }
@@ -449,19 +489,22 @@ export class EvaluationService {
       console.log(`🗑️ Deleting all evaluations for candidate: ${candidateId}`);
 
       const { error, count } = await supabase
-        .from('candidate_evaluations')
+        .from("candidate_evaluations")
         .delete()
-        .eq('candidate_id', candidateId);
+        .eq("candidate_id", candidateId);
 
       if (error) {
-        console.error('❌ Error deleting all candidate evaluations:', error);
+        console.error("❌ Error deleting all candidate evaluations:", error);
         throw error;
       }
 
       console.log(`✅ Deleted ${count || 0} evaluations for candidate`);
       return { success: true, deletedCount: count || 0 };
     } catch (error) {
-      console.error('❌ EvaluationService.deleteAllCandidateEvaluations error:', error);
+      console.error(
+        "❌ EvaluationService.deleteAllCandidateEvaluations error:",
+        error,
+      );
       return { success: false, deletedCount: 0, error };
     }
   }

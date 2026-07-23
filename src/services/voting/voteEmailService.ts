@@ -2,7 +2,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { VoteJudge } from "@/types/voting";
 
 export class VoteEmailService {
-  
   /**
    * Send judge invitation email with secure scoring link
    */
@@ -10,17 +9,17 @@ export class VoteEmailService {
     judge: VoteJudge,
     contestName: string,
     contestDescription?: string,
-    deadline?: string
+    deadline?: string,
   ): Promise<void> {
     if (!judge.email || !judge.genlink) {
       throw new Error("Judge email and genlink are required");
     }
 
     const scoringUrl = `${window.location.origin}/voting/judge/${judge.genlink}`;
-    
+
     // Create email content
     const subject = `[${contestName}] Lời mời làm giám khảo - Chấm điểm tiết mục`;
-    
+
     const htmlContent = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
         <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
@@ -37,20 +36,28 @@ export class VoteEmailService {
             Chúng tôi rất vinh dự mời bạn tham gia với tư cách <strong>giám khảo</strong> cho cuộc thi <strong>${contestName}</strong>.
           </p>
           
-          ${contestDescription ? `
+          ${
+            contestDescription
+              ? `
             <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #3b82f6;">
               <h3 style="margin: 0 0 10px 0; color: #1e40af;">📝 Thông tin cuộc thi</h3>
               <p style="margin: 0; color: #475569; line-height: 1.5;">${contestDescription}</p>
             </div>
-          ` : ''}
+          `
+              : ""
+          }
           
-          ${deadline ? `
+          ${
+            deadline
+              ? `
             <div style="background: #fef3c7; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #f59e0b;">
               <p style="margin: 0; color: #92400e;">
                 <strong>⏰ Hạn chót chấm điểm:</strong> ${deadline}
               </p>
             </div>
-          ` : ''}
+          `
+              : ""
+          }
           
           <div style="text-align: center; margin: 30px 0;">
             <a href="${scoringUrl}" 
@@ -89,9 +96,9 @@ Kính chào ${judge.name},
 
 Chúng tôi rất vinh dự mời bạn tham gia với tư cách giám khảo cho cuộc thi ${contestName}.
 
-${contestDescription ? `Thông tin cuộc thi: ${contestDescription}` : ''}
+${contestDescription ? `Thông tin cuộc thi: ${contestDescription}` : ""}
 
-${deadline ? `Hạn chót chấm điểm: ${deadline}` : ''}
+${deadline ? `Hạn chót chấm điểm: ${deadline}` : ""}
 
 Link chấm điểm: ${scoringUrl}
 
@@ -110,23 +117,23 @@ Ban tổ chức
     // TODO: Integrate with actual email service
     // For now, we'll simulate sending the email
     // Email would be sent to judge with specified subject and content
-    
+
     // Simulate async email sending
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
 
     // Log the email send
-    await supabase.from('email_logs').insert({
+    await supabase.from("email_logs").insert({
       recipient_email: judge.email,
       recipient_name: judge.name,
       subject,
-      template_used: 'judge_invitation',
-      status: 'sent',
-      email_type: 'voting_system',
+      template_used: "judge_invitation",
+      status: "sent",
+      email_type: "voting_system",
       metadata: {
         judge_id: judge.id,
         contest_name: contestName,
-        genlink_sent: true
-      }
+        genlink_sent: true,
+      },
     });
   }
 
@@ -138,17 +145,19 @@ Ban tổ chức
     contestName: string,
     pendingCount: number,
     totalCount: number,
-    deadline?: string
+    deadline?: string,
   ): Promise<void> {
     if (!judge.email || !judge.genlink) {
       throw new Error("Judge email and genlink are required");
     }
 
     const scoringUrl = `${window.location.origin}/voting/judge/${judge.genlink}`;
-    const completionRate = Math.round(((totalCount - pendingCount) / totalCount) * 100);
-    
+    const completionRate = Math.round(
+      ((totalCount - pendingCount) / totalCount) * 100,
+    );
+
     const subject = `[${contestName}] Nhắc nhở chấm điểm - Còn ${pendingCount} tiết mục`;
-    
+
     const htmlContent = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
         <div style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
@@ -175,13 +184,17 @@ Ban tổ chức
             </p>
           </div>
           
-          ${deadline ? `
+          ${
+            deadline
+              ? `
             <div style="background: #fee2e2; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #ef4444;">
               <p style="margin: 0; color: #dc2626;">
                 <strong>⚠️ Hạn chót:</strong> ${deadline}
               </p>
             </div>
-          ` : ''}
+          `
+              : ""
+          }
           
           <div style="text-align: center; margin: 30px 0;">
             <a href="${scoringUrl}" 
@@ -201,22 +214,22 @@ Ban tổ chức
 
     // TODO: Integrate with actual email service
     // Reminder email would be sent to judge with specified subject
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
 
     // Log the email
-    await supabase.from('email_logs').insert({
+    await supabase.from("email_logs").insert({
       recipient_email: judge.email,
       recipient_name: judge.name,
       subject,
-      template_used: 'judge_reminder',
-      status: 'sent',
-      email_type: 'voting_system',
+      template_used: "judge_reminder",
+      status: "sent",
+      email_type: "voting_system",
       metadata: {
         judge_id: judge.id,
-        reminder_type: 'scoring_incomplete',
+        reminder_type: "scoring_incomplete",
         pending_count: pendingCount,
-        completion_rate: completionRate
-      }
+        completion_rate: completionRate,
+      },
     });
   }
 
@@ -231,10 +244,10 @@ Ban tổ chức
       total_judges: number;
       completion_rate: number;
       winner?: string;
-    }
+    },
   ): Promise<void> {
     const subject = `[${contestName}] Cuộc thi hoàn thành - Kết quả chính thức`;
-    
+
     const htmlContent = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
         <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
@@ -259,11 +272,15 @@ Ban tổ chức
               <li style="padding: 8px 0; color: #374151;">
                 ✅ <strong>Tỉ lệ hoàn thành:</strong> ${results.completion_rate}%
               </li>
-              ${results.winner ? `
+              ${
+                results.winner
+                  ? `
                 <li style="padding: 8px 0; color: #374151;">
                   🏆 <strong>Người chiến thắng:</strong> ${results.winner}
                 </li>
-              ` : ''}
+              `
+                  : ""
+              }
             </ul>
           </div>
           
@@ -289,7 +306,7 @@ Ban tổ chức
 
     // TODO: Integrate with actual email service
     // Completion email would be sent to admin with specified subject
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   }
 
   /**
@@ -300,8 +317,11 @@ Ban tổ chức
     contestName: string,
     contestDescription?: string,
     deadline?: string,
-    onProgress?: (current: number, total: number) => void
-  ): Promise<{ success: VoteJudge[]; failed: { judge: VoteJudge; error: string }[] }> {
+    onProgress?: (current: number, total: number) => void,
+  ): Promise<{
+    success: VoteJudge[];
+    failed: { judge: VoteJudge; error: string }[];
+  }> {
     const success: VoteJudge[] = [];
     const failed: { judge: VoteJudge; error: string }[] = [];
 
@@ -310,14 +330,19 @@ Ban tổ chức
       onProgress?.(i + 1, judges.length);
 
       try {
-        await this.sendJudgeInvitation(judge, contestName, contestDescription, deadline);
+        await this.sendJudgeInvitation(
+          judge,
+          contestName,
+          contestDescription,
+          deadline,
+        );
         success.push(judge);
         // Add small delay to avoid overwhelming email service
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await new Promise((resolve) => setTimeout(resolve, 500));
       } catch (error) {
         failed.push({
           judge,
-          error: error instanceof Error ? error.message : 'Unknown error'
+          error: error instanceof Error ? error.message : "Unknown error",
         });
       }
     }

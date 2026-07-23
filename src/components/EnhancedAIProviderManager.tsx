@@ -1,18 +1,18 @@
 /**
  * 🤖 Enhanced AI Provider Manager
- * 
+ *
  * Component for managing multiple AI providers with toggle functionality
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { useToast } from '@/hooks/use-toast';
+import { useState, useEffect, useCallback } from "react";
+import { useToast } from "@/hooks/use-toast";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -20,21 +20,21 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
-import { Separator } from '@/components/ui/separator';
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
 import {
   Plus,
   Settings,
@@ -48,15 +48,15 @@ import {
   Brain,
   Zap,
   Shield,
-  Activity
-} from 'lucide-react';
-import { 
+  Activity,
+} from "lucide-react";
+import {
   enhancedAIProviderService,
   AIProviderConfig,
   AIProviderType,
-  AISystemStatus
-} from '@/services/enhancedAIProviderService';
-import { logger } from '@/utils/logger';
+  AISystemStatus,
+} from "@/services/enhancedAIProviderService";
+import { logger } from "@/utils/logger";
 
 export function EnhancedAIProviderManager() {
   const { toast } = useToast();
@@ -64,23 +64,26 @@ export function EnhancedAIProviderManager() {
   const [systemStatus, setSystemStatus] = useState<AISystemStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingProvider, setEditingProvider] = useState<AIProviderConfig | null>(null);
-  const [testingProviders, setTestingProviders] = useState<Set<string>>(new Set());
+  const [editingProvider, setEditingProvider] =
+    useState<AIProviderConfig | null>(null);
+  const [testingProviders, setTestingProviders] = useState<Set<string>>(
+    new Set(),
+  );
 
   // Form state
   const [formData, setFormData] = useState<Partial<AIProviderConfig>>({
-    provider_type: 'gemini',
-    name: '',
-    description: '',
+    provider_type: "gemini",
+    name: "",
+    description: "",
     is_enabled: false,
     is_primary: false,
-    api_key: '',
-    api_endpoint: '',
-    model_name: '',
+    api_key: "",
+    api_endpoint: "",
+    model_name: "",
     max_tokens: 2048,
     temperature: 0.7,
     settings: {},
-    features_supported: []
+    features_supported: [],
   });
 
   const loadProviders = useCallback(async () => {
@@ -88,17 +91,25 @@ export function EnhancedAIProviderManager() {
       setLoading(true);
       const [providerList, status] = await Promise.all([
         enhancedAIProviderService.getAllProviders(),
-        enhancedAIProviderService.getSystemStatus()
+        enhancedAIProviderService.getSystemStatus(),
       ]);
       setProviders(providerList);
       setSystemStatus(status);
-      logger.info('Loaded AI providers', { count: providerList.length }, 'EnhancedAIProviderManager');
+      logger.info(
+        "Loaded AI providers",
+        { count: providerList.length },
+        "EnhancedAIProviderManager",
+      );
     } catch (error) {
-      logger.error('Failed to load providers', { error }, 'EnhancedAIProviderManager');
+      logger.error(
+        "Failed to load providers",
+        { error },
+        "EnhancedAIProviderManager",
+      );
       toast({
-        title: 'Lỗi tải cấu hình AI',
-        description: 'Không thể tải danh sách nhà cung cấp AI',
-        variant: 'destructive'
+        title: "Lỗi tải cấu hình AI",
+        description: "Không thể tải danh sách nhà cung cấp AI",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -113,25 +124,28 @@ export function EnhancedAIProviderManager() {
     try {
       if (!formData.name || !formData.provider_type) {
         toast({
-          title: 'Thiếu thông tin',
-          description: 'Vui lòng điền đầy đủ thông tin bắt buộc',
-          variant: 'destructive'
+          title: "Thiếu thông tin",
+          description: "Vui lòng điền đầy đủ thông tin bắt buộc",
+          variant: "destructive",
         });
         return;
       }
 
-      const savedProvider = await enhancedAIProviderService.saveProvider(formData);
-      
+      const savedProvider =
+        await enhancedAIProviderService.saveProvider(formData);
+
       if (editingProvider) {
-        setProviders(prev => prev.map(p => p.id === savedProvider.id ? savedProvider : p));
+        setProviders((prev) =>
+          prev.map((p) => (p.id === savedProvider.id ? savedProvider : p)),
+        );
         toast({
-          title: 'Cập nhật thành công',
+          title: "Cập nhật thành công",
           description: `Đã cập nhật cấu hình ${savedProvider.name}`,
         });
       } else {
-        setProviders(prev => [...prev, savedProvider]);
+        setProviders((prev) => [...prev, savedProvider]);
         toast({
-          title: 'Thêm thành công',
+          title: "Thêm thành công",
           description: `Đã thêm nhà cung cấp AI ${savedProvider.name}`,
         });
       }
@@ -140,9 +154,9 @@ export function EnhancedAIProviderManager() {
       await loadProviders(); // Refresh status
     } catch (error) {
       toast({
-        title: 'Lỗi lưu cấu hình',
-        description: 'Không thể lưu cấu hình AI',
-        variant: 'destructive'
+        title: "Lỗi lưu cấu hình",
+        description: "Không thể lưu cấu hình AI",
+        variant: "destructive",
       });
     }
   };
@@ -150,21 +164,23 @@ export function EnhancedAIProviderManager() {
   const handleToggleProvider = async (providerId: string, enabled: boolean) => {
     try {
       await enhancedAIProviderService.toggleProvider(providerId, enabled);
-      setProviders(prev => 
-        prev.map(p => p.id === providerId ? { ...p, is_enabled: enabled } : p)
+      setProviders((prev) =>
+        prev.map((p) =>
+          p.id === providerId ? { ...p, is_enabled: enabled } : p,
+        ),
       );
-      
+
       toast({
-        title: enabled ? 'Đã bật nhà cung cấp AI' : 'Đã tắt nhà cung cấp AI',
-        description: `${providers.find(p => p.id === providerId)?.name} đã được ${enabled ? 'kích hoạt' : 'tắt'}`,
+        title: enabled ? "Đã bật nhà cung cấp AI" : "Đã tắt nhà cung cấp AI",
+        description: `${providers.find((p) => p.id === providerId)?.name} đã được ${enabled ? "kích hoạt" : "tắt"}`,
       });
 
       await loadProviders(); // Refresh status
     } catch (error) {
       toast({
-        title: 'Lỗi thay đổi trạng thái',
-        description: 'Không thể thay đổi trạng thái nhà cung cấp AI',
-        variant: 'destructive'
+        title: "Lỗi thay đổi trạng thái",
+        description: "Không thể thay đổi trạng thái nhà cung cấp AI",
+        variant: "destructive",
       });
     }
   };
@@ -172,53 +188,53 @@ export function EnhancedAIProviderManager() {
   const handleSetPrimary = async (providerId: string) => {
     try {
       await enhancedAIProviderService.setPrimaryProvider(providerId);
-      setProviders(prev => 
-        prev.map(p => ({ ...p, is_primary: p.id === providerId }))
+      setProviders((prev) =>
+        prev.map((p) => ({ ...p, is_primary: p.id === providerId })),
       );
-      
-      const provider = providers.find(p => p.id === providerId);
+
+      const provider = providers.find((p) => p.id === providerId);
       toast({
-        title: 'Đặt làm chính',
+        title: "Đặt làm chính",
         description: `${provider?.name} đã được đặt làm nhà cung cấp AI chính`,
       });
 
       await loadProviders(); // Refresh status
     } catch (error) {
       toast({
-        title: 'Lỗi đặt nhà cung cấp chính',
-        description: 'Không thể đặt nhà cung cấp AI chính',
-        variant: 'destructive'
+        title: "Lỗi đặt nhà cung cấp chính",
+        description: "Không thể đặt nhà cung cấp AI chính",
+        variant: "destructive",
       });
     }
   };
 
   const handleTestProvider = async (providerId: string) => {
     try {
-      setTestingProviders(prev => new Set([...prev, providerId]));
-      
+      setTestingProviders((prev) => new Set([...prev, providerId]));
+
       const result = await enhancedAIProviderService.testProvider(providerId);
-      const provider = providers.find(p => p.id === providerId);
-      
+      const provider = providers.find((p) => p.id === providerId);
+
       if (result.success) {
         toast({
-          title: 'Kiểm tra thành công',
+          title: "Kiểm tra thành công",
           description: `${provider?.name} đang hoạt động bình thường (${result.response_time}ms)`,
         });
       } else {
         toast({
-          title: 'Kiểm tra thất bại',
+          title: "Kiểm tra thất bại",
           description: `${provider?.name}: ${result.error}`,
-          variant: 'destructive'
+          variant: "destructive",
         });
       }
     } catch (error) {
       toast({
-        title: 'Lỗi kiểm tra',
-        description: 'Không thể kiểm tra nhà cung cấp AI',
-        variant: 'destructive'
+        title: "Lỗi kiểm tra",
+        description: "Không thể kiểm tra nhà cung cấp AI",
+        variant: "destructive",
       });
     } finally {
-      setTestingProviders(prev => {
+      setTestingProviders((prev) => {
         const newSet = new Set(prev);
         newSet.delete(providerId);
         return newSet;
@@ -233,18 +249,18 @@ export function EnhancedAIProviderManager() {
     } else {
       setEditingProvider(null);
       setFormData({
-        provider_type: 'gemini',
-        name: '',
-        description: '',
+        provider_type: "gemini",
+        name: "",
+        description: "",
         is_enabled: false,
         is_primary: false,
-        api_key: '',
-        api_endpoint: '',
-        model_name: '',
+        api_key: "",
+        api_endpoint: "",
+        model_name: "",
         max_tokens: 2048,
         temperature: 0.7,
         settings: {},
-        features_supported: []
+        features_supported: [],
       });
     }
     setDialogOpen(true);
@@ -257,7 +273,11 @@ export function EnhancedAIProviderManager() {
 
   const getProviderStatusBadge = (provider: AIProviderConfig) => {
     if (provider.is_primary) {
-      return <Badge variant="default" className="bg-green-500">Chính</Badge>;
+      return (
+        <Badge variant="default" className="bg-green-500">
+          Chính
+        </Badge>
+      );
     }
     if (provider.is_enabled) {
       return <Badge variant="default">Hoạt động</Badge>;
@@ -267,13 +287,21 @@ export function EnhancedAIProviderManager() {
 
   const getSystemHealthBadge = () => {
     if (!systemStatus) return null;
-    
+
     switch (systemStatus.system_health) {
-      case 'healthy':
-        return <Badge variant="default" className="bg-green-500">Khỏe mạnh</Badge>;
-      case 'degraded':
-        return <Badge variant="secondary" className="bg-yellow-500">Suy giảm</Badge>;
-      case 'offline':
+      case "healthy":
+        return (
+          <Badge variant="default" className="bg-green-500">
+            Khỏe mạnh
+          </Badge>
+        );
+      case "degraded":
+        return (
+          <Badge variant="secondary" className="bg-yellow-500">
+            Suy giảm
+          </Badge>
+        );
+      case "offline":
         return <Badge variant="destructive">Offline</Badge>;
       default:
         return null;
@@ -327,30 +355,40 @@ export function EnhancedAIProviderManager() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
               <div className="text-center">
-                <div className="text-2xl font-bold text-blue-600">{systemStatus.total_providers}</div>
+                <div className="text-2xl font-bold text-blue-600">
+                  {systemStatus.total_providers}
+                </div>
                 <div className="text-sm text-gray-600">Tổng số providers</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-green-600">{systemStatus.enabled_providers}</div>
+                <div className="text-2xl font-bold text-green-600">
+                  {systemStatus.enabled_providers}
+                </div>
                 <div className="text-sm text-gray-600">Đang hoạt động</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-purple-600">{systemStatus.available_features.length}</div>
+                <div className="text-2xl font-bold text-purple-600">
+                  {systemStatus.available_features.length}
+                </div>
                 <div className="text-sm text-gray-600">Tính năng khả dụng</div>
               </div>
               <div className="text-center">
                 <div className="text-lg font-medium">
-                  {systemStatus.primary_provider ? systemStatus.primary_provider.name : 'Không có'}
+                  {systemStatus.primary_provider
+                    ? systemStatus.primary_provider.name
+                    : "Không có"}
                 </div>
                 <div className="text-sm text-gray-600">Provider chính</div>
               </div>
             </div>
-            
+
             {systemStatus.available_features.length > 0 && (
               <div>
-                <Label className="text-sm font-medium mb-2 block">Tính năng khả dụng:</Label>
+                <Label className="text-sm font-medium mb-2 block">
+                  Tính năng khả dụng:
+                </Label>
                 <div className="flex flex-wrap gap-2">
-                  {systemStatus.available_features.map(feature => (
+                  {systemStatus.available_features.map((feature) => (
                     <Badge key={feature} variant="outline" className="text-xs">
                       {feature}
                     </Badge>
@@ -369,10 +407,15 @@ export function EnhancedAIProviderManager() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
-                  <div className={`w-3 h-3 rounded-full ${
-                    provider.is_primary ? 'bg-green-500' : 
-                    provider.is_enabled ? 'bg-blue-500' : 'bg-gray-400'
-                  }`} />
+                  <div
+                    className={`w-3 h-3 rounded-full ${
+                      provider.is_primary
+                        ? "bg-green-500"
+                        : provider.is_enabled
+                          ? "bg-blue-500"
+                          : "bg-gray-400"
+                    }`}
+                  />
                   <div>
                     <CardTitle className="text-lg">{provider.name}</CardTitle>
                     <CardDescription>{provider.description}</CardDescription>
@@ -388,7 +431,9 @@ export function EnhancedAIProviderManager() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
                   <Label className="text-sm text-gray-600">Model:</Label>
-                  <div className="font-medium">{provider.model_name || 'Mặc định'}</div>
+                  <div className="font-medium">
+                    {provider.model_name || "Mặc định"}
+                  </div>
                 </div>
                 <div>
                   <Label className="text-sm text-gray-600">Max Tokens:</Label>
@@ -401,17 +446,23 @@ export function EnhancedAIProviderManager() {
                 <div>
                   <Label className="text-sm text-gray-600">API Key:</Label>
                   <div className="font-medium">
-                    {provider.api_key ? '••••••••' : 'Chưa cấu hình'}
+                    {provider.api_key ? "••••••••" : "Chưa cấu hình"}
                   </div>
                 </div>
               </div>
 
               {provider.features_supported.length > 0 && (
                 <div className="mb-4">
-                  <Label className="text-sm text-gray-600 mb-2 block">Tính năng hỗ trợ:</Label>
+                  <Label className="text-sm text-gray-600 mb-2 block">
+                    Tính năng hỗ trợ:
+                  </Label>
                   <div className="flex flex-wrap gap-1">
-                    {provider.features_supported.map(feature => (
-                      <Badge key={feature} variant="outline" className="text-xs">
+                    {provider.features_supported.map((feature) => (
+                      <Badge
+                        key={feature}
+                        variant="outline"
+                        className="text-xs"
+                      >
                         {feature}
                       </Badge>
                     ))}
@@ -424,11 +475,13 @@ export function EnhancedAIProviderManager() {
                   <div className="flex items-center space-x-2">
                     <Switch
                       checked={provider.is_enabled}
-                      onCheckedChange={(enabled) => handleToggleProvider(provider.id, enabled)}
+                      onCheckedChange={(enabled) =>
+                        handleToggleProvider(provider.id, enabled)
+                      }
                     />
                     <Label className="text-sm">Kích hoạt</Label>
                   </div>
-                  
+
                   {provider.is_enabled && !provider.is_primary && (
                     <Button
                       variant="outline"
@@ -446,7 +499,9 @@ export function EnhancedAIProviderManager() {
                     variant="outline"
                     size="sm"
                     onClick={() => handleTestProvider(provider.id)}
-                    disabled={!provider.is_enabled || testingProviders.has(provider.id)}
+                    disabled={
+                      !provider.is_enabled || testingProviders.has(provider.id)
+                    }
                   >
                     {testingProviders.has(provider.id) ? (
                       <RefreshCw className="w-3 h-3 animate-spin" />
@@ -491,13 +546,15 @@ export function EnhancedAIProviderManager() {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingProvider ? 'Chỉnh sửa AI Provider' : 'Thêm AI Provider mới'}
+              {editingProvider
+                ? "Chỉnh sửa AI Provider"
+                : "Thêm AI Provider mới"}
             </DialogTitle>
             <DialogDescription>
               Cấu hình nhà cung cấp AI và các thông số kết nối
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-4">
             {/* Basic Information */}
             <div className="space-y-4">
@@ -505,40 +562,53 @@ export function EnhancedAIProviderManager() {
                 <Label htmlFor="provider_type">Loại AI Provider *</Label>
                 <Select
                   value={formData.provider_type}
-                  onValueChange={(value: AIProviderType) => setFormData(prev => ({ ...prev, provider_type: value }))}
+                  onValueChange={(value: AIProviderType) =>
+                    setFormData((prev) => ({ ...prev, provider_type: value }))
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {enhancedAIProviderService.getProviderTypeOptions().map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        <div>
-                          <div className="font-medium">{option.label}</div>
-                          <div className="text-xs text-gray-500">{option.description}</div>
-                        </div>
-                      </SelectItem>
-                    ))}
+                    {enhancedAIProviderService
+                      .getProviderTypeOptions()
+                      .map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          <div>
+                            <div className="font-medium">{option.label}</div>
+                            <div className="text-xs text-gray-500">
+                              {option.description}
+                            </div>
+                          </div>
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
               </div>
-              
+
               <div>
                 <Label htmlFor="name">Tên hiển thị *</Label>
                 <Input
                   id="name"
-                  value={formData.name || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  value={formData.name || ""}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, name: e.target.value }))
+                  }
                   placeholder="Ví dụ: My Gemini API"
                 />
               </div>
-              
+
               <div>
                 <Label htmlFor="description">Mô tả</Label>
                 <Textarea
                   id="description"
-                  value={formData.description || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  value={formData.description || ""}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      description: e.target.value,
+                    }))
+                  }
                   placeholder="Mô tả ngắn gọn về cấu hình này"
                 />
               </div>
@@ -549,34 +619,49 @@ export function EnhancedAIProviderManager() {
             {/* API Configuration */}
             <div className="space-y-4">
               <h4 className="font-medium">Cấu hình API</h4>
-              
+
               <div>
                 <Label htmlFor="api_key">API Key *</Label>
                 <Input
                   id="api_key"
                   type="password"
-                  value={formData.api_key || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, api_key: e.target.value }))}
+                  value={formData.api_key || ""}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      api_key: e.target.value,
+                    }))
+                  }
                   placeholder="Nhập API key của bạn"
                 />
               </div>
-              
+
               <div>
                 <Label htmlFor="api_endpoint">API Endpoint</Label>
                 <Input
                   id="api_endpoint"
-                  value={formData.api_endpoint || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, api_endpoint: e.target.value }))}
+                  value={formData.api_endpoint || ""}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      api_endpoint: e.target.value,
+                    }))
+                  }
                   placeholder="URL endpoint API"
                 />
               </div>
-              
+
               <div>
                 <Label htmlFor="model_name">Model Name</Label>
                 <Input
                   id="model_name"
-                  value={formData.model_name || ''}
-                  onChange={(e) => setFormData(prev => ({ ...prev, model_name: e.target.value }))}
+                  value={formData.model_name || ""}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      model_name: e.target.value,
+                    }))
+                  }
                   placeholder="Tên model sử dụng"
                 />
               </div>
@@ -587,7 +672,7 @@ export function EnhancedAIProviderManager() {
             {/* Generation Parameters */}
             <div className="space-y-4">
               <h4 className="font-medium">Thông số sinh text</h4>
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="max_tokens">Max Tokens</Label>
@@ -595,10 +680,15 @@ export function EnhancedAIProviderManager() {
                     id="max_tokens"
                     type="number"
                     value={formData.max_tokens || 2048}
-                    onChange={(e) => setFormData(prev => ({ ...prev, max_tokens: parseInt(e.target.value) }))}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        max_tokens: parseInt(e.target.value),
+                      }))
+                    }
                   />
                 </div>
-                
+
                 <div>
                   <Label htmlFor="temperature">Temperature</Label>
                   <Input
@@ -608,7 +698,12 @@ export function EnhancedAIProviderManager() {
                     min="0"
                     max="2"
                     value={formData.temperature || 0.7}
-                    onChange={(e) => setFormData(prev => ({ ...prev, temperature: parseFloat(e.target.value) }))}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        temperature: parseFloat(e.target.value),
+                      }))
+                    }
                   />
                 </div>
               </div>
@@ -619,21 +714,25 @@ export function EnhancedAIProviderManager() {
             {/* Status Settings */}
             <div className="space-y-4">
               <h4 className="font-medium">Trạng thái</h4>
-              
+
               <div className="flex items-center space-x-2">
                 <Switch
                   id="is_enabled"
                   checked={formData.is_enabled || false}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_enabled: checked }))}
+                  onCheckedChange={(checked) =>
+                    setFormData((prev) => ({ ...prev, is_enabled: checked }))
+                  }
                 />
                 <Label htmlFor="is_enabled">Kích hoạt provider này</Label>
               </div>
-              
+
               <div className="flex items-center space-x-2">
                 <Switch
                   id="is_primary"
                   checked={formData.is_primary || false}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_primary: checked }))}
+                  onCheckedChange={(checked) =>
+                    setFormData((prev) => ({ ...prev, is_primary: checked }))
+                  }
                 />
                 <Label htmlFor="is_primary">Đặt làm provider chính</Label>
               </div>
@@ -645,7 +744,7 @@ export function EnhancedAIProviderManager() {
               Hủy
             </Button>
             <Button onClick={handleSaveProvider}>
-              {editingProvider ? 'Lưu thay đổi' : 'Thêm Provider'}
+              {editingProvider ? "Lưu thay đổi" : "Thêm Provider"}
             </Button>
           </DialogFooter>
         </DialogContent>

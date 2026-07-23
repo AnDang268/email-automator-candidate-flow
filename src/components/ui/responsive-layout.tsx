@@ -1,38 +1,48 @@
-import React from 'react'
-import { cn } from '@/lib/utils'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { NotificationBell } from '@/components/NotificationBell'
-import { ArrowLeft } from 'lucide-react'
+import React from "react";
+import { cn } from "@/lib/utils";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { NotificationBell } from "@/components/NotificationBell";
+import { ArrowLeft } from "lucide-react";
 
 // Responsive Container Component
-export const ResponsiveContainer = ({ children, className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+export const ResponsiveContainer = ({
+  children,
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      'container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl',
-      className
+      "container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl",
+      className,
     )}
     {...props}
   >
     {children}
   </div>
-)
+);
 
 // Mobile-First Grid System
-export const ResponsiveGrid = ({ 
-  children, 
+export const ResponsiveGrid = ({
+  children,
   cols = { base: 1, sm: 2, lg: 3, xl: 4 },
-  gap = 'gap-4',
+  gap = "gap-4",
   className,
-  ...props 
+  ...props
 }: {
-  children: React.ReactNode
-  cols?: { base?: number; sm?: number; md?: number; lg?: number; xl?: number }
-  gap?: string
-  className?: string
+  children: React.ReactNode;
+  cols?: { base?: number; sm?: number; md?: number; lg?: number; xl?: number };
+  gap?: string;
+  className?: string;
 } & React.HTMLAttributes<HTMLDivElement>) => {
   const gridCols = cn(
     `grid ${gap}`,
@@ -41,15 +51,15 @@ export const ResponsiveGrid = ({
     cols.md && `md:grid-cols-${cols.md}`,
     cols.lg && `lg:grid-cols-${cols.lg}`,
     cols.xl && `xl:grid-cols-${cols.xl}`,
-    className
-  )
+    className,
+  );
 
   return (
     <div className={gridCols} {...props}>
       {children}
     </div>
-  )
-}
+  );
+};
 
 // Professional Page Header with Standardized Red Background
 export const PageHeader = ({
@@ -62,28 +72,43 @@ export const PageHeader = ({
   onBackClick,
   metadata,
   className,
-  children
+  children,
 }: {
-  title: string
-  description?: string
-  badge?: string
-  actions?: React.ReactNode
-  breadcrumbs?: { label: string; href?: string }[]
-  showBack?: boolean
-  onBackClick?: () => void
-  metadata?: { label: string; value: string }[]
-  className?: string
-  children?: React.ReactNode
+  title: string;
+  description?: string;
+  badge?: string;
+  actions?: React.ReactNode;
+  breadcrumbs?: { label: string; href?: string }[];
+  showBack?: boolean;
+  onBackClick?: () => void;
+  metadata?: { label: string; value: string }[];
+  className?: string;
+  children?: React.ReactNode;
 }) => (
-  <div className={cn('bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm', className)}>
+  <div
+    className={cn(
+      "bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm",
+      className,
+    )}
+  >
     <ResponsiveContainer>
       <div className="py-3 lg:py-4">
         {breadcrumbs && (
           <nav className="mb-2 text-xs md:text-sm text-slate-400 dark:text-slate-500 font-medium">
             {breadcrumbs.map((crumb, index) => (
               <React.Fragment key={index}>
-                {index > 0 && <span className="mx-2 text-slate-300 dark:text-slate-700">/</span>}
-                <span className={crumb.href ? 'hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer transition-colors duration-200' : ''}>
+                {index > 0 && (
+                  <span className="mx-2 text-slate-300 dark:text-slate-700">
+                    /
+                  </span>
+                )}
+                <span
+                  className={
+                    crumb.href
+                      ? "hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer transition-colors duration-200"
+                      : ""
+                  }
+                >
                   {crumb.label}
                 </span>
               </React.Fragment>
@@ -109,19 +134,26 @@ export const PageHeader = ({
                   {title}
                 </h1>
                 {badge && (
-                  <Badge variant="outline" className="border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-semibold whitespace-nowrap px-2 py-0.5">
+                  <Badge
+                    variant="outline"
+                    className="border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-semibold whitespace-nowrap px-2 py-0.5"
+                  >
                     {badge}
                   </Badge>
                 )}
               </div>
               {description && (
-                <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 max-w-3xl leading-relaxed truncate-sm line-clamp-2 font-medium">{description}</p>
+                <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 max-w-3xl leading-relaxed truncate-sm line-clamp-2 font-medium">
+                  {description}
+                </p>
               )}
               {metadata && metadata.length > 0 && (
                 <div className="flex flex-wrap gap-4 text-xs text-slate-500 dark:text-slate-400 mt-1">
                   {metadata.map((item, index) => (
                     <div key={index} className="flex gap-1.5 items-center">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">{item.label}:</span>
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">
+                        {item.label}:
+                      </span>
                       <span className="opacity-95">{item.value}</span>
                     </div>
                   ))}
@@ -146,7 +178,7 @@ export const PageHeader = ({
       </div>
     </ResponsiveContainer>
   </div>
-)
+);
 
 // Stats Card Component
 export const StatsCard = ({
@@ -156,26 +188,33 @@ export const StatsCard = ({
   icon,
   trend,
   onClick,
-  loading = false
+  loading = false,
 }: {
-  title: string
-  value: string | number
-  description?: string
-  icon?: React.ReactNode
-  trend?: 'up' | 'down' | 'stable' | undefined
-  onClick?: () => void
-  loading?: boolean
+  title: string;
+  value: string | number;
+  description?: string;
+  icon?: React.ReactNode;
+  trend?: "up" | "down" | "stable" | undefined;
+  onClick?: () => void;
+  loading?: boolean;
 }) => (
-  <Card className={cn(
-    'card-executive relative overflow-hidden transition-all duration-200 hover:shadow-lg',
-    onClick && 'cursor-pointer hover:scale-[1.02]'
-  )} onClick={onClick}>
+  <Card
+    className={cn(
+      "card-executive relative overflow-hidden transition-all duration-200 hover:shadow-lg",
+      onClick && "cursor-pointer hover:scale-[1.02]",
+    )}
+    onClick={onClick}
+  >
     <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] gradient-gold-line opacity-70"></span>
     <CardHeader className="flex flex-row items-start justify-between space-y-0 p-0 pb-2">
       <CardTitle className="eyebrow block w-full text-left line-clamp-2 min-h-[2.4em] leading-normal pr-2">
         {title}
       </CardTitle>
-      {icon && <div className="h-4.5 w-4.5 text-muted-foreground shrink-0 mt-0.5">{icon}</div>}
+      {icon && (
+        <div className="h-4.5 w-4.5 text-muted-foreground shrink-0 mt-0.5">
+          {icon}
+        </div>
+      )}
     </CardHeader>
     <CardContent className="text-left p-0">
       <div className="text-3xl font-bold font-display text-primary num mt-1">
@@ -186,61 +225,73 @@ export const StatsCard = ({
         )}
       </div>
       {description && (
-        <p className="text-xs text-muted-foreground font-sans font-semibold mt-1.5">{description}</p>
+        <p className="text-xs text-muted-foreground font-sans font-semibold mt-1.5">
+          {description}
+        </p>
       )}
       {trend && (
-        <div className={cn(
-          'text-xs font-semibold mt-1 flex items-center gap-1 w-fit',
-          trend === 'up' ? 'text-green-600' : 
-          trend === 'down' ? 'text-red-600' : 
-          'text-blue-600'
-        )}>
-          {trend === 'up' && '↗'}
-          {trend === 'down' && '↘'}
-          {trend === 'stable' && '→'}
-          {trend === 'up' ? 'Tăng' : trend === 'down' ? 'Giảm' : 'Ổn định'}
+        <div
+          className={cn(
+            "text-xs font-semibold mt-1 flex items-center gap-1 w-fit",
+            trend === "up"
+              ? "text-green-600"
+              : trend === "down"
+                ? "text-red-600"
+                : "text-blue-600",
+          )}
+        >
+          {trend === "up" && "↗"}
+          {trend === "down" && "↘"}
+          {trend === "stable" && "→"}
+          {trend === "up" ? "Tăng" : trend === "down" ? "Giảm" : "Ổn định"}
         </div>
       )}
     </CardContent>
   </Card>
-)
+);
 
 // Action Button Group
 export const ActionButtonGroup = ({
   actions,
-  orientation = 'horizontal',
-  size = 'default',
-  context = 'default'
+  orientation = "horizontal",
+  size = "default",
+  context = "default",
 }: {
   actions: {
-    label: string
-    icon?: React.ReactNode
-    onClick: () => void
-    variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost'
-    disabled?: boolean
-    loading?: boolean
-  }[]
-  orientation?: 'horizontal' | 'vertical'
-  size?: 'sm' | 'default' | 'lg'
-  context?: 'default' | 'header'
+    label: string;
+    icon?: React.ReactNode;
+    onClick: () => void;
+    variant?: "default" | "destructive" | "outline" | "secondary" | "ghost";
+    disabled?: boolean;
+    loading?: boolean;
+  }[];
+  orientation?: "horizontal" | "vertical";
+  size?: "sm" | "default" | "lg";
+  context?: "default" | "header";
 }) => (
-  <div className={cn(
-    'flex gap-2',
-    orientation === 'vertical' ? 'flex-col' : 'flex-row',
-    'flex-wrap sm:flex-nowrap'
-  )}>
+  <div
+    className={cn(
+      "flex gap-2",
+      orientation === "vertical" ? "flex-col" : "flex-row",
+      "flex-wrap sm:flex-nowrap",
+    )}
+  >
     {actions.map((action, index) => (
       <Button
         key={index}
-        variant={action.variant || 'default'}
+        variant={action.variant || "default"}
         size={size}
         onClick={action.onClick}
         disabled={action.disabled || action.loading}
         className={cn(
           "whitespace-nowrap font-medium transition-all duration-200 min-h-[44px] md:min-h-[40px] action-button",
-          size === 'sm' ? 'px-3 py-2 text-xs' : 'px-4 py-2 text-sm',
-          context === 'header' && action.variant === 'secondary' && 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white',
-          context === 'header' && action.variant === 'outline' && 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900'
+          size === "sm" ? "px-3 py-2 text-xs" : "px-4 py-2 text-sm",
+          context === "header" &&
+            action.variant === "secondary" &&
+            "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white",
+          context === "header" &&
+            action.variant === "outline" &&
+            "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900",
         )}
         data-short-label={action.label}
       >
@@ -253,7 +304,7 @@ export const ActionButtonGroup = ({
       </Button>
     ))}
   </div>
-)
+);
 
 // List View Component with Filters
 export const ListView = ({
@@ -265,17 +316,17 @@ export const ListView = ({
   actions,
   loading = false,
   emptyState,
-  pagination
+  pagination,
 }: {
-  title?: string
-  description?: string
-  items: unknown[]
-  renderItem: (item: unknown, index: number) => React.ReactNode
-  filters?: React.ReactNode
-  actions?: React.ReactNode
-  loading?: boolean
-  emptyState?: React.ReactNode
-  pagination?: React.ReactNode
+  title?: string;
+  description?: string;
+  items: unknown[];
+  renderItem: (item: unknown, index: number) => React.ReactNode;
+  filters?: React.ReactNode;
+  actions?: React.ReactNode;
+  loading?: boolean;
+  emptyState?: React.ReactNode;
+  pagination?: React.ReactNode;
 }) => (
   <Card className="w-full">
     {(title || description || filters || actions) && (
@@ -290,9 +341,7 @@ export const ListView = ({
         {filters && (
           <>
             <Separator className="my-4" />
-            <div className="space-y-4">
-              {filters}
-            </div>
+            <div className="space-y-4">{filters}</div>
           </>
         )}
       </CardHeader>
@@ -314,9 +363,7 @@ export const ListView = ({
         ) : (
           <div className="space-y-2">
             {items.map((item, index) => (
-              <div key={index}>
-                {renderItem(item, index)}
-              </div>
+              <div key={index}>{renderItem(item, index)}</div>
             ))}
           </div>
         )}
@@ -324,14 +371,12 @@ export const ListView = ({
       {pagination && (
         <>
           <Separator className="my-4" />
-          <div className="flex justify-center">
-            {pagination}
-          </div>
+          <div className="flex justify-center">{pagination}</div>
         </>
       )}
     </CardContent>
   </Card>
-)
+);
 
 // Mobile-Optimized Card Layout
 export const MobileCard = ({
@@ -341,15 +386,18 @@ export const MobileCard = ({
   actions,
   status,
   avatar,
-  metadata
+  metadata,
 }: {
-  title: string
-  subtitle?: string
-  content?: React.ReactNode
-  actions?: React.ReactNode
-  status?: { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }
-  avatar?: React.ReactNode
-  metadata?: { label: string; value: string }[]
+  title: string;
+  subtitle?: string;
+  content?: React.ReactNode;
+  actions?: React.ReactNode;
+  status?: {
+    label: string;
+    variant: "default" | "secondary" | "destructive" | "outline";
+  };
+  avatar?: React.ReactNode;
+  metadata?: { label: string; value: string }[];
 }) => (
   <Card className="p-4 hover:shadow-md transition-shadow">
     <div className="flex items-start justify-between gap-3">
@@ -365,25 +413,24 @@ export const MobileCard = ({
             )}
           </div>
           {subtitle && (
-            <p className="text-xs text-muted-foreground mb-2 truncate">{subtitle}</p>
+            <p className="text-xs text-muted-foreground mb-2 truncate">
+              {subtitle}
+            </p>
           )}
           {content && <div className="mb-3">{content}</div>}
           {metadata && (
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
               {metadata.map((item, index) => (
                 <div key={index}>
-                  <span className="font-medium">{item.label}:</span> {item.value}
+                  <span className="font-medium">{item.label}:</span>{" "}
+                  {item.value}
                 </div>
               ))}
             </div>
           )}
         </div>
       </div>
-      {actions && (
-        <div className="flex-shrink-0">
-          {actions}
-        </div>
-      )}
+      {actions && <div className="flex-shrink-0">{actions}</div>}
     </div>
   </Card>
-)
+);

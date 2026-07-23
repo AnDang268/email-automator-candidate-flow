@@ -1,18 +1,33 @@
 /**
  * Enhanced PDF Import Modal with Fix Capabilities
- * 
+ *
  * This component replaces the standard PDF import with enhanced
  * extraction and automatic fixing of common PDF import issues
  */
 
-import React, { useState, useCallback } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Progress } from '@/components/ui/progress';
-import { CheckCircle, XCircle, AlertTriangle, Upload, FileText } from 'lucide-react';
-import { PDFImportBugFixer, PDFImportFixResult } from '@/services/pdfImportBugFixer';
-import { supabase } from '@/lib/supabase';
+import React, { useState, useCallback } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
+import {
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  Upload,
+  FileText,
+} from "lucide-react";
+import {
+  PDFImportBugFixer,
+  PDFImportFixResult,
+} from "@/services/pdfImportBugFixer";
+import { supabase } from "@/lib/supabase";
 
 interface EnhancedPDFImportModalProps {
   isOpen: boolean;
@@ -33,35 +48,41 @@ export default function EnhancedPDFImportModal({
   isOpen,
   onClose,
   onCandidateCreated,
-  jobId
+  jobId,
 }: EnhancedPDFImportModalProps) {
   const [files, setFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [results, setResults] = useState<ImportResult[]>([]);
   const [progress, setProgress] = useState(0);
 
-  const handleFileSelect = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = Array.from(event.target.files || []);
-    setFiles(selectedFiles);
-    setResults([]);
-  }, []);
+  const handleFileSelect = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const selectedFiles = Array.from(event.target.files || []);
+      setFiles(selectedFiles);
+      setResults([]);
+    },
+    [],
+  );
 
-  const createCandidateFromFixedData = async (fixResult: PDFImportFixResult, file: File) => {
+  const createCandidateFromFixedData = async (
+    fixResult: PDFImportFixResult,
+    file: File,
+  ) => {
     if (!fixResult.success || !fixResult.correctedInfo) {
-      throw new Error('Invalid fix result');
+      throw new Error("Invalid fix result");
     }
 
     const { corrected } = fixResult.correctedInfo;
 
     // Create candidate with corrected information
     const { data: candidate, error: candidateError } = await supabase
-      .from('candidates')
+      .from("candidates")
       .insert({
         full_name: corrected.name,
-        email: corrected.email || '',
-        phone: corrected.phone || '',
-        source: 'CV Import (Enhanced)',
-        created_at: new Date().toISOString()
+        email: corrected.email || "",
+        phone: corrected.phone || "",
+        source: "CV Import (Enhanced)",
+        created_at: new Date().toISOString(),
       })
       .select()
       .single();
@@ -70,30 +91,31 @@ export default function EnhancedPDFImportModal({
 
     // Create candidate profile
     const { error: profileError } = await supabase
-      .from('candidate_profiles')
+      .from("candidate_profiles")
       .insert({
         candidate_id: candidate.id,
         cv_summary: `CV imported from: ${file.name}`,
-        nationality: 'Vietnamese',
-        job_type: 'full_time',
+        nationality: "Vietnamese",
+        job_type: "full_time",
         experience_years: 0,
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
       });
 
-    if (profileError) console.warn('Profile creation failed:', profileError);
+    if (profileError) console.warn("Profile creation failed:", profileError);
 
     // Link to job if provided
     if (jobId) {
       const { error: applicationError } = await supabase
-        .from('job_applications')
+        .from("job_applications")
         .insert({
           job_id: jobId,
           candidate_id: candidate.id,
-          status: 'pending',
-          application_date: new Date().toISOString()
+          status: "pending",
+          application_date: new Date().toISOString(),
         });
 
-      if (applicationError) console.warn('Application linking failed:', applicationError);
+      if (applicationError)
+        console.warn("Application linking failed:", applicationError);
     }
 
     return candidate.id;
@@ -121,17 +143,20 @@ export default function EnhancedPDFImportModal({
             file,
             success: false,
             fixResult,
-            error: fixResult.errors?.join(', ') || 'PDF processing failed'
+            error: fixResult.errors?.join(", ") || "PDF processing failed",
           });
         } else {
           // Step 2: Create candidate with fixed data
-          const candidateId = await createCandidateFromFixedData(fixResult, file);
+          const candidateId = await createCandidateFromFixedData(
+            fixResult,
+            file,
+          );
 
           importResults.push({
             file,
             success: true,
             candidateId,
-            fixResult
+            fixResult,
           });
 
           // Notify parent component
@@ -144,7 +169,7 @@ export default function EnhancedPDFImportModal({
         importResults.push({
           file,
           success: false,
-          error: error instanceof Error ? error.message : 'Unknown error'
+          error: error instanceof Error ? error.message : "Unknown error",
         });
       }
 
@@ -171,7 +196,8 @@ export default function EnhancedPDFImportModal({
             Enhanced PDF Import
           </DialogTitle>
           <DialogDescription>
-            Import CV files with automatic fixing of common PDF extraction issues
+            Import CV files with automatic fixing of common PDF extraction
+            issues
           </DialogDescription>
         </DialogHeader>
 
@@ -200,7 +226,7 @@ export default function EnhancedPDFImportModal({
             className="w-full flex items-center gap-2"
           >
             <Upload className="h-4 w-4" />
-            {isProcessing ? 'Processing...' : `Import ${files.length} CV(s)`}
+            {isProcessing ? "Processing..." : `Import ${files.length} CV(s)`}
           </Button>
 
           {/* Progress */}
@@ -226,38 +252,67 @@ export default function EnhancedPDFImportModal({
                       ) : (
                         <XCircle className="h-5 w-5 text-red-500" />
                       )}
-                      <span className="font-medium text-sm">{result.file.name}</span>
+                      <span className="font-medium text-sm">
+                        {result.file.name}
+                      </span>
                     </div>
 
                     {result.success && result.fixResult?.correctedInfo ? (
                       <div className="text-sm space-y-1">
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <h5 className="font-medium text-gray-600 mb-1">Original (Fixed)</h5>
+                            <h5 className="font-medium text-gray-600 mb-1">
+                              Original (Fixed)
+                            </h5>
                             <div className="bg-red-50 p-2 rounded text-xs space-y-1">
-                              <div><strong>Name:</strong> {result.fixResult.correctedInfo.original.name}</div>
-                              <div><strong>Email:</strong> {result.fixResult.correctedInfo.original.email || 'None'}</div>
-                              <div><strong>Phone:</strong> {result.fixResult.correctedInfo.original.phone || 'None'}</div>
+                              <div>
+                                <strong>Name:</strong>{" "}
+                                {result.fixResult.correctedInfo.original.name}
+                              </div>
+                              <div>
+                                <strong>Email:</strong>{" "}
+                                {result.fixResult.correctedInfo.original
+                                  .email || "None"}
+                              </div>
+                              <div>
+                                <strong>Phone:</strong>{" "}
+                                {result.fixResult.correctedInfo.original
+                                  .phone || "None"}
+                              </div>
                             </div>
                           </div>
                           <div>
-                            <h5 className="font-medium text-green-600 mb-1">Corrected</h5>
+                            <h5 className="font-medium text-green-600 mb-1">
+                              Corrected
+                            </h5>
                             <div className="bg-green-50 p-2 rounded text-xs space-y-1">
-                              <div><strong>Name:</strong> {result.fixResult.correctedInfo.corrected.name}</div>
-                              <div><strong>Email:</strong> {result.fixResult.correctedInfo.corrected.email || 'None'}</div>
-                              <div><strong>Phone:</strong> {result.fixResult.correctedInfo.corrected.phone || 'None'}</div>
+                              <div>
+                                <strong>Name:</strong>{" "}
+                                {result.fixResult.correctedInfo.corrected.name}
+                              </div>
+                              <div>
+                                <strong>Email:</strong>{" "}
+                                {result.fixResult.correctedInfo.corrected
+                                  .email || "None"}
+                              </div>
+                              <div>
+                                <strong>Phone:</strong>{" "}
+                                {result.fixResult.correctedInfo.corrected
+                                  .phone || "None"}
+                              </div>
                             </div>
                           </div>
                         </div>
                         <div className="mt-2 text-green-600 text-xs">
-                          ✅ Candidate created successfully (ID: {result.candidateId})
+                          ✅ Candidate created successfully (ID:{" "}
+                          {result.candidateId})
                         </div>
                       </div>
                     ) : (
                       <Alert>
                         <AlertTriangle className="h-4 w-4" />
                         <AlertDescription className="text-sm">
-                          {result.error || 'Import failed'}
+                          {result.error || "Import failed"}
                         </AlertDescription>
                       </Alert>
                     )}
@@ -271,8 +326,9 @@ export default function EnhancedPDFImportModal({
           <Alert>
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
-              This enhanced import automatically fixes common PDF issues like corrupted names 
-              (e.g., "Filter Flatedecode" instead of actual names) and missing contact information.
+              This enhanced import automatically fixes common PDF issues like
+              corrupted names (e.g., "Filter Flatedecode" instead of actual
+              names) and missing contact information.
             </AlertDescription>
           </Alert>
         </div>

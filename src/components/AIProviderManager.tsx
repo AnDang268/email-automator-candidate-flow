@@ -3,14 +3,14 @@
  * Quản lý nhiều AI providers (Gemini, OpenAI, Claude...)
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,30 +20,30 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Settings, Plus, Trash2, CheckCircle2, RefreshCw } from 'lucide-react';
-import { AIConfigService, AIProvider } from '@/services/aiConfigService';
-import { toast } from 'sonner';
+} from "@/components/ui/select";
+import { Settings, Plus, Trash2, CheckCircle2, RefreshCw } from "lucide-react";
+import { AIConfigService, AIProvider } from "@/services/aiConfigService";
+import { toast } from "sonner";
 
 interface AIProviderManagerProps {
   trigger?: React.ReactNode;
@@ -56,12 +56,14 @@ export function AIProviderManager({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: AIProviderManagerProps) {
-  console.log('🎨 AIProviderManager component mounted/rendered');
+  console.log("🎨 AIProviderManager component mounted/rendered");
 
   const [providers, setProviders] = useState<AIProvider[]>([]);
-  const [activeProviderId, setActiveProviderId] = useState<string>('');
+  const [activeProviderId, setActiveProviderId] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
-  const [editingProvider, setEditingProvider] = useState<AIProvider | null>(null);
+  const [editingProvider, setEditingProvider] = useState<AIProvider | null>(
+    null,
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [providerToDelete, setProviderToDelete] = useState<string | null>(null);
@@ -75,15 +77,15 @@ export function AIProviderManager({
 
   // Load providers when dialog opens
   useEffect(() => {
-    console.log('🔍 useEffect triggered, isOpen=', isOpen);
+    console.log("🔍 useEffect triggered, isOpen=", isOpen);
     if (isOpen) {
-      console.log('🔄 AIProviderManager: Dialog opened, loading providers...');
+      console.log("🔄 AIProviderManager: Dialog opened, loading providers...");
       loadProviders();
     }
   }, [isOpen]);
 
   const loadProviders = async () => {
-    console.log('🔄 AIProviderManager: Starting loadProviders...');
+    console.log("🔄 AIProviderManager: Starting loadProviders...");
     setIsLoading(true);
 
     // Safety timeout - force stop loading after 10 seconds
@@ -91,34 +93,38 @@ export function AIProviderManager({
     let isTimedOut = false;
 
     timeoutId = setTimeout(() => {
-      console.error('⏱️ AIProviderManager: Loading timeout after 10 seconds - forcing stop');
+      console.error(
+        "⏱️ AIProviderManager: Loading timeout after 10 seconds - forcing stop",
+      );
       isTimedOut = true;
       setIsLoading(false);
-      toast.error('Loading providers timed out. Please check your connection.');
+      toast.error("Loading providers timed out. Please check your connection.");
     }, 10000);
 
     try {
-      console.log('📋 Fetching providers list...');
+      console.log("📋 Fetching providers list...");
       const providersList = await AIConfigService.getProvidersList();
       console.log(`✅ Got ${providersList.length} providers`);
 
       if (isTimedOut) {
-        console.warn('⚠️ Timeout already triggered, skipping state update');
+        console.warn("⚠️ Timeout already triggered, skipping state update");
         return;
       }
 
       setProviders(providersList);
 
-      console.log('🎯 Fetching active provider...');
+      console.log("🎯 Fetching active provider...");
       const activeProvider = await AIConfigService.getActiveProvider();
-      console.log(`✅ Active provider: ${activeProvider?.id || 'none'}`);
-      setActiveProviderId(activeProvider?.id || '');
+      console.log(`✅ Active provider: ${activeProvider?.id || "none"}`);
+      setActiveProviderId(activeProvider?.id || "");
 
-      console.log('✅ Successfully loaded providers');
+      console.log("✅ Successfully loaded providers");
     } catch (error) {
-      console.error('❌ Error loading providers:', error);
+      console.error("❌ Error loading providers:", error);
       if (!isTimedOut) {
-        toast.error(`Failed to load AI providers: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        toast.error(
+          `Failed to load AI providers: ${error instanceof Error ? error.message : "Unknown error"}`,
+        );
         setProviders([]);
       }
     } finally {
@@ -126,7 +132,7 @@ export function AIProviderManager({
         clearTimeout(timeoutId);
       }
       if (!isTimedOut) {
-        console.log('🏁 loadProviders complete, setting isLoading = false');
+        console.log("🏁 loadProviders complete, setting isLoading = false");
         setIsLoading(false);
       }
     }
@@ -136,17 +142,21 @@ export function AIProviderManager({
     setIsSaving(true);
     try {
       // Validation
-      const enabledProviders = providers.filter(p => p.enabled);
+      const enabledProviders = providers.filter((p) => p.enabled);
       if (enabledProviders.length === 0) {
-        toast.error('Please enable at least one provider before saving');
+        toast.error("Please enable at least one provider before saving");
         setIsSaving(false);
         return;
       }
 
       // Check if enabled providers have API keys
-      const missingKeys = enabledProviders.filter(p => !p.apiKey || p.apiKey.trim() === '');
+      const missingKeys = enabledProviders.filter(
+        (p) => !p.apiKey || p.apiKey.trim() === "",
+      );
       if (missingKeys.length > 0) {
-        toast.error(`Please provide API keys for: ${missingKeys.map(p => p.name).join(', ')}`);
+        toast.error(
+          `Please provide API keys for: ${missingKeys.map((p) => p.name).join(", ")}`,
+        );
         setIsSaving(false);
         return;
       }
@@ -157,11 +167,11 @@ export function AIProviderManager({
         await AIConfigService.setActiveProvider(activeProviderId);
       }
 
-      toast.success('AI providers saved successfully!');
+      toast.success("AI providers saved successfully!");
       setIsOpen(false);
     } catch (error) {
-      console.error('Failed to save providers:', error);
-      toast.error('Failed to save AI providers');
+      console.error("Failed to save providers:", error);
+      toast.error("Failed to save AI providers");
     } finally {
       setIsSaving(false);
     }
@@ -169,14 +179,17 @@ export function AIProviderManager({
 
   const handleAddProvider = async () => {
     // Get default model from config instead of hardcoding
-    const defaultModel = await configService.getConfig('ai.default_model', 'gemini-1.5-flash-latest');
-    
+    const defaultModel = await configService.getConfig(
+      "ai.default_model",
+      "gemini-1.5-flash-latest",
+    );
+
     const newProvider: AIProvider = {
       id: `provider-${Date.now()}`,
-      name: 'New Provider',
-      provider: 'google',
+      name: "New Provider",
+      provider: "google",
       model: defaultModel,
-      apiKey: '',
+      apiKey: "",
       enabled: false,
     };
     setProviders([...providers, newProvider]);
@@ -190,11 +203,11 @@ export function AIProviderManager({
 
   const handleDeleteConfirm = () => {
     if (providerToDelete) {
-      setProviders(providers.filter(p => p.id !== providerToDelete));
+      setProviders(providers.filter((p) => p.id !== providerToDelete));
       if (activeProviderId === providerToDelete) {
-        setActiveProviderId('');
+        setActiveProviderId("");
       }
-      toast.success('Provider removed');
+      toast.success("Provider removed");
     }
     setDeleteConfirmOpen(false);
     setProviderToDelete(null);
@@ -202,17 +215,16 @@ export function AIProviderManager({
 
   const handleToggleProvider = (providerId: string, enabled: boolean) => {
     setProviders(
-      providers.map(p =>
-        p.id === providerId ? { ...p, enabled } : p
-      )
+      providers.map((p) => (p.id === providerId ? { ...p, enabled } : p)),
     );
   };
 
-  const handleUpdateProvider = (providerId: string, updates: Partial<AIProvider>) => {
+  const handleUpdateProvider = (
+    providerId: string,
+    updates: Partial<AIProvider>,
+  ) => {
     setProviders(
-      providers.map(p =>
-        p.id === providerId ? { ...p, ...updates } : p
-      )
+      providers.map((p) => (p.id === providerId ? { ...p, ...updates } : p)),
     );
   };
 
@@ -239,14 +251,18 @@ export function AIProviderManager({
                 variant="outline"
                 size="sm"
                 onClick={async () => {
-                  if (confirm('Replace all providers with 9 default providers? This will remove existing providers.')) {
+                  if (
+                    confirm(
+                      "Replace all providers with 9 default providers? This will remove existing providers.",
+                    )
+                  ) {
                     try {
                       await AIConfigService.initializeProvidersList();
                       await loadProviders();
-                      toast.success('Replaced with 9 default AI providers!');
+                      toast.success("Replaced with 9 default AI providers!");
                     } catch (error) {
-                      console.error('Failed to initialize providers:', error);
-                      toast.error('Failed to initialize providers.');
+                      console.error("Failed to initialize providers:", error);
+                      toast.error("Failed to initialize providers.");
                     }
                   }
                 }}
@@ -281,9 +297,10 @@ export function AIProviderManager({
                       No providers available
                     </div>
                   ) : (
-                    providers.map(provider => (
+                    providers.map((provider) => (
                       <SelectItem key={provider.id} value={provider.id}>
-                        {provider.name} ({provider.provider}) {!provider.enabled && '(Disabled)'}
+                        {provider.name} ({provider.provider}){" "}
+                        {!provider.enabled && "(Disabled)"}
                       </SelectItem>
                     ))
                   )}
@@ -304,14 +321,23 @@ export function AIProviderManager({
                     variant="secondary"
                     size="sm"
                     onClick={async () => {
-                      if (confirm('Replace all providers with 9 default providers? This will remove existing providers.')) {
+                      if (
+                        confirm(
+                          "Replace all providers with 9 default providers? This will remove existing providers.",
+                        )
+                      ) {
                         try {
                           await AIConfigService.initializeProvidersList();
                           await loadProviders();
-                          toast.success('Replaced with 9 default AI providers!');
+                          toast.success(
+                            "Replaced with 9 default AI providers!",
+                          );
                         } catch (error) {
-                          console.error('Failed to initialize providers:', error);
-                          toast.error('Failed to initialize providers.');
+                          console.error(
+                            "Failed to initialize providers:",
+                            error,
+                          );
+                          toast.error("Failed to initialize providers.");
                         }
                       }
                     }}
@@ -330,8 +356,12 @@ export function AIProviderManager({
             {isLoading ? (
               <div className="text-center py-8 space-y-3">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
-                <p className="text-sm text-muted-foreground">Loading providers...</p>
-                <p className="text-xs text-muted-foreground">If this takes too long, check browser console for errors</p>
+                <p className="text-sm text-muted-foreground">
+                  Loading providers...
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  If this takes too long, check browser console for errors
+                </p>
               </div>
             ) : providers.length === 0 ? (
               <div className="text-center py-8 space-y-4">
@@ -339,23 +369,31 @@ export function AIProviderManager({
                   No AI providers configured yet.
                 </div>
                 <div className="space-x-2">
-                  <Button 
-                    variant="default" 
+                  <Button
+                    variant="default"
                     onClick={async () => {
                       try {
                         await AIConfigService.initializeProvidersList();
                         await loadProviders();
-                        toast.success('Initialized 9 AI providers successfully!');
+                        toast.success(
+                          "Initialized 9 AI providers successfully!",
+                        );
                       } catch (error) {
-                        console.error('Failed to initialize providers:', error);
-                        toast.error('Failed to initialize providers. Please check permissions.');
+                        console.error("Failed to initialize providers:", error);
+                        toast.error(
+                          "Failed to initialize providers. Please check permissions.",
+                        );
                       }
                     }}
                   >
                     <Plus className="w-4 h-4 mr-2" />
                     Initialize Default Providers
                   </Button>
-                  <Button variant="outline" size="sm" onClick={handleAddProvider}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAddProvider}
+                  >
                     <Plus className="w-4 h-4 mr-2" />
                     Add Custom Provider
                   </Button>
@@ -363,18 +401,21 @@ export function AIProviderManager({
               </div>
             ) : (
               <div className="space-y-3">
-                {providers.map(provider => (
+                {providers.map((provider) => (
                   <Card
                     key={provider.id}
-                    className={activeProviderId === provider.id
-                      ? 'border-2 border-blue-500 bg-blue-50/50'
-                      : ''
+                    className={
+                      activeProviderId === provider.id
+                        ? "border-2 border-blue-500 bg-blue-50/50"
+                        : ""
                     }
                   >
                     <CardHeader className="pb-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <CardTitle className="text-sm">{provider.name}</CardTitle>
+                          <CardTitle className="text-sm">
+                            {provider.name}
+                          </CardTitle>
                           {activeProviderId === provider.id && (
                             <Badge variant="default">
                               <CheckCircle2 className="w-3 h-3 mr-1" />
@@ -410,7 +451,10 @@ export function AIProviderManager({
                             value={provider.provider}
                             onValueChange={(value) =>
                               handleUpdateProvider(provider.id, {
-                                provider: value as 'google' | 'openai' | 'anthropic',
+                                provider: value as
+                                  | "google"
+                                  | "openai"
+                                  | "anthropic",
                               })
                             }
                           >
@@ -418,9 +462,15 @@ export function AIProviderManager({
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="google">Google (Gemini)</SelectItem>
-                              <SelectItem value="openai">OpenAI (GPT)</SelectItem>
-                              <SelectItem value="anthropic">Anthropic (Claude)</SelectItem>
+                              <SelectItem value="google">
+                                Google (Gemini)
+                              </SelectItem>
+                              <SelectItem value="openai">
+                                OpenAI (GPT)
+                              </SelectItem>
+                              <SelectItem value="anthropic">
+                                Anthropic (Claude)
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
@@ -443,7 +493,7 @@ export function AIProviderManager({
                         <Label>API Key</Label>
                         <Input
                           type="password"
-                          value={provider.apiKey || ''}
+                          value={provider.apiKey || ""}
                           onChange={(e) =>
                             handleUpdateProvider(provider.id, {
                               apiKey: e.target.value,
@@ -462,11 +512,15 @@ export function AIProviderManager({
 
           {/* Save Button */}
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isSaving}>
+            <Button
+              variant="outline"
+              onClick={() => setIsOpen(false)}
+              disabled={isSaving}
+            >
               Cancel
             </Button>
             <Button onClick={handleSaveProviders} disabled={isSaving}>
-              {isSaving ? 'Saving...' : 'Save Configuration'}
+              {isSaving ? "Saving..." : "Save Configuration"}
             </Button>
           </div>
         </div>
@@ -478,8 +532,8 @@ export function AIProviderManager({
           <AlertDialogHeader>
             <AlertDialogTitle>Xác nhận xóa provider</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa provider này?
-              Hành động này không thể hoàn tác.
+              Bạn có chắc chắn muốn xóa provider này? Hành động này không thể
+              hoàn tác.
               {providerToDelete === activeProviderId && (
                 <span className="block mt-2 text-red-600 font-semibold">
                   ⚠️ Provider này đang được chọn làm Active Provider!
@@ -489,7 +543,10 @@ export function AIProviderManager({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-red-600 hover:bg-red-700">
+            <AlertDialogAction
+              onClick={handleDeleteConfirm}
+              className="bg-red-600 hover:bg-red-700"
+            >
               Xóa
             </AlertDialogAction>
           </AlertDialogFooter>

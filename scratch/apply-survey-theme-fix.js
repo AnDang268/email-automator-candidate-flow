@@ -1,8 +1,8 @@
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
-const filePath = path.join(__dirname, '../src/pages/Admin/SurveyBuilder.tsx');
-let content = fs.readFileSync(filePath, 'utf8');
+const filePath = path.join(__dirname, "../src/pages/Admin/SurveyBuilder.tsx");
+let content = fs.readFileSync(filePath, "utf8");
 
 // 1. Let's replace the matrix table cells mapping to support section_thresholds
 const targetSearch = `                                {criteriaNames.map((critName, idx) => {
@@ -125,5 +125,5 @@ if (content.includes(targetSettingsSearch)) {
 }
 
 // 3. Save modified content
-fs.writeFileSync(filePath, content, 'utf8');
+fs.writeFileSync(filePath, content, "utf8");
 console.log("File saved!");

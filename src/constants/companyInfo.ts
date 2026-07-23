@@ -4,20 +4,20 @@
  * Centralized company information for consistent usage across the application
  * NOTE: Now uses configService for dynamic data with fallback to constants.
  */
-import { companyInfoService } from '@/services/companyInfoService';
-import { configService } from '@/services/configService';
+import { companyInfoService } from "@/services/companyInfoService";
+import { configService } from "@/services/configService";
 
 // Fallback constants - only used when configService fails
 const FALLBACK_COMPANY_INFO = {
-  name: '',
-  fullName: 'CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN',
-  address: '30 Đường số 5, Phường Bình Phú, TP.HCM',
-  branchAddress: '66 An Dương Vương, Phường An Lạc, TP.HCM',
-  taxCode: '0311814107',
-  phone: '(028) 3751 9135',
-  email: 'nhansu@kienthanhtin.com',
-  website: 'kienthanhtin.com',
-  logoUrl: '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png'
+  name: "",
+  fullName: "CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN",
+  address: "30 Đường số 5, Phường Bình Phú, TP.HCM",
+  branchAddress: "66 An Dương Vương, Phường An Lạc, TP.HCM",
+  taxCode: "0311814107",
+  phone: "(028) 3751 9135",
+  email: "nhansu@kienthanhtin.com",
+  website: "kienthanhtin.com",
+  logoUrl: "/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png",
 } as const;
 
 /**
@@ -35,12 +35,14 @@ export async function getCompanyInfo() {
       branchAddress: companyInfo.branch_address,
       taxCode: companyInfo.tax_code,
       phone: companyInfo.phone,
-      email: companyInfo.website.includes('@') ? companyInfo.website : (await configService.getEmailHRInfo()).company_email,
+      email: companyInfo.website.includes("@")
+        ? companyInfo.website
+        : (await configService.getEmailHRInfo()).company_email,
       website: companyInfo.website,
-      logoUrl: baseUrls.logoUrl
+      logoUrl: baseUrls.logoUrl,
     };
   } catch (error) {
-    console.warn('Failed to get dynamic company info, using fallback:', error);
+    console.warn("Failed to get dynamic company info, using fallback:", error);
     return FALLBACK_COMPANY_INFO;
   }
 }
@@ -59,12 +61,13 @@ export async function getDynamicCompanyInfo() {
       name: result.data.companyName || COMPANY_INFO.name,
       fullName: result.data.companyName || COMPANY_INFO.fullName,
       address: result.data.workLocation || COMPANY_INFO.address,
-      branchAddress: result.data.interviewLocation || COMPANY_INFO.branchAddress,
+      branchAddress:
+        result.data.interviewLocation || COMPANY_INFO.branchAddress,
       taxCode: COMPANY_INFO.taxCode, // Usually static
       phone: result.data.contactPhone || COMPANY_INFO.phone,
       email: result.data.companyEmail || COMPANY_INFO.email,
       website: result.data.companyWebsite || COMPANY_INFO.website,
-      logoUrl: COMPANY_INFO.logoUrl // Logo path usually static
+      logoUrl: COMPANY_INFO.logoUrl, // Logo path usually static
     };
   }
 
@@ -75,10 +78,10 @@ export async function getDynamicCompanyInfo() {
  * Default HR Manager information
  */
 export const DEFAULT_HR_MANAGER = {
-  name: 'Trần Thúy Ngọc',
-  title: 'Trưởng bộ phận Hành chính – Nhân sự',
-  email: 'nhansu@kienthanhtin.com',
-  phone: '0919 534 349'
+  name: "Trần Thúy Ngọc",
+  title: "Trưởng bộ phận Hành chính – Nhân sự",
+  email: "nhansu@kienthanhtin.com",
+  phone: "0919 534 349",
 } as const;
 
 /**
@@ -107,7 +110,7 @@ export const generateCompanySignatureHtml = (options: {
           <div style="margin-bottom: 3px;">Địa chỉ: ${COMPANY_INFO.address}</div>
           <div style="margin-bottom: 3px;">Chi nhánh: ${COMPANY_INFO.branchAddress}</div>
           <div style="margin-bottom: 3px;">MST: ${COMPANY_INFO.taxCode}</div>
-          <div style="margin-bottom: 3px;">ĐT: ${COMPANY_INFO.phone}${extension ? ` - ${extension}` : ''}</div>
+          <div style="margin-bottom: 3px;">ĐT: ${COMPANY_INFO.phone}${extension ? ` - ${extension}` : ""}</div>
           <div style="margin-bottom: 3px;">Email: ${senderEmail}</div>
           <div>Website: ${COMPANY_INFO.website}</div>
         </td>
@@ -133,7 +136,7 @@ ${COMPANY_INFO.name}
 Địa chỉ: ${COMPANY_INFO.address}
 Chi nhánh: ${COMPANY_INFO.branchAddress}
 MST: ${COMPANY_INFO.taxCode}
-ĐT: ${COMPANY_INFO.phone}${extension ? ` - ${extension}` : ''}
+ĐT: ${COMPANY_INFO.phone}${extension ? ` - ${extension}` : ""}
 Email: ${senderEmail}
 Website: ${COMPANY_INFO.website}`;
 };
@@ -168,5 +171,5 @@ Chi nhánh: ${COMPANY_INFO.branchAddress}
 MST: ${COMPANY_INFO.taxCode}
 ĐT: ${COMPANY_INFO.phone}
 Email: ${COMPANY_INFO.email}
-Website: ${COMPANY_INFO.website}`
+Website: ${COMPANY_INFO.website}`,
 });

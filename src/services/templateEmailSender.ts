@@ -41,27 +41,28 @@ export interface TemplateEmailResult {
  * Template Email Sender Service
  */
 export class TemplateEmailSender {
-
   /**
    * Lấy template từ database bằng code
    */
-  static async getTemplate(templateCode: string): Promise<EmailTemplate | null> {
+  static async getTemplate(
+    templateCode: string,
+  ): Promise<EmailTemplate | null> {
     try {
       const { data, error } = await supabase
-        .from('email_templates')
-        .select('*')
-        .eq('code', templateCode)
-        .eq('isActive', true)
+        .from("email_templates")
+        .select("*")
+        .eq("code", templateCode)
+        .eq("isActive", true)
         .single();
 
       if (error) {
-        console.error('❌ Error getting template:', error);
+        console.error("❌ Error getting template:", error);
         return null;
       }
 
       return data;
     } catch (error) {
-      console.error('💥 Exception getting template:', error);
+      console.error("💥 Exception getting template:", error);
       return null;
     }
   }
@@ -69,19 +70,31 @@ export class TemplateEmailSender {
   /**
    * Thay thế variables trong template
    */
-  static replaceVariables(content: string, variables: Record<string, string>): string {
+  static replaceVariables(
+    content: string,
+    variables: Record<string, string>,
+  ): string {
     let result = content;
 
     // Replace {{variable}} với giá trị thực
     for (const [key, value] of Object.entries(variables)) {
-      const regex = new RegExp(`\\{\\{${key}\\}\\}`, 'g');
-      result = result.replace(regex, value || '');
+      const regex = new RegExp(`\\{\\{${key}\\}\\}`, "g");
+      result = result.replace(regex, value || "");
     }
 
     // Thay thế các default variables
-    result = result.replace(/\{\{currentDate\}\}/g, new Date().toLocaleDateString('vi-VN'));
-    result = result.replace(/\{\{currentTime\}\}/g, new Date().toLocaleString('vi-VN'));
-    result = result.replace(/\{\{currentYear\}\}/g, new Date().getFullYear().toString());
+    result = result.replace(
+      /\{\{currentDate\}\}/g,
+      new Date().toLocaleDateString("vi-VN"),
+    );
+    result = result.replace(
+      /\{\{currentTime\}\}/g,
+      new Date().toLocaleString("vi-VN"),
+    );
+    result = result.replace(
+      /\{\{currentYear\}\}/g,
+      new Date().getFullYear().toString(),
+    );
 
     return result;
   }
@@ -89,9 +102,14 @@ export class TemplateEmailSender {
   /**
    * Gửi email với template cho ứng viên
    */
-  static async sendCandidateEmail(request: TemplateEmailRequest): Promise<TemplateEmailResult> {
+  static async sendCandidateEmail(
+    request: TemplateEmailRequest,
+  ): Promise<TemplateEmailResult> {
     try {
-      console.log('📧 Sending candidate email with template:', request.templateCode);
+      console.log(
+        "📧 Sending candidate email with template:",
+        request.templateCode,
+      );
 
       // Lấy template từ database
       const template = await this.getTemplate(request.templateCode);
@@ -99,27 +117,38 @@ export class TemplateEmailSender {
       if (!template) {
         return {
           success: false,
-          message: `Template ${request.templateCode} not found in database`
+          message: `Template ${request.templateCode} not found in database`,
         };
       }
 
       // Thay thế variables trong subject và content
-      const finalSubject = this.replaceVariables(template.subject, request.variables);
-      const finalHtmlContent = this.replaceVariables(template.htmlContent, request.variables);
-      const finalTextContent = this.replaceVariables(template.textContent, request.variables);
+      const finalSubject = this.replaceVariables(
+        template.subject,
+        request.variables,
+      );
+      const finalHtmlContent = this.replaceVariables(
+        template.htmlContent,
+        request.variables,
+      );
+      const finalTextContent = this.replaceVariables(
+        template.textContent,
+        request.variables,
+      );
 
-      console.log('✅ Template processed successfully');
-      console.log('📝 Subject:', finalSubject);
+      console.log("✅ Template processed successfully");
+      console.log("📝 Subject:", finalSubject);
 
       // Gửi email bằng UnifiedEmailService với logo support
-      console.log('🎯 TemplateEmailSender: Using UnifiedEmailService for logo support');
+      console.log(
+        "🎯 TemplateEmailSender: Using UnifiedEmailService for logo support",
+      );
 
       const emailResult = await UnifiedEmailService.sendUnifiedEmail({
         to: request.recipientEmail,
         subject: finalSubject,
         templateCode: request.templateCode,
         variables: request.variables,
-        customContent: finalHtmlContent
+        customContent: finalHtmlContent,
       });
 
       if (emailResult.success) {
@@ -128,9 +157,9 @@ export class TemplateEmailSender {
           templateCode: request.templateCode,
           recipientEmail: request.recipientEmail,
           subject: finalSubject,
-          status: 'sent',
+          status: "sent",
           messageId: emailResult.messageId,
-          userId: request.userId
+          userId: request.userId,
         });
 
         return {
@@ -138,21 +167,20 @@ export class TemplateEmailSender {
           message: `Email sent successfully using template ${template.name}`,
           messageId: emailResult.messageId,
           templateUsed: template.name,
-          mode: emailResult.mode || 'DIRECT_SMTP'
+          mode: emailResult.mode || "DIRECT_SMTP",
         };
       } else {
         return {
           success: false,
           message: `Failed to send email: ${emailResult.message}`,
-          templateUsed: template.name
+          templateUsed: template.name,
         };
       }
-
     } catch (error) {
-      console.error('💥 Error in sendCandidateEmail:', error);
+      console.error("💥 Error in sendCandidateEmail:", error);
       return {
         success: false,
-        message: `Exception: ${error instanceof Error ? error.message : 'Unknown error'}`
+        message: `Exception: ${error instanceof Error ? error.message : "Unknown error"}`,
       };
     }
   }
@@ -164,7 +192,7 @@ export class TemplateEmailSender {
     userEmail: string,
     userName: string,
     userId: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, any>,
   ): Promise<TemplateEmailResult> {
     try {
       const authEmailInstance = new authEmailService.constructor();
@@ -173,35 +201,34 @@ export class TemplateEmailSender {
         user: {
           id: userId,
           email: userEmail,
-          name: userName
+          name: userName,
         },
-        type: 'activation',
+        type: "activation",
         metadata: metadata,
-        expirationMinutes: 1440 // 24 hours
+        expirationMinutes: 1440, // 24 hours
       });
 
       if (result.success) {
-        toast.success('Email kích hoạt đã được gửi!');
+        toast.success("Email kích hoạt đã được gửi!");
         return {
           success: true,
-          message: 'Account activation email sent successfully',
+          message: "Account activation email sent successfully",
           messageId: result.data?.messageId,
-          templateUsed: 'TEMPLATE_ACCOUNT_ACTIVATION'
+          templateUsed: "TEMPLATE_ACCOUNT_ACTIVATION",
         };
       } else {
         toast.error(`Lỗi gửi email kích hoạt: ${result.error}`);
         return {
           success: false,
-          message: `Failed to send activation email: ${result.error}`
+          message: `Failed to send activation email: ${result.error}`,
         };
       }
-
     } catch (error) {
-      console.error('💥 Error sending activation email:', error);
-      toast.error('Có lỗi xảy ra khi gửi email kích hoạt');
+      console.error("💥 Error sending activation email:", error);
+      toast.error("Có lỗi xảy ra khi gửi email kích hoạt");
       return {
         success: false,
-        message: `Exception: ${error instanceof Error ? error.message : 'Unknown error'}`
+        message: `Exception: ${error instanceof Error ? error.message : "Unknown error"}`,
       };
     }
   }
@@ -209,23 +236,25 @@ export class TemplateEmailSender {
   /**
    * Lấy danh sách templates theo category
    */
-  static async getTemplatesByCategory(category: string): Promise<EmailTemplate[]> {
+  static async getTemplatesByCategory(
+    category: string,
+  ): Promise<EmailTemplate[]> {
     try {
       const { data, error } = await supabase
-        .from('email_templates')
-        .select('*')
-        .eq('category', category)
-        .eq('isActive', true)
-        .order('name');
+        .from("email_templates")
+        .select("*")
+        .eq("category", category)
+        .eq("isActive", true)
+        .order("name");
 
       if (error) {
-        console.error('❌ Error getting templates by category:', error);
+        console.error("❌ Error getting templates by category:", error);
         return [];
       }
 
       return data || [];
     } catch (error) {
-      console.error('💥 Exception getting templates by category:', error);
+      console.error("💥 Exception getting templates by category:", error);
       return [];
     }
   }
@@ -236,19 +265,19 @@ export class TemplateEmailSender {
   static async getAllTemplates(): Promise<EmailTemplate[]> {
     try {
       const { data, error } = await supabase
-        .from('email_templates')
-        .select('*')
-        .eq('isActive', true)
-        .order('category, name');
+        .from("email_templates")
+        .select("*")
+        .eq("isActive", true)
+        .order("category, name");
 
       if (error) {
-        console.error('❌ Error getting all templates:', error);
+        console.error("❌ Error getting all templates:", error);
         return [];
       }
 
       return data || [];
     } catch (error) {
-      console.error('💥 Exception getting all templates:', error);
+      console.error("💥 Exception getting all templates:", error);
       return [];
     }
   }
@@ -265,24 +294,22 @@ export class TemplateEmailSender {
     userId?: string;
   }) {
     try {
-      const { error } = await supabase
-        .from('email_logs')
-        .insert({
-          template_code: emailLog.templateCode,
-          recipient_email: emailLog.recipientEmail,
-          subject: emailLog.subject,
-          status: emailLog.status,
-          message_id: emailLog.messageId,
-          application_id: emailLog.userId,
-          sent_at: new Date().toISOString(),
-          email_method: 'TEMPLATE_SERVICE'
-        });
+      const { error } = await supabase.from("email_logs").insert({
+        template_code: emailLog.templateCode,
+        recipient_email: emailLog.recipientEmail,
+        subject: emailLog.subject,
+        status: emailLog.status,
+        message_id: emailLog.messageId,
+        application_id: emailLog.userId,
+        sent_at: new Date().toISOString(),
+        email_method: "TEMPLATE_SERVICE",
+      });
 
       if (error) {
-        console.error('❌ Error logging email:', error);
+        console.error("❌ Error logging email:", error);
       }
     } catch (error) {
-      console.error('💥 Exception logging email:', error);
+      console.error("💥 Exception logging email:", error);
     }
   }
 
@@ -291,7 +318,7 @@ export class TemplateEmailSender {
    */
   static async previewTemplate(
     templateCode: string,
-    sampleVariables: Record<string, string>
+    sampleVariables: Record<string, string>,
   ): Promise<{
     success: boolean;
     preview?: {
@@ -307,26 +334,31 @@ export class TemplateEmailSender {
       if (!template) {
         return {
           success: false,
-          error: `Template ${templateCode} not found`
+          error: `Template ${templateCode} not found`,
         };
       }
 
       // Thay thế variables để preview
       const preview = {
         subject: this.replaceVariables(template.subject, sampleVariables),
-        htmlContent: this.replaceVariables(template.htmlContent, sampleVariables),
-        textContent: this.replaceVariables(template.textContent, sampleVariables)
+        htmlContent: this.replaceVariables(
+          template.htmlContent,
+          sampleVariables,
+        ),
+        textContent: this.replaceVariables(
+          template.textContent,
+          sampleVariables,
+        ),
       };
 
       return {
         success: true,
-        preview
+        preview,
       };
-
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }

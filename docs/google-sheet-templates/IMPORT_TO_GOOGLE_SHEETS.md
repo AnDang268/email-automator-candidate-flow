@@ -1,6 +1,7 @@
 # Hướng dẫn Import Templates vào Google Sheets
 
 ## 🔗 Link Google Sheet của bạn
+
 https://docs.google.com/spreadsheets/d/1HbIT2XE1G0CqYowNwEmCvUjYLY-QK6wtweIu3-agWJM/edit?usp=sharing
 
 ---
@@ -27,6 +28,7 @@ https://docs.google.com/spreadsheets/d/1HbIT2XE1G0CqYowNwEmCvUjYLY-QK6wtweIu3-ag
 **Cách 1: Import thủ công (Recommended)**
 
 Với mỗi tab:
+
 1. Click vào tab (VD: `Laptops_Template`)
 2. File → Import → Upload
 3. Chọn file CSV tương ứng (VD: `02_Laptops_Template.csv`)
@@ -48,68 +50,81 @@ Với mỗi tab:
 Với mỗi sheet (trừ README):
 
 **Row 1 (Headers):**
+
 - Font: **Bold**
 - Background: `#4A86E8` (Xanh dương nhạt)
 - Text color: White
 - Freeze row: View → Freeze → 1 row
 
 **Row 2 (Data types):**
+
 - Font: _Italic_
 - Background: `#FFF2CC` (Vàng nhạt)
 - Text size: 9pt
 
 **Row 3 (Example data):**
+
 - Background: `#F3F3F3` (Xám nhạt)
 
 ### Bước 4: Add Data Validation
 
 **Sheet: Laptops_Template**
+
 - Column C (Department): Data validation → List: `Sales,IT,HR,Marketing,Accounting,Purchasing,Warehouse,BOD`
 - Column L (Status): List: `ACTIVE,MAINTENANCE,RETIRED,LOST,DAMAGED,IN_STOCK`
 - Column M (Condition): List: `NEW,EXCELLENT,GOOD,FAIR,POOR,BROKEN`
 
 **Sheet: Mobiles_Template**
+
 - Column C (Department): Same as above
 - Column K (Status): `ACTIVE,MAINTENANCE,RETIRED,LOST,DAMAGED,IN_STOCK`
 - Column L (Condition): `NEW,EXCELLENT,GOOD,FAIR,POOR,BROKEN`
 
 **Sheet: Printers_Template**
+
 - Column C (Department): `Sales,IT,HR,Marketing,Accounting,Purchasing,Warehouse,BOD,Văn phòng,Kho`
 - Column I (Print Type): `LASER,INKJET,MULTIFUNCTION`
 - Column J (Status): `ACTIVE,MAINTENANCE,RETIRED`
 - Column K (Condition): `NEW,EXCELLENT,GOOD,FAIR,POOR,BROKEN`
 
 **Sheet: SIM_Cards_Template**
+
 - Column C (Department): `Sales,IT,HR,Marketing,Accounting,Purchasing,Warehouse,BOD`
 - Column F (Carrier): `Viettel,Vinaphone,Mobiphone,VNPT`
 - Column J (Status): `ACTIVE,INACTIVE,EXPIRED,SUSPENDED`
 
 **Sheet: Email_Accounts_Template**
+
 - Column C (Department): `Sales,IT,HR,Marketing,Accounting,Purchasing,Warehouse,BOD`
 - Column H (Status): `ACTIVE,INACTIVE,SUSPENDED`
 
 **Sheet: Software_Licenses_Template**
+
 - Column C (Department): `Sales,IT,HR,Marketing,Accounting,Purchasing,Warehouse,BOD`
 - Column F (License Type): `PERPETUAL,SUBSCRIPTION,TRIAL,EDUCATIONAL`
 - Column H (Status): `ACTIVE,INACTIVE,EXPIRED`
 
 **Sheet: Software_Contracts_Template**
+
 - Column C (Contract Type): `SERVICE,SOFTWARE,MAINTENANCE,SUPPORT,OTHER`
 - Column F (Currency): `VND,USD,EUR`
 - Column I (Auto Renewal): `YES,NO`
 - Column M (Status): `DRAFT,ACTIVE,EXPIRED,CANCELLED`
 
 **Sheet: Domain_Contracts_Template**
+
 - Column G (Auto Renewal): `YES,NO`
 - Column L (Status): `ACTIVE,EXPIRED,CANCELLED`
 
 **Sheet: Network_Devices_Template**
+
 - Column B (Device Type): `ROUTER,SWITCH,MODEM,ACCESS_POINT,FIREWALL`
 - Column M (Status): `ACTIVE,MAINTENANCE,OFFLINE,TESTING,DECOMMISSIONED`
 
 ### Bước 5: Protect Headers
 
 Protect Row 1 và Row 2 để không ai edit nhầm:
+
 1. Select Row 1-2
 2. Right click → Protect range
 3. Set permissions: **Only you**
@@ -140,12 +155,12 @@ Protect Row 1 và Row 2 để không ai edit nhầm:
 
 ## 🎨 Color Reference
 
-| Element | Background Color | Text Color |
-|---------|-----------------|------------|
-| Headers (Row 1) | `#4A86E8` (Blue) | White |
-| Data types (Row 2) | `#FFF2CC` (Yellow) | Black |
-| Example (Row 3) | `#F3F3F3` (Gray) | Black |
-| Data rows | White | Black |
+| Element            | Background Color   | Text Color |
+| ------------------ | ------------------ | ---------- |
+| Headers (Row 1)    | `#4A86E8` (Blue)   | White      |
+| Data types (Row 2) | `#FFF2CC` (Yellow) | Black      |
+| Example (Row 3)    | `#F3F3F3` (Gray)   | Black      |
+| Data rows          | White              | Black      |
 
 ---
 

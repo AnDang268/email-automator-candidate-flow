@@ -2,28 +2,28 @@
  * Bulk Master Data List Component
  * Unified pattern for all master data tabs with:
  * - Filter buttons (All/Active/Inactive)
- * - Bulk selection checkboxes  
+ * - Bulk selection checkboxes
  * - Bulk actions (Enable/Disable/Delete)
  * - Protection rules (active items cannot be deleted)
  * - Pagination support
  */
 
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { 
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import {
   CheckCircle,
   XCircle,
   Trash2,
-  Plus, 
+  Plus,
   Edit,
-  AlertTriangle 
-} from 'lucide-react';
-import { PaginationControls } from '@/components/ui/pagination-controls';
-import { toast } from '@/components/ui/use-toast';
-import { 
+  AlertTriangle,
+} from "lucide-react";
+import { PaginationControls } from "@/components/ui/pagination-controls";
+import { toast } from "@/components/ui/use-toast";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -32,9 +32,9 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from "@/components/ui/alert-dialog";
 
-type FilterType = 'all' | 'active' | 'inactive';
+type FilterType = "all" | "active" | "inactive";
 
 interface MasterDataItem {
   id?: string | number;
@@ -80,22 +80,26 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
   addButtonText = "Thêm mục",
   currentPage = 1,
   totalPages = 1,
-  onPageChange
+  onPageChange,
 }: BulkMasterDataListProps<T>) {
-  const [filterType, setFilterType] = useState<FilterType>('all');
-  const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
+  const [filterType, setFilterType] = useState<FilterType>("all");
+  const [selectedIds, setSelectedIds] = useState<Set<string | number>>(
+    new Set(),
+  );
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<T | null>(null);
 
   // Debug items and selection state
   useEffect(() => {
-    console.log('BulkMasterDataList items changed:', { 
-      title, 
-      itemsLength: items.length, 
-      sampleItem: items[0], 
-      itemIds: items.map(item => ({ id: item.id, type: typeof item.id })).slice(0, 3),
-      currentSelection: Array.from(selectedIds)
+    console.log("BulkMasterDataList items changed:", {
+      title,
+      itemsLength: items.length,
+      sampleItem: items[0],
+      itemIds: items
+        .map((item) => ({ id: item.id, type: typeof item.id }))
+        .slice(0, 3),
+      currentSelection: Array.from(selectedIds),
     });
     // Temporarily disable clearing selection to debug
     // setSelectedIds(_ => {
@@ -106,11 +110,11 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
   }, [items, title, selectedIds]);
 
   // Filter items based on current filter
-  const filteredItems = items.filter(item => {
+  const filteredItems = items.filter((item) => {
     switch (filterType) {
-      case 'active':
+      case "active":
         return item.is_active;
-      case 'inactive':
+      case "inactive":
         return !item.is_active;
       default:
         return true;
@@ -119,7 +123,7 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
 
   // Calculate counts
   const totalCount = items.length;
-  const activeCount = items.filter(item => item.is_active).length;
+  const activeCount = items.filter((item) => item.is_active).length;
   const inactiveCount = totalCount - activeCount;
 
   // Check if item is protected (only default items should be protected from deletion)
@@ -127,49 +131,79 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
 
   // Handle select all
   const handleSelectAll = (checked: boolean | string) => {
-    console.log('handleSelectAll called:', { checked, type: typeof checked, filteredItemsLength: filteredItems.length });
-    
-    setSelectedIds(prev => {
-      const isChecked = checked === true || checked === 'true';
-      
+    console.log("handleSelectAll called:", {
+      checked,
+      type: typeof checked,
+      filteredItemsLength: filteredItems.length,
+    });
+
+    setSelectedIds((prev) => {
+      const isChecked = checked === true || checked === "true";
+
       if (isChecked) {
         const selectableIds = filteredItems
-          .filter(item => !isProtected(item) && item.id !== undefined)
-          .map(item => item.id!)
+          .filter((item) => !isProtected(item) && item.id !== undefined)
+          .map((item) => item.id!)
           .filter((id): id is string | number => id !== undefined);
-        console.log('Selecting all IDs:', selectableIds, 'from filtered items:', filteredItems.length);
-        console.log('Protection check:', filteredItems.map(item => ({ 
-          id: item.id, 
-          name: item.label || item.name, 
-          isActive: item.is_active, 
-          isDefault: item.isDefault, 
-          isProtected: isProtected(item) 
-        })));
+        console.log(
+          "Selecting all IDs:",
+          selectableIds,
+          "from filtered items:",
+          filteredItems.length,
+        );
+        console.log(
+          "Protection check:",
+          filteredItems.map((item) => ({
+            id: item.id,
+            name: item.label || item.name,
+            isActive: item.is_active,
+            isDefault: item.isDefault,
+            isProtected: isProtected(item),
+          })),
+        );
         return new Set(selectableIds);
       } else {
-        console.log('Clearing all selections');
+        console.log("Clearing all selections");
         return new Set();
       }
     });
   };
 
   // Handle individual selection
-  const handleSelectToggle = (id: string | number, checked: boolean | string) => {
-    console.log('handleSelectToggle called:', { id, checked, type: typeof checked, currentSelected: Array.from(selectedIds) });
-    
+  const handleSelectToggle = (
+    id: string | number,
+    checked: boolean | string,
+  ) => {
+    console.log("handleSelectToggle called:", {
+      id,
+      checked,
+      type: typeof checked,
+      currentSelected: Array.from(selectedIds),
+    });
+
     // Force update by creating completely new Set
     setSelectedIds((prev: Set<string | number>) => {
       const newSelected = new Set(prev);
-      const isChecked = checked === true || checked === 'true';
-      
+      const isChecked = checked === true || checked === "true";
+
       if (isChecked) {
         newSelected.add(id);
-        console.log('Added to selection:', id, 'New selection:', Array.from(newSelected));
+        console.log(
+          "Added to selection:",
+          id,
+          "New selection:",
+          Array.from(newSelected),
+        );
       } else {
         newSelected.delete(id);
-        console.log('Removed from selection:', id, 'New selection:', Array.from(newSelected));
+        console.log(
+          "Removed from selection:",
+          id,
+          "New selection:",
+          Array.from(newSelected),
+        );
       }
-      
+
       return newSelected;
     });
   };
@@ -178,16 +212,16 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
   const handleBulkEnable = async (enabled: boolean) => {
     try {
       await onBulkEnable(Array.from(selectedIds), enabled);
-      
-      const action = enabled ? 'bật' : 'tắt';
+
+      const action = enabled ? "bật" : "tắt";
       toast({
         title: "Thành công",
         description: `Đã ${action} ${selectedIds.size} mục`,
       });
-      
+
       setSelectedIds(new Set());
     } catch (error) {
-      console.error('Bulk enable error:', error);
+      console.error("Bulk enable error:", error);
       toast({
         title: "Lỗi",
         description: "Không thể thực hiện thao tác hàng loạt",
@@ -199,8 +233,8 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
   // Handle bulk delete
   const handleBulkDelete = async () => {
     // Check for protected items
-    const protectedItems = Array.from(selectedIds).filter(id => {
-      const item = items.find(i => i.id === id);
+    const protectedItems = Array.from(selectedIds).filter((id) => {
+      const item = items.find((i) => i.id === id);
       return item && isProtected(item);
     });
 
@@ -219,16 +253,16 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
   const confirmBulkDelete = async () => {
     try {
       await onBulkDelete(Array.from(selectedIds));
-      
+
       toast({
         title: "Thành công",
         description: `Đã xóa ${selectedIds.size} mục`,
       });
-      
+
       setSelectedIds(new Set());
       setBulkDeleteDialogOpen(false);
     } catch (error) {
-      console.error('Bulk delete error:', error);
+      console.error("Bulk delete error:", error);
       toast({
         title: "Lỗi",
         description: "Không thể xóa các mục đã chọn",
@@ -247,26 +281,26 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
       });
       return;
     }
-    
+
     setItemToDelete(item);
     setDeleteDialogOpen(true);
   };
 
   const confirmSingleDelete = async () => {
     if (!itemToDelete || itemToDelete.id === undefined) return;
-    
+
     try {
       await onDelete(itemToDelete.id);
-      
+
       toast({
         title: "Thành công",
         description: "Đã xóa mục thành công",
       });
-      
+
       setDeleteDialogOpen(false);
       setItemToDelete(null);
     } catch (error) {
-      console.error('Delete error:', error);
+      console.error("Delete error:", error);
       toast({
         title: "Lỗi",
         description: "Không thể xóa mục này",
@@ -283,21 +317,27 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
           <Checkbox
             checked={item.id !== undefined && selectedIds.has(item.id)}
             onCheckedChange={(checked) => {
-              console.log('Individual checkbox clicked:', { 
-                itemId: item.id, 
+              console.log("Individual checkbox clicked:", {
+                itemId: item.id,
                 itemName: item.label || item.name,
-                checked, 
+                checked,
                 hasId: item.id !== undefined,
                 isProtected: isProtected(item),
-                currentSelection: Array.from(selectedIds)
+                currentSelection: Array.from(selectedIds),
               });
-              return item.id !== undefined && handleSelectToggle(item.id, checked);
+              return (
+                item.id !== undefined && handleSelectToggle(item.id, checked)
+              );
             }}
             disabled={isProtected(item) || item.id === undefined}
-            className={isProtected(item) || item.id === undefined ? 'opacity-50 cursor-not-allowed' : ''}
+            className={
+              isProtected(item) || item.id === undefined
+                ? "opacity-50 cursor-not-allowed"
+                : ""
+            }
             aria-label={`Select ${item.label || item.name}`}
           />
-          
+
           <div>
             <div className="flex items-center gap-2">
               <span className="font-medium">{item.label || item.name}</span>
@@ -307,10 +347,13 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
                 </Badge>
               )}
               <Badge variant={item.is_active ? "default" : "secondary"}>
-                {item.is_active ? 'Hoạt động' : 'Không hoạt động'}
+                {item.is_active ? "Hoạt động" : "Không hoạt động"}
               </Badge>
               {item.isDefault && (
-                <Badge variant="outline" className="bg-yellow-50 text-yellow-600 border-yellow-200">
+                <Badge
+                  variant="outline"
+                  className="bg-yellow-50 text-yellow-600 border-yellow-200"
+                >
                   Mặc định
                 </Badge>
               )}
@@ -322,7 +365,7 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
             )}
           </div>
         </div>
-        
+
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
@@ -337,7 +380,7 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
             size="sm"
             onClick={() => handleSingleDelete(item)}
             disabled={isProtected(item)}
-            className={`min-h-[40px] ${isProtected(item) ? 'opacity-50 cursor-not-allowed' : 'text-red-600 hover:text-red-700'}`}
+            className={`min-h-[40px] ${isProtected(item) ? "opacity-50 cursor-not-allowed" : "text-red-600 hover:text-red-700"}`}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -380,25 +423,25 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
         {/* Filter Buttons */}
         <div className="flex gap-2 flex-wrap">
           <Button
-            variant={filterType === 'all' ? 'default' : 'outline'}
+            variant={filterType === "all" ? "default" : "outline"}
             size="sm"
-            onClick={() => setFilterType('all')}
+            onClick={() => setFilterType("all")}
             className="min-h-[44px] md:min-h-[40px]"
           >
             Tất cả ({totalCount})
           </Button>
           <Button
-            variant={filterType === 'active' ? 'default' : 'outline'}
+            variant={filterType === "active" ? "default" : "outline"}
             size="sm"
-            onClick={() => setFilterType('active')}
+            onClick={() => setFilterType("active")}
             className="min-h-[44px] md:min-h-[40px]"
           >
             Hoạt động ({activeCount})
           </Button>
           <Button
-            variant={filterType === 'inactive' ? 'default' : 'outline'}
+            variant={filterType === "inactive" ? "default" : "outline"}
             size="sm"
-            onClick={() => setFilterType('inactive')}
+            onClick={() => setFilterType("inactive")}
             className="min-h-[44px] md:min-h-[40px]"
           >
             Không hoạt động ({inactiveCount})
@@ -409,14 +452,20 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <Checkbox
-              checked={selectedIds.size > 0 && selectedIds.size === filteredItems.filter(item => !isProtected(item) && item.id !== undefined).length}
+              checked={
+                selectedIds.size > 0 &&
+                selectedIds.size ===
+                  filteredItems.filter(
+                    (item) => !isProtected(item) && item.id !== undefined,
+                  ).length
+              }
               onCheckedChange={handleSelectAll}
               aria-label="Chọn tất cả"
             />
             <span className="text-sm text-muted-foreground">
               {selectedIds.size > 0
-                ? `Đã chọn ${selectedIds.size} / ${filteredItems.filter(item => !isProtected(item)).length}`
-                : 'Chọn tất cả'}
+                ? `Đã chọn ${selectedIds.size} / ${filteredItems.filter((item) => !isProtected(item)).length}`
+                : "Chọn tất cả"}
             </span>
           </div>
 
@@ -457,28 +506,29 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
 
       {/* Items List */}
       <div className="space-y-3">
-        {filteredItems.length === 0 ? (
-          emptyState || (
-            <Card className="p-8">
-              <div className="text-center">
-                <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">Không có dữ liệu</h3>
-                <p className="text-muted-foreground mb-4">
-                  {filterType === 'all' 
-                    ? 'Chưa có mục nào được tạo'
-                    : `Không có mục nào ở trạng thái ${filterType === 'active' ? 'hoạt động' : 'không hoạt động'}`
-                  }
-                </p>
-                <Button onClick={onAdd}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  {addButtonText}
-                </Button>
-              </div>
-            </Card>
-          )
-        ) : (
-          filteredItems.map(item => renderItem ? renderItem(item) : defaultRenderItem(item))
-        )}
+        {filteredItems.length === 0
+          ? emptyState || (
+              <Card className="p-8">
+                <div className="text-center">
+                  <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">
+                    Không có dữ liệu
+                  </h3>
+                  <p className="text-muted-foreground mb-4">
+                    {filterType === "all"
+                      ? "Chưa có mục nào được tạo"
+                      : `Không có mục nào ở trạng thái ${filterType === "active" ? "hoạt động" : "không hoạt động"}`}
+                  </p>
+                  <Button onClick={onAdd}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    {addButtonText}
+                  </Button>
+                </div>
+              </Card>
+            )
+          : filteredItems.map((item) =>
+              renderItem ? renderItem(item) : defaultRenderItem(item),
+            )}
       </div>
 
       {/* Pagination */}
@@ -499,31 +549,41 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
           <AlertDialogHeader>
             <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa "{itemToDelete?.label || itemToDelete?.name}"? 
-              Hành động này không thể hoàn tác.
+              Bạn có chắc chắn muốn xóa "
+              {itemToDelete?.label || itemToDelete?.name}"? Hành động này không
+              thể hoàn tác.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmSingleDelete} className="bg-red-600 hover:bg-red-700">
+            <AlertDialogAction
+              onClick={confirmSingleDelete}
+              className="bg-red-600 hover:bg-red-700"
+            >
               Xóa
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={bulkDeleteDialogOpen} onOpenChange={setBulkDeleteDialogOpen}>
+      <AlertDialog
+        open={bulkDeleteDialogOpen}
+        onOpenChange={setBulkDeleteDialogOpen}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Xác nhận xóa hàng loạt</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa {selectedIds.size} mục đã chọn? 
-              Hành động này không thể hoàn tác.
+              Bạn có chắc chắn muốn xóa {selectedIds.size} mục đã chọn? Hành
+              động này không thể hoàn tác.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmBulkDelete} className="bg-red-600 hover:bg-red-700">
+            <AlertDialogAction
+              onClick={confirmBulkDelete}
+              className="bg-red-600 hover:bg-red-700"
+            >
               Xóa {selectedIds.size} mục
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -23,13 +23,31 @@ import { usePermissions } from "@/hooks/usePermissions";
 import AddUserDialog from "@/components/AddUserDialog";
 import EditUserDialog from "@/components/EditUserDialog";
 import { CreateUserFromEmployeeDialog } from "@/components/CreateUserFromEmployeeDialog";
-import { Mail, KeyRound, UserCog, Lock, ChevronLeft, ChevronRight, MoreVertical, Shield, Trash2, Edit, Search } from "lucide-react";
+import {
+  Mail,
+  KeyRound,
+  UserCog,
+  Lock,
+  ChevronLeft,
+  ChevronRight,
+  MoreVertical,
+  Shield,
+  Trash2,
+  Edit,
+  Search,
+} from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { AuthEmailService } from "@/services/authEmailService";
 import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 import DeleteUserDialog from "@/components/DeleteUserDialog";
 import { UserPermissionOverrideDialog } from "@/components/UserPermissionOverrideDialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -37,7 +55,6 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-
 
 interface Profile {
   id: string;
@@ -61,13 +78,13 @@ interface Profile {
 
 // Column configurations for resizable table
 const tableColumns = [
-  { key: 'index', minWidth: 50, defaultWidth: 60 },
-  { key: 'email', minWidth: 200, defaultWidth: 250 },
-  { key: 'full_name', minWidth: 150, defaultWidth: 180 },
-  { key: 'role', minWidth: 120, defaultWidth: 150 },
-  { key: 'status', minWidth: 100, defaultWidth: 120 },
-  { key: 'created_at', minWidth: 100, defaultWidth: 130 },
-  { key: 'actions', minWidth: 250, defaultWidth: 300 },
+  { key: "index", minWidth: 50, defaultWidth: 60 },
+  { key: "email", minWidth: 200, defaultWidth: 250 },
+  { key: "full_name", minWidth: 150, defaultWidth: 180 },
+  { key: "role", minWidth: 120, defaultWidth: 150 },
+  { key: "status", minWidth: 100, defaultWidth: 120 },
+  { key: "created_at", minWidth: 100, defaultWidth: 130 },
+  { key: "actions", minWidth: 250, defaultWidth: 300 },
 ];
 
 const UserManagement = () => {
@@ -92,13 +109,14 @@ const UserManagement = () => {
   const { can, fetchUserPermissions } = usePermissions();
 
   // Resizable columns hook
-  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } = useResizableColumns({
-    columns: tableColumns,
-    storageKey: 'user-management-column-widths'
-  });
+  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } =
+    useResizableColumns({
+      columns: tableColumns,
+      storageKey: "user-management-column-widths",
+    });
 
   // Filtered Profiles
-  const filteredProfiles = profiles.filter(profile => {
+  const filteredProfiles = profiles.filter((profile) => {
     // Search Filter
     const searchLower = searchTerm.toLowerCase();
     const matchesSearch =
@@ -111,8 +129,20 @@ const UserManagement = () => {
 
     // Role Filter
     if (roleFilter !== "all") {
-      if (roleFilter === "admin" && profile.role !== "admin" && profile.role_code !== "super_admin" && profile.role_code !== "hr_admin") return false;
-      if (roleFilter === "user" && (profile.role === "admin" || profile.role_code === "super_admin" || profile.role_code === "hr_admin")) return false;
+      if (
+        roleFilter === "admin" &&
+        profile.role !== "admin" &&
+        profile.role_code !== "super_admin" &&
+        profile.role_code !== "hr_admin"
+      )
+        return false;
+      if (
+        roleFilter === "user" &&
+        (profile.role === "admin" ||
+          profile.role_code === "super_admin" ||
+          profile.role_code === "hr_admin")
+      )
+        return false;
     }
 
     // Status Filter
@@ -125,24 +155,30 @@ const UserManagement = () => {
   });
 
   const totalPages = Math.ceil(filteredProfiles.length / pageSize);
-  const paginatedProfiles = filteredProfiles.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const paginatedProfiles = filteredProfiles.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
 
   // Export functionality
   const { exportCSV, exportExcel, exportJSON } = useTableExport({
-    filename: 'users',
+    filename: "users",
     columns: [
-      { key: 'email', label: 'Email' },
-      { key: 'full_name', label: 'Họ tên' },
-      { key: 'role_code', label: 'Mã quyền' },
-      { key: 'role', label: 'Quyền' },
-      { key: 'is_active', label: 'Hoạt động', format: formatters.boolean },
-      { key: 'created_at', label: 'Ngày tạo', format: formatters.date },
-    ]
+      { key: "email", label: "Email" },
+      { key: "full_name", label: "Họ tên" },
+      { key: "role_code", label: "Mã quyền" },
+      { key: "role", label: "Quyền" },
+      { key: "is_active", label: "Hoạt động", format: formatters.boolean },
+      { key: "created_at", label: "Ngày tạo", format: formatters.date },
+    ],
   });
 
   // State for UserPermissionOverrideDialog
   const [permissionDialogOpen, setPermissionDialogOpen] = useState(false);
-  const [selectedUserForPermissions, setSelectedUserForPermissions] = useState<{ id: string; email: string } | null>(null);
+  const [selectedUserForPermissions, setSelectedUserForPermissions] = useState<{
+    id: string;
+    email: string;
+  } | null>(null);
 
   useEffect(() => {
     fetchProfiles();
@@ -171,11 +207,13 @@ const UserManagement = () => {
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .select(`
+        .select(
+          `
           id, email, full_name, role, role_code, is_active, created_at,
           phone, department, position, employee_code, office_location,
           manager_id, job_title, team, hire_date, employment_status
-        `)
+        `,
+        )
         .eq("is_system_user", true) // Only show system users (accounts)
         .order("created_at", { ascending: false });
 
@@ -203,26 +241,34 @@ const UserManagement = () => {
       setUpdating((prev) => new Set(prev).add(userId));
 
       // First try the RPC function
-      const { data: rpcData, error: rpcError } = await supabase.rpc('toggle_user_status_safe', {
-        user_id: userId,
-        new_status: !currentStatus
-      });
+      const { data: rpcData, error: rpcError } = await supabase.rpc(
+        "toggle_user_status_safe",
+        {
+          user_id: userId,
+          new_status: !currentStatus,
+        },
+      );
 
       if (rpcError || (rpcData && !rpcData.success)) {
-        console.warn("RPC failed, trying direct update:", rpcError || rpcData?.error);
+        console.warn(
+          "RPC failed, trying direct update:",
+          rpcError || rpcData?.error,
+        );
 
         // Fallback to direct database update
         const { error: updateError } = await supabase
-          .from('profiles')
+          .from("profiles")
           .update({
             is_active: !currentStatus,
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           })
-          .eq('id', userId);
+          .eq("id", userId);
 
         if (updateError) {
           console.error("Direct update failed:", updateError);
-          toast.error("Không thể cập nhật trạng thái người dùng: " + updateError.message);
+          toast.error(
+            "Không thể cập nhật trạng thái người dùng: " + updateError.message,
+          );
           return;
         }
 
@@ -271,10 +317,10 @@ const UserManagement = () => {
 
       // Update user role using RPC to avoid trigger issues
       const role_code = newRole === "admin" ? "super_admin" : "user";
-      const { data, error } = await supabase.rpc('update_user_role_safe', {
+      const { data, error } = await supabase.rpc("update_user_role_safe", {
         user_id: userId,
         new_role: newRole,
-        new_role_code: role_code
+        new_role_code: role_code,
       });
 
       if (error) {
@@ -315,20 +361,21 @@ const UserManagement = () => {
   const sendActivationEmail = async (email: string) => {
     try {
       // Find user profile to get full name
-      const profile = profiles.find(p => p.email === email);
+      const profile = profiles.find((p) => p.email === email);
       if (!profile) {
         toast.error("Không tìm thấy thông tin người dùng");
         return;
       }
 
       // Generate activation token
-      const activationToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+      const activationToken =
+        Math.random().toString(36).substring(2) + Date.now().toString(36);
 
       // Use new AuthEmailService for production email sending
       const success = await AuthEmailService.sendActivationEmail(
         email,
         profile.full_name || profile.email,
-        activationToken
+        activationToken,
       );
 
       if (!success) {
@@ -337,14 +384,17 @@ const UserManagement = () => {
       // Success toast is handled inside AuthEmailService
     } catch (error) {
       console.error("Error sending activation email:", error);
-      toast.error("Lỗi khi gửi email kích hoạt: " + (error instanceof Error ? error.message : 'Unknown error'));
+      toast.error(
+        "Lỗi khi gửi email kích hoạt: " +
+          (error instanceof Error ? error.message : "Unknown error"),
+      );
     }
   };
 
   const sendPasswordResetEmail = async (email: string) => {
     try {
       // Find user profile to confirm they exist
-      const profile = profiles.find(p => p.email === email);
+      const profile = profiles.find((p) => p.email === email);
       if (!profile) {
         toast.error("Không tìm thấy thông tin người dùng");
         return;
@@ -352,7 +402,7 @@ const UserManagement = () => {
 
       // Confirm action with user
       const confirmReset = window.confirm(
-        `Bạn có chắc chắn muốn gửi email đặt lại mật khẩu cho:\n\n${profile.full_name || 'User'} (${email})\n\nEmail sẽ được gửi đến hộp thư của người dùng.`
+        `Bạn có chắc chắn muốn gửi email đặt lại mật khẩu cho:\n\n${profile.full_name || "User"} (${email})\n\nEmail sẽ được gửi đến hộp thư của người dùng.`,
       );
 
       if (!confirmReset) {
@@ -371,7 +421,10 @@ const UserManagement = () => {
       // Success toast is handled inside AuthEmailService
     } catch (error) {
       console.error("Error sending password reset email:", error);
-      toast.error("Lỗi khi gửi email đặt lại mật khẩu: " + (error instanceof Error ? error.message : 'Unknown error'));
+      toast.error(
+        "Lỗi khi gửi email đặt lại mật khẩu: " +
+          (error instanceof Error ? error.message : "Unknown error"),
+      );
     }
   };
 
@@ -507,7 +560,7 @@ const UserManagement = () => {
                   width={columnWidths.index || 60}
                   minWidth={50}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'index'}
+                  isResizing={resizingColumn === "index"}
                 >
                   STT
                 </ResizableTableHead>
@@ -516,7 +569,7 @@ const UserManagement = () => {
                   width={columnWidths.email}
                   minWidth={200}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'email'}
+                  isResizing={resizingColumn === "email"}
                 >
                   Email
                 </ResizableTableHead>
@@ -525,7 +578,7 @@ const UserManagement = () => {
                   width={columnWidths.full_name}
                   minWidth={150}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'full_name'}
+                  isResizing={resizingColumn === "full_name"}
                 >
                   Họ tên
                 </ResizableTableHead>
@@ -534,7 +587,7 @@ const UserManagement = () => {
                   width={columnWidths.role}
                   minWidth={120}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'role'}
+                  isResizing={resizingColumn === "role"}
                 >
                   Quyền
                 </ResizableTableHead>
@@ -543,7 +596,7 @@ const UserManagement = () => {
                   width={columnWidths.status}
                   minWidth={100}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'status'}
+                  isResizing={resizingColumn === "status"}
                 >
                   Trạng thái
                 </ResizableTableHead>
@@ -552,7 +605,7 @@ const UserManagement = () => {
                   width={columnWidths.created_at}
                   minWidth={100}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'created_at'}
+                  isResizing={resizingColumn === "created_at"}
                 >
                   Ngày tạo
                 </ResizableTableHead>
@@ -561,7 +614,7 @@ const UserManagement = () => {
                   width={columnWidths.actions}
                   minWidth={250}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'actions'}
+                  isResizing={resizingColumn === "actions"}
                 >
                   Thao tác
                 </ResizableTableHead>
@@ -572,7 +625,7 @@ const UserManagement = () => {
                 paginatedProfiles.map((profile, idx) => (
                   <TableRow key={profile.id}>
                     <TableCell className="font-mono text-xs text-slate-400">
-                      {((currentPage - 1) * pageSize) + idx + 1}
+                      {(currentPage - 1) * pageSize + idx + 1}
                     </TableCell>
                     <TableCell className="font-medium">
                       {profile.email}
@@ -583,19 +636,26 @@ const UserManagement = () => {
                     <TableCell>
                       <Badge
                         variant={
-                          profile.role === "admin" || profile.role_code === "super_admin" || profile.role_code === "hr_admin"
+                          profile.role === "admin" ||
+                          profile.role_code === "super_admin" ||
+                          profile.role_code === "hr_admin"
                             ? "destructive"
                             : "secondary"
                         }
                       >
                         {profile.role_code
-                          ? (profile.role_code === "super_admin" ? "👑 Super Admin"
-                            : profile.role_code === "hr_admin" ? "🛡️ HR Admin"
-                              : profile.role_code === "hr_staff" ? "👥 HR Staff"
-                                : profile.role_code === "vote_admin" ? "🗳️ Vote Admin"
-                                  : "👀 User")
-                          : (profile.role === "admin" ? "Admin" : "User")
-                        }
+                          ? profile.role_code === "super_admin"
+                            ? "👑 Super Admin"
+                            : profile.role_code === "hr_admin"
+                              ? "🛡️ HR Admin"
+                              : profile.role_code === "hr_staff"
+                                ? "👥 HR Staff"
+                                : profile.role_code === "vote_admin"
+                                  ? "🗳️ Vote Admin"
+                                  : "👀 User"
+                          : profile.role === "admin"
+                            ? "Admin"
+                            : "User"}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -604,16 +664,17 @@ const UserManagement = () => {
                           id={`user-status-${profile.id}`}
                           checked={profile.is_active}
                           onCheckedChange={() =>
-                            toggleUserStatus(
-                              profile.id,
-                              profile.is_active,
-                            )
+                            toggleUserStatus(profile.id, profile.is_active)
                           }
-                          disabled={updating.has(profile.id) || profile.id === user?.id}
+                          disabled={
+                            updating.has(profile.id) || profile.id === user?.id
+                          }
                           aria-label={`Bật/tắt trạng thái hoạt động cho ${profile.full_name || profile.email}`}
                           className="data-[state=checked]:bg-emerald-600 scale-90"
                         />
-                        <span className={`text-xs font-semibold ${profile.is_active ? "text-emerald-600" : "text-slate-400"}`}>
+                        <span
+                          className={`text-xs font-semibold ${profile.is_active ? "text-emerald-600" : "text-slate-400"}`}
+                        >
                           {profile.is_active ? "Hoạt động" : "Vô hiệu"}
                         </span>
                       </div>
@@ -631,7 +692,11 @@ const UserManagement = () => {
                               userName={profile.full_name || profile.email}
                               onPasswordChanged={fetchProfiles}
                               trigger={
-                                <Button variant="outline" size="sm" className="h-8 gap-1.5 text-primary border-primary/20 hover:bg-primary/5 text-xs font-medium">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 gap-1.5 text-primary border-primary/20 hover:bg-primary/5 text-xs font-medium"
+                                >
                                   <Lock className="w-3.5 h-3.5" />
                                   Đổi mật khẩu
                                 </Button>
@@ -647,7 +712,11 @@ const UserManagement = () => {
                               profile={profile}
                               onUserUpdated={fetchProfiles}
                               trigger={
-                                <Button variant="outline" size="sm" className="h-8 text-xs font-medium border-slate-200 hover:bg-slate-50">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 text-xs font-medium border-slate-200 hover:bg-slate-50"
+                                >
                                   <Edit className="w-3.5 h-3.5 mr-1" />
                                   Sửa
                                 </Button>
@@ -655,7 +724,11 @@ const UserManagement = () => {
                             />
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-slate-900 rounded-md">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-slate-500 hover:text-slate-900 rounded-md"
+                                >
                                   <MoreVertical className="w-4 h-4" />
                                   <span className="sr-only">Thao tác khác</span>
                                 </Button>
@@ -664,8 +737,11 @@ const UserManagement = () => {
                                 <DropdownMenuItem
                                   onSelect={(e) => {
                                     e.preventDefault();
-                                    const currentRole = profile.role_code || profile.role;
-                                    const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                    const currentRole =
+                                      profile.role_code || profile.role;
+                                    const isAdmin =
+                                      currentRole === "super_admin" ||
+                                      currentRole === "admin";
                                     updateUserRole(
                                       profile.id,
                                       isAdmin ? "user" : "admin",
@@ -677,15 +753,25 @@ const UserManagement = () => {
                                   <Shield className="w-4 h-4 text-slate-500" />
                                   <span>
                                     {(() => {
-                                      const currentRole = profile.role_code || profile.role;
-                                      const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                      return isAdmin ? "Hạ quyền xuống User" : "Nâng quyền lên Admin";
+                                      const currentRole =
+                                        profile.role_code || profile.role;
+                                      const isAdmin =
+                                        currentRole === "super_admin" ||
+                                        currentRole === "admin";
+                                      return isAdmin
+                                        ? "Hạ quyền xuống User"
+                                        : "Nâng quyền lên Admin";
                                     })()}
                                   </span>
                                 </DropdownMenuItem>
 
                                 <DropdownMenuItem
-                                  onSelect={() => openPermissionDialog(profile.id, profile.email)}
+                                  onSelect={() =>
+                                    openPermissionDialog(
+                                      profile.id,
+                                      profile.email,
+                                    )
+                                  }
                                   disabled={updating.has(profile.id)}
                                   className="cursor-pointer gap-2 py-2"
                                 >
@@ -696,7 +782,9 @@ const UserManagement = () => {
                                 <DropdownMenuSeparator />
 
                                 <DropdownMenuItem
-                                  onSelect={() => sendActivationEmail(profile.email)}
+                                  onSelect={() =>
+                                    sendActivationEmail(profile.email)
+                                  }
                                   disabled={updating.has(profile.id)}
                                   className="cursor-pointer gap-2 py-2"
                                 >
@@ -705,7 +793,9 @@ const UserManagement = () => {
                                 </DropdownMenuItem>
 
                                 <DropdownMenuItem
-                                  onSelect={() => sendPasswordResetEmail(profile.email)}
+                                  onSelect={() =>
+                                    sendPasswordResetEmail(profile.email)
+                                  }
                                   disabled={updating.has(profile.id)}
                                   className="cursor-pointer gap-2 py-2"
                                 >
@@ -735,7 +825,9 @@ const UserManagement = () => {
                                     <DeleteUserDialog
                                       userId={profile.id}
                                       userEmail={profile.email}
-                                      userName={profile.full_name || profile.email}
+                                      userName={
+                                        profile.full_name || profile.email
+                                      }
                                       onUserDeleted={fetchProfiles}
                                       trigger={
                                         <DropdownMenuItem
@@ -769,11 +861,14 @@ const UserManagement = () => {
                   <TableCell colSpan={7} className="h-24 text-center">
                     <div className="flex flex-col items-center justify-center text-muted-foreground gap-2">
                       <p>Không tìm thấy người dùng nào phù hợp.</p>
-                      <Button variant="link" onClick={() => {
-                        setSearchTerm("");
-                        setRoleFilter("all");
-                        setStatusFilter("all");
-                      }}>
+                      <Button
+                        variant="link"
+                        onClick={() => {
+                          setSearchTerm("");
+                          setRoleFilter("all");
+                          setStatusFilter("all");
+                        }}
+                      >
                         Xóa bộ lọc
                       </Button>
                     </div>
@@ -787,12 +882,44 @@ const UserManagement = () => {
         {totalPages > 1 && (
           <div className="flex items-center justify-between px-4 py-3 bg-white border-t">
             <div className="text-xs text-muted-foreground">
-              Hiển thị <span className="font-semibold text-foreground">{((currentPage - 1) * pageSize) + 1}</span> đến <span className="font-semibold text-foreground">{Math.min(currentPage * pageSize, filteredProfiles.length)}</span> trong số <span className="font-semibold text-foreground">{filteredProfiles.length}</span> người dùng
+              Hiển thị{" "}
+              <span className="font-semibold text-foreground">
+                {(currentPage - 1) * pageSize + 1}
+              </span>{" "}
+              đến{" "}
+              <span className="font-semibold text-foreground">
+                {Math.min(currentPage * pageSize, filteredProfiles.length)}
+              </span>{" "}
+              trong số{" "}
+              <span className="font-semibold text-foreground">
+                {filteredProfiles.length}
+              </span>{" "}
+              người dùng
             </div>
             <div className="flex gap-1">
-              <Button variant="outline" size="icon" className="w-8 h-8" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}><ChevronLeft className="w-4 h-4" /></Button>
-              <div className="flex items-center px-3 text-sm font-medium">{currentPage} / {totalPages}</div>
-              <Button variant="outline" size="icon" className="w-8 h-8" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}><ChevronRight className="w-4 h-4" /></Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="w-8 h-8"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <div className="flex items-center px-3 text-sm font-medium">
+                {currentPage} / {totalPages}
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                className="w-8 h-8"
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
+                disabled={currentPage === totalPages}
+              >
+                <ChevronRight className="w-4 h-4" />
+              </Button>
             </div>
           </div>
         )}

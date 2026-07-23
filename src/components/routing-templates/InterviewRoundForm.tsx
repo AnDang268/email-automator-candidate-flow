@@ -4,14 +4,14 @@
  * Form to add/edit interview rounds within a routing template
  */
 
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Plus } from 'lucide-react';
-import { InterviewerMultiSelect } from './InterviewerMultiSelect';
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Plus } from "lucide-react";
+import { InterviewerMultiSelect } from "./InterviewerMultiSelect";
 
 export interface InterviewRoundFormData {
   stage: string;
@@ -39,12 +39,12 @@ export function InterviewRoundForm({
   onCancel,
   initialData,
   isEditing = false,
-  departmentId
+  departmentId,
 }: InterviewRoundFormProps) {
   const [formData, setFormData] = useState<InterviewRoundFormData>(
     initialData || {
-      stage: '',
-      stage_name: '',
+      stage: "",
+      stage_name: "",
       requires_interviewer: false,
       default_roles: [],
       min_interviewers: null,
@@ -52,16 +52,16 @@ export function InterviewRoundForm({
       auto_assign: false,
       is_final_stage: false,
       assigned_interviewer_ids: [],
-      auto_select_from_pool: true
-    }
+      auto_select_from_pool: true,
+    },
   );
 
-  const [rolesInput, setRolesInput] = useState('');
+  const [rolesInput, setRolesInput] = useState("");
 
   useEffect(() => {
     if (initialData) {
       setFormData(initialData);
-      setRolesInput(initialData.default_roles.join(', '));
+      setRolesInput(initialData.default_roles.join(", "));
     }
   }, [initialData]);
 
@@ -70,20 +70,20 @@ export function InterviewRoundForm({
 
     // Parse roles from input
     const roles = rolesInput
-      .split(',')
-      .map(r => r.trim())
-      .filter(r => r.length > 0);
+      .split(",")
+      .map((r) => r.trim())
+      .filter((r) => r.length > 0);
 
     onSubmit({
       ...formData,
-      default_roles: roles
+      default_roles: roles,
     });
 
     // Reset form if not editing
     if (!isEditing) {
       setFormData({
-        stage: '',
-        stage_name: '',
+        stage: "",
+        stage_name: "",
         requires_interviewer: false,
         default_roles: [],
         min_interviewers: null,
@@ -91,9 +91,9 @@ export function InterviewRoundForm({
         auto_assign: false,
         is_final_stage: false,
         assigned_interviewer_ids: [],
-        auto_select_from_pool: true
+        auto_select_from_pool: true,
       });
-      setRolesInput('');
+      setRolesInput("");
     }
   };
 
@@ -101,7 +101,7 @@ export function InterviewRoundForm({
     <Card>
       <CardHeader>
         <CardTitle className="text-base">
-          {isEditing ? 'Sửa vòng phỏng vấn' : 'Thêm vòng phỏng vấn mới'}
+          {isEditing ? "Sửa vòng phỏng vấn" : "Thêm vòng phỏng vấn mới"}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -112,7 +112,9 @@ export function InterviewRoundForm({
               <Input
                 id="stage"
                 value={formData.stage}
-                onChange={(e) => setFormData({ ...formData, stage: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, stage: e.target.value })
+                }
                 placeholder="screening, interview_r1, ..."
                 required
               />
@@ -126,7 +128,9 @@ export function InterviewRoundForm({
               <Input
                 id="stage_name"
                 value={formData.stage_name}
-                onChange={(e) => setFormData({ ...formData, stage_name: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, stage_name: e.target.value })
+                }
                 placeholder="Sàng lọc CV, Phỏng vấn vòng 1, ..."
                 required
               />
@@ -165,16 +169,20 @@ export function InterviewRoundForm({
           {formData.requires_interviewer && (
             <div className="grid grid-cols-2 gap-4 p-3 bg-blue-50 rounded-lg">
               <div>
-                <Label htmlFor="min_interviewers">Số interviewer tối thiểu</Label>
+                <Label htmlFor="min_interviewers">
+                  Số interviewer tối thiểu
+                </Label>
                 <Input
                   id="min_interviewers"
                   type="number"
                   min="0"
-                  value={formData.min_interviewers || ''}
+                  value={formData.min_interviewers || ""}
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      min_interviewers: e.target.value ? parseInt(e.target.value) : null
+                      min_interviewers: e.target.value
+                        ? parseInt(e.target.value)
+                        : null,
                     })
                   }
                 />
@@ -186,11 +194,13 @@ export function InterviewRoundForm({
                   id="max_interviewers"
                   type="number"
                   min="0"
-                  value={formData.max_interviewers || ''}
+                  value={formData.max_interviewers || ""}
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      max_interviewers: e.target.value ? parseInt(e.target.value) : null
+                      max_interviewers: e.target.value
+                        ? parseInt(e.target.value)
+                        : null,
                     })
                   }
                 />
@@ -227,7 +237,9 @@ export function InterviewRoundForm({
 
               <div className="flex items-center justify-between space-x-2 p-3 bg-white rounded border">
                 <div className="space-y-0.5">
-                  <Label htmlFor="auto_select_from_pool">Tự động chọn từ pool</Label>
+                  <Label htmlFor="auto_select_from_pool">
+                    Tự động chọn từ pool
+                  </Label>
                   <p className="text-xs text-muted-foreground">
                     Tự động chọn người rảnh nhất từ danh sách được phép
                   </p>
@@ -267,7 +279,7 @@ export function InterviewRoundForm({
             )}
             <Button type="submit">
               {isEditing ? (
-                'Cập nhật'
+                "Cập nhật"
               ) : (
                 <>
                   <Plus className="h-4 w-4 mr-2" />

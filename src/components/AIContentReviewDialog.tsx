@@ -1,6 +1,6 @@
 /**
  * 📝 AI Content Review Dialog
- * 
+ *
  * Bước review bắt buộc khi AI generate content:
  * - So sánh nội dung gốc vs AI
  * - Highlight changes và improvements
@@ -8,24 +8,24 @@
  * - Manual edit capability
  */
 
-import { useState, useEffect } from 'react';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogHeader, 
-  DialogTitle 
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   CheckCircle,
   XCircle,
@@ -38,10 +38,10 @@ import {
   Mail,
   Zap,
   RotateCcw,
-  Save
-} from 'lucide-react';
-import { GeneratedEmailContent } from '@/services/aiEmailContentGenerator';
-import DOMPurify from 'dompurify';
+  Save,
+} from "lucide-react";
+import { GeneratedEmailContent } from "@/services/aiEmailContentGenerator";
+import DOMPurify from "dompurify";
 
 export interface ReviewContent {
   original: {
@@ -77,19 +77,19 @@ export interface AIContentReviewDialogProps {
   };
 }
 
-type ReviewStep = 'comparison' | 'editing' | 'final_review';
+type ReviewStep = "comparison" | "editing" | "final_review";
 
 export default function AIContentReviewDialog({
   open,
   onOpenChange,
   reviewContent,
   onReviewComplete,
-  reviewerInfo = { name: 'User', role: 'HR' }
+  reviewerInfo = { name: "User", role: "HR" },
 }: AIContentReviewDialogProps) {
-  const [currentStep, setCurrentStep] = useState<ReviewStep>('comparison');
-  const [reviewedSubject, setReviewedSubject] = useState('');
-  const [reviewedContent, setReviewedContent] = useState('');
-  const [reviewNotes, setReviewNotes] = useState('');
+  const [currentStep, setCurrentStep] = useState<ReviewStep>("comparison");
+  const [reviewedSubject, setReviewedSubject] = useState("");
+  const [reviewedContent, setReviewedContent] = useState("");
+  const [reviewNotes, setReviewNotes] = useState("");
   const [isEditMode, setIsEditMode] = useState(false);
   const [modifications, setModifications] = useState<string[]>([]);
   const [showDiff, setShowDiff] = useState(true);
@@ -100,10 +100,10 @@ export default function AIContentReviewDialog({
     if (open && reviewContent) {
       setReviewedSubject(reviewContent.aiGenerated.subject);
       setReviewedContent(reviewContent.aiGenerated.textBody);
-      setCurrentStep('comparison');
+      setCurrentStep("comparison");
       setIsEditMode(false);
       setModifications([]);
-      setReviewNotes('');
+      setReviewNotes("");
     }
   }, [open, reviewContent]);
 
@@ -119,7 +119,7 @@ export default function AIContentReviewDialog({
   const processVariables = (content: string): string => {
     let processed = content;
     Object.entries(templateVariables).forEach(([key, value]) => {
-      const regex = new RegExp(`\\{\\{${key}\\}\\}`, 'g');
+      const regex = new RegExp(`\\{\\{${key}\\}\\}`, "g");
       processed = processed.replace(regex, value || `[${key}]`);
     });
     return processed;
@@ -129,16 +129,20 @@ export default function AIContentReviewDialog({
    * Generate content diff highlights
    */
   const generateDiff = () => {
-    const originalLines = original.content.split('\n');
-    const aiLines = aiGenerated.textBody.split('\n');
-    
+    const originalLines = original.content.split("\n");
+    const aiLines = aiGenerated.textBody.split("\n");
+
     // Simple diff - highlight major changes
     const changes = {
-      added: aiLines.filter(line => !originalLines.some(ol => ol.trim() === line.trim())),
-      removed: originalLines.filter(line => !aiLines.some(al => al.trim() === line.trim())),
-      modified: []
+      added: aiLines.filter(
+        (line) => !originalLines.some((ol) => ol.trim() === line.trim()),
+      ),
+      removed: originalLines.filter(
+        (line) => !aiLines.some((al) => al.trim() === line.trim()),
+      ),
+      modified: [],
     };
-    
+
     return changes;
   };
 
@@ -153,14 +157,14 @@ export default function AIContentReviewDialog({
       finalContent: {
         subject: reviewedSubject,
         content: reviewedContent,
-        isHtml: original.isHtml
+        isHtml: original.isHtml,
       },
       reviewNotes,
       modifications: modifications.length > 0 ? modifications : undefined,
       reviewedAt: new Date().toISOString(),
-      reviewedBy: `${reviewerInfo.name} (${reviewerInfo.role})`
+      reviewedBy: `${reviewerInfo.name} (${reviewerInfo.role})`,
     };
-    
+
     onReviewComplete(result);
     onOpenChange(false);
   };
@@ -174,13 +178,13 @@ export default function AIContentReviewDialog({
       finalContent: {
         subject: original.subject,
         content: original.content,
-        isHtml: original.isHtml
+        isHtml: original.isHtml,
       },
       reviewNotes,
       reviewedAt: new Date().toISOString(),
-      reviewedBy: `${reviewerInfo.name} (${reviewerInfo.role})`
+      reviewedBy: `${reviewerInfo.name} (${reviewerInfo.role})`,
     };
-    
+
     onReviewComplete(result);
     onOpenChange(false);
   };
@@ -190,16 +194,19 @@ export default function AIContentReviewDialog({
    */
   const handleEdit = () => {
     setIsEditMode(true);
-    setCurrentStep('editing');
+    setCurrentStep("editing");
   };
 
   /**
    * Save manual edits
    */
   const handleSaveEdits = () => {
-    setModifications(prev => [...prev, `Manual edit at ${new Date().toLocaleTimeString()}`]);
+    setModifications((prev) => [
+      ...prev,
+      `Manual edit at ${new Date().toLocaleTimeString()}`,
+    ]);
     setIsEditMode(false);
-    setCurrentStep('final_review');
+    setCurrentStep("final_review");
   };
 
   /**
@@ -219,19 +226,26 @@ export default function AIContentReviewDialog({
             <Bot className="h-5 w-5 text-purple-600" />
             Review AI Generated Content
             <Badge variant={needsReview ? "destructive" : "secondary"}>
-              {needsReview ? 'Needs Review' : 'High Confidence'}
+              {needsReview ? "Needs Review" : "High Confidence"}
             </Badge>
           </DialogTitle>
           <DialogDescription>
-            AI đã tạo nội dung email với độ tin cậy {(aiConfidence * 100).toFixed(1)}%. 
-            Vui lòng review và phê duyệt trước khi gửi.
+            AI đã tạo nội dung email với độ tin cậy{" "}
+            {(aiConfidence * 100).toFixed(1)}%. Vui lòng review và phê duyệt
+            trước khi gửi.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-hidden">
-          <Tabs value={currentStep} onValueChange={(value) => setCurrentStep(value as ReviewStep)}>
+          <Tabs
+            value={currentStep}
+            onValueChange={(value) => setCurrentStep(value as ReviewStep)}
+          >
             <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="comparison" className="flex items-center gap-2">
+              <TabsTrigger
+                value="comparison"
+                className="flex items-center gap-2"
+              >
                 <Eye className="h-4 w-4" />
                 So sánh
               </TabsTrigger>
@@ -239,7 +253,10 @@ export default function AIContentReviewDialog({
                 <Edit3 className="h-4 w-4" />
                 Chỉnh sửa
               </TabsTrigger>
-              <TabsTrigger value="final_review" className="flex items-center gap-2">
+              <TabsTrigger
+                value="final_review"
+                className="flex items-center gap-2"
+              >
                 <CheckCircle className="h-4 w-4" />
                 Final Review
               </TabsTrigger>
@@ -251,8 +268,9 @@ export default function AIContentReviewDialog({
                 <Alert variant="destructive">
                   <AlertTriangle className="h-4 w-4" />
                   <AlertDescription>
-                    <strong>Cần review cẩn thận!</strong> AI confidence thấp ({(aiConfidence * 100).toFixed(1)}%). 
-                    Vui lòng kiểm tra kỹ nội dung trước khi phê duyệt.
+                    <strong>Cần review cẩn thận!</strong> AI confidence thấp (
+                    {(aiConfidence * 100).toFixed(1)}%). Vui lòng kiểm tra kỹ
+                    nội dung trước khi phê duyệt.
                   </AlertDescription>
                 </Alert>
               )}
@@ -271,13 +289,17 @@ export default function AIContentReviewDialog({
                     <ScrollArea className="h-[400px]">
                       <div className="space-y-4">
                         <div>
-                          <Label className="text-xs font-medium">Subject:</Label>
+                          <Label className="text-xs font-medium">
+                            Subject:
+                          </Label>
                           <div className="p-2 bg-gray-50 rounded text-sm">
                             {processVariables(original.subject)}
                           </div>
                         </div>
                         <div>
-                          <Label className="text-xs font-medium">Content:</Label>
+                          <Label className="text-xs font-medium">
+                            Content:
+                          </Label>
                           <div className="p-3 bg-gray-50 rounded text-sm whitespace-pre-wrap">
                             {processVariables(original.content)}
                           </div>
@@ -302,13 +324,17 @@ export default function AIContentReviewDialog({
                     <ScrollArea className="h-[400px]">
                       <div className="space-y-4">
                         <div>
-                          <Label className="text-xs font-medium">Subject:</Label>
+                          <Label className="text-xs font-medium">
+                            Subject:
+                          </Label>
                           <div className="p-2 bg-purple-50 rounded text-sm">
                             {aiGenerated.subject}
                           </div>
                         </div>
                         <div>
-                          <Label className="text-xs font-medium">Content:</Label>
+                          <Label className="text-xs font-medium">
+                            Content:
+                          </Label>
                           <div className="p-3 bg-purple-50 rounded text-sm whitespace-pre-wrap">
                             {aiGenerated.textBody}
                           </div>
@@ -328,17 +354,25 @@ export default function AIContentReviewDialog({
                         <Zap className="h-4 w-4" />
                         AI Improvements
                       </span>
-                      <Switch checked={showDiff} onCheckedChange={setShowDiff} />
+                      <Switch
+                        checked={showDiff}
+                        onCheckedChange={setShowDiff}
+                      />
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
                       {diff.added.length > 0 && (
                         <div>
-                          <Badge variant="secondary" className="mb-2">Added ({diff.added.length})</Badge>
+                          <Badge variant="secondary" className="mb-2">
+                            Added ({diff.added.length})
+                          </Badge>
                           <div className="text-sm space-y-1">
                             {diff.added.slice(0, 3).map((line, i) => (
-                              <div key={i} className="p-2 bg-green-50 border-l-2 border-green-500 text-green-800">
+                              <div
+                                key={i}
+                                className="p-2 bg-green-50 border-l-2 border-green-500 text-green-800"
+                              >
                                 + {line.trim()}
                               </div>
                             ))}
@@ -353,14 +387,18 @@ export default function AIContentReviewDialog({
 
                       {aiGenerated.suggestions.improvements.length > 0 && (
                         <div>
-                          <Badge variant="outline" className="mb-2">AI Suggestions</Badge>
+                          <Badge variant="outline" className="mb-2">
+                            AI Suggestions
+                          </Badge>
                           <ul className="text-sm space-y-1">
-                            {aiGenerated.suggestions.improvements.map((improvement, i) => (
-                              <li key={i} className="flex items-start gap-2">
-                                <AlertTriangle className="h-3 w-3 mt-0.5 text-amber-500" />
-                                {improvement}
-                              </li>
-                            ))}
+                            {aiGenerated.suggestions.improvements.map(
+                              (improvement, i) => (
+                                <li key={i} className="flex items-start gap-2">
+                                  <AlertTriangle className="h-3 w-3 mt-0.5 text-amber-500" />
+                                  {improvement}
+                                </li>
+                              ),
+                            )}
                           </ul>
                         </div>
                       )}
@@ -425,7 +463,8 @@ export default function AIContentReviewDialog({
               <Alert>
                 <CheckCircle className="h-4 w-4" />
                 <AlertDescription>
-                  <strong>Final Review:</strong> Vui lòng kiểm tra lần cuối trước khi phê duyệt.
+                  <strong>Final Review:</strong> Vui lòng kiểm tra lần cuối
+                  trước khi phê duyệt.
                 </AlertDescription>
               </Alert>
 
@@ -456,7 +495,9 @@ export default function AIContentReviewDialog({
 
                     {modifications.length > 0 && (
                       <div>
-                        <Label className="font-medium">Modifications Made:</Label>
+                        <Label className="font-medium">
+                          Modifications Made:
+                        </Label>
                         <ul className="mt-1 text-sm space-y-1">
                           {modifications.map((mod, i) => (
                             <li key={i} className="flex items-center gap-2">
@@ -489,21 +530,24 @@ export default function AIContentReviewDialog({
             <User className="h-4 w-4" />
             Reviewer: {reviewerInfo.name} ({reviewerInfo.role})
           </div>
-          
+
           <div className="flex gap-2">
             <Button variant="outline" onClick={handleReject}>
               <XCircle className="h-4 w-4 mr-1" />
               Từ chối (dùng gốc)
             </Button>
-            
-            {currentStep === 'comparison' && (
+
+            {currentStep === "comparison" && (
               <Button variant="secondary" onClick={handleEdit}>
                 <Edit3 className="h-4 w-4 mr-1" />
                 Chỉnh sửa
               </Button>
             )}
-            
-            <Button onClick={handleApprove} className="bg-green-600 hover:bg-green-700">
+
+            <Button
+              onClick={handleApprove}
+              className="bg-green-600 hover:bg-green-700"
+            >
               <CheckCircle className="h-4 w-4 mr-1" />
               Phê duyệt & Gửi
             </Button>

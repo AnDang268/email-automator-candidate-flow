@@ -1,30 +1,30 @@
 /**
  * 🔐 Wiki Portal Permissions Hook
- * 
+ *
  * Custom hook to check wiki portal permissions for current user
  * Integrates with relational permission system
  */
 
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
-import { logger } from '@/utils/logger';
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { logger } from "@/utils/logger";
 
 interface WikiPermissions {
   // Module access
   canAccessWiki: boolean;
-  
+
   // Public page permissions
   canViewPublicList: boolean;
   canSearchWiki: boolean;
   canFilterWiki: boolean;
-  
+
   // Detail page permissions
   canViewDetail: boolean;
   canAcknowledge: boolean;
   canDownloadPDF: boolean;
   canSharePost: boolean;
-  
+
   // Admin permissions
   canAccessAdmin: boolean;
   canCreatePost: boolean;
@@ -33,7 +33,7 @@ interface WikiPermissions {
   canPublishPost: boolean;
   canUploadFiles: boolean;
   canManageCategories: boolean;
-  
+
   // Notification permissions
   canViewNotifications: boolean;
   canMarkAsRead: boolean;
@@ -47,8 +47,12 @@ interface WikiPermissions {
 export function useWikiPermissions() {
   const { user } = useAuth();
 
-  const { data: permissions, isLoading, error } = useQuery({
-    queryKey: ['wikiPermissions', user?.id],
+  const {
+    data: permissions,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["wikiPermissions", user?.id],
     queryFn: async (): Promise<WikiPermissions> => {
       if (!user?.id) {
         // Return all false for unauthenticated users
@@ -58,60 +62,79 @@ export function useWikiPermissions() {
       try {
         // Get user's role
         const { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('role_code, is_active')
-          .eq('id', user.id)
+          .from("profiles")
+          .select("role_code, is_active")
+          .eq("id", user.id)
           .single();
 
         if (profileError || !profile?.is_active) {
-          logger.warn('User profile not found or inactive', 'useWikiPermissions', { userId: user.id });
+          logger.warn(
+            "User profile not found or inactive",
+            "useWikiPermissions",
+            { userId: user.id },
+          );
           return createEmptyPermissions();
         }
 
         // Get role ID from role_code
         const { data: roleData, error: roleError } = await supabase
-          .from('roles')
-          .select('id')
-          .eq('code', profile.role_code)
+          .from("roles")
+          .select("id")
+          .eq("code", profile.role_code)
           .single();
 
         if (roleError || !roleData) {
-          logger.error('Failed to fetch role', 'useWikiPermissions', { error: roleError, role_code: profile.role_code });
+          logger.error("Failed to fetch role", "useWikiPermissions", {
+            error: roleError,
+            role_code: profile.role_code,
+          });
           return createEmptyPermissions();
         }
 
         // Get role permissions
         const { data: rolePerms, error: rolePermsError } = await supabase
-          .from('role_permissions')
-          .select(`
+          .from("role_permissions")
+          .select(
+            `
             granted,
             permissions:permission_id (
               code,
               is_active
             )
-          `)
-          .eq('role_id', roleData.id)
-          .eq('granted', true);
+          `,
+          )
+          .eq("role_id", roleData.id)
+          .eq("granted", true);
 
         if (rolePermsError) {
-          logger.error('Failed to fetch role permissions', 'useWikiPermissions', { error: rolePermsError });
+          logger.error(
+            "Failed to fetch role permissions",
+            "useWikiPermissions",
+            { error: rolePermsError },
+          );
           return createEmptyPermissions();
         }
 
         // Get user-specific permission overrides
         const { data: userPerms, error: userPermsError } = await supabase
-          .from('user_permissions')
-          .select(`
+          .from("user_permissions")
+          .select(
+            `
             granted,
             permissions:permission_id (
               code,
               is_active
             )
-          `)
-          .eq('user_id', user.id);
+          `,
+          )
+          .eq("user_id", user.id);
 
         if (userPermsError) {
-          logger.warn('Failed to fetch user permissions', 'useWikiPermissions', { error: userPermsError });
+          logger.warn(
+            "Failed to fetch user permissions",
+            "useWikiPermissions",
+            { error: userPermsError },
+          );
         }
 
         // Build permission map
@@ -133,8 +156,10 @@ export function useWikiPermissions() {
 
         // Check if this role has ANY explicit wiki permissions set
         // If there are explicit permission records, admin has customized wiki access
-        const isSuperAdmin = profile.role_code === 'super_admin';
-        const hasExplicitWikiPerms = Array.from(permMap.keys()).some(key => key.startsWith('company_wiki'));
+        const isSuperAdmin = profile.role_code === "super_admin";
+        const hasExplicitWikiPerms = Array.from(permMap.keys()).some((key) =>
+          key.startsWith("company_wiki"),
+        );
 
         // Smart bypass: If super_admin AND no explicit wiki permissions in DB, grant full access
         // This ensures super_admin can access wiki by default, but respects customization
@@ -143,35 +168,67 @@ export function useWikiPermissions() {
         // Map permissions to structured object
         return {
           // Module access
-          canAccessWiki: shouldBypass || permMap.get('company_wiki') || false,
+          canAccessWiki: shouldBypass || permMap.get("company_wiki") || false,
 
           // Public page permissions
-          canViewPublicList: shouldBypass || permMap.get('company_wiki_public_view') || false,
-          canSearchWiki: shouldBypass || permMap.get('company_wiki_public_search') || false,
-          canFilterWiki: shouldBypass || permMap.get('company_wiki_public_filter') || false,
+          canViewPublicList:
+            shouldBypass || permMap.get("company_wiki_public_view") || false,
+          canSearchWiki:
+            shouldBypass || permMap.get("company_wiki_public_search") || false,
+          canFilterWiki:
+            shouldBypass || permMap.get("company_wiki_public_filter") || false,
 
           // Detail page permissions
-          canViewDetail: shouldBypass || permMap.get('company_wiki_detail_view') || false,
-          canAcknowledge: shouldBypass || permMap.get('company_wiki_detail_acknowledge') || false,
-          canDownloadPDF: shouldBypass || permMap.get('company_wiki_detail_download') || false,
-          canSharePost: shouldBypass || permMap.get('company_wiki_detail_share') || false,
+          canViewDetail:
+            shouldBypass || permMap.get("company_wiki_detail_view") || false,
+          canAcknowledge:
+            shouldBypass ||
+            permMap.get("company_wiki_detail_acknowledge") ||
+            false,
+          canDownloadPDF:
+            shouldBypass ||
+            permMap.get("company_wiki_detail_download") ||
+            false,
+          canSharePost:
+            shouldBypass || permMap.get("company_wiki_detail_share") || false,
 
           // Admin permissions
-          canAccessAdmin: shouldBypass || permMap.get('company_wiki_admin_view') || false,
-          canCreatePost: shouldBypass || permMap.get('company_wiki_admin_create') || false,
-          canEditPost: shouldBypass || permMap.get('company_wiki_admin_edit') || false,
-          canDeletePost: shouldBypass || permMap.get('company_wiki_admin_delete') || false,
-          canPublishPost: shouldBypass || permMap.get('company_wiki_admin_publish') || false,
-          canUploadFiles: shouldBypass || permMap.get('company_wiki_admin_upload') || false,
-          canManageCategories: shouldBypass || permMap.get('company_wiki_admin_categories') || false,
+          canAccessAdmin:
+            shouldBypass || permMap.get("company_wiki_admin_view") || false,
+          canCreatePost:
+            shouldBypass || permMap.get("company_wiki_admin_create") || false,
+          canEditPost:
+            shouldBypass || permMap.get("company_wiki_admin_edit") || false,
+          canDeletePost:
+            shouldBypass || permMap.get("company_wiki_admin_delete") || false,
+          canPublishPost:
+            shouldBypass || permMap.get("company_wiki_admin_publish") || false,
+          canUploadFiles:
+            shouldBypass || permMap.get("company_wiki_admin_upload") || false,
+          canManageCategories:
+            shouldBypass ||
+            permMap.get("company_wiki_admin_categories") ||
+            false,
 
           // Notification permissions
-          canViewNotifications: shouldBypass || permMap.get('company_wiki_notifications_view') || false,
-          canMarkAsRead: shouldBypass || permMap.get('company_wiki_notifications_read') || false,
-          canDeleteNotifications: shouldBypass || permMap.get('company_wiki_notifications_delete') || false,
+          canViewNotifications:
+            shouldBypass ||
+            permMap.get("company_wiki_notifications_view") ||
+            false,
+          canMarkAsRead:
+            shouldBypass ||
+            permMap.get("company_wiki_notifications_read") ||
+            false,
+          canDeleteNotifications:
+            shouldBypass ||
+            permMap.get("company_wiki_notifications_delete") ||
+            false,
         };
       } catch (error) {
-        logger.error('Error checking wiki permissions', 'useWikiPermissions', { error, userId: user.id });
+        logger.error("Error checking wiki permissions", "useWikiPermissions", {
+          error,
+          userId: user.id,
+        });
         return createEmptyPermissions();
       }
     },

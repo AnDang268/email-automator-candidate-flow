@@ -1,13 +1,16 @@
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
-const chunkPath = path.join(__dirname, '../dist/assets/chunks/BODReport-C9u3h8rE.js');
+const chunkPath = path.join(
+  __dirname,
+  "../dist/assets/chunks/BODReport-C9u3h8rE.js",
+);
 if (!fs.existsSync(chunkPath)) {
   console.error("Chunk file not found!");
   process.exit(1);
 }
 
-const code = fs.readFileSync(chunkPath, 'utf8');
+const code = fs.readFileSync(chunkPath, "utf8");
 
 // Find offset references
 const offset = 465077;

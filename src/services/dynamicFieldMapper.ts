@@ -12,9 +12,9 @@
  * - Track statistics and confidence scores
  */
 
-import type { AIMappingConfig } from '@/types/aiMappingConfig';
-import { aiMappingConfigService } from './aiMappingConfigService';
-import { ValidationUtils } from '@/utils/validationUtils';
+import type { AIMappingConfig } from "@/types/aiMappingConfig";
+import { aiMappingConfigService } from "./aiMappingConfigService";
+import { ValidationUtils } from "@/utils/validationUtils";
 
 export interface MappedData {
   candidates: Record<string, any>;
@@ -40,21 +40,24 @@ export class DynamicFieldMapper {
    */
   async initialize(): Promise<boolean> {
     try {
-      console.log('🔄 Initializing DynamicFieldMapper...');
+      console.log("🔄 Initializing DynamicFieldMapper...");
 
       const result = await aiMappingConfigService.getActiveConfig();
 
       if (!result.success || !result.data) {
-        console.warn('⚠️ No active AI mapping config found');
+        console.warn("⚠️ No active AI mapping config found");
         return false;
       }
 
       this.config = result.data;
-      console.log('✅ DynamicFieldMapper initialized with config:', this.config.name);
+      console.log(
+        "✅ DynamicFieldMapper initialized with config:",
+        this.config.name,
+      );
 
       return true;
     } catch (error) {
-      console.error('❌ Failed to initialize DynamicFieldMapper:', error);
+      console.error("❌ Failed to initialize DynamicFieldMapper:", error);
       return false;
     }
   }
@@ -62,7 +65,10 @@ export class DynamicFieldMapper {
   /**
    * Check if mapping should be triggered based on conditions
    */
-  async shouldTriggerMapping(ocrConfidence: number, textLength: number): Promise<boolean> {
+  async shouldTriggerMapping(
+    ocrConfidence: number,
+    textLength: number,
+  ): Promise<boolean> {
     if (!this.config) {
       await this.initialize();
     }
@@ -73,7 +79,7 @@ export class DynamicFieldMapper {
 
     const result = await aiMappingConfigService.shouldTriggerMapping(
       ocrConfidence,
-      textLength
+      textLength,
     );
 
     return result.should_trigger;
@@ -84,10 +90,12 @@ export class DynamicFieldMapper {
    */
   async mapCVToDatabase(context: ExtractionContext): Promise<MappedData> {
     if (!this.config) {
-      throw new Error('DynamicFieldMapper not initialized. Call initialize() first.');
+      throw new Error(
+        "DynamicFieldMapper not initialized. Call initialize() first.",
+      );
     }
 
-    console.log('🔄 Mapping CV data using config:', this.config.name);
+    console.log("🔄 Mapping CV data using config:", this.config.name);
 
     const result: MappedData = {
       candidates: {},
@@ -95,33 +103,39 @@ export class DynamicFieldMapper {
       confidence: 0,
       mappedFields: [],
       missingFields: [],
-      warnings: []
+      warnings: [],
     };
 
     const fieldMappings = this.config.field_mappings as any;
 
     // ⚠️ CRITICAL: Check if field_mappings exists
     if (!fieldMappings) {
-      console.warn('⚠️ field_mappings is null/undefined in config, cannot map. Use fallback extraction instead.');
-      throw new Error('field_mappings not configured in ai_mapping_config. System will use fallback extraction.');
+      console.warn(
+        "⚠️ field_mappings is null/undefined in config, cannot map. Use fallback extraction instead.",
+      );
+      throw new Error(
+        "field_mappings not configured in ai_mapping_config. System will use fallback extraction.",
+      );
     }
 
     // ⚠️ CRITICAL: Validate field_mappings structure
     if (!fieldMappings.candidates || !fieldMappings.candidate_profiles) {
-      console.error('❌ Invalid field_mappings structure:', {
+      console.error("❌ Invalid field_mappings structure:", {
         hasCandidates: !!fieldMappings.candidates,
         hasProfiles: !!fieldMappings.candidate_profiles,
-        actualKeys: Object.keys(fieldMappings)
+        actualKeys: Object.keys(fieldMappings),
       });
-      throw new Error('field_mappings missing required tables (candidates/candidate_profiles). Use fallback extraction.');
+      throw new Error(
+        "field_mappings missing required tables (candidates/candidate_profiles). Use fallback extraction.",
+      );
     }
 
     // Map candidates table fields
     if (fieldMappings.candidates) {
       const candidatesMapping = await this.mapTableFields(
-        'candidates',
+        "candidates",
         fieldMappings.candidates,
-        context
+        context,
       );
       result.candidates = candidatesMapping.data;
       result.mappedFields.push(...candidatesMapping.mappedFields);
@@ -131,35 +145,43 @@ export class DynamicFieldMapper {
 
     // Map candidate_profiles table fields
     if (fieldMappings.candidate_profiles) {
-      console.log('🔄 Mapping candidate_profiles fields...');
+      console.log("🔄 Mapping candidate_profiles fields...");
       const profilesMapping = await this.mapTableFields(
-        'candidate_profiles',
+        "candidate_profiles",
         fieldMappings.candidate_profiles,
-        context
+        context,
       );
       result.candidate_profiles = profilesMapping.data;
       result.mappedFields.push(...profilesMapping.mappedFields);
       result.missingFields.push(...profilesMapping.missingFields);
       result.warnings.push(...profilesMapping.warnings);
-      
-      console.log('✅ candidate_profiles mapped fields:', profilesMapping.mappedFields.length);
-      console.log('📊 candidate_profiles data keys:', Object.keys(result.candidate_profiles));
+
+      console.log(
+        "✅ candidate_profiles mapped fields:",
+        profilesMapping.mappedFields.length,
+      );
+      console.log(
+        "📊 candidate_profiles data keys:",
+        Object.keys(result.candidate_profiles),
+      );
 
       // ✅ FIX: linkedin_url belongs to candidates table, not candidate_profiles
       if (profilesMapping.data.linkedin_url) {
         result.candidates.linkedin_url = profilesMapping.data.linkedin_url;
         delete result.candidate_profiles.linkedin_url;
-        result.warnings.push('linkedin_url moved from candidate_profiles to candidates table');
+        result.warnings.push(
+          "linkedin_url moved from candidate_profiles to candidates table",
+        );
       }
     }
 
     // Calculate overall confidence
     result.confidence = this.calculateMappingConfidence(result);
 
-    console.log('✅ Mapping completed:', {
+    console.log("✅ Mapping completed:", {
       mappedFields: result.mappedFields.length,
       missingFields: result.missingFields.length,
-      confidence: result.confidence
+      confidence: result.confidence,
     });
 
     return result;
@@ -171,7 +193,7 @@ export class DynamicFieldMapper {
   private async mapTableFields(
     tableName: string,
     fieldDefinitions: Record<string, any>,
-    context: ExtractionContext
+    context: ExtractionContext,
   ): Promise<{
     data: Record<string, any>;
     mappedFields: string[];
@@ -185,31 +207,44 @@ export class DynamicFieldMapper {
 
     // Sort fields by priority
     const sortedFields = Object.entries(fieldDefinitions).sort(
-      ([, a]: [string, any], [, b]: [string, any]) => a.priority - b.priority
+      ([, a]: [string, any], [, b]: [string, any]) => a.priority - b.priority,
     );
 
     for (const [fieldName, fieldDef] of sortedFields) {
       const fieldConfig = fieldDef as any;
 
       // ✅ SPECIAL CASE: Handle expected_salary → salary_expectation_low + salary_expectation_high
-      if (fieldName === 'expected_salary' && tableName === 'candidate_profiles') {
-        const salaryValue = this.extractFieldValue(fieldName, fieldConfig, context);
+      if (
+        fieldName === "expected_salary" &&
+        tableName === "candidate_profiles"
+      ) {
+        const salaryValue = this.extractFieldValue(
+          fieldName,
+          fieldConfig,
+          context,
+        );
 
         if (salaryValue !== null && salaryValue !== undefined) {
           // If it's a single number, use it as high, calculate low as 80%
-          if (typeof salaryValue === 'number') {
-            data['salary_expectation_low'] = Math.floor(salaryValue * 0.8);
-            data['salary_expectation_high'] = salaryValue;
-            mappedFields.push(`${tableName}.salary_expectation_low`, `${tableName}.salary_expectation_high`);
+          if (typeof salaryValue === "number") {
+            data["salary_expectation_low"] = Math.floor(salaryValue * 0.8);
+            data["salary_expectation_high"] = salaryValue;
+            mappedFields.push(
+              `${tableName}.salary_expectation_low`,
+              `${tableName}.salary_expectation_high`,
+            );
           }
           // If it's an object with low/high
-          else if (typeof salaryValue === 'object' && (salaryValue.low || salaryValue.high)) {
+          else if (
+            typeof salaryValue === "object" &&
+            (salaryValue.low || salaryValue.high)
+          ) {
             if (salaryValue.low) {
-              data['salary_expectation_low'] = salaryValue.low;
+              data["salary_expectation_low"] = salaryValue.low;
               mappedFields.push(`${tableName}.salary_expectation_low`);
             }
             if (salaryValue.high) {
-              data['salary_expectation_high'] = salaryValue.high;
+              data["salary_expectation_high"] = salaryValue.high;
               mappedFields.push(`${tableName}.salary_expectation_high`);
             }
           }
@@ -221,7 +256,7 @@ export class DynamicFieldMapper {
       let extractedValue = this.extractFieldValue(
         fieldName,
         fieldConfig,
-        context
+        context,
       );
 
       // Validate if value exists
@@ -231,28 +266,30 @@ export class DynamicFieldMapper {
 
         // SPECIAL NORMALIZATION: Normalize gender values to canonical codes used in gender_options.code
         // AI extractors may return localized labels like 'Nữ' or 'Nam' which would violate FK (expects codes like 'female'/'male')
-        if (dbFieldName === 'gender') {
+        if (dbFieldName === "gender") {
           try {
             const normalized = this.normalizeGender(extractedValue);
             if (normalized) {
               // overwrite extractedValue with canonical code
               // keep original value in warnings if different
               if (String(normalized) !== String(extractedValue)) {
-                warnings.push(`${tableName}.gender: normalized '${extractedValue}' -> '${normalized}'`);
+                warnings.push(
+                  `${tableName}.gender: normalized '${extractedValue}' -> '${normalized}'`,
+                );
               }
               // assign normalized value for validation/insert
               // eslint-disable-next-line @typescript-eslint/no-unused-vars
               extractedValue = normalized;
             }
           } catch (normErr) {
-            console.warn('⚠️ Gender normalization failed:', normErr);
+            console.warn("⚠️ Gender normalization failed:", normErr);
           }
         }
 
         const validationResult = this.validateField(
           dbFieldName,
           extractedValue,
-          fieldConfig
+          fieldConfig,
         );
 
         if (validationResult.isValid) {
@@ -260,11 +297,14 @@ export class DynamicFieldMapper {
           mappedFields.push(`${tableName}.${dbFieldName}`);
         } else {
           warnings.push(
-            `${tableName}.${dbFieldName}: ${validationResult.error} - using fallback`
+            `${tableName}.${dbFieldName}: ${validationResult.error} - using fallback`,
           );
 
           // Use fallback value
-          if (fieldConfig.fallback !== null && fieldConfig.fallback !== undefined) {
+          if (
+            fieldConfig.fallback !== null &&
+            fieldConfig.fallback !== undefined
+          ) {
             data[dbFieldName] = fieldConfig.fallback;
           }
         }
@@ -274,10 +314,13 @@ export class DynamicFieldMapper {
 
         if (fieldConfig.required) {
           missingFields.push(`${tableName}.${dbFieldName} (required)`);
-        } else if (fieldConfig.fallback !== null && fieldConfig.fallback !== undefined) {
+        } else if (
+          fieldConfig.fallback !== null &&
+          fieldConfig.fallback !== undefined
+        ) {
           data[dbFieldName] = fieldConfig.fallback;
           warnings.push(
-            `${tableName}.${dbFieldName}: not found, using fallback value`
+            `${tableName}.${dbFieldName}: not found, using fallback value`,
           );
         }
       }
@@ -293,7 +336,7 @@ export class DynamicFieldMapper {
   private extractFieldValue(
     fieldName: string,
     fieldConfig: any,
-    context: ExtractionContext
+    context: ExtractionContext,
   ): any {
     // ✅ SPECIAL CASE: Handle field name mappings from ai_mapping_config
     const mappedFieldName = this.mapAIConfigFieldToDBColumn(fieldName);
@@ -303,7 +346,12 @@ export class DynamicFieldMapper {
       // ✅ HELPER: Extract value from AIExtractionResult format if needed
       const getValue = (data: any): any => {
         // If it's an AIExtractionResult object with .value property
-        if (data && typeof data === 'object' && 'value' in data && 'field_name' in data) {
+        if (
+          data &&
+          typeof data === "object" &&
+          "value" in data &&
+          "field_name" in data
+        ) {
           return data.value;
         }
         // Otherwise return as is
@@ -344,7 +392,7 @@ export class DynamicFieldMapper {
       const value = this.searchInTextByHints(
         context.cvText,
         fieldConfig.extraction_hints,
-        fieldConfig.validation
+        fieldConfig.validation,
       );
 
       if (value !== null) {
@@ -353,7 +401,7 @@ export class DynamicFieldMapper {
     }
 
     // Priority 3: Try to extract from filename (e.g., for name)
-    if (fieldName === 'full_name' && context.fileName) {
+    if (fieldName === "full_name" && context.fileName) {
       const nameFromFile = this.extractNameFromFilename(context.fileName);
       if (nameFromFile) {
         return nameFromFile;
@@ -369,10 +417,10 @@ export class DynamicFieldMapper {
   private mapAIConfigFieldToDBColumn(configFieldName: string): string {
     const FIELD_MAPPING: Record<string, string> = {
       // ai_mapping_config name → database column name
-      'years_of_experience': 'experience_years',
-      'certifications': 'certs',
-      'languages': 'language_skills',
-      'work_experience_json': 'work_history',
+      years_of_experience: "experience_years",
+      certifications: "certs",
+      languages: "language_skills",
+      work_experience_json: "work_history",
       // expected_salary is special - handled separately
     };
 
@@ -385,34 +433,69 @@ export class DynamicFieldMapper {
    */
   private getFieldAliases(fieldName: string): string[] {
     const aliasMap: Record<string, string[]> = {
-      full_name: ['fullName', 'name', 'candidateName', 'applicantName'],
-      email: ['emailAddress', 'email_address', 'contact_email'],
-      phone: ['phoneNumber', 'phone_number', 'mobile', 'telephone'],
-      date_of_birth: ['dateOfBirth', 'dob', 'birthday', 'birthDate'],
-      current_position: ['currentPosition', 'position', 'jobTitle', 'title'],
-      current_company: ['currentCompany', 'company', 'employer'],
+      full_name: ["fullName", "name", "candidateName", "applicantName"],
+      email: ["emailAddress", "email_address", "contact_email"],
+      phone: ["phoneNumber", "phone_number", "mobile", "telephone"],
+      date_of_birth: ["dateOfBirth", "dob", "birthday", "birthDate"],
+      current_position: ["currentPosition", "position", "jobTitle", "title"],
+      current_company: ["currentCompany", "company", "employer"],
 
       // ✅ FIX: Map ai_mapping_config names → database column names
-      years_of_experience: ['yearsOfExperience', 'experience', 'experienceYears', 'experience_years'],
-      experience_years: ['yearsOfExperience', 'years_of_experience', 'experience', 'experienceYears'],
+      years_of_experience: [
+        "yearsOfExperience",
+        "experience",
+        "experienceYears",
+        "experience_years",
+      ],
+      experience_years: [
+        "yearsOfExperience",
+        "years_of_experience",
+        "experience",
+        "experienceYears",
+      ],
 
-      certifications: ['certs', 'certificates', 'certification'],
-      certs: ['certifications', 'certificates', 'certification'],
+      certifications: ["certs", "certificates", "certification"],
+      certs: ["certifications", "certificates", "certification"],
 
-      languages: ['language_skills', 'languageSkills', 'languageProficiency'],
-      language_skills: ['languages', 'languageSkills', 'languageProficiency'],
+      languages: ["language_skills", "languageSkills", "languageProficiency"],
+      language_skills: ["languages", "languageSkills", "languageProficiency"],
 
-      expected_salary: ['expectedSalary', 'salary', 'salaryExpectation', 'salary_expectation_low', 'salary_expectation_high'],
-      salary_expectation_low: ['expectedSalary', 'expected_salary', 'salary', 'salaryLow'],
-      salary_expectation_high: ['expectedSalary', 'expected_salary', 'salary', 'salaryHigh'],
+      expected_salary: [
+        "expectedSalary",
+        "salary",
+        "salaryExpectation",
+        "salary_expectation_low",
+        "salary_expectation_high",
+      ],
+      salary_expectation_low: [
+        "expectedSalary",
+        "expected_salary",
+        "salary",
+        "salaryLow",
+      ],
+      salary_expectation_high: [
+        "expectedSalary",
+        "expected_salary",
+        "salary",
+        "salaryHigh",
+      ],
 
-      work_experience_json: ['work_history', 'workHistory', 'workExperience', 'employmentHistory'],
-      work_history: ['work_experience_json', 'workExperience', 'employmentHistory'],
+      work_experience_json: [
+        "work_history",
+        "workHistory",
+        "workExperience",
+        "employmentHistory",
+      ],
+      work_history: [
+        "work_experience_json",
+        "workExperience",
+        "employmentHistory",
+      ],
 
-      education_level: ['educationLevel', 'degree', 'education'],
-      linkedin_url: ['linkedinUrl', 'linkedin', 'linkedIn'],
-      portfolio_url: ['portfolioUrl', 'portfolio', 'website'],
-      major: ['fieldOfStudy', 'studyField', 'specialization']
+      education_level: ["educationLevel", "degree", "education"],
+      linkedin_url: ["linkedinUrl", "linkedin", "linkedIn"],
+      portfolio_url: ["portfolioUrl", "portfolio", "website"],
+      major: ["fieldOfStudy", "studyField", "specialization"],
     };
 
     return aliasMap[fieldName] || [];
@@ -424,7 +507,7 @@ export class DynamicFieldMapper {
   private searchInTextByHints(
     text: string,
     hints: string[],
-    validationType: string
+    validationType: string,
   ): any {
     const lowerText = text.toLowerCase();
 
@@ -438,22 +521,19 @@ export class DynamicFieldMapper {
 
         // Use validation type to determine extraction pattern
         switch (validationType) {
-          case 'email':
+          case "email":
             return this.extractEmail(afterHint);
-          case 'phone':
+          case "phone":
             return this.extractPhone(afterHint);
-          case 'date':
+          case "date":
             return this.extractDate(afterHint);
-          case 'numeric':
+          case "numeric":
             return this.extractNumber(afterHint);
-          case 'url':
+          case "url":
             return this.extractURL(afterHint);
           default:
             // Extract text up to next line or 100 chars
-            return afterHint
-              .split('\n')[0]
-              .trim()
-              .substring(0, 100);
+            return afterHint.split("\n")[0].trim().substring(0, 100);
         }
       }
     }
@@ -467,26 +547,26 @@ export class DynamicFieldMapper {
   private validateField(
     fieldName: string,
     value: any,
-    fieldConfig: any
+    fieldConfig: any,
   ): { isValid: boolean; error?: string } {
     const validationType = fieldConfig.validation;
     const validationRules = this.config?.validation_rules as any;
     const fieldRules = validationRules?.[fieldName];
 
     switch (validationType) {
-      case 'email':
+      case "email":
         if (!ValidationUtils.isValidEmail(value)) {
-          return { isValid: false, error: 'Invalid email format' };
+          return { isValid: false, error: "Invalid email format" };
         }
         break;
 
-      case 'phone':
+      case "phone":
         if (!ValidationUtils.isValidPhone(value)) {
-          return { isValid: false, error: 'Invalid phone format' };
+          return { isValid: false, error: "Invalid phone format" };
         }
         break;
 
-      case 'date':
+      case "date":
         if (fieldRules) {
           // Check age constraints
           if (fieldRules.min_age || fieldRules.max_age) {
@@ -494,46 +574,59 @@ export class DynamicFieldMapper {
             if (age < fieldRules.min_age || age > fieldRules.max_age) {
               return {
                 isValid: false,
-                error: `Age must be between ${fieldRules.min_age} and ${fieldRules.max_age}`
+                error: `Age must be between ${fieldRules.min_age} and ${fieldRules.max_age}`,
               };
             }
           }
         }
         break;
 
-      case 'numeric':
+      case "numeric":
         if (fieldRules) {
-          const numValue = typeof value === 'number' ? value : parseFloat(value);
+          const numValue =
+            typeof value === "number" ? value : parseFloat(value);
           if (isNaN(numValue)) {
-            return { isValid: false, error: 'Not a valid number' };
+            return { isValid: false, error: "Not a valid number" };
           }
           if (fieldRules.min !== undefined && numValue < fieldRules.min) {
-            return { isValid: false, error: `Value below minimum (${fieldRules.min})` };
+            return {
+              isValid: false,
+              error: `Value below minimum (${fieldRules.min})`,
+            };
           }
           if (fieldRules.max !== undefined && numValue > fieldRules.max) {
-            return { isValid: false, error: `Value above maximum (${fieldRules.max})` };
+            return {
+              isValid: false,
+              error: `Value above maximum (${fieldRules.max})`,
+            };
           }
         }
         break;
 
-      case 'url':
-        if (typeof value === 'string' && !value.match(/^https?:\/\/.+/)) {
-          return { isValid: false, error: 'Invalid URL format' };
+      case "url":
+        if (typeof value === "string" && !value.match(/^https?:\/\/.+/)) {
+          return { isValid: false, error: "Invalid URL format" };
         }
         break;
 
-      case 'enum':
-        if (fieldConfig.allowed_values && !fieldConfig.allowed_values.includes(value)) {
+      case "enum":
+        if (
+          fieldConfig.allowed_values &&
+          !fieldConfig.allowed_values.includes(value)
+        ) {
           return {
             isValid: false,
-            error: `Value must be one of: ${fieldConfig.allowed_values.join(', ')}`
+            error: `Value must be one of: ${fieldConfig.allowed_values.join(", ")}`,
           };
         }
         break;
 
-      case 'non_empty':
-        if (!value || (typeof value === 'string' && value.trim().length === 0)) {
-          return { isValid: false, error: 'Value cannot be empty' };
+      case "non_empty":
+        if (
+          !value ||
+          (typeof value === "string" && value.trim().length === 0)
+        ) {
+          return { isValid: false, error: "Value cannot be empty" };
         }
         break;
     }
@@ -545,7 +638,8 @@ export class DynamicFieldMapper {
    * Calculate overall mapping confidence
    */
   private calculateMappingConfidence(result: MappedData): number {
-    const totalFields = result.mappedFields.length + result.missingFields.length;
+    const totalFields =
+      result.mappedFields.length + result.missingFields.length;
     if (totalFields === 0) return 0;
 
     const mappedRatio = result.mappedFields.length / totalFields;
@@ -560,10 +654,10 @@ export class DynamicFieldMapper {
   async updateStatistics(
     success: boolean,
     confidence: number,
-    processingTime: number
+    processingTime: number,
   ): Promise<void> {
     if (!this.config) {
-      console.warn('⚠️ Cannot update stats - no config loaded');
+      console.warn("⚠️ Cannot update stats - no config loaded");
       return;
     }
 
@@ -572,12 +666,12 @@ export class DynamicFieldMapper {
         this.config.id,
         success,
         confidence,
-        processingTime
+        processingTime,
       );
 
-      console.log('✅ Mapping statistics updated');
+      console.log("✅ Mapping statistics updated");
     } catch (error) {
-      console.error('❌ Failed to update mapping statistics:', error);
+      console.error("❌ Failed to update mapping statistics:", error);
     }
   }
 
@@ -596,7 +690,7 @@ export class DynamicFieldMapper {
     const patterns = [
       /(\d{4})-(\d{2})-(\d{2})/, // YYYY-MM-DD
       /(\d{2})\/(\d{2})\/(\d{4})/, // DD/MM/YYYY
-      /(\d{2})-(\d{2})-(\d{4})/ // DD-MM-YYYY
+      /(\d{2})-(\d{2})-(\d{4})/, // DD-MM-YYYY
     ];
 
     for (const pattern of patterns) {
@@ -632,36 +726,43 @@ export class DynamicFieldMapper {
     val = this.removeDiacritics(val);
 
     // Common mappings
-    if (val === 'male' || val === 'nam' || val === 'm') return 'male';
-    if (val === 'female' || val === 'nu' || val === 'nA' || val === 'nữ' || val === 'f') return 'female';
+    if (val === "male" || val === "nam" || val === "m") return "male";
+    if (
+      val === "female" ||
+      val === "nu" ||
+      val === "nA" ||
+      val === "nữ" ||
+      val === "f"
+    )
+      return "female";
 
     // Attempt contains checks
-    if (val.includes('nam') || val.includes('male')) return 'male';
-    if (val.includes('nu') || val.includes('nu')) return 'female';
+    if (val.includes("nam") || val.includes("male")) return "male";
+    if (val.includes("nu") || val.includes("nu")) return "female";
 
     // Fallback: if it looks like a label other than male/female, map to 'other'
-    return 'other';
+    return "other";
   }
 
   /** Remove diacritics from unicode string (normalize NFD and strip marks) */
   private removeDiacritics(text: string): string {
-    return text.normalize('NFD').replace(/\p{Diacritic}/gu, '');
+    return text.normalize("NFD").replace(/\p{Diacritic}/gu, "");
   }
 
   private extractNameFromFilename(filename: string): string | null {
     // Remove extension and common prefixes
     const cleaned = filename
-      .replace(/\.(pdf|doc|docx)$/i, '')
-      .replace(/^(cv|resume|curriculum)/i, '')
-      .replace(/[-_]/g, ' ')
+      .replace(/\.(pdf|doc|docx)$/i, "")
+      .replace(/^(cv|resume|curriculum)/i, "")
+      .replace(/[-_]/g, " ")
       .trim();
 
-    const words = cleaned.split(/\s+/).filter(w => w.length > 1);
+    const words = cleaned.split(/\s+/).filter((w) => w.length > 1);
 
     if (words.length >= 2 && words.length <= 5) {
       return words
-        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-        .join(' ');
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(" ");
     }
 
     return null;
@@ -673,7 +774,10 @@ export class DynamicFieldMapper {
     let age = today.getFullYear() - birthDate.getFullYear();
     const monthDiff = today.getMonth() - birthDate.getMonth();
 
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+    if (
+      monthDiff < 0 ||
+      (monthDiff === 0 && today.getDate() < birthDate.getDate())
+    ) {
       age--;
     }
 

@@ -47,7 +47,11 @@ import {
   Filter,
   X,
 } from "lucide-react";
-import { ScheduledEmailService, ScheduledEmail, EmailStatistics } from "@/services/scheduledEmailService";
+import {
+  ScheduledEmailService,
+  ScheduledEmail,
+  EmailStatistics,
+} from "@/services/scheduledEmailService";
 import { ScheduledEmailDialog } from "./ScheduledEmailDialog";
 import { StatsCard } from "@/components/ui/responsive-layout";
 import {
@@ -63,13 +67,13 @@ import {
 
 // Column configurations for resizable table
 const tableColumns = [
-  { key: 'select', minWidth: 50, defaultWidth: 60 },
-  { key: 'recipient', minWidth: 180, defaultWidth: 220 },
-  { key: 'template', minWidth: 120, defaultWidth: 150 },
-  { key: 'scheduled_time', minWidth: 150, defaultWidth: 180 },
-  { key: 'priority', minWidth: 100, defaultWidth: 120 },
-  { key: 'status', minWidth: 120, defaultWidth: 140 },
-  { key: 'actions', minWidth: 150, defaultWidth: 180 },
+  { key: "select", minWidth: 50, defaultWidth: 60 },
+  { key: "recipient", minWidth: 180, defaultWidth: 220 },
+  { key: "template", minWidth: 120, defaultWidth: 150 },
+  { key: "scheduled_time", minWidth: 150, defaultWidth: 180 },
+  { key: "priority", minWidth: 100, defaultWidth: 120 },
+  { key: "status", minWidth: 120, defaultWidth: 140 },
+  { key: "actions", minWidth: 150, defaultWidth: 180 },
 ];
 
 export function ScheduledEmailManagement() {
@@ -91,24 +95,29 @@ export function ScheduledEmailManagement() {
   const { can } = usePermissions();
 
   // Resizable columns hook
-  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } = useResizableColumns({
-    columns: tableColumns,
-    storageKey: 'scheduled-email-column-widths'
-  });
+  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } =
+    useResizableColumns({
+      columns: tableColumns,
+      storageKey: "scheduled-email-column-widths",
+    });
 
   // Export functionality
   const { exportCSV, exportExcel, exportJSON } = useTableExport({
-    filename: 'scheduled-emails',
+    filename: "scheduled-emails",
     columns: [
-      { key: 'recipient_name', label: 'Người nhận' },
-      { key: 'recipient_email', label: 'Email' },
-      { key: 'template_code', label: 'Template' },
-      { key: 'scheduled_send_time', label: 'Thời gian gửi', format: formatters.datetime },
-      { key: 'priority', label: 'Ưu tiên' },
-      { key: 'status', label: 'Trạng thái' },
-      { key: 'sent_at', label: 'Đã gửi lúc', format: formatters.datetime },
-      { key: 'error_message', label: 'Lỗi' },
-    ]
+      { key: "recipient_name", label: "Người nhận" },
+      { key: "recipient_email", label: "Email" },
+      { key: "template_code", label: "Template" },
+      {
+        key: "scheduled_send_time",
+        label: "Thời gian gửi",
+        format: formatters.datetime,
+      },
+      { key: "priority", label: "Ưu tiên" },
+      { key: "status", label: "Trạng thái" },
+      { key: "sent_at", label: "Đã gửi lúc", format: formatters.datetime },
+      { key: "error_message", label: "Lỗi" },
+    ],
   });
 
   const fetchScheduledEmails = useCallback(async () => {
@@ -128,9 +137,14 @@ export function ScheduledEmailManagement() {
 
         // Apply search filter with null safety
         if (searchTerm) {
-          emails = emails.filter(email =>
-            (email.recipient_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
-            (email.recipient_email?.toLowerCase() || '').includes(searchTerm.toLowerCase())
+          emails = emails.filter(
+            (email) =>
+              (email.recipient_name?.toLowerCase() || "").includes(
+                searchTerm.toLowerCase(),
+              ) ||
+              (email.recipient_email?.toLowerCase() || "").includes(
+                searchTerm.toLowerCase(),
+              ),
           );
         }
 
@@ -139,7 +153,7 @@ export function ScheduledEmailManagement() {
           const from = new Date(fromDate);
           const to = new Date(toDate);
 
-          emails = emails.filter(email => {
+          emails = emails.filter((email) => {
             if (!email.scheduled_send_time) return false;
             const emailDate = new Date(email.scheduled_send_time);
             return emailDate >= from && emailDate <= to;
@@ -152,7 +166,8 @@ export function ScheduledEmailManagement() {
         console.error("❌ Failed to fetch scheduled emails:", result.error);
         toast({
           title: "Lỗi tải dữ liệu",
-          description: result.error || "Không thể tải danh sách email đã đặt lịch",
+          description:
+            result.error || "Không thể tải danh sách email đã đặt lịch",
           variant: "destructive",
         });
       }
@@ -189,10 +204,10 @@ export function ScheduledEmailManagement() {
     // Format to datetime-local input format (YYYY-MM-DDTHH:MM)
     const formatDateTimeLocal = (date: Date) => {
       const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const day = String(date.getDate()).padStart(2, '0');
-      const hours = String(date.getHours()).padStart(2, '0');
-      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      const hours = String(date.getHours()).padStart(2, "0");
+      const minutes = String(date.getMinutes()).padStart(2, "0");
       return `${year}-${month}-${day}T${hours}:${minutes}`;
     };
 
@@ -309,7 +324,7 @@ export function ScheduledEmailManagement() {
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      const allIds = new Set(scheduledEmails.map(email => email.id));
+      const allIds = new Set(scheduledEmails.map((email) => email.id));
       setSelectedEmails(allIds);
     } else {
       setSelectedEmails(new Set());
@@ -334,7 +349,8 @@ export function ScheduledEmailManagement() {
         let errorCount = 0;
 
         for (const emailId of selectedEmails) {
-          const result = await ScheduledEmailService.deleteScheduledEmail(emailId);
+          const result =
+            await ScheduledEmailService.deleteScheduledEmail(emailId);
           if (result.success) {
             successCount++;
           } else {
@@ -344,7 +360,7 @@ export function ScheduledEmailManagement() {
 
         toast({
           title: "Đã xóa thành công",
-          description: `Đã xóa ${successCount} email${errorCount > 0 ? `, ${errorCount} lỗi` : ''}`,
+          description: `Đã xóa ${successCount} email${errorCount > 0 ? `, ${errorCount} lỗi` : ""}`,
         });
 
         setSelectedEmails(new Set());
@@ -378,16 +394,16 @@ export function ScheduledEmailManagement() {
       }
 
       // Determine status filter based on current status filter
-      let statusToDelete: ('SENT' | 'FAILED' | 'CANCELLED')[] | undefined;
-      if (statusFilter === 'sent') {
-        statusToDelete = ['SENT'];
-      } else if (statusFilter === 'failed') {
-        statusToDelete = ['FAILED'];
-      } else if (statusFilter === 'cancelled') {
-        statusToDelete = ['CANCELLED'];
+      let statusToDelete: ("SENT" | "FAILED" | "CANCELLED")[] | undefined;
+      if (statusFilter === "sent") {
+        statusToDelete = ["SENT"];
+      } else if (statusFilter === "failed") {
+        statusToDelete = ["FAILED"];
+      } else if (statusFilter === "cancelled") {
+        statusToDelete = ["CANCELLED"];
       } else {
         // Default: delete all non-pending
-        statusToDelete = ['SENT', 'FAILED', 'CANCELLED'];
+        statusToDelete = ["SENT", "FAILED", "CANCELLED"];
       }
 
       const result = await ScheduledEmailService.bulkDeleteByDateRange({
@@ -455,13 +471,33 @@ export function ScheduledEmailManagement() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "PENDING":
-        return <Badge variant="outline" className="bg-yellow-50"><Clock className="h-3 w-3 mr-1" />Chờ gửi</Badge>;
+        return (
+          <Badge variant="outline" className="bg-yellow-50">
+            <Clock className="h-3 w-3 mr-1" />
+            Chờ gửi
+          </Badge>
+        );
       case "SENT":
-        return <Badge variant="outline" className="bg-green-50"><CheckCircle2 className="h-3 w-3 mr-1" />Đã gửi</Badge>;
+        return (
+          <Badge variant="outline" className="bg-green-50">
+            <CheckCircle2 className="h-3 w-3 mr-1" />
+            Đã gửi
+          </Badge>
+        );
       case "FAILED":
-        return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" />Thất bại</Badge>;
+        return (
+          <Badge variant="destructive">
+            <XCircle className="h-3 w-3 mr-1" />
+            Thất bại
+          </Badge>
+        );
       case "CANCELLED":
-        return <Badge variant="outline" className="bg-gray-50"><Ban className="h-3 w-3 mr-1" />Đã hủy</Badge>;
+        return (
+          <Badge variant="outline" className="bg-gray-50">
+            <Ban className="h-3 w-3 mr-1" />
+            Đã hủy
+          </Badge>
+        );
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -498,7 +534,13 @@ export function ScheduledEmailManagement() {
             </SelectContent>
           </Select>
           <div className="flex gap-2">
-            <Button onClick={() => { fetchScheduledEmails(); fetchStatistics(); }} variant="outline">
+            <Button
+              onClick={() => {
+                fetchScheduledEmails();
+                fetchStatistics();
+              }}
+              variant="outline"
+            >
               <RefreshCw className="h-4 w-4 mr-2" />
               Làm mới
             </Button>
@@ -547,13 +589,10 @@ export function ScheduledEmailManagement() {
               disabled={!fromDate || !toDate}
             >
               <Filter className="h-4 w-4 mr-2" />
-              {dateFilterApplied ? 'Đang lọc' : 'Lọc'}
+              {dateFilterApplied ? "Đang lọc" : "Lọc"}
             </Button>
             {dateFilterApplied && (
-              <Button
-                onClick={handleClearDateFilter}
-                variant="ghost"
-              >
+              <Button onClick={handleClearDateFilter} variant="ghost">
                 <X className="h-4 w-4 mr-2" />
                 Xóa lọc
               </Button>
@@ -571,7 +610,8 @@ export function ScheduledEmailManagement() {
                 </div>
               ) : (
                 <div className="text-sm text-muted-foreground">
-                  Xóa email đã gửi/thất bại/đã hủy trong khoảng thời gian đã chọn
+                  Xóa email đã gửi/thất bại/đã hủy trong khoảng thời gian đã
+                  chọn
                 </div>
               )}
             </div>
@@ -582,7 +622,9 @@ export function ScheduledEmailManagement() {
                 disabled={selectedEmails.size === 0 && (!fromDate || !toDate)}
               >
                 <Trash2 className="h-4 w-4 mr-2" />
-                {selectedEmails.size > 0 ? `Xóa ${selectedEmails.size} email` : 'Xóa theo thời gian'}
+                {selectedEmails.size > 0
+                  ? `Xóa ${selectedEmails.size} email`
+                  : "Xóa theo thời gian"}
               </Button>
             </div>
           </div>
@@ -600,11 +642,14 @@ export function ScheduledEmailManagement() {
                   width={columnWidths.select}
                   minWidth={50}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'select'}
+                  isResizing={resizingColumn === "select"}
                   className="text-center"
                 >
                   <Checkbox
-                    checked={selectedEmails.size === scheduledEmails.length && scheduledEmails.length > 0}
+                    checked={
+                      selectedEmails.size === scheduledEmails.length &&
+                      scheduledEmails.length > 0
+                    }
                     onCheckedChange={handleSelectAll}
                   />
                 </ResizableTableHead>
@@ -613,7 +658,7 @@ export function ScheduledEmailManagement() {
                   width={columnWidths.recipient}
                   minWidth={180}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'recipient'}
+                  isResizing={resizingColumn === "recipient"}
                 >
                   Người nhận
                 </ResizableTableHead>
@@ -622,7 +667,7 @@ export function ScheduledEmailManagement() {
                   width={columnWidths.template}
                   minWidth={120}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'template'}
+                  isResizing={resizingColumn === "template"}
                 >
                   Template
                 </ResizableTableHead>
@@ -631,7 +676,7 @@ export function ScheduledEmailManagement() {
                   width={columnWidths.scheduled_time}
                   minWidth={150}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'scheduled_time'}
+                  isResizing={resizingColumn === "scheduled_time"}
                 >
                   Thời gian gửi
                 </ResizableTableHead>
@@ -640,7 +685,7 @@ export function ScheduledEmailManagement() {
                   width={columnWidths.priority}
                   minWidth={100}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'priority'}
+                  isResizing={resizingColumn === "priority"}
                 >
                   Ưu tiên
                 </ResizableTableHead>
@@ -649,7 +694,7 @@ export function ScheduledEmailManagement() {
                   width={columnWidths.status}
                   minWidth={120}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'status'}
+                  isResizing={resizingColumn === "status"}
                 >
                   Trạng thái
                 </ResizableTableHead>
@@ -658,7 +703,7 @@ export function ScheduledEmailManagement() {
                   width={columnWidths.actions}
                   minWidth={150}
                   onResizeStart={handleResizeStart}
-                  isResizing={resizingColumn === 'actions'}
+                  isResizing={resizingColumn === "actions"}
                   className="text-right"
                 >
                   Thao tác
@@ -675,7 +720,10 @@ export function ScheduledEmailManagement() {
                 </TableRow>
               ) : scheduledEmails.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                  <TableCell
+                    colSpan={7}
+                    className="text-center py-8 text-muted-foreground"
+                  >
                     <AlertCircle className="h-6 w-6 mx-auto mb-2" />
                     Không có email nào được đặt lịch
                   </TableCell>
@@ -686,33 +734,50 @@ export function ScheduledEmailManagement() {
                     <TableCell className="text-center">
                       <Checkbox
                         checked={selectedEmails.has(email.id)}
-                        onCheckedChange={(checked) => handleSelectEmail(email.id, checked as boolean)}
+                        onCheckedChange={(checked) =>
+                          handleSelectEmail(email.id, checked as boolean)
+                        }
                       />
                     </TableCell>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{email.recipient_name || 'N/A'}</div>
-                        <div className="text-sm text-muted-foreground">{email.recipient_email || 'N/A'}</div>
+                        <div className="font-medium">
+                          {email.recipient_name || "N/A"}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {email.recipient_email || "N/A"}
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">{email.template_code || 'N/A'}</Badge>
+                      <Badge variant="outline">
+                        {email.template_code || "N/A"}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="text-sm">
-                        {email.scheduled_send_time ? new Date(email.scheduled_send_time).toLocaleString('vi-VN') : 'N/A'}
+                        {email.scheduled_send_time
+                          ? new Date(email.scheduled_send_time).toLocaleString(
+                              "vi-VN",
+                            )
+                          : "N/A"}
                       </div>
                       {email.sent_at && (
                         <div className="text-xs text-muted-foreground">
-                          Đã gửi: {new Date(email.sent_at).toLocaleString('vi-VN')}
+                          Đã gửi:{" "}
+                          {new Date(email.sent_at).toLocaleString("vi-VN")}
                         </div>
                       )}
                     </TableCell>
-                    <TableCell>{getPriorityBadge(email.priority || 5)}</TableCell>
-                    <TableCell>{getStatusBadge(email.status || 'PENDING')}</TableCell>
+                    <TableCell>
+                      {getPriorityBadge(email.priority || 5)}
+                    </TableCell>
+                    <TableCell>
+                      {getStatusBadge(email.status || "PENDING")}
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        {email.status === 'PENDING' && (
+                        {email.status === "PENDING" && (
                           <>
                             {can.editEmailAutomation() && (
                               <Button
@@ -746,8 +811,11 @@ export function ScheduledEmailManagement() {
                             )}
                           </>
                         )}
-                        {email.status === 'FAILED' && email.error_message && (
-                          <div className="text-xs text-red-600 max-w-xs truncate" title={email.error_message}>
+                        {email.status === "FAILED" && email.error_message && (
+                          <div
+                            className="text-xs text-red-600 max-w-xs truncate"
+                            title={email.error_message}
+                          >
                             {email.error_message}
                           </div>
                         )}
@@ -764,16 +832,18 @@ export function ScheduledEmailManagement() {
       {/* Edit Dialog */}
       {editingEmail && (
         <ScheduledEmailDialog
-          candidate={{
-            id: editingEmail.candidate_id || "",
-            full_name: editingEmail.recipient_name,
-            email: editingEmail.recipient_email,
-            gender: "",
-            application: {
-              position: editingEmail.template_variables?.position || "N/A",
-              status: "PENDING",
-            },
-          } as any}
+          candidate={
+            {
+              id: editingEmail.candidate_id || "",
+              full_name: editingEmail.recipient_name,
+              email: editingEmail.recipient_email,
+              gender: "",
+              application: {
+                position: editingEmail.template_variables?.position || "N/A",
+                status: "PENDING",
+              },
+            } as any
+          }
           open={showEditDialog}
           onOpenChange={setShowEditDialog}
           onUpdate={() => {
@@ -786,7 +856,10 @@ export function ScheduledEmailManagement() {
       )}
 
       {/* Delete Confirmation */}
-      <AlertDialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
+      <AlertDialog
+        open={!!deleteConfirm}
+        onOpenChange={() => setDeleteConfirm(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Xác nhận hủy/xóa email</AlertDialogTitle>
@@ -796,7 +869,9 @@ export function ScheduledEmailManagement() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Không</AlertDialogCancel>
-            <AlertDialogAction onClick={() => deleteConfirm && handleCancelEmail(deleteConfirm)}>
+            <AlertDialogAction
+              onClick={() => deleteConfirm && handleCancelEmail(deleteConfirm)}
+            >
               Hủy email
             </AlertDialogAction>
             <AlertDialogAction
@@ -817,22 +892,44 @@ export function ScheduledEmailManagement() {
             <AlertDialogDescription>
               {selectedEmails.size > 0 ? (
                 <>
-                  Bạn có chắc chắn muốn xóa <strong>{selectedEmails.size}</strong> email đã chọn?
-                  <br /><br />
-                  <span className="text-red-600 font-semibold">⚠️ Hành động này không thể hoàn tác!</span>
+                  Bạn có chắc chắn muốn xóa{" "}
+                  <strong>{selectedEmails.size}</strong> email đã chọn?
+                  <br />
+                  <br />
+                  <span className="text-red-600 font-semibold">
+                    ⚠️ Hành động này không thể hoàn tác!
+                  </span>
                 </>
               ) : (
                 <>
-                  Bạn có chắc chắn muốn xóa tất cả email đã gửi/thất bại/đã hủy trong khoảng thời gian từ{" "}
-                  <strong>{fromDate ? new Date(fromDate).toLocaleString('vi-VN') : ''}</strong> đến{" "}
-                  <strong>{toDate ? new Date(toDate).toLocaleString('vi-VN') : ''}</strong>?
-                  <br /><br />
-                  <span className="text-red-600 font-semibold">⚠️ Hành động này không thể hoàn tác!</span>
-                  {statusFilter !== 'all' && (
+                  Bạn có chắc chắn muốn xóa tất cả email đã gửi/thất bại/đã hủy
+                  trong khoảng thời gian từ{" "}
+                  <strong>
+                    {fromDate ? new Date(fromDate).toLocaleString("vi-VN") : ""}
+                  </strong>{" "}
+                  đến{" "}
+                  <strong>
+                    {toDate ? new Date(toDate).toLocaleString("vi-VN") : ""}
+                  </strong>
+                  ?
+                  <br />
+                  <br />
+                  <span className="text-red-600 font-semibold">
+                    ⚠️ Hành động này không thể hoàn tác!
+                  </span>
+                  {statusFilter !== "all" && (
                     <>
-                      <br /><br />
+                      <br />
+                      <br />
                       <span className="text-muted-foreground">
-                        Chỉ xóa email có trạng thái: <strong>{statusFilter === 'sent' ? 'Đã gửi' : statusFilter === 'failed' ? 'Thất bại' : 'Đã hủy'}</strong>
+                        Chỉ xóa email có trạng thái:{" "}
+                        <strong>
+                          {statusFilter === "sent"
+                            ? "Đã gửi"
+                            : statusFilter === "failed"
+                              ? "Thất bại"
+                              : "Đã hủy"}
+                        </strong>
                       </span>
                     </>
                   )}

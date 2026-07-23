@@ -33,7 +33,12 @@ import {
   Trash2,
   ShieldAlert,
 } from "lucide-react";
-import { scheduledEmailWorker, WorkerConfig, WorkerStats, WorkerLog } from "@/services/scheduledEmailWorkerService";
+import {
+  scheduledEmailWorker,
+  WorkerConfig,
+  WorkerStats,
+  WorkerLog,
+} from "@/services/scheduledEmailWorkerService";
 import {
   Table,
   TableBody,
@@ -46,7 +51,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export function ScheduledEmailWorkerSettings() {
   const { can } = usePermissions();
-  const [config, setConfig] = useState<WorkerConfig>(scheduledEmailWorker.getConfig());
+  const [config, setConfig] = useState<WorkerConfig>(
+    scheduledEmailWorker.getConfig(),
+  );
   const [stats, setStats] = useState<WorkerStats | null>(null);
   const [logs, setLogs] = useState<WorkerLog[]>([]);
   const [loading, setLoading] = useState(false);
@@ -73,7 +80,7 @@ export function ScheduledEmailWorkerSettings() {
   };
 
   const handleConfigChange = (key: keyof WorkerConfig, value: any) => {
-    setConfig(prev => ({ ...prev, [key]: value }));
+    setConfig((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleSaveConfig = () => {
@@ -146,11 +153,11 @@ export function ScheduledEmailWorkerSettings() {
 
   const getLogIcon = (level: string) => {
     switch (level) {
-      case 'success':
+      case "success":
         return <CheckCircle2 className="h-4 w-4 text-green-600" />;
-      case 'error':
+      case "error":
         return <XCircle className="h-4 w-4 text-red-600" />;
-      case 'warning':
+      case "warning":
         return <AlertCircle className="h-4 w-4 text-yellow-600" />;
       default:
         return <Activity className="h-4 w-4 text-blue-600" />;
@@ -159,12 +166,20 @@ export function ScheduledEmailWorkerSettings() {
 
   const getLogBadge = (level: string) => {
     switch (level) {
-      case 'success':
-        return <Badge variant="outline" className="bg-green-50">Success</Badge>;
-      case 'error':
+      case "success":
+        return (
+          <Badge variant="outline" className="bg-green-50">
+            Success
+          </Badge>
+        );
+      case "error":
         return <Badge variant="destructive">Error</Badge>;
-      case 'warning':
-        return <Badge variant="outline" className="bg-yellow-50">Warning</Badge>;
+      case "warning":
+        return (
+          <Badge variant="outline" className="bg-yellow-50">
+            Warning
+          </Badge>
+        );
       default:
         return <Badge variant="outline">Info</Badge>;
     }
@@ -178,7 +193,9 @@ export function ScheduledEmailWorkerSettings() {
           <ShieldAlert className="h-4 w-4" />
           <AlertTitle>Không có quyền truy cập</AlertTitle>
           <AlertDescription>
-            Bạn không có quyền truy cập Worker Settings. Vui lòng liên hệ quản trị viên để được cấp quyền <code>email_automation.worker.view</code>.
+            Bạn không có quyền truy cập Worker Settings. Vui lòng liên hệ quản
+            trị viên để được cấp quyền <code>email_automation.worker.view</code>
+            .
           </AlertDescription>
         </Alert>
       </div>
@@ -200,16 +217,32 @@ export function ScheduledEmailWorkerSettings() {
 
       {/* Worker Status Alert */}
       {stats && (
-        <Alert className={stats.isRunning ? "border-green-500 bg-green-50" : "border-gray-300"}>
-          <Activity className={`h-4 w-4 ${stats.isRunning ? 'text-green-600' : 'text-gray-600'}`} />
+        <Alert
+          className={
+            stats.isRunning ? "border-green-500 bg-green-50" : "border-gray-300"
+          }
+        >
+          <Activity
+            className={`h-4 w-4 ${stats.isRunning ? "text-green-600" : "text-gray-600"}`}
+          />
           <AlertTitle className="font-semibold">
             {stats.isRunning ? "Worker đang chạy" : "Worker đã dừng"}
           </AlertTitle>
           <AlertDescription>
             {stats.isRunning ? (
               <div className="space-y-1 text-sm">
-                <div>Lần chạy cuối: {stats.lastRunTime ? new Date(stats.lastRunTime).toLocaleString('vi-VN') : 'Chưa chạy'}</div>
-                <div>Lần chạy tiếp: {stats.nextRunTime ? new Date(stats.nextRunTime).toLocaleString('vi-VN') : 'N/A'}</div>
+                <div>
+                  Lần chạy cuối:{" "}
+                  {stats.lastRunTime
+                    ? new Date(stats.lastRunTime).toLocaleString("vi-VN")
+                    : "Chưa chạy"}
+                </div>
+                <div>
+                  Lần chạy tiếp:{" "}
+                  {stats.nextRunTime
+                    ? new Date(stats.nextRunTime).toLocaleString("vi-VN")
+                    : "N/A"}
+                </div>
               </div>
             ) : (
               "Worker không hoạt động. Bật Auto-send và nhấn Start để khởi động."
@@ -241,7 +274,9 @@ export function ScheduledEmailWorkerSettings() {
               </div>
               <Switch
                 checked={config.enabled}
-                onCheckedChange={(checked) => handleConfigChange('enabled', checked)}
+                onCheckedChange={(checked) =>
+                  handleConfigChange("enabled", checked)
+                }
               />
             </div>
 
@@ -254,7 +289,12 @@ export function ScheduledEmailWorkerSettings() {
                 min="1"
                 max="60"
                 value={config.checkIntervalMinutes}
-                onChange={(e) => handleConfigChange('checkIntervalMinutes', parseInt(e.target.value))}
+                onChange={(e) =>
+                  handleConfigChange(
+                    "checkIntervalMinutes",
+                    parseInt(e.target.value),
+                  )
+                }
               />
               <p className="text-xs text-muted-foreground">
                 Worker sẽ check queue mỗi {config.checkIntervalMinutes} phút
@@ -270,7 +310,9 @@ export function ScheduledEmailWorkerSettings() {
                 min="1"
                 max="100"
                 value={config.batchSize}
-                onChange={(e) => handleConfigChange('batchSize', parseInt(e.target.value))}
+                onChange={(e) =>
+                  handleConfigChange("batchSize", parseInt(e.target.value))
+                }
               />
               <p className="text-xs text-muted-foreground">
                 Gửi tối đa {config.batchSize} email mỗi lần check
@@ -286,7 +328,12 @@ export function ScheduledEmailWorkerSettings() {
                 min="0"
                 max="10"
                 value={config.maxRetriesPerEmail}
-                onChange={(e) => handleConfigChange('maxRetriesPerEmail', parseInt(e.target.value))}
+                onChange={(e) =>
+                  handleConfigChange(
+                    "maxRetriesPerEmail",
+                    parseInt(e.target.value),
+                  )
+                }
               />
               <p className="text-xs text-muted-foreground">
                 Thử gửi lại {config.maxRetriesPerEmail} lần nếu thất bại
@@ -302,7 +349,12 @@ export function ScheduledEmailWorkerSettings() {
                 min="1"
                 max="1440"
                 value={config.retryDelayMinutes}
-                onChange={(e) => handleConfigChange('retryDelayMinutes', parseInt(e.target.value))}
+                onChange={(e) =>
+                  handleConfigChange(
+                    "retryDelayMinutes",
+                    parseInt(e.target.value),
+                  )
+                }
               />
               <p className="text-xs text-muted-foreground">
                 Chờ {config.retryDelayMinutes} phút trước khi thử lại
@@ -320,7 +372,8 @@ export function ScheduledEmailWorkerSettings() {
             </Button>
             {!can.editEmailAutomationWorker() && (
               <p className="text-xs text-muted-foreground mt-2">
-                Bạn cần quyền <code>email_automation.worker.edit</code> để chỉnh sửa cấu hình.
+                Bạn cần quyền <code>email_automation.worker.edit</code> để chỉnh
+                sửa cấu hình.
               </p>
             )}
           </CardFooter>
@@ -333,51 +386,76 @@ export function ScheduledEmailWorkerSettings() {
               <Activity className="h-5 w-5" />
               Thống kê
             </CardTitle>
-            <CardDescription>
-              Tổng quan hoạt động của worker
-            </CardDescription>
+            <CardDescription>Tổng quan hoạt động của worker</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {stats && (
               <>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground">Hôm nay đã xử lý</p>
-                    <p className="text-2xl font-bold">{stats.emailsProcessedToday}</p>
+                    <p className="text-sm text-muted-foreground">
+                      Hôm nay đã xử lý
+                    </p>
+                    <p className="text-2xl font-bold">
+                      {stats.emailsProcessedToday}
+                    </p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground">Đã gửi thành công</p>
-                    <p className="text-2xl font-bold text-green-600">{stats.emailsSentToday}</p>
+                    <p className="text-sm text-muted-foreground">
+                      Đã gửi thành công
+                    </p>
+                    <p className="text-2xl font-bold text-green-600">
+                      {stats.emailsSentToday}
+                    </p>
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm text-muted-foreground">Thất bại</p>
-                    <p className="text-2xl font-bold text-red-600">{stats.emailsFailedToday}</p>
+                    <p className="text-2xl font-bold text-red-600">
+                      {stats.emailsFailedToday}
+                    </p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground">Tỷ lệ thành công</p>
+                    <p className="text-sm text-muted-foreground">
+                      Tỷ lệ thành công
+                    </p>
                     <p className="text-2xl font-bold">
                       {stats.emailsProcessedToday > 0
-                        ? Math.round((stats.emailsSentToday / stats.emailsProcessedToday) * 100)
-                        : 0}%
+                        ? Math.round(
+                            (stats.emailsSentToday /
+                              stats.emailsProcessedToday) *
+                              100,
+                          )
+                        : 0}
+                      %
                     </p>
                   </div>
                 </div>
 
                 <div className="pt-4 border-t space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Tổng trong queue</span>
-                    <span className="font-medium">{stats.totalEmailsInQueue}</span>
+                    <span className="text-muted-foreground">
+                      Tổng trong queue
+                    </span>
+                    <span className="font-medium">
+                      {stats.totalEmailsInQueue}
+                    </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Đang chờ gửi</span>
-                    <span className="font-medium text-yellow-600">{stats.pendingEmails}</span>
+                    <span className="font-medium text-yellow-600">
+                      {stats.pendingEmails}
+                    </span>
                   </div>
                 </div>
               </>
             )}
           </CardContent>
           <CardFooter className="flex gap-2">
-            <Button onClick={handleResetStats} variant="outline" className="flex-1">
+            <Button
+              onClick={handleResetStats}
+              variant="outline"
+              className="flex-1"
+            >
               <RefreshCw className="mr-2 h-4 w-4" />
               Reset thống kê
             </Button>
@@ -389,15 +467,17 @@ export function ScheduledEmailWorkerSettings() {
       <Card>
         <CardHeader>
           <CardTitle>Điều khiển Worker</CardTitle>
-          <CardDescription>
-            Khởi động, dừng hoặc chạy thủ công
-          </CardDescription>
+          <CardDescription>Khởi động, dừng hoặc chạy thủ công</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex gap-2">
             <Button
               onClick={handleStartWorker}
-              disabled={stats?.isRunning || !config.enabled || !can.editEmailAutomationWorker()}
+              disabled={
+                stats?.isRunning ||
+                !config.enabled ||
+                !can.editEmailAutomationWorker()
+              }
               className="flex-1"
             >
               <Play className="mr-2 h-4 w-4" />
@@ -468,18 +548,16 @@ export function ScheduledEmailWorkerSettings() {
                     {logs.map((log, index) => (
                       <TableRow key={index}>
                         <TableCell className="text-xs">
-                          {new Date(log.timestamp).toLocaleString('vi-VN')}
+                          {new Date(log.timestamp).toLocaleString("vi-VN")}
                         </TableCell>
-                        <TableCell>
-                          {getLogBadge(log.level)}
-                        </TableCell>
+                        <TableCell>{getLogBadge(log.level)}</TableCell>
                         <TableCell className="flex items-start gap-2">
                           {getLogIcon(log.level)}
                           <div className="flex-1">
                             <div className="text-sm">{log.message}</div>
                             {log.details && (
                               <pre className="text-xs text-muted-foreground mt-1 overflow-x-auto">
-                                {typeof log.details === 'string'
+                                {typeof log.details === "string"
                                   ? log.details
                                   : JSON.stringify(log.details, null, 2)}
                               </pre>

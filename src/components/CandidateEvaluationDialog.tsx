@@ -1,16 +1,33 @@
-import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Input } from '@/components/ui/input';
-import { Star, ThumbsUp, ThumbsDown, Clock, Send, Calendar, Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
-import { InterviewSchedulingDialog } from './InterviewSchedulingDialog';
-import { RoutingTemplateService, type StageOption } from '@/services/routingTemplateService';
-import { CalendarEventService } from '@/services/calendarEventService';
+import { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Input } from "@/components/ui/input";
+import {
+  Star,
+  ThumbsUp,
+  ThumbsDown,
+  Clock,
+  Send,
+  Calendar,
+  Loader2,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { InterviewSchedulingDialog } from "./InterviewSchedulingDialog";
+import {
+  RoutingTemplateService,
+  type StageOption,
+} from "@/services/routingTemplateService";
+import { CalendarEventService } from "@/services/calendarEventService";
 
 interface CandidateEvaluationDialogProps {
   open: boolean;
@@ -24,31 +41,35 @@ interface CandidateEvaluationDialogProps {
   onEvaluationSaved?: () => void;
 }
 
-type EvaluationType = 'accept' | 'reject' | 'hold' | 'forward';
+type EvaluationType = "accept" | "reject" | "hold" | "forward";
 
 export function CandidateEvaluationDialog({
   open,
   onOpenChange,
   candidateId,
-  candidateName = 'ứng viên',
-  position = '',
+  candidateName = "ứng viên",
+  position = "",
   applicationId = null,
   departmentId,
-  defaultStage = 'screening',
-  onEvaluationSaved
+  defaultStage = "screening",
+  onEvaluationSaved,
 }: CandidateEvaluationDialogProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Interview scheduling dialog state
   const [showInterviewScheduling, setShowInterviewScheduling] = useState(false);
-  const [savedEvaluationId, setSavedEvaluationId] = useState<string | null>(null);
+  const [savedEvaluationId, setSavedEvaluationId] = useState<string | null>(
+    null,
+  );
 
   // Candidate data fetched from database
-  const [fetchedPosition, setFetchedPosition] = useState<string>('');
+  const [fetchedPosition, setFetchedPosition] = useState<string>("");
 
   // Routing template context
-  const [routingTemplateId, setRoutingTemplateId] = useState<string | null>(null);
+  const [routingTemplateId, setRoutingTemplateId] = useState<string | null>(
+    null,
+  );
 
   // Dynamic stage options from routing template
   const [stageOptions, setStageOptions] = useState<StageOption[]>([]);
@@ -56,7 +77,8 @@ export function CandidateEvaluationDialog({
 
   // Form state
   const [evaluationStage, setEvaluationStage] = useState<string>(defaultStage);
-  const [evaluationType, setEvaluationType] = useState<EvaluationType>('accept');
+  const [evaluationType, setEvaluationType] =
+    useState<EvaluationType>("accept");
 
   // Ratings (1-5)
   const [overallRating, setOverallRating] = useState<number>(3);
@@ -65,16 +87,16 @@ export function CandidateEvaluationDialog({
   const [communicationRating, setCommunicationRating] = useState<number>(3);
 
   // Feedback
-  const [strengths, setStrengths] = useState<string>('');
-  const [weaknesses, setWeaknesses] = useState<string>('');
-  const [notes, setNotes] = useState<string>('');
-  const [decisionReason, setDecisionReason] = useState<string>('');
+  const [strengths, setStrengths] = useState<string>("");
+  const [weaknesses, setWeaknesses] = useState<string>("");
+  const [notes, setNotes] = useState<string>("");
+  const [decisionReason, setDecisionReason] = useState<string>("");
 
   // Dates
   const [evaluationDate, setEvaluationDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
+    new Date().toISOString().split("T")[0],
   );
-  const [nextInterviewDate, setNextInterviewDate] = useState<string>('');
+  const [nextInterviewDate, setNextInterviewDate] = useState<string>("");
 
   // Fetch candidate position when dialog opens
   useEffect(() => {
@@ -82,16 +104,19 @@ export function CandidateEvaluationDialog({
       const fetchCandidateData = async () => {
         try {
           const { data, error } = await supabase
-            .from('candidates')
-            .select('position')
-            .eq('id', candidateId)
+            .from("candidates")
+            .select("position")
+            .eq("id", candidateId)
             .single();
 
           if (!error && data) {
-            setFetchedPosition(data.position || '');
+            setFetchedPosition(data.position || "");
           }
         } catch (err) {
-          console.error('[EvaluationDialog] Error fetching candidate position:', err);
+          console.error(
+            "[EvaluationDialog] Error fetching candidate position:",
+            err,
+          );
         }
       };
 
@@ -110,149 +135,209 @@ export function CandidateEvaluationDialog({
   useEffect(() => {
     if (open) {
       setEvaluationStage(defaultStage);
-      setEvaluationType('accept');
+      setEvaluationType("accept");
       setOverallRating(3);
       setTechnicalRating(3);
       setCulturalFitRating(3);
       setCommunicationRating(3);
-      setStrengths('');
-      setWeaknesses('');
-      setNotes('');
-      setDecisionReason('');
-      setEvaluationDate(new Date().toISOString().split('T')[0]);
-      setNextInterviewDate('');
+      setStrengths("");
+      setWeaknesses("");
+      setNotes("");
+      setDecisionReason("");
+      setEvaluationDate(new Date().toISOString().split("T")[0]);
+      setNextInterviewDate("");
     }
   }, [open, defaultStage]);
 
   const loadStageOptions = async () => {
     setIsLoadingStages(true);
     try {
-      console.log('📊 [EvaluationDialog] Loading stage options for candidate:', candidateId);
+      console.log(
+        "📊 [EvaluationDialog] Loading stage options for candidate:",
+        candidateId,
+      );
 
       // First get the routing template to store template_id
-      const templateResult = await RoutingTemplateService.getCandidateRoutingTemplate(candidateId);
+      const templateResult =
+        await RoutingTemplateService.getCandidateRoutingTemplate(candidateId);
       if (templateResult.success && templateResult.data) {
-        console.log('📊 [EvaluationDialog] Found routing template:', templateResult.data.name, 'ID:', templateResult.data.id);
+        console.log(
+          "📊 [EvaluationDialog] Found routing template:",
+          templateResult.data.name,
+          "ID:",
+          templateResult.data.id,
+        );
         setRoutingTemplateId(templateResult.data.id);
       }
 
-      const result = await RoutingTemplateService.getCandidateStageOptions(candidateId);
+      const result =
+        await RoutingTemplateService.getCandidateStageOptions(candidateId);
 
       if (result.success && result.data) {
-        console.log('✅ [EvaluationDialog] Loaded', result.data.length, 'stage options');
+        console.log(
+          "✅ [EvaluationDialog] Loaded",
+          result.data.length,
+          "stage options",
+        );
         setStageOptions(result.data);
 
         // Auto-detect next stage based on last evaluation
         const { data: lastEvaluation } = await supabase
-          .from('candidate_evaluations')
-          .select('evaluation_stage, evaluation_type')
-          .eq('candidate_id', candidateId)
-          .order('evaluated_at', { ascending: false })
+          .from("candidate_evaluations")
+          .select("evaluation_stage, evaluation_type")
+          .eq("candidate_id", candidateId)
+          .order("evaluated_at", { ascending: false })
           .limit(1)
           .maybeSingle();
 
-        if (lastEvaluation && (lastEvaluation.evaluation_type === 'accept' || lastEvaluation.evaluation_type === 'forward')) {
+        if (
+          lastEvaluation &&
+          (lastEvaluation.evaluation_type === "accept" ||
+            lastEvaluation.evaluation_type === "forward")
+        ) {
           // Find the next stage after the last evaluation
-          const lastStageOption = result.data.find((s: StageOption) => s.value === lastEvaluation.evaluation_stage);
+          const lastStageOption = result.data.find(
+            (s: StageOption) => s.value === lastEvaluation.evaluation_stage,
+          );
           if (lastStageOption?.nextStage) {
-            const nextStageExists = result.data.some((s: StageOption) => s.value === lastStageOption.nextStage);
+            const nextStageExists = result.data.some(
+              (s: StageOption) => s.value === lastStageOption.nextStage,
+            );
             if (nextStageExists) {
-              console.log('📊 [EvaluationDialog] Auto-selecting next stage:', lastStageOption.nextStage, 'after:', lastEvaluation.evaluation_stage);
+              console.log(
+                "📊 [EvaluationDialog] Auto-selecting next stage:",
+                lastStageOption.nextStage,
+                "after:",
+                lastEvaluation.evaluation_stage,
+              );
               setEvaluationStage(lastStageOption.nextStage);
             }
           }
         } else {
-          console.log('📊 [EvaluationDialog] No previous accepted evaluation, using default:', defaultStage);
+          console.log(
+            "📊 [EvaluationDialog] No previous accepted evaluation, using default:",
+            defaultStage,
+          );
         }
       } else {
-        console.warn('⚠️ [EvaluationDialog] Failed to load stage options:', result.error);
+        console.warn(
+          "⚠️ [EvaluationDialog] Failed to load stage options:",
+          result.error,
+        );
         // Fallback is already set in the service
         setStageOptions(result.data || []);
       }
     } catch (error) {
-      console.error('❌ [EvaluationDialog] Error loading stage options:', error);
+      console.error(
+        "❌ [EvaluationDialog] Error loading stage options:",
+        error,
+      );
     } finally {
       setIsLoadingStages(false);
     }
   };
 
   const handleSubmit = async () => {
-    console.log('📊 [EvaluationDialog] Submitting evaluation for candidate:', candidateId);
+    console.log(
+      "📊 [EvaluationDialog] Submitting evaluation for candidate:",
+      candidateId,
+    );
     setIsSubmitting(true);
 
     try {
       // Check for duplicate evaluation (same candidate + stage within last hour)
       const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
       const { data: recentEval, error: checkError } = await supabase
-        .from('candidate_evaluations')
-        .select('id, evaluated_at')
-        .eq('candidate_id', candidateId)
-        .eq('evaluation_stage', evaluationStage)
-        .gte('evaluated_at', oneHourAgo)
-        .order('evaluated_at', { ascending: false })
+        .from("candidate_evaluations")
+        .select("id, evaluated_at")
+        .eq("candidate_id", candidateId)
+        .eq("evaluation_stage", evaluationStage)
+        .gte("evaluated_at", oneHourAgo)
+        .order("evaluated_at", { ascending: false })
         .limit(1)
         .maybeSingle();
 
       if (recentEval && !checkError) {
-        const evalTime = new Date(recentEval.evaluated_at).toLocaleString('vi-VN');
+        const evalTime = new Date(recentEval.evaluated_at).toLocaleString(
+          "vi-VN",
+        );
         toast({
           title: "⚠️ Đánh giá trùng lặp",
           description: `Đã có đánh giá cho giai đoạn ${evaluationStage} lúc ${evalTime}. Vui lòng chờ 1 giờ hoặc chọn giai đoạn khác.`,
-          variant: "destructive"
+          variant: "destructive",
         });
         setIsSubmitting(false);
         return;
       }
 
       // Get current user
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
 
       if (userError || !user) {
-        throw new Error('User not authenticated');
+        throw new Error("User not authenticated");
       }
 
       // Get user profile for evaluator info
       const { data: profile } = await supabase
-        .from('profiles')
-        .select('full_name, role')
-        .eq('id', user.id)
+        .from("profiles")
+        .select("full_name, role")
+        .eq("id", user.id)
         .maybeSingle();
 
       // Map profile role to valid evaluator_role
       // Valid values: 'hr', 'interviewer', 'manager', 'director'
-      const mapToEvaluatorRole = (profileRole: string | null | undefined): 'hr' | 'interviewer' | 'manager' | 'director' => {
-        if (!profileRole) return 'hr';
+      const mapToEvaluatorRole = (
+        profileRole: string | null | undefined,
+      ): "hr" | "interviewer" | "manager" | "director" => {
+        if (!profileRole) return "hr";
 
         const normalizedRole = profileRole.toLowerCase().trim();
 
         // Map common role names to valid evaluator roles
-        if (normalizedRole === 'admin' || normalizedRole === 'hr' || normalizedRole === 'recruiter') {
-          return 'hr';
+        if (
+          normalizedRole === "admin" ||
+          normalizedRole === "hr" ||
+          normalizedRole === "recruiter"
+        ) {
+          return "hr";
         }
-        if (normalizedRole === 'interviewer' || normalizedRole === 'technical_interviewer') {
-          return 'interviewer';
+        if (
+          normalizedRole === "interviewer" ||
+          normalizedRole === "technical_interviewer"
+        ) {
+          return "interviewer";
         }
-        if (normalizedRole === 'manager' || normalizedRole === 'hiring_manager') {
-          return 'manager';
+        if (
+          normalizedRole === "manager" ||
+          normalizedRole === "hiring_manager"
+        ) {
+          return "manager";
         }
-        if (normalizedRole === 'director' || normalizedRole === 'ceo' || normalizedRole === 'cto') {
-          return 'director';
+        if (
+          normalizedRole === "director" ||
+          normalizedRole === "ceo" ||
+          normalizedRole === "cto"
+        ) {
+          return "director";
         }
 
         // Default fallback
-        return 'hr';
+        return "hr";
       };
 
       // Parse strengths/weaknesses (split by newline or comma)
       const strengthsArray = strengths
         .split(/[\n,]/)
-        .map(s => s.trim())
-        .filter(s => s.length > 0);
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
 
       const weaknessesArray = weaknesses
         .split(/[\n,]/)
-        .map(s => s.trim())
-        .filter(s => s.length > 0);
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
 
       // Parse evaluation date (user-selected, not current time)
       const evaluatedAtTimestamp = evaluationDate
@@ -279,27 +364,30 @@ export function CandidateEvaluationDialog({
         notes: notes.trim() || null,
         decision_reason: decisionReason.trim() || null,
         evaluator_id: user.id,
-        evaluator_name: profile?.full_name || user.email || 'Unknown',
+        evaluator_name: profile?.full_name || user.email || "Unknown",
         evaluator_role: mapToEvaluatorRole(profile?.role),
         evaluated_at: evaluatedAtTimestamp,
         next_interview_date: nextInterviewTimestamp,
-        is_final: evaluationStage === 'final_decision'
+        is_final: evaluationStage === "final_decision",
       };
 
-      console.log('💾 [EvaluationDialog] Saving evaluation:', evaluationData);
+      console.log("💾 [EvaluationDialog] Saving evaluation:", evaluationData);
 
       const { data: savedEvaluation, error: insertError } = await supabase
-        .from('candidate_evaluations')
+        .from("candidate_evaluations")
         .insert(evaluationData)
         .select()
         .single();
 
       if (insertError) {
-        console.error('❌ [EvaluationDialog] Error saving evaluation:', insertError);
+        console.error(
+          "❌ [EvaluationDialog] Error saving evaluation:",
+          insertError,
+        );
         throw insertError;
       }
 
-      console.log('✅ [EvaluationDialog] Evaluation saved successfully');
+      console.log("✅ [EvaluationDialog] Evaluation saved successfully");
 
       toast({
         title: "✅ Đánh giá đã lưu",
@@ -307,9 +395,11 @@ export function CandidateEvaluationDialog({
       });
 
       // Check if interview scheduling is required based on dynamic stages
-      const currentStageOption = stageOptions.find(s => s.value === evaluationStage);
+      const currentStageOption = stageOptions.find(
+        (s) => s.value === evaluationStage,
+      );
       const nextStageOption = currentStageOption?.nextStage
-        ? stageOptions.find(s => s.value === currentStageOption.nextStage)
+        ? stageOptions.find((s) => s.value === currentStageOption.nextStage)
         : null;
 
       // Show InterviewSchedulingDialog if:
@@ -319,28 +409,32 @@ export function CandidateEvaluationDialog({
       // Note: We want to ALWAYS open InterviewSchedulingDialog for interviews unless explicitly set to false
       const nextStageRequiresInterviewer = nextStageOption?.requiresInterviewer;
       const shouldScheduleInterview =
-        (evaluationType === 'accept' || evaluationType === 'forward') &&
+        (evaluationType === "accept" || evaluationType === "forward") &&
         currentStageOption?.nextStage &&
-        (nextStageRequiresInterviewer !== false); // Default to TRUE unless explicitly FALSE
+        nextStageRequiresInterviewer !== false; // Default to TRUE unless explicitly FALSE
 
-      console.log('📅 [EvaluationDialog] Schedule interview check:', {
+      console.log("📅 [EvaluationDialog] Schedule interview check:", {
         evaluationType,
         currentStage: evaluationStage,
         nextStage: currentStageOption?.nextStage,
-        nextStageOption: nextStageOption ? {
-          value: nextStageOption.value,
-          label: nextStageOption.label,
-          requiresInterviewer: nextStageOption.requiresInterviewer
-        } : 'NOT FOUND',
+        nextStageOption: nextStageOption
+          ? {
+              value: nextStageOption.value,
+              label: nextStageOption.label,
+              requiresInterviewer: nextStageOption.requiresInterviewer,
+            }
+          : "NOT FOUND",
         nextStageRequiresInterviewer,
         shouldScheduleInterview,
-        stageOptionsCount: stageOptions.length
+        stageOptionsCount: stageOptions.length,
       });
 
       if (shouldScheduleInterview && currentStageOption?.nextStage) {
         // User will schedule interview via dialog, which will create calendar event
         // Don't auto-create here to avoid duplicates
-        console.log('📅 [EvaluationDialog] Opening InterviewSchedulingDialog - will create calendar there');
+        console.log(
+          "📅 [EvaluationDialog] Opening InterviewSchedulingDialog - will create calendar there",
+        );
         setSavedEvaluationId(savedEvaluation.id);
         setShowInterviewScheduling(true);
         onOpenChange(false);
@@ -349,55 +443,75 @@ export function CandidateEvaluationDialog({
 
       // Auto-create calendar event ONLY if not opening InterviewSchedulingDialog
       // This is for cases where next interview date is set but no interviewer is required
-      if (nextInterviewTimestamp && (evaluationType === 'accept' || evaluationType === 'forward')) {
-        console.log('📅 [EvaluationDialog] Auto-creating calendar event (no scheduling dialog)');
+      if (
+        nextInterviewTimestamp &&
+        (evaluationType === "accept" || evaluationType === "forward")
+      ) {
+        console.log(
+          "📅 [EvaluationDialog] Auto-creating calendar event (no scheduling dialog)",
+        );
         try {
           const nextDate = new Date(nextInterviewTimestamp);
-          const nextStageName = currentStageOption?.nextStage || 'Phỏng vấn tiếp theo';
+          const nextStageName =
+            currentStageOption?.nextStage || "Phỏng vấn tiếp theo";
 
           // Create calendar event for the next interview
           const calendarResult = await CalendarEventService.createEvent({
-            title: `Phỏng vấn ${nextStageName} - ${candidateName || 'Ứng viên'}`,
-            description: `Lịch phỏng vấn ${nextStageName} cho ứng viên ${candidateName || ''}\nVị trí: ${position || 'Chưa xác định'}\n\nTự động tạo từ đánh giá ngày ${new Date().toLocaleDateString('vi-VN')}\n\nĐánh giá ID: ${savedEvaluation.id}\nGiai đoạn hiện tại: ${evaluationStage}\nKết quả: ${evaluationType}\nCandidate ID: ${candidateId}\nApplication ID: ${applicationId || 'N/A'}`,
-            event_type: 'interview',
-            start_date: nextDate.toISOString().split('T')[0],
-            start_time: '09:00', // Default time
-            end_date: nextDate.toISOString().split('T')[0],
-            end_time: '10:00', // Default 1 hour
+            title: `Phỏng vấn ${nextStageName} - ${candidateName || "Ứng viên"}`,
+            description: `Lịch phỏng vấn ${nextStageName} cho ứng viên ${candidateName || ""}\nVị trí: ${position || "Chưa xác định"}\n\nTự động tạo từ đánh giá ngày ${new Date().toLocaleDateString("vi-VN")}\n\nĐánh giá ID: ${savedEvaluation.id}\nGiai đoạn hiện tại: ${evaluationStage}\nKết quả: ${evaluationType}\nCandidate ID: ${candidateId}\nApplication ID: ${applicationId || "N/A"}`,
+            event_type: "interview",
+            start_date: nextDate.toISOString().split("T")[0],
+            start_time: "09:00", // Default time
+            end_date: nextDate.toISOString().split("T")[0],
+            end_time: "10:00", // Default 1 hour
             all_day: false,
-            location: 'Chưa xác định - cần cập nhật',
-            status: 'scheduled',
-            related_entity_type: 'candidate_evaluation',
-            related_entity_id: savedEvaluation.id
+            location: "Chưa xác định - cần cập nhật",
+            status: "scheduled",
+            related_entity_type: "candidate_evaluation",
+            related_entity_id: savedEvaluation.id,
           });
 
           if (calendarResult.success) {
-            console.log('✅ [EvaluationDialog] Calendar event created:', calendarResult.data?.id);
+            console.log(
+              "✅ [EvaluationDialog] Calendar event created:",
+              calendarResult.data?.id,
+            );
             toast({
               title: "📅 Đã thêm lịch phỏng vấn",
-              description: `Đã tự động thêm lịch phỏng vấn ${nextStageName} vào ngày ${nextDate.toLocaleDateString('vi-VN')}`,
+              description: `Đã tự động thêm lịch phỏng vấn ${nextStageName} vào ngày ${nextDate.toLocaleDateString("vi-VN")}`,
             });
           } else {
-            console.warn('⚠️ [EvaluationDialog] Failed to create calendar event:', calendarResult.error);
+            console.warn(
+              "⚠️ [EvaluationDialog] Failed to create calendar event:",
+              calendarResult.error,
+            );
           }
         } catch (calendarError) {
-          console.error('❌ [EvaluationDialog] Error creating calendar event:', calendarError);
+          console.error(
+            "❌ [EvaluationDialog] Error creating calendar event:",
+            calendarError,
+          );
           // Don't fail the whole operation, just log the error
         }
       }
 
       // 🔄 AUTO-SYNC: Update Application Status
-      await syncApplicationStatus(evaluationType, evaluationStage, decisionReason);
+      await syncApplicationStatus(
+        evaluationType,
+        evaluationStage,
+        decisionReason,
+      );
 
       // Call callback if provided
       onEvaluationSaved?.();
       onOpenChange(false);
     } catch (error) {
-      console.error('Failed to save evaluation:', error);
+      console.error("Failed to save evaluation:", error);
       toast({
         title: "❌ Lỗi lưu đánh giá",
-        description: error instanceof Error ? error.message : "Vui lòng thử lại",
-        variant: "destructive"
+        description:
+          error instanceof Error ? error.message : "Vui lòng thử lại",
+        variant: "destructive",
       });
     } finally {
       setIsSubmitting(false);
@@ -411,36 +525,45 @@ export function CandidateEvaluationDialog({
   const syncApplicationStatus = async (
     evalType: EvaluationType,
     stage: string,
-    evalReason: string | null
+    evalReason: string | null,
   ) => {
     try {
-      console.log('🔄 [EvaluationDialog] Syncing application status...', { evalType, stage });
+      console.log("🔄 [EvaluationDialog] Syncing application status...", {
+        evalType,
+        stage,
+      });
 
-      let targetStatus: 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT' | null = null;
+      let targetStatus: "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT" | null =
+        null;
       let decisionReason = evalReason;
 
       // Determine target status
-      if (evalType === 'reject') {
-        targetStatus = 'REJECT';
-      } else if (evalType === 'accept' || evalType === 'forward') {
-        if (stage === 'final_decision') {
-          targetStatus = 'ACCEPT';
+      if (evalType === "reject") {
+        targetStatus = "REJECT";
+      } else if (evalType === "accept" || evalType === "forward") {
+        if (stage === "final_decision") {
+          targetStatus = "ACCEPT";
         } else {
           // If moving forward but not final, ensure status is INTERVIEW (if currently PENDING)
           // Or keep it as INTERVIEW
-          targetStatus = 'INTERVIEW';
+          targetStatus = "INTERVIEW";
         }
       }
 
       if (!targetStatus) {
-        console.log('ℹ️ [EvaluationDialog] No status change needed for type:', evalType);
+        console.log(
+          "ℹ️ [EvaluationDialog] No status change needed for type:",
+          evalType,
+        );
         return;
       }
 
-      // Check current status first to avoid redundant updates? 
+      // Check current status first to avoid redundant updates?
       // IntelligentUpdateService handles diffing, so we can just call it.
 
-      const { IntelligentUpdateService } = await import('@/services/intelligentUpdateService');
+      const { IntelligentUpdateService } = await import(
+        "@/services/intelligentUpdateService"
+      );
 
       // We need to fetch current application data to preserve other fields?
       // IntelligentUpdateService.intelligentUpdate merges/patches.
@@ -454,10 +577,13 @@ export function CandidateEvaluationDialog({
       // It seems ApplicationFormData requires status, position, etc.
 
       // Let's get existing data first to be safe and fill required fields
-      const existingApp = await IntelligentUpdateService.getExistingApplication(candidateId);
+      const existingApp =
+        await IntelligentUpdateService.getExistingApplication(candidateId);
 
       if (!existingApp) {
-        console.warn('⚠️ [EvaluationDialog] No existing application found to sync status');
+        console.warn(
+          "⚠️ [EvaluationDialog] No existing application found to sync status",
+        );
         return;
       }
 
@@ -466,38 +592,46 @@ export function CandidateEvaluationDialog({
         status: targetStatus,
         position: existingApp.position, // Required field
         department: existingApp.department,
-        status_reason: decisionReason // Maybe map to decision_reason if REJECT
+        status_reason: decisionReason, // Maybe map to decision_reason if REJECT
       };
 
-      if (targetStatus === 'REJECT' && decisionReason) {
+      if (targetStatus === "REJECT" && decisionReason) {
         updateData.decision_reason = decisionReason;
       }
 
       // For ACCEPT, we might need start_date/salary if not present, but let's leave them as is
 
-      console.log('🔄 [EvaluationDialog] Calling IntelligentUpdateService:', updateData);
+      console.log(
+        "🔄 [EvaluationDialog] Calling IntelligentUpdateService:",
+        updateData,
+      );
 
       const result = await IntelligentUpdateService.intelligentUpdate(
         candidateId,
         updateData,
         // We assume the user has permission since they could evaluate
         {
-          applications: { edit: true, status_change: true }
-        } as any
+          applications: { edit: true, status_change: true },
+        } as any,
       );
 
       if (result.success) {
-        console.log('✅ [EvaluationDialog] Application status synced to:', targetStatus);
+        console.log(
+          "✅ [EvaluationDialog] Application status synced to:",
+          targetStatus,
+        );
         toast({
           title: "Đã cập nhật trạng thái",
           description: `Hồ sơ ứng viên đã chuyển sang: ${targetStatus}`,
         });
       } else {
-        console.warn('⚠️ [EvaluationDialog] Failed to sync status:', result.message);
+        console.warn(
+          "⚠️ [EvaluationDialog] Failed to sync status:",
+          result.message,
+        );
       }
-
     } catch (error) {
-      console.error('❌ [EvaluationDialog] Error syncing status:', error);
+      console.error("❌ [EvaluationDialog] Error syncing status:", error);
     }
   };
 
@@ -505,7 +639,7 @@ export function CandidateEvaluationDialog({
   const StarRating = ({
     label,
     value,
-    onChange
+    onChange,
   }: {
     label: string;
     value: number;
@@ -522,16 +656,15 @@ export function CandidateEvaluationDialog({
             className="focus:outline-none transition-colors"
           >
             <Star
-              className={`h-6 w-6 ${star <= value
-                ? 'fill-yellow-400 text-yellow-400'
-                : 'text-gray-300'
-                }`}
+              className={`h-6 w-6 ${
+                star <= value
+                  ? "fill-yellow-400 text-yellow-400"
+                  : "text-gray-300"
+              }`}
             />
           </button>
         ))}
-        <span className="ml-2 text-sm text-muted-foreground">
-          {value}/5
-        </span>
+        <span className="ml-2 text-sm text-muted-foreground">{value}/5</span>
       </div>
     </div>
   );
@@ -557,14 +690,22 @@ export function CandidateEvaluationDialog({
                   Đang tải các vòng phỏng vấn...
                 </div>
               ) : (
-                <RadioGroup value={evaluationStage} onValueChange={setEvaluationStage}>
+                <RadioGroup
+                  value={evaluationStage}
+                  onValueChange={setEvaluationStage}
+                >
                   {stageOptions.map((stage) => (
                     <div key={stage.value} className="flex items-center gap-3">
                       <RadioGroupItem value={stage.value} id={stage.value} />
-                      <Label htmlFor={stage.value} className="cursor-pointer font-normal">
+                      <Label
+                        htmlFor={stage.value}
+                        className="cursor-pointer font-normal"
+                      >
                         {stage.label}
                         {stage.isFinalStage && (
-                          <span className="ml-2 text-xs text-blue-600">(Vòng cuối)</span>
+                          <span className="ml-2 text-xs text-blue-600">
+                            (Vòng cuối)
+                          </span>
                         )}
                       </Label>
                     </div>
@@ -576,31 +717,48 @@ export function CandidateEvaluationDialog({
             {/* Evaluation Type */}
             <div className="space-y-2">
               <Label className="text-sm font-medium">Quyết định</Label>
-              <RadioGroup value={evaluationType} onValueChange={(value) => setEvaluationType(value as EvaluationType)}>
+              <RadioGroup
+                value={evaluationType}
+                onValueChange={(value) =>
+                  setEvaluationType(value as EvaluationType)
+                }
+              >
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="accept" id="accept" />
-                  <Label htmlFor="accept" className="cursor-pointer flex items-center gap-2">
+                  <Label
+                    htmlFor="accept"
+                    className="cursor-pointer flex items-center gap-2"
+                  >
                     <ThumbsUp className="h-4 w-4 text-green-500" />
                     Chấp nhận / Chuyển giai đoạn tiếp theo
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="reject" id="reject" />
-                  <Label htmlFor="reject" className="cursor-pointer flex items-center gap-2">
+                  <Label
+                    htmlFor="reject"
+                    className="cursor-pointer flex items-center gap-2"
+                  >
                     <ThumbsDown className="h-4 w-4 text-red-500" />
                     Từ chối
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="hold" id="hold" />
-                  <Label htmlFor="hold" className="cursor-pointer flex items-center gap-2">
+                  <Label
+                    htmlFor="hold"
+                    className="cursor-pointer flex items-center gap-2"
+                  >
                     <Clock className="h-4 w-4 text-orange-500" />
                     Tạm giữ / Xem xét sau
                   </Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="forward" id="forward" />
-                  <Label htmlFor="forward" className="cursor-pointer flex items-center gap-2">
+                  <Label
+                    htmlFor="forward"
+                    className="cursor-pointer flex items-center gap-2"
+                  >
                     <Send className="h-4 w-4 text-blue-500" />
                     Chuyển tiếp cho người khác
                   </Label>
@@ -626,11 +784,15 @@ export function CandidateEvaluationDialog({
                     className="w-full"
                     required
                   />
-                  <p className="text-xs text-muted-foreground">Ngày thực hiện đánh giá này</p>
+                  <p className="text-xs text-muted-foreground">
+                    Ngày thực hiện đánh giá này
+                  </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="next_interview_date">Ngày phỏng vấn tiếp theo (nếu có)</Label>
+                  <Label htmlFor="next_interview_date">
+                    Ngày phỏng vấn tiếp theo (nếu có)
+                  </Label>
                   <Input
                     id="next_interview_date"
                     type="date"
@@ -639,7 +801,9 @@ export function CandidateEvaluationDialog({
                     className="w-full"
                     min={evaluationDate}
                   />
-                  <p className="text-xs text-muted-foreground">Lịch phỏng vấn vòng kế tiếp (nếu accept)</p>
+                  <p className="text-xs text-muted-foreground">
+                    Lịch phỏng vấn vòng kế tiếp (nếu accept)
+                  </p>
                 </div>
               </div>
             </div>
@@ -686,7 +850,9 @@ export function CandidateEvaluationDialog({
                   onChange={(e) => setStrengths(e.target.value)}
                   rows={2}
                 />
-                <p className="text-xs text-muted-foreground">Mỗi điểm mạnh một dòng hoặc ngăn cách bằng dấu phẩy</p>
+                <p className="text-xs text-muted-foreground">
+                  Mỗi điểm mạnh một dòng hoặc ngăn cách bằng dấu phẩy
+                </p>
               </div>
 
               <div className="space-y-2">
@@ -698,7 +864,9 @@ export function CandidateEvaluationDialog({
                   onChange={(e) => setWeaknesses(e.target.value)}
                   rows={2}
                 />
-                <p className="text-xs text-muted-foreground">Mỗi điểm yếu một dòng hoặc ngăn cách bằng dấu phẩy</p>
+                <p className="text-xs text-muted-foreground">
+                  Mỗi điểm yếu một dòng hoặc ngăn cách bằng dấu phẩy
+                </p>
               </div>
 
               <div className="space-y-2">
@@ -733,11 +901,8 @@ export function CandidateEvaluationDialog({
             >
               Hủy
             </Button>
-            <Button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? 'Đang lưu...' : 'Lưu đánh giá'}
+            <Button onClick={handleSubmit} disabled={isSubmitting}>
+              {isSubmitting ? "Đang lưu..." : "Lưu đánh giá"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -759,7 +924,10 @@ export function CandidateEvaluationDialog({
           candidateName={candidateName}
           position={fetchedPosition || position}
           currentStage={evaluationStage}
-          nextStage={stageOptions.find(s => s.value === evaluationStage)?.nextStage || 'interview_r1'}
+          nextStage={
+            stageOptions.find((s) => s.value === evaluationStage)?.nextStage ||
+            "interview_r1"
+          }
           departmentId={departmentId}
           routingTemplateId={routingTemplateId || undefined}
           onScheduled={() => {
@@ -768,7 +936,9 @@ export function CandidateEvaluationDialog({
             onEvaluationSaved?.();
           }}
           // Pre-fill from evaluation form
-          defaultDate={nextInterviewDate ? new Date(nextInterviewDate) : undefined}
+          defaultDate={
+            nextInterviewDate ? new Date(nextInterviewDate) : undefined
+          }
         />
       )}
     </>

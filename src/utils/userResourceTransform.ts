@@ -4,160 +4,173 @@
  */
 
 export interface TransformedUserResource {
-    user_id?: string;
-    employee_id?: string;
-    employee_name?: string; // For logging/errors
-    resource_type: string;
-    resource_name: string;
-    username?: string;
-    access_url?: string;
-    license_key?: string;
-    allocated_date?: string;
-    expiry_date?: string;
-    status: string;
-    monthly_cost?: number;
-    annual_cost?: number;
-    handover_status?: string;
-    handover_to_user_id?: string;
-    handover_date?: string;
-    handover_notes?: string;
-    notes?: string;
-    details?: Record<string, any>;
+  user_id?: string;
+  employee_id?: string;
+  employee_name?: string; // For logging/errors
+  resource_type: string;
+  resource_name: string;
+  username?: string;
+  access_url?: string;
+  license_key?: string;
+  allocated_date?: string;
+  expiry_date?: string;
+  status: string;
+  monthly_cost?: number;
+  annual_cost?: number;
+  handover_status?: string;
+  handover_to_user_id?: string;
+  handover_date?: string;
+  handover_notes?: string;
+  notes?: string;
+  details?: Record<string, any>;
 
-    // Raw fields for mapping
-    [key: string]: any;
+  // Raw fields for mapping
+  [key: string]: any;
 }
 
 /**
  * Parse CSV content string to TransformedUserResource array
  */
-export const parseCSVToUserResources = (csvContent: string): TransformedUserResource[] => {
-    const lines = csvContent.split('\n');
-    if (lines.length < 2) return [];
+export const parseCSVToUserResources = (
+  csvContent: string,
+): TransformedUserResource[] => {
+  const lines = csvContent.split("\n");
+  if (lines.length < 2) return [];
 
-    const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-    const results: TransformedUserResource[] = [];
+  const headers = lines[0]
+    .split(",")
+    .map((h) => h.trim().replace(/^"|"$/g, ""));
+  const results: TransformedUserResource[] = [];
 
-    for (let i = 1; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
 
-        // Simple CSV parser manual (handle quotes)
-        const row: string[] = [];
-        let inQuote = false;
-        let currentVal = '';
+    // Simple CSV parser manual (handle quotes)
+    const row: string[] = [];
+    let inQuote = false;
+    let currentVal = "";
 
-        for (let j = 0; j < line.length; j++) {
-            const char = line[j];
-            if (char === '"') {
-                inQuote = !inQuote;
-            } else if (char === ',' && !inQuote) {
-                row.push(currentVal.replace(/^"|"$/g, '').trim());
-                currentVal = '';
-            } else {
-                currentVal += char;
-            }
-        }
-        row.push(currentVal.replace(/^"|"$/g, '').trim());
+    for (let j = 0; j < line.length; j++) {
+      const char = line[j];
+      if (char === '"') {
+        inQuote = !inQuote;
+      } else if (char === "," && !inQuote) {
+        row.push(currentVal.replace(/^"|"$/g, "").trim());
+        currentVal = "";
+      } else {
+        currentVal += char;
+      }
+    }
+    row.push(currentVal.replace(/^"|"$/g, "").trim());
 
-        if (row.length < 2) continue; // Skip empty rows
+    if (row.length < 2) continue; // Skip empty rows
 
-        const resource: any = {};
-        headers.forEach((header, index) => {
-            if (index < row.length) {
-                resource[header] = row[index];
-            }
-        });
+    const resource: any = {};
+    headers.forEach((header, index) => {
+      if (index < row.length) {
+        resource[header] = row[index];
+      }
+    });
 
-        // Transform strict fields
-        // Transform to schema-compliant object
-        const transformed: any = {
-            employee_id: resource['employee_id'] || resource['user_id'] || '',
-            user_id: resource['user_id'] || resource['employee_id'] || '',
-            resource_type: mapResourceType(resource['resource_type']),
-            resource_name: resource['resource_name'] || 'Unnamed Resource',
-            username: resource['username'],
-            access_url: resource['access_url'],
-            license_key: resource['license_key'],
-            allocated_date: formatDate(resource['allocated_date']),
-            expiry_date: formatDate(resource['expiry_date']),
-            status: mapStatus(resource['status']),
-            monthly_cost: parseNumber(resource['monthly_cost']),
-            annual_cost: parseNumber(resource['annual_cost']),
-            handover_status: mapHandoverStatus(resource['handover_status']),
-            handover_to_user_id: resource['handover_to_user_id'],
-            handover_date: formatDate(resource['handover_date']),
-            handover_notes: resource['handover_notes'],
-            notes: resource['notes'],
-            details: {
-                employee_name: resource['employee_name'] || '',
-                department: resource['department'] || '',
-                position: resource['position'] || ''
-            }
-        };
+    // Transform strict fields
+    // Transform to schema-compliant object
+    const transformed: any = {
+      employee_id: resource["employee_id"] || resource["user_id"] || "",
+      user_id: resource["user_id"] || resource["employee_id"] || "",
+      resource_type: mapResourceType(resource["resource_type"]),
+      resource_name: resource["resource_name"] || "Unnamed Resource",
+      username: resource["username"],
+      access_url: resource["access_url"],
+      license_key: resource["license_key"],
+      allocated_date: formatDate(resource["allocated_date"]),
+      expiry_date: formatDate(resource["expiry_date"]),
+      status: mapStatus(resource["status"]),
+      monthly_cost: parseNumber(resource["monthly_cost"]),
+      annual_cost: parseNumber(resource["annual_cost"]),
+      handover_status: mapHandoverStatus(resource["handover_status"]),
+      handover_to_user_id: resource["handover_to_user_id"],
+      handover_date: formatDate(resource["handover_date"]),
+      handover_notes: resource["handover_notes"],
+      notes: resource["notes"],
+      details: {
+        employee_name: resource["employee_name"] || "",
+        department: resource["department"] || "",
+        position: resource["position"] || "",
+      },
+    };
 
-        // Populate additional details for specific types
-        if (transformed.resource_type === 'EMAIL_ACCOUNT') {
-            transformed.details = {
-                ...transformed.details,
-                email_address: resource['email_assigned'] || resource['username'],
-                provider: 'Google' // Default
-            };
-        }
-
-        results.push(transformed);
+    // Populate additional details for specific types
+    if (transformed.resource_type === "EMAIL_ACCOUNT") {
+      transformed.details = {
+        ...transformed.details,
+        email_address: resource["email_assigned"] || resource["username"],
+        provider: "Google", // Default
+      };
     }
 
-    return results;
+    results.push(transformed);
+  }
+
+  return results;
 };
 
 // Helper to format date dd/mm/yyyy to yyyy-mm-dd
 const formatDate = (dateStr?: string): string | undefined => {
-    if (!dateStr) return undefined;
-    if (dateStr.includes('/')) {
-        const parts = dateStr.split('/');
-        if (parts.length === 3) {
-            // Assume dd/mm/yyyy
-            return `${parts[2]}-${parts[1]}-${parts[0]}`;
-        }
+  if (!dateStr) return undefined;
+  if (dateStr.includes("/")) {
+    const parts = dateStr.split("/");
+    if (parts.length === 3) {
+      // Assume dd/mm/yyyy
+      return `${parts[2]}-${parts[1]}-${parts[0]}`;
     }
-    // Check if valid date
-    if (!isNaN(Date.parse(dateStr))) return new Date(dateStr).toISOString().split('T')[0];
-    return undefined;
+  }
+  // Check if valid date
+  if (!isNaN(Date.parse(dateStr)))
+    return new Date(dateStr).toISOString().split("T")[0];
+  return undefined;
 };
 
 const parseNumber = (str?: string): number | undefined => {
-    if (!str) return undefined;
-    const num = parseFloat(str.replace(/,/g, ''));
-    return isNaN(num) ? undefined : num;
+  if (!str) return undefined;
+  const num = parseFloat(str.replace(/,/g, ""));
+  return isNaN(num) ? undefined : num;
 };
 
 const mapResourceType = (type?: string): string => {
-    const validTypes = ['EMAIL_ACCOUNT', 'SYSTEM_ACCESS', 'SOFTWARE_LICENSE', 'VPN_ACCESS', 'CLOUD_SERVICE', 'DATABASE_ACCESS', 'APPLICATION_ACCESS', 'OTHER'];
-    const up = type?.toUpperCase() || 'OTHER';
-    return validTypes.includes(up) ? up : 'OTHER';
+  const validTypes = [
+    "EMAIL_ACCOUNT",
+    "SYSTEM_ACCESS",
+    "SOFTWARE_LICENSE",
+    "VPN_ACCESS",
+    "CLOUD_SERVICE",
+    "DATABASE_ACCESS",
+    "APPLICATION_ACCESS",
+    "OTHER",
+  ];
+  const up = type?.toUpperCase() || "OTHER";
+  return validTypes.includes(up) ? up : "OTHER";
 };
 
 const mapStatus = (status?: string): string => {
-    const valid = ['ACTIVE', 'INACTIVE', 'EXPIRED', 'REVOKED', 'PENDING'];
-    const up = status?.toUpperCase() || 'ACTIVE';
-    return valid.includes(up) ? up : 'ACTIVE';
+  const valid = ["ACTIVE", "INACTIVE", "EXPIRED", "REVOKED", "PENDING"];
+  const up = status?.toUpperCase() || "ACTIVE";
+  return valid.includes(up) ? up : "ACTIVE";
 };
 
 const mapHandoverStatus = (status?: string): string => {
-    const valid = ['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED', 'NA'];
-    const up = status?.toUpperCase() || 'NOT_STARTED';
-    return valid.includes(up) ? up : 'NOT_STARTED';
+  const valid = ["NOT_STARTED", "IN_PROGRESS", "COMPLETED", "NA"];
+  const up = status?.toUpperCase() || "NOT_STARTED";
+  return valid.includes(up) ? up : "NOT_STARTED";
 };
-
 
 /**
  * Generate Handover Form HTML
  */
 export const generateHandoverForm = (resource: any): string => {
-    const date = new Date().toLocaleDateString('vi-VN');
+  const date = new Date().toLocaleDateString("vi-VN");
 
-    return `
+  return `
     <!DOCTYPE html>
     <html lang="vi">
     <head>
@@ -192,9 +205,9 @@ export const generateHandoverForm = (resource: any): string => {
             <p><strong>Đại diện bộ phận IT</strong></p>
             
             <h3>BÊN NHẬN (Bên B):</h3>
-            <p>Họ tên: <strong>${resource.profiles?.full_name || resource.employee_name || '....................'}</strong></p>
-            <p>Mã nhân viên: ${resource.employee_id || resource.user_id || '....................'}</p>
-            <p>Bộ phận: ${resource.profiles?.department || '....................'}</p>
+            <p>Họ tên: <strong>${resource.profiles?.full_name || resource.employee_name || "...................."}</strong></p>
+            <p>Mã nhân viên: ${resource.employee_id || resource.user_id || "...................."}</p>
+            <p>Bộ phận: ${resource.profiles?.department || "...................."}</p>
 
             <h3>NỘI DUNG BÀN GIAO:</h3>
             <table>
@@ -213,9 +226,9 @@ export const generateHandoverForm = (resource: any): string => {
                         <td>${resource.resource_type}</td>
                         <td>${resource.resource_name}</td>
                         <td>
-                             ${resource.username ? `User: ${resource.username}<br>` : ''}
-                             ${resource.access_url ? `URL: ${resource.access_url}<br>` : ''}
-                             ${resource.license_key ? `Key: ${resource.license_key}` : ''}
+                             ${resource.username ? `User: ${resource.username}<br>` : ""}
+                             ${resource.access_url ? `URL: ${resource.access_url}<br>` : ""}
+                             ${resource.license_key ? `Key: ${resource.license_key}` : ""}
                         </td>
                         <td>${resource.status}</td>
                     </tr>
@@ -223,7 +236,7 @@ export const generateHandoverForm = (resource: any): string => {
             </table>
             
             <p style="margin-top: 15px;">
-                <strong>Ghi chú:</strong> ${resource.notes || 'Không có'}
+                <strong>Ghi chú:</strong> ${resource.notes || "Không có"}
             </p>
 
             <p>Bên B cam kết sử dụng tài nguyên đúng mục đích công việc và tuân thủ các quy định về an toàn thông tin của công ty. Bên B chịu trách nhiệm bảo mật thông tin tài khoản được cấp.</p>

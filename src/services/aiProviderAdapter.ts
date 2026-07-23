@@ -8,13 +8,16 @@
  * NEW: ai_providers dedicated table
  */
 
-import { aiProvidersTableService, type AIProvider as NewAIProvider } from './aiProvidersTableService';
+import {
+  aiProvidersTableService,
+  type AIProvider as NewAIProvider,
+} from "./aiProvidersTableService";
 
 // Old interface (from aiConfigService.ts)
 export interface AIProvider {
   id: string;
   name: string;
-  provider: 'google' | 'openai' | 'anthropic';
+  provider: "google" | "openai" | "anthropic";
   model: string;
   apiKey?: string;
   enabled: boolean;
@@ -36,10 +39,14 @@ function adaptProvider(newProvider: NewAIProvider): AIProvider {
   return {
     id: newProvider.id,
     name: newProvider.name,
-    provider: newProvider.provider_type === 'google' ? 'google'
-      : newProvider.provider_type === 'openai' ? 'openai'
-      : newProvider.provider_type === 'anthropic' ? 'anthropic'
-      : 'google', // fallback
+    provider:
+      newProvider.provider_type === "google"
+        ? "google"
+        : newProvider.provider_type === "openai"
+          ? "openai"
+          : newProvider.provider_type === "anthropic"
+            ? "anthropic"
+            : "google", // fallback
     model: newProvider.model,
     apiKey: newProvider.api_key,
     enabled: newProvider.enabled,
@@ -48,7 +55,7 @@ function adaptProvider(newProvider: NewAIProvider): AIProvider {
     maxTokens: newProvider.max_tokens,
     temperature: newProvider.temperature,
     // pricing not stored in new table, return undefined
-    pricing: undefined
+    pricing: undefined,
   };
 }
 
@@ -56,7 +63,6 @@ function adaptProvider(newProvider: NewAIProvider): AIProvider {
  * Adapter Service - Provides old AIConfigService interface using new ai_providers table
  */
 export class AIProviderAdapter {
-
   /**
    * Get list of AI providers (OLD interface)
    */
@@ -64,7 +70,7 @@ export class AIProviderAdapter {
     const result = await aiProvidersTableService.getProviders();
 
     if (!result.success || !result.data) {
-      console.warn('Failed to get providers from new table:', result.error);
+      console.warn("Failed to get providers from new table:", result.error);
       return [];
     }
 
@@ -78,7 +84,10 @@ export class AIProviderAdapter {
     const result = await aiProvidersTableService.getActiveProvider();
 
     if (!result.success || !result.data) {
-      console.warn('Failed to get active provider from new table:', result.error);
+      console.warn(
+        "Failed to get active provider from new table:",
+        result.error,
+      );
       return null;
     }
 
@@ -93,7 +102,11 @@ export class AIProviderAdapter {
     const activeProvider = await this.getActiveProvider();
 
     // AI is enabled if we have an active provider with API key
-    return !!(activeProvider && activeProvider.enabled && activeProvider.apiKey);
+    return !!(
+      activeProvider &&
+      activeProvider.enabled &&
+      activeProvider.apiKey
+    );
   }
 
   /**
@@ -107,22 +120,22 @@ export class AIProviderAdapter {
     }
 
     switch (provider.provider) {
-      case 'google': {
-        const { GoogleGenerativeAI } = await import('@google/generative-ai');
+      case "google": {
+        const { GoogleGenerativeAI } = await import("@google/generative-ai");
         if (!provider.apiKey) {
-          throw new Error('Google AI API key not configured in database');
+          throw new Error("Google AI API key not configured in database");
         }
         return new GoogleGenerativeAI(provider.apiKey).getGenerativeModel({
-          model: provider.model
+          model: provider.model,
         });
       }
 
-      case 'openai':
-        console.warn('OpenAI provider not yet implemented');
+      case "openai":
+        console.warn("OpenAI provider not yet implemented");
         return null;
 
-      case 'anthropic':
-        console.warn('Anthropic provider not yet implemented');
+      case "anthropic":
+        console.warn("Anthropic provider not yet implemented");
         return null;
 
       default:

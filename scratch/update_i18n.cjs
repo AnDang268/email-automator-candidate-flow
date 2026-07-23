@@ -1,8 +1,8 @@
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
-const i18nPath = path.join(__dirname, '../src/config/i18n.ts');
-const i18nContent = fs.readFileSync(i18nPath, 'utf8');
+const i18nPath = path.join(__dirname, "../src/config/i18n.ts");
+const i18nContent = fs.readFileSync(i18nPath, "utf8");
 
 // Define new translation blocks to merge
 const newTranslations = {
@@ -37,7 +37,7 @@ const newTranslations = {
       yes: "Yes",
       no: "No",
       all: "All",
-      none: "None"
+      none: "None",
     },
     employees: {
       title: "👥 Employee Management",
@@ -53,7 +53,8 @@ const newTranslations = {
       selectedCount: "{{count}} selected",
       deselect: "Deselect",
       deletePermanent: "Delete Permanently",
-      confirmBulkDelete: "Are you sure you want to delete {{count}} selected employees?",
+      confirmBulkDelete:
+        "Are you sure you want to delete {{count}} selected employees?",
       confirmDeleteSingle: "Are you sure you want to delete employee {{name}}?",
       employeeCode: "Employee Code",
       fullName: "Full Name",
@@ -70,16 +71,18 @@ const newTranslations = {
       fillInformation: "Fill in employee information",
       team: "Team",
       signatureLabel: "Default Signature (Handover Person)",
-      signatureDesc: "Used to automatically insert into equipment handover reports when this employee is the handover person.",
+      signatureDesc:
+        "Used to automatically insert into equipment handover reports when this employee is the handover person.",
       signatureWillBeDeleted: "Signature will be deleted upon save",
       importTitle: "Import Employees from CSV",
-      importDesc: "CSV file needs to have columns: employee_code, full_name, email, phone, position, department, team, office_location, hire_date, employment_status",
+      importDesc:
+        "CSV file needs to have columns: employee_code, full_name, email, phone, position, department, team, office_location, hire_date, employment_status",
       selectFile: "Select CSV file...",
       fileSelected: "Selected file: {{name}}",
       statusActive: "Active",
       statusOnLeave: "On Leave",
       statusInactive: "Inactive",
-      statusTerminated: "Terminated"
+      statusTerminated: "Terminated",
     },
     vault: {
       title: "🔐 Credential Vault",
@@ -114,7 +117,7 @@ const newTranslations = {
       expiringSoon: "⚠ Expiring Soon",
       fieldsCount: "{{count}}f",
       deleteConfirmTitle: "Delete Credential?",
-      deleteConfirmDesc: "Credential \"{{name}}\" will be permanently deleted.",
+      deleteConfirmDesc: 'Credential "{{name}}" will be permanently deleted.',
       toastCreated: "✅ Successfully created",
       toastUpdated: "✅ Successfully updated",
       toastDeleted: "🗑 Successfully deleted",
@@ -126,8 +129,8 @@ const newTranslations = {
         domain: "Domain / Hosting",
         social: "Digital Assets",
         network: "Network Infrastructure",
-        other: "Other"
-      }
+        other: "Other",
+      },
     },
     misa: {
       title: "MISA Master Data",
@@ -138,7 +141,7 @@ const newTranslations = {
         groups: "Product Groups",
         units: "Units",
         cusGroups: "Cus/Ven Groups",
-        warehouses: "Warehouses"
+        warehouses: "Warehouses",
       },
       searchPlaceholder: "Search code or name...",
       statusFilter: "Status:",
@@ -168,19 +171,20 @@ const newTranslations = {
       groupLabel: "Group",
       activeLabel: "Is Active",
       deleteConfirmTitle: "Confirm Delete",
-      deleteConfirmDesc: "This data may be linked to other documents. Are you sure you want to delete?",
+      deleteConfirmDesc:
+        "This data may be linked to other documents. Are you sure you want to delete?",
       classification: {
         customer: "Customer",
         vendor: "Vendor",
-        both: "Both"
-      }
+        both: "Both",
+      },
     },
     warehouseReport: {
       title: "Warehouse Audit Report",
       description: "Consolidated data from mobile inventory sheets",
       breadcrumbs: {
         home: "Home",
-        report: "Audit Report"
+        report: "Audit Report",
       },
       exportSummary: "Export Summary",
       reloadBtn: "Reload",
@@ -195,7 +199,7 @@ const newTranslations = {
       searchPlaceholder: "Search SKU, Product Name or Lot No...",
       tabs: {
         summary: "Summary ({{count}})",
-        detail: "Scan Details ({{count}})"
+        detail: "Scan Details ({{count}})",
       },
       columns: {
         stt: "No.",
@@ -209,18 +213,19 @@ const newTranslations = {
         totalQty: "Total Qty",
         scanCount: "Scans",
         scanQty: "Scan Qty",
-        note: "Note"
+        note: "Note",
       },
       noData: "No matching data found",
       totalAll: "Total (All):",
       deleteConfirmTitle: "Confirm Delete",
-      deleteConfirmDesc: "Are you sure you want to delete {{count}} selected inventory sheets? This action cannot be undone.",
+      deleteConfirmDesc:
+        "Are you sure you want to delete {{count}} selected inventory sheets? This action cannot be undone.",
       filterMode: {
         contains: "Contains",
         inList: "In List",
         notInList: "Not in List",
-        searchList: "Search list..."
-      }
+        searchList: "Search list...",
+      },
     },
     systemAdmin: {
       title: "System Administration",
@@ -233,10 +238,11 @@ const newTranslations = {
         ocr: "OCR",
         calendar: "Calendar",
         sharelink: "ShareLink",
-        misa: "MISA"
+        misa: "MISA",
       },
       overviewTitle: "System Status",
-      overviewDesc: "All system configurations are centralized here. Use the tabs to manage each component.",
+      overviewDesc:
+        "All system configurations are centralized here. Use the tabs to manage each component.",
       quickConfig: "Quick Configuration",
       emailBtn: "Configure Email",
       aiBtn: "Configure AI",
@@ -251,11 +257,13 @@ const newTranslations = {
       n8nConfig: "N8N Webhook",
       directSmtp: "SMTP Direct",
       addNewConfig: "Add New Config",
-      noConfigs: "No email configurations found. Add your first configuration to start sending emails.",
+      noConfigs:
+        "No email configurations found. Add your first configuration to start sending emails.",
       editConfig: "Edit Email Configuration",
       createConfig: "Create New Email Configuration",
       aiProviderConfig: "AI Provider Configuration",
-      aiProviderDesc: "Unified management for all AI providers. Supports Gemini, OpenAI, Claude.",
+      aiProviderDesc:
+        "Unified management for all AI providers. Supports Gemini, OpenAI, Claude.",
       currentConfig: "Current Configuration",
       activeProvider: "Active Provider: {{name}}",
       enabledProviders: "Enabled Providers: {{count}}",
@@ -268,10 +276,11 @@ const newTranslations = {
       ocrProviderConfig: "OCR Provider Configuration",
       ocrProviderDesc: "Configure OCR providers for document text extraction",
       sharelinkTitle: "ShareLink Document Processor",
-      sharelinkDesc: "Process AI conversations and documents into structured formats (PDF, DOCX, Excel)",
+      sharelinkDesc:
+        "Process AI conversations and documents into structured formats (PDF, DOCX, Excel)",
       processingHistory: "Processing History",
       calendarConfig: "Google Calendar Integration",
-      misaConfig: "MISA API Integration"
+      misaConfig: "MISA API Integration",
     },
     analytics: {
       title: "📊 Analytics Dashboard",
@@ -284,7 +293,7 @@ const newTranslations = {
         last7Days: "Last 7 days",
         last30Days: "Last 30 days",
         last90Days: "Last 90 days",
-        allTime: "All time"
+        allTime: "All time",
       },
       evaluatorRoleLabel: "Evaluator Role",
       allRoles: "All roles",
@@ -317,15 +326,16 @@ const newTranslations = {
       noSourceData: "No quality by source data available",
       tableSource: "Recruitment Source",
       tableCandidates: "Candidates",
-      tableRejectRate: "Reject Rate"
+      tableRejectRate: "Reject Rate",
     },
     evaluationReport: {
       title: "Candidate Evaluation Report",
-      descriptionOverview: "Summary of evaluation results by month and criteria",
+      descriptionOverview:
+        "Summary of evaluation results by month and criteria",
       descriptionDetail: "Detailed evaluation: {{name}}",
       tabs: {
         overview: "Overview",
-        detail: "Detailed Evaluations"
+        detail: "Detailed Evaluations",
       },
       filterData: "Filter Data",
       excelExport: "Excel",
@@ -339,14 +349,15 @@ const newTranslations = {
       selectAllPage: "Select all on page",
       selectAllFiltered: "Select all filtered",
       confirmBatchDeleteTitle: "Confirm Batch Delete",
-      confirmBatchDeleteDesc: "Are you sure you want to delete {{count}} selected evaluations? This action cannot be undone.",
+      confirmBatchDeleteDesc:
+        "Are you sure you want to delete {{count}} selected evaluations? This action cannot be undone.",
       statistics: {
         total: "Total Evaluations",
         accept: "Accept",
         reject: "Reject",
         hold: "Hold",
         forward: "Forward",
-        avgRating: "Avg Overall Rating"
+        avgRating: "Avg Overall Rating",
       },
       columns: {
         stt: "No.",
@@ -359,14 +370,14 @@ const newTranslations = {
         communication: "Communication",
         decision: "Decision",
         evaluatedAt: "Date Evaluated",
-        actions: "Actions"
+        actions: "Actions",
       },
       noEvaluations: "No evaluations found",
       totalAll: "Total (All):",
       duplicateCleanupBtn: "Clean Duplicates",
       duplicatesFound: "Found {{count}} duplicate evaluations",
       cleanSuccess: "Successfully deleted {{count}} duplicate evaluations",
-      cleanNoDuplicates: "No duplicate evaluations found"
+      cleanNoDuplicates: "No duplicate evaluations found",
     },
     emailConfig: {
       title: "Email Configuration",
@@ -378,7 +389,7 @@ const newTranslations = {
       tabs: {
         current: "Current Configurations",
         create: "Create New",
-        worker: "Scheduled Email Worker"
+        worker: "Scheduled Email Worker",
       },
       availableConfigs: "Available Email Configurations",
       noConfigs: "No email configurations found",
@@ -407,8 +418,10 @@ const newTranslations = {
       toastTestFailed: "SMTP test failed",
       workerTitle: "Scheduled Email Worker",
       howItWorksTitle: "How It Works",
-      n8nMethodDesc: "Uses your existing N8N workflow for email sending. Recommended for current setup.",
-      smtpMethodDesc: "Sends emails directly via SMTP (Gmail, Outlook, etc.). Useful as backup or for testing."
+      n8nMethodDesc:
+        "Uses your existing N8N workflow for email sending. Recommended for current setup.",
+      smtpMethodDesc:
+        "Sends emails directly via SMTP (Gmail, Outlook, etc.). Useful as backup or for testing.",
     },
     routingTemplates: {
       title: "Routing Templates Management",
@@ -416,12 +429,13 @@ const newTranslations = {
       refreshBtn: "Refresh",
       createBtn: "Create New Template",
       noDefaultTemplateTitle: "No Default Template",
-      noDefaultTemplateDesc: "The system needs a default routing template (not bound to any department) to handle fallback cases.",
+      noDefaultTemplateDesc:
+        "The system needs a default routing template (not bound to any department) to handle fallback cases.",
       createNow: "Create Now",
       stats: {
         total: "Total Templates",
         active: "Active Templates",
-        rounds: "Total Interview Rounds"
+        rounds: "Total Interview Rounds",
       },
       searchPlaceholder: "Search templates (name, description)...",
       filterDept: "Filter by department",
@@ -441,7 +455,7 @@ const newTranslations = {
         candidates: "Candidates",
         status: "Status",
         createdAt: "Created At",
-        actions: "Actions"
+        actions: "Actions",
       },
       noTemplates: "No routing templates found",
       defaultBadge: "Default (Company-wide)",
@@ -453,14 +467,18 @@ const newTranslations = {
       toastDeactivated: "Template deactivated",
       toastActivated: "Template activated",
       deleteConfirmTitle: "Confirm Delete Routing Template",
-      deleteConfirmDesc: "Are you sure you want to delete template \"{{name}}\"?",
-      deleteConfirmUsedError: "Cannot delete! This template is currently used by {{count}} candidates.",
-      deleteConfirmUsedDetail: "Please move candidates to another template before deleting.",
-      deleteConfirmRoundsWarning: "All interview rounds inside this template will also be deleted. This action cannot be undone."
+      deleteConfirmDesc: 'Are you sure you want to delete template "{{name}}"?',
+      deleteConfirmUsedError:
+        "Cannot delete! This template is currently used by {{count}} candidates.",
+      deleteConfirmUsedDetail:
+        "Please move candidates to another template before deleting.",
+      deleteConfirmRoundsWarning:
+        "All interview rounds inside this template will also be deleted. This action cannot be undone.",
     },
     wiki: {
       title: "Company Wiki Portal",
-      description: "Company internal documents, processes, and guidance guidelines",
+      description:
+        "Company internal documents, processes, and guidance guidelines",
       searchPlaceholder: "Search documents...",
       refreshBtn: "Refresh",
       createBtn: "Create New Document",
@@ -468,7 +486,7 @@ const newTranslations = {
         title: "Title",
         author: "Author",
         createdAt: "Created At",
-        actions: "Actions"
+        actions: "Actions",
       },
       noDocs: "No wiki documents found",
       detailsTitle: "Document Details",
@@ -477,7 +495,7 @@ const newTranslations = {
       deleteConfirmDesc: "Are you sure you want to delete this document?",
       saveBtn: "Save",
       cancelBtn: "Cancel",
-      createTitle: "Create New Document"
+      createTitle: "Create New Document",
     },
     bodReport: {
       title: "Quarterly Report (BOD)",
@@ -487,12 +505,13 @@ const newTranslations = {
       stats: {
         completed: "Completed Targets",
         inProgress: "In Progress",
-        total: "Total Targets"
-      }
+        total: "Total Targets",
+      },
     },
     assets: {
       title: "IT Assets Management",
-      description: "Manage company IT hardware assets, allocations, and requests",
+      description:
+        "Manage company IT hardware assets, allocations, and requests",
       searchPlaceholder: "Search assets...",
       addBtn: "Add Asset",
       columns: {
@@ -500,15 +519,15 @@ const newTranslations = {
         name: "Name",
         user: "User",
         status: "Status",
-        actions: "Actions"
+        actions: "Actions",
       },
       status: {
         inUse: "In Use",
         available: "Available",
         maintenance: "Maintenance",
         broken: "Broken",
-        lost: "Lost"
-      }
+        lost: "Lost",
+      },
     },
     purchaseRequests: {
       title: "Purchase Requests",
@@ -523,7 +542,7 @@ const newTranslations = {
         estimatedCost: "Estimated Cost",
         status: "Status",
         createdAt: "Created Date",
-        actions: "Actions"
+        actions: "Actions",
       },
       noRequests: "No purchase requests found",
       itemsUnit: "{{count}} items",
@@ -554,7 +573,7 @@ const newTranslations = {
       statusPurchased: "Purchased",
       toastSaved: "Request saved successfully",
       toastDeleted: "Request deleted successfully",
-      toastStatusUpdated: "Status updated successfully to {{status}}"
+      toastStatusUpdated: "Status updated successfully to {{status}}",
     },
     saleOrders: {
       title: "Sales Orders",
@@ -576,7 +595,7 @@ const newTranslations = {
         customer: "Customer",
         total: "Total Amount",
         status: "Status",
-        actions: "Actions"
+        actions: "Actions",
       },
       noOrders: "No sales orders found",
       statusDraft: "Draft",
@@ -585,8 +604,8 @@ const newTranslations = {
       statusCancelled: "Cancelled",
       toastSaved: "Order saved successfully",
       toastDeleted: "Order deleted successfully",
-      toastExported: "File exported successfully"
-    }
+      toastExported: "File exported successfully",
+    },
   },
   vi: {
     common: {
@@ -619,7 +638,7 @@ const newTranslations = {
       yes: "Có",
       no: "Không",
       all: "Tất cả",
-      none: "Không có"
+      none: "Không có",
     },
     employees: {
       title: "👥 Quản lý nhân viên",
@@ -652,16 +671,18 @@ const newTranslations = {
       fillInformation: "Điền thông tin nhân viên",
       team: "Team",
       signatureLabel: "Chữ ký mặc định (người bàn giao)",
-      signatureDesc: "Dùng để tự động chèn vào biên bản bàn giao thiết bị khi nhân viên này là người bàn giao.",
+      signatureDesc:
+        "Dùng để tự động chèn vào biên bản bàn giao thiết bị khi nhân viên này là người bàn giao.",
       signatureWillBeDeleted: "Chữ ký sẽ bị xóa khi lưu",
       importTitle: "Import nhân viên từ CSV",
-      importDesc: "File CSV cần có các cột: employee_code, full_name, email, phone, position, department, team, office_location, hire_date, employment_status",
+      importDesc:
+        "File CSV cần có các cột: employee_code, full_name, email, phone, position, department, team, office_location, hire_date, employment_status",
       selectFile: "Chọn file CSV...",
       fileSelected: "File đã chọn: {{name}}",
       statusActive: "Đang làm",
       statusOnLeave: "Nghỉ phép",
       statusInactive: "Không hoạt động",
-      statusTerminated: "Đã nghỉ"
+      statusTerminated: "Đã nghỉ",
     },
     vault: {
       title: "🔐 Credential Vault",
@@ -696,7 +717,7 @@ const newTranslations = {
       expiringSoon: "⚠ Sắp hết hạn",
       fieldsCount: "{{count}}f",
       deleteConfirmTitle: "Xóa credential?",
-      deleteConfirmDesc: "Credential \"{{name}}\" sẽ bị xóa vĩnh viễn.",
+      deleteConfirmDesc: 'Credential "{{name}}" sẽ bị xóa vĩnh viễn.',
       toastCreated: "✅ Đã tạo mới",
       toastUpdated: "✅ Đã cập nhật",
       toastDeleted: "🗑 Đã xóa",
@@ -708,8 +729,8 @@ const newTranslations = {
         domain: "Domain / Hosting",
         social: "Tài sản số",
         network: "Hạ tầng mạng",
-        other: "Khác"
-      }
+        other: "Khác",
+      },
     },
     misa: {
       title: "Danh mục MISA",
@@ -720,7 +741,7 @@ const newTranslations = {
         groups: "Nhóm vật tư",
         units: "Đơn vị tính",
         cusGroups: "Nhóm khách hàng",
-        warehouses: "Kho hàng"
+        warehouses: "Kho hàng",
       },
       searchPlaceholder: "Tìm kiếm mã hoặc tên...",
       statusFilter: "Trạng thái:",
@@ -750,19 +771,20 @@ const newTranslations = {
       groupLabel: "Nhóm",
       activeLabel: "Đang hoạt động",
       deleteConfirmTitle: "Xác nhận xóa",
-      deleteConfirmDesc: "Dữ liệu này có thể liên kết với các văn bản khác. Bạn chắc chắn muốn xóa?",
+      deleteConfirmDesc:
+        "Dữ liệu này có thể liên kết với các văn bản khác. Bạn chắc chắn muốn xóa?",
       classification: {
         customer: "Khách hàng",
         vendor: "Nhà cung cấp",
-        both: "Cả hai"
-      }
+        both: "Cả hai",
+      },
     },
     warehouseReport: {
       title: "Báo cáo kiểm kê kho",
       description: "Tổng hợp số liệu từ các phiếu kiểm kê mobile",
       breadcrumbs: {
         home: "Trang chủ",
-        report: "Báo cáo kiểm kê"
+        report: "Báo cáo kiểm kê",
       },
       exportSummary: "Xuất tổng hợp",
       reloadBtn: "Tải lại",
@@ -777,7 +799,7 @@ const newTranslations = {
       searchPlaceholder: "Tìm kiếm theo Mã SP, Tên SP hoặc Lot No...",
       tabs: {
         summary: "Tổng hợp ({{count}})",
-        detail: "Chi tiết lượt quét ({{count}})"
+        detail: "Chi tiết lượt quét ({{count}})",
       },
       columns: {
         stt: "STT",
@@ -791,18 +813,19 @@ const newTranslations = {
         totalQty: "Tổng SL",
         scanCount: "Số lần quét",
         scanQty: "SL Quét",
-        note: "Ghi chú"
+        note: "Ghi chú",
       },
       noData: "Chưa có dữ liệu phù hợp",
       totalAll: "Tổng cộng (Toàn bộ):",
       deleteConfirmTitle: "Xác nhận xóa",
-      deleteConfirmDesc: "Bạn có chắc chắn muốn xóa {{count}} phiếu kiểm kê đã chọn? Hành động này không thể hoàn tác.",
+      deleteConfirmDesc:
+        "Bạn có chắc chắn muốn xóa {{count}} phiếu kiểm kê đã chọn? Hành động này không thể hoàn tác.",
       filterMode: {
         contains: "Chứa",
         inList: "Trong DS",
         notInList: "Không trong DS",
-        searchList: "Tìm trong danh sách..."
-      }
+        searchList: "Tìm trong danh sách...",
+      },
     },
     systemAdmin: {
       title: "Quản Trị Hệ Thống",
@@ -815,10 +838,11 @@ const newTranslations = {
         ocr: "OCR",
         calendar: "Lịch",
         sharelink: "ShareLink",
-        misa: "MISA"
+        misa: "MISA",
       },
       overviewTitle: "Trạng thái hệ thống",
-      overviewDesc: "Tất cả các cấu hình hệ thống được tập trung tại đây. Sử dụng các tab để quản lý từng thành phần.",
+      overviewDesc:
+        "Tất cả các cấu hình hệ thống được tập trung tại đây. Sử dụng các tab để quản lý từng thành phần.",
       quickConfig: "Cấu hình nhanh",
       emailBtn: "Cấu hình Email",
       aiBtn: "Cấu hình AI",
@@ -833,11 +857,13 @@ const newTranslations = {
       n8nConfig: "N8N Webhook",
       directSmtp: "SMTP trực tiếp",
       addNewConfig: "Thêm cấu hình mới",
-      noConfigs: "Chưa có cấu hình email nào. Thêm cấu hình đầu tiên để bắt đầu gửi email.",
+      noConfigs:
+        "Chưa có cấu hình email nào. Thêm cấu hình đầu tiên để bắt đầu gửi email.",
       editConfig: "Chỉnh sửa cấu hình email",
       createConfig: "Thêm cấu hình email mới",
       aiProviderConfig: "Cấu hình AI Provider",
-      aiProviderDesc: "Quản lý tập trung các nhà cung cấp AI. Hỗ trợ Gemini, OpenAI, Claude.",
+      aiProviderDesc:
+        "Quản lý tập trung các nhà cung cấp AI. Hỗ trợ Gemini, OpenAI, Claude.",
       currentConfig: "Cấu hình hiện tại",
       activeProvider: "Provider hoạt động: {{name}}",
       enabledProviders: "Provider đã bật: {{count}}",
@@ -848,12 +874,14 @@ const newTranslations = {
       syncSuccess: "Đồng bộ thành công",
       syncSuccessDesc: "Cấu hình AI đã được đồng bộ hóa",
       ocrProviderConfig: "Cấu hình OCR Provider",
-      ocrProviderDesc: "Cấu hình nhà cung cấp dịch vụ OCR để trích xuất văn bản",
+      ocrProviderDesc:
+        "Cấu hình nhà cung cấp dịch vụ OCR để trích xuất văn bản",
       sharelinkTitle: "Xử lý tài liệu ShareLink",
-      sharelinkDesc: "Chuyển đổi hội thoại AI và tài liệu thành cấu trúc file (PDF, DOCX, Excel)",
+      sharelinkDesc:
+        "Chuyển đổi hội thoại AI và tài liệu thành cấu trúc file (PDF, DOCX, Excel)",
       processingHistory: "Lịch sử xử lý",
       calendarConfig: "Tích hợp Google Calendar",
-      misaConfig: "Cấu hình tích hợp MISA"
+      misaConfig: "Cấu hình tích hợp MISA",
     },
     analytics: {
       title: "📊 Analytics Dashboard",
@@ -866,7 +894,7 @@ const newTranslations = {
         last7Days: "7 ngày qua",
         last30Days: "30 ngày qua",
         last90Days: "90 ngày qua",
-        allTime: "Tất cả"
+        allTime: "Tất cả",
       },
       evaluatorRoleLabel: "Vai trò đánh giá",
       allRoles: "Tất cả vai trò",
@@ -899,7 +927,7 @@ const newTranslations = {
       noSourceData: "Chưa có dữ liệu chất lượng theo nguồn",
       tableSource: "Nguồn tuyển dụng",
       tableCandidates: "Số ứng viên",
-      tableRejectRate: "Tỷ lệ từ chối"
+      tableRejectRate: "Tỷ lệ từ chối",
     },
     evaluationReport: {
       title: "Báo cáo đánh giá ứng viên",
@@ -907,7 +935,7 @@ const newTranslations = {
       descriptionDetail: "Chi tiết đánh giá: {{name}}",
       tabs: {
         overview: "Tổng quan",
-        detail: "Chi tiết đánh giá"
+        detail: "Chi tiết đánh giá",
       },
       filterData: "Lọc dữ liệu",
       excelExport: "Excel",
@@ -921,14 +949,15 @@ const newTranslations = {
       selectAllPage: "Chọn tất cả trang",
       selectAllFiltered: "Chọn tất cả lọc",
       confirmBatchDeleteTitle: "Xác nhận xóa hàng loạt",
-      confirmBatchDeleteDesc: "Bạn có chắc chắn muốn xóa {{count}} đánh giá đã chọn? Hành động này không thể hoàn tác.",
+      confirmBatchDeleteDesc:
+        "Bạn có chắc chắn muốn xóa {{count}} đánh giá đã chọn? Hành động này không thể hoàn tác.",
       statistics: {
         total: "Tổng đánh giá",
         accept: "Chấp nhận",
         reject: "Từ chối",
         hold: "Tạm giữ",
         forward: "Chuyển tiếp",
-        avgRating: "Điểm trung bình"
+        avgRating: "Điểm trung bình",
       },
       columns: {
         stt: "STT",
@@ -941,14 +970,14 @@ const newTranslations = {
         communication: "Giao tiếp",
         decision: "Quyết định",
         evaluatedAt: "Ngày đánh giá",
-        actions: "Thao tác"
+        actions: "Thao tác",
       },
       noEvaluations: "Chưa có đánh giá nào",
       totalAll: "Tổng cộng (Toàn bộ):",
       duplicateCleanupBtn: "Xóa trùng lặp",
       duplicatesFound: "Tìm thấy {{count}} đánh giá bị trùng",
       cleanSuccess: "Đã xóa {{count}} đánh giá trùng lặp",
-      cleanNoDuplicates: "Không tìm thấy đánh giá trùng lặp nào"
+      cleanNoDuplicates: "Không tìm thấy đánh giá trùng lặp nào",
     },
     emailConfig: {
       title: "Cấu hình Email",
@@ -960,7 +989,7 @@ const newTranslations = {
       tabs: {
         current: "Cấu hình hiện tại",
         create: "Tạo cấu hình mới",
-        worker: "Scheduled Email Worker"
+        worker: "Scheduled Email Worker",
       },
       availableConfigs: "Danh sách cấu hình khả dụng",
       noConfigs: "Không tìm thấy cấu hình email nào",
@@ -989,8 +1018,10 @@ const newTranslations = {
       toastTestFailed: "Kết nối SMTP thất bại",
       workerTitle: "Scheduled Email Worker Settings",
       howItWorksTitle: "Nguyên lý hoạt động",
-      n8nMethodDesc: "Gửi thông qua webhook N8N đã thiết lập. Khuyên dùng cho môi trường hiện tại.",
-      smtpMethodDesc: "Gửi trực tiếp thông qua server SMTP riêng (Gmail, Outlook...). Thích hợp làm backup."
+      n8nMethodDesc:
+        "Gửi thông qua webhook N8N đã thiết lập. Khuyên dùng cho môi trường hiện tại.",
+      smtpMethodDesc:
+        "Gửi trực tiếp thông qua server SMTP riêng (Gmail, Outlook...). Thích hợp làm backup.",
     },
     routingTemplates: {
       title: "Quản lý Routing Templates",
@@ -998,12 +1029,13 @@ const newTranslations = {
       refreshBtn: "Làm mới",
       createBtn: "Tạo Template Mới",
       noDefaultTemplateTitle: "Chưa có Template Mặc định",
-      noDefaultTemplateDesc: "Hệ thống cần một routing template mặc định (không gắn với phòng ban nào) để xử lý các trường hợp fallback.",
+      noDefaultTemplateDesc:
+        "Hệ thống cần một routing template mặc định (không gắn với phòng ban nào) để xử lý các trường hợp fallback.",
       createNow: "Tạo ngay",
       stats: {
         total: "Tổng Templates",
         active: "Templates hoạt động",
-        rounds: "Tổng vòng phỏng vấn"
+        rounds: "Tổng vòng phỏng vấn",
       },
       searchPlaceholder: "Tìm kiếm template (tên, mô tả)...",
       filterDept: "Lọc theo phòng ban",
@@ -1023,7 +1055,7 @@ const newTranslations = {
         candidates: "Ứng viên",
         status: "Trạng thái",
         createdAt: "Ngày tạo",
-        actions: "Thao tác"
+        actions: "Thao tác",
       },
       noTemplates: "Không tìm thấy routing template nào",
       defaultBadge: "Mặc định (Toàn công ty)",
@@ -1035,10 +1067,13 @@ const newTranslations = {
       toastDeactivated: "Đã vô hiệu hóa template",
       toastActivated: "Đã kích hoạt template",
       deleteConfirmTitle: "Xác nhận xóa Routing Template",
-      deleteConfirmDesc: "Bạn có chắc muốn xóa template \"{{name}}\"?",
-      deleteConfirmUsedError: "Không thể xóa! Template này đang được sử dụng bởi {{count}} ứng viên.",
-      deleteConfirmUsedDetail: "Vui lòng chuyển ứng viên sang template khác trước khi xóa.",
-      deleteConfirmRoundsWarning: "Tất cả các vòng phỏng vấn trong template này cũng sẽ bị xóa. Hành động này không thể hoàn tác."
+      deleteConfirmDesc: 'Bạn có chắc muốn xóa template "{{name}}"?',
+      deleteConfirmUsedError:
+        "Không thể xóa! Template này đang được sử dụng bởi {{count}} ứng viên.",
+      deleteConfirmUsedDetail:
+        "Vui lòng chuyển ứng viên sang template khác trước khi xóa.",
+      deleteConfirmRoundsWarning:
+        "Tất cả các vòng phỏng vấn trong template này cũng sẽ bị xóa. Hành động này không thể hoàn tác.",
     },
     wiki: {
       title: "Wiki Công ty",
@@ -1050,7 +1085,7 @@ const newTranslations = {
         title: "Tiêu đề",
         author: "Người tạo",
         createdAt: "Ngày tạo",
-        actions: "Thao tác"
+        actions: "Thao tác",
       },
       noDocs: "Không tìm thấy tài liệu Wiki nào",
       detailsTitle: "Chi tiết tài liệu",
@@ -1059,7 +1094,7 @@ const newTranslations = {
       deleteConfirmDesc: "Bạn có chắc chắn muốn xóa tài liệu này?",
       saveBtn: "Lưu tài liệu",
       cancelBtn: "Hủy bỏ",
-      createTitle: "Tạo tài liệu Wiki mới"
+      createTitle: "Tạo tài liệu Wiki mới",
     },
     bodReport: {
       title: "Báo cáo Quý (BOD)",
@@ -1069,8 +1104,8 @@ const newTranslations = {
       stats: {
         completed: "Mục tiêu hoàn thành",
         inProgress: "Đang thực hiện",
-        total: "Tổng mục tiêu"
-      }
+        total: "Tổng mục tiêu",
+      },
     },
     assets: {
       title: "Quản lý tài sản IT",
@@ -1082,15 +1117,15 @@ const newTranslations = {
         name: "Tên thiết bị",
         user: "Người sử dụng",
         status: "Trạng thái",
-        actions: "Thao tác"
+        actions: "Thao tác",
       },
       status: {
         inUse: "Đang sử dụng",
         available: "Trong kho",
         maintenance: "Đang bảo trì",
         broken: "Hư hỏng",
-        lost: "Mất"
-      }
+        lost: "Mất",
+      },
     },
     purchaseRequests: {
       title: "Yêu cầu Mua sắm",
@@ -1105,7 +1140,7 @@ const newTranslations = {
         estimatedCost: "Dự toán",
         status: "Trạng thái",
         createdAt: "Ngày tạo",
-        actions: "Thao tác"
+        actions: "Thao tác",
       },
       noRequests: "Chưa có yêu cầu mua sắm nào",
       itemsUnit: "{{count}} món",
@@ -1136,7 +1171,7 @@ const newTranslations = {
       statusPurchased: "Đã mua",
       toastSaved: "Đã lưu yêu cầu mua sắm thành công",
       toastDeleted: "Đã xóa yêu cầu thành công",
-      toastStatusUpdated: "Đã chuyển trạng thái sang {{status}}"
+      toastStatusUpdated: "Đã chuyển trạng thái sang {{status}}",
     },
     saleOrders: {
       title: "Đơn hàng bán",
@@ -1158,7 +1193,7 @@ const newTranslations = {
         customer: "Khách hàng",
         total: "Tổng tiền",
         status: "Trạng thái",
-        actions: "Thao tác"
+        actions: "Thao tác",
       },
       noOrders: "Không có đơn hàng nào",
       statusDraft: "Nháp",
@@ -1167,18 +1202,18 @@ const newTranslations = {
       statusCancelled: "Đã hủy",
       toastSaved: "Đã lưu đơn hàng thành công",
       toastDeleted: "Đã xóa đơn hàng thành công",
-      toastExported: "Đã xuất file Excel thành công"
-    }
-  }
+      toastExported: "Đã xuất file Excel thành công",
+    },
+  },
 };
 
 // Programmatic merge function
 function mergeDeep(target, source) {
-  const isObject = obj => obj && typeof obj === 'object';
+  const isObject = (obj) => obj && typeof obj === "object";
   if (!isObject(target) || !isObject(source)) {
     return source;
   }
-  Object.keys(source).forEach(key => {
+  Object.keys(source).forEach((key) => {
     const targetValue = target[key];
     const sourceValue = source[key];
     if (Array.isArray(targetValue) && Array.isArray(sourceValue)) {
@@ -1193,11 +1228,11 @@ function mergeDeep(target, source) {
 }
 
 // Extract the 'resources' object literal from the file text
-const startKeyword = 'const resources = {';
+const startKeyword = "const resources = {";
 const startIndex = i18nContent.indexOf(startKeyword);
 
 if (startIndex === -1) {
-  console.error('Could not find resources declaration in i18n.ts');
+  console.error("Could not find resources declaration in i18n.ts");
   process.exit(1);
 }
 
@@ -1205,8 +1240,8 @@ if (startIndex === -1) {
 let braceCount = 1;
 let index = startIndex + startKeyword.length;
 while (braceCount > 0 && index < i18nContent.length) {
-  if (i18nContent[index] === '{') braceCount++;
-  else if (i18nContent[index] === '}') braceCount--;
+  if (i18nContent[index] === "{") braceCount++;
+  else if (i18nContent[index] === "}") braceCount--;
   index++;
 }
 const endIndex = index;
@@ -1228,10 +1263,14 @@ const mergedResources = mergeDeep(evalObj, newTranslations);
 // We want to format it nicely. We can use JSON.stringify and replace quotes for object keys, or just use custom serialization.
 // Since JSON is valid JS, we can stringify and do basic formatting, but we'll print it as a neat JS object.
 // To keep things clean, we will reconstruct the resources declaration.
-const serializedResources = 'const resources = ' + JSON.stringify(mergedResources, null, 2) + ';';
+const serializedResources =
+  "const resources = " + JSON.stringify(mergedResources, null, 2) + ";";
 
 // Replace the old declaration in the file
-const newI18nContent = i18nContent.substring(0, startIndex) + serializedResources + i18nContent.substring(endIndex);
+const newI18nContent =
+  i18nContent.substring(0, startIndex) +
+  serializedResources +
+  i18nContent.substring(endIndex);
 
-fs.writeFileSync(i18nPath, newI18nContent, 'utf8');
-console.log('Successfully updated src/config/i18n.ts with new translations!');
+fs.writeFileSync(i18nPath, newI18nContent, "utf8");
+console.log("Successfully updated src/config/i18n.ts with new translations!");

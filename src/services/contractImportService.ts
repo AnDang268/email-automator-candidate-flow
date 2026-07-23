@@ -3,8 +3,11 @@
  * Handles importing contracts from Google Sheets CSV data
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { parseCSVToContracts, TransformedContract } from '@/utils/contractDataTransform';
+import { supabase } from "@/integrations/supabase/client";
+import {
+  parseCSVToContracts,
+  TransformedContract,
+} from "@/utils/contractDataTransform";
 
 export class ContractImportService {
   /**
@@ -22,47 +25,50 @@ export class ContractImportService {
       // Parse CSV to contract objects
       const contracts = parseCSVToContracts(csvContent);
 
-      console.log('Parsed contracts:', contracts.length);
+      console.log("Parsed contracts:", contracts.length);
 
       if (contracts.length === 0) {
         return {
           success: false,
           imported: 0,
-          errors: ['No valid contracts found in CSV data']
+          errors: ["No valid contracts found in CSV data"],
         };
       }
 
       // Import each contract
       for (const contract of contracts) {
         try {
-          const { error } = await supabase
-            .from('contracts')
-            .insert([contract]);
+          const { error } = await supabase.from("contracts").insert([contract]);
 
           if (error) {
-            errors.push(`Failed to import contract ${contract.contract_number}: ${error.message}`);
+            errors.push(
+              `Failed to import contract ${contract.contract_number}: ${error.message}`,
+            );
           } else {
             imported++;
-            console.log('Imported contract:', contract.contract_number);
+            console.log("Imported contract:", contract.contract_number);
           }
         } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-          errors.push(`Error importing contract ${contract.contract_number}: ${errorMessage}`);
+          const errorMessage =
+            error instanceof Error ? error.message : "Unknown error";
+          errors.push(
+            `Error importing contract ${contract.contract_number}: ${errorMessage}`,
+          );
         }
       }
 
       return {
         success: imported > 0,
         imported,
-        errors
+        errors,
       };
-
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
       return {
         success: false,
         imported: 0,
-        errors: [`Failed to parse CSV: ${errorMessage}`]
+        errors: [`Failed to parse CSV: ${errorMessage}`],
       };
     }
   }
@@ -70,12 +76,15 @@ export class ContractImportService {
   /**
    * Clear all existing contracts (for reimport)
    */
-  static async clearAllContracts(): Promise<{ success: boolean; error?: string }> {
+  static async clearAllContracts(): Promise<{
+    success: boolean;
+    error?: string;
+  }> {
     try {
       const { error } = await supabase
-        .from('contracts')
+        .from("contracts")
         .delete()
-        .gte('id', '00000000-0000-0000-0000-000000000000'); // Delete all
+        .gte("id", "00000000-0000-0000-0000-000000000000"); // Delete all
 
       if (error) {
         return { success: false, error: error.message };
@@ -83,7 +92,8 @@ export class ContractImportService {
 
       return { success: true };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
       return { success: false, error: errorMessage };
     }
   }
@@ -99,8 +109,8 @@ export class ContractImportService {
   }> {
     try {
       const { data: contracts, error } = await supabase
-        .from('contracts')
-        .select('status, contract_type, end_date');
+        .from("contracts")
+        .select("status, contract_type, end_date");
 
       if (error) {
         throw error;
@@ -110,14 +120,16 @@ export class ContractImportService {
         total: contracts?.length || 0,
         byStatus: {} as Record<string, number>,
         byType: {} as Record<string, number>,
-        expiringWithin30Days: 0
+        expiringWithin30Days: 0,
       };
 
       if (contracts) {
         // Count by status
-        contracts.forEach(contract => {
-          stats.byStatus[contract.status] = (stats.byStatus[contract.status] || 0) + 1;
-          stats.byType[contract.contract_type] = (stats.byType[contract.contract_type] || 0) + 1;
+        contracts.forEach((contract) => {
+          stats.byStatus[contract.status] =
+            (stats.byStatus[contract.status] || 0) + 1;
+          stats.byType[contract.contract_type] =
+            (stats.byType[contract.contract_type] || 0) + 1;
 
           // Check expiring within 30 days
           if (contract.end_date) {
@@ -134,12 +146,12 @@ export class ContractImportService {
 
       return stats;
     } catch (error) {
-      console.error('Error getting import stats:', error);
+      console.error("Error getting import stats:", error);
       return {
         total: 0,
         byStatus: {},
         byType: {},
-        expiringWithin30Days: 0
+        expiringWithin30Days: 0,
       };
     }
   }

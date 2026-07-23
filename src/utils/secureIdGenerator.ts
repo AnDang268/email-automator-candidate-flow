@@ -8,17 +8,17 @@ export class SecureIdGenerator {
    * Generate a cryptographically secure random string
    */
   private static generateSecureRandomString(length: number = 9): string {
-    const array = new Uint8Array(Math.ceil(length * 3 / 4));
+    const array = new Uint8Array(Math.ceil((length * 3) / 4));
     crypto.getRandomValues(array);
     return btoa(String.fromCharCode(...array))
-      .replace(/[+/]/g, '')
+      .replace(/[+/]/g, "")
       .slice(0, length);
   }
 
   /**
    * Generate secure ID with timestamp prefix
    */
-  static generateId(prefix: string = 'id'): string {
+  static generateId(prefix: string = "id"): string {
     return `${prefix}_${Date.now()}_${this.generateSecureRandomString(9)}`;
   }
 
@@ -26,21 +26,21 @@ export class SecureIdGenerator {
    * Generate secure extraction ID
    */
   static generateExtractionId(): string {
-    return this.generateId('extract');
+    return this.generateId("extract");
   }
 
   /**
    * Generate secure AI provider ID
    */
   static generateAIId(): string {
-    return this.generateId('ai');
+    return this.generateId("ai");
   }
 
   /**
    * Generate secure import ID
    */
   static generateImportId(): string {
-    return this.generateId('import');
+    return this.generateId("import");
   }
 
   /**
@@ -49,7 +49,9 @@ export class SecureIdGenerator {
   static generateSecureToken(length: number = 32): string {
     const array = new Uint8Array(length);
     crypto.getRandomValues(array);
-    return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+    return Array.from(array, (byte) => byte.toString(16).padStart(2, "0")).join(
+      "",
+    );
   }
 
   /**

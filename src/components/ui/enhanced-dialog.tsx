@@ -5,7 +5,13 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "./dialog";
 import { Button } from "./button";
 import { Label } from "./label";
 import { Input } from "./input";
@@ -30,7 +36,7 @@ export function EnhancedDialog({
   title,
   description,
   maxWidth = "md",
-  children
+  children,
 }: EnhancedDialogProps) {
   const maxWidthClasses = {
     sm: "dialog-max-sm",
@@ -40,7 +46,7 @@ export function EnhancedDialog({
     "2xl": "dialog-max-2xl",
     "3xl": "dialog-max-3xl",
     "4xl": "dialog-max-4xl",
-    "5xl": "dialog-max-5xl"
+    "5xl": "dialog-max-5xl",
   };
 
   return (
@@ -49,7 +55,7 @@ export function EnhancedDialog({
         className={cn(
           "gap-0 max-h-[90vh] overflow-hidden flex flex-col",
           "p-0 rounded-xl shadow-2xl border-0 w-[90vw]",
-          maxWidthClasses[maxWidth]
+          maxWidthClasses[maxWidth],
         )}
       >
         {/* Header - Fixed */}
@@ -89,12 +95,15 @@ export function FormContainer({
   loading = false,
   onCancel,
   submitText = "Lưu",
-  cancelText = "Hủy"
+  cancelText = "Hủy",
 }: FormContainerProps) {
   return (
     <div className="flex flex-col h-full min-h-0 overflow-hidden enhanced-form-theme">
       {/* Form Content - Scrollable */}
-      <form onSubmit={onSubmit} className="flex flex-col h-full min-h-0 overflow-hidden">
+      <form
+        onSubmit={onSubmit}
+        className="flex flex-col h-full min-h-0 overflow-hidden"
+      >
         <div className="flex-1 space-y-6 pt-5 pb-5 px-6 overflow-y-auto dialog-scrollable">
           {children}
         </div>
@@ -116,8 +125,8 @@ export function FormContainer({
             disabled={loading}
             className="h-10 px-5 text-white font-sans font-semibold text-xs rounded-lg shadow-sm cursor-pointer transition-colors"
             style={{
-              background: 'linear-gradient(to right, #0f1b3d, #1e3a5f)',
-              border: '1px solid #0f1b3d'
+              background: "linear-gradient(to right, #0f1b3d, #1e3a5f)",
+              border: "1px solid #0f1b3d",
             }}
           >
             {loading ? (
@@ -140,11 +149,15 @@ interface FormSectionProps {
   columns?: 1 | 2 | 3;
 }
 
-export function FormSection({ title, children, columns = 1 }: FormSectionProps) {
+export function FormSection({
+  title,
+  children,
+  columns = 1,
+}: FormSectionProps) {
   const gridClasses = {
     1: "grid grid-cols-1 gap-4",
     2: "grid grid-cols-1 md:grid-cols-2 gap-4 gap-x-5",
-    3: "grid grid-cols-1 md:grid-cols-3 gap-4 gap-x-5"
+    3: "grid grid-cols-1 md:grid-cols-3 gap-4 gap-x-5",
   };
 
   return (
@@ -156,9 +169,7 @@ export function FormSection({ title, children, columns = 1 }: FormSectionProps) 
           </h3>
         </div>
       )}
-      <div className={gridClasses[columns]}>
-        {children}
-      </div>
+      <div className={gridClasses[columns]}>{children}</div>
     </div>
   );
 }
@@ -172,7 +183,13 @@ interface FormFieldProps {
   fullWidth?: boolean;
 }
 
-export function FormField({ label, required = false, error, children, fullWidth = false }: FormFieldProps) {
+export function FormField({
+  label,
+  required = false,
+  error,
+  children,
+  fullWidth = false,
+}: FormFieldProps) {
   return (
     <div className={cn("space-y-1.5 text-left", fullWidth && "md:col-span-2")}>
       <Label className="text-xs font-bold text-slate-800 dark:text-slate-200 tracking-wide block mb-1">
@@ -188,17 +205,22 @@ export function FormField({ label, required = false, error, children, fullWidth 
 }
 
 // Enhanced Input
-interface EnhancedInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+interface EnhancedInputProps
+  extends React.InputHTMLAttributes<HTMLInputElement> {
   error?: boolean;
 }
 
-export function EnhancedInput({ error, className, ...props }: EnhancedInputProps) {
+export function EnhancedInput({
+  error,
+  className,
+  ...props
+}: EnhancedInputProps) {
   return (
     <Input
       className={cn(
         "h-11 text-base transition-colors",
         error && "border-red-500 focus:border-red-500",
-        className
+        className,
       )}
       {...props}
     />
@@ -206,17 +228,22 @@ export function EnhancedInput({ error, className, ...props }: EnhancedInputProps
 }
 
 // Enhanced Textarea
-interface EnhancedTextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+interface EnhancedTextareaProps
+  extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   error?: boolean;
 }
 
-export function EnhancedTextarea({ error, className, ...props }: EnhancedTextareaProps) {
+export function EnhancedTextarea({
+  error,
+  className,
+  ...props
+}: EnhancedTextareaProps) {
   return (
     <Textarea
       className={cn(
         "min-h-[80px] text-base transition-colors resize-none",
         error && "border-red-500 focus:border-red-500",
-        className
+        className,
       )}
       {...props}
     />
@@ -232,15 +259,21 @@ interface EnhancedSelectProps {
   children: React.ReactNode;
 }
 
-export function EnhancedSelect({ value, onValueChange, placeholder, error, children }: EnhancedSelectProps) {
+export function EnhancedSelect({
+  value,
+  onValueChange,
+  placeholder,
+  error,
+  children,
+}: EnhancedSelectProps) {
   return (
     <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger className={cn("h-11 text-base", error && "border-red-500")}>
+      <SelectTrigger
+        className={cn("h-11 text-base", error && "border-red-500")}
+      >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent>
-        {children}
-      </SelectContent>
+      <SelectContent>{children}</SelectContent>
     </Select>
   );
 }
@@ -253,7 +286,12 @@ interface SwitchFieldProps {
   description?: string;
 }
 
-export function SwitchField({ label, checked, onCheckedChange, description }: SwitchFieldProps) {
+export function SwitchField({
+  label,
+  checked,
+  onCheckedChange,
+  description,
+}: SwitchFieldProps) {
   return (
     <div className="flex items-start justify-between p-4 bg-gradient-to-r from-gray-50 to-white rounded-xl border border-gray-100 hover:border-gray-200 transition-colors">
       <div className="space-y-1 flex-1 pr-4">

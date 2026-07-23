@@ -1,12 +1,12 @@
 /**
  * 🤖 AI Provider Selector Component
- * 
+ *
  * Quick provider switching component for headers/toolbars
  */
 
-import React, { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,49 +14,49 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { 
-  Brain, 
-  ChevronDown, 
-  Settings, 
+} from "@/components/ui/dropdown-menu";
+import {
+  Brain,
+  ChevronDown,
+  Settings,
   TestTube2,
   CheckCircle,
   AlertCircle,
-  Loader2
-} from 'lucide-react';
-import { AIProvider } from '@/services/aiProviderService';
-import { useAIProvider } from '@/hooks/useAIProvider';
+  Loader2,
+} from "lucide-react";
+import { AIProvider } from "@/services/aiProviderService";
+import { useAIProvider } from "@/hooks/useAIProvider";
 
 interface AIProviderSelectorProps {
   showLabel?: boolean;
-  variant?: 'default' | 'outline' | 'ghost';
-  size?: 'sm' | 'default' | 'lg';
+  variant?: "default" | "outline" | "ghost";
+  size?: "sm" | "default" | "lg";
   onConfigureClick?: () => void;
 }
 
 const PROVIDER_INFO = {
   gemini: {
-    name: 'Gemini',
-    icon: '🤖',
-    color: 'blue'
+    name: "Gemini",
+    icon: "🤖",
+    color: "blue",
   },
   openai: {
-    name: 'OpenAI',
-    icon: '🧠',
-    color: 'green'
+    name: "OpenAI",
+    icon: "🧠",
+    color: "green",
   },
   claude: {
-    name: 'Claude',
-    icon: '🎭', 
-    color: 'purple'
-  }
+    name: "Claude",
+    icon: "🎭",
+    color: "purple",
+  },
 } as const;
 
 export const AIProviderSelector: React.FC<AIProviderSelectorProps> = ({
   showLabel = true,
-  variant = 'outline',
-  size = 'default',
-  onConfigureClick
+  variant = "outline",
+  size = "default",
+  onConfigureClick,
 }) => {
   const {
     activeProvider,
@@ -65,32 +65,37 @@ export const AIProviderSelector: React.FC<AIProviderSelectorProps> = ({
     isLoading,
     isAvailable,
     switchProvider,
-    testProvider
+    testProvider,
   } = useAIProvider();
 
   const [isSwitching, setIsSwitching] = useState(false);
-  const [testingProvider, setTestingProvider] = useState<AIProvider | null>(null);
+  const [testingProvider, setTestingProvider] = useState<AIProvider | null>(
+    null,
+  );
 
   const handleSwitchProvider = async (provider: AIProvider) => {
     if (provider === activeProvider) return;
-    
+
     setIsSwitching(true);
     try {
       await switchProvider(provider);
     } catch (error) {
-      console.error('Failed to switch provider:', error);
+      console.error("Failed to switch provider:", error);
     } finally {
       setIsSwitching(false);
     }
   };
 
-  const handleTestProvider = async (provider: AIProvider, event: React.MouseEvent) => {
+  const handleTestProvider = async (
+    provider: AIProvider,
+    event: React.MouseEvent,
+  ) => {
     event.stopPropagation();
     setTestingProvider(provider);
     try {
       await testProvider(provider);
     } catch (error) {
-      console.error('Failed to test provider:', error);
+      console.error("Failed to test provider:", error);
     } finally {
       setTestingProvider(null);
     }
@@ -107,7 +112,7 @@ export const AIProviderSelector: React.FC<AIProviderSelectorProps> = ({
   };
 
   const getProviderDisplay = () => {
-    if (!activeProvider) return 'No AI';
+    if (!activeProvider) return "No AI";
     const info = PROVIDER_INFO[activeProvider];
     return showLabel ? `${info.icon} ${info.name}` : info.icon;
   };
@@ -121,7 +126,7 @@ export const AIProviderSelector: React.FC<AIProviderSelectorProps> = ({
         className="gap-2"
       >
         <Brain className="h-4 w-4" />
-        {showLabel && 'Configure AI'}
+        {showLabel && "Configure AI"}
       </Button>
     );
   }
@@ -129,8 +134,8 @@ export const AIProviderSelector: React.FC<AIProviderSelectorProps> = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button 
-          variant={variant} 
+        <Button
+          variant={variant}
           size={size}
           disabled={isLoading || isSwitching}
           className="gap-2"
@@ -140,20 +145,20 @@ export const AIProviderSelector: React.FC<AIProviderSelectorProps> = ({
           <ChevronDown className="h-3 w-3" />
         </Button>
       </DropdownMenuTrigger>
-      
+
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="flex items-center gap-2">
           <Brain className="h-4 w-4" />
           AI Providers
         </DropdownMenuLabel>
-        
+
         <DropdownMenuSeparator />
-        
-        {enabledProviders.map(provider => {
+
+        {enabledProviders.map((provider) => {
           const info = PROVIDER_INFO[provider];
           const isActive = provider === activeProvider;
           const isTesting = testingProvider === provider;
-          
+
           return (
             <DropdownMenuItem
               key={provider}
@@ -169,7 +174,7 @@ export const AIProviderSelector: React.FC<AIProviderSelectorProps> = ({
                   </Badge>
                 )}
               </div>
-              
+
               <Button
                 variant="ghost"
                 size="sm"
@@ -186,27 +191,32 @@ export const AIProviderSelector: React.FC<AIProviderSelectorProps> = ({
             </DropdownMenuItem>
           );
         })}
-        
+
         {enabledProviders.length === 0 && (
-          <DropdownMenuItem disabled>
-            No providers enabled
-          </DropdownMenuItem>
+          <DropdownMenuItem disabled>No providers enabled</DropdownMenuItem>
         )}
-        
+
         <DropdownMenuSeparator />
-        
+
         <DropdownMenuItem onClick={onConfigureClick}>
           <Settings className="h-4 w-4 mr-2" />
           Configure Providers
         </DropdownMenuItem>
-        
+
         {systemStatus && (
           <>
             <DropdownMenuSeparator />
             <div className="px-2 py-1.5">
               <div className="text-xs text-muted-foreground space-y-1">
-                <div>Enabled: {systemStatus.enabledProviders.length}/{systemStatus.availableProviders.length}</div>
-                <div>Features: {Object.values(systemStatus.features).filter(Boolean).length}/4 active</div>
+                <div>
+                  Enabled: {systemStatus.enabledProviders.length}/
+                  {systemStatus.availableProviders.length}
+                </div>
+                <div>
+                  Features:{" "}
+                  {Object.values(systemStatus.features).filter(Boolean).length}
+                  /4 active
+                </div>
               </div>
             </div>
           </>

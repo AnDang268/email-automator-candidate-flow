@@ -27,7 +27,9 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
-import CandidateSourceService, { CandidateSource } from "@/services/candidateSourceService";
+import CandidateSourceService, {
+  CandidateSource,
+} from "@/services/candidateSourceService";
 import { CandidateSourceInitializer } from "@/services/candidateSourceInitializer";
 import {
   Database,
@@ -58,21 +60,27 @@ const MasterDataManagement = () => {
   const { toast } = useToast();
 
   // Candidate Sources State
-  const [candidateSources, setCandidateSources] = useState<CandidateSource[]>([]);
-  const [selectedSource, setSelectedSource] = useState<CandidateSource | null>(null);
+  const [candidateSources, setCandidateSources] = useState<CandidateSource[]>(
+    [],
+  );
+  const [selectedSource, setSelectedSource] = useState<CandidateSource | null>(
+    null,
+  );
   const [isSourceDialogOpen, setIsSourceDialogOpen] = useState(false);
-  const [sourceFormData, setSourceFormData] = useState<Partial<CandidateSource>>({});
+  const [sourceFormData, setSourceFormData] = useState<
+    Partial<CandidateSource>
+  >({});
 
   // Candidate Sources Filter State
-  const [sourceSearchTerm, setSourceSearchTerm] = useState('');
-  const [sourceStatusFilter, setSourceStatusFilter] = useState('all');
+  const [sourceSearchTerm, setSourceSearchTerm] = useState("");
+  const [sourceStatusFilter, setSourceStatusFilter] = useState("all");
 
   // Gender Options State
   const [genderOptions, setGenderOptions] = useState<GenderOption[]>([]);
 
   // Gender Filter State
-  const [genderSearchTerm, setGenderSearchTerm] = useState('');
-  const [genderStatusFilter, setGenderStatusFilter] = useState('all');
+  const [genderSearchTerm, setGenderSearchTerm] = useState("");
+  const [genderStatusFilter, setGenderStatusFilter] = useState("all");
 
   // Loading states
   const [loading, setLoading] = useState(true);
@@ -80,52 +88,63 @@ const MasterDataManagement = () => {
 
   // Export functionality for Candidate Sources
   const sourcesExport = useTableExport({
-    filename: 'nguon-ung-vien',
+    filename: "nguon-ung-vien",
     columns: [
-      { key: 'code', label: 'Mã nguồn' },
-      { key: 'label', label: 'Tên nguồn' },
-      { key: 'description', label: 'Mô tả' },
-      { key: 'is_active', label: 'Trạng thái', format: formatters.boolean },
-      { key: 'sort_order', label: 'Thứ tự' },
-    ]
+      { key: "code", label: "Mã nguồn" },
+      { key: "label", label: "Tên nguồn" },
+      { key: "description", label: "Mô tả" },
+      { key: "is_active", label: "Trạng thái", format: formatters.boolean },
+      { key: "sort_order", label: "Thứ tự" },
+    ],
   });
 
   // Export functionality for Gender Options
   const genderExport = useTableExport({
-    filename: 'tuy-chon-gioi-tinh',
+    filename: "tuy-chon-gioi-tinh",
     columns: [
-      { key: 'code', label: 'Mã' },
-      { key: 'label', label: 'Nhãn' },
-      { key: 'is_active', label: 'Trạng thái', format: formatters.boolean },
-      { key: 'sort_order', label: 'Thứ tự' },
-    ]
+      { key: "code", label: "Mã" },
+      { key: "label", label: "Nhãn" },
+      { key: "is_active", label: "Trạng thái", format: formatters.boolean },
+      { key: "sort_order", label: "Thứ tự" },
+    ],
   });
 
   const fetchAllMasterData = useCallback(async () => {
     try {
       setLoading(true);
-      
+
       // Fetch candidate sources
       const sources = await CandidateSourceService.getAllSources();
       setCandidateSources(sources);
-      
+
       // Fetch gender options
       const { data: genders, error: genderError } = await supabase
         .from("gender_options")
         .select("*")
         .order("sort_order");
-        
+
       if (genderError) {
         console.warn("Gender options not found:", genderError);
         setGenderOptions([
           { id: 1, code: "male", label: "Nam", is_active: true, sort_order: 1 },
-          { id: 2, code: "female", label: "Nữ", is_active: true, sort_order: 2 },
-          { id: 3, code: "other", label: "Khác", is_active: true, sort_order: 3 }
+          {
+            id: 2,
+            code: "female",
+            label: "Nữ",
+            is_active: true,
+            sort_order: 2,
+          },
+          {
+            id: 3,
+            code: "other",
+            label: "Khác",
+            is_active: true,
+            sort_order: 3,
+          },
         ]);
       } else {
         setGenderOptions(genders || []);
       }
-      
     } catch (error) {
       console.error("Error fetching master data:", error);
       toast({
@@ -162,8 +181,9 @@ const MasterDataManagement = () => {
   const handleInitializeSources = async () => {
     try {
       setIsInitializing(true);
-      const result = await CandidateSourceInitializer.initializeCandidateSources();
-      
+      const result =
+        await CandidateSourceInitializer.initializeCandidateSources();
+
       if (result.success) {
         toast({
           title: "Thành công",
@@ -196,18 +216,18 @@ const MasterDataManagement = () => {
         return;
       }
 
-      const { error } = await supabase
-        .from("candidate_sources")
-        .upsert({
-          ...sourceFormData,
-          is_active: sourceFormData.is_active ?? true,
-        });
+      const { error } = await supabase.from("candidate_sources").upsert({
+        ...sourceFormData,
+        is_active: sourceFormData.is_active ?? true,
+      });
 
       if (error) throw error;
 
       toast({
         title: "Thành công",
-        description: selectedSource ? "Đã cập nhật nguồn thành công" : "Đã tạo nguồn mới thành công",
+        description: selectedSource
+          ? "Đã cập nhật nguồn thành công"
+          : "Đã tạo nguồn mới thành công",
       });
 
       setIsSourceDialogOpen(false);
@@ -258,23 +278,35 @@ const MasterDataManagement = () => {
       <Tabs defaultValue="sources" className="w-full">
         <div className="overflow-x-auto">
           <TabsList className="grid w-full grid-cols-4 min-w-[640px] h-20 p-2 bg-muted/50 rounded-xl border shadow-sm">
-          <TabsTrigger value="sources" className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200">
-            <Users className="h-6 w-6" />
-            <span>Nguồn ứng viên</span>
-          </TabsTrigger>
-          <TabsTrigger value="positions" className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200">
-            <Building className="h-6 w-6" />
-            <span>Vị trí tuyển dụng</span>
-          </TabsTrigger>
-          <TabsTrigger value="genders" className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200">
-            <Users className="h-6 w-6" />
-            <span>Giới tính</span>
-          </TabsTrigger>
-          <TabsTrigger value="locations" className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200">
-            <MapPin className="h-6 w-6" />
-            <span>Địa điểm (Sắp có)</span>
-          </TabsTrigger>
-        </TabsList>
+            <TabsTrigger
+              value="sources"
+              className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200"
+            >
+              <Users className="h-6 w-6" />
+              <span>Nguồn ứng viên</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="positions"
+              className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200"
+            >
+              <Building className="h-6 w-6" />
+              <span>Vị trí tuyển dụng</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="genders"
+              className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200"
+            >
+              <Users className="h-6 w-6" />
+              <span>Giới tính</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="locations"
+              className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200"
+            >
+              <MapPin className="h-6 w-6" />
+              <span>Địa điểm (Sắp có)</span>
+            </TabsTrigger>
+          </TabsList>
         </div>
 
         <TabsContent value="sources" className="space-y-4 mt-6">
@@ -302,12 +334,21 @@ const MasterDataManagement = () => {
                   )}
                   Khởi tạo nguồn chuẩn
                 </Button>
-                <Dialog open={isSourceDialogOpen} onOpenChange={setIsSourceDialogOpen}>
+                <Dialog
+                  open={isSourceDialogOpen}
+                  onOpenChange={setIsSourceDialogOpen}
+                >
                   <DialogTrigger asChild>
                     <Button
                       onClick={() => {
                         setSelectedSource(null);
-                        setSourceFormData({ code: "", label: "", description: "", is_active: true, sort_order: 99 });
+                        setSourceFormData({
+                          code: "",
+                          label: "",
+                          description: "",
+                          is_active: true,
+                          sort_order: 99,
+                        });
                       }}
                     >
                       <Plus className="h-4 w-4 mr-2" />
@@ -330,7 +371,12 @@ const MasterDataManagement = () => {
                           <Input
                             id="code"
                             value={sourceFormData.code || ""}
-                            onChange={(e) => setSourceFormData({...sourceFormData, code: e.target.value.toUpperCase()})}
+                            onChange={(e) =>
+                              setSourceFormData({
+                                ...sourceFormData,
+                                code: e.target.value.toUpperCase(),
+                              })
+                            }
                             placeholder="VD: WEBSITE"
                             className="min-h-[44px] md:min-h-[40px]"
                           />
@@ -340,7 +386,12 @@ const MasterDataManagement = () => {
                           <Input
                             id="label"
                             value={sourceFormData.label || ""}
-                            onChange={(e) => setSourceFormData({...sourceFormData, label: e.target.value})}
+                            onChange={(e) =>
+                              setSourceFormData({
+                                ...sourceFormData,
+                                label: e.target.value,
+                              })
+                            }
                             placeholder="VD: Trang web công ty"
                             className="min-h-[44px] md:min-h-[40px]"
                           />
@@ -351,7 +402,12 @@ const MasterDataManagement = () => {
                         <Textarea
                           id="description"
                           value={sourceFormData.description || ""}
-                          onChange={(e) => setSourceFormData({...sourceFormData, description: e.target.value})}
+                          onChange={(e) =>
+                            setSourceFormData({
+                              ...sourceFormData,
+                              description: e.target.value,
+                            })
+                          }
                           placeholder="Mô tả chi tiết về nguồn này"
                         />
                       </div>
@@ -359,20 +415,25 @@ const MasterDataManagement = () => {
                         <Switch
                           id="is_active"
                           checked={sourceFormData.is_active ?? true}
-                          onCheckedChange={(checked) => setSourceFormData({...sourceFormData, is_active: checked})}
+                          onCheckedChange={(checked) =>
+                            setSourceFormData({
+                              ...sourceFormData,
+                              is_active: checked,
+                            })
+                          }
                         />
                         <Label htmlFor="is_active">Kích hoạt</Label>
                       </div>
                     </div>
                     <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
-                      <Button 
-                        variant="outline" 
+                      <Button
+                        variant="outline"
                         onClick={() => setIsSourceDialogOpen(false)}
                         className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
                       >
                         Hủy
                       </Button>
-                      <Button 
+                      <Button
                         onClick={handleSourceSave}
                         className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
                       >
@@ -409,26 +470,56 @@ const MasterDataManagement = () => {
                 </div>
                 <div className="flex justify-end">
                   <TableActionButtons
-                    onExportCSV={() => sourcesExport.exportCSV(candidateSources.filter((source) => {
-                      const matchesSearch = sourceSearchTerm === '' ||
-                        source.code.toLowerCase().includes(sourceSearchTerm.toLowerCase()) ||
-                        source.label.toLowerCase().includes(sourceSearchTerm.toLowerCase()) ||
-                        (source.description && source.description.toLowerCase().includes(sourceSearchTerm.toLowerCase()));
-                      const matchesStatus = sourceStatusFilter === 'all' ||
-                        (sourceStatusFilter === 'active' && source.is_active) ||
-                        (sourceStatusFilter === 'inactive' && !source.is_active);
-                      return matchesSearch && matchesStatus;
-                    }))}
-                    onExportExcel={() => sourcesExport.exportExcel(candidateSources.filter((source) => {
-                      const matchesSearch = sourceSearchTerm === '' ||
-                        source.code.toLowerCase().includes(sourceSearchTerm.toLowerCase()) ||
-                        source.label.toLowerCase().includes(sourceSearchTerm.toLowerCase()) ||
-                        (source.description && source.description.toLowerCase().includes(sourceSearchTerm.toLowerCase()));
-                      const matchesStatus = sourceStatusFilter === 'all' ||
-                        (sourceStatusFilter === 'active' && source.is_active) ||
-                        (sourceStatusFilter === 'inactive' && !source.is_active);
-                      return matchesSearch && matchesStatus;
-                    }))}
+                    onExportCSV={() =>
+                      sourcesExport.exportCSV(
+                        candidateSources.filter((source) => {
+                          const matchesSearch =
+                            sourceSearchTerm === "" ||
+                            source.code
+                              .toLowerCase()
+                              .includes(sourceSearchTerm.toLowerCase()) ||
+                            source.label
+                              .toLowerCase()
+                              .includes(sourceSearchTerm.toLowerCase()) ||
+                            (source.description &&
+                              source.description
+                                .toLowerCase()
+                                .includes(sourceSearchTerm.toLowerCase()));
+                          const matchesStatus =
+                            sourceStatusFilter === "all" ||
+                            (sourceStatusFilter === "active" &&
+                              source.is_active) ||
+                            (sourceStatusFilter === "inactive" &&
+                              !source.is_active);
+                          return matchesSearch && matchesStatus;
+                        }),
+                      )
+                    }
+                    onExportExcel={() =>
+                      sourcesExport.exportExcel(
+                        candidateSources.filter((source) => {
+                          const matchesSearch =
+                            sourceSearchTerm === "" ||
+                            source.code
+                              .toLowerCase()
+                              .includes(sourceSearchTerm.toLowerCase()) ||
+                            source.label
+                              .toLowerCase()
+                              .includes(sourceSearchTerm.toLowerCase()) ||
+                            (source.description &&
+                              source.description
+                                .toLowerCase()
+                                .includes(sourceSearchTerm.toLowerCase()));
+                          const matchesStatus =
+                            sourceStatusFilter === "all" ||
+                            (sourceStatusFilter === "active" &&
+                              source.is_active) ||
+                            (sourceStatusFilter === "inactive" &&
+                              !source.is_active);
+                          return matchesSearch && matchesStatus;
+                        }),
+                      )
+                    }
                     showImport={false}
                     showResetColumns={false}
                   />
@@ -450,41 +541,58 @@ const MasterDataManagement = () => {
                   <TableBody>
                     {candidateSources
                       .filter((source) => {
-                        const matchesSearch = sourceSearchTerm === '' ||
-                          source.code.toLowerCase().includes(sourceSearchTerm.toLowerCase()) ||
-                          source.label.toLowerCase().includes(sourceSearchTerm.toLowerCase()) ||
-                          (source.description && source.description.toLowerCase().includes(sourceSearchTerm.toLowerCase()));
-                        const matchesStatus = sourceStatusFilter === 'all' ||
-                          (sourceStatusFilter === 'active' && source.is_active) ||
-                          (sourceStatusFilter === 'inactive' && !source.is_active);
+                        const matchesSearch =
+                          sourceSearchTerm === "" ||
+                          source.code
+                            .toLowerCase()
+                            .includes(sourceSearchTerm.toLowerCase()) ||
+                          source.label
+                            .toLowerCase()
+                            .includes(sourceSearchTerm.toLowerCase()) ||
+                          (source.description &&
+                            source.description
+                              .toLowerCase()
+                              .includes(sourceSearchTerm.toLowerCase()));
+                        const matchesStatus =
+                          sourceStatusFilter === "all" ||
+                          (sourceStatusFilter === "active" &&
+                            source.is_active) ||
+                          (sourceStatusFilter === "inactive" &&
+                            !source.is_active);
                         return matchesSearch && matchesStatus;
                       })
                       .map((source) => (
-                    <TableRow key={source.id}>
-                      <TableCell className="font-mono text-sm">{source.code}</TableCell>
-                      <TableCell className="font-medium">{source.label}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {source.description}
-                      </TableCell>
-                      <TableCell>{getStatusBadge(source.is_active)}</TableCell>
-                      <TableCell>{source.sort_order}</TableCell>
-                      <TableCell>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedSource(source);
-                            setSourceFormData(source);
-                            setIsSourceDialogOpen(true);
-                          }}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                        <TableRow key={source.id}>
+                          <TableCell className="font-mono text-sm">
+                            {source.code}
+                          </TableCell>
+                          <TableCell className="font-medium">
+                            {source.label}
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {source.description}
+                          </TableCell>
+                          <TableCell>
+                            {getStatusBadge(source.is_active)}
+                          </TableCell>
+                          <TableCell>{source.sort_order}</TableCell>
+                          <TableCell>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedSource(source);
+                                setSourceFormData(source);
+                                setIsSourceDialogOpen(true);
+                              }}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
               </div>
             </CardContent>
           </Card>
@@ -531,24 +639,48 @@ const MasterDataManagement = () => {
                 </div>
                 <div className="flex justify-end">
                   <TableActionButtons
-                    onExportCSV={() => genderExport.exportCSV(genderOptions.filter((gender) => {
-                      const matchesSearch = genderSearchTerm === '' ||
-                        gender.code.toLowerCase().includes(genderSearchTerm.toLowerCase()) ||
-                        gender.label.toLowerCase().includes(genderSearchTerm.toLowerCase());
-                      const matchesStatus = genderStatusFilter === 'all' ||
-                        (genderStatusFilter === 'active' && gender.is_active) ||
-                        (genderStatusFilter === 'inactive' && !gender.is_active);
-                      return matchesSearch && matchesStatus;
-                    }))}
-                    onExportExcel={() => genderExport.exportExcel(genderOptions.filter((gender) => {
-                      const matchesSearch = genderSearchTerm === '' ||
-                        gender.code.toLowerCase().includes(genderSearchTerm.toLowerCase()) ||
-                        gender.label.toLowerCase().includes(genderSearchTerm.toLowerCase());
-                      const matchesStatus = genderStatusFilter === 'all' ||
-                        (genderStatusFilter === 'active' && gender.is_active) ||
-                        (genderStatusFilter === 'inactive' && !gender.is_active);
-                      return matchesSearch && matchesStatus;
-                    }))}
+                    onExportCSV={() =>
+                      genderExport.exportCSV(
+                        genderOptions.filter((gender) => {
+                          const matchesSearch =
+                            genderSearchTerm === "" ||
+                            gender.code
+                              .toLowerCase()
+                              .includes(genderSearchTerm.toLowerCase()) ||
+                            gender.label
+                              .toLowerCase()
+                              .includes(genderSearchTerm.toLowerCase());
+                          const matchesStatus =
+                            genderStatusFilter === "all" ||
+                            (genderStatusFilter === "active" &&
+                              gender.is_active) ||
+                            (genderStatusFilter === "inactive" &&
+                              !gender.is_active);
+                          return matchesSearch && matchesStatus;
+                        }),
+                      )
+                    }
+                    onExportExcel={() =>
+                      genderExport.exportExcel(
+                        genderOptions.filter((gender) => {
+                          const matchesSearch =
+                            genderSearchTerm === "" ||
+                            gender.code
+                              .toLowerCase()
+                              .includes(genderSearchTerm.toLowerCase()) ||
+                            gender.label
+                              .toLowerCase()
+                              .includes(genderSearchTerm.toLowerCase());
+                          const matchesStatus =
+                            genderStatusFilter === "all" ||
+                            (genderStatusFilter === "active" &&
+                              gender.is_active) ||
+                            (genderStatusFilter === "inactive" &&
+                              !gender.is_active);
+                          return matchesSearch && matchesStatus;
+                        }),
+                      )
+                    }
                     showImport={false}
                     showResetColumns={false}
                   />
@@ -568,22 +700,36 @@ const MasterDataManagement = () => {
                   <TableBody>
                     {genderOptions
                       .filter((gender) => {
-                        const matchesSearch = genderSearchTerm === '' ||
-                          gender.code.toLowerCase().includes(genderSearchTerm.toLowerCase()) ||
-                          gender.label.toLowerCase().includes(genderSearchTerm.toLowerCase());
-                        const matchesStatus = genderStatusFilter === 'all' ||
-                          (genderStatusFilter === 'active' && gender.is_active) ||
-                          (genderStatusFilter === 'inactive' && !gender.is_active);
+                        const matchesSearch =
+                          genderSearchTerm === "" ||
+                          gender.code
+                            .toLowerCase()
+                            .includes(genderSearchTerm.toLowerCase()) ||
+                          gender.label
+                            .toLowerCase()
+                            .includes(genderSearchTerm.toLowerCase());
+                        const matchesStatus =
+                          genderStatusFilter === "all" ||
+                          (genderStatusFilter === "active" &&
+                            gender.is_active) ||
+                          (genderStatusFilter === "inactive" &&
+                            !gender.is_active);
                         return matchesSearch && matchesStatus;
                       })
                       .map((gender) => (
-                      <TableRow key={gender.id}>
-                        <TableCell className="font-mono text-sm">{gender.code}</TableCell>
-                        <TableCell className="font-medium">{gender.label}</TableCell>
-                        <TableCell>{getStatusBadge(gender.is_active)}</TableCell>
-                        <TableCell>{gender.sort_order}</TableCell>
-                      </TableRow>
-                    ))}
+                        <TableRow key={gender.id}>
+                          <TableCell className="font-mono text-sm">
+                            {gender.code}
+                          </TableCell>
+                          <TableCell className="font-medium">
+                            {gender.label}
+                          </TableCell>
+                          <TableCell>
+                            {getStatusBadge(gender.is_active)}
+                          </TableCell>
+                          <TableCell>{gender.sort_order}</TableCell>
+                        </TableRow>
+                      ))}
                   </TableBody>
                 </Table>
               </div>

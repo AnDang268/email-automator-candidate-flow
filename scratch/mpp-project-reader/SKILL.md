@@ -33,10 +33,10 @@ def init_mpxj():
     mpxj_dir = '/usr/local/lib/python3.12/dist-packages/mpxj/lib'
     jars = [os.path.join(mpxj_dir, f) for f in os.listdir(mpxj_dir) if f.endswith('.jar')]
     classpath = ':'.join(jars)
-    
+
     if not jpype.isJVMStarted():
         jpype.startJVM(jpype.getDefaultJVMPath(), f"-Djava.class.path={classpath}", convertStrings=False)
-    
+
     return jpype.JClass('org.mpxj.reader.UniversalProjectReader')
 
 def load_project(file_path):
@@ -65,25 +65,25 @@ for task in tasks:
 
 **Trường dữ liệu quan trọng của Task:**
 
-| Method | Ý nghĩa |
-|--------|---------|
-| `getID()` | ID task (None = summary root) |
-| `getWBS()` | Mã WBS (vd: 1.2.3) |
-| `getName()` | Tên task |
-| `getStart()` | Ngày bắt đầu |
-| `getFinish()` | Ngày kết thúc |
-| `getDuration()` | Thời lượng (có đơn vị h/d) |
-| `getPercentageComplete()` | % hoàn thành (float) |
-| `getCritical()` | True nếu là critical path |
-| `getMilestone()` | True nếu là milestone |
-| `getCost()` | Chi phí thực tế |
-| `getBaselineCost()` | Chi phí kế hoạch gốc |
-| `getActualCost()` | Chi phí đã phát sinh |
-| `getWork()` | Công việc (giờ công) |
-| `getActualWork()` | Giờ công thực tế |
-| `getOutlineLevel()` | Cấp độ phân cấp WBS |
-| `getPredecessors()` | Danh sách task tiền nhiệm |
-| `getNotes()` | Ghi chú |
+| Method                    | Ý nghĩa                       |
+| ------------------------- | ----------------------------- |
+| `getID()`                 | ID task (None = summary root) |
+| `getWBS()`                | Mã WBS (vd: 1.2.3)            |
+| `getName()`               | Tên task                      |
+| `getStart()`              | Ngày bắt đầu                  |
+| `getFinish()`             | Ngày kết thúc                 |
+| `getDuration()`           | Thời lượng (có đơn vị h/d)    |
+| `getPercentageComplete()` | % hoàn thành (float)          |
+| `getCritical()`           | True nếu là critical path     |
+| `getMilestone()`          | True nếu là milestone         |
+| `getCost()`               | Chi phí thực tế               |
+| `getBaselineCost()`       | Chi phí kế hoạch gốc          |
+| `getActualCost()`         | Chi phí đã phát sinh          |
+| `getWork()`               | Công việc (giờ công)          |
+| `getActualWork()`         | Giờ công thực tế              |
+| `getOutlineLevel()`       | Cấp độ phân cấp WBS           |
+| `getPredecessors()`       | Danh sách task tiền nhiệm     |
+| `getNotes()`              | Ghi chú                       |
 
 ---
 
@@ -100,6 +100,7 @@ for t in critical_tasks:
 ```
 
 **Lưu ý phân tích:**
+
 - Task critical = bất kỳ delay nào sẽ delay toàn bộ dự án
 - Nếu `%Complete < 100` và `getCritical() == True` và `getFinish() < now` → **trễ deadline nghiêm trọng**
 - So sánh với ngày hiện tại để phát hiện overdue tasks trên critical path
@@ -124,8 +125,8 @@ overall_pct = float(root.getPercentageComplete())
 
 # Overdue tasks
 now_str = str(datetime.now())
-overdue = [t for t in tasks 
-           if t.getID() and float(t.getPercentageComplete()) < 100 
+overdue = [t for t in tasks
+           if t.getID() and float(t.getPercentageComplete()) < 100
            and str(t.getFinish()) < now_str]
 ```
 
@@ -140,28 +141,28 @@ assignments = list(project.getResourceAssignments())
 for res in resources:
     if res.getID() == 0 or res.getName() is None:
         continue
-    
+
     # Tổng assignment của resource này
-    res_assignments = [a for a in assignments 
+    res_assignments = [a for a in assignments
                       if a.getResource() and str(a.getResource().getID()) == str(res.getID())]
-    
-    total_work = sum(float(str(a.getWork()).replace('h','').strip()) 
+
+    total_work = sum(float(str(a.getWork()).replace('h','').strip())
                     for a in res_assignments if a.getWork())
     total_cost = sum(float(a.getCost()) for a in res_assignments if a.getCost())
-    
+
     print(f"{res.getName()} | Rate={res.getStandardRate()} | Tasks={len(res_assignments)} | Work={total_work:.1f}h | Cost={total_cost:.2f}")
 ```
 
 **Trường Resource:**
 
-| Method | Ý nghĩa |
-|--------|---------|
-| `getName()` | Tên nhân sự/nhóm |
-| `getType()` | WORK / MATERIAL / COST |
-| `getStandardRate()` | Đơn giá chuẩn |
-| `getCost()` | Tổng chi phí |
-| `getWork()` | Tổng giờ công |
-| `getMaxUnits()` | Công suất tối đa (%) |
+| Method              | Ý nghĩa                |
+| ------------------- | ---------------------- |
+| `getName()`         | Tên nhân sự/nhóm       |
+| `getType()`         | WORK / MATERIAL / COST |
+| `getStandardRate()` | Đơn giá chuẩn          |
+| `getCost()`         | Tổng chi phí           |
+| `getWork()`         | Tổng giờ công          |
+| `getMaxUnits()`     | Công suất tối đa (%)   |
 
 ---
 
@@ -182,6 +183,7 @@ for task in tasks:
 ```
 
 **Chỉ số chi phí quan trọng:**
+
 - **Cost Variance (CV)** = Baseline Cost - Actual Cost → âm = vượt ngân sách
 - **Cost Performance Index (CPI)** = Earned Value / Actual Cost
 - Nếu BaselineCost = 0 trong file → dữ liệu baseline chưa được set trong MS Project
@@ -307,6 +309,7 @@ print(f"Ngân sách gốc: {total_baseline:,.2f}")
 ## Scripts có sẵn
 
 Xem thư mục `scripts/` để biết các script tái sử dụng:
+
 - `scripts/read_mpp.py` — Helper đọc file và trả về dict chuẩn hóa
 - `scripts/export_excel.py` — Xuất toàn bộ data ra Excel multi-sheet
 - `scripts/project_summary.py` — In báo cáo tóm tắt ra console

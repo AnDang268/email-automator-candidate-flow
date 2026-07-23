@@ -4,14 +4,14 @@
  * After migration from ai_providers_list JSON to individual rows
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { logger } from '@/utils/logger';
+import { supabase } from "@/integrations/supabase/client";
+import { logger } from "@/utils/logger";
 
 export interface AIProvider {
   id: string;
   name: string;
   model: string;
-  provider: 'google' | 'openai' | 'anthropic';
+  provider: "google" | "openai" | "anthropic";
   apiKey: string;
   enabled: boolean;
   endpoint: string;
@@ -26,22 +26,22 @@ export class NewAIProviderService {
    */
   static async getAllProviders(): Promise<AIProvider[]> {
     try {
-      logger.info('📋 Loading AI providers from NEW format (ai.providers.*.*)');
+      logger.info("📋 Loading AI providers from NEW format (ai.providers.*.*)");
 
       // Query all configs matching pattern: ai.providers.%
       const { data, error } = await supabase
-        .from('app_config')
-        .select('key, value, encrypted_value, is_encrypted')
-        .like('key', 'ai.providers.%')
-        .eq('is_active', true);
+        .from("app_config")
+        .select("key, value, encrypted_value, is_encrypted")
+        .like("key", "ai.providers.%")
+        .eq("is_active", true);
 
       if (error) {
-        logger.error('Failed to load AI provider configs:', error);
+        logger.error("Failed to load AI provider configs:", error);
         return [];
       }
 
       if (!data || data.length === 0) {
-        logger.warn('No AI provider configs found in database');
+        logger.warn("No AI provider configs found in database");
         return [];
       }
 
@@ -60,9 +60,8 @@ export class NewAIProviderService {
 
       logger.info(`✅ Loaded ${providers.length} AI providers from database`);
       return providers;
-
     } catch (error) {
-      logger.error('Error loading AI providers:', error);
+      logger.error("Error loading AI providers:", error);
       return [];
     }
   }
@@ -72,7 +71,12 @@ export class NewAIProviderService {
    * ai.providers.gemini.api_key -> { gemini: { api_key: ... } }
    */
   private static groupConfigsByProvider(
-    data: Array<{ key: string; value: any; encrypted_value: string | null; is_encrypted: boolean }>
+    data: Array<{
+      key: string;
+      value: any;
+      encrypted_value: string | null;
+      is_encrypted: boolean;
+    }>,
   ): Record<string, Record<string, any>> {
     const groups: Record<string, Record<string, any>> = {};
 
@@ -88,9 +92,10 @@ export class NewAIProviderService {
       }
 
       // Use encrypted_value if available, otherwise value
-      const value = row.is_encrypted && row.encrypted_value
-        ? row.encrypted_value
-        : row.value;
+      const value =
+        row.is_encrypted && row.encrypted_value
+          ? row.encrypted_value
+          : row.value;
 
       groups[providerName][setting] = value;
     }
@@ -103,31 +108,31 @@ export class NewAIProviderService {
    */
   private static buildProviderFromConfigs(
     providerName: string,
-    configs: Record<string, any>
+    configs: Record<string, any>,
   ): AIProvider | null {
     try {
-      const model = configs.model || '';
-      const apiKey = configs.api_key || '';
-      const enabled = configs.enabled === 'true' || configs.enabled === true;
-      const endpoint = configs.endpoint || '';
-      const maxTokens = parseInt(configs.max_tokens || '4096');
-      const temperature = parseFloat(configs.temperature || '0.7');
+      const model = configs.model || "";
+      const apiKey = configs.api_key || "";
+      const enabled = configs.enabled === "true" || configs.enabled === true;
+      const endpoint = configs.endpoint || "";
+      const maxTokens = parseInt(configs.max_tokens || "4096");
+      const temperature = parseFloat(configs.temperature || "0.7");
 
       // Determine provider type
-      let providerType: 'google' | 'openai' | 'anthropic';
+      let providerType: "google" | "openai" | "anthropic";
       let displayName: string;
 
       switch (providerName) {
-        case 'gemini':
-          providerType = 'google';
+        case "gemini":
+          providerType = "google";
           displayName = `Google Gemini ${model}`;
           break;
-        case 'openai':
-          providerType = 'openai';
+        case "openai":
+          providerType = "openai";
           displayName = `OpenAI ${model}`;
           break;
-        case 'claude':
-          providerType = 'anthropic';
+        case "claude":
+          providerType = "anthropic";
           displayName = `Anthropic Claude ${model}`;
           break;
         default:
@@ -145,9 +150,8 @@ export class NewAIProviderService {
         endpoint,
         maxTokens,
         temperature,
-        description: `${displayName} from database`
+        description: `${displayName} from database`,
       };
-
     } catch (error) {
       logger.error(`Failed to build provider ${providerName}:`, error);
       return null;
@@ -160,10 +164,10 @@ export class NewAIProviderService {
   static async getActiveProviderId(): Promise<string | null> {
     try {
       const { data, error } = await supabase
-        .from('app_config')
-        .select('value')
-        .eq('key', 'ai.active_provider')
-        .eq('is_active', true)
+        .from("app_config")
+        .select("value")
+        .eq("key", "ai.active_provider")
+        .eq("is_active", true)
         .maybeSingle();
 
       if (error || !data) {
@@ -171,9 +175,8 @@ export class NewAIProviderService {
       }
 
       return data.value as string;
-
     } catch (error) {
-      logger.error('Failed to get active provider:', error);
+      logger.error("Failed to get active provider:", error);
       return null;
     }
   }
@@ -184,17 +187,17 @@ export class NewAIProviderService {
   static async updateProvider(
     providerName: string,
     setting: string,
-    value: string
+    value: string,
   ): Promise<boolean> {
     try {
       const key = `ai.providers.${providerName}.${setting}`;
 
       // Determine if this should be encrypted
-      const isEncrypted = setting === 'api_key';
+      const isEncrypted = setting === "api_key";
 
       const updateData: any = {
         value: isEncrypted ? null : value,
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
       };
 
       if (isEncrypted) {
@@ -203,9 +206,9 @@ export class NewAIProviderService {
       }
 
       const { error } = await supabase
-        .from('app_config')
+        .from("app_config")
         .update(updateData)
-        .eq('key', key);
+        .eq("key", key);
 
       if (error) {
         logger.error(`Failed to update ${key}:`, error);
@@ -214,9 +217,8 @@ export class NewAIProviderService {
 
       logger.info(`✅ Updated ${key}`);
       return true;
-
     } catch (error) {
-      logger.error('Error updating provider:', error);
+      logger.error("Error updating provider:", error);
       return false;
     }
   }
@@ -227,23 +229,22 @@ export class NewAIProviderService {
   static async setActiveProvider(providerName: string): Promise<boolean> {
     try {
       const { error } = await supabase
-        .from('app_config')
+        .from("app_config")
         .update({
           value: providerName,
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         })
-        .eq('key', 'ai.active_provider');
+        .eq("key", "ai.active_provider");
 
       if (error) {
-        logger.error('Failed to set active provider:', error);
+        logger.error("Failed to set active provider:", error);
         return false;
       }
 
       logger.info(`✅ Set active provider to: ${providerName}`);
       return true;
-
     } catch (error) {
-      logger.error('Error setting active provider:', error);
+      logger.error("Error setting active provider:", error);
       return false;
     }
   }

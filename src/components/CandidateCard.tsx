@@ -117,7 +117,7 @@ export function CandidateCard({
               onClick={() => onEdit(candidate)}
               className="h-8 px-4 bg-green-600 hover:bg-green-700 text-white font-bold shadow-lg border border-green-500"
               title="Cập nhật trạng thái ứng viên"
-              style={{ backgroundColor: '#16a34a', minWidth: '100px' }}
+              style={{ backgroundColor: "#16a34a", minWidth: "100px" }}
             >
               <Edit className="h-4 w-4 mr-1" />
               <span className="text-sm font-bold">TRẠNG THÁI</span>

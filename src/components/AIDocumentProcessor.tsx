@@ -1,6 +1,6 @@
 /**
  * 🤖 AI Document Processor Component
- * 
+ *
  * Advanced document processing with AI classification and auto-population
  */
 
@@ -27,12 +27,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Upload,
   FileText,
@@ -51,7 +46,7 @@ import {
   aiDocumentService,
   DocumentClassificationResult,
   CandidateExtractionResult,
-  AssetExtractionResult
+  AssetExtractionResult,
 } from "@/services/aiDocumentService";
 
 interface ProcessingResult {
@@ -73,40 +68,43 @@ interface AIDocumentProcessorProps {
 export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
   onCandidateDataExtracted,
   onAssetDataExtracted,
-  onDocumentClassified
+  onDocumentClassified,
 }) => {
   const { toast } = useToast();
-  
+
   // State
   const [isProcessing, setIsProcessing] = useState(false);
-  const [processingStep, setProcessingStep] = useState('');
+  const [processingStep, setProcessingStep] = useState("");
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<ProcessingResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [documentText, setDocumentText] = useState('');
+  const [documentText, setDocumentText] = useState("");
   const [showResultDialog, setShowResultDialog] = useState(false);
 
   // Handle file selection
-  const handleFileSelect = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      
-      // Read file content for text files
-      if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          setDocumentText(e.target?.result as string || '');
-        };
-        reader.readAsText(file);
+  const handleFileSelect = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (file) {
+        setSelectedFile(file);
+
+        // Read file content for text files
+        if (file.type === "text/plain" || file.name.endsWith(".txt")) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            setDocumentText((e.target?.result as string) || "");
+          };
+          reader.readAsText(file);
+        }
+
+        toast({
+          title: "File đã chọn",
+          description: `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`,
+        });
       }
-      
-      toast({
-        title: "File đã chọn",
-        description: `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`,
-      });
-    }
-  }, [toast]);
+    },
+    [toast],
+  );
 
   // Process document with AI
   const processDocument = useCallback(async () => {
@@ -114,7 +112,7 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
       toast({
         title: "Lỗi",
         description: "Vui lòng nhập hoặc tải lên nội dung tài liệu",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
@@ -125,50 +123,57 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
       setResult(null);
 
       // Step 1: Document Classification
-      setProcessingStep('Phân loại tài liệu...');
+      setProcessingStep("Phân loại tài liệu...");
       setProgress(20);
-      
+
       const classification = await aiDocumentService.classifyDocument(
         documentText,
-        selectedFile?.name
+        selectedFile?.name,
       );
-      
+
       onDocumentClassified?.(classification);
 
       // Step 2: Extract specific data based on classification
-      setProcessingStep('Trích xuất thông tin...');
+      setProcessingStep("Trích xuất thông tin...");
       setProgress(50);
 
       let candidateData: CandidateExtractionResult | undefined;
       let assetData: AssetExtractionResult | undefined;
 
-      if (classification.category === 'resume' || classification.category === 'cover_letter') {
-        candidateData = await aiDocumentService.extractCandidateData(documentText);
+      if (
+        classification.category === "resume" ||
+        classification.category === "cover_letter"
+      ) {
+        candidateData =
+          await aiDocumentService.extractCandidateData(documentText);
         onCandidateDataExtracted?.(candidateData);
       }
 
-      if (classification.category === 'manual' || classification.category === 'certificate') {
+      if (
+        classification.category === "manual" ||
+        classification.category === "certificate"
+      ) {
         assetData = await aiDocumentService.extractAssetData(documentText);
         onAssetDataExtracted?.(assetData);
       }
 
       // Step 3: Generate suggestions
-      setProcessingStep('Tạo gợi ý liên kết...');
+      setProcessingStep("Tạo gợi ý liên kết...");
       setProgress(80);
 
       const suggestions = await aiDocumentService.suggestDocumentLinks(
         classification,
-        documentText
+        documentText,
       );
 
       setProgress(100);
-      setProcessingStep('Hoàn thành!');
+      setProcessingStep("Hoàn thành!");
 
       const finalResult: ProcessingResult = {
         classification,
         candidateData,
         assetData,
-        suggestions
+        suggestions,
       };
 
       setResult(finalResult);
@@ -178,40 +183,74 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
         title: "Xử lý thành công",
         description: `Đã phân loại: ${classification.category} (${(classification.confidence * 100).toFixed(1)}% tin cậy)`,
       });
-
     } catch (error) {
-      console.error('Document processing error:', error);
+      console.error("Document processing error:", error);
       toast({
         title: "Lỗi xử lý",
-        description: error instanceof Error ? error.message : "Không thể xử lý tài liệu",
-        variant: "destructive"
+        description:
+          error instanceof Error ? error.message : "Không thể xử lý tài liệu",
+        variant: "destructive",
       });
     } finally {
       setIsProcessing(false);
-      setProcessingStep('');
+      setProcessingStep("");
       setProgress(0);
     }
-  }, [documentText, selectedFile, onCandidateDataExtracted, onAssetDataExtracted, onDocumentClassified, toast]);
+  }, [
+    documentText,
+    selectedFile,
+    onCandidateDataExtracted,
+    onAssetDataExtracted,
+    onDocumentClassified,
+    toast,
+  ]);
 
   // Copy extracted data to clipboard
-  const copyToClipboard = useCallback((data: unknown) => {
-    navigator.clipboard.writeText(JSON.stringify(data, null, 2));
-    toast({
-      title: "Đã sao chép",
-      description: "Dữ liệu đã được sao chép vào clipboard",
-    });
-  }, [toast]);
+  const copyToClipboard = useCallback(
+    (data: unknown) => {
+      navigator.clipboard.writeText(JSON.stringify(data, null, 2));
+      toast({
+        title: "Đã sao chép",
+        description: "Dữ liệu đã được sao chép vào clipboard",
+      });
+    },
+    [toast],
+  );
 
   // Get category info
   const getCategoryInfo = (category: string) => {
     const categories = {
-      resume: { label: 'Hồ sơ ứng viên', icon: '📄', color: 'bg-blue-100 text-blue-800' },
-      cover_letter: { label: 'Thư xin việc', icon: '✉️', color: 'bg-green-100 text-green-800' },
-      certificate: { label: 'Chứng chỉ', icon: '🏆', color: 'bg-yellow-100 text-yellow-800' },
-      contract: { label: 'Hợp đồng', icon: '📜', color: 'bg-purple-100 text-purple-800' },
-      invoice: { label: 'Hóa đơn', icon: '🧾', color: 'bg-red-100 text-red-800' },
-      manual: { label: 'Hướng dẫn', icon: '📚', color: 'bg-indigo-100 text-indigo-800' },
-      other: { label: 'Khác', icon: '📁', color: 'bg-gray-100 text-gray-800' },
+      resume: {
+        label: "Hồ sơ ứng viên",
+        icon: "📄",
+        color: "bg-blue-100 text-blue-800",
+      },
+      cover_letter: {
+        label: "Thư xin việc",
+        icon: "✉️",
+        color: "bg-green-100 text-green-800",
+      },
+      certificate: {
+        label: "Chứng chỉ",
+        icon: "🏆",
+        color: "bg-yellow-100 text-yellow-800",
+      },
+      contract: {
+        label: "Hợp đồng",
+        icon: "📜",
+        color: "bg-purple-100 text-purple-800",
+      },
+      invoice: {
+        label: "Hóa đơn",
+        icon: "🧾",
+        color: "bg-red-100 text-red-800",
+      },
+      manual: {
+        label: "Hướng dẫn",
+        icon: "📚",
+        color: "bg-indigo-100 text-indigo-800",
+      },
+      other: { label: "Khác", icon: "📁", color: "bg-gray-100 text-gray-800" },
     };
     return categories[category as keyof typeof categories] || categories.other;
   };
@@ -249,7 +288,8 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
             />
             {selectedFile && (
               <div className="mt-2 text-sm text-muted-foreground">
-                📎 {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
+                📎 {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)}{" "}
+                KB)
               </div>
             )}
           </div>
@@ -292,7 +332,9 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
           {/* Processing Progress */}
           {isProcessing && (
             <div className="space-y-2">
-              <div className="text-sm text-muted-foreground">{processingStep}</div>
+              <div className="text-sm text-muted-foreground">
+                {processingStep}
+              </div>
               <Progress value={progress} className="w-full" />
             </div>
           )}
@@ -313,9 +355,20 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
               {/* Classification */}
               <div>
                 <h4 className="font-medium mb-2">Phân loại tài liệu:</h4>
-                <Badge className={getCategoryInfo(result.classification?.category || 'other').color}>
-                  {getCategoryInfo(result.classification?.category || 'other').icon} {' '}
-                  {getCategoryInfo(result.classification?.category || 'other').label}
+                <Badge
+                  className={
+                    getCategoryInfo(result.classification?.category || "other")
+                      .color
+                  }
+                >
+                  {
+                    getCategoryInfo(result.classification?.category || "other")
+                      .icon
+                  }{" "}
+                  {
+                    getCategoryInfo(result.classification?.category || "other")
+                      .label
+                  }
                   {result.classification && (
                     <span className="ml-2">
                       ({(result.classification.confidence * 100).toFixed(1)}%)
@@ -333,7 +386,9 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
                 {result.candidateData && (
                   <Button
                     variant="outline"
-                    onClick={() => onCandidateDataExtracted?.(result.candidateData!)}
+                    onClick={() =>
+                      onCandidateDataExtracted?.(result.candidateData!)
+                    }
                   >
                     <Users className="h-4 w-4 mr-2" />
                     Áp Dụng Cho Ứng Viên
@@ -381,22 +436,41 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
                       <div>
                         <Label>Loại tài liệu:</Label>
                         <div className="mt-1">
-                          <Badge className={getCategoryInfo(result.classification?.category || 'other').color}>
-                            {getCategoryInfo(result.classification?.category || 'other').icon} {' '}
-                            {getCategoryInfo(result.classification?.category || 'other').label}
+                          <Badge
+                            className={
+                              getCategoryInfo(
+                                result.classification?.category || "other",
+                              ).color
+                            }
+                          >
+                            {
+                              getCategoryInfo(
+                                result.classification?.category || "other",
+                              ).icon
+                            }{" "}
+                            {
+                              getCategoryInfo(
+                                result.classification?.category || "other",
+                              ).label
+                            }
                           </Badge>
                         </div>
                       </div>
-                      
+
                       <div>
                         <Label>Độ tin cậy:</Label>
                         <div className="mt-1">
-                          <Progress 
-                            value={(result.classification?.confidence || 0) * 100} 
+                          <Progress
+                            value={
+                              (result.classification?.confidence || 0) * 100
+                            }
                             className="w-full"
                           />
                           <span className="text-sm text-muted-foreground">
-                            {((result.classification?.confidence || 0) * 100).toFixed(1)}%
+                            {(
+                              (result.classification?.confidence || 0) * 100
+                            ).toFixed(1)}
+                            %
                           </span>
                         </div>
                       </div>
@@ -404,8 +478,10 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
                       <div>
                         <Label>Tags được đề xuất:</Label>
                         <div className="mt-1 flex flex-wrap gap-1">
-                          {result.classification?.suggestedTags.map(tag => (
-                            <Badge key={tag} variant="outline">{tag}</Badge>
+                          {result.classification?.suggestedTags.map((tag) => (
+                            <Badge key={tag} variant="outline">
+                              {tag}
+                            </Badge>
                           ))}
                         </div>
                       </div>
@@ -419,21 +495,46 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
                 {result.candidateData && (
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-lg">👤 Thông Tin Ứng Viên</CardTitle>
+                      <CardTitle className="text-lg">
+                        👤 Thông Tin Ứng Viên
+                      </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
-                      <div><strong>Họ tên:</strong> {result.candidateData.fullName || '-'}</div>
-                      <div><strong>Email:</strong> {result.candidateData.email || '-'}</div>
-                      <div><strong>Điện thoại:</strong> {result.candidateData.phone || '-'}</div>
-                      <div><strong>Vị trí:</strong> {result.candidateData.position || '-'}</div>
-                      <div><strong>Kinh nghiệm:</strong> {result.candidateData.experience || 0} năm</div>
-                      <div><strong>Học vấn:</strong> {result.candidateData.education || '-'}</div>
-                      <div><strong>Địa điểm:</strong> {result.candidateData.location || '-'}</div>
+                      <div>
+                        <strong>Họ tên:</strong>{" "}
+                        {result.candidateData.fullName || "-"}
+                      </div>
+                      <div>
+                        <strong>Email:</strong>{" "}
+                        {result.candidateData.email || "-"}
+                      </div>
+                      <div>
+                        <strong>Điện thoại:</strong>{" "}
+                        {result.candidateData.phone || "-"}
+                      </div>
+                      <div>
+                        <strong>Vị trí:</strong>{" "}
+                        {result.candidateData.position || "-"}
+                      </div>
+                      <div>
+                        <strong>Kinh nghiệm:</strong>{" "}
+                        {result.candidateData.experience || 0} năm
+                      </div>
+                      <div>
+                        <strong>Học vấn:</strong>{" "}
+                        {result.candidateData.education || "-"}
+                      </div>
+                      <div>
+                        <strong>Địa điểm:</strong>{" "}
+                        {result.candidateData.location || "-"}
+                      </div>
                       <div>
                         <strong>Kỹ năng:</strong>
                         <div className="mt-1 flex flex-wrap gap-1">
-                          {result.candidateData.skills?.map(skill => (
-                            <Badge key={skill} variant="outline">{skill}</Badge>
+                          {result.candidateData.skills?.map((skill) => (
+                            <Badge key={skill} variant="outline">
+                              {skill}
+                            </Badge>
                           ))}
                         </div>
                       </div>
@@ -452,13 +553,26 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
                 {result.assetData && (
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-lg">📦 Thông Tin Tài Sản</CardTitle>
+                      <CardTitle className="text-lg">
+                        📦 Thông Tin Tài Sản
+                      </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
-                      <div><strong>Tên tài sản:</strong> {result.assetData.assetName || '-'}</div>
-                      <div><strong>Nhà sản xuất:</strong> {result.assetData.manufacturer || '-'}</div>
-                      <div><strong>Model:</strong> {result.assetData.model || '-'}</div>
-                      <div><strong>Serial:</strong> {result.assetData.serialNumber || '-'}</div>
+                      <div>
+                        <strong>Tên tài sản:</strong>{" "}
+                        {result.assetData.assetName || "-"}
+                      </div>
+                      <div>
+                        <strong>Nhà sản xuất:</strong>{" "}
+                        {result.assetData.manufacturer || "-"}
+                      </div>
+                      <div>
+                        <strong>Model:</strong> {result.assetData.model || "-"}
+                      </div>
+                      <div>
+                        <strong>Serial:</strong>{" "}
+                        {result.assetData.serialNumber || "-"}
+                      </div>
                       <Button
                         size="sm"
                         variant="outline"
@@ -475,7 +589,8 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
                   <Alert>
                     <AlertTriangle className="h-4 w-4" />
                     <AlertDescription>
-                      Không tìm thấy thông tin cụ thể để trích xuất từ loại tài liệu này.
+                      Không tìm thấy thông tin cụ thể để trích xuất từ loại tài
+                      liệu này.
                     </AlertDescription>
                   </Alert>
                 )}
@@ -483,54 +598,67 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
 
               {/* Suggestions Tab */}
               <TabsContent value="suggestions" className="space-y-4">
-                {result.suggestions?.candidates && result.suggestions.candidates.length > 0 && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-lg">👥 Ứng Viên Có Thể Liên Quan</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-2">
-                        {result.suggestions.candidates.map(candidate => (
-                          <div key={candidate.id} className="flex justify-between items-center">
-                            <span>{candidate.name}</span>
-                            <Badge variant="outline">
-                              {(candidate.similarity * 100).toFixed(1)}% khớp
-                            </Badge>
-                          </div>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
+                {result.suggestions?.candidates &&
+                  result.suggestions.candidates.length > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-lg">
+                          👥 Ứng Viên Có Thể Liên Quan
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-2">
+                          {result.suggestions.candidates.map((candidate) => (
+                            <div
+                              key={candidate.id}
+                              className="flex justify-between items-center"
+                            >
+                              <span>{candidate.name}</span>
+                              <Badge variant="outline">
+                                {(candidate.similarity * 100).toFixed(1)}% khớp
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
 
-                {result.suggestions?.assets && result.suggestions.assets.length > 0 && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-lg">📦 Tài Sản Có Thể Liên Quan</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-2">
-                        {result.suggestions.assets.map(asset => (
-                          <div key={asset.id} className="flex justify-between items-center">
-                            <span>{asset.name}</span>
-                            <Badge variant="outline">
-                              {(asset.similarity * 100).toFixed(1)}% khớp
-                            </Badge>
-                          </div>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
+                {result.suggestions?.assets &&
+                  result.suggestions.assets.length > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-lg">
+                          📦 Tài Sản Có Thể Liên Quan
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-2">
+                          {result.suggestions.assets.map((asset) => (
+                            <div
+                              key={asset.id}
+                              className="flex justify-between items-center"
+                            >
+                              <span>{asset.name}</span>
+                              <Badge variant="outline">
+                                {(asset.similarity * 100).toFixed(1)}% khớp
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
 
-                {(!result.suggestions?.candidates?.length && !result.suggestions?.assets?.length) && (
-                  <Alert>
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      Không tìm thấy liên kết phù hợp trong hệ thống.
-                    </AlertDescription>
-                  </Alert>
-                )}
+                {!result.suggestions?.candidates?.length &&
+                  !result.suggestions?.assets?.length && (
+                    <Alert>
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertDescription>
+                        Không tìm thấy liên kết phù hợp trong hệ thống.
+                      </AlertDescription>
+                    </Alert>
+                  )}
               </TabsContent>
 
               {/* Raw Data Tab */}
@@ -559,9 +687,7 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
           )}
 
           <DialogFooter>
-            <Button onClick={() => setShowResultDialog(false)}>
-              Đóng
-            </Button>
+            <Button onClick={() => setShowResultDialog(false)}>Đóng</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

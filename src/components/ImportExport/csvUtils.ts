@@ -2,36 +2,36 @@
  * CSV Import/Export Utilities
  */
 
-import { parse } from 'csv-parse/sync'
-import { ImportColumnMapping, ImportError } from './types'
+import { parse } from "csv-parse/sync";
+import { ImportColumnMapping, ImportError } from "./types";
 
 /**
  * Parse CSV file to array of objects
  */
 export async function parseCSVFile(file: File): Promise<any[]> {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader()
+    const reader = new FileReader();
 
     reader.onload = (e) => {
       try {
-        const text = e.target?.result as string
+        const text = e.target?.result as string;
         const records = parse(text, {
           columns: true,
           skip_empty_lines: true,
           bom: true,
           relax_quotes: true,
           relax_column_count: true,
-          trim: true
-        })
-        resolve(records)
+          trim: true,
+        });
+        resolve(records);
       } catch (error) {
-        reject(new Error(`CSV parsing error: ${error.message}`))
+        reject(new Error(`CSV parsing error: ${error.message}`));
       }
-    }
+    };
 
-    reader.onerror = () => reject(new Error('Failed to read file'))
-    reader.readAsText(file)
-  })
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsText(file);
+  });
 }
 
 /**
@@ -39,159 +39,170 @@ export async function parseCSVFile(file: File): Promise<any[]> {
  */
 export function validateAndTransformData(
   records: any[],
-  columns: ImportColumnMapping[]
-): { data: any[], errors: ImportError[] } {
-  const transformedData: any[] = []
-  const errors: ImportError[] = []
+  columns: ImportColumnMapping[],
+): { data: any[]; errors: ImportError[] } {
+  const transformedData: any[] = [];
+  const errors: ImportError[] = [];
 
   records.forEach((record, index) => {
-    const rowNumber = index + 2 // +2 because row 1 is header, index starts at 0
-    const transformedRow: any = {}
-    let hasError = false
+    const rowNumber = index + 2; // +2 because row 1 is header, index starts at 0
+    const transformedRow: any = {};
+    let hasError = false;
 
-    columns.forEach(column => {
-      const csvValue = record[column.csvHeader]
+    columns.forEach((column) => {
+      const csvValue = record[column.csvHeader];
 
       // Check required fields
-      if (column.required && (csvValue === undefined || csvValue === null || csvValue === '')) {
+      if (
+        column.required &&
+        (csvValue === undefined || csvValue === null || csvValue === "")
+      ) {
         errors.push({
           row: rowNumber,
           field: column.csvHeader,
           message: `Required field "${column.csvHeader}" is missing`,
-          value: csvValue
-        })
-        hasError = true
-        return
+          value: csvValue,
+        });
+        hasError = true;
+        return;
       }
 
       // Skip if empty and not required
       if (!csvValue && !column.required) {
-        transformedRow[column.dbField] = null
-        return
+        transformedRow[column.dbField] = null;
+        return;
       }
 
       // Transform value
-      let transformedValue = csvValue
+      let transformedValue = csvValue;
 
       // Type conversion
       switch (column.type) {
-        case 'number':
-          transformedValue = csvValue ? Number(csvValue.toString().replace(/,/g, '')) : null
+        case "number":
+          transformedValue = csvValue
+            ? Number(csvValue.toString().replace(/,/g, ""))
+            : null;
           if (csvValue && isNaN(transformedValue)) {
             errors.push({
               row: rowNumber,
               field: column.csvHeader,
               message: `"${csvValue}" is not a valid number`,
-              value: csvValue
-            })
-            hasError = true
+              value: csvValue,
+            });
+            hasError = true;
           }
-          break
+          break;
 
-        case 'date':
+        case "date":
           if (csvValue) {
             // Support formats: YYYY-MM-DD, DD/MM/YYYY
-            const dateValue = parseDateString(csvValue)
+            const dateValue = parseDateString(csvValue);
             if (!dateValue) {
               errors.push({
                 row: rowNumber,
                 field: column.csvHeader,
                 message: `"${csvValue}" is not a valid date (use YYYY-MM-DD or DD/MM/YYYY)`,
-                value: csvValue
-              })
-              hasError = true
+                value: csvValue,
+              });
+              hasError = true;
             } else {
-              transformedValue = dateValue
+              transformedValue = dateValue;
             }
           }
-          break
+          break;
 
-        case 'boolean':
-          transformedValue = ['true', 'yes', '1', 'YES', 'TRUE', 'Y'].includes(csvValue?.toString().toLowerCase())
-          break
+        case "boolean":
+          transformedValue = ["true", "yes", "1", "YES", "TRUE", "Y"].includes(
+            csvValue?.toString().toLowerCase(),
+          );
+          break;
 
-        case 'enum':
-          if (csvValue && column.enumValues && !column.enumValues.includes(csvValue)) {
+        case "enum":
+          if (
+            csvValue &&
+            column.enumValues &&
+            !column.enumValues.includes(csvValue)
+          ) {
             errors.push({
               row: rowNumber,
               field: column.csvHeader,
-              message: `"${csvValue}" is not a valid value. Allowed: ${column.enumValues.join(', ')}`,
-              value: csvValue
-            })
-            hasError = true
+              message: `"${csvValue}" is not a valid value. Allowed: ${column.enumValues.join(", ")}`,
+              value: csvValue,
+            });
+            hasError = true;
           }
-          break
+          break;
       }
 
       // Custom transform
       if (column.transform && transformedValue) {
         try {
-          transformedValue = column.transform(transformedValue)
+          transformedValue = column.transform(transformedValue);
         } catch (error) {
           errors.push({
             row: rowNumber,
             field: column.csvHeader,
             message: `Transform error: ${error.message}`,
-            value: csvValue
-          })
-          hasError = true
+            value: csvValue,
+          });
+          hasError = true;
         }
       }
 
       // Custom validation
       if (column.validate && transformedValue) {
-        const validationError = column.validate(transformedValue)
+        const validationError = column.validate(transformedValue);
         if (validationError) {
           errors.push({
             row: rowNumber,
             field: column.csvHeader,
             message: validationError,
-            value: csvValue
-          })
-          hasError = true
+            value: csvValue,
+          });
+          hasError = true;
         }
       }
 
-      transformedRow[column.dbField] = transformedValue
-    })
+      transformedRow[column.dbField] = transformedValue;
+    });
 
     if (!hasError) {
-      transformedData.push(transformedRow)
+      transformedData.push(transformedRow);
     }
-  })
+  });
 
-  return { data: transformedData, errors }
+  return { data: transformedData, errors };
 }
 
 /**
  * Parse date string to YYYY-MM-DD format
  */
 function parseDateString(dateStr: string): string | null {
-  if (!dateStr) return null
+  if (!dateStr) return null;
 
   // Already in YYYY-MM-DD format
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    return dateStr
+    return dateStr;
   }
 
   // DD/MM/YYYY format
-  const match = dateStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+  const match = dateStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (match) {
-    const [, day, month, year] = match
-    return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+    const [, day, month, year] = match;
+    return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   }
 
   // Try parsing as Date
   try {
-    const date = new Date(dateStr)
+    const date = new Date(dateStr);
     if (!isNaN(date.getTime())) {
-      return date.toISOString().split('T')[0]
+      return date.toISOString().split("T")[0];
     }
   } catch {
     // Ignore
   }
 
-  return null
+  return null;
 }
 
 /**
@@ -199,46 +210,44 @@ function parseDateString(dateStr: string): string | null {
  */
 export function generateCSVTemplate(
   columns: ImportColumnMapping[],
-  exampleData?: Record<string, any>
+  exampleData?: Record<string, any>,
 ): string {
   // Header row
-  const headers = columns.map(col => col.csvHeader)
+  const headers = columns.map((col) => col.csvHeader);
 
   // Type hint row
-  const typeHints = columns.map(col => {
-    let hint = col.type
-    if (col.required) hint += ' (required)'
-    if (col.enumValues) hint = `${hint}: ${col.enumValues.join('|')}`
-    return hint
-  })
+  const typeHints = columns.map((col) => {
+    let hint = col.type;
+    if (col.required) hint += " (required)";
+    if (col.enumValues) hint = `${hint}: ${col.enumValues.join("|")}`;
+    return hint;
+  });
 
   // Example data row
-  const exampleRow = columns.map(col => exampleData?.[col.dbField] || '')
+  const exampleRow = columns.map((col) => exampleData?.[col.dbField] || "");
 
-  const rows = [
-    headers.join(','),
-    typeHints.join(','),
-    exampleRow.join(',')
-  ]
+  const rows = [headers.join(","), typeHints.join(","), exampleRow.join(",")];
 
-  return rows.join('\n')
+  return rows.join("\n");
 }
 
 /**
  * Download CSV file
  */
 export function downloadCSV(filename: string, content: string) {
-  const blob = new Blob(['\ufeff' + content], { type: 'text/csv;charset=utf-8;' })
-  const link = document.createElement('a')
-  const url = URL.createObjectURL(blob)
+  const blob = new Blob(["\ufeff" + content], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(blob);
 
-  link.setAttribute('href', url)
-  link.setAttribute('download', filename)
-  link.style.visibility = 'hidden'
+  link.setAttribute("href", url);
+  link.setAttribute("download", filename);
+  link.style.visibility = "hidden";
 
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
 /**
@@ -247,43 +256,47 @@ export function downloadCSV(filename: string, content: string) {
 export function exportToCSV(
   data: any[],
   columns: { header: string; field: string }[],
-  filename: string
+  filename: string,
 ) {
   if (data.length === 0) {
-    throw new Error('No data to export')
+    throw new Error("No data to export");
   }
 
   // Header row
-  const headers = columns.map(col => col.header)
+  const headers = columns.map((col) => col.header);
 
   // Data rows
-  const rows = data.map(row => {
-    return columns.map(col => {
-      const value = row[col.field]
+  const rows = data.map((row) => {
+    return columns.map((col) => {
+      const value = row[col.field];
 
       // Handle null/undefined
-      if (value === null || value === undefined) return ''
+      if (value === null || value === undefined) return "";
 
       // Handle arrays
-      if (Array.isArray(value)) return value.join('; ')
+      if (Array.isArray(value)) return value.join("; ");
 
       // Handle dates
-      if (value instanceof Date) return value.toISOString().split('T')[0]
+      if (value instanceof Date) return value.toISOString().split("T")[0];
 
       // Handle strings with commas - wrap in quotes
-      const strValue = value.toString()
-      if (strValue.includes(',') || strValue.includes('"') || strValue.includes('\n')) {
-        return `"${strValue.replace(/"/g, '""')}"`
+      const strValue = value.toString();
+      if (
+        strValue.includes(",") ||
+        strValue.includes('"') ||
+        strValue.includes("\n")
+      ) {
+        return `"${strValue.replace(/"/g, '""')}"`;
       }
 
-      return strValue
-    })
-  })
+      return strValue;
+    });
+  });
 
   const csvContent = [
-    headers.join(','),
-    ...rows.map(row => row.join(','))
-  ].join('\n')
+    headers.join(","),
+    ...rows.map((row) => row.join(",")),
+  ].join("\n");
 
-  downloadCSV(filename, csvContent)
+  downloadCSV(filename, csvContent);
 }

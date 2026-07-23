@@ -4,20 +4,21 @@
  * Centralized factory for managing multiple calendar providers (Google, Outlook, etc.)
  */
 
-import type { ICalendarProvider, CalendarProviderType } from './types';
-import { GoogleCalendarService } from './GoogleCalendarProvider';
-import { OutlookCalendarService } from './OutlookCalendarService';
+import type { ICalendarProvider, CalendarProviderType } from "./types";
+import { GoogleCalendarService } from "./GoogleCalendarProvider";
+import { OutlookCalendarService } from "./OutlookCalendarService";
 
 export class CalendarProviderFactory {
-  private static providers: Map<CalendarProviderType, ICalendarProvider> = new Map();
+  private static providers: Map<CalendarProviderType, ICalendarProvider> =
+    new Map();
 
   /**
    * Initialize all calendar providers
    */
   private static initializeProviders(): void {
     if (this.providers.size === 0) {
-      this.providers.set('google', new GoogleCalendarService());
-      this.providers.set('outlook', new OutlookCalendarService());
+      this.providers.set("google", new GoogleCalendarService());
+      this.providers.set("outlook", new OutlookCalendarService());
     }
   }
 

@@ -10,6 +10,7 @@
 ## 📧 Complete Email Templates List
 
 ### 1. **TEMPLATE_INTERVIEW_INVITATION** - Thư mời phỏng vấn
+
 - **ID:** `fcd6c27a-250f-4ca7-bbdf-4918963a5f89`
 - **Subject:** `Mời phỏng vấn - {{position}} - Kiên Thành Tín`
 - **Category:** N/A
@@ -19,6 +20,7 @@
 - **Variables:** `[candidateName, candidateTitle, position, interviewDate, interviewTime, interviewLocation, interviewer, contactPerson, contactPhone, hrManagerName, hrManagerTitle, companyName, companyEmail, companyWebsite]`
 
 **Body Template:**
+
 ```
 Kính gửi: Anh/Chị {{candidateName}},
 
@@ -50,6 +52,7 @@ Bộ phận Hành chính – Nhân sự
 ---
 
 ### 2. **TEMPLATE_JOB_OFFER** - Thư mời nhận việc
+
 - **ID:** `e3bcb0a0-9ade-475e-bf66-25254867605b`
 - **Subject:** `Mời nhận việc - {{position}} - Kiên Thành Tín`
 - **Category:** N/A
@@ -59,6 +62,7 @@ Bộ phận Hành chính – Nhân sự
 - **Variables:** `[candidateName, candidateTitle, position, startDate, startTime, workLocation, contactPerson, contactPhone, salaryOffer, hrManagerName, hrManagerTitle, companyName, companyEmail, companyWebsite]`
 
 **Body Template:**
+
 ```
 Kính gửi: Anh/Chị {{candidateName}},
 
@@ -96,6 +100,7 @@ Bộ phận Hành chính – Nhân sự
 ---
 
 ### 3. **TEMPLATE_POLITE_REJECTION** - Thư từ chối lịch sự
+
 - **ID:** `12fa94fd-7877-44bf-ba70-4691fb227064`
 - **Subject:** `Kết quả ứng tuyển - {{position}} - Kiên Thành Tín`
 - **Category:** N/A
@@ -105,6 +110,7 @@ Bộ phận Hành chính – Nhân sự
 - **Variables:** `[candidateName, candidateTitle, position, hrManagerName, hrManagerTitle, companyName, companyEmail, companyPhone, companyWebsite]`
 
 **Body Template:**
+
 ```
 Kính gửi: Anh/Chị {{candidateName}},
 
@@ -126,6 +132,7 @@ Bộ phận Hành chính – Nhân sự
 ---
 
 ### 4. **TEMPLATE_THANKS_AFTER_INTERVIEW** - Cảm ơn sau phỏng vấn - Từ chối lịch sự
+
 - **ID:** `2524f9a1-3328-4100-b72c-5caefd26d2cb`
 - **Subject:** `Cảm ơn {{candidateName}} - Kết quả trao đổi tại Kiên Thành Tín`
 - **Category:** N/A
@@ -135,6 +142,7 @@ Bộ phận Hành chính – Nhân sự
 - **Variables:** `[candidateName, candidateTitle, position]`
 
 **Body Template:**
+
 ```
 Kính gửi: Anh/Chị {{candidateName}},
 
@@ -158,6 +166,7 @@ Bộ phận Hành chính – Nhân sự
 ---
 
 ### 5. **TEMPLATE_THANKS_APPLICATION** - Cảm ơn ứng tuyển - Chung
+
 - **ID:** `df5cded8-e3c5-423b-90b2-686f697039b0`
 - **Subject:** `Cảm ơn {{candidateName}} - Kết quả ứng tuyển tại Kiên Thành Tín`
 - **Category:** N/A
@@ -167,6 +176,7 @@ Bộ phận Hành chính – Nhân sự
 - **Variables:** `[candidateName, candidateTitle, position]`
 
 **Body Template:**
+
 ```
 Kính gửi: Anh/Chị {{candidateName}},
 
@@ -190,6 +200,7 @@ Bộ phận Hành chính – Nhân sự
 ---
 
 ### 6. **TEMPLATE_THANKS_INTERN_APPLICANT** - Cảm ơn ứng viên thực tập sinh
+
 - **ID:** `6cdc8f85-5d46-4851-9b9f-041f70dc5c1c`
 - **Subject:** `Cảm ơn {{candidateName}} - Kết quả ứng tuyển thực tập tại Kiên Thành Tín`
 - **Category:** N/A
@@ -199,6 +210,7 @@ Bộ phận Hành chính – Nhân sự
 - **Variables:** `[candidateName, candidateTitle, position]`
 
 **Body Template:**
+
 ```
 Kính gửi: Anh/Chị {{candidateName}},
 
@@ -222,6 +234,7 @@ Bộ phận Hành chính – Nhân sự
 ---
 
 ### 7. **TEMPLATE_WELCOME** - Chào mừng nhân viên mới
+
 - **ID:** `0249c914-b1c5-48ae-8123-ac67413df04d`
 - **Subject:** `Chào mừng {{candidateName}} - Kiên Thành Tín`
 - **Category:** N/A
@@ -231,6 +244,7 @@ Bộ phận Hành chính – Nhân sự
 - **Variables:** `[candidateName, position, startDate, department, manager]`
 
 **Body Template:**
+
 ```
 Kính gửi: Anh/Chị {{candidateName}},
 
@@ -259,6 +273,7 @@ Phòng Hành chính - Nhân sự
 ---
 
 ### 8. **TEMPLATE_USER_ACTIVATION** - Kích hoạt tài khoản
+
 - **ID:** `a556d620-dd84-4e0e-ba89-1ed90fc4817f`
 - **Subject:** `Chào mừng {{full_name}} - Kích hoạt tài khoản`
 - **Category:** N/A
@@ -267,6 +282,7 @@ Phòng Hành chính - Nhân sự
 - **Created:** 2025-07-24 06:20:05
 
 **Body Template:**
+
 ```
 CHÀO MỪNG BẠN ĐẾN VỚI HỆ THỐNG!
 ════════════════════════════════════════════════════════════════════════════════
@@ -304,6 +320,7 @@ Email: {{support_email}} | Website: {{company_website}}
 ---
 
 ### 9. **TEMPLATE_PASSWORD_RESET** - Đặt lại mật khẩu
+
 - **ID:** `b958f9c6-ebb9-4828-888e-1ed0483de99d`
 - **Subject:** `Yêu cầu đặt lại mật khẩu - {{full_name}}`
 - **Category:** N/A
@@ -312,6 +329,7 @@ Email: {{support_email}} | Website: {{company_website}}
 - **Created:** 2025-07-24 06:20:05
 
 **Body Template:**
+
 ```
 YÊU CẦU ĐẶT LẠI MẬT KHẨU
 ════════════════════════════════════════════════════════════════════════════════
@@ -346,6 +364,7 @@ Email: {{support_email}} | Website: {{company_website}}
 ---
 
 ### 10. **TEMPLATE_FORGOT_PASSWORD** - Quên mật khẩu
+
 - **ID:** `749ab798-b4a3-471c-ad3f-b2d5b1e5e876`
 - **Subject:** `Hướng dẫn khôi phục mật khẩu - {{full_name}}`
 - **Category:** N/A
@@ -354,6 +373,7 @@ Email: {{support_email}} | Website: {{company_website}}
 - **Created:** 2025-07-24 06:20:05
 
 **Body Template:**
+
 ```
 KHÔI PHỤC MẬT KHẨU
 ════════════════════════════════════════════════════════════════════════════════
@@ -392,6 +412,7 @@ Hotline: {{support_phone}} | Email: {{support_email}}
 ---
 
 ### 11. **ASSET_WARRANTY_EXPIRY** - Asset Warranty Expiring
+
 - **ID:** `76de1d6a-f3f0-43de-92d5-6e5afe810751`
 - **Subject:** `🔧 Bảo hành {{asset_name}} sẽ hết hạn`
 - **Category:** ASSET
@@ -405,6 +426,7 @@ Hotline: {{support_phone}} | Email: {{support_email}}
 ---
 
 ### 12. **CONTRACT_EXPIRY** - Contract Expiry Warning
+
 - **ID:** `cbf86e40-1d80-4170-97c8-90a050bb6c86`
 - **Subject:** `⚠️ Hợp đồng {{contract_title}} sẽ hết hạn trong {{days_until_expiry}} ngày`
 - **Category:** CONTRACT
@@ -418,6 +440,7 @@ Hotline: {{support_phone}} | Email: {{support_email}}
 ---
 
 ### 13. **USER_RESOURCE_EXPIRY** - User Resource Expiry
+
 - **ID:** `a86eb2f2-d470-422b-9e96-64c95e11c159`
 - **Subject:** `📧 Tài khoản {{resource_name}} sắp hết hạn`
 - **Category:** USER_RESOURCE
@@ -433,6 +456,7 @@ Hotline: {{support_phone}} | Email: {{support_email}}
 ## 📊 Summary by Category
 
 ### HR/Recruitment Templates (7):
+
 1. TEMPLATE_INTERVIEW_INVITATION ✅
 2. TEMPLATE_JOB_OFFER ✅
 3. TEMPLATE_POLITE_REJECTION ✅
@@ -442,11 +466,13 @@ Hotline: {{support_phone}} | Email: {{support_email}}
 7. TEMPLATE_WELCOME ✅
 
 ### Auth/System Templates (3):
+
 8. TEMPLATE_USER_ACTIVATION ✅
 9. TEMPLATE_PASSWORD_RESET ✅
 10. TEMPLATE_FORGOT_PASSWORD ✅
 
 ### Asset/Contract Management Templates (3):
+
 11. ASSET_WARRANTY_EXPIRY ✅ (with HTML)
 12. CONTRACT_EXPIRY ✅ (with HTML)
 13. USER_RESOURCE_EXPIRY ✅ (with HTML)
@@ -457,31 +483,31 @@ Hotline: {{support_phone}} | Email: {{support_email}}
 
 ```typescript
 // Standard HR variables
-candidateName: string
-candidateTitle: string  // "Anh/Chị"
-position: string
-companyName: string
-hrManagerName: string
-hrManagerTitle: string
-companyEmail: string
-companyPhone: string
-companyWebsite: string
+candidateName: string;
+candidateTitle: string; // "Anh/Chị"
+position: string;
+companyName: string;
+hrManagerName: string;
+hrManagerTitle: string;
+companyEmail: string;
+companyPhone: string;
+companyWebsite: string;
 
 // Interview-specific
-interviewDate: string
-interviewTime: string
-interviewLocation: string
-interviewer: string
-contactPerson: string
-contactPhone: string
+interviewDate: string;
+interviewTime: string;
+interviewLocation: string;
+interviewer: string;
+contactPerson: string;
+contactPhone: string;
 
 // Job offer-specific
-startDate: string
-startTime: string
-workLocation: string
-salaryOffer: string
-department: string
-manager: string
+startDate: string;
+startTime: string;
+workLocation: string;
+salaryOffer: string;
+department: string;
+manager: string;
 ```
 
 ---
@@ -504,12 +530,14 @@ manager: string
 ## 🎯 Integration Points
 
 ### With Database Tables:
+
 - `applications` table → Status changes trigger email templates
 - `candidates` table → Provides candidate data for variables
 - `email_logs` table → Logs all sent emails
 - `webhook_queue` table → Queues emails for n8n processing
 
 ### With Services:
+
 - `EnhancedEmailTemplateService` → Fetches templates from database
 - `UnifiedEmailService` → Sends emails using templates
 - `EmailVariablesService` → Replaces {{variables}} with actual data

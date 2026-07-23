@@ -5,20 +5,26 @@
  * Allows users to connect/disconnect different calendar services
  */
 
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { useToast } from '@/hooks/use-toast';
+import { useState, useEffect } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 import {
   CheckCircle2,
   XCircle,
   Loader2,
   Calendar as CalendarIcon,
   Mail,
-} from 'lucide-react';
-import { CalendarProviderFactory } from '@/services/calendar/CalendarProviderFactory';
-import type { ICalendarProvider } from '@/services/calendar/types';
+} from "lucide-react";
+import { CalendarProviderFactory } from "@/services/calendar/CalendarProviderFactory";
+import type { ICalendarProvider } from "@/services/calendar/types";
 
 interface ProviderStatus {
   provider: ICalendarProvider;
@@ -47,7 +53,10 @@ export function CalendarProvidersPanel() {
       for (const provider of allProviders) {
         const config = await provider.isConfigured();
         const isConnected = await provider.isConnected();
-        const authUrl = config.configured && config.enabled ? await provider.getAuthUrl() : '';
+        const authUrl =
+          config.configured && config.enabled
+            ? await provider.getAuthUrl()
+            : "";
 
         statuses.push({
           provider,
@@ -60,11 +69,11 @@ export function CalendarProvidersPanel() {
 
       setProviders(statuses);
     } catch (error) {
-      console.error('Error loading providers:', error);
+      console.error("Error loading providers:", error);
       toast({
-        title: 'Lỗi',
-        description: 'Không thể tải danh sách calendar providers',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Không thể tải danh sách calendar providers",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -74,9 +83,9 @@ export function CalendarProvidersPanel() {
   const handleConnect = async (providerStatus: ProviderStatus) => {
     if (!providerStatus.authUrl) {
       toast({
-        title: 'Lỗi',
+        title: "Lỗi",
         description: `${providerStatus.provider.providerName} chưa được cấu hình`,
-        variant: 'destructive',
+        variant: "destructive",
       });
       return;
     }
@@ -84,7 +93,7 @@ export function CalendarProvidersPanel() {
     try {
       setConnecting(providerStatus.provider.providerType);
       toast({
-        title: 'Đang kết nối',
+        title: "Đang kết nối",
         description: `Đang mở cửa sổ xác thực ${providerStatus.provider.providerName}...`,
       });
 
@@ -97,11 +106,13 @@ export function CalendarProvidersPanel() {
       const authWindow = window.open(
         providerStatus.authUrl,
         `${providerStatus.provider.providerName} Authorization`,
-        `width=${width},height=${height},left=${left},top=${top}`
+        `width=${width},height=${height},left=${left},top=${top}`,
       );
 
       if (!authWindow) {
-        throw new Error('Không thể mở cửa sổ xác thực. Vui lòng cho phép popup.');
+        throw new Error(
+          "Không thể mở cửa sổ xác thực. Vui lòng cho phép popup.",
+        );
       }
 
       // Poll for OAuth callback
@@ -116,21 +127,21 @@ export function CalendarProvidersPanel() {
               const isConnected = await providerStatus.provider.isConnected();
               if (isConnected) {
                 toast({
-                  title: 'Thành công!',
+                  title: "Thành công!",
                   description: `Đã kết nối ${providerStatus.provider.providerName} thành công`,
                 });
                 loadProviders();
               } else {
                 toast({
-                  title: 'Thông báo',
-                  description: 'Quá trình xác thực đã bị hủy hoặc thất bại',
-                  variant: 'destructive',
+                  title: "Thông báo",
+                  description: "Quá trình xác thực đã bị hủy hoặc thất bại",
+                  variant: "destructive",
                 });
               }
             }, 1500);
           }
         } catch (error) {
-          console.log('Polling error (expected):', error);
+          console.log("Polling error (expected):", error);
         }
       }, 1000);
 
@@ -141,19 +152,20 @@ export function CalendarProvidersPanel() {
           clearInterval(pollTimer);
           setConnecting(null);
           toast({
-            title: 'Timeout',
-            description: 'Quá trình xác thực đã hết thời gian chờ',
-            variant: 'destructive',
+            title: "Timeout",
+            description: "Quá trình xác thực đã hết thời gian chờ",
+            variant: "destructive",
           });
         }
       }, 300000);
     } catch (error) {
       setConnecting(null);
-      console.error('Connect error:', error);
+      console.error("Connect error:", error);
       toast({
-        title: 'Lỗi kết nối',
-        description: error instanceof Error ? error.message : 'Không thể kết nối',
-        variant: 'destructive',
+        title: "Lỗi kết nối",
+        description:
+          error instanceof Error ? error.message : "Không thể kết nối",
+        variant: "destructive",
       });
     }
   };
@@ -163,32 +175,32 @@ export function CalendarProvidersPanel() {
       const result = await providerStatus.provider.disconnect();
       if (result.success) {
         toast({
-          title: 'Thành công',
+          title: "Thành công",
           description: `Đã ngắt kết nối ${providerStatus.provider.providerName}`,
         });
         loadProviders();
       } else {
         toast({
-          title: 'Lỗi',
-          description: 'Không thể ngắt kết nối',
-          variant: 'destructive',
+          title: "Lỗi",
+          description: "Không thể ngắt kết nối",
+          variant: "destructive",
         });
       }
     } catch (error) {
-      console.error('Error disconnecting:', error);
+      console.error("Error disconnecting:", error);
       toast({
-        title: 'Lỗi',
-        description: 'Đã xảy ra lỗi khi ngắt kết nối',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Đã xảy ra lỗi khi ngắt kết nối",
+        variant: "destructive",
       });
     }
   };
 
   const getProviderIcon = (providerType: string) => {
     switch (providerType) {
-      case 'google':
+      case "google":
         return <CalendarIcon className="w-5 h-5 text-blue-600" />;
-      case 'outlook':
+      case "outlook":
         return <Mail className="w-5 h-5 text-blue-500" />;
       default:
         return <CalendarIcon className="w-5 h-5" />;
@@ -219,10 +231,10 @@ export function CalendarProvidersPanel() {
           key={providerStatus.provider.providerType}
           className={
             providerStatus.isConnected
-              ? 'border-green-300 bg-green-50'
+              ? "border-green-300 bg-green-50"
               : !providerStatus.isConfigured
-              ? 'border-gray-200 bg-gray-50'
-              : ''
+                ? "border-gray-200 bg-gray-50"
+                : ""
           }
         >
           <CardHeader>
@@ -234,10 +246,10 @@ export function CalendarProvidersPanel() {
                     {providerStatus.provider.providerName}
                   </CardTitle>
                   <CardDescription className="mt-1">
-                    {providerStatus.provider.providerType === 'google' &&
-                      'Đồng bộ với Google Calendar và Google Meet'}
-                    {providerStatus.provider.providerType === 'outlook' &&
-                      'Đồng bộ với Outlook Calendar và Microsoft Teams'}
+                    {providerStatus.provider.providerType === "google" &&
+                      "Đồng bộ với Google Calendar và Google Meet"}
+                    {providerStatus.provider.providerType === "outlook" &&
+                      "Đồng bộ với Outlook Calendar và Microsoft Teams"}
                   </CardDescription>
                 </div>
               </div>

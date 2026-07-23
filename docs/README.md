@@ -5,6 +5,7 @@
 ## 🚀 Quick Start
 
 New to the project? Start here:
+
 1. **[SETUP.md](SETUP.md)** - Get running in 5 minutes
 2. **[ARCHITECTURE.md](ARCHITECTURE.md)** - Understand the system
 3. **[DATABASE.md](DATABASE.md)** - Learn the data model
@@ -16,16 +17,19 @@ New to the project? Start here:
 ### Essential Guides
 
 **[DATABASE.md](DATABASE.md)** - Database & Data
+
 - 3-table architecture (basic_assets, user_resources, contracts)
 - 16 CSV templates for import/export
 - Migration guide (completed: 5 tables → 3 tables)
 
 **[EMAIL_SYSTEM.md](EMAIL_SYSTEM.md)** - Email Automation
+
 - 7 email templates (always from database!)
 - Status-based triggers
 - Template variables
 
 **[SETUP.md](SETUP.md)** - Setup & Deployment
+
 - Local development setup
 - Gmail SMTP configuration
 - Vercel deployment
@@ -52,6 +56,7 @@ New to the project? Start here:
 **After:** Organized into 10 comprehensive documents
 
 **Benefits:**
+
 - ✅ Find info in 1-2 files instead of 10+
 - ✅ No duplicate/conflicting information
 - ✅ Consistent structure
@@ -62,6 +67,7 @@ New to the project? Start here:
 ## 🗂️ Legacy Documentation
 
 Old docs preserved in:
+
 - `legacy/` - Security fixes, migrations (historical)
 - `development/` - Old development notes
 - `analysis/` - Data analysis documents

@@ -6,25 +6,25 @@ import { Card, CardContent } from "@/components/ui/card";
 
 // Resource type for permission checking
 export type ResourceType =
-  | 'email_automation'
-  | 'assets'
-  | 'contracts'
-  | 'network'
-  | 'user_resources'
-  | 'analytics'
-  | 'evaluation'
-  | 'calendar'
-  | 'routing_templates'
-  | 'master_data'
-  | 'google_sheets'
-  | 'excel_import'
-  | 'migrations'
-  | 'system_debug'
-  | 'vote_show'
-  | 'employees'
-  | 'candidates'
-  | 'mobile_scanner'
-  | 'wiki_admin';
+  | "email_automation"
+  | "assets"
+  | "contracts"
+  | "network"
+  | "user_resources"
+  | "analytics"
+  | "evaluation"
+  | "calendar"
+  | "routing_templates"
+  | "master_data"
+  | "google_sheets"
+  | "excel_import"
+  | "migrations"
+  | "system_debug"
+  | "vote_show"
+  | "employees"
+  | "candidates"
+  | "mobile_scanner"
+  | "wiki_admin";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -33,7 +33,7 @@ interface ProtectedRouteProps {
   // New: Require specific resource permission
   requirePermission?: {
     resource: ResourceType;
-    action?: 'view' | 'add' | 'edit' | 'delete' | 'export' | 'create';
+    action?: "view" | "add" | "edit" | "delete" | "export" | "create";
   };
   // New: Dynamic permission path check (NO HARDCODE)
   // Usage: requirePermissionPath="vote_show.dashboard.view"
@@ -102,11 +102,11 @@ const ProtectedRoute = ({
 
   // Check specific resource permission
   if (requirePermission) {
-    const { resource, action = 'view' } = requirePermission;
+    const { resource, action = "view" } = requirePermission;
 
     // Super Admin bypass - grant access to all resources
     if (can?.accessAdminFeatures?.()) {
-      console.log('🔑 Can access admin features: true');
+      console.log("🔑 Can access admin features: true");
       // TEMPORARY: Bypass authentication for development/testing
       return <>{children}</>;
     }
@@ -115,7 +115,7 @@ const ProtectedRoute = ({
 
     // Handle boolean permission (Root access) or Object permission (Granular access)
     let hasPermission = false;
-    if (typeof resourcePermissions === 'boolean') {
+    if (typeof resourcePermissions === "boolean") {
       hasPermission = resourcePermissions;
     } else {
       hasPermission = (resourcePermissions as any)?.[action] || false;
@@ -123,25 +123,25 @@ const ProtectedRoute = ({
 
     if (!hasPermission) {
       const resourceNames: Record<ResourceType, string> = {
-        email_automation: 'Email Automation',
-        assets: 'Quản lý Tài sản',
-        contracts: 'Quản lý Hợp đồng',
-        network: 'Hạ tầng Mạng',
-        user_resources: 'Tài nguyên Người dùng',
-        analytics: 'Analytics Dashboard',
-        evaluation: 'Báo cáo Đánh giá',
-        calendar: 'Quản lý Lịch',
-        routing_templates: 'Routing Templates',
-        master_data: 'Quản lý Danh mục',
-        google_sheets: 'Google Sheets Config',
-        excel_import: 'Excel Import',
-        migrations: 'Database Migrations',
-        system_debug: 'System Debug',
-        vote_show: 'Hệ thống Voting',
-        employees: 'Quản lý Nhân viên',
-        candidates: 'Quản lý Ứng viên',
-        mobile_scanner: 'Mobile Scanner',
-        wiki_admin: 'Quản lý Wiki',
+        email_automation: "Email Automation",
+        assets: "Quản lý Tài sản",
+        contracts: "Quản lý Hợp đồng",
+        network: "Hạ tầng Mạng",
+        user_resources: "Tài nguyên Người dùng",
+        analytics: "Analytics Dashboard",
+        evaluation: "Báo cáo Đánh giá",
+        calendar: "Quản lý Lịch",
+        routing_templates: "Routing Templates",
+        master_data: "Quản lý Danh mục",
+        google_sheets: "Google Sheets Config",
+        excel_import: "Excel Import",
+        migrations: "Database Migrations",
+        system_debug: "System Debug",
+        vote_show: "Hệ thống Voting",
+        employees: "Quản lý Nhân viên",
+        candidates: "Quản lý Ứng viên",
+        mobile_scanner: "Mobile Scanner",
+        wiki_admin: "Quản lý Wiki",
       };
 
       return (
@@ -162,10 +162,10 @@ const ProtectedRoute = ({
   if (requirePermissionPath) {
     if (!can.check(requirePermissionPath)) {
       // Extract readable name from path
-      const pathParts = requirePermissionPath.split('.');
+      const pathParts = requirePermissionPath.split(".");
       const moduleName = pathParts[0];
       const pageName = pathParts[1];
-      const displayName = `${moduleName}${pageName ? ` - ${pageName}` : ''}`;
+      const displayName = `${moduleName}${pageName ? ` - ${pageName}` : ""}`;
 
       return (
         <div className="min-h-screen flex items-center justify-center">

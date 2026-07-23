@@ -3,7 +3,13 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "@/styles/email-fix.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 // import { useAuthDebug } from "@/hooks/useAuthDebug"; // Debug mode available
@@ -18,7 +24,7 @@ import { PageLoading } from "@/components/ui/loading-states";
 import EmergencyAuthChecker from "@/components/EmergencyAuthChecker";
 import { initializeSecurity } from "@/utils/securityConfig";
 import { scheduledEmailWorker } from "@/services/scheduledEmailWorkerService";
-import { Capacitor } from '@capacitor/core';
+import { Capacitor } from "@capacitor/core";
 // import "@/utils/runtimeHealthCheck"; // Disabled for emergency fix
 // import "@/utils/supabaseDebug"; // Debug Supabase configuration - temporarily disabled
 
@@ -28,13 +34,19 @@ initializeSecurity();
 // Lazy load pages for code splitting
 const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
-const IntegratedUserManagement = lazy(() => import("./pages/IntegratedUserManagement"));
+const IntegratedUserManagement = lazy(
+  () => import("./pages/IntegratedUserManagement"),
+);
 const HRDashboard = lazy(() => import("./pages/HRDashboard"));
 const EmailConfig = lazy(() => import("./pages/EmailConfig"));
 // const MasterDataPage = lazy(() => import("./pages/MasterDataPage"));
-const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
+const ImprovedMasterDataManagement = lazy(
+  () => import("./pages/ImprovedMasterDataManagement"),
+);
 const MisaMasterData = lazy(() => import("./pages/MisaMasterData"));
-const ImprovedVotingDashboard = lazy(() => import("./pages/Voting/ImprovedVotingDashboard"));
+const ImprovedVotingDashboard = lazy(
+  () => import("./pages/Voting/ImprovedVotingDashboard"),
+);
 const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));
 const JudgeScoring = lazy(() => import("./pages/Voting/JudgeScoring"));
 const VotingResults = lazy(() => import("./pages/Voting/VotingResults"));
@@ -48,20 +60,36 @@ const SaleOrdersPage = lazy(() => import("./pages/SaleOrders"));
 
 // Asset Management Pages
 const AssetManagement = lazy(() => import("./pages/AssetManagement"));
-const AssetMaintenanceReport = lazy(() => import("./pages/AssetMaintenanceReport"));
+const AssetMaintenanceReport = lazy(
+  () => import("./pages/AssetMaintenanceReport"),
+);
 const InventoryReport = lazy(() => import("./pages/InventoryReport"));
 const ContractManagement = lazy(() => import("./pages/ContractManagement"));
-const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfrastructureManagement"));
-const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement"));
-const EmployeeManagementPage = lazy(() => import("./components/EmployeeManagement").then(m => ({ default: m.EmployeeManagement })));
+const NetworkInfrastructureManagement = lazy(
+  () => import("./pages/NetworkInfrastructureManagement"),
+);
+const UserResourceManagement = lazy(
+  () => import("./pages/UserResourceManagement"),
+);
+const EmployeeManagementPage = lazy(() =>
+  import("./components/EmployeeManagement").then((m) => ({
+    default: m.EmployeeManagement,
+  })),
+);
 const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
 const CredentialVault = lazy(() => import("./pages/CredentialVault"));
-const PurchaseRequestManager = lazy(() => import("./components/PurchaseRequestManager").then(m => ({ default: m.PurchaseRequestManager })));
+const PurchaseRequestManager = lazy(() =>
+  import("./components/PurchaseRequestManager").then((m) => ({
+    default: m.PurchaseRequestManager,
+  })),
+);
 const BudgetPage = lazy(() => import("./pages/BudgetPage"));
 const AssetDetailView = lazy(() => import("./pages/AssetDetailView"));
 
 // Debug Pages
-const ImportErrorRecoveryDemo = lazy(() => import("./components/ImportErrorRecoveryDemo"));
+const ImportErrorRecoveryDemo = lazy(
+  () => import("./components/ImportErrorRecoveryDemo"),
+);
 const CVStorageDemo = lazy(() => import("./components/CVStorageDemo"));
 const CVImportDemo = lazy(() => import("./components/CVImportDemo"));
 
@@ -75,18 +103,23 @@ const LabelPrintingPage = lazy(() => import("./pages/LabelPrintingPage")); // �
 const BulkQrPrintingPage = lazy(() => import("./pages/BulkQrPrintingPage")); // ✅ Bulk QR Printing
 const MobileScannerPage = lazy(() => import("./pages/MobileScannerPage")); // ✅ Mobile Scanner
 const MobileTicketManager = lazy(() => import("./pages/MobileTicketManager")); // ✅ New Ticket Manager
-const MobileTicketDetail = lazy(() => import("./pages/MobileTicketDetail"));   // ✅ New Ticket Detail
+const MobileTicketDetail = lazy(() => import("./pages/MobileTicketDetail")); // ✅ New Ticket Detail
 const WarehouseCheckReport = lazy(() => import("./pages/WarehouseCheckReport")); // ✅ Warehouse Audit Report
 const DesktopScannerPage = lazy(() => import("./pages/DesktopScannerPage")); // ✅ Desktop Gun Scanner
 
-
 // Interview Routing Configuration
-const RoutingTemplateManagement = lazy(() => import("./pages/RoutingTemplateManagement"));
+const RoutingTemplateManagement = lazy(
+  () => import("./pages/RoutingTemplateManagement"),
+);
 
 // Calendar Management
 const CalendarPage = lazy(() => import("./pages/CalendarPage"));
-const GoogleCalendarCallback = lazy(() => import("./pages/GoogleCalendarCallback"));
-const FixCalendarEventsPage = lazy(() => import("./pages/FixCalendarEventsPage"));
+const GoogleCalendarCallback = lazy(
+  () => import("./pages/GoogleCalendarCallback"),
+);
+const FixCalendarEventsPage = lazy(
+  () => import("./pages/FixCalendarEventsPage"),
+);
 
 // Interviewer Dashboard
 const InterviewerDashboard = lazy(() => import("./pages/InterviewerDashboard"));
@@ -99,16 +132,20 @@ const EvaluationFormPage = lazy(() => import("./pages/EvaluationFormPage"));
 const PermissionMatrix = lazy(() => import("./components/PermissionMatrix"));
 
 // Company Wiki Portal (public access)
-const WikiList = lazy(() => import("./pages/Wiki/WikiList").catch(() => {
-  // Fallback on error - reload page to clear cache
-  window.location.href = '/wiki';
-  return { default: () => <></> };
-}));
-const WikiDetail = lazy(() => import("./pages/Wiki/WikiDetail").catch(() => {
-  // Fallback on error - reload page to clear cache
-  window.location.reload();
-  return { default: () => <></> };
-}));
+const WikiList = lazy(() =>
+  import("./pages/Wiki/WikiList").catch(() => {
+    // Fallback on error - reload page to clear cache
+    window.location.href = "/wiki";
+    return { default: () => <></> };
+  }),
+);
+const WikiDetail = lazy(() =>
+  import("./pages/Wiki/WikiDetail").catch(() => {
+    // Fallback on error - reload page to clear cache
+    window.location.reload();
+    return { default: () => <></> };
+  }),
+);
 
 // User Pages
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
@@ -119,31 +156,43 @@ const PublicSurveyForm = lazy(() => import("./pages/PublicSurveyForm"));
 // Warehouse Management (Used as component)
 // const WarehouseManagement = lazy(() => import("./pages/WarehouseManagement"));
 
-
-const WikiAdmin = lazy(() => import("./pages/Wiki/WikiAdmin").catch(() => {
-  window.location.href = '/wiki/admin';
-  return { default: () => <></> };
-}));
-const WikiAnalytics = lazy(() => import("./pages/Wiki/WikiAnalytics").catch(() => {
-  window.location.href = '/wiki/analytics';
-  return { default: () => <></> };
-}));
-const WikiSigningPage = lazy(() => import("./pages/Wiki/WikiSigningPage").catch(() => {
-  window.location.reload();
-  return { default: () => <></> };
-}));
-const WikiDocComposerPage = lazy(() => import("./pages/Wiki/WikiDocComposerPage").catch(() => {
-  window.location.reload();
-  return { default: () => <></> };
-}));
-const TemplateAdmin = lazy(() => import("./pages/Wiki/TemplateAdmin").catch(() => {
-  window.location.reload();
-  return { default: () => <></> };
-}));
+const WikiAdmin = lazy(() =>
+  import("./pages/Wiki/WikiAdmin").catch(() => {
+    window.location.href = "/wiki/admin";
+    return { default: () => <></> };
+  }),
+);
+const WikiAnalytics = lazy(() =>
+  import("./pages/Wiki/WikiAnalytics").catch(() => {
+    window.location.href = "/wiki/analytics";
+    return { default: () => <></> };
+  }),
+);
+const WikiSigningPage = lazy(() =>
+  import("./pages/Wiki/WikiSigningPage").catch(() => {
+    window.location.reload();
+    return { default: () => <></> };
+  }),
+);
+const WikiDocComposerPage = lazy(() =>
+  import("./pages/Wiki/WikiDocComposerPage").catch(() => {
+    window.location.reload();
+    return { default: () => <></> };
+  }),
+);
+const TemplateAdmin = lazy(() =>
+  import("./pages/Wiki/TemplateAdmin").catch(() => {
+    window.location.reload();
+    return { default: () => <></> };
+  }),
+);
 
 // BOD Quarterly Report
 const BODReport = lazy(() => import("./pages/BODReport"));
-import { applyThemeConfigToDOM, DEFAULT_THEME_CONFIG } from "@/components/bod-report/ThemeSettings";
+import {
+  applyThemeConfigToDOM,
+  DEFAULT_THEME_CONFIG,
+} from "@/components/bod-report/ThemeSettings";
 
 const queryClient = new QueryClient();
 
@@ -169,7 +218,8 @@ const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
       }
     };
     window.addEventListener("bod-theme-changed", handleThemeChange);
-    return () => window.removeEventListener("bod-theme-changed", handleThemeChange);
+    return () =>
+      window.removeEventListener("bod-theme-changed", handleThemeChange);
   }, []);
 
   return (
@@ -180,12 +230,32 @@ const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
         className="fixed top-4 left-4 z-[60] lg:hidden bg-white shadow-lg rounded-lg p-2 border"
       >
         {isMobileMenuOpen ? (
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          <svg
+            className="w-6 h-6"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M6 18L18 6M6 6l12 12"
+            />
           </svg>
         ) : (
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+          <svg
+            className="w-6 h-6"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M4 6h16M4 12h16M4 18h16"
+            />
           </svg>
         )}
       </button>
@@ -196,7 +266,7 @@ const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
           className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
+            if (e.key === "Enter" || e.key === " ") {
               setIsMobileMenuOpen(false);
             }
           }}
@@ -213,7 +283,11 @@ const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
       />
       <div
         className={`flex-1 transition-all duration-300 ease-in-out ${
-          sidebarPin === "Floating" ? "lg:ml-0" : (sidebarExpanded ? "lg:ml-72" : "lg:ml-16")
+          sidebarPin === "Floating"
+            ? "lg:ml-0"
+            : sidebarExpanded
+              ? "lg:ml-72"
+              : "lg:ml-16"
         } ml-0 sidebar-content-area overflow-y-auto overflow-x-clip`}
         data-sidebar-expanded={sidebarExpanded}
       >
@@ -301,13 +375,15 @@ const WikiLayout = ({ children }: { children: React.ReactNode }) => {
 
 const BulkQrRoute = () => {
   const { user, loading } = useAuth();
-  
+
   if (loading) {
     return <PageLoading message="Đang xác thực quyền truy cập..." />;
   }
 
   return (
-    <Suspense fallback={<PageLoading message="Đang tải trang in hàng loạt..." />}>
+    <Suspense
+      fallback={<PageLoading message="Đang tải trang in hàng loạt..." />}
+    >
       {user ? (
         <AppLayout>
           <BulkQrPrintingPage />
@@ -323,7 +399,6 @@ const BulkQrRoute = () => {
   );
 };
 
-
 // Component to dynamically sync browser tab title with i18n systemTitle on route/lang change
 const TitleUpdater = () => {
   const { t, i18n } = useTranslation();
@@ -331,57 +406,70 @@ const TitleUpdater = () => {
 
   useEffect(() => {
     const path = location.pathname;
-    
+
     // Only update default title for general portal pages and auth
-    if (path === '/' || path === '/auth' || path === '/hr' || path === '/settings' || path === '/profile') {
-      document.title = t('auth.systemTitle');
+    if (
+      path === "/" ||
+      path === "/auth" ||
+      path === "/hr" ||
+      path === "/settings" ||
+      path === "/profile"
+    ) {
+      document.title = t("auth.systemTitle");
     }
   }, [location.pathname, t, i18n.language]);
 
   return null;
 };
 
-
 const App = () => {
   // Run AI migration and start scheduled email worker on app startup
   useEffect(() => {
     const initializeAI = async () => {
       try {
-        console.log('🚀 Starting AI system initialization...');
+        console.log("🚀 Starting AI system initialization...");
         await AIMigrationHelper.autoMigrate();
-        console.log('✅ AI system initialization completed');
+        console.log("✅ AI system initialization completed");
       } catch (error) {
-        console.error('❌ Failed to initialize AI system:', error);
+        console.error("❌ Failed to initialize AI system:", error);
       }
     };
 
     const initializeEmailWorker = () => {
       try {
-        console.log('🚀 Starting scheduled email worker...');
+        console.log("🚀 Starting scheduled email worker...");
         const config = scheduledEmailWorker.getConfig();
         if (config.enabled) {
           scheduledEmailWorker.start();
-          console.log('✅ Scheduled email worker started automatically');
+          console.log("✅ Scheduled email worker started automatically");
         } else {
-          console.log('ℹ️ Scheduled email worker is disabled in config');
+          console.log("ℹ️ Scheduled email worker is disabled in config");
         }
       } catch (error) {
-        console.error('❌ Failed to start scheduled email worker:', error);
+        console.error("❌ Failed to start scheduled email worker:", error);
       }
     };
 
     // Global error handler for uncaught errors
     const handleGlobalError = (event: ErrorEvent) => {
       // Suppress Range/Selection errors from browser/extensions
-      if (event.error && event.error.name === 'InvalidNodeTypeError') {
+      if (event.error && event.error.name === "InvalidNodeTypeError") {
         event.preventDefault();
-        console.warn('⚠️ Suppressed InvalidNodeTypeError (likely from browser extension or DevTools)');
+        console.warn(
+          "⚠️ Suppressed InvalidNodeTypeError (likely from browser extension or DevTools)",
+        );
         return;
       }
       // Suppress other benign errors
-      if (event.message && (event.message.includes('selectNode') || event.message.includes('message channel closed'))) {
+      if (
+        event.message &&
+        (event.message.includes("selectNode") ||
+          event.message.includes("message channel closed"))
+      ) {
         event.preventDefault();
-        console.warn('⚠️ Suppressed benign error (likely from browser/extension)');
+        console.warn(
+          "⚠️ Suppressed benign error (likely from browser/extension)",
+        );
         return;
       }
     };
@@ -389,7 +477,7 @@ const App = () => {
     // Global unhandled rejection handler
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
       // Suppress Chrome Extension errors
-      if (event.reason?.message?.includes('message channel closed')) {
+      if (event.reason?.message?.includes("message channel closed")) {
         event.preventDefault();
         return;
       }
@@ -397,13 +485,13 @@ const App = () => {
       // Log but don't crash on API errors
       if (event.reason?.status === 400) {
         event.preventDefault();
-        console.warn('⚠️ Caught 400 error:', event.reason);
+        console.warn("⚠️ Caught 400 error:", event.reason);
         return;
       }
     };
 
-    window.addEventListener('error', handleGlobalError);
-    window.addEventListener('unhandledrejection', handleUnhandledRejection);
+    window.addEventListener("error", handleGlobalError);
+    window.addEventListener("unhandledrejection", handleUnhandledRejection);
 
     initializeAI();
     initializeEmailWorker();
@@ -415,14 +503,21 @@ const App = () => {
       if (stored) {
         config = JSON.parse(stored);
         // Force upgrade/update to Kiên Thành Tín Red defaults if not customized
-        if (config.buttonBgColor === undefined || config.buttonBgColor === "" || config.buttonBgColor === "#9F0000") {
+        if (
+          config.buttonBgColor === undefined ||
+          config.buttonBgColor === "" ||
+          config.buttonBgColor === "#9F0000"
+        ) {
           config.primaryColor = "Đỏ Kiên Thành Tín";
           config.scopePrimaryColor = "Toàn hệ thống";
           config.buttonBgColor = "#9F0000";
           config.buttonTextColor = "#ffffff";
           config.buttonSize = "Mặc định (Standard)";
           config.scopeButtonStyles = "Toàn hệ thống";
-          localStorage.setItem("bod-report-theme-config", JSON.stringify(config));
+          localStorage.setItem(
+            "bod-report-theme-config",
+            JSON.stringify(config),
+          );
         }
       } else {
         // First time initialization, load from our new KTT Red DEFAULT_THEME_CONFIG
@@ -436,20 +531,23 @@ const App = () => {
 
     // Cleanup
     return () => {
-      window.removeEventListener('error', handleGlobalError);
-      window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+      window.removeEventListener("error", handleGlobalError);
+      window.removeEventListener(
+        "unhandledrejection",
+        handleUnhandledRejection,
+      );
     };
   }, []);
 
   // Handle Android Back Button
   useEffect(() => {
-    import('@capacitor/app').then(({ App: CapacitorApp }) => {
-      CapacitorApp.addListener('backButton', () => {
-        if (window.location.pathname === '/wiki') {
+    import("@capacitor/app").then(({ App: CapacitorApp }) => {
+      CapacitorApp.addListener("backButton", () => {
+        if (window.location.pathname === "/wiki") {
           CapacitorApp.exitApp();
         } else {
           // Always go back to Wiki Home if not there
-          window.location.href = '/wiki';
+          window.location.href = "/wiki";
         }
       });
     });
@@ -472,39 +570,64 @@ const App = () => {
                   <Route
                     path="/auth"
                     element={
-                      <Suspense fallback={<PageLoading message="Đang tải trang đăng nhập..." />}>
+                      <Suspense
+                        fallback={
+                          <PageLoading message="Đang tải trang đăng nhập..." />
+                        }
+                      >
                         <Auth />
                       </Suspense>
                     }
                   />
                   <Route path="/" element={<RootRoute />} />
-                  <Route path="/hr" element={
-                    <ProtectedRoute>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải HR Dashboard..." />}>
-                          <HRDashboard />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  } />
-                  <Route path="/warehouse-check-report" element={<WarehouseCheckReport />} />
+                  <Route
+                    path="/hr"
+                    element={
+                      <ProtectedRoute>
+                        <AppLayout>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải HR Dashboard..." />
+                            }
+                          >
+                            <HRDashboard />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/warehouse-check-report"
+                    element={<WarehouseCheckReport />}
+                  />
                   {/* Master Data Management */}
-                  <Route path="/master-data" element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Danh mục..." />}>
-                          <ImprovedMasterDataManagement />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  } />
+                  <Route
+                    path="/master-data"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <AppLayout>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Danh mục..." />
+                            }
+                          >
+                            <ImprovedMasterDataManagement />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
                   {/* <Route path="/warehouses" element={<WarehouseManagement />} /> */}
                   <Route
                     path="/users"
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải quản lý người dùng..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải quản lý người dùng..." />
+                            }
+                          >
                             <IntegratedUserManagement />
                           </Suspense>
                         </AppLayout>
@@ -512,7 +635,10 @@ const App = () => {
                     }
                   />
                   {/* Redirect /permissions to /users for backward compatibility */}
-                  <Route path="/permissions" element={<Navigate to="/users" replace />} />
+                  <Route
+                    path="/permissions"
+                    element={<Navigate to="/users" replace />}
+                  />
 
                   {/* Permission Matrix - Visual representation of permissions across roles */}
                   <Route
@@ -520,7 +646,11 @@ const App = () => {
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải ma trận phân quyền..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải ma trận phân quyền..." />
+                            }
+                          >
                             <PermissionMatrix />
                           </Suspense>
                         </AppLayout>
@@ -532,7 +662,9 @@ const App = () => {
                   <Route
                     path="/wiki"
                     element={
-                      <Suspense fallback={<PageLoading message="Đang tải Wiki..." />}>
+                      <Suspense
+                        fallback={<PageLoading message="Đang tải Wiki..." />}
+                      >
                         <WikiLayout>
                           <WikiList />
                         </WikiLayout>
@@ -542,9 +674,18 @@ const App = () => {
                   <Route
                     path="/wiki/analytics"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'wiki_admin', action: 'view' }}>
+                      <ProtectedRoute
+                        requirePermission={{
+                          resource: "wiki_admin",
+                          action: "view",
+                        }}
+                      >
                         <WikiLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Analytics..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Analytics..." />
+                            }
+                          >
                             <WikiAnalytics />
                           </Suspense>
                         </WikiLayout>
@@ -556,7 +697,11 @@ const App = () => {
                     element={
                       <ProtectedRoute requirePermissionPath="company_wiki.admin.view">
                         <WikiLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Quản lý Mẫu..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Quản lý Mẫu..." />
+                            }
+                          >
                             <TemplateAdmin />
                           </Suspense>
                         </WikiLayout>
@@ -566,7 +711,11 @@ const App = () => {
                   <Route
                     path="/wiki/:slug"
                     element={
-                      <Suspense fallback={<PageLoading message="Đang tải tài liệu..." />}>
+                      <Suspense
+                        fallback={
+                          <PageLoading message="Đang tải tài liệu..." />
+                        }
+                      >
                         <WikiLayout>
                           <WikiDetail />
                         </WikiLayout>
@@ -576,7 +725,11 @@ const App = () => {
                   <Route
                     path="/wiki/sign/:documentId"
                     element={
-                      <Suspense fallback={<PageLoading message="Đang tải trang ký..." />}>
+                      <Suspense
+                        fallback={
+                          <PageLoading message="Đang tải trang ký..." />
+                        }
+                      >
                         <WikiSigningPage />
                       </Suspense>
                     }
@@ -584,9 +737,18 @@ const App = () => {
                   <Route
                     path="/wiki/docsign/new"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'wiki_admin', action: 'add' }}>
+                      <ProtectedRoute
+                        requirePermission={{
+                          resource: "wiki_admin",
+                          action: "add",
+                        }}
+                      >
                         <WikiLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải trình soạn thảo..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải trình soạn thảo..." />
+                            }
+                          >
                             <WikiDocComposerPage />
                           </Suspense>
                         </WikiLayout>
@@ -596,9 +758,18 @@ const App = () => {
                   <Route
                     path="/wiki/docsign/:id"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'wiki_admin', action: 'edit' }}>
+                      <ProtectedRoute
+                        requirePermission={{
+                          resource: "wiki_admin",
+                          action: "edit",
+                        }}
+                      >
                         <WikiLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải trình soạn thảo..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải trình soạn thảo..." />
+                            }
+                          >
                             <WikiDocComposerPage />
                           </Suspense>
                         </WikiLayout>
@@ -623,14 +794,18 @@ const App = () => {
                       </ProtectedRoute>
                     }
                   />
-                  
+
                   {/* Survey Builder & Take Survey Routes */}
                   <Route
                     path="/surveys"
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải danh sách khảo sát..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải danh sách khảo sát..." />
+                            }
+                          >
                             <SurveyBuilder />
                           </Suspense>
                         </AppLayout>
@@ -642,7 +817,11 @@ const App = () => {
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải trình thiết kế khảo sát..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải trình thiết kế khảo sát..." />
+                            }
+                          >
                             <SurveyBuilder />
                           </Suspense>
                         </AppLayout>
@@ -652,7 +831,11 @@ const App = () => {
                   <Route
                     path="/survey/take/:id"
                     element={
-                      <Suspense fallback={<PageLoading message="Đang tải trang khảo sát..." />}>
+                      <Suspense
+                        fallback={
+                          <PageLoading message="Đang tải trang khảo sát..." />
+                        }
+                      >
                         <PublicSurveyForm />
                       </Suspense>
                     }
@@ -663,7 +846,11 @@ const App = () => {
                   <Route
                     path="/handover/sign/:token"
                     element={
-                      <Suspense fallback={<PageLoading message="Đang tải trang ký nhận..." />}>
+                      <Suspense
+                        fallback={
+                          <PageLoading message="Đang tải trang ký nhận..." />
+                        }
+                      >
                         <HandoverSigningPage />
                       </Suspense>
                     }
@@ -675,7 +862,11 @@ const App = () => {
                     element={
                       <ProtectedRoute>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải trang in tem..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải trang in tem..." />
+                            }
+                          >
                             <LabelPrintingPage />
                           </Suspense>
                         </AppLayout>
@@ -684,15 +875,17 @@ const App = () => {
                   />
 
                   {/* Bulk QR Printing (Public Access with Smart Layout) */}
-                  <Route
-                    path="/bulk-printing"
-                    element={<BulkQrRoute />}
-                  />
+                  <Route path="/bulk-printing" element={<BulkQrRoute />} />
                   {/* Inventory Ticket System */}
                   <Route
                     path="/mobile-ticket"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner', action: 'add' }}>
+                      <ProtectedRoute
+                        requirePermission={{
+                          resource: "mobile_scanner",
+                          action: "add",
+                        }}
+                      >
                         <AppLayout>
                           <MobileTicketManager />
                         </AppLayout>
@@ -702,7 +895,12 @@ const App = () => {
                   <Route
                     path="/mobile-ticket/:id"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner', action: 'add' }}>
+                      <ProtectedRoute
+                        requirePermission={{
+                          resource: "mobile_scanner",
+                          action: "add",
+                        }}
+                      >
                         <AppLayout>
                           <MobileTicketDetail />
                         </AppLayout>
@@ -713,7 +911,12 @@ const App = () => {
                   <Route
                     path="/mobile-scanner"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner', action: 'add' }}>
+                      <ProtectedRoute
+                        requirePermission={{
+                          resource: "mobile_scanner",
+                          action: "add",
+                        }}
+                      >
                         <MobileTicketManager />
                       </ProtectedRoute>
                     }
@@ -721,9 +924,15 @@ const App = () => {
                   <Route
                     path="/warehouse-report"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "mobile_scanner" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải báo cáo kiểm kho..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải báo cáo kiểm kho..." />
+                            }
+                          >
                             <WarehouseCheckReport />
                           </Suspense>
                         </AppLayout>
@@ -736,7 +945,11 @@ const App = () => {
                     element={
                       <ProtectedRoute>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải máy quét..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải máy quét..." />
+                            }
+                          >
                             <DesktopScannerPage />
                           </Suspense>
                         </AppLayout>
@@ -749,7 +962,11 @@ const App = () => {
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải cấu hình email..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải cấu hình email..." />
+                            }
+                          >
                             <EmailConfig />
                           </Suspense>
                         </AppLayout>
@@ -761,7 +978,11 @@ const App = () => {
                     element={
                       <ProtectedRoute requirePermissionPath="bod_report.view">
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải báo cáo quý..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải báo cáo quý..." />
+                            }
+                          >
                             <BODReport />
                           </Suspense>
                         </AppLayout>
@@ -773,7 +994,11 @@ const App = () => {
                     element={
                       <ProtectedRoute>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Đơn đặt hàng..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Đơn đặt hàng..." />
+                            }
+                          >
                             <SaleOrdersPage />
                           </Suspense>
                         </AppLayout>
@@ -785,7 +1010,11 @@ const App = () => {
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải MISA Master Data..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải MISA Master Data..." />
+                            }
+                          >
                             <MisaMasterData />
                           </Suspense>
                         </AppLayout>
@@ -798,7 +1027,11 @@ const App = () => {
                     element={
                       <ProtectedRoute requirePermissionPath="vote_show.dashboard.view">
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải bảng điều khiển voting..." />
+                            }
+                          >
                             <ImprovedVotingDashboard />
                           </Suspense>
                         </AppLayout>
@@ -810,7 +1043,11 @@ const App = () => {
                     element={
                       <ProtectedRoute requirePermissionPath="vote_show.dashboard.view">
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải bảng điều khiển voting..." />
+                            }
+                          >
                             <ImprovedVotingDashboard />
                           </Suspense>
                         </AppLayout>
@@ -822,7 +1059,11 @@ const App = () => {
                     element={
                       <ProtectedRoute requirePermissionPath="vote_show.admin.view">
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải quản trị voting..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải quản trị voting..." />
+                            }
+                          >
                             <VotingAdmin />
                           </Suspense>
                         </AppLayout>
@@ -834,7 +1075,11 @@ const App = () => {
                     element={
                       <ProtectedRoute requirePermissionPath="vote_show.results.view">
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải kết quả voting..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải kết quả voting..." />
+                            }
+                          >
                             <VotingResults />
                           </Suspense>
                         </AppLayout>
@@ -846,7 +1091,11 @@ const App = () => {
                     element={
                       <ProtectedRoute requirePermissionPath="vote_show.analytics.view">
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải analytics voting..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải analytics voting..." />
+                            }
+                          >
                             <VotingAnalytics />
                           </Suspense>
                         </AppLayout>
@@ -856,7 +1105,11 @@ const App = () => {
                   <Route
                     path="/voting/judge/:token"
                     element={
-                      <Suspense fallback={<PageLoading message="Đang tải trang chấm điểm..." />}>
+                      <Suspense
+                        fallback={
+                          <PageLoading message="Đang tải trang chấm điểm..." />
+                        }
+                      >
                         <JudgeScoring />
                       </Suspense>
                     }
@@ -864,7 +1117,9 @@ const App = () => {
                   {/* Redirect voting settings to voting admin tab */}
                   <Route
                     path="/voting/settings"
-                    element={<Navigate to="/voting/admin?tab=settings" replace />}
+                    element={
+                      <Navigate to="/voting/admin?tab=settings" replace />
+                    }
                   />
                   {/* Dashboard route for compatibility */}
                   <Route
@@ -872,7 +1127,11 @@ const App = () => {
                     element={
                       <ProtectedRoute>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải trang chủ..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải trang chủ..." />
+                            }
+                          >
                             <Index />
                           </Suspense>
                         </AppLayout>
@@ -883,9 +1142,15 @@ const App = () => {
                   <Route
                     path="/evaluation-report"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'evaluation' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "evaluation" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải báo cáo đánh giá..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải báo cáo đánh giá..." />
+                            }
+                          >
                             <EvaluationReport />
                           </Suspense>
                         </AppLayout>
@@ -901,9 +1166,15 @@ const App = () => {
                   <Route
                     path="/analytics"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'analytics' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "analytics" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Analytics Dashboard..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Analytics Dashboard..." />
+                            }
+                          >
                             <AnalyticsDashboard />
                           </Suspense>
                         </AppLayout>
@@ -914,9 +1185,15 @@ const App = () => {
                   <Route
                     path="/budget"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "assets" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Quản lý ngân sách..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Quản lý ngân sách..." />
+                            }
+                          >
                             <BudgetPage />
                           </Suspense>
                         </AppLayout>
@@ -927,9 +1204,15 @@ const App = () => {
                   <Route
                     path="/routing-templates"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'routing_templates' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "routing_templates" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải quản lý routing templates..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải quản lý routing templates..." />
+                            }
+                          >
                             <RoutingTemplateManagement />
                           </Suspense>
                         </AppLayout>
@@ -940,9 +1223,15 @@ const App = () => {
                   <Route
                     path="/calendar"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'calendar' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "calendar" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải lịch..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải lịch..." />
+                            }
+                          >
                             <CalendarPage />
                           </Suspense>
                         </AppLayout>
@@ -953,7 +1242,11 @@ const App = () => {
                   <Route
                     path="/calendar/callback"
                     element={
-                      <Suspense fallback={<PageLoading message="Đang xử lý kết nối Google Calendar..." />}>
+                      <Suspense
+                        fallback={
+                          <PageLoading message="Đang xử lý kết nối Google Calendar..." />
+                        }
+                      >
                         <GoogleCalendarCallback />
                       </Suspense>
                     }
@@ -964,7 +1257,11 @@ const App = () => {
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải trang sửa lỗi..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải trang sửa lỗi..." />
+                            }
+                          >
                             <FixCalendarEventsPage />
                           </Suspense>
                         </AppLayout>
@@ -977,7 +1274,11 @@ const App = () => {
                     element={
                       <ProtectedRoute>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải phỏng vấn của bạn..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải phỏng vấn của bạn..." />
+                            }
+                          >
                             <InterviewerDashboard />
                           </Suspense>
                         </AppLayout>
@@ -990,7 +1291,11 @@ const App = () => {
                     element={
                       <ProtectedRoute>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải hồ sơ ứng viên..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải hồ sơ ứng viên..." />
+                            }
+                          >
                             <CandidateDetailPage />
                           </Suspense>
                         </AppLayout>
@@ -1003,7 +1308,11 @@ const App = () => {
                     element={
                       <ProtectedRoute>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải form đánh giá..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải form đánh giá..." />
+                            }
+                          >
                             <EvaluationFormPage />
                           </Suspense>
                         </AppLayout>
@@ -1016,7 +1325,11 @@ const App = () => {
                     element={
                       <ProtectedRoute voteShowAdmin>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải quản lý giám khảo..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải quản lý giám khảo..." />
+                            }
+                          >
                             <VotingAdmin />
                           </Suspense>
                         </AppLayout>
@@ -1028,7 +1341,11 @@ const App = () => {
                     element={
                       <ProtectedRoute voteShowAdmin>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải quản lý tiết mục..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải quản lý tiết mục..." />
+                            }
+                          >
                             <VotingAdmin />
                           </Suspense>
                         </AppLayout>
@@ -1039,11 +1356,15 @@ const App = () => {
                   {/* ShareLink Processor - redirect to System Admin */}
                   <Route
                     path="/email/sharelink"
-                    element={<Navigate to="/system-admin?tab=sharelink" replace />}
+                    element={
+                      <Navigate to="/system-admin?tab=sharelink" replace />
+                    }
                   />
                   <Route
                     path="/email/composer"
-                    element={<Navigate to="/system-admin?tab=sharelink" replace />}
+                    element={
+                      <Navigate to="/system-admin?tab=sharelink" replace />
+                    }
                   />
 
                   {/* Redirect AI Config to System Admin */}
@@ -1052,10 +1373,14 @@ const App = () => {
                     element={<Navigate to="/system-admin?tab=ai" replace />}
                   />
                   {/* Asset Management Routes */}
-                    <Route
+                  <Route
                     path="/assets/:id"
                     element={
-                      <Suspense fallback={<PageLoading message="Đang tải thông tin tài sản..." />}>
+                      <Suspense
+                        fallback={
+                          <PageLoading message="Đang tải thông tin tài sản..." />
+                        }
+                      >
                         <AssetDetailView />
                       </Suspense>
                     }
@@ -1063,9 +1388,15 @@ const App = () => {
                   <Route
                     path="/assets"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "assets" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài sản..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Quản lý Tài sản..." />
+                            }
+                          >
                             <AssetManagement />
                           </Suspense>
                         </AppLayout>
@@ -1075,9 +1406,15 @@ const App = () => {
                   <Route
                     path="/reports/asset-maintenance"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "assets" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải báo cáo bảo trì..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải báo cáo bảo trì..." />
+                            }
+                          >
                             <AssetMaintenanceReport />
                           </Suspense>
                         </AppLayout>
@@ -1087,9 +1424,15 @@ const App = () => {
                   <Route
                     path="/reports/inventory"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "assets" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải báo cáo tồn kho..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải báo cáo tồn kho..." />
+                            }
+                          >
                             <InventoryReport />
                           </Suspense>
                         </AppLayout>
@@ -1100,9 +1443,15 @@ const App = () => {
                   <Route
                     path="/vault"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "assets" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Credential Vault..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Credential Vault..." />
+                            }
+                          >
                             <CredentialVault />
                           </Suspense>
                         </AppLayout>
@@ -1113,9 +1462,15 @@ const App = () => {
                   <Route
                     path="/purchase-requests"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'assets' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "assets" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Yêu cầu Mua sắm..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Yêu cầu Mua sắm..." />
+                            }
+                          >
                             <PurchaseRequestManager />
                           </Suspense>
                         </AppLayout>
@@ -1125,9 +1480,15 @@ const App = () => {
                   <Route
                     path="/contracts"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'contracts' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "contracts" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Quản lý Hợp đồng..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Quản lý Hợp đồng..." />
+                            }
+                          >
                             <ContractManagement />
                           </Suspense>
                         </AppLayout>
@@ -1137,9 +1498,15 @@ const App = () => {
                   <Route
                     path="/network"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'network' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "network" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Quản lý Hạ tầng Mạng..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Quản lý Hạ tầng Mạng..." />
+                            }
+                          >
                             <NetworkInfrastructureManagement />
                           </Suspense>
                         </AppLayout>
@@ -1149,9 +1516,15 @@ const App = () => {
                   <Route
                     path="/user-resources"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'user_resources' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "user_resources" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài Nguyên..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Quản lý Tài Nguyên..." />
+                            }
+                          >
                             <UserResourceManagement />
                           </Suspense>
                         </AppLayout>
@@ -1164,7 +1537,11 @@ const App = () => {
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Quản lý Nhân Viên..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Quản lý Nhân Viên..." />
+                            }
+                          >
                             <EmployeeManagementPage />
                           </Suspense>
                         </AppLayout>
@@ -1177,7 +1554,11 @@ const App = () => {
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Import Config Setup..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Import Config Setup..." />
+                            }
+                          >
                             <ImportConfigSetup />
                           </Suspense>
                         </AppLayout>
@@ -1190,7 +1571,11 @@ const App = () => {
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải System Administration..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải System Administration..." />
+                            }
+                          >
                             <SystemAdmin />
                           </Suspense>
                         </AppLayout>
@@ -1204,7 +1589,11 @@ const App = () => {
                     element={
                       <ProtectedRoute requirePermissionPath="company_wiki.admin.view">
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Wiki Admin..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Wiki Admin..." />
+                            }
+                          >
                             <WikiAdmin />
                           </Suspense>
                         </AppLayout>
@@ -1218,7 +1607,11 @@ const App = () => {
                     element={
                       <ProtectedRoute requirePermissionPath="company_wiki.admin.analytics">
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Wiki Analytics..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Wiki Analytics..." />
+                            }
+                          >
                             <WikiAnalytics />
                           </Suspense>
                         </AppLayout>
@@ -1247,7 +1640,11 @@ const App = () => {
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Import Error Recovery Demo..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Import Error Recovery Demo..." />
+                            }
+                          >
                             <ImportErrorRecoveryDemo />
                           </Suspense>
                         </AppLayout>
@@ -1259,7 +1656,11 @@ const App = () => {
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải CV Storage Demo..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải CV Storage Demo..." />
+                            }
+                          >
                             <CVStorageDemo />
                           </Suspense>
                         </AppLayout>
@@ -1271,7 +1672,11 @@ const App = () => {
                     element={
                       <ProtectedRoute adminOnly>
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải CV Import Demo..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải CV Import Demo..." />
+                            }
+                          >
                             <CVImportDemo />
                           </Suspense>
                         </AppLayout>
@@ -1279,15 +1684,17 @@ const App = () => {
                     }
                   />
 
-
-
                   {/* Bulk QR Printing */}
                   <Route
                     path="/bulk-qr-print"
                     element={
                       <ProtectedRoute requirePermissionPath="bulk_printing.view">
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải trang in QR hàng loạt..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải trang in QR hàng loạt..." />
+                            }
+                          >
                             <BulkQrPrintingPage />
                           </Suspense>
                         </AppLayout>
@@ -1301,7 +1708,11 @@ const App = () => {
                     element={
                       <ProtectedRoute requirePermissionPath="bulk_printing.view">
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải trang in tem..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải trang in tem..." />
+                            }
+                          >
                             <LabelPrintingPage />
                           </Suspense>
                         </AppLayout>
@@ -1313,9 +1724,15 @@ const App = () => {
                   <Route
                     path="/mobile-scanner"
                     element={
-                      <ProtectedRoute requirePermission={{ resource: 'mobile_scanner' }}>
+                      <ProtectedRoute
+                        requirePermission={{ resource: "mobile_scanner" }}
+                      >
                         <AppLayout>
-                          <Suspense fallback={<PageLoading message="Đang tải Mobile Scanner..." />}>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Mobile Scanner..." />
+                            }
+                          >
                             <MobileScannerPage />
                           </Suspense>
                         </AppLayout>
@@ -1341,7 +1758,9 @@ const App = () => {
                   <Route
                     path="*"
                     element={
-                      <Suspense fallback={<PageLoading message="Đang tải..." />}>
+                      <Suspense
+                        fallback={<PageLoading message="Đang tải..." />}
+                      >
                         <NotFound />
                       </Suspense>
                     }

@@ -1,5 +1,5 @@
-const fs = require('fs');
-const content = fs.readFileSync('src/config/i18n.ts', 'utf8');
+const fs = require("fs");
+const content = fs.readFileSync("src/config/i18n.ts", "utf8");
 
 // Find all matches for keys at the 4-space indentation level under "en" (or first level inside resources.en)
 const regex = /^\s{4}"([a-zA-Z0-9_-]+)":\s*\{/gm;

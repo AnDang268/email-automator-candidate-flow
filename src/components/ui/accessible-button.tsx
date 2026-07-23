@@ -8,11 +8,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 focus:bg-primary/90",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus:bg-destructive/90",
-        outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 focus:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
+        default:
+          "bg-primary text-primary-foreground hover:bg-primary/90 focus:bg-primary/90",
+        destructive:
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus:bg-destructive/90",
+        outline:
+          "border border-input bg-background hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80 focus:bg-secondary/80",
+        ghost:
+          "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline focus:underline",
       },
       size: {
@@ -26,7 +31,7 @@ const buttonVariants = cva(
       variant: "default",
       size: "default",
     },
-  }
+  },
 );
 
 export interface AccessibleButtonProps
@@ -40,24 +45,30 @@ export interface AccessibleButtonProps
   tooltipText?: string;
 }
 
-const AccessibleButton = React.forwardRef<HTMLButtonElement, AccessibleButtonProps>(
-  ({ 
-    className, 
-    variant, 
-    size, 
-    asChild = false, 
-    loading = false,
-    loadingText,
-    ariaLabel,
-    ariaDescribedBy,
-    disabled,
-    children,
-    ...props 
-  }, ref) => {
+const AccessibleButton = React.forwardRef<
+  HTMLButtonElement,
+  AccessibleButtonProps
+>(
+  (
+    {
+      className,
+      variant,
+      size,
+      asChild = false,
+      loading = false,
+      loadingText,
+      ariaLabel,
+      ariaDescribedBy,
+      disabled,
+      children,
+      ...props
+    },
+    ref,
+  ) => {
     const Comp = asChild ? Slot : "button";
-    
+
     const isDisabled = disabled || loading;
-    
+
     return (
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
@@ -69,7 +80,7 @@ const AccessibleButton = React.forwardRef<HTMLButtonElement, AccessibleButtonPro
         {...props}
       >
         {loading && (
-          <div 
+          <div
             className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"
             aria-hidden="true"
           />
@@ -80,7 +91,7 @@ const AccessibleButton = React.forwardRef<HTMLButtonElement, AccessibleButtonPro
         {loading && <span className="sr-only">Đang xử lý...</span>}
       </Comp>
     );
-  }
+  },
 );
 
 AccessibleButton.displayName = "AccessibleButton";

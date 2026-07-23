@@ -40,6 +40,7 @@ Always use semantic tokens. Never hardcode `text-white`, `bg-[#...]`, purple/ind
 ## Evidence gallery pattern
 
 Any KPI with proof imagery uses `EvidenceStrip` (horizontal thumbnail scroll, 132px tiles, caption + date underneath) + `Lightbox` (full-size modal, arrow nav, index counter, thumbnail rail). Gold count badge on the row title. Data shape: `Evidence = { src, caption, date, author? }` in `src/lib/bsc-data.ts`.
+
 ## Motion
 
 Restrained. Fade + 4–8px translate on mount, 150–200ms `ease-out`. No spring bounces, no parallax, no scroll-jacking. Hover: border-strong + `-shadow-elevated`, 120ms.
@@ -53,13 +54,16 @@ Restrained. Fade + 4–8px translate on mount, 150–200ms `ease-out`. No spring
 To achieve institutional-grade customization and live configuration previews across multiple screens, follow this design configuration pattern:
 
 ### 1. CSS Variable Mapping & DOM Binding
+
 All custom theme properties must map to CSS custom properties defined on the root container (`.bod-report-theme-root` or `<html>` element):
+
 - **Typography & Grid**: `--theme-font-family`, `--theme-font-scale` (base scaling factor), `--theme-border-radius`, `--theme-table-padding`.
 - **Primary Color**: `--primary` and `--primary-foreground` in HSL.
 - **Custom Backgrounds**: `--bg-page-custom-hsl`, `--bg-card-custom-hsl`, `--bg-hover-custom-hsl`, `--bg-disabled-custom-hsl`.
 - **Hero/Scorecard Banner Background**: `--theme-hero-bg`, `--theme-hero-border`, `--theme-hero-divider`, `--theme-hero-progress-bg` + matching typography contrast variables `--insights-text-white` & `--insights-text-light`.
 
 ### 2. Multi-screen State Sync Engine
+
 - **Storage**: Store the active configuration state in `localStorage` under a standard key (`bod-report-theme-config`) using JSON formatting.
 - **Instant Preview**: To synchronize state updates between tabs/screens instantly without a page refresh:
   1. Trigger an inline `useEffect` hook in `ThemeSettings.tsx` to call `applyThemeConfigToDOM(tempConfig)` and propagate changes on every slider or preset click.
@@ -68,10 +72,13 @@ All custom theme properties must map to CSS custom properties defined on the roo
 - **Banner Coupling**: By default, link the default dashboard hero background preset (`Mặc định (Navy)`) to automatically map to the selected Primary Brand Color (e.g. changing Primary color to Red automatically sets the banner to a Red gradient), while keeping it decoupled if custom Hex inputs are selected.
 
 ### 3. Defensive Styling Fallbacks (Cache Overrides)
+
 To prevent legacy templates or hot-reload caches from breaking dynamic updates:
+
 - Write defensive CSS rules in `index.css` targeting old Tailwind classes (e.g. `.bg-gradient-to-br.from-\[\#0a192f\]`) using `!important` to force theme variable bindings (`background: var(--theme-hero-bg) !important`).
 
 ### 4. Dynamic Data Switcher & Grouping
+
 - **Dynamic Names**: Never hardcode department names. Fetch lists dynamically from the DB (`departments` table) and map the header and select items dynamically using `dept.name` (e.g. "Phòng IT" instead of description "Phòng Công nghệ thông tin").
 - **Group-by Layout**: For lists managing multiple departments across quarters:
   - Add filters for Year and Quarter alongside Department in the filters bar.
@@ -84,4 +91,4 @@ To prevent legacy templates or hot-reload caches from breaking dynamic updates:
 - No default fonts (Inter, Poppins, Roboto).
 - No centered dashboards — always left-aligned data.
 - Gold is a garnish (badges, dividers, active-state accent), never a fill for large surfaces.
-https://friendly-kpi-booster.lovable.app
+  https://friendly-kpi-booster.lovable.app

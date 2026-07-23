@@ -1,9 +1,23 @@
 import { useState, useEffect, useCallback } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Settings, Mail, Power, Trash2, Edit, TestTube } from "lucide-react";
+import {
+  Plus,
+  Settings,
+  Mail,
+  Power,
+  Trash2,
+  Edit,
+  TestTube,
+} from "lucide-react";
 import { EmailConfigService } from "@/services/emailConfigService";
 import { EmailConfig } from "@/types/emailConfig";
 import { EmailConfigForm } from "@/components/email-config/EmailConfigForm";
@@ -34,7 +48,9 @@ export const EmailConfiguration = () => {
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingConfig, setEditingConfig] = useState<EmailConfig | null>(null);
-  const [testDialogConfig, setTestDialogConfig] = useState<EmailConfig | null>(null);
+  const [testDialogConfig, setTestDialogConfig] = useState<EmailConfig | null>(
+    null,
+  );
   const { toast } = useToast();
 
   const loadConfigs = useCallback(async () => {
@@ -42,7 +58,7 @@ export const EmailConfiguration = () => {
       setLoading(true);
       const [allConfigs, active] = await Promise.all([
         EmailConfigService.getAllConfigs(),
-        EmailConfigService.getActiveConfig()
+        EmailConfigService.getActiveConfig(),
       ]);
       setConfigs(allConfigs);
       setActiveConfig(active);
@@ -105,7 +121,7 @@ export const EmailConfiguration = () => {
   };
 
   const getMethodBadge = (method: string) => {
-    return method === 'N8N' ? (
+    return method === "N8N" ? (
       <Badge variant="secondary">N8N Webhook</Badge>
     ) : (
       <Badge variant="default">Direct SMTP</Badge>
@@ -159,10 +175,9 @@ export const EmailConfiguration = () => {
                 {editingConfig ? "Chỉnh sửa cấu hình" : "Thêm cấu hình mới"}
               </DialogTitle>
               <DialogDescription>
-                {editingConfig 
+                {editingConfig
                   ? "Cập nhật thông tin cấu hình email"
-                  : "Tạo cấu hình email mới cho hệ thống"
-                }
+                  : "Tạo cấu hình email mới cho hệ thống"}
               </DialogDescription>
             </DialogHeader>
             <EmailConfigForm
@@ -189,12 +204,13 @@ export const EmailConfiguration = () => {
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-semibold text-green-900">{activeConfig.config_name}</h3>
+                <h3 className="font-semibold text-green-900">
+                  {activeConfig.config_name}
+                </h3>
                 <p className="text-green-700">
-                  {activeConfig.email_method === 'N8N' 
+                  {activeConfig.email_method === "N8N"
                     ? "Sử dụng N8N Webhook để gửi email"
-                    : `Gửi trực tiếp qua SMTP: ${activeConfig.smtp_host}`
-                  }
+                    : `Gửi trực tiếp qua SMTP: ${activeConfig.smtp_host}`}
                 </p>
               </div>
               <div className="flex items-center space-x-2">
@@ -209,7 +225,10 @@ export const EmailConfiguration = () => {
       {/* Configuration List */}
       <div className="grid gap-4">
         {configs.map((config) => (
-          <Card key={config.id} className={config.is_active ? "border-green-200" : ""}>
+          <Card
+            key={config.id}
+            className={config.is_active ? "border-green-200" : ""}
+          >
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
@@ -233,7 +252,7 @@ export const EmailConfiguration = () => {
                     <span className="font-medium">Phương thức:</span>
                     <span className="ml-2">{config.email_method}</span>
                   </div>
-                  {config.email_method === 'DIRECT' && (
+                  {config.email_method === "DIRECT" && (
                     <>
                       <div>
                         <span className="font-medium">SMTP Host:</span>
@@ -269,7 +288,7 @@ export const EmailConfiguration = () => {
                       Kích hoạt
                     </Button>
                   )}
-                  
+
                   <Button
                     variant="outline"
                     size="sm"
@@ -282,7 +301,7 @@ export const EmailConfiguration = () => {
                     Chỉnh sửa
                   </Button>
 
-                  {config.email_method === 'DIRECT' && (
+                  {config.email_method === "DIRECT" && (
                     <Button
                       variant="outline"
                       size="sm"
@@ -296,9 +315,9 @@ export const EmailConfiguration = () => {
                   {!config.is_active && (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           className="text-destructive hover:text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 className="w-4 h-4 mr-2" />
@@ -307,10 +326,13 @@ export const EmailConfiguration = () => {
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>Xác nhận xóa cấu hình</AlertDialogTitle>
+                          <AlertDialogTitle>
+                            Xác nhận xóa cấu hình
+                          </AlertDialogTitle>
                           <AlertDialogDescription>
-                            Bạn có chắc chắn muốn xóa cấu hình "{config.config_name}"?
-                            Hành động này không thể hoàn tác.
+                            Bạn có chắc chắn muốn xóa cấu hình "
+                            {config.config_name}"? Hành động này không thể hoàn
+                            tác.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -346,7 +368,9 @@ export const EmailConfiguration = () => {
         <Card>
           <CardContent className="text-center py-12">
             <Mail className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg font-semibold mb-2">Chưa có cấu hình email</h3>
+            <h3 className="text-lg font-semibold mb-2">
+              Chưa có cấu hình email
+            </h3>
             <p className="text-muted-foreground mb-4">
               Tạo cấu hình email đầu tiên để bắt đầu gửi email tự động
             </p>

@@ -10,13 +10,12 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
+import {
+  HeaderActionButton,
+  HeaderActionButtonGroup,
+} from "@/components/ui/header-action-button";
 import { useResizableColumns } from "@/hooks/useResizableColumns";
 import { ResizableTableHead } from "@/components/ui/resizable-table-head";
 import { TableActionButtons } from "@/components/ui/table-action-buttons";
@@ -52,12 +51,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Plus,
   Edit,
@@ -90,7 +84,7 @@ interface NetworkDevice {
   isp_provider: string;
   service_package: string;
   device_type: string;
-  status: 'ACTIVE' | 'MAINTENANCE' | 'OFFLINE';
+  status: "ACTIVE" | "MAINTENANCE" | "OFFLINE";
   monthly_cost?: number;
   installation_date?: string;
   notes?: string;
@@ -99,54 +93,78 @@ interface NetworkDevice {
   created_by?: string;
 }
 
-type FormData = Omit<NetworkDevice, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
+type FormData = Omit<
+  NetworkDevice,
+  "id" | "created_at" | "updated_at" | "created_by"
+>;
 
 const defaultFormData: FormData = {
-  location: '',
-  ip_address: '',
-  admin_username: '',
-  admin_password: '',
-  wifi_name: '',
-  wifi_password: '',
-  isp_provider: '',
-  service_package: '',
-  device_type: 'ROUTER',
-  status: 'ACTIVE',
+  location: "",
+  ip_address: "",
+  admin_username: "",
+  admin_password: "",
+  wifi_name: "",
+  wifi_password: "",
+  isp_provider: "",
+  service_package: "",
+  device_type: "ROUTER",
+  status: "ACTIVE",
   monthly_cost: 0,
-  installation_date: '',
-  notes: '',
+  installation_date: "",
+  notes: "",
 };
 
 const defaultDeviceTypeOptions = [
-  { value: 'ROUTER', label: 'Router', icon: '📶' },
-  { value: 'SWITCH', label: 'Switch', icon: '🔀' },
-  { value: 'ACCESS_POINT', label: 'Access Point', icon: '📡' },
-  { value: 'MODEM', label: 'Modem', icon: '📞' },
-  { value: 'FIREWALL', label: 'Firewall', icon: '🛡️' },
-  { value: 'OTHER', label: 'Other', icon: '🔧' },
+  { value: "ROUTER", label: "Router", icon: "📶" },
+  { value: "SWITCH", label: "Switch", icon: "🔀" },
+  { value: "ACCESS_POINT", label: "Access Point", icon: "📡" },
+  { value: "MODEM", label: "Modem", icon: "📞" },
+  { value: "FIREWALL", label: "Firewall", icon: "🛡️" },
+  { value: "OTHER", label: "Other", icon: "🔧" },
 ];
 
 const statusOptions = [
-  { value: 'ACTIVE', label: 'Active', color: 'bg-green-100 text-green-800', icon: '✅' },
-  { value: 'MAINTENANCE', label: 'Maintenance', color: 'bg-yellow-100 text-yellow-800', icon: '⚠️' },
-  { value: 'OFFLINE', label: 'Offline', color: 'bg-red-100 text-red-800', icon: '❌' },
+  {
+    value: "ACTIVE",
+    label: "Active",
+    color: "bg-green-100 text-green-800",
+    icon: "✅",
+  },
+  {
+    value: "MAINTENANCE",
+    label: "Maintenance",
+    color: "bg-yellow-100 text-yellow-800",
+    icon: "⚠️",
+  },
+  {
+    value: "OFFLINE",
+    label: "Offline",
+    color: "bg-red-100 text-red-800",
+    icon: "❌",
+  },
 ];
 
 const ispProviders = [
-  'Viettel', 'VNPT', 'FPT', 'CMC', 'VTVCab', 'SCTV', 'Other'
+  "Viettel",
+  "VNPT",
+  "FPT",
+  "CMC",
+  "VTVCab",
+  "SCTV",
+  "Other",
 ];
 
 // Column configurations for resizable table
 const tableColumns = [
-  { key: 'checkbox', minWidth: 50, defaultWidth: 50 },
-  { key: 'location', minWidth: 120, defaultWidth: 150 },
-  { key: 'ip_address', minWidth: 120, defaultWidth: 140 },
-  { key: 'wifi', minWidth: 150, defaultWidth: 180 },
-  { key: 'isp', minWidth: 100, defaultWidth: 130 },
-  { key: 'device_type', minWidth: 120, defaultWidth: 150 },
-  { key: 'status', minWidth: 100, defaultWidth: 120 },
-  { key: 'cost', minWidth: 120, defaultWidth: 140 },
-  { key: 'actions', minWidth: 120, defaultWidth: 150 },
+  { key: "checkbox", minWidth: 50, defaultWidth: 50 },
+  { key: "location", minWidth: 120, defaultWidth: 150 },
+  { key: "ip_address", minWidth: 120, defaultWidth: 140 },
+  { key: "wifi", minWidth: 150, defaultWidth: 180 },
+  { key: "isp", minWidth: 100, defaultWidth: 130 },
+  { key: "device_type", minWidth: 120, defaultWidth: 150 },
+  { key: "status", minWidth: 100, defaultWidth: 120 },
+  { key: "cost", minWidth: 120, defaultWidth: 140 },
+  { key: "actions", minWidth: 120, defaultWidth: 150 },
 ];
 
 // Network devices table already created by migration
@@ -159,38 +177,51 @@ export const NetworkDevicesManager = () => {
   const { can } = usePermissions();
 
   // Resizable columns hook
-  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } = useResizableColumns({
-    columns: tableColumns,
-    storageKey: 'network-devices-column-widths'
-  });
+  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } =
+    useResizableColumns({
+      columns: tableColumns,
+      storageKey: "network-devices-column-widths",
+    });
 
   // Export functionality
   const { exportCSV, exportExcel, exportJSON } = useTableExport({
-    filename: 'network-devices',
+    filename: "network-devices",
     columns: [
-      { key: 'location', label: 'Vị trí' },
-      { key: 'ip_address', label: 'IP Address' },
-      { key: 'wifi_name', label: 'Tên WiFi' },
-      { key: 'wifi_password', label: 'Mật khẩu WiFi' },
-      { key: 'admin_username', label: 'Admin Username' },
-      { key: 'isp_provider', label: 'Nhà cung cấp' },
-      { key: 'service_package', label: 'Gói dịch vụ' },
-      { key: 'device_type', label: 'Loại thiết bị' },
-      { key: 'status', label: 'Trạng thái' },
-      { key: 'monthly_cost', label: 'Chi phí/tháng', format: formatters.currency },
-      { key: 'installation_date', label: 'Ngày lắp đặt', format: formatters.date },
-    ]
+      { key: "location", label: "Vị trí" },
+      { key: "ip_address", label: "IP Address" },
+      { key: "wifi_name", label: "Tên WiFi" },
+      { key: "wifi_password", label: "Mật khẩu WiFi" },
+      { key: "admin_username", label: "Admin Username" },
+      { key: "isp_provider", label: "Nhà cung cấp" },
+      { key: "service_package", label: "Gói dịch vụ" },
+      { key: "device_type", label: "Loại thiết bị" },
+      { key: "status", label: "Trạng thái" },
+      {
+        key: "monthly_cost",
+        label: "Chi phí/tháng",
+        format: formatters.currency,
+      },
+      {
+        key: "installation_date",
+        label: "Ngày lắp đặt",
+        format: formatters.date,
+      },
+    ],
   });
 
   // State
-  const [deviceTypeOptions, setDeviceTypeOptions] = useState(defaultDeviceTypeOptions);
+  const [deviceTypeOptions, setDeviceTypeOptions] = useState(
+    defaultDeviceTypeOptions,
+  );
   const [devices, setDevices] = useState<NetworkDevice[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingDevice, setEditingDevice] = useState<NetworkDevice | null>(null);
+  const [editingDevice, setEditingDevice] = useState<NetworkDevice | null>(
+    null,
+  );
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [saving, setSaving] = useState(false);
   const [showPasswords, setShowPasswords] = useState(false);
@@ -216,10 +247,10 @@ export const NetworkDevicesManager = () => {
   const fetchAppCategories = async () => {
     try {
       const { data, error } = await supabase
-        .from('app_categories')
-        .select('code, name, icon')
-        .eq('type', 'NETWORK')
-        .order('sort_order');
+        .from("app_categories")
+        .select("code, name, icon")
+        .eq("type", "NETWORK")
+        .order("sort_order");
 
       if (error) {
         console.warn("Could not fetch app_categories for network", error);
@@ -227,14 +258,16 @@ export const NetworkDevicesManager = () => {
       }
 
       if (data && data.length > 0) {
-        const options = data.map(c => ({
+        const options = data.map((c) => ({
           value: c.code,
           label: c.name,
-          icon: c.icon || '🔌'
+          icon: c.icon || "🔌",
         }));
         setDeviceTypeOptions(options);
       }
-    } catch (e) { console.error(e) }
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   // Load devices from database with server-side pagination
@@ -248,34 +281,38 @@ export const NetworkDevicesManager = () => {
 
       // Build query with filters
       let query = supabase
-        .from('network_devices')
-        .select('*', { count: 'exact' })
-        .order('created_at', { ascending: false })
+        .from("network_devices")
+        .select("*", { count: "exact" })
+        .order("created_at", { ascending: false })
         .range(from, to);
 
       // Apply status filter
-      if (statusFilter && statusFilter !== 'all') {
-        query = query.eq('status', statusFilter);
+      if (statusFilter && statusFilter !== "all") {
+        query = query.eq("status", statusFilter);
       }
 
       // Apply type filter
-      if (typeFilter && typeFilter !== 'all') {
-        query = query.eq('device_type', typeFilter);
+      if (typeFilter && typeFilter !== "all") {
+        query = query.eq("device_type", typeFilter);
       }
 
       // Apply search filter
       if (searchTerm) {
-        query = query.or(`location.ilike.%${searchTerm}%,ip_address.ilike.%${searchTerm}%,wifi_name.ilike.%${searchTerm}%`);
+        query = query.or(
+          `location.ilike.%${searchTerm}%,ip_address.ilike.%${searchTerm}%,wifi_name.ilike.%${searchTerm}%`,
+        );
       }
 
       const { data, count, error } = await query;
 
       if (error) {
-        console.error('Error loading network devices:', error);
+        console.error("Error loading network devices:", error);
         toast({
-          title: t('networkDevices.dataLoadError'),
-          description: t('networkDevices.dbLoadErrorDesc', { message: error.message }),
-          variant: "destructive"
+          title: t("networkDevices.dataLoadError"),
+          description: t("networkDevices.dbLoadErrorDesc", {
+            message: error.message,
+          }),
+          variant: "destructive",
         });
         setDevices([]);
         setTotalCount(0);
@@ -285,11 +322,11 @@ export const NetworkDevicesManager = () => {
       setDevices(data || []);
       setTotalCount(count || 0);
     } catch (error) {
-      console.error('Error loading network devices:', error);
+      console.error("Error loading network devices:", error);
       toast({
-        title: t('networkDevices.dataLoadError'),
-        description: t('networkDevices.loadErrorDesc'),
-        variant: "destructive"
+        title: t("networkDevices.dataLoadError"),
+        description: t("networkDevices.loadErrorDesc"),
+        variant: "destructive",
       });
       setDevices([]);
       setTotalCount(0);
@@ -319,7 +356,7 @@ export const NetworkDevicesManager = () => {
     if (selectedIds.size === devices.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(devices.map(d => d.id)));
+      setSelectedIds(new Set(devices.map((d) => d.id)));
     }
   };
 
@@ -334,9 +371,9 @@ export const NetworkDevicesManager = () => {
       for (const id of selectedIds) {
         try {
           const { error } = await supabase
-            .from('network_devices')
+            .from("network_devices")
             .delete()
-            .eq('id', id);
+            .eq("id", id);
 
           if (error) throw error;
           successCount++;
@@ -348,16 +385,20 @@ export const NetworkDevicesManager = () => {
 
       if (successCount > 0) {
         toast({
-          title: t('networkDevices.deleteSuccess'),
-          description: t('networkDevices.deleteSuccessCount', { count: successCount }) + (errorCount > 0 ? `, ${errorCount} ${t('common.error')}` : ''),
+          title: t("networkDevices.deleteSuccess"),
+          description:
+            t("networkDevices.deleteSuccessCount", { count: successCount }) +
+            (errorCount > 0 ? `, ${errorCount} ${t("common.error")}` : ""),
         });
       }
 
       if (errorCount > 0 && successCount === 0) {
         toast({
-          title: t('networkDevices.deleteFailed'),
-          description: t('networkDevices.deleteFailedCount', { count: errorCount }),
-          variant: "destructive"
+          title: t("networkDevices.deleteFailed"),
+          description: t("networkDevices.deleteFailedCount", {
+            count: errorCount,
+          }),
+          variant: "destructive",
         });
       }
 
@@ -365,11 +406,11 @@ export const NetworkDevicesManager = () => {
       setShowBulkDeleteDialog(false);
       await loadDevices();
     } catch (error) {
-      console.error('Bulk delete error:', error);
+      console.error("Bulk delete error:", error);
       toast({
-        title: t('networkDevices.bulkDeleteError'),
-        description: t('networkDevices.bulkDeleteErrorDesc'),
-        variant: "destructive"
+        title: t("networkDevices.bulkDeleteError"),
+        description: t("networkDevices.bulkDeleteErrorDesc"),
+        variant: "destructive",
       });
     }
   };
@@ -384,7 +425,9 @@ export const NetworkDevicesManager = () => {
 
       const deviceData = {
         ...formData,
-        monthly_cost: formData.monthly_cost ? Number(formData.monthly_cost) : null,
+        monthly_cost: formData.monthly_cost
+          ? Number(formData.monthly_cost)
+          : null,
         installation_date: formData.installation_date || null,
         updated_at: new Date().toISOString(),
       };
@@ -392,34 +435,34 @@ export const NetworkDevicesManager = () => {
       if (editingDevice) {
         // Update existing device in database
         const { error } = await supabase
-          .from('network_devices')
+          .from("network_devices")
           .update(deviceData)
-          .eq('id', editingDevice.id);
+          .eq("id", editingDevice.id);
 
         if (error) {
           throw error;
         }
 
         toast({
-          title: t('networkDevices.updateSuccess'),
-          description: t('networkDevices.updateSuccessDesc'),
+          title: t("networkDevices.updateSuccess"),
+          description: t("networkDevices.updateSuccessDesc"),
         });
       } else {
         // Create new device in network_devices table
-        const { error } = await supabase
-          .from('network_devices')
-          .insert([{
+        const { error } = await supabase.from("network_devices").insert([
+          {
             ...deviceData,
             created_by: user.id,
-          }]);
+          },
+        ]);
 
         if (error) {
           throw error;
         }
 
         toast({
-          title: t('networkDevices.createSuccess'),
-          description: t('networkDevices.createSuccessDesc'),
+          title: t("networkDevices.createSuccess"),
+          description: t("networkDevices.createSuccessDesc"),
         });
       }
 
@@ -428,11 +471,11 @@ export const NetworkDevicesManager = () => {
 
       handleCloseDialog();
     } catch (error) {
-      console.error('Error saving network device:', error);
+      console.error("Error saving network device:", error);
       toast({
-        title: t('networkDevices.saveError'),
-        description: t('networkDevices.saveErrorDesc'),
-        variant: "destructive"
+        title: t("networkDevices.saveError"),
+        description: t("networkDevices.saveErrorDesc"),
+        variant: "destructive",
       });
     } finally {
       setSaving(false);
@@ -443,27 +486,27 @@ export const NetworkDevicesManager = () => {
   const handleDelete = async (deviceId: string) => {
     try {
       const { error } = await supabase
-        .from('network_devices')
+        .from("network_devices")
         .delete()
-        .eq('id', deviceId);
+        .eq("id", deviceId);
 
       if (error) {
         throw error;
       }
 
       toast({
-        title: t('networkDevices.deleteSuccess'),
-        description: t('networkDevices.deleteSingleSuccessDesc'),
+        title: t("networkDevices.deleteSuccess"),
+        description: t("networkDevices.deleteSingleSuccessDesc"),
       });
 
       // Reload devices from database
       await loadDevices();
     } catch (error) {
-      console.error('Error deleting network device:', error);
+      console.error("Error deleting network device:", error);
       toast({
-        title: t('networkDevices.deleteFailed'),
-        description: t('networkDevices.deleteSingleErrorDesc'),
-        variant: "destructive"
+        title: t("networkDevices.deleteFailed"),
+        description: t("networkDevices.deleteSingleErrorDesc"),
+        variant: "destructive",
       });
     }
   };
@@ -484,8 +527,8 @@ export const NetworkDevicesManager = () => {
         device_type: device.device_type,
         status: device.status,
         monthly_cost: device.monthly_cost || 0,
-        installation_date: device.installation_date || '',
-        notes: device.notes || '',
+        installation_date: device.installation_date || "",
+        notes: device.notes || "",
       });
     } else {
       setEditingDevice(null);
@@ -504,8 +547,8 @@ export const NetworkDevicesManager = () => {
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     toast({
-      title: t('networkDevices.copied'),
-      description: t('networkDevices.copiedDesc'),
+      title: t("networkDevices.copied"),
+      description: t("networkDevices.copiedDesc"),
     });
   };
 
@@ -513,11 +556,16 @@ export const NetworkDevicesManager = () => {
 
   // Get option info helpers
   const getStatusInfo = (status: string) => {
-    return statusOptions.find(opt => opt.value === status) || statusOptions[0];
+    return (
+      statusOptions.find((opt) => opt.value === status) || statusOptions[0]
+    );
   };
 
   const getDeviceTypeInfo = (type: string) => {
-    return deviceTypeOptions.find(opt => opt.value === type) || deviceTypeOptions[deviceTypeOptions.length - 1];
+    return (
+      deviceTypeOptions.find((opt) => opt.value === type) ||
+      deviceTypeOptions[deviceTypeOptions.length - 1]
+    );
   };
 
   if (loading) {
@@ -535,24 +583,20 @@ export const NetworkDevicesManager = () => {
       <div className="flex flex-col lg:flex-row justify-end items-start lg:items-center gap-4">
         <HeaderActionButtonGroup>
           {can.addNetwork() && (
-            <HeaderActionButton
-              icon={Plus}
-              onClick={() => handleOpenDialog()}
-            >
-              {t('networkDevices.addBtn')}
+            <HeaderActionButton icon={Plus} onClick={() => handleOpenDialog()}>
+              {t("networkDevices.addBtn")}
             </HeaderActionButton>
           )}
           <HeaderActionButton
             icon={showPasswords ? EyeOff : Eye}
             onClick={() => setShowPasswords(!showPasswords)}
           >
-            {showPasswords ? t('networkDevices.hidePasswords') : t('networkDevices.showPasswords')}
+            {showPasswords
+              ? t("networkDevices.hidePasswords")
+              : t("networkDevices.showPasswords")}
           </HeaderActionButton>
-          <HeaderActionButton
-            icon={RefreshCw}
-            onClick={() => loadDevices()}
-          >
-            {t('networkDevices.refresh')}
+          <HeaderActionButton icon={RefreshCw} onClick={() => loadDevices()}>
+            {t("networkDevices.refresh")}
           </HeaderActionButton>
           <TableActionButtons
             onExportCSV={() => exportCSV(devices)}
@@ -571,17 +615,25 @@ export const NetworkDevicesManager = () => {
             <AssetTableHeader
               searchValue={searchTerm}
               onSearchChange={setSearchTerm}
-              searchPlaceholder={t('networkDevices.searchPlaceholder')}
+              searchPlaceholder={t("networkDevices.searchPlaceholder")}
               filters={[
-                { value: 'all', label: t('networkDevices.allStatuses') },
-                ...statusOptions.map(opt => ({ value: opt.value, label: opt.label }))
+                { value: "all", label: t("networkDevices.allStatuses") },
+                ...statusOptions.map((opt) => ({
+                  value: opt.value,
+                  label: opt.label,
+                })),
               ]}
               activeFilter={statusFilter}
               onFilterChange={setStatusFilter}
             />
             {/* Additional type filter */}
             <div className="flex items-center gap-3 bg-slate-50 p-2 rounded-md">
-              <Label htmlFor="type-filter" className="text-sm font-medium whitespace-nowrap">{t('networkDevices.deviceType')}</Label>
+              <Label
+                htmlFor="type-filter"
+                className="text-sm font-medium whitespace-nowrap"
+              >
+                {t("networkDevices.deviceType")}
+              </Label>
               <select
                 id="type-filter"
                 title="Device type"
@@ -589,8 +641,10 @@ export const NetworkDevicesManager = () => {
                 onChange={(e) => setTypeFilter(e.target.value)}
                 className="flex-1 p-2 border border-gray-300 rounded-md text-sm bg-white"
               >
-                <option value="all">{t('networkDevices.selectAllDeviceTypes')}</option>
-                {deviceTypeOptions.map(type => (
+                <option value="all">
+                  {t("networkDevices.selectAllDeviceTypes")}
+                </option>
+                {deviceTypeOptions.map((type) => (
                   <option key={type.value} value={type.value}>
                     {type.label}
                   </option>
@@ -600,8 +654,17 @@ export const NetworkDevicesManager = () => {
           </div>
           <div className="flex items-center justify-between text-sm text-muted-foreground pt-2 border-t">
             <div className="flex items-center gap-2">
-              <span className="font-medium">{t('networkDevices.totalDevices', { count: totalCount })}</span>
-              <span>({t('networkDevices.pageText', { current: currentPage, total: totalPages })})</span>
+              <span className="font-medium">
+                {t("networkDevices.totalDevices", { count: totalCount })}
+              </span>
+              <span>
+                (
+                {t("networkDevices.pageText", {
+                  current: currentPage,
+                  total: totalPages,
+                })}
+                )
+              </span>
             </div>
           </div>
         </CardHeader>
@@ -610,14 +673,15 @@ export const NetworkDevicesManager = () => {
             <BulkActionToolbar
               selectedCount={selectedIds.size}
               totalCount={devices.length}
-              allSelected={selectedIds.size === devices.length && devices.length > 0}
+              allSelected={
+                selectedIds.size === devices.length && devices.length > 0
+              }
               onSelectAll={handleSelectAll}
               onBulkDelete={() => setShowBulkDeleteDialog(true)}
-              itemName={t('networkDevices.deviceItem')}
+              itemName={t("networkDevices.deviceItem")}
             />
           </div>
           <div className="overflow-visible">
-
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -627,12 +691,15 @@ export const NetworkDevicesManager = () => {
                       width={columnWidths.checkbox}
                       minWidth={50}
                       onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'checkbox'}
+                      isResizing={resizingColumn === "checkbox"}
                       className="w-[50px]"
                     >
                       <input
                         type="checkbox"
-                        checked={selectedIds.size === devices.length && devices.length > 0}
+                        checked={
+                          selectedIds.size === devices.length &&
+                          devices.length > 0
+                        }
                         onChange={handleSelectAll}
                         className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
                         aria-label="Select all devices"
@@ -643,80 +710,83 @@ export const NetworkDevicesManager = () => {
                       width={columnWidths.location}
                       minWidth={120}
                       onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'location'}
+                      isResizing={resizingColumn === "location"}
                     >
-                      {t('networkDevices.columns.location')}
+                      {t("networkDevices.columns.location")}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="ip_address"
                       width={columnWidths.ip_address}
                       minWidth={120}
                       onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'ip_address'}
+                      isResizing={resizingColumn === "ip_address"}
                     >
-                      {t('networkDevices.columns.ipAddress')}
+                      {t("networkDevices.columns.ipAddress")}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="wifi"
                       width={columnWidths.wifi}
                       minWidth={150}
                       onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'wifi'}
+                      isResizing={resizingColumn === "wifi"}
                     >
-                      {t('networkDevices.columns.wifiInfo')}
+                      {t("networkDevices.columns.wifiInfo")}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="isp"
                       width={columnWidths.isp}
                       minWidth={100}
                       onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'isp'}
+                      isResizing={resizingColumn === "isp"}
                     >
-                      {t('networkDevices.columns.isp')}
+                      {t("networkDevices.columns.isp")}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="device_type"
                       width={columnWidths.device_type}
                       minWidth={120}
                       onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'device_type'}
+                      isResizing={resizingColumn === "device_type"}
                     >
-                      {t('networkDevices.columns.deviceType')}
+                      {t("networkDevices.columns.deviceType")}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="status"
                       width={columnWidths.status}
                       minWidth={100}
                       onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'status'}
+                      isResizing={resizingColumn === "status"}
                     >
-                      {t('networkDevices.columns.status')}
+                      {t("networkDevices.columns.status")}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="cost"
                       width={columnWidths.cost}
                       minWidth={120}
                       onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'cost'}
+                      isResizing={resizingColumn === "cost"}
                     >
-                      {t('networkDevices.columns.cost')}
+                      {t("networkDevices.columns.cost")}
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="actions"
                       width={columnWidths.actions}
                       minWidth={120}
                       onResizeStart={handleResizeStart}
-                      isResizing={resizingColumn === 'actions'}
+                      isResizing={resizingColumn === "actions"}
                     >
-                      {t('networkDevices.columns.actions')}
+                      {t("networkDevices.columns.actions")}
                     </ResizableTableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {devices.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                        {t('networkDevices.noDevicesFound')}
+                      <TableCell
+                        colSpan={9}
+                        className="text-center py-8 text-muted-foreground"
+                      >
+                        {t("networkDevices.noDevicesFound")}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -738,7 +808,9 @@ export const NetworkDevicesManager = () => {
                           <TableCell>
                             <div className="flex items-center gap-2">
                               <MapPin className="h-4 w-4 text-muted-foreground" />
-                              <span className="font-medium">{device.location}</span>
+                              <span className="font-medium">
+                                {device.location}
+                              </span>
                             </div>
                           </TableCell>
                           <TableCell>
@@ -749,7 +821,9 @@ export const NetworkDevicesManager = () => {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => copyToClipboard(device.ip_address)}
+                                onClick={() =>
+                                  copyToClipboard(device.ip_address)
+                                }
                               >
                                 <Copy className="h-3 w-3" />
                               </Button>
@@ -759,11 +833,15 @@ export const NetworkDevicesManager = () => {
                             <div className="space-y-1">
                               <div className="flex items-center gap-2">
                                 <Wifi className="h-3 w-3 text-blue-600" />
-                                <span className="text-sm font-medium">{device.wifi_name}</span>
+                                <span className="text-sm font-medium">
+                                  {device.wifi_name}
+                                </span>
                                 <Button
                                   size="sm"
                                   variant="ghost"
-                                  onClick={() => copyToClipboard(device.wifi_name)}
+                                  onClick={() =>
+                                    copyToClipboard(device.wifi_name)
+                                  }
                                 >
                                   <Copy className="h-3 w-3" />
                                 </Button>
@@ -777,8 +855,12 @@ export const NetworkDevicesManager = () => {
                           </TableCell>
                           <TableCell>
                             <div>
-                              <div className="font-medium">{device.isp_provider}</div>
-                              <div className="text-xs text-muted-foreground">{device.service_package}</div>
+                              <div className="font-medium">
+                                {device.isp_provider}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {device.service_package}
+                              </div>
                             </div>
                           </TableCell>
                           <TableCell>
@@ -794,10 +876,9 @@ export const NetworkDevicesManager = () => {
                           </TableCell>
                           <TableCell>
                             <div className="text-sm">
-                              {device.monthly_cost ?
-                                `${(device.monthly_cost / 1000000).toFixed(1)}M VND` :
-                                '-'
-                              }
+                              {device.monthly_cost
+                                ? `${(device.monthly_cost / 1000000).toFixed(1)}M VND`
+                                : "-"}
                             </div>
                           </TableCell>
                           <TableCell>
@@ -814,26 +895,29 @@ export const NetworkDevicesManager = () => {
                               {can.deleteNetwork() && (
                                 <AlertDialog>
                                   <AlertDialogTrigger asChild>
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                    >
+                                    <Button size="sm" variant="outline">
                                       <Trash2 className="h-4 w-4" />
                                     </Button>
                                   </AlertDialogTrigger>
                                   <AlertDialogContent>
                                     <AlertDialogHeader>
-                                      <AlertDialogTitle>{t('networkDevices.confirmDelete')}</AlertDialogTitle>
+                                      <AlertDialogTitle>
+                                        {t("networkDevices.confirmDelete")}
+                                      </AlertDialogTitle>
                                       <AlertDialogDescription>
-                                        {t('networkDevices.confirmDeleteDesc', { location: device.location })}
+                                        {t("networkDevices.confirmDeleteDesc", {
+                                          location: device.location,
+                                        })}
                                       </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
-                                      <AlertDialogCancel>{t('networkDevices.cancel')}</AlertDialogCancel>
+                                      <AlertDialogCancel>
+                                        {t("networkDevices.cancel")}
+                                      </AlertDialogCancel>
                                       <AlertDialogAction
                                         onClick={() => handleDelete(device.id)}
                                       >
-                                        {t('networkDevices.delete')}
+                                        {t("networkDevices.delete")}
                                       </AlertDialogAction>
                                     </AlertDialogFooter>
                                   </AlertDialogContent>
@@ -866,20 +950,30 @@ export const NetworkDevicesManager = () => {
       </Card>
 
       {/* Bulk Delete Confirmation Dialog */}
-      <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+      <Dialog
+        open={showBulkDeleteDialog}
+        onOpenChange={setShowBulkDeleteDialog}
+      >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('networkDevices.confirmBulkDelete')}</DialogTitle>
+            <DialogTitle>{t("networkDevices.confirmBulkDelete")}</DialogTitle>
             <DialogDescription>
-              {t('networkDevices.confirmBulkDeleteDesc', { count: selectedIds.size })}
+              {t("networkDevices.confirmBulkDeleteDesc", {
+                count: selectedIds.size,
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
-              {t('networkDevices.cancel')}
+            <Button
+              variant="outline"
+              onClick={() => setShowBulkDeleteDialog(false)}
+            >
+              {t("networkDevices.cancel")}
             </Button>
             <Button variant="destructive" onClick={handleBulkDelete}>
-              {t('networkDevices.deleteSelectedDevices', { count: selectedIds.size })}
+              {t("networkDevices.deleteSelectedDevices", {
+                count: selectedIds.size,
+              })}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -890,47 +984,68 @@ export const NetworkDevicesManager = () => {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingDevice ? t('networkDevices.editDeviceTitle') : t('networkDevices.addDeviceTitle')}
+              {editingDevice
+                ? t("networkDevices.editDeviceTitle")
+                : t("networkDevices.addDeviceTitle")}
             </DialogTitle>
             <DialogDescription>
               {editingDevice
-                ? t('networkDevices.updateDeviceDesc')
-                : t('networkDevices.addDeviceDesc')
-              }
+                ? t("networkDevices.updateDeviceDesc")
+                : t("networkDevices.addDeviceDesc")}
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <Tabs defaultValue="basic" className="w-full">
               <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="basic">{t('networkDevices.tabBasic')}</TabsTrigger>
-                <TabsTrigger value="network">{t('networkDevices.tabNetwork')}</TabsTrigger>
-                <TabsTrigger value="billing">{t('networkDevices.tabBilling')}</TabsTrigger>
+                <TabsTrigger value="basic">
+                  {t("networkDevices.tabBasic")}
+                </TabsTrigger>
+                <TabsTrigger value="network">
+                  {t("networkDevices.tabNetwork")}
+                </TabsTrigger>
+                <TabsTrigger value="billing">
+                  {t("networkDevices.tabBilling")}
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="basic" className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="location">{t('networkDevices.locationRequired')}</Label>
+                    <Label htmlFor="location">
+                      {t("networkDevices.locationRequired")}
+                    </Label>
                     <Input
                       id="location"
                       value={formData.location}
-                      onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
-                      placeholder={t('networkDevices.locationPlaceholder')}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          location: e.target.value,
+                        }))
+                      }
+                      placeholder={t("networkDevices.locationPlaceholder")}
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="device_type">{t('networkDevices.deviceTypeRequired')}</Label>
+                    <Label htmlFor="device_type">
+                      {t("networkDevices.deviceTypeRequired")}
+                    </Label>
                     <select
                       id="device_type"
                       value={formData.device_type}
-                      onChange={(e) => setFormData(prev => ({ ...prev, device_type: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          device_type: e.target.value,
+                        }))
+                      }
                       className="w-full px-3 py-2 border rounded-md"
                       required
                     >
-                      {deviceTypeOptions.map(option => (
+                      {deviceTypeOptions.map((option) => (
                         <option key={option.value} value={option.value}>
                           {option.icon} {option.label}
                         </option>
@@ -939,17 +1054,21 @@ export const NetworkDevicesManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="status">{t('networkDevices.statusLabel')}</Label>
+                    <Label htmlFor="status">
+                      {t("networkDevices.statusLabel")}
+                    </Label>
                     <select
                       id="status"
                       value={formData.status}
-                      onChange={(e) => setFormData(prev => ({
-                        ...prev,
-                        status: e.target.value as FormData['status']
-                      }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          status: e.target.value as FormData["status"],
+                        }))
+                      }
                       className="w-full px-3 py-2 border rounded-md"
                     >
-                      {statusOptions.map(option => (
+                      {statusOptions.map((option) => (
                         <option key={option.value} value={option.value}>
                           {option.icon} {option.label}
                         </option>
@@ -958,12 +1077,19 @@ export const NetworkDevicesManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="installation_date">{t('networkDevices.installationDate')}</Label>
+                    <Label htmlFor="installation_date">
+                      {t("networkDevices.installationDate")}
+                    </Label>
                     <Input
                       id="installation_date"
                       type="date"
                       value={formData.installation_date}
-                      onChange={(e) => setFormData(prev => ({ ...prev, installation_date: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          installation_date: e.target.value,
+                        }))
+                      }
                     />
                   </div>
                 </div>
@@ -972,73 +1098,115 @@ export const NetworkDevicesManager = () => {
               <TabsContent value="network" className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="ip_address">{t('networkDevices.ipAddressRequired')}</Label>
+                    <Label htmlFor="ip_address">
+                      {t("networkDevices.ipAddressRequired")}
+                    </Label>
                     <Input
                       id="ip_address"
                       value={formData.ip_address}
-                      onChange={(e) => setFormData(prev => ({ ...prev, ip_address: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          ip_address: e.target.value,
+                        }))
+                      }
                       placeholder="192.168.1.1"
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="admin_username">{t('networkDevices.adminUsernameRequired')}</Label>
+                    <Label htmlFor="admin_username">
+                      {t("networkDevices.adminUsernameRequired")}
+                    </Label>
                     <Input
                       id="admin_username"
                       value={formData.admin_username}
-                      onChange={(e) => setFormData(prev => ({ ...prev, admin_username: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          admin_username: e.target.value,
+                        }))
+                      }
                       placeholder="admin"
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="admin_password">{t('networkDevices.adminPasswordRequired')}</Label>
+                    <Label htmlFor="admin_password">
+                      {t("networkDevices.adminPasswordRequired")}
+                    </Label>
                     <Input
                       id="admin_password"
                       type="password"
                       value={formData.admin_password}
-                      onChange={(e) => setFormData(prev => ({ ...prev, admin_password: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          admin_password: e.target.value,
+                        }))
+                      }
                       placeholder="••••••••"
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="wifi_name">{t('networkDevices.wifiNameRequired')}</Label>
+                    <Label htmlFor="wifi_name">
+                      {t("networkDevices.wifiNameRequired")}
+                    </Label>
                     <Input
                       id="wifi_name"
                       value={formData.wifi_name}
-                      onChange={(e) => setFormData(prev => ({ ...prev, wifi_name: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          wifi_name: e.target.value,
+                        }))
+                      }
                       placeholder="CompanyWiFi"
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="wifi_password">{t('networkDevices.wifiPasswordRequired')}</Label>
+                    <Label htmlFor="wifi_password">
+                      {t("networkDevices.wifiPasswordRequired")}
+                    </Label>
                     <Input
                       id="wifi_password"
                       type="password"
                       value={formData.wifi_password}
-                      onChange={(e) => setFormData(prev => ({ ...prev, wifi_password: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          wifi_password: e.target.value,
+                        }))
+                      }
                       placeholder="••••••••"
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="isp_provider">{t('networkDevices.ispRequired')}</Label>
+                    <Label htmlFor="isp_provider">
+                      {t("networkDevices.ispRequired")}
+                    </Label>
                     <select
                       id="isp_provider"
                       value={formData.isp_provider}
-                      onChange={(e) => setFormData(prev => ({ ...prev, isp_provider: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          isp_provider: e.target.value,
+                        }))
+                      }
                       className="w-full px-3 py-2 border rounded-md"
                       required
                     >
-                      <option value="">{t('networkDevices.selectIsp')}</option>
-                      {ispProviders.map(isp => (
+                      <option value="">{t("networkDevices.selectIsp")}</option>
+                      {ispProviders.map((isp) => (
                         <option key={isp} value={isp}>
                           {isp}
                         </option>
@@ -1048,49 +1216,69 @@ export const NetworkDevicesManager = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="service_package">{t('networkDevices.servicePackage')}</Label>
+                  <Label htmlFor="service_package">
+                    {t("networkDevices.servicePackage")}
+                  </Label>
                   <Input
                     id="service_package"
                     value={formData.service_package}
-                    onChange={(e) => setFormData(prev => ({ ...prev, service_package: e.target.value }))}
-                    placeholder={t('networkDevices.servicePackagePlaceholder')}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        service_package: e.target.value,
+                      }))
+                    }
+                    placeholder={t("networkDevices.servicePackagePlaceholder")}
                   />
                 </div>
               </TabsContent>
 
               <TabsContent value="billing" className="space-y-4">
                 <div>
-                  <Label htmlFor="monthly_cost">{t('networkDevices.monthlyCost')}</Label>
+                  <Label htmlFor="monthly_cost">
+                    {t("networkDevices.monthlyCost")}
+                  </Label>
                   <Input
                     id="monthly_cost"
                     type="number"
                     min="0"
                     value={formData.monthly_cost}
-                    onChange={(e) => setFormData(prev => ({
-                      ...prev,
-                      monthly_cost: parseInt(e.target.value) || 0
-                    }))}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        monthly_cost: parseInt(e.target.value) || 0,
+                      }))
+                    }
                     placeholder="0"
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="notes">{t('networkDevices.notes')}</Label>
+                  <Label htmlFor="notes">{t("networkDevices.notes")}</Label>
                   <Textarea
                     id="notes"
                     value={formData.notes}
-                    onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        notes: e.target.value,
+                      }))
+                    }
                     rows={6}
-                    placeholder={t('networkDevices.notesPlaceholder')}
+                    placeholder={t("networkDevices.notesPlaceholder")}
                   />
                 </div>
               </TabsContent>
             </Tabs>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleCloseDialog}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCloseDialog}
+              >
                 <X className="h-4 w-4 mr-2" />
-                {t('networkDevices.cancel')}
+                {t("networkDevices.cancel")}
               </Button>
               <Button type="submit" disabled={saving}>
                 {saving ? (
@@ -1098,7 +1286,9 @@ export const NetworkDevicesManager = () => {
                 ) : (
                   <Save className="h-4 w-4 mr-2" />
                 )}
-                {editingDevice ? t('networkDevices.update') : t('networkDevices.createNew')}
+                {editingDevice
+                  ? t("networkDevices.update")
+                  : t("networkDevices.createNew")}
               </Button>
             </DialogFooter>
           </form>

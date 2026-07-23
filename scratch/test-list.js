@@ -10,16 +10,16 @@ async function main() {
   try {
     const res = await fetch(url, {
       headers: {
-        'Authorization': `Bearer ${TOKEN}`
-      }
+        Authorization: `Bearer ${TOKEN}`,
+      },
     });
-    
+
     if (!res.ok) {
       const text = await res.text();
       console.error(`HTTP Error: ${res.status} ${res.statusText}`, text);
       return;
     }
-    
+
     const data = await res.json();
     console.log("Success! Received response.");
     console.log("Pagination:", JSON.stringify(data.pagination, null, 2));

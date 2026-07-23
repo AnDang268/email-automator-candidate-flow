@@ -51,22 +51,25 @@ Hệ thống được thiết kế theo mô hình **SPA kết hợp Edge Computi
 ## Tech Stack Details
 
 ### 1. Frontend & Mobile Wrapper
-*   **Framework**: React 18.3.1 (TypeScript 5.5)
-*   **Build Tool**: Vite 5.4.19
-*   **State & Caching**: `@tanstack/react-query` (quản lý trạng thái server-state, tự động đồng bộ và làm mới cache).
-*   **UI/UX**: Radix UI (Shadcn/ui) kết hợp Tailwind CSS. Phát triển theo tiêu chuẩn responsive Vercel Layout (max-width: 1170px, touch target tối thiểu 44px trên mobile).
-*   **Mobile App**: Capacitor 6.2 (Android wrapper), đóng gói phân hệ Wiki và Kiểm kho di động.
+
+- **Framework**: React 18.3.1 (TypeScript 5.5)
+- **Build Tool**: Vite 5.4.19
+- **State & Caching**: `@tanstack/react-query` (quản lý trạng thái server-state, tự động đồng bộ và làm mới cache).
+- **UI/UX**: Radix UI (Shadcn/ui) kết hợp Tailwind CSS. Phát triển theo tiêu chuẩn responsive Vercel Layout (max-width: 1170px, touch target tối thiểu 44px trên mobile).
+- **Mobile App**: Capacitor 6.2 (Android wrapper), đóng gói phân hệ Wiki và Kiểm kho di động.
 
 ### 2. Backend & Database
-*   **Database**: Supabase PostgreSQL (RLS Policies enabled trên tất cả các bảng dữ liệu).
-*   **Auth**: Supabase Auth (quản lý người dùng, phân phối token JWT bảo mật).
-*   **Storage**: Supabase Storage lưu trữ tài liệu CV (`cv-uploads`), tài liệu Wiki/DocSign, ảnh chữ ký biên bản bàn giao (`handovers`).
+
+- **Database**: Supabase PostgreSQL (RLS Policies enabled trên tất cả các bảng dữ liệu).
+- **Auth**: Supabase Auth (quản lý người dùng, phân phối token JWT bảo mật).
+- **Storage**: Supabase Storage lưu trữ tài liệu CV (`cv-uploads`), tài liệu Wiki/DocSign, ảnh chữ ký biên bản bàn giao (`handovers`).
 
 ### 3. Integration & Middleware
-*   **Email Sending**: Express Server sử dụng `nodemailer` kết nối với dịch vụ Gmail SMTP (cấu hình qua Gmail App Password).
-*   **AI Models**: Google Generative AI (Gemini Flash/Pro) được sử dụng để phân tích CV và hỗ trợ soạn email cá nhân hóa.
-*   **PDF/Image Parsing**: `pdfjs-dist` trích xuất text từ file PDF; `tesseract.js` hỗ trợ nhận dạng chữ (OCR) đối với CV dạng ảnh.
-*   **QR/Barcode**: `qrcode.react` dùng để tạo mã QR động; `@zxing/library` và `html5-qrcode` dùng để giải mã vạch quét bằng camera.
+
+- **Email Sending**: Express Server sử dụng `nodemailer` kết nối với dịch vụ Gmail SMTP (cấu hình qua Gmail App Password).
+- **AI Models**: Google Generative AI (Gemini Flash/Pro) được sử dụng để phân tích CV và hỗ trợ soạn email cá nhân hóa.
+- **PDF/Image Parsing**: `pdfjs-dist` trích xuất text từ file PDF; `tesseract.js` hỗ trợ nhận dạng chữ (OCR) đối với CV dạng ảnh.
+- **QR/Barcode**: `qrcode.react` dùng để tạo mã QR động; `@zxing/library` và `html5-qrcode` dùng để giải mã vạch quét bằng camera.
 
 ---
 
@@ -232,22 +235,22 @@ src/
 
 Ánh xạ chi tiết giữa Giao diện người dùng (UI Page) và các Bảng dữ liệu chính (PostgreSQL Tables):
 
-| Phân hệ (Module) | Giao diện chính (UI Page) | Bảng dữ liệu chính (Primary Tables) | Bảng dữ liệu liên quan (Related Tables) |
-| :--- | :--- | :--- | :--- |
-| **Tuyển dụng** | `HRDashboard.tsx`, `CandidateDetailPage.tsx` | `candidates`, `applications` | `candidate_profiles`, `candidate_evaluations`, `positions`, `departments` |
-| **Hồ sơ Ứng viên** | `CandidateDetailPage.tsx` | `candidate_profiles` | `documents` (CV File) |
-| **Lịch phỏng vấn** | `CalendarPage.tsx` | `interview_schedules` | `company_contacts` (Interviewer) |
-| **Tài sản IT** | `AssetManagement.tsx`, `AssetDetailView.tsx` | `basic_assets` | `asset_maintenance_logs`, `asset_history` |
-| **Tài nguyên** | `UserResourceManagement.tsx` | `user_resources` | `profiles`, `asset_relationships` |
-| **Hợp đồng** | `ContractManagement.tsx` | `contracts` | `notification_queue`, `notification_logs` |
-| **Bàn giao** | `HandoverSigningPage.tsx` | `asset_handovers` | `basic_assets`, `user_resources` |
-| **In ấn** | `BulkQrPrintingPage.tsx`, `LabelPrintingPage.tsx`| `printing_products` | `printing_templates`, `printing_logs` |
-| **Quản lý Kho** | `MobileTicketManager.tsx`, `DesktopScannerPage.tsx` | `inventory_tickets` | `inventory_warehouses`, `scan_history` |
-| **Wiki nội bộ** | `WikiList.tsx`, `WikiDetail.tsx` | `wiki_posts` | `wiki_post_views`, `wiki_notification_reads` |
-| **Ký số chính sách**| `WikiSigningPage.tsx`, `WikiDocComposerPage.tsx` | `docsign_templates` | `signatures`, `acknowledgments` |
-| **Bình chọn** | `ImprovedVotingDashboard.tsx`, `VotingAdmin.tsx` | `vote_acts`, `vote_judges` | `vote_scores`, `vote_detailed_scores`, `vote_scoring_criteria` |
-| **Phân quyền** | `PermissionManagement.tsx`, `UserManagement.tsx` | `user_roles`, `role_permissions` | `roles`, `permissions`, `user_permissions` |
-| **Hệ thống** | `SettingsPage.tsx`, `EmailConfig.tsx` | `app_config`, `company_info` | `company_contacts`, `credentials_vault` |
+| Phân hệ (Module)     | Giao diện chính (UI Page)                           | Bảng dữ liệu chính (Primary Tables) | Bảng dữ liệu liên quan (Related Tables)                                   |
+| :------------------- | :-------------------------------------------------- | :---------------------------------- | :------------------------------------------------------------------------ |
+| **Tuyển dụng**       | `HRDashboard.tsx`, `CandidateDetailPage.tsx`        | `candidates`, `applications`        | `candidate_profiles`, `candidate_evaluations`, `positions`, `departments` |
+| **Hồ sơ Ứng viên**   | `CandidateDetailPage.tsx`                           | `candidate_profiles`                | `documents` (CV File)                                                     |
+| **Lịch phỏng vấn**   | `CalendarPage.tsx`                                  | `interview_schedules`               | `company_contacts` (Interviewer)                                          |
+| **Tài sản IT**       | `AssetManagement.tsx`, `AssetDetailView.tsx`        | `basic_assets`                      | `asset_maintenance_logs`, `asset_history`                                 |
+| **Tài nguyên**       | `UserResourceManagement.tsx`                        | `user_resources`                    | `profiles`, `asset_relationships`                                         |
+| **Hợp đồng**         | `ContractManagement.tsx`                            | `contracts`                         | `notification_queue`, `notification_logs`                                 |
+| **Bàn giao**         | `HandoverSigningPage.tsx`                           | `asset_handovers`                   | `basic_assets`, `user_resources`                                          |
+| **In ấn**            | `BulkQrPrintingPage.tsx`, `LabelPrintingPage.tsx`   | `printing_products`                 | `printing_templates`, `printing_logs`                                     |
+| **Quản lý Kho**      | `MobileTicketManager.tsx`, `DesktopScannerPage.tsx` | `inventory_tickets`                 | `inventory_warehouses`, `scan_history`                                    |
+| **Wiki nội bộ**      | `WikiList.tsx`, `WikiDetail.tsx`                    | `wiki_posts`                        | `wiki_post_views`, `wiki_notification_reads`                              |
+| **Ký số chính sách** | `WikiSigningPage.tsx`, `WikiDocComposerPage.tsx`    | `docsign_templates`                 | `signatures`, `acknowledgments`                                           |
+| **Bình chọn**        | `ImprovedVotingDashboard.tsx`, `VotingAdmin.tsx`    | `vote_acts`, `vote_judges`          | `vote_scores`, `vote_detailed_scores`, `vote_scoring_criteria`            |
+| **Phân quyền**       | `PermissionManagement.tsx`, `UserManagement.tsx`    | `user_roles`, `role_permissions`    | `roles`, `permissions`, `user_permissions`                                |
+| **Hệ thống**         | `SettingsPage.tsx`, `EmailConfig.tsx`               | `app_config`, `company_info`        | `company_contacts`, `credentials_vault`                                   |
 
 ---
 

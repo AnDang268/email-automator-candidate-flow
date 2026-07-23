@@ -10,11 +10,14 @@
 // import { basicAssetsImportConfig } from '@/config/unifiedImportConfigs'
 
 interface ImportExportToolbarProps {
-  categoryFilter: string
-  onImportComplete?: () => void
+  categoryFilter: string;
+  onImportComplete?: () => void;
 }
 
-export function ImportExportToolbar({ categoryFilter, onImportComplete }: ImportExportToolbarProps) {
+export function ImportExportToolbar({
+  categoryFilter,
+  onImportComplete,
+}: ImportExportToolbarProps) {
   // TEMPORARILY DISABLED: Causing bundling errors
   // Return empty div for now
   return (
@@ -33,5 +36,5 @@ export function ImportExportToolbar({ categoryFilter, onImportComplete }: Import
         importConfig={config}
       /> */}
     </div>
-  )
+  );
 }

@@ -1,12 +1,12 @@
 /**
  * 🔄 LocalStorage Migration Service
- * 
+ *
  * Service để migrate data từ localStorage sang database
  * Đảm bảo không mất dữ liệu existing user data
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { logger } from '@/utils/logger';
+import { supabase } from "@/integrations/supabase/client";
+import { logger } from "@/utils/logger";
 
 export interface MigrationResult {
   success: boolean;
@@ -17,33 +17,32 @@ export interface MigrationResult {
 }
 
 export class LocalStorageMigrationService {
-  
   /**
    * Get all localStorage keys that contain app data
    */
   static getAppDataKeys(): string[] {
     const appKeys: string[] = [];
-    
-    if (typeof localStorage === 'undefined') {
+
+    if (typeof localStorage === "undefined") {
       return appKeys;
     }
-    
+
     // Known app data keys to migrate
     const knownKeys = [
-      'networkDevices',
-      'contracts',
-      'ai_config',
-      'app_logs',
+      "networkDevices",
+      "contracts",
+      "ai_config",
+      "app_logs",
       // Add more keys as needed
     ];
-    
+
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && knownKeys.includes(key)) {
         appKeys.push(key);
       }
     }
-    
+
     return appKeys;
   }
 
@@ -52,13 +51,13 @@ export class LocalStorageMigrationService {
    */
   static async migrateNetworkDevices(): Promise<MigrationResult> {
     try {
-      const stored = localStorage.getItem('networkDevices');
+      const stored = localStorage.getItem("networkDevices");
       if (!stored) {
         return {
           success: true,
           migrated_items: 0,
           skipped_items: 0,
-          details: { message: 'No network devices data found in localStorage' }
+          details: { message: "No network devices data found in localStorage" },
         };
       }
 
@@ -68,7 +67,7 @@ export class LocalStorageMigrationService {
           success: true,
           migrated_items: 0,
           skipped_items: 0,
-          details: { message: 'No valid network devices data to migrate' }
+          details: { message: "No valid network devices data to migrate" },
         };
       }
 
@@ -80,9 +79,9 @@ export class LocalStorageMigrationService {
         try {
           // Check if device already exists
           const { data: existing } = await supabase
-            .from('network_infrastructure')
-            .select('id')
-            .eq('ip_address', device.ip_address)
+            .from("network_infrastructure")
+            .select("id")
+            .eq("ip_address", device.ip_address)
             .single();
 
           if (existing) {
@@ -92,35 +91,36 @@ export class LocalStorageMigrationService {
 
           // Map localStorage data to database schema
           const networkData = {
-            location: device.location || 'Unknown',
+            location: device.location || "Unknown",
             ip_address: device.ip_address,
-            admin_username: device.admin_username || 'admin',
-            admin_password: '••••••••', // Security: Don't migrate actual passwords
+            admin_username: device.admin_username || "admin",
+            admin_password: "••••••••", // Security: Don't migrate actual passwords
             wifi_name: device.wifi_name,
-            wifi_password: '••••••••', // Security: Don't migrate actual passwords
-            isp_provider: device.isp_provider || 'Unknown',
-            service_package: device.service_package || 'Unknown',
+            wifi_password: "••••••••", // Security: Don't migrate actual passwords
+            isp_provider: device.isp_provider || "Unknown",
+            service_package: device.service_package || "Unknown",
             device_type: this.mapDeviceType(device.device_type),
             status: this.mapNetworkStatus(device.status),
             monthly_cost: device.monthly_cost || 0,
-            installation_date: device.installation_date || new Date().toISOString().split('T')[0],
-            notes: `Migrated from localStorage. Original notes: ${device.notes || 'N/A'}`,
+            installation_date:
+              device.installation_date ||
+              new Date().toISOString().split("T")[0],
+            notes: `Migrated from localStorage. Original notes: ${device.notes || "N/A"}`,
             created_at: device.created_at || new Date().toISOString(),
             updated_at: device.updated_at || new Date().toISOString(),
           };
 
           const { error } = await supabase
-            .from('network_infrastructure')
+            .from("network_infrastructure")
             .insert([networkData]);
 
           if (error) throw error;
-          
-          migrated++;
 
+          migrated++;
         } catch (deviceError) {
           skipped++;
           errors.push(`Device ${device.ip_address}: ${deviceError.message}`);
-          logger.error('Error migrating network device:', deviceError);
+          logger.error("Error migrating network device:", deviceError);
         }
       }
 
@@ -128,21 +128,20 @@ export class LocalStorageMigrationService {
         success: errors.length === 0,
         migrated_items: migrated,
         skipped_items: skipped,
-        error_message: errors.length > 0 ? errors.join('; ') : undefined,
+        error_message: errors.length > 0 ? errors.join("; ") : undefined,
         details: {
           total_devices: devices.length,
-          errors: errors
-        }
+          errors: errors,
+        },
       };
-
     } catch (error) {
-      logger.error('Failed to migrate network devices:', error);
+      logger.error("Failed to migrate network devices:", error);
       return {
         success: false,
         migrated_items: 0,
         skipped_items: 0,
         error_message: error.message,
-        details: { fatal_error: true }
+        details: { fatal_error: true },
       };
     }
   }
@@ -152,13 +151,13 @@ export class LocalStorageMigrationService {
    */
   static async migrateContracts(): Promise<MigrationResult> {
     try {
-      const stored = localStorage.getItem('contracts');
+      const stored = localStorage.getItem("contracts");
       if (!stored) {
         return {
           success: true,
           migrated_items: 0,
           skipped_items: 0,
-          details: { message: 'No contracts data found in localStorage' }
+          details: { message: "No contracts data found in localStorage" },
         };
       }
 
@@ -168,7 +167,7 @@ export class LocalStorageMigrationService {
           success: true,
           migrated_items: 0,
           skipped_items: 0,
-          details: { message: 'No valid contracts data to migrate' }
+          details: { message: "No valid contracts data to migrate" },
         };
       }
 
@@ -178,11 +177,11 @@ export class LocalStorageMigrationService {
 
       for (const contract of contracts) {
         try {
-          // Check if contract already exists  
+          // Check if contract already exists
           const { data: existing } = await supabase
-            .from('contracts_services')
-            .select('id')
-            .eq('contract_number', contract.contract_number || contract.id)
+            .from("contracts_services")
+            .select("id")
+            .eq("contract_number", contract.contract_number || contract.id)
             .single();
 
           if (existing) {
@@ -197,34 +196,37 @@ export class LocalStorageMigrationService {
             provider_name: contract.provider_name || contract.provider,
             contract_type: this.mapContractType(contract.type),
             status: this.mapContractStatus(contract.status),
-            start_date: contract.start_date || new Date().toISOString().split('T')[0],
+            start_date:
+              contract.start_date || new Date().toISOString().split("T")[0],
             end_date: contract.end_date,
             monthly_cost: contract.monthly_cost || contract.cost || 0,
-            total_value: contract.total_value || (contract.monthly_cost * 12) || 0,
-            description: contract.description || 'Migrated from localStorage',
-            terms_conditions: contract.terms || 'Original terms not available',
+            total_value:
+              contract.total_value || contract.monthly_cost * 12 || 0,
+            description: contract.description || "Migrated from localStorage",
+            terms_conditions: contract.terms || "Original terms not available",
             contact_person: contract.contact_person,
             contact_email: contract.contact_email,
             contact_phone: contract.contact_phone,
             renewal_notice_days: contract.renewal_notice_days || 30,
             auto_renewal: contract.auto_renewal || false,
-            notes: `Migrated from localStorage. ${contract.notes || ''}`.trim(),
+            notes: `Migrated from localStorage. ${contract.notes || ""}`.trim(),
             created_at: contract.created_at || new Date().toISOString(),
             updated_at: contract.updated_at || new Date().toISOString(),
           };
 
           const { error } = await supabase
-            .from('contracts_services')
+            .from("contracts_services")
             .insert([contractData]);
 
           if (error) throw error;
-          
-          migrated++;
 
+          migrated++;
         } catch (contractError) {
           skipped++;
-          errors.push(`Contract ${contract.contract_number || contract.id}: ${contractError.message}`);
-          logger.error('Error migrating contract:', contractError);
+          errors.push(
+            `Contract ${contract.contract_number || contract.id}: ${contractError.message}`,
+          );
+          logger.error("Error migrating contract:", contractError);
         }
       }
 
@@ -232,21 +234,20 @@ export class LocalStorageMigrationService {
         success: errors.length === 0,
         migrated_items: migrated,
         skipped_items: skipped,
-        error_message: errors.length > 0 ? errors.join('; ') : undefined,
+        error_message: errors.length > 0 ? errors.join("; ") : undefined,
         details: {
           total_contracts: contracts.length,
-          errors: errors
-        }
+          errors: errors,
+        },
       };
-
     } catch (error) {
-      logger.error('Failed to migrate contracts:', error);
+      logger.error("Failed to migrate contracts:", error);
       return {
         success: false,
         migrated_items: 0,
         skipped_items: 0,
         error_message: error.message,
-        details: { fatal_error: true }
+        details: { fatal_error: true },
       };
     }
   }
@@ -264,13 +265,13 @@ export class LocalStorageMigrationService {
     };
   }> {
     try {
-      logger.info('🔄 Starting localStorage to database migration...');
+      logger.info("🔄 Starting localStorage to database migration...");
 
       const results: Record<string, MigrationResult> = {};
 
       // Migrate network devices
       results.networkDevices = await this.migrateNetworkDevices();
-      
+
       // Migrate contracts
       results.contracts = await this.migrateContracts();
 
@@ -282,7 +283,7 @@ export class LocalStorageMigrationService {
       for (const [key, result] of Object.entries(results)) {
         totalMigrated += result.migrated_items;
         totalSkipped += result.skipped_items;
-        
+
         if (result.error_message) {
           allErrors.push(`${key}: ${result.error_message}`);
         }
@@ -290,7 +291,9 @@ export class LocalStorageMigrationService {
 
       const overallSuccess = allErrors.length === 0;
 
-      logger.info(`✅ Migration completed: ${totalMigrated} migrated, ${totalSkipped} skipped`);
+      logger.info(
+        `✅ Migration completed: ${totalMigrated} migrated, ${totalSkipped} skipped`,
+      );
 
       return {
         success: overallSuccess,
@@ -298,12 +301,11 @@ export class LocalStorageMigrationService {
         summary: {
           total_migrated: totalMigrated,
           total_skipped: totalSkipped,
-          errors: allErrors
-        }
+          errors: allErrors,
+        },
       };
-
     } catch (error) {
-      logger.error('Fatal error during migration:', error);
+      logger.error("Fatal error during migration:", error);
       throw error;
     }
   }
@@ -311,18 +313,20 @@ export class LocalStorageMigrationService {
   /**
    * Cleanup localStorage after successful migration
    */
-  static async cleanupLocalStorage(migrationResults: Record<string, MigrationResult>): Promise<void> {
+  static async cleanupLocalStorage(
+    migrationResults: Record<string, MigrationResult>,
+  ): Promise<void> {
     try {
       const keysToClean: string[] = [];
 
       // Only clean keys that were successfully migrated
       for (const [key, result] of Object.entries(migrationResults)) {
         if (result.success && result.migrated_items > 0) {
-          if (key === 'networkDevices') {
-            keysToClean.push('networkDevices');
+          if (key === "networkDevices") {
+            keysToClean.push("networkDevices");
           }
-          if (key === 'contracts') {
-            keysToClean.push('contracts');
+          if (key === "contracts") {
+            keysToClean.push("contracts");
           }
         }
       }
@@ -333,11 +337,12 @@ export class LocalStorageMigrationService {
       }
 
       if (keysToClean.length > 0) {
-        logger.info(`✅ Cleaned ${keysToClean.length} localStorage keys after successful migration`);
+        logger.info(
+          `✅ Cleaned ${keysToClean.length} localStorage keys after successful migration`,
+        );
       }
-
     } catch (error) {
-      logger.error('Error during localStorage cleanup:', error);
+      logger.error("Error during localStorage cleanup:", error);
       // Don't throw - cleanup is not critical
     }
   }
@@ -347,43 +352,43 @@ export class LocalStorageMigrationService {
    */
   private static mapDeviceType(type: string): string {
     const typeMap: Record<string, string> = {
-      'ROUTER': 'router',
-      'SWITCH': 'switch',
-      'ACCESS_POINT': 'access_point',
-      'MODEM': 'modem',
-      'FIREWALL': 'firewall'
+      ROUTER: "router",
+      SWITCH: "switch",
+      ACCESS_POINT: "access_point",
+      MODEM: "modem",
+      FIREWALL: "firewall",
     };
-    return typeMap[type] || 'router';
+    return typeMap[type] || "router";
   }
 
   private static mapNetworkStatus(status: string): string {
     const statusMap: Record<string, string> = {
-      'ACTIVE': 'active',
-      'INACTIVE': 'inactive',
-      'MAINTENANCE': 'maintenance',
-      'FAILED': 'failed'
+      ACTIVE: "active",
+      INACTIVE: "inactive",
+      MAINTENANCE: "maintenance",
+      FAILED: "failed",
     };
-    return statusMap[status] || 'active';
+    return statusMap[status] || "active";
   }
 
   private static mapContractType(type: string): string {
     const typeMap: Record<string, string> = {
-      'SERVICE': 'service_contract',
-      'MAINTENANCE': 'maintenance_contract',
-      'LICENSE': 'license_agreement',
-      'SUBSCRIPTION': 'subscription'
+      SERVICE: "service_contract",
+      MAINTENANCE: "maintenance_contract",
+      LICENSE: "license_agreement",
+      SUBSCRIPTION: "subscription",
     };
-    return typeMap[type] || 'service_contract';
+    return typeMap[type] || "service_contract";
   }
 
   private static mapContractStatus(status: string): string {
     const statusMap: Record<string, string> = {
-      'ACTIVE': 'active',
-      'EXPIRED': 'expired',
-      'PENDING': 'pending',
-      'CANCELLED': 'cancelled'
+      ACTIVE: "active",
+      EXPIRED: "expired",
+      PENDING: "pending",
+      CANCELLED: "cancelled",
     };
-    return statusMap[status] || 'active';
+    return statusMap[status] || "active";
   }
 }
 

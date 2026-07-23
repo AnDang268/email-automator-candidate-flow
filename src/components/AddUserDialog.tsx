@@ -51,16 +51,19 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
           .replace(/[^a-z0-9]/g, ""); // Keep only alphanumeric
         const randomSuffix = Math.floor(Math.random() * 10000);
         const dummyEmail = `${cleanName}${randomSuffix}@no-email.local`;
-        setFormData(prev => ({ ...prev, email: dummyEmail }));
+        setFormData((prev) => ({ ...prev, email: dummyEmail }));
       } else {
         // Fallback if no name yet
         const randomId = Math.random().toString(36).substring(7);
-        setFormData(prev => ({ ...prev, email: `user${randomId}@no-email.local` }));
+        setFormData((prev) => ({
+          ...prev,
+          email: `user${randomId}@no-email.local`,
+        }));
       }
     } else {
       // Clear email when unchecked, but only if it looks like a dummy email
       if (formData.email.endsWith("@no-email.local")) {
-        setFormData(prev => ({ ...prev, email: "" }));
+        setFormData((prev) => ({ ...prev, email: "" }));
       }
     }
   }, [noEmail, formData.full_name]);
@@ -89,18 +92,22 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
 
       // Use secure Edge Function to create user
       try {
-        const { data, error } = await supabase.functions.invoke('admin-create-user', {
-          body: {
-            email: formData.email,
-            password: formData.password,
-            fullName: formData.full_name,
-            role: formData.role,
-            // No employeeId or employeeCode for manual creation
+        const { data, error } = await supabase.functions.invoke(
+          "admin-create-user",
+          {
+            body: {
+              email: formData.email,
+              password: formData.password,
+              fullName: formData.full_name,
+              role: formData.role,
+              // No employeeId or employeeCode for manual creation
+            },
           },
-        });
+        );
 
         if (error) throw error;
-        if (data && !data.success) throw new Error(data.message || 'Unknown error');
+        if (data && !data.success)
+          throw new Error(data.message || "Unknown error");
 
         toast.success("Tạo người dùng thành công");
         setFormData({ email: "", full_name: "", role: "user", password: "" });
@@ -110,9 +117,11 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
         setTimeout(() => {
           onUserAdded();
         }, 500);
-
       } catch (adminError) {
-        console.warn("Admin API not available, creating invite instead:", adminError);
+        console.warn(
+          "Admin API not available, creating invite instead:",
+          adminError,
+        );
 
         // Fallback: Send invitation email instead
         const { error } = await supabase.auth.signInWithOtp({
@@ -123,29 +132,34 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
               full_name: formData.full_name,
               role: formData.role,
               role_code: "user",
-            }
-          }
+            },
+          },
         });
 
         if (error) {
           throw error;
         }
 
-        toast.success(`Đã gửi email mời tham gia đến ${formData.email}. Họ sẽ cần kiểm tra email để thiết lập tài khoản.`);
+        toast.success(
+          `Đã gửi email mời tham gia đến ${formData.email}. Họ sẽ cần kiểm tra email để thiết lập tài khoản.`,
+        );
         setFormData({ email: "", full_name: "", role: "user", password: "" });
         setOpen(false);
 
         // Don't call onUserAdded since user isn't created yet
       }
-
     } catch (error: unknown) {
       console.error("User creation error:", error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
 
       // Handle specific errors
-      if (errorMessage.includes('404') || errorMessage.includes('NOT_FOUND')) {
+      if (errorMessage.includes("404") || errorMessage.includes("NOT_FOUND")) {
         toast.error("Lỗi kết nối. Vui lòng thử lại sau.");
-      } else if (errorMessage.includes('already exists') || errorMessage.includes('duplicate')) {
+      } else if (
+        errorMessage.includes("already exists") ||
+        errorMessage.includes("duplicate")
+      ) {
         toast.error("Email này đã tồn tại trong hệ thống.");
       } else {
         toast.error("Có lỗi xảy ra: " + errorMessage);
@@ -164,13 +178,14 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
     setLoading(true);
     try {
       // Generate activation token
-      const activationToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+      const activationToken =
+        Math.random().toString(36).substring(2) + Date.now().toString(36);
 
       // Use new AuthEmailService for production email sending
       const success = await AuthEmailService.sendActivationEmail(
         formData.email,
         formData.full_name,
-        activationToken
+        activationToken,
       );
 
       if (success) {
@@ -269,7 +284,10 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
               <SelectTrigger className="w-full" id="email">
                 <SelectValue placeholder="Chọn quyền" />
               </SelectTrigger>
-              <SelectContent align="start" className="w-full min-w-[--radix-select-trigger-width]">
+              <SelectContent
+                align="start"
+                className="w-full min-w-[--radix-select-trigger-width]"
+              >
                 <SelectItem value="user">👀 User</SelectItem>
                 <SelectItem value="hr_staff">👥 HR Staff</SelectItem>
                 <SelectItem value="hr_admin">🛡️ HR Admin</SelectItem>

@@ -13,13 +13,13 @@
   max-width: 1440px;
   margin-left: auto;
   margin-right: auto;
-  padding-left: 1rem;  /* 16px mobile */
+  padding-left: 1rem; /* 16px mobile */
   padding-right: 1rem;
 }
 
 @media (min-width: 768px) {
   .container-main {
-    padding-left: 1.5rem;  /* 24px tablet+ */
+    padding-left: 1.5rem; /* 24px tablet+ */
     padding-right: 1.5rem;
   }
 }
@@ -95,32 +95,83 @@
 }
 
 /* Column Spans - Desktop */
-.col-1  { grid-column: span 1; }
-.col-2  { grid-column: span 2; }
-.col-3  { grid-column: span 3; }
-.col-4  { grid-column: span 4; }
-.col-5  { grid-column: span 5; }
-.col-6  { grid-column: span 6; }
-.col-7  { grid-column: span 7; }
-.col-8  { grid-column: span 8; }
-.col-9  { grid-column: span 9; }
-.col-10 { grid-column: span 10; }
-.col-11 { grid-column: span 11; }
-.col-12 { grid-column: span 12; }
+.col-1 {
+  grid-column: span 1;
+}
+.col-2 {
+  grid-column: span 2;
+}
+.col-3 {
+  grid-column: span 3;
+}
+.col-4 {
+  grid-column: span 4;
+}
+.col-5 {
+  grid-column: span 5;
+}
+.col-6 {
+  grid-column: span 6;
+}
+.col-7 {
+  grid-column: span 7;
+}
+.col-8 {
+  grid-column: span 8;
+}
+.col-9 {
+  grid-column: span 9;
+}
+.col-10 {
+  grid-column: span 10;
+}
+.col-11 {
+  grid-column: span 11;
+}
+.col-12 {
+  grid-column: span 12;
+}
 
 /* Column Spans - Tablet (6-column) */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .col-1, .col-2 { grid-column: span 1; }
-  .col-3, .col-4 { grid-column: span 2; }
-  .col-5, .col-6 { grid-column: span 3; }
-  .col-7, .col-8, .col-9 { grid-column: span 4; }
-  .col-10, .col-11, .col-12 { grid-column: span 6; }
+  .col-1,
+  .col-2 {
+    grid-column: span 1;
+  }
+  .col-3,
+  .col-4 {
+    grid-column: span 2;
+  }
+  .col-5,
+  .col-6 {
+    grid-column: span 3;
+  }
+  .col-7,
+  .col-8,
+  .col-9 {
+    grid-column: span 4;
+  }
+  .col-10,
+  .col-11,
+  .col-12 {
+    grid-column: span 6;
+  }
 }
 
 /* Column Spans - Mobile (stack all) */
 @media (max-width: 767px) {
-  .col-1, .col-2, .col-3, .col-4, .col-5, .col-6,
-  .col-7, .col-8, .col-9, .col-10, .col-11, .col-12 {
+  .col-1,
+  .col-2,
+  .col-3,
+  .col-4,
+  .col-5,
+  .col-6,
+  .col-7,
+  .col-8,
+  .col-9,
+  .col-10,
+  .col-11,
+  .col-12 {
     grid-column: span 1;
   }
 }
@@ -131,8 +182,8 @@
 
 /* Desktop minimum: 32px × 32px */
 .touch-target {
-  min-height: 2rem;    /* 32px */
-  min-width: 2rem;     /* 32px */
+  min-height: 2rem; /* 32px */
+  min-width: 2rem; /* 32px */
 }
 
 /* Mobile minimum: 44px × 44px (iOS/Android standard) */
@@ -143,7 +194,7 @@
   a[role="button"],
   [role="button"] {
     min-height: 2.75rem; /* 44px */
-    min-width: 2.75rem;  /* 44px */
+    min-width: 2.75rem; /* 44px */
   }
 
   /* Inputs minimum height */
@@ -151,18 +202,18 @@
   select,
   textarea,
   .input {
-    min-height: 3rem;    /* 48px */
-    font-size: 1rem;     /* 16px - prevent iOS zoom */
+    min-height: 3rem; /* 48px */
+    font-size: 1rem; /* 16px - prevent iOS zoom */
   }
 
   /* Buttons padding */
   button,
   .btn {
-    padding-top: 0.75rem;    /* 12px */
+    padding-top: 0.75rem; /* 12px */
     padding-bottom: 0.75rem; /* 12px */
-    padding-left: 1.25rem;   /* 20px */
-    padding-right: 1.25rem;  /* 20px */
-    font-size: 1rem;         /* 16px - prevent iOS zoom */
+    padding-left: 1.25rem; /* 20px */
+    padding-right: 1.25rem; /* 20px */
+    font-size: 1rem; /* 16px - prevent iOS zoom */
   }
 }
 
@@ -171,8 +222,8 @@
   .btn-icon,
   button[aria-label] {
     min-height: 2.75rem; /* 44px */
-    min-width: 2.75rem;  /* 44px */
-    padding: 0.625rem;   /* 10px */
+    min-width: 2.75rem; /* 44px */
+    padding: 0.625rem; /* 10px */
   }
 }
 
@@ -182,32 +233,32 @@
 
 /* Section Spacing - Responsive */
 .section-spacing {
-  padding-top: 2rem;    /* 32px mobile */
+  padding-top: 2rem; /* 32px mobile */
   padding-bottom: 2rem;
 }
 
 @media (min-width: 768px) {
   .section-spacing {
-    padding-top: 3rem;    /* 48px tablet */
+    padding-top: 3rem; /* 48px tablet */
     padding-bottom: 3rem;
   }
 }
 
 @media (min-width: 1024px) {
   .section-spacing {
-    padding-top: 4rem;    /* 64px desktop */
+    padding-top: 4rem; /* 64px desktop */
     padding-bottom: 4rem;
   }
 }
 
 /* Card Spacing - Responsive */
 .card-spacing {
-  padding: 1rem;        /* 16px mobile */
+  padding: 1rem; /* 16px mobile */
 }
 
 @media (min-width: 768px) {
   .card-spacing {
-    padding: 1.5rem;    /* 24px desktop */
+    padding: 1.5rem; /* 24px desktop */
   }
 }
 
@@ -217,7 +268,7 @@
 
 /* Display Text - Hero headings */
 .text-display {
-  font-size: 2.25rem;           /* 36px mobile */
+  font-size: 2.25rem; /* 36px mobile */
   line-height: 1.1;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -225,13 +276,13 @@
 
 @media (min-width: 1024px) {
   .text-display {
-    font-size: 3rem;            /* 48px desktop */
+    font-size: 3rem; /* 48px desktop */
   }
 }
 
 /* H1 - Page titles */
 .text-h1 {
-  font-size: 1.875rem;          /* 30px mobile */
+  font-size: 1.875rem; /* 30px mobile */
   line-height: 1.2;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -239,13 +290,13 @@
 
 @media (min-width: 1024px) {
   .text-h1 {
-    font-size: 2.25rem;         /* 36px desktop */
+    font-size: 2.25rem; /* 36px desktop */
   }
 }
 
 /* H2 - Section titles */
 .text-h2 {
-  font-size: 1.5rem;            /* 24px mobile */
+  font-size: 1.5rem; /* 24px mobile */
   line-height: 1.3;
   font-weight: 600;
   letter-spacing: -0.015em;
@@ -253,13 +304,13 @@
 
 @media (min-width: 1024px) {
   .text-h2 {
-    font-size: 1.875rem;        /* 30px desktop */
+    font-size: 1.875rem; /* 30px desktop */
   }
 }
 
 /* H3 - Subsection titles */
 .text-h3 {
-  font-size: 1.25rem;           /* 20px mobile */
+  font-size: 1.25rem; /* 20px mobile */
   line-height: 1.4;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -267,13 +318,13 @@
 
 @media (min-width: 1024px) {
   .text-h3 {
-    font-size: 1.5rem;          /* 24px desktop */
+    font-size: 1.5rem; /* 24px desktop */
   }
 }
 
 /* Body text - Always 16px minimum (prevent iOS zoom) */
 .text-body {
-  font-size: 1rem;              /* 16px */
+  font-size: 1rem; /* 16px */
   line-height: 1.6;
   letter-spacing: -0.01em;
 }
@@ -312,15 +363,17 @@ textarea:focus:not(:focus-visible),
   background: white;
   border: 1px solid hsl(210 20% 90%);
   border-radius: 0.75rem; /* 12px */
-  padding: 1.5rem;        /* 24px desktop */
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1),
-              0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  padding: 1.5rem; /* 24px desktop */
+  box-shadow:
+    0 1px 3px 0 rgba(0, 0, 0, 0.1),
+    0 1px 2px -1px rgba(0, 0, 0, 0.1);
   transition: all 200ms cubic-bezier(0, 0, 0.2, 1);
 }
 
 .card-vercel:hover {
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
-              0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -2px rgba(0, 0, 0, 0.1);
   border-color: hsl(210 20% 80%);
   transform: translateY(-2px);
 }
@@ -328,7 +381,7 @@ textarea:focus:not(:focus-visible),
 @media (max-width: 767px) {
   .card-vercel {
     border-radius: 0.5rem; /* 8px mobile */
-    padding: 1rem;         /* 16px mobile */
+    padding: 1rem; /* 16px mobile */
   }
 }
 
@@ -341,11 +394,11 @@ textarea:focus:not(:focus-visible),
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 2.5rem;           /* 40px desktop */
-  padding: 0.625rem 1.25rem;    /* 10px 20px */
-  font-size: 0.875rem;          /* 14px */
+  min-height: 2.5rem; /* 40px desktop */
+  padding: 0.625rem 1.25rem; /* 10px 20px */
+  font-size: 0.875rem; /* 14px */
   font-weight: 500;
-  border-radius: 0.5rem;        /* 8px */
+  border-radius: 0.5rem; /* 8px */
   border: none;
   cursor: pointer;
   transition: all 200ms cubic-bezier(0, 0, 0.2, 1);
@@ -368,9 +421,9 @@ textarea:focus:not(:focus-visible),
 /* Mobile button styles */
 @media (max-width: 767px) {
   .btn-vercel {
-    min-height: 2.75rem;        /* 44px mobile */
-    padding: 0.75rem 1.5rem;    /* 12px 24px */
-    font-size: 1rem;            /* 16px - prevent iOS zoom */
+    min-height: 2.75rem; /* 44px mobile */
+    padding: 0.75rem 1.5rem; /* 12px 24px */
+    font-size: 1rem; /* 16px - prevent iOS zoom */
   }
 }
 
@@ -381,14 +434,14 @@ textarea:focus:not(:focus-visible),
 .input-vercel {
   display: block;
   width: 100%;
-  min-height: 2.5rem;           /* 40px desktop */
-  padding: 0.5rem 0.75rem;      /* 8px 12px */
-  font-size: 0.875rem;          /* 14px */
+  min-height: 2.5rem; /* 40px desktop */
+  padding: 0.5rem 0.75rem; /* 8px 12px */
+  font-size: 0.875rem; /* 14px */
   line-height: 1.5;
   color: hsl(var(--foreground));
   background-color: white;
   border: 1px solid hsl(var(--border));
-  border-radius: 0.5rem;        /* 8px */
+  border-radius: 0.5rem; /* 8px */
   transition: all 200ms cubic-bezier(0, 0, 0.2, 1);
 }
 
@@ -406,9 +459,9 @@ textarea:focus:not(:focus-visible),
 /* Mobile input styles */
 @media (max-width: 767px) {
   .input-vercel {
-    min-height: 3rem;           /* 48px mobile */
-    padding: 0.75rem 1rem;      /* 12px 16px */
-    font-size: 1rem;            /* 16px - prevent iOS zoom */
+    min-height: 3rem; /* 48px mobile */
+    padding: 0.75rem 1rem; /* 12px 16px */
+    font-size: 1rem; /* 16px - prevent iOS zoom */
   }
 }
 
@@ -510,7 +563,6 @@ textarea:focus:not(:focus-visible),
   .sm\:max-w-2xl:not([data-layout="full-screen"]) {
     max-width: min(900px, 95vw);
   }
-
 }
 
 /* ============================================================================

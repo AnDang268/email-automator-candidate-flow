@@ -1,630 +1,1747 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
-<head>
-<meta charset="UTF-8">
-<title>Phiếu đánh giá — AI Agent tạo đơn hàng</title>
-<style>
-  :root{
-    --ink:#1B2430;
-    --ink-soft:#4A5568;
-    --paper:#EEF1EE;
-    --panel:#FFFFFF;
-    --line:#D7DAD3;
-    --steel:#3B6E8F;
-    --steel-dark:#274B62;
-    --amber:#C97A2B;
-    --green:#4C7A5E;
-    --red:#B4483C;
-    --radius:2px;
-  }
-  *{box-sizing:border-box;}
-  body{
-    margin:0;
-    background:var(--paper);
-    color:var(--ink);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    font-size:15px;
-    line-height:1.55;
-  }
-  .wrap{max-width:760px;margin:0 auto;padding:0 20px 80px;}
+  <head>
+    <meta charset="UTF-8" />
+    <title>Phiếu đánh giá — AI Agent tạo đơn hàng</title>
+    <style>
+      :root {
+        --ink: #1b2430;
+        --ink-soft: #4a5568;
+        --paper: #eef1ee;
+        --panel: #ffffff;
+        --line: #d7dad3;
+        --steel: #3b6e8f;
+        --steel-dark: #274b62;
+        --amber: #c97a2b;
+        --green: #4c7a5e;
+        --red: #b4483c;
+        --radius: 2px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family:
+          "Inter",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        font-size: 15px;
+        line-height: 1.55;
+      }
+      .wrap {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 0 20px 80px;
+      }
 
-  header{background:var(--ink);color:#EDEFEA;padding:36px 20px 28px;}
-  header .wrap{padding:0;}
-  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin:0 0 10px;}
-  h1{font-family:'Barlow Condensed','Inter',sans-serif;font-weight:700;font-size:30px;letter-spacing:.01em;margin:0 0 8px;text-transform:uppercase;}
-  .sub{color:#B7BFB9;font-size:14px;max-width:540px;margin:0 0 22px;}
+      header {
+        background: var(--ink);
+        color: #edefea;
+        padding: 36px 20px 28px;
+      }
+      header .wrap {
+        padding: 0;
+      }
+      .eyebrow {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--amber);
+        margin: 0 0 10px;
+      }
+      h1 {
+        font-family: "Barlow Condensed", "Inter", sans-serif;
+        font-weight: 700;
+        font-size: 30px;
+        letter-spacing: 0.01em;
+        margin: 0 0 8px;
+        text-transform: uppercase;
+      }
+      .sub {
+        color: #b7bfb9;
+        font-size: 14px;
+        max-width: 540px;
+        margin: 0 0 22px;
+      }
 
-  .gauge{display:flex;align-items:center;gap:14px;}
-  .gauge-track{flex:1;height:6px;background:#333F4A;border-radius:3px;overflow:hidden;position:relative;}
-  .gauge-fill{height:100%;background:linear-gradient(90deg,var(--steel),var(--amber));width:0%;transition:width .4s ease;}
-  .gauge-label{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#B7BFB9;white-space:nowrap;}
+      .gauge {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .gauge-track {
+        flex: 1;
+        height: 6px;
+        background: #333f4a;
+        border-radius: 3px;
+        overflow: hidden;
+        position: relative;
+      }
+      .gauge-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--steel), var(--amber));
+        width: 0%;
+        transition: width 0.4s ease;
+      }
+      .gauge-label {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 12px;
+        color: #b7bfb9;
+        white-space: nowrap;
+      }
 
-  section.card{background:var(--panel);border:1px solid var(--line);margin-top:22px;padding:26px 24px;}
-  .sec-label{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--steel-dark);display:flex;align-items:center;gap:8px;margin-bottom:4px;}
-  .sec-label::before{content:"";width:16px;height:2px;background:var(--amber);display:inline-block;}
-  .sec-title{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;margin:2px 0 6px;text-transform:uppercase;letter-spacing:.01em;}
-  .sec-desc{font-size:13px;color:var(--ink-soft);margin:0 0 18px;}
+      section.card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        margin-top: 22px;
+        padding: 26px 24px;
+      }
+      .sec-label {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--steel-dark);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+      .sec-label::before {
+        content: "";
+        width: 16px;
+        height: 2px;
+        background: var(--amber);
+        display: inline-block;
+      }
+      .sec-title {
+        font-family: "Barlow Condensed", sans-serif;
+        font-weight: 700;
+        font-size: 22px;
+        margin: 2px 0 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.01em;
+      }
+      .sec-desc {
+        font-size: 13px;
+        color: var(--ink-soft);
+        margin: 0 0 18px;
+      }
 
-  .q{margin-bottom:22px;}
-  .q:last-child{margin-bottom:0;}
-  .q-text{font-weight:600;font-size:14.5px;margin-bottom:10px;}
-  .q-hint{font-size:12.5px;color:var(--ink-soft);margin:-6px 0 10px;}
+      .q {
+        margin-bottom: 22px;
+      }
+      .q:last-child {
+        margin-bottom: 0;
+      }
+      .q-text {
+        font-weight: 600;
+        font-size: 14.5px;
+        margin-bottom: 10px;
+      }
+      .q-hint {
+        font-size: 12.5px;
+        color: var(--ink-soft);
+        margin: -6px 0 10px;
+      }
 
-  input[type=text], textarea, select{width:100%;padding:10px 12px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:14px;color:var(--ink);border-radius:var(--radius);}
-  textarea{resize:vertical;min-height:74px;}
-  input[type=text]:focus, textarea:focus{outline:2px solid var(--steel);outline-offset:1px;}
+      input[type="text"],
+      textarea,
+      select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        background: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        color: var(--ink);
+        border-radius: var(--radius);
+      }
+      textarea {
+        resize: vertical;
+        min-height: 74px;
+      }
+      input[type="text"]:focus,
+      textarea:focus {
+        outline: 2px solid var(--steel);
+        outline-offset: 1px;
+      }
 
-  .pills{display:flex;flex-wrap:wrap;gap:8px;}
-  .pill{position:relative;}
-  .pill input{position:absolute;opacity:0;inset:0;cursor:pointer;}
-  .pill label{display:inline-block;padding:8px 14px;border:1px solid var(--line);font-size:13.5px;cursor:pointer;background:#fff;color:var(--ink-soft);transition:.15s;}
-  .pill input:checked + label{background:var(--steel-dark);border-color:var(--steel-dark);color:#fff;}
-  .pill input:focus-visible + label{outline:2px solid var(--amber);outline-offset:2px;}
+      .pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .pill {
+        position: relative;
+      }
+      .pill input {
+        position: absolute;
+        opacity: 0;
+        inset: 0;
+        cursor: pointer;
+      }
+      .pill label {
+        display: inline-block;
+        padding: 8px 14px;
+        border: 1px solid var(--line);
+        font-size: 13.5px;
+        cursor: pointer;
+        background: #fff;
+        color: var(--ink-soft);
+        transition: 0.15s;
+      }
+      .pill input:checked + label {
+        background: var(--steel-dark);
+        border-color: var(--steel-dark);
+        color: #fff;
+      }
+      .pill input:focus-visible + label {
+        outline: 2px solid var(--amber);
+        outline-offset: 2px;
+      }
 
-  .likert{display:flex;gap:6px;align-items:flex-end;}
-  .likert-item{flex:1;text-align:center;}
-  .likert-item input{position:absolute;opacity:0;}
-  .likert-item label{display:block;cursor:pointer;border:1px solid var(--line);background:#fff;padding:12px 4px 8px;font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:600;color:var(--ink-soft);position:relative;}
-  .likert-item input:checked + label{background:var(--steel);border-color:var(--steel);color:#fff;}
-  .likert-item input:focus-visible + label{outline:2px solid var(--amber);outline-offset:2px;}
-  .likert-ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-soft);margin-top:6px;}
+      .likert {
+        display: flex;
+        gap: 6px;
+        align-items: flex-end;
+      }
+      .likert-item {
+        flex: 1;
+        text-align: center;
+      }
+      .likert-item input {
+        position: absolute;
+        opacity: 0;
+      }
+      .likert-item label {
+        display: block;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: #fff;
+        padding: 12px 4px 8px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ink-soft);
+        position: relative;
+      }
+      .likert-item input:checked + label {
+        background: var(--steel);
+        border-color: var(--steel);
+        color: #fff;
+      }
+      .likert-item input:focus-visible + label {
+        outline: 2px solid var(--amber);
+        outline-offset: 2px;
+      }
+      .likert-ends {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11.5px;
+        color: var(--ink-soft);
+        margin-top: 6px;
+      }
 
-  .nps{display:flex;gap:4px;flex-wrap:nowrap;}
-  .nps-item{flex:1;text-align:center;}
-  .nps-item input{position:absolute;opacity:0;}
-  .nps-item label{display:block;cursor:pointer;border:1px solid var(--line);background:#fff;padding:8px 0;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--ink-soft);}
-  .nps-item input:checked + label{background:var(--steel-dark);border-color:var(--steel-dark);color:#fff;}
-  .nps-ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-soft);margin-top:6px;}
+      .nps {
+        display: flex;
+        gap: 4px;
+        flex-wrap: nowrap;
+      }
+      .nps-item {
+        flex: 1;
+        text-align: center;
+      }
+      .nps-item input {
+        position: absolute;
+        opacity: 0;
+      }
+      .nps-item label {
+        display: block;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: #fff;
+        padding: 8px 0;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-soft);
+      }
+      .nps-item input:checked + label {
+        background: var(--steel-dark);
+        border-color: var(--steel-dark);
+        color: #fff;
+      }
+      .nps-ends {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11.5px;
+        color: var(--ink-soft);
+        margin-top: 6px;
+      }
 
-  .checks{display:flex;flex-direction:column;gap:8px;}
-  .chk{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border:1px solid var(--line);background:#fff;cursor:pointer;}
-  .chk input{margin-top:3px;}
-  .chk span{font-size:13.5px;}
-  .chk:has(input:checked){border-color:var(--steel);background:#F2F6F8;}
+      .checks {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .chk {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        background: #fff;
+        cursor: pointer;
+      }
+      .chk input {
+        margin-top: 3px;
+      }
+      .chk span {
+        font-size: 13.5px;
+      }
+      .chk:has(input:checked) {
+        border-color: var(--steel);
+        background: #f2f6f8;
+      }
 
-  .req{color:var(--red);}
+      .req {
+        color: var(--red);
+      }
 
-  .submit-row{margin-top:26px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
-  button.primary{background:var(--ink);color:#fff;border:none;padding:14px 28px;font-size:14px;font-weight:600;cursor:pointer;letter-spacing:.03em;text-transform:uppercase;font-family:'IBM Plex Mono',monospace;}
-  button.primary:hover{background:var(--steel-dark);}
-  button.ghost{background:none;border:1px solid var(--line);color:var(--ink-soft);padding:13px 20px;font-size:13px;cursor:pointer;font-family:inherit;}
-  .note{font-size:12.5px;color:var(--ink-soft);}
+      .submit-row {
+        margin-top: 26px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      button.primary {
+        background: var(--ink);
+        color: #fff;
+        border: none;
+        padding: 14px 28px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        font-family: "IBM Plex Mono", monospace;
+      }
+      button.primary:hover {
+        background: var(--steel-dark);
+      }
+      button.ghost {
+        background: none;
+        border: 1px solid var(--line);
+        color: var(--ink-soft);
+        padding: 13px 20px;
+        font-size: 13px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .note {
+        font-size: 12.5px;
+        color: var(--ink-soft);
+      }
 
-  #results{display:none;}
-  .stat-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line);}
-  .stat-row:last-child{border-bottom:none;}
-  .stat-name{font-size:13.5px;color:var(--ink-soft);max-width:65%;}
-  .stat-val{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:15px;color:var(--steel-dark);}
-  .bar-bg{height:6px;background:var(--paper);margin-top:6px;width:100%;}
-  .bar-fill{height:100%;background:var(--steel);}
-  .fb-item{padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
-  .fb-item:last-child{border:none;}
-  .count-pill{font-family:'IBM Plex Mono',monospace;background:var(--paper);padding:3px 8px;font-size:12px;border-radius:2px;color:var(--ink-soft);}
-  h3.sub-h{font-family:'Barlow Condensed',sans-serif;font-size:18px;margin:22px 0 6px;text-transform:uppercase;}
+      #results {
+        display: none;
+      }
+      .stat-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px dashed var(--line);
+      }
+      .stat-row:last-child {
+        border-bottom: none;
+      }
+      .stat-name {
+        font-size: 13.5px;
+        color: var(--ink-soft);
+        max-width: 65%;
+      }
+      .stat-val {
+        font-family: "IBM Plex Mono", monospace;
+        font-weight: 700;
+        font-size: 15px;
+        color: var(--steel-dark);
+      }
+      .bar-bg {
+        height: 6px;
+        background: var(--paper);
+        margin-top: 6px;
+        width: 100%;
+      }
+      .bar-fill {
+        height: 100%;
+        background: var(--steel);
+      }
+      .fb-item {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 13.5px;
+      }
+      .fb-item:last-child {
+        border: none;
+      }
+      .count-pill {
+        font-family: "IBM Plex Mono", monospace;
+        background: var(--paper);
+        padding: 3px 8px;
+        font-size: 12px;
+        border-radius: 2px;
+        color: var(--ink-soft);
+      }
+      h3.sub-h {
+        font-family: "Barlow Condensed", sans-serif;
+        font-size: 18px;
+        margin: 22px 0 6px;
+        text-transform: uppercase;
+      }
 
-  #thankyou{display:none;text-align:center;padding:50px 24px;}
-  #thankyou h2{font-family:'Barlow Condensed',sans-serif;font-size:26px;text-transform:uppercase;}
+      #thankyou {
+        display: none;
+        text-align: center;
+        padding: 50px 24px;
+      }
+      #thankyou h2 {
+        font-family: "Barlow Condensed", sans-serif;
+        font-size: 26px;
+        text-transform: uppercase;
+      }
 
-  @media (max-width:480px){
-    h1{font-size:24px;}
-    .likert-item label{font-size:13px;padding:10px 2px 6px;}
-    .nps-item label{font-size:11px;padding:6px 0;}
-  }
-</style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-</head>
-<body>
-
-<header>
-  <div class="wrap">
-    <p class="eyebrow">KIÊN THÀNH TÍN · IT DEPARTMENT</p>
-    <h1>Phiếu đánh giá AI Agent tạo đơn hàng</h1>
-    <p class="sub">Dành cho nhân viên kinh doanh trực tiếp sử dụng AI Agent để tạo đơn hàng từ hình ảnh/file khách gửi, đồng bộ vào MISA CRM. Trả lời trung thực theo trải nghiệm thực tế của anh/chị — không có câu trả lời đúng/sai.</p>
-    <div class="gauge">
-      <div class="gauge-track"><div class="gauge-fill" id="gaugeFill"></div></div>
-      <span class="gauge-label" id="gaugeLabel">0 / 0 mục</span>
-    </div>
-  </div>
-</header>
-
-<div class="wrap">
-<form id="surveyForm">
-
-  <!-- A. THONG TIN CHUNG -->
-  <section class="card">
-    <p class="sec-label">Phần A</p>
-    <h2 class="sec-title">Thông tin chung</h2>
-
-    <div class="q">
-      <div class="q-text">Họ và tên nhân viên đánh giá <span class="req">*</span></div>
-      <input type="text" name="employee_name" required placeholder="VD: Nguyễn Văn A">
-    </div>
-
-    <div class="q">
-      <div class="q-text">Bộ phận / nhóm kinh doanh <span class="req">*</span></div>
-      <input type="text" name="department" required placeholder="VD: Kinh doanh miền Nam">
-    </div>
-
-    <div class="q">
-      <div class="q-text">Anh/chị đã sử dụng AI Agent này bao lâu? <span class="req">*</span></div>
-      <div class="pills">
-        <div class="pill"><input type="radio" name="usage_duration" id="ud1" value="<1thang" required><label for="ud1">Dưới 1 tháng</label></div>
-        <div class="pill"><input type="radio" name="usage_duration" id="ud2" value="1-3thang"><label for="ud2">1–3 tháng</label></div>
-        <div class="pill"><input type="radio" name="usage_duration" id="ud3" value="3-6thang"><label for="ud3">3–6 tháng</label></div>
-        <div class="pill"><input type="radio" name="usage_duration" id="ud4" value=">6thang"><label for="ud4">Trên 6 tháng</label></div>
+      @media (max-width: 480px) {
+        h1 {
+          font-size: 24px;
+        }
+        .likert-item label {
+          font-size: 13px;
+          padding: 10px 2px 6px;
+        }
+        .nps-item label {
+          font-size: 11px;
+          padding: 6px 0;
+        }
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <p class="eyebrow">KIÊN THÀNH TÍN · IT DEPARTMENT</p>
+        <h1>Phiếu đánh giá AI Agent tạo đơn hàng</h1>
+        <p class="sub">
+          Dành cho nhân viên kinh doanh trực tiếp sử dụng AI Agent để tạo đơn
+          hàng từ hình ảnh/file khách gửi, đồng bộ vào MISA CRM. Trả lời trung
+          thực theo trải nghiệm thực tế của anh/chị — không có câu trả lời
+          đúng/sai.
+        </p>
+        <div class="gauge">
+          <div class="gauge-track">
+            <div class="gauge-fill" id="gaugeFill"></div>
+          </div>
+          <span class="gauge-label" id="gaugeLabel">0 / 0 mục</span>
+        </div>
       </div>
-    </div>
+    </header>
 
-    <div class="q">
-      <div class="q-text">Tần suất sử dụng để tạo đơn hàng <span class="req">*</span></div>
-      <div class="pills">
-        <div class="pill"><input type="radio" name="usage_frequency" id="uf1" value="hangngay" required><label for="uf1">Hằng ngày</label></div>
-        <div class="pill"><input type="radio" name="usage_frequency" id="uf2" value="vaifantuan"><label for="uf2">Vài lần / tuần</label></div>
-        <div class="pill"><input type="radio" name="usage_frequency" id="uf3" value="vaifanthang"><label for="uf3">Vài lần / tháng</label></div>
-        <div class="pill"><input type="radio" name="usage_frequency" id="uf4" value="hiemkhi"><label for="uf4">Hiếm khi</label></div>
+    <div class="wrap">
+      <form id="surveyForm">
+        <!-- A. THONG TIN CHUNG -->
+        <section class="card">
+          <p class="sec-label">Phần A</p>
+          <h2 class="sec-title">Thông tin chung</h2>
+
+          <div class="q">
+            <div class="q-text">
+              Họ và tên nhân viên đánh giá <span class="req">*</span>
+            </div>
+            <input
+              type="text"
+              name="employee_name"
+              required
+              placeholder="VD: Nguyễn Văn A"
+            />
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Bộ phận / nhóm kinh doanh <span class="req">*</span>
+            </div>
+            <input
+              type="text"
+              name="department"
+              required
+              placeholder="VD: Kinh doanh miền Nam"
+            />
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Anh/chị đã sử dụng AI Agent này bao lâu?
+              <span class="req">*</span>
+            </div>
+            <div class="pills">
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="usage_duration"
+                  id="ud1"
+                  value="<1thang"
+                  required
+                /><label for="ud1">Dưới 1 tháng</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="usage_duration"
+                  id="ud2"
+                  value="1-3thang"
+                /><label for="ud2">1–3 tháng</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="usage_duration"
+                  id="ud3"
+                  value="3-6thang"
+                /><label for="ud3">3–6 tháng</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="usage_duration"
+                  id="ud4"
+                  value=">6thang"
+                /><label for="ud4">Trên 6 tháng</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Tần suất sử dụng để tạo đơn hàng <span class="req">*</span>
+            </div>
+            <div class="pills">
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="usage_frequency"
+                  id="uf1"
+                  value="hangngay"
+                  required
+                /><label for="uf1">Hằng ngày</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="usage_frequency"
+                  id="uf2"
+                  value="vaifantuan"
+                /><label for="uf2">Vài lần / tuần</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="usage_frequency"
+                  id="uf3"
+                  value="vaifanthang"
+                /><label for="uf3">Vài lần / tháng</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="usage_frequency"
+                  id="uf4"
+                  value="hiemkhi"
+                /><label for="uf4">Hiếm khi</label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- B. MUC DO HO TRO -->
+        <section class="card">
+          <p class="sec-label">Phần B</p>
+          <h2 class="sec-title">AI Agent hỗ trợ công việc thế nào</h2>
+
+          <div class="q">
+            <div class="q-text">
+              AI Agent giúp ích cụ thể ở điểm nào? (chọn tất cả đáp ứng đúng)
+              <span class="req">*</span>
+            </div>
+            <div class="checks">
+              <label class="chk"
+                ><input type="checkbox" name="benefits" value="nhanhon" /><span
+                  >Tạo đơn hàng nhanh hơn so với nhập tay</span
+                ></label
+              >
+              <label class="chk"
+                ><input
+                  type="checkbox"
+                  name="benefits"
+                  value="giamsaisot"
+                /><span
+                  >Giảm sai sót khi nhập liệu (số lượng, mã hàng, khách
+                  hàng...)</span
+                ></label
+              >
+              <label class="chk"
+                ><input
+                  type="checkbox"
+                  name="benefits"
+                  value="xulyngoaigio"
+                /><span
+                  >Xử lý được đơn hàng ngoài giờ / khi đang bận tiếp khách
+                  khác</span
+                ></label
+              >
+              <label class="chk"
+                ><input
+                  type="checkbox"
+                  name="benefits"
+                  value="giamphuthuoc"
+                /><span
+                  >Giảm phụ thuộc vào việc phải tự gõ tay từng đơn</span
+                ></label
+              >
+              <label class="chk"
+                ><input
+                  type="checkbox"
+                  name="benefits"
+                  value="khonggiupich"
+                /><span>Không giúp ích đáng kể so với cách làm cũ</span></label
+              >
+            </div>
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Ước tính bao nhiêu % khối lượng công việc tạo đơn hàng hiện nay do
+              AI Agent đảm nhiệm <span class="req">*</span>
+            </div>
+            <div class="pills">
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="workload_share"
+                  id="wl1"
+                  value="<20%"
+                  required
+                /><label for="wl1">Dưới 20%</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="workload_share"
+                  id="wl2"
+                  value="20-50%"
+                /><label for="wl2">20–50%</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="workload_share"
+                  id="wl3"
+                  value="50-80%"
+                /><label for="wl3">50–80%</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="workload_share"
+                  id="wl4"
+                  value=">80%"
+                /><label for="wl4">Trên 80%</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Nếu ngày mai AI Agent này bị gỡ bỏ hoàn toàn, anh/chị sẽ...
+              <span class="req">*</span>
+            </div>
+            <div class="q-hint">
+              Đây là câu hỏi quan trọng nhất để đánh giá mức độ "cần thiết thật
+              sự" của công cụ.
+            </div>
+            <div class="pills">
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="removal_reaction"
+                  id="rr1"
+                  value="rat_kho_khan"
+                  required
+                /><label for="rr1"
+                  >Rất khó khăn — ảnh hưởng lớn đến công việc hằng ngày</label
+                >
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="removal_reaction"
+                  id="rr2"
+                  value="hoi_bat_tien"
+                /><label for="rr2">Hơi bất tiện, nhưng vẫn xoay sở được</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="removal_reaction"
+                  id="rr3"
+                  value="khong_anh_huong"
+                /><label for="rr3"
+                  >Không ảnh hưởng gì nhiều, quay lại làm thủ công cũng
+                  ổn</label
+                >
+              </div>
+            </div>
+            <textarea
+              name="removal_reaction_reason"
+              placeholder="Lý do cho lựa chọn trên (không bắt buộc) — VD: vì khối lượng đơn hàng của tôi hằng ngày rất lớn, không thể nhập tay kịp..."
+              style="margin-top: 10px"
+            ></textarea>
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Nếu phải quay lại làm thủ công 100%, thời gian xử lý đơn hàng của
+              anh/chị sẽ
+            </div>
+            <div class="pills">
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="manual_time_impact"
+                  id="mt1"
+                  value="khongdoi"
+                /><label for="mt1">Không đổi đáng kể</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="manual_time_impact"
+                  id="mt2"
+                  value="tangnhe"
+                /><label for="mt2">Tăng nhẹ</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="manual_time_impact"
+                  id="mt3"
+                  value="tangdangke"
+                /><label for="mt3">Tăng đáng kể</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="manual_time_impact"
+                  id="mt4"
+                  value="tangratnhieu"
+                /><label for="mt4">Tăng rất nhiều (gấp đôi trở lên)</label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- C. LOI & SU CO -->
+        <section class="card">
+          <p class="sec-label">Phần C</p>
+          <h2 class="sec-title">Lỗi & sự cố gặp phải</h2>
+
+          <div class="q">
+            <div class="q-text">
+              Loại lỗi anh/chị từng gặp (chọn tất cả đáp ứng đúng)
+            </div>
+            <div class="checks">
+              <label class="chk"
+                ><input
+                  type="checkbox"
+                  name="error_types"
+                  value="docsai"
+                /><span
+                  >AI đọc sai thông tin từ ảnh/file (khách hàng, số lượng, mã
+                  hàng...)</span
+                ></label
+              >
+              <label class="chk"
+                ><input
+                  type="checkbox"
+                  name="error_types"
+                  value="trungdon"
+                /><span>Tạo trùng đơn hàng</span></label
+              >
+              <label class="chk"
+                ><input
+                  type="checkbox"
+                  name="error_types"
+                  value="khongdongbo"
+                /><span>Không đồng bộ được sang MISA CRM</span></label
+              >
+              <label class="chk"
+                ><input
+                  type="checkbox"
+                  name="error_types"
+                  value="chamtreo"
+                /><span>Phản hồi chậm / bị treo</span></label
+              >
+              <label class="chk"
+                ><input
+                  type="checkbox"
+                  name="error_types"
+                  value="thieutruong"
+                /><span
+                  >Thiếu trường dữ liệu / sai định dạng đơn hàng</span
+                ></label
+              >
+              <label class="chk"
+                ><input
+                  type="checkbox"
+                  name="error_types"
+                  value="chuagap"
+                /><span>Chưa gặp lỗi nào</span></label
+              >
+            </div>
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Tần suất gặp lỗi (bất kỳ loại nào ở trên)
+              <span class="req">*</span>
+            </div>
+            <div class="pills">
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="error_frequency"
+                  id="ef1"
+                  value="hauKhong"
+                  required
+                /><label for="ef1">Hầu như không</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="error_frequency"
+                  id="ef2"
+                  value="thinhthoang"
+                /><label for="ef2">Thỉnh thoảng</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="error_frequency"
+                  id="ef3"
+                  value="thuongxuyen"
+                /><label for="ef3">Thường xuyên</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="error_frequency"
+                  id="ef4"
+                  value="ratthuongxuyen"
+                /><label for="ef4">Rất thường xuyên</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Khi lỗi xảy ra, mức độ ảnh hưởng đến đơn hàng / khách hàng thực tế
+            </div>
+            <div class="likert">
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="error_impact"
+                  id="ei1"
+                  value="1"
+                /><label for="ei1">1</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="error_impact"
+                  id="ei2"
+                  value="2"
+                /><label for="ei2">2</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="error_impact"
+                  id="ei3"
+                  value="3"
+                /><label for="ei3">3</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="error_impact"
+                  id="ei4"
+                  value="4"
+                /><label for="ei4">4</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="error_impact"
+                  id="ei5"
+                  value="5"
+                /><label for="ei5">5</label>
+              </div>
+            </div>
+            <div class="likert-ends">
+              <span>Không ảnh hưởng gì</span><span>Ảnh hưởng nghiêm trọng</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- D. Y DINH SU DUNG TIEP -->
+        <section class="card">
+          <p class="sec-label">Phần D</p>
+          <h2 class="sec-title">Ý định sử dụng tiếp</h2>
+
+          <div class="q">
+            <div class="q-text">
+              Anh/chị có muốn tiếp tục sử dụng AI Agent này không?
+              <span class="req">*</span>
+            </div>
+            <div class="pills">
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="continue_intent"
+                  id="ci1"
+                  value="chacchan_tieptuc"
+                  required
+                /><label for="ci1">Chắc chắn muốn tiếp tục</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="continue_intent"
+                  id="ci2"
+                  value="tieptuc_cancaithien"
+                /><label for="ci2">Muốn tiếp tục, nhưng cần cải thiện</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="continue_intent"
+                  id="ci3"
+                  value="phanvan"
+                /><label for="ci3">Còn phân vân</label>
+              </div>
+              <div class="pill">
+                <input
+                  type="radio"
+                  name="continue_intent"
+                  id="ci4"
+                  value="muonngung"
+                /><label for="ci4">Muốn ngừng sử dụng</label>
+              </div>
+            </div>
+            <textarea
+              name="continue_intent_reason"
+              placeholder="Lý do cho lựa chọn trên (không bắt buộc) — VD: cần cải thiện độ chính xác trước khi dùng lâu dài..."
+              style="margin-top: 10px"
+            ></textarea>
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Khả năng anh/chị giới thiệu / đề xuất dùng AI Agent này cho đồng
+              nghiệp khác (0 = chắc chắn không, 10 = chắc chắn có)
+            </div>
+            <div class="nps">
+              <div class="nps-item">
+                <input type="radio" name="nps" id="nps0" value="0" /><label
+                  for="nps0"
+                  >0</label
+                >
+              </div>
+              <div class="nps-item">
+                <input type="radio" name="nps" id="nps1" value="1" /><label
+                  for="nps1"
+                  >1</label
+                >
+              </div>
+              <div class="nps-item">
+                <input type="radio" name="nps" id="nps2" value="2" /><label
+                  for="nps2"
+                  >2</label
+                >
+              </div>
+              <div class="nps-item">
+                <input type="radio" name="nps" id="nps3" value="3" /><label
+                  for="nps3"
+                  >3</label
+                >
+              </div>
+              <div class="nps-item">
+                <input type="radio" name="nps" id="nps4" value="4" /><label
+                  for="nps4"
+                  >4</label
+                >
+              </div>
+              <div class="nps-item">
+                <input type="radio" name="nps" id="nps5" value="5" /><label
+                  for="nps5"
+                  >5</label
+                >
+              </div>
+              <div class="nps-item">
+                <input type="radio" name="nps" id="nps6" value="6" /><label
+                  for="nps6"
+                  >6</label
+                >
+              </div>
+              <div class="nps-item">
+                <input type="radio" name="nps" id="nps7" value="7" /><label
+                  for="nps7"
+                  >7</label
+                >
+              </div>
+              <div class="nps-item">
+                <input type="radio" name="nps" id="nps8" value="8" /><label
+                  for="nps8"
+                  >8</label
+                >
+              </div>
+              <div class="nps-item">
+                <input type="radio" name="nps" id="nps9" value="9" /><label
+                  for="nps9"
+                  >9</label
+                >
+              </div>
+              <div class="nps-item">
+                <input type="radio" name="nps" id="nps10" value="10" /><label
+                  for="nps10"
+                  >10</label
+                >
+              </div>
+            </div>
+            <div class="nps-ends">
+              <span>Chắc chắn không</span><span>Chắc chắn có</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- E. THANG DIEM DANH GIA -->
+        <section class="card">
+          <p class="sec-label">Phần E</p>
+          <h2 class="sec-title">Thang điểm đánh giá</h2>
+          <p class="sec-desc">Mỗi tiêu chí chấm theo thang 1–5.</p>
+
+          <div class="q">
+            <div class="q-text">
+              Độ chính xác khi AI xử lý đơn hàng từ ảnh/file
+              <span class="req">*</span>
+            </div>
+            <div class="likert">
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_accuracy"
+                  id="sa1"
+                  value="1"
+                  required
+                /><label for="sa1">1</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_accuracy"
+                  id="sa2"
+                  value="2"
+                /><label for="sa2">2</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_accuracy"
+                  id="sa3"
+                  value="3"
+                /><label for="sa3">3</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_accuracy"
+                  id="sa4"
+                  value="4"
+                /><label for="sa4">4</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_accuracy"
+                  id="sa5"
+                  value="5"
+                /><label for="sa5">5</label>
+              </div>
+            </div>
+            <div class="likert-ends">
+              <span>Rất kém</span><span>Rất tốt</span>
+            </div>
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Tốc độ xử lý đơn hàng <span class="req">*</span>
+            </div>
+            <div class="likert">
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_speed"
+                  id="sp1"
+                  value="1"
+                  required
+                /><label for="sp1">1</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_speed"
+                  id="sp2"
+                  value="2"
+                /><label for="sp2">2</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_speed"
+                  id="sp3"
+                  value="3"
+                /><label for="sp3">3</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_speed"
+                  id="sp4"
+                  value="4"
+                /><label for="sp4">4</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_speed"
+                  id="sp5"
+                  value="5"
+                /><label for="sp5">5</label>
+              </div>
+            </div>
+            <div class="likert-ends">
+              <span>Rất chậm</span><span>Rất nhanh</span>
+            </div>
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Độ ổn định / ít lỗi khi sử dụng <span class="req">*</span>
+            </div>
+            <div class="likert">
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_stability"
+                  id="st1"
+                  value="1"
+                  required
+                /><label for="st1">1</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_stability"
+                  id="st2"
+                  value="2"
+                /><label for="st2">2</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_stability"
+                  id="st3"
+                  value="3"
+                /><label for="st3">3</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_stability"
+                  id="st4"
+                  value="4"
+                /><label for="st4">4</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_stability"
+                  id="st5"
+                  value="5"
+                /><label for="st5">5</label>
+              </div>
+            </div>
+            <div class="likert-ends">
+              <span>Hay lỗi / gián đoạn</span><span>Rất ổn định</span>
+            </div>
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Mức độ dễ sử dụng <span class="req">*</span>
+            </div>
+            <div class="likert">
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_ease"
+                  id="se1"
+                  value="1"
+                  required
+                /><label for="se1">1</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_ease"
+                  id="se2"
+                  value="2"
+                /><label for="se2">2</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_ease"
+                  id="se3"
+                  value="3"
+                /><label for="se3">3</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_ease"
+                  id="se4"
+                  value="4"
+                /><label for="se4">4</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_ease"
+                  id="se5"
+                  value="5"
+                /><label for="se5">5</label>
+              </div>
+            </div>
+            <div class="likert-ends">
+              <span>Khó dùng</span><span>Rất dễ dùng</span>
+            </div>
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Mức độ hữu ích tổng thể trong công việc hằng ngày
+              <span class="req">*</span>
+            </div>
+            <div class="likert">
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_usefulness"
+                  id="su1"
+                  value="1"
+                  required
+                /><label for="su1">1</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_usefulness"
+                  id="su2"
+                  value="2"
+                /><label for="su2">2</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_usefulness"
+                  id="su3"
+                  value="3"
+                /><label for="su3">3</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_usefulness"
+                  id="su4"
+                  value="4"
+                /><label for="su4">4</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_usefulness"
+                  id="su5"
+                  value="5"
+                /><label for="su5">5</label>
+              </div>
+            </div>
+            <div class="likert-ends">
+              <span>Không hữu ích</span><span>Rất hữu ích</span>
+            </div>
+          </div>
+
+          <div class="q">
+            <div class="q-text">
+              Hài lòng tổng thể <span class="req">*</span>
+            </div>
+            <div class="likert">
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_overall"
+                  id="so1"
+                  value="1"
+                  required
+                /><label for="so1">1</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_overall"
+                  id="so2"
+                  value="2"
+                /><label for="so2">2</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_overall"
+                  id="so3"
+                  value="3"
+                /><label for="so3">3</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_overall"
+                  id="so4"
+                  value="4"
+                /><label for="so4">4</label>
+              </div>
+              <div class="likert-item">
+                <input
+                  type="radio"
+                  name="score_overall"
+                  id="so5"
+                  value="5"
+                /><label for="so5">5</label>
+              </div>
+            </div>
+            <div class="likert-ends">
+              <span>Rất không hài lòng</span><span>Rất hài lòng</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- F. GOP Y -->
+        <section class="card">
+          <p class="sec-label">Phần F</p>
+          <h2 class="sec-title">Góp ý mở</h2>
+
+          <div class="q">
+            <div class="q-text">Vấn đề anh/chị gặp phải thường xuyên nhất</div>
+            <textarea
+              name="common_issues"
+              placeholder="VD: AI đọc sai số lượng khi ảnh chụp mờ, thường phải chụp lại..."
+            ></textarea>
+          </div>
+
+          <div class="q">
+            <div class="q-text">Đề xuất cải tiến</div>
+            <textarea
+              name="improvement_suggestion"
+              placeholder="VD: Thêm cảnh báo khi AI không chắc chắn về thông tin đọc được..."
+            ></textarea>
+          </div>
+        </section>
+
+        <div class="submit-row">
+          <button type="submit" class="primary">Gửi phiếu đánh giá</button>
+          <button type="button" class="ghost" id="viewResultsBtn">
+            Xem kết quả tổng hợp
+          </button>
+          <span class="note" id="formNote"></span>
+        </div>
+      </form>
+
+      <div id="thankyou">
+        <h2>Đã ghi nhận phản hồi</h2>
+        <p class="sub" style="margin: 0 auto">
+          Cảm ơn anh/chị đã dành thời gian đánh giá. Dữ liệu sẽ được IT tổng hợp
+          để cải thiện hệ thống.
+        </p>
+        <div class="submit-row" style="justify-content: center">
+          <button type="button" class="ghost" id="backBtn">
+            Điền phiếu khác
+          </button>
+          <button type="button" class="ghost" id="viewResultsBtn2">
+            Xem kết quả tổng hợp
+          </button>
+        </div>
       </div>
-    </div>
-  </section>
 
-  <!-- B. MUC DO HO TRO -->
-  <section class="card">
-    <p class="sec-label">Phần B</p>
-    <h2 class="sec-title">AI Agent hỗ trợ công việc thế nào</h2>
-
-    <div class="q">
-      <div class="q-text">AI Agent giúp ích cụ thể ở điểm nào? (chọn tất cả đáp ứng đúng) <span class="req">*</span></div>
-      <div class="checks">
-        <label class="chk"><input type="checkbox" name="benefits" value="nhanhon"><span>Tạo đơn hàng nhanh hơn so với nhập tay</span></label>
-        <label class="chk"><input type="checkbox" name="benefits" value="giamsaisot"><span>Giảm sai sót khi nhập liệu (số lượng, mã hàng, khách hàng...)</span></label>
-        <label class="chk"><input type="checkbox" name="benefits" value="xulyngoaigio"><span>Xử lý được đơn hàng ngoài giờ / khi đang bận tiếp khách khác</span></label>
-        <label class="chk"><input type="checkbox" name="benefits" value="giamphuthuoc"><span>Giảm phụ thuộc vào việc phải tự gõ tay từng đơn</span></label>
-        <label class="chk"><input type="checkbox" name="benefits" value="khonggiupich"><span>Không giúp ích đáng kể so với cách làm cũ</span></label>
-      </div>
+      <section class="card" id="results">
+        <p class="sec-label">Tổng hợp</p>
+        <h2 class="sec-title">
+          Kết quả khảo sát (<span id="respCount">0</span> phản hồi)
+        </h2>
+        <div id="resultsBody"></div>
+      </section>
     </div>
 
-    <div class="q">
-      <div class="q-text">Ước tính bao nhiêu % khối lượng công việc tạo đơn hàng hiện nay do AI Agent đảm nhiệm <span class="req">*</span></div>
-      <div class="pills">
-        <div class="pill"><input type="radio" name="workload_share" id="wl1" value="<20%" required><label for="wl1">Dưới 20%</label></div>
-        <div class="pill"><input type="radio" name="workload_share" id="wl2" value="20-50%"><label for="wl2">20–50%</label></div>
-        <div class="pill"><input type="radio" name="workload_share" id="wl3" value="50-80%"><label for="wl3">50–80%</label></div>
-        <div class="pill"><input type="radio" name="workload_share" id="wl4" value=">80%"><label for="wl4">Trên 80%</label></div>
-      </div>
-    </div>
+    <script>
+      const STORAGE_PREFIX = "ai-agent-survey-v2:";
+      const form = document.getElementById("surveyForm");
+      const gaugeFill = document.getElementById("gaugeFill");
+      const gaugeLabel = document.getElementById("gaugeLabel");
 
-    <div class="q">
-      <div class="q-text">Nếu ngày mai AI Agent này bị gỡ bỏ hoàn toàn, anh/chị sẽ... <span class="req">*</span></div>
-      <div class="q-hint">Đây là câu hỏi quan trọng nhất để đánh giá mức độ "cần thiết thật sự" của công cụ.</div>
-      <div class="pills">
-        <div class="pill"><input type="radio" name="removal_reaction" id="rr1" value="rat_kho_khan" required><label for="rr1">Rất khó khăn — ảnh hưởng lớn đến công việc hằng ngày</label></div>
-        <div class="pill"><input type="radio" name="removal_reaction" id="rr2" value="hoi_bat_tien"><label for="rr2">Hơi bất tiện, nhưng vẫn xoay sở được</label></div>
-        <div class="pill"><input type="radio" name="removal_reaction" id="rr3" value="khong_anh_huong"><label for="rr3">Không ảnh hưởng gì nhiều, quay lại làm thủ công cũng ổn</label></div>
-      </div>
-      <textarea name="removal_reaction_reason" placeholder="Lý do cho lựa chọn trên (không bắt buộc) — VD: vì khối lượng đơn hàng của tôi hằng ngày rất lớn, không thể nhập tay kịp..." style="margin-top:10px;"></textarea>
-    </div>
+      function updateGauge() {
+        const requiredNames = new Set(
+          Array.from(form.querySelectorAll("[required]")).map((e) => e.name),
+        );
+        let filled = 0;
+        requiredNames.forEach((name) => {
+          const els = form.querySelectorAll(`[name="${name}"]`);
+          let ok = false;
+          els.forEach((el) => {
+            if (el.type === "radio") {
+              if (el.checked) ok = true;
+            } else if (el.value && el.value.trim() !== "") {
+              ok = true;
+            }
+          });
+          if (ok) filled++;
+        });
+        const total = requiredNames.size;
+        gaugeFill.style.width = total
+          ? Math.round((filled / total) * 100) + "%"
+          : "0%";
+        gaugeLabel.textContent = filled + " / " + total + " mục bắt buộc";
+      }
+      form.addEventListener("input", updateGauge);
+      updateGauge();
 
-    <div class="q">
-      <div class="q-text">Nếu phải quay lại làm thủ công 100%, thời gian xử lý đơn hàng của anh/chị sẽ</div>
-      <div class="pills">
-        <div class="pill"><input type="radio" name="manual_time_impact" id="mt1" value="khongdoi"><label for="mt1">Không đổi đáng kể</label></div>
-        <div class="pill"><input type="radio" name="manual_time_impact" id="mt2" value="tangnhe"><label for="mt2">Tăng nhẹ</label></div>
-        <div class="pill"><input type="radio" name="manual_time_impact" id="mt3" value="tangdangke"><label for="mt3">Tăng đáng kể</label></div>
-        <div class="pill"><input type="radio" name="manual_time_impact" id="mt4" value="tangratnhieu"><label for="mt4">Tăng rất nhiều (gấp đôi trở lên)</label></div>
-      </div>
-    </div>
-  </section>
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(form);
+        const record = {};
+        for (const [k, v] of fd.entries()) {
+          if (record[k] !== undefined) {
+            if (Array.isArray(record[k])) record[k].push(v);
+            else record[k] = [record[k], v];
+          } else {
+            record[k] = v;
+          }
+        }
+        record.submitted_at = new Date().toISOString();
 
-  <!-- C. LOI & SU CO -->
-  <section class="card">
-    <p class="sec-label">Phần C</p>
-    <h2 class="sec-title">Lỗi & sự cố gặp phải</h2>
+        const key =
+          STORAGE_PREFIX +
+          Date.now() +
+          "-" +
+          Math.random().toString(36).slice(2, 8);
+        const note = document.getElementById("formNote");
+        try {
+          const res = await window.storage.set(
+            key,
+            JSON.stringify(record),
+            true,
+          );
+          if (!res) {
+            throw new Error("Không lưu được");
+          }
+          form.style.display = "none";
+          document.getElementById("thankyou").style.display = "block";
+        } catch (err) {
+          note.textContent = "Có lỗi khi gửi phiếu, vui lòng thử lại.";
+          console.error(err);
+        }
+      });
 
-    <div class="q">
-      <div class="q-text">Loại lỗi anh/chị từng gặp (chọn tất cả đáp ứng đúng)</div>
-      <div class="checks">
-        <label class="chk"><input type="checkbox" name="error_types" value="docsai"><span>AI đọc sai thông tin từ ảnh/file (khách hàng, số lượng, mã hàng...)</span></label>
-        <label class="chk"><input type="checkbox" name="error_types" value="trungdon"><span>Tạo trùng đơn hàng</span></label>
-        <label class="chk"><input type="checkbox" name="error_types" value="khongdongbo"><span>Không đồng bộ được sang MISA CRM</span></label>
-        <label class="chk"><input type="checkbox" name="error_types" value="chamtreo"><span>Phản hồi chậm / bị treo</span></label>
-        <label class="chk"><input type="checkbox" name="error_types" value="thieutruong"><span>Thiếu trường dữ liệu / sai định dạng đơn hàng</span></label>
-        <label class="chk"><input type="checkbox" name="error_types" value="chuagap"><span>Chưa gặp lỗi nào</span></label>
-      </div>
-    </div>
+      document.getElementById("backBtn").addEventListener("click", () => {
+        form.reset();
+        form.style.display = "block";
+        document.getElementById("thankyou").style.display = "none";
+        updateGauge();
+      });
 
-    <div class="q">
-      <div class="q-text">Tần suất gặp lỗi (bất kỳ loại nào ở trên) <span class="req">*</span></div>
-      <div class="pills">
-        <div class="pill"><input type="radio" name="error_frequency" id="ef1" value="hauKhong" required><label for="ef1">Hầu như không</label></div>
-        <div class="pill"><input type="radio" name="error_frequency" id="ef2" value="thinhthoang"><label for="ef2">Thỉnh thoảng</label></div>
-        <div class="pill"><input type="radio" name="error_frequency" id="ef3" value="thuongxuyen"><label for="ef3">Thường xuyên</label></div>
-        <div class="pill"><input type="radio" name="error_frequency" id="ef4" value="ratthuongxuyen"><label for="ef4">Rất thường xuyên</label></div>
-      </div>
-    </div>
+      async function loadResults() {
+        const body = document.getElementById("resultsBody");
+        const countEl = document.getElementById("respCount");
+        body.innerHTML = '<p class="note">Đang tải...</p>';
+        let keys = [];
+        try {
+          const listRes = await window.storage.list(STORAGE_PREFIX, true);
+          keys = (listRes && listRes.keys) || [];
+        } catch (err) {
+          body.innerHTML =
+            '<p class="note">Chưa có dữ liệu hoặc không tải được kết quả.</p>';
+          countEl.textContent = "0";
+          return;
+        }
+        if (keys.length === 0) {
+          body.innerHTML = '<p class="note">Chưa có phản hồi nào.</p>';
+          countEl.textContent = "0";
+          return;
+        }
 
-    <div class="q">
-      <div class="q-text">Khi lỗi xảy ra, mức độ ảnh hưởng đến đơn hàng / khách hàng thực tế</div>
-      <div class="likert">
-        <div class="likert-item"><input type="radio" name="error_impact" id="ei1" value="1"><label for="ei1">1</label></div>
-        <div class="likert-item"><input type="radio" name="error_impact" id="ei2" value="2"><label for="ei2">2</label></div>
-        <div class="likert-item"><input type="radio" name="error_impact" id="ei3" value="3"><label for="ei3">3</label></div>
-        <div class="likert-item"><input type="radio" name="error_impact" id="ei4" value="4"><label for="ei4">4</label></div>
-        <div class="likert-item"><input type="radio" name="error_impact" id="ei5" value="5"><label for="ei5">5</label></div>
-      </div>
-      <div class="likert-ends"><span>Không ảnh hưởng gì</span><span>Ảnh hưởng nghiêm trọng</span></div>
-    </div>
-  </section>
+        const records = [];
+        for (const k of keys) {
+          try {
+            const r = await window.storage.get(k, true);
+            if (r && r.value) records.push(JSON.parse(r.value));
+          } catch (err) {
+            /* skip */
+          }
+        }
+        countEl.textContent = records.length;
 
-  <!-- D. Y DINH SU DUNG TIEP -->
-  <section class="card">
-    <p class="sec-label">Phần D</p>
-    <h2 class="sec-title">Ý định sử dụng tiếp</h2>
+        const respondentList = records
+          .map((r) => ({
+            name: r.employee_name || "(chưa ghi tên)",
+            dept: r.department || "",
+            time: r.submitted_at,
+          }))
+          .sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+        let respondentListHtml = "";
+        if (respondentList.length) {
+          const listHtml = respondentList
+            .map((r) => {
+              const dateStr = r.time
+                ? new Date(r.time).toLocaleString("vi-VN")
+                : "";
+              return `<div class="stat-row"><span class="stat-name">${r.name}${r.dept ? " — " + r.dept : ""}</span><span class="count-pill">${dateStr}</span></div>`;
+            })
+            .join("");
+          respondentListHtml =
+            `<h3 class="sub-h">Danh sách người đã đánh giá</h3>` + listHtml;
+        }
 
-    <div class="q">
-      <div class="q-text">Anh/chị có muốn tiếp tục sử dụng AI Agent này không? <span class="req">*</span></div>
-      <div class="pills">
-        <div class="pill"><input type="radio" name="continue_intent" id="ci1" value="chacchan_tieptuc" required><label for="ci1">Chắc chắn muốn tiếp tục</label></div>
-        <div class="pill"><input type="radio" name="continue_intent" id="ci2" value="tieptuc_cancaithien"><label for="ci2">Muốn tiếp tục, nhưng cần cải thiện</label></div>
-        <div class="pill"><input type="radio" name="continue_intent" id="ci3" value="phanvan"><label for="ci3">Còn phân vân</label></div>
-        <div class="pill"><input type="radio" name="continue_intent" id="ci4" value="muonngung"><label for="ci4">Muốn ngừng sử dụng</label></div>
-      </div>
-      <textarea name="continue_intent_reason" placeholder="Lý do cho lựa chọn trên (không bắt buộc) — VD: cần cải thiện độ chính xác trước khi dùng lâu dài..." style="margin-top:10px;"></textarea>
-    </div>
+        const scoreFields = [
+          ["score_accuracy", "Độ chính xác xử lý đơn hàng"],
+          ["score_speed", "Tốc độ xử lý"],
+          ["score_stability", "Độ ổn định / ít lỗi"],
+          ["score_ease", "Mức độ dễ sử dụng"],
+          ["score_usefulness", "Mức độ hữu ích tổng thể"],
+          ["score_overall", "Hài lòng tổng thể"],
+        ];
 
-    <div class="q">
-      <div class="q-text">Khả năng anh/chị giới thiệu / đề xuất dùng AI Agent này cho đồng nghiệp khác (0 = chắc chắn không, 10 = chắc chắn có)</div>
-      <div class="nps">
-        <div class="nps-item"><input type="radio" name="nps" id="nps0" value="0"><label for="nps0">0</label></div>
-        <div class="nps-item"><input type="radio" name="nps" id="nps1" value="1"><label for="nps1">1</label></div>
-        <div class="nps-item"><input type="radio" name="nps" id="nps2" value="2"><label for="nps2">2</label></div>
-        <div class="nps-item"><input type="radio" name="nps" id="nps3" value="3"><label for="nps3">3</label></div>
-        <div class="nps-item"><input type="radio" name="nps" id="nps4" value="4"><label for="nps4">4</label></div>
-        <div class="nps-item"><input type="radio" name="nps" id="nps5" value="5"><label for="nps5">5</label></div>
-        <div class="nps-item"><input type="radio" name="nps" id="nps6" value="6"><label for="nps6">6</label></div>
-        <div class="nps-item"><input type="radio" name="nps" id="nps7" value="7"><label for="nps7">7</label></div>
-        <div class="nps-item"><input type="radio" name="nps" id="nps8" value="8"><label for="nps8">8</label></div>
-        <div class="nps-item"><input type="radio" name="nps" id="nps9" value="9"><label for="nps9">9</label></div>
-        <div class="nps-item"><input type="radio" name="nps" id="nps10" value="10"><label for="nps10">10</label></div>
-      </div>
-      <div class="nps-ends"><span>Chắc chắn không</span><span>Chắc chắn có</span></div>
-    </div>
-  </section>
-
-  <!-- E. THANG DIEM DANH GIA -->
-  <section class="card">
-    <p class="sec-label">Phần E</p>
-    <h2 class="sec-title">Thang điểm đánh giá</h2>
-    <p class="sec-desc">Mỗi tiêu chí chấm theo thang 1–5.</p>
-
-    <div class="q">
-      <div class="q-text">Độ chính xác khi AI xử lý đơn hàng từ ảnh/file <span class="req">*</span></div>
-      <div class="likert">
-        <div class="likert-item"><input type="radio" name="score_accuracy" id="sa1" value="1" required><label for="sa1">1</label></div>
-        <div class="likert-item"><input type="radio" name="score_accuracy" id="sa2" value="2"><label for="sa2">2</label></div>
-        <div class="likert-item"><input type="radio" name="score_accuracy" id="sa3" value="3"><label for="sa3">3</label></div>
-        <div class="likert-item"><input type="radio" name="score_accuracy" id="sa4" value="4"><label for="sa4">4</label></div>
-        <div class="likert-item"><input type="radio" name="score_accuracy" id="sa5" value="5"><label for="sa5">5</label></div>
-      </div>
-      <div class="likert-ends"><span>Rất kém</span><span>Rất tốt</span></div>
-    </div>
-
-    <div class="q">
-      <div class="q-text">Tốc độ xử lý đơn hàng <span class="req">*</span></div>
-      <div class="likert">
-        <div class="likert-item"><input type="radio" name="score_speed" id="sp1" value="1" required><label for="sp1">1</label></div>
-        <div class="likert-item"><input type="radio" name="score_speed" id="sp2" value="2"><label for="sp2">2</label></div>
-        <div class="likert-item"><input type="radio" name="score_speed" id="sp3" value="3"><label for="sp3">3</label></div>
-        <div class="likert-item"><input type="radio" name="score_speed" id="sp4" value="4"><label for="sp4">4</label></div>
-        <div class="likert-item"><input type="radio" name="score_speed" id="sp5" value="5"><label for="sp5">5</label></div>
-      </div>
-      <div class="likert-ends"><span>Rất chậm</span><span>Rất nhanh</span></div>
-    </div>
-
-    <div class="q">
-      <div class="q-text">Độ ổn định / ít lỗi khi sử dụng <span class="req">*</span></div>
-      <div class="likert">
-        <div class="likert-item"><input type="radio" name="score_stability" id="st1" value="1" required><label for="st1">1</label></div>
-        <div class="likert-item"><input type="radio" name="score_stability" id="st2" value="2"><label for="st2">2</label></div>
-        <div class="likert-item"><input type="radio" name="score_stability" id="st3" value="3"><label for="st3">3</label></div>
-        <div class="likert-item"><input type="radio" name="score_stability" id="st4" value="4"><label for="st4">4</label></div>
-        <div class="likert-item"><input type="radio" name="score_stability" id="st5" value="5"><label for="st5">5</label></div>
-      </div>
-      <div class="likert-ends"><span>Hay lỗi / gián đoạn</span><span>Rất ổn định</span></div>
-    </div>
-
-    <div class="q">
-      <div class="q-text">Mức độ dễ sử dụng <span class="req">*</span></div>
-      <div class="likert">
-        <div class="likert-item"><input type="radio" name="score_ease" id="se1" value="1" required><label for="se1">1</label></div>
-        <div class="likert-item"><input type="radio" name="score_ease" id="se2" value="2"><label for="se2">2</label></div>
-        <div class="likert-item"><input type="radio" name="score_ease" id="se3" value="3"><label for="se3">3</label></div>
-        <div class="likert-item"><input type="radio" name="score_ease" id="se4" value="4"><label for="se4">4</label></div>
-        <div class="likert-item"><input type="radio" name="score_ease" id="se5" value="5"><label for="se5">5</label></div>
-      </div>
-      <div class="likert-ends"><span>Khó dùng</span><span>Rất dễ dùng</span></div>
-    </div>
-
-    <div class="q">
-      <div class="q-text">Mức độ hữu ích tổng thể trong công việc hằng ngày <span class="req">*</span></div>
-      <div class="likert">
-        <div class="likert-item"><input type="radio" name="score_usefulness" id="su1" value="1" required><label for="su1">1</label></div>
-        <div class="likert-item"><input type="radio" name="score_usefulness" id="su2" value="2"><label for="su2">2</label></div>
-        <div class="likert-item"><input type="radio" name="score_usefulness" id="su3" value="3"><label for="su3">3</label></div>
-        <div class="likert-item"><input type="radio" name="score_usefulness" id="su4" value="4"><label for="su4">4</label></div>
-        <div class="likert-item"><input type="radio" name="score_usefulness" id="su5" value="5"><label for="su5">5</label></div>
-      </div>
-      <div class="likert-ends"><span>Không hữu ích</span><span>Rất hữu ích</span></div>
-    </div>
-
-    <div class="q">
-      <div class="q-text">Hài lòng tổng thể <span class="req">*</span></div>
-      <div class="likert">
-        <div class="likert-item"><input type="radio" name="score_overall" id="so1" value="1" required><label for="so1">1</label></div>
-        <div class="likert-item"><input type="radio" name="score_overall" id="so2" value="2"><label for="so2">2</label></div>
-        <div class="likert-item"><input type="radio" name="score_overall" id="so3" value="3"><label for="so3">3</label></div>
-        <div class="likert-item"><input type="radio" name="score_overall" id="so4" value="4"><label for="so4">4</label></div>
-        <div class="likert-item"><input type="radio" name="score_overall" id="so5" value="5"><label for="so5">5</label></div>
-      </div>
-      <div class="likert-ends"><span>Rất không hài lòng</span><span>Rất hài lòng</span></div>
-    </div>
-  </section>
-
-  <!-- F. GOP Y -->
-  <section class="card">
-    <p class="sec-label">Phần F</p>
-    <h2 class="sec-title">Góp ý mở</h2>
-
-    <div class="q">
-      <div class="q-text">Vấn đề anh/chị gặp phải thường xuyên nhất</div>
-      <textarea name="common_issues" placeholder="VD: AI đọc sai số lượng khi ảnh chụp mờ, thường phải chụp lại..."></textarea>
-    </div>
-
-    <div class="q">
-      <div class="q-text">Đề xuất cải tiến</div>
-      <textarea name="improvement_suggestion" placeholder="VD: Thêm cảnh báo khi AI không chắc chắn về thông tin đọc được..."></textarea>
-    </div>
-  </section>
-
-  <div class="submit-row">
-    <button type="submit" class="primary">Gửi phiếu đánh giá</button>
-    <button type="button" class="ghost" id="viewResultsBtn">Xem kết quả tổng hợp</button>
-    <span class="note" id="formNote"></span>
-  </div>
-</form>
-
-<div id="thankyou">
-  <h2>Đã ghi nhận phản hồi</h2>
-  <p class="sub" style="margin:0 auto;">Cảm ơn anh/chị đã dành thời gian đánh giá. Dữ liệu sẽ được IT tổng hợp để cải thiện hệ thống.</p>
-  <div class="submit-row" style="justify-content:center;">
-    <button type="button" class="ghost" id="backBtn">Điền phiếu khác</button>
-    <button type="button" class="ghost" id="viewResultsBtn2">Xem kết quả tổng hợp</button>
-  </div>
-</div>
-
-<section class="card" id="results">
-  <p class="sec-label">Tổng hợp</p>
-  <h2 class="sec-title">Kết quả khảo sát (<span id="respCount">0</span> phản hồi)</h2>
-  <div id="resultsBody"></div>
-</section>
-
-</div>
-
-<script>
-const STORAGE_PREFIX = 'ai-agent-survey-v2:';
-const form = document.getElementById('surveyForm');
-const gaugeFill = document.getElementById('gaugeFill');
-const gaugeLabel = document.getElementById('gaugeLabel');
-
-function updateGauge(){
-  const requiredNames = new Set(Array.from(form.querySelectorAll('[required]')).map(e=>e.name));
-  let filled = 0;
-  requiredNames.forEach(name=>{
-    const els = form.querySelectorAll(`[name="${name}"]`);
-    let ok = false;
-    els.forEach(el=>{
-      if(el.type==='radio'){ if(el.checked) ok = true; }
-      else if(el.value && el.value.trim()!==''){ ok = true; }
-    });
-    if(ok) filled++;
-  });
-  const total = requiredNames.size;
-  gaugeFill.style.width = total ? Math.round((filled/total)*100)+'%' : '0%';
-  gaugeLabel.textContent = filled+' / '+total+' mục bắt buộc';
-}
-form.addEventListener('input', updateGauge);
-updateGauge();
-
-form.addEventListener('submit', async (e)=>{
-  e.preventDefault();
-  const fd = new FormData(form);
-  const record = {};
-  for(const [k,v] of fd.entries()){
-    if(record[k] !== undefined){
-      if(Array.isArray(record[k])) record[k].push(v);
-      else record[k] = [record[k], v];
-    } else {
-      record[k] = v;
-    }
-  }
-  record.submitted_at = new Date().toISOString();
-
-  const key = STORAGE_PREFIX + Date.now() + '-' + Math.random().toString(36).slice(2,8);
-  const note = document.getElementById('formNote');
-  try{
-    const res = await window.storage.set(key, JSON.stringify(record), true);
-    if(!res){ throw new Error('Không lưu được'); }
-    form.style.display='none';
-    document.getElementById('thankyou').style.display='block';
-  }catch(err){
-    note.textContent = 'Có lỗi khi gửi phiếu, vui lòng thử lại.';
-    console.error(err);
-  }
-});
-
-document.getElementById('backBtn').addEventListener('click', ()=>{
-  form.reset();
-  form.style.display='block';
-  document.getElementById('thankyou').style.display='none';
-  updateGauge();
-});
-
-async function loadResults(){
-  const body = document.getElementById('resultsBody');
-  const countEl = document.getElementById('respCount');
-  body.innerHTML = '<p class="note">Đang tải...</p>';
-  let keys = [];
-  try{
-    const listRes = await window.storage.list(STORAGE_PREFIX, true);
-    keys = (listRes && listRes.keys) || [];
-  }catch(err){
-    body.innerHTML = '<p class="note">Chưa có dữ liệu hoặc không tải được kết quả.</p>';
-    countEl.textContent = '0';
-    return;
-  }
-  if(keys.length===0){
-    body.innerHTML = '<p class="note">Chưa có phản hồi nào.</p>';
-    countEl.textContent = '0';
-    return;
-  }
-
-  const records = [];
-  for(const k of keys){
-    try{
-      const r = await window.storage.get(k, true);
-      if(r && r.value) records.push(JSON.parse(r.value));
-    }catch(err){ /* skip */ }
-  }
-  countEl.textContent = records.length;
-
-  const respondentList = records
-    .map(r=>({name:r.employee_name||'(chưa ghi tên)', dept:r.department||'', time:r.submitted_at}))
-    .sort((a,b)=> (a.time||'').localeCompare(b.time||''));
-  let respondentListHtml = '';
-  if(respondentList.length){
-    const listHtml = respondentList.map(r=>{
-      const dateStr = r.time ? new Date(r.time).toLocaleString('vi-VN') : '';
-      return `<div class="stat-row"><span class="stat-name">${r.name}${r.dept?' — '+r.dept:''}</span><span class="count-pill">${dateStr}</span></div>`;
-    }).join('');
-    respondentListHtml = `<h3 class="sub-h">Danh sách người đã đánh giá</h3>` + listHtml;
-  }
-
-  const scoreFields = [
-    ['score_accuracy','Độ chính xác xử lý đơn hàng'],
-    ['score_speed','Tốc độ xử lý'],
-    ['score_stability','Độ ổn định / ít lỗi'],
-    ['score_ease','Mức độ dễ sử dụng'],
-    ['score_usefulness','Mức độ hữu ích tổng thể'],
-    ['score_overall','Hài lòng tổng thể']
-  ];
-
-  let html = '';
-  scoreFields.forEach(([field,label])=>{
-    const vals = records.map(r=>parseInt(r[field])).filter(v=>!isNaN(v));
-    const avg = vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length) : 0;
-    const pct = (avg/5)*100;
-    html += `<div class="stat-row" style="flex-direction:column;align-items:stretch;">
+        let html = "";
+        scoreFields.forEach(([field, label]) => {
+          const vals = records
+            .map((r) => parseInt(r[field]))
+            .filter((v) => !isNaN(v));
+          const avg = vals.length
+            ? vals.reduce((a, b) => a + b, 0) / vals.length
+            : 0;
+          const pct = (avg / 5) * 100;
+          html += `<div class="stat-row" style="flex-direction:column;align-items:stretch;">
       <div style="display:flex;justify-content:space-between;">
         <span class="stat-name">${label}</span>
         <span class="stat-val">${avg.toFixed(2)} / 5</span>
       </div>
       <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
     </div>`;
-  });
+        });
 
-  const npsVals = records.map(r=>parseInt(r.nps)).filter(v=>!isNaN(v));
-  if(npsVals.length){
-    const promoters = npsVals.filter(v=>v>=9).length;
-    const detractors = npsVals.filter(v=>v<=6).length;
-    const npsScore = Math.round(((promoters-detractors)/npsVals.length)*100);
-    html += `<div class="stat-row"><span class="stat-name">Chỉ số giới thiệu (NPS)</span><span class="stat-val">${npsScore}</span></div>`;
-  }
+        const npsVals = records
+          .map((r) => parseInt(r.nps))
+          .filter((v) => !isNaN(v));
+        if (npsVals.length) {
+          const promoters = npsVals.filter((v) => v >= 9).length;
+          const detractors = npsVals.filter((v) => v <= 6).length;
+          const npsScore = Math.round(
+            ((promoters - detractors) / npsVals.length) * 100,
+          );
+          html += `<div class="stat-row"><span class="stat-name">Chỉ số giới thiệu (NPS)</span><span class="stat-val">${npsScore}</span></div>`;
+        }
 
-  function tally(field, labelMap){
-    const counts = {};
-    records.forEach(r=>{
-      const v = r[field];
-      if(!v) return;
-      const arr = Array.isArray(v) ? v : [v];
-      arr.forEach(item=>{ counts[item] = (counts[item]||0)+1; });
-    });
-    let rows = Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{
-      const label = (labelMap && labelMap[k]) || k;
-      return `<div class="stat-row"><span class="stat-name">${label}</span><span class="count-pill">${v}</span></div>`;
-    }).join('');
-    return rows || '<p class="note">Chưa có dữ liệu.</p>';
-  }
+        function tally(field, labelMap) {
+          const counts = {};
+          records.forEach((r) => {
+            const v = r[field];
+            if (!v) return;
+            const arr = Array.isArray(v) ? v : [v];
+            arr.forEach((item) => {
+              counts[item] = (counts[item] || 0) + 1;
+            });
+          });
+          let rows = Object.entries(counts)
+            .sort((a, b) => b[1] - a[1])
+            .map(([k, v]) => {
+              const label = (labelMap && labelMap[k]) || k;
+              return `<div class="stat-row"><span class="stat-name">${label}</span><span class="count-pill">${v}</span></div>`;
+            })
+            .join("");
+          return rows || '<p class="note">Chưa có dữ liệu.</p>';
+        }
 
-  html += `<h3 class="sub-h">AI Agent hỗ trợ điều gì</h3>` + tally('benefits', {
-    nhanhon:'Tạo đơn nhanh hơn', giamsaisot:'Giảm sai sót nhập liệu',
-    xulyngoaigio:'Xử lý ngoài giờ / lúc bận', giamphuthuoc:'Giảm phụ thuộc gõ tay',
-    khonggiupich:'Không giúp ích đáng kể'
-  });
+        html +=
+          `<h3 class="sub-h">AI Agent hỗ trợ điều gì</h3>` +
+          tally("benefits", {
+            nhanhon: "Tạo đơn nhanh hơn",
+            giamsaisot: "Giảm sai sót nhập liệu",
+            xulyngoaigio: "Xử lý ngoài giờ / lúc bận",
+            giamphuthuoc: "Giảm phụ thuộc gõ tay",
+            khonggiupich: "Không giúp ích đáng kể",
+          });
 
-  html += `<h3 class="sub-h">% khối lượng công việc do AI đảm nhiệm</h3>` + tally('workload_share');
+        html +=
+          `<h3 class="sub-h">% khối lượng công việc do AI đảm nhiệm</h3>` +
+          tally("workload_share");
 
-  html += `<h3 class="sub-h">Phản ứng nếu gỡ bỏ AI Agent (mức độ "cần thiết")</h3>` + tally('removal_reaction', {
-    rat_kho_khan:'Rất khó khăn — ảnh hưởng lớn', hoi_bat_tien:'Hơi bất tiện, vẫn xoay sở được',
-    khong_anh_huong:'Không ảnh hưởng gì nhiều'
-  });
+        html +=
+          `<h3 class="sub-h">Phản ứng nếu gỡ bỏ AI Agent (mức độ "cần thiết")</h3>` +
+          tally("removal_reaction", {
+            rat_kho_khan: "Rất khó khăn — ảnh hưởng lớn",
+            hoi_bat_tien: "Hơi bất tiện, vẫn xoay sở được",
+            khong_anh_huong: "Không ảnh hưởng gì nhiều",
+          });
 
-  html += `<h3 class="sub-h">Loại lỗi thường gặp</h3>` + tally('error_types', {
-    docsai:'Đọc sai thông tin', trungdon:'Tạo trùng đơn', khongdongbo:'Không đồng bộ CRM',
-    chamtreo:'Chậm / treo', thieutruong:'Thiếu trường / sai định dạng', chuagap:'Chưa gặp lỗi nào'
-  });
+        html +=
+          `<h3 class="sub-h">Loại lỗi thường gặp</h3>` +
+          tally("error_types", {
+            docsai: "Đọc sai thông tin",
+            trungdon: "Tạo trùng đơn",
+            khongdongbo: "Không đồng bộ CRM",
+            chamtreo: "Chậm / treo",
+            thieutruong: "Thiếu trường / sai định dạng",
+            chuagap: "Chưa gặp lỗi nào",
+          });
 
-  html += `<h3 class="sub-h">Tần suất gặp lỗi</h3>` + tally('error_frequency', {
-    hauKhong:'Hầu như không', thinhthoang:'Thỉnh thoảng', thuongxuyen:'Thường xuyên', ratthuongxuyen:'Rất thường xuyên'
-  });
+        html +=
+          `<h3 class="sub-h">Tần suất gặp lỗi</h3>` +
+          tally("error_frequency", {
+            hauKhong: "Hầu như không",
+            thinhthoang: "Thỉnh thoảng",
+            thuongxuyen: "Thường xuyên",
+            ratthuongxuyen: "Rất thường xuyên",
+          });
 
-  html += `<h3 class="sub-h">Ý định sử dụng tiếp</h3>` + tally('continue_intent', {
-    chacchan_tieptuc:'Chắc chắn muốn tiếp tục', tieptuc_cancaithien:'Muốn tiếp tục, cần cải thiện',
-    phanvan:'Còn phân vân', muonngung:'Muốn ngừng sử dụng'
-  });
+        html +=
+          `<h3 class="sub-h">Ý định sử dụng tiếp</h3>` +
+          tally("continue_intent", {
+            chacchan_tieptuc: "Chắc chắn muốn tiếp tục",
+            tieptuc_cancaithien: "Muốn tiếp tục, cần cải thiện",
+            phanvan: "Còn phân vân",
+            muonngung: "Muốn ngừng sử dụng",
+          });
 
-  const removalLabels = {
-    rat_kho_khan:'Rất khó khăn — ảnh hưởng lớn', hoi_bat_tien:'Hơi bất tiện, vẫn xoay sở được',
-    khong_anh_huong:'Không ảnh hưởng gì nhiều'
-  };
-  const removalReasons = records.filter(r=>r.removal_reaction_reason).map(r=>({choice:removalLabels[r.removal_reaction]||r.removal_reaction, text:r.removal_reaction_reason}));
-  if(removalReasons.length){
-    html += `<h3 class="sub-h">Lý do — phản ứng nếu gỡ bỏ AI Agent</h3>`;
-    html += removalReasons.map(r=>`<div class="fb-item"><span class="count-pill" style="margin-right:8px;">${r.choice}</span>${r.text.replace(/</g,'&lt;')}</div>`).join('');
-  }
+        const removalLabels = {
+          rat_kho_khan: "Rất khó khăn — ảnh hưởng lớn",
+          hoi_bat_tien: "Hơi bất tiện, vẫn xoay sở được",
+          khong_anh_huong: "Không ảnh hưởng gì nhiều",
+        };
+        const removalReasons = records
+          .filter((r) => r.removal_reaction_reason)
+          .map((r) => ({
+            choice: removalLabels[r.removal_reaction] || r.removal_reaction,
+            text: r.removal_reaction_reason,
+          }));
+        if (removalReasons.length) {
+          html += `<h3 class="sub-h">Lý do — phản ứng nếu gỡ bỏ AI Agent</h3>`;
+          html += removalReasons
+            .map(
+              (r) =>
+                `<div class="fb-item"><span class="count-pill" style="margin-right:8px;">${r.choice}</span>${r.text.replace(/</g, "&lt;")}</div>`,
+            )
+            .join("");
+        }
 
-  const continueLabels = {
-    chacchan_tieptuc:'Chắc chắn muốn tiếp tục', tieptuc_cancaithien:'Muốn tiếp tục, cần cải thiện',
-    phanvan:'Còn phân vân', muonngung:'Muốn ngừng sử dụng'
-  };
-  const continueReasons = records.filter(r=>r.continue_intent_reason).map(r=>({choice:continueLabels[r.continue_intent]||r.continue_intent, text:r.continue_intent_reason}));
-  if(continueReasons.length){
-    html += `<h3 class="sub-h">Lý do — ý định sử dụng tiếp</h3>`;
-    html += continueReasons.map(r=>`<div class="fb-item"><span class="count-pill" style="margin-right:8px;">${r.choice}</span>${r.text.replace(/</g,'&lt;')}</div>`).join('');
-  }
+        const continueLabels = {
+          chacchan_tieptuc: "Chắc chắn muốn tiếp tục",
+          tieptuc_cancaithien: "Muốn tiếp tục, cần cải thiện",
+          phanvan: "Còn phân vân",
+          muonngung: "Muốn ngừng sử dụng",
+        };
+        const continueReasons = records
+          .filter((r) => r.continue_intent_reason)
+          .map((r) => ({
+            choice: continueLabels[r.continue_intent] || r.continue_intent,
+            text: r.continue_intent_reason,
+          }));
+        if (continueReasons.length) {
+          html += `<h3 class="sub-h">Lý do — ý định sử dụng tiếp</h3>`;
+          html += continueReasons
+            .map(
+              (r) =>
+                `<div class="fb-item"><span class="count-pill" style="margin-right:8px;">${r.choice}</span>${r.text.replace(/</g, "&lt;")}</div>`,
+            )
+            .join("");
+        }
 
-  const issues = records.map(r=>r.common_issues).filter(Boolean);
-  const suggestions = records.map(r=>r.improvement_suggestion).filter(Boolean);
-  if(issues.length){
-    html += `<h3 class="sub-h">Vấn đề thường gặp (góp ý tự do)</h3>`;
-    html += issues.map(t=>`<div class="fb-item">${t.replace(/</g,'&lt;')}</div>`).join('');
-  }
-  if(suggestions.length){
-    html += `<h3 class="sub-h">Đề xuất cải tiến (góp ý tự do)</h3>`;
-    html += suggestions.map(t=>`<div class="fb-item">${t.replace(/</g,'&lt;')}</div>`).join('');
-  }
+        const issues = records.map((r) => r.common_issues).filter(Boolean);
+        const suggestions = records
+          .map((r) => r.improvement_suggestion)
+          .filter(Boolean);
+        if (issues.length) {
+          html += `<h3 class="sub-h">Vấn đề thường gặp (góp ý tự do)</h3>`;
+          html += issues
+            .map((t) => `<div class="fb-item">${t.replace(/</g, "&lt;")}</div>`)
+            .join("");
+        }
+        if (suggestions.length) {
+          html += `<h3 class="sub-h">Đề xuất cải tiến (góp ý tự do)</h3>`;
+          html += suggestions
+            .map((t) => `<div class="fb-item">${t.replace(/</g, "&lt;")}</div>`)
+            .join("");
+        }
 
-  body.innerHTML = html;
-}
+        body.innerHTML = html;
+      }
 
-document.getElementById('viewResultsBtn').addEventListener('click', ()=>{
-  document.getElementById('results').style.display='block';
-  loadResults();
-  document.getElementById('results').scrollIntoView({behavior:'smooth'});
-});
-document.getElementById('viewResultsBtn2').addEventListener('click', ()=>{
-  document.getElementById('results').style.display='block';
-  loadResults();
-  document.getElementById('results').scrollIntoView({behavior:'smooth'});
-});
-</script>
-</body>
+      document
+        .getElementById("viewResultsBtn")
+        .addEventListener("click", () => {
+          document.getElementById("results").style.display = "block";
+          loadResults();
+          document
+            .getElementById("results")
+            .scrollIntoView({ behavior: "smooth" });
+        });
+      document
+        .getElementById("viewResultsBtn2")
+        .addEventListener("click", () => {
+          document.getElementById("results").style.display = "block";
+          loadResults();
+          document
+            .getElementById("results")
+            .scrollIntoView({ behavior: "smooth" });
+        });
+    </script>
+  </body>
 </html>

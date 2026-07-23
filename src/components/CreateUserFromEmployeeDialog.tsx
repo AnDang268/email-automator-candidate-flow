@@ -3,7 +3,7 @@
  * Allows selecting an employee and creating auth account for them
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -12,17 +12,17 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -30,11 +30,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
-import { UserPlus, Search } from 'lucide-react';
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { UserPlus, Search } from "lucide-react";
 
 interface Employee {
   id: string;
@@ -50,14 +50,18 @@ interface CreateUserFromEmployeeDialogProps {
   onUserCreated: () => void;
 }
 
-export function CreateUserFromEmployeeDialog({ onUserCreated }: CreateUserFromEmployeeDialogProps) {
+export function CreateUserFromEmployeeDialog({
+  onUserCreated,
+}: CreateUserFromEmployeeDialogProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState('user');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(
+    null,
+  );
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState("user");
 
   useEffect(() => {
     if (open) {
@@ -69,60 +73,68 @@ export function CreateUserFromEmployeeDialog({ onUserCreated }: CreateUserFromEm
     try {
       // Load employees without user accounts
       const { data, error } = await supabase
-        .from('employees')
-        .select('id, employee_code, full_name, email, position, department, user_id')
-        .is('user_id', null) // Only employees without auth accounts
-        .not('email', 'is', null) // Must have email
-        .order('full_name');
+        .from("employees")
+        .select(
+          "id, employee_code, full_name, email, position, department, user_id",
+        )
+        .is("user_id", null) // Only employees without auth accounts
+        .not("email", "is", null) // Must have email
+        .order("full_name");
 
       if (error) throw error;
 
       setEmployees(data || []);
     } catch (error: any) {
-      toast.error('Không thể tải danh sách nhân viên');
+      toast.error("Không thể tải danh sách nhân viên");
       console.error(error);
     }
   };
 
-  const filteredEmployees = employees.filter(emp =>
-    emp.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    emp.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    emp.employee_code.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredEmployees = employees.filter(
+    (emp) =>
+      emp.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      emp.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      emp.employee_code.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const handleCreateUser = async () => {
     if (!selectedEmployee || !password) {
-      toast.error('Vui lòng chọn nhân viên và nhập mật khẩu');
+      toast.error("Vui lòng chọn nhân viên và nhập mật khẩu");
       return;
     }
 
     setLoading(true);
     try {
       // Call Edge Function to create user
-      const { data, error } = await supabase.functions.invoke('admin-create-user', {
-        body: {
-          email: selectedEmployee.email,
-          password: password,
-          fullName: selectedEmployee.full_name,
-          employeeCode: selectedEmployee.employee_code,
-          role: role,
-          employeeId: selectedEmployee.id,
+      const { data, error } = await supabase.functions.invoke(
+        "admin-create-user",
+        {
+          body: {
+            email: selectedEmployee.email,
+            password: password,
+            fullName: selectedEmployee.full_name,
+            employeeCode: selectedEmployee.employee_code,
+            role: role,
+            employeeId: selectedEmployee.id,
+          },
         },
-      });
+      );
 
       if (error) throw error;
-      if (data && !data.success) throw new Error(data.message || 'Unknown error');
+      if (data && !data.success)
+        throw new Error(data.message || "Unknown error");
 
-
-      toast.success(`Đã tạo tài khoản cho nhân viên ${selectedEmployee.full_name}`);
+      toast.success(
+        `Đã tạo tài khoản cho nhân viên ${selectedEmployee.full_name}`,
+      );
       setOpen(false);
       setSelectedEmployee(null);
-      setPassword('');
-      setRole('user');
+      setPassword("");
+      setRole("user");
       onUserCreated();
     } catch (error: any) {
-      console.error('User creation error:', error);
-      toast.error('Lỗi: ' + error.message);
+      console.error("User creation error:", error);
+      toast.error("Lỗi: " + error.message);
     } finally {
       setLoading(false);
     }
@@ -172,18 +184,29 @@ export function CreateUserFromEmployeeDialog({ onUserCreated }: CreateUserFromEm
                 <TableBody>
                   {filteredEmployees.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center text-muted-foreground">
-                        {searchTerm ? 'Không tìm thấy nhân viên' : 'Tất cả nhân viên đã có tài khoản'}
+                      <TableCell
+                        colSpan={5}
+                        className="text-center text-muted-foreground"
+                      >
+                        {searchTerm
+                          ? "Không tìm thấy nhân viên"
+                          : "Tất cả nhân viên đã có tài khoản"}
                       </TableCell>
                     </TableRow>
                   ) : (
                     filteredEmployees.map((employee) => (
                       <TableRow key={employee.id}>
-                        <TableCell className="font-mono">{employee.employee_code}</TableCell>
-                        <TableCell className="font-medium">{employee.full_name}</TableCell>
+                        <TableCell className="font-mono">
+                          {employee.employee_code}
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          {employee.full_name}
+                        </TableCell>
                         <TableCell>{employee.email}</TableCell>
                         <TableCell>
-                          <Badge variant="outline">{employee.department || '-'}</Badge>
+                          <Badge variant="outline">
+                            {employee.department || "-"}
+                          </Badge>
                         </TableCell>
                         <TableCell>
                           <Button
@@ -207,19 +230,27 @@ export function CreateUserFromEmployeeDialog({ onUserCreated }: CreateUserFromEm
               <h3 className="font-semibold">Nhân viên đã chọn:</h3>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <div>
-                  <span className="text-muted-foreground">Mã NV:</span> {selectedEmployee.employee_code}
+                  <span className="text-muted-foreground">Mã NV:</span>{" "}
+                  {selectedEmployee.employee_code}
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Họ tên:</span> {selectedEmployee.full_name}
+                  <span className="text-muted-foreground">Họ tên:</span>{" "}
+                  {selectedEmployee.full_name}
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Email:</span> {selectedEmployee.email}
+                  <span className="text-muted-foreground">Email:</span>{" "}
+                  {selectedEmployee.email}
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Bộ phận:</span> {selectedEmployee.department || '-'}
+                  <span className="text-muted-foreground">Bộ phận:</span>{" "}
+                  {selectedEmployee.department || "-"}
                 </div>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedEmployee(null)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedEmployee(null)}
+              >
                 Chọn lại
               </Button>
             </div>
@@ -262,7 +293,7 @@ export function CreateUserFromEmployeeDialog({ onUserCreated }: CreateUserFromEm
           </Button>
           {selectedEmployee && (
             <Button onClick={handleCreateUser} disabled={loading || !password}>
-              {loading ? 'Đang tạo...' : 'Tạo tài khoản'}
+              {loading ? "Đang tạo..." : "Tạo tài khoản"}
             </Button>
           )}
         </DialogFooter>

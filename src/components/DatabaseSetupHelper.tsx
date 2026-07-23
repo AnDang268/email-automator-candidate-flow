@@ -1,15 +1,15 @@
 /**
  * 🗄️ Database Setup Helper
- * 
+ *
  * Component để hướng dẫn user setup database khi migrations chưa chạy
  */
 
-import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { 
+import React, { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import {
   Database,
   AlertTriangle,
   Terminal,
@@ -17,9 +17,9 @@ import {
   Copy,
   ExternalLink,
   Info,
-  Settings
-} from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+  Settings,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface DatabaseSetupHelperProps {
   tableName: string;
@@ -27,7 +27,11 @@ interface DatabaseSetupHelperProps {
   onRetry: () => void;
 }
 
-export function DatabaseSetupHelper({ tableName, error, onRetry }: DatabaseSetupHelperProps) {
+export function DatabaseSetupHelper({
+  tableName,
+  error,
+  onRetry,
+}: DatabaseSetupHelperProps) {
   const { toast } = useToast();
   const [showInstructions, setShowInstructions] = useState(false);
 
@@ -42,7 +46,7 @@ export function DatabaseSetupHelper({ tableName, error, onRetry }: DatabaseSetup
       toast({
         title: "Lỗi copy",
         description: "Không thể copy command, vui lòng copy thủ công",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -51,23 +55,23 @@ export function DatabaseSetupHelper({ tableName, error, onRetry }: DatabaseSetup
     {
       title: "1. Kết nối với Supabase",
       command: "npx supabase login",
-      description: "Đăng nhập vào Supabase CLI"
+      description: "Đăng nhập vào Supabase CLI",
     },
     {
       title: "2. Link project",
       command: "npx supabase link --project-ref gfsokdunlgahmjdarwaf",
-      description: "Link project với database"
+      description: "Link project với database",
     },
     {
       title: "3. Push migrations",
       command: "npx supabase db push",
-      description: "Áp dụng tất cả migrations vào database"
+      description: "Áp dụng tất cả migrations vào database",
     },
     {
       title: "4. Verify setup",
       command: "npx supabase db describe",
-      description: "Kiểm tra database schema"
-    }
+      description: "Kiểm tra database schema",
+    },
   ];
 
   return (
@@ -81,11 +85,13 @@ export function DatabaseSetupHelper({ tableName, error, onRetry }: DatabaseSetup
               <strong>Database Setup Required</strong>
             </div>
             <div className="text-sm">
-              Bảng <code className="bg-destructive/20 px-1 py-0.5 rounded">{tableName}</code> chưa được tạo trong database.
+              Bảng{" "}
+              <code className="bg-destructive/20 px-1 py-0.5 rounded">
+                {tableName}
+              </code>{" "}
+              chưa được tạo trong database.
             </div>
-            <div className="text-xs text-muted-foreground">
-              Error: {error}
-            </div>
+            <div className="text-xs text-muted-foreground">Error: {error}</div>
           </div>
         </AlertDescription>
       </Alert>
@@ -112,12 +118,9 @@ export function DatabaseSetupHelper({ tableName, error, onRetry }: DatabaseSetup
                 onClick={() => setShowInstructions(!showInstructions)}
               >
                 <Terminal className="h-4 w-4 mr-2" />
-                {showInstructions ? 'Ẩn' : 'Hiện'} hướng dẫn
+                {showInstructions ? "Ẩn" : "Hiện"} hướng dẫn
               </Button>
-              <Button
-                onClick={onRetry}
-                size="sm"
-              >
+              <Button onClick={onRetry} size="sm">
                 <CheckCircle className="h-4 w-4 mr-2" />
                 Thử lại
               </Button>
@@ -131,7 +134,7 @@ export function DatabaseSetupHelper({ tableName, error, onRetry }: DatabaseSetup
                 <Info className="h-4 w-4 text-blue-600" />
                 <span className="font-medium">Hướng dẫn Setup Database:</span>
               </div>
-              
+
               <div className="space-y-3">
                 {migrationCommands.map((cmd, index) => (
                   <div key={index} className="space-y-2">
@@ -166,18 +169,18 @@ export function DatabaseSetupHelper({ tableName, error, onRetry }: DatabaseSetup
                   <div className="space-y-2">
                     <div className="font-medium">Alternative Setup:</div>
                     <div className="text-sm">
-                      Nếu bạn không có quyền truy cập Supabase CLI, hãy liên hệ admin để chạy migrations.
-                      Hoặc truy cập{' '}
-                      <a 
-                        href="https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf" 
-                        target="_blank" 
+                      Nếu bạn không có quyền truy cập Supabase CLI, hãy liên hệ
+                      admin để chạy migrations. Hoặc truy cập{" "}
+                      <a
+                        href="https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf"
+                        target="_blank"
                         rel="noopener noreferrer"
                         className="text-blue-600 hover:underline inline-flex items-center gap-1"
                       >
                         Supabase Dashboard
                         <ExternalLink className="h-3 w-3" />
-                      </a>
-                      {' '}để chạy SQL migrations thủ công.
+                      </a>{" "}
+                      để chạy SQL migrations thủ công.
                     </div>
                   </div>
                 </AlertDescription>

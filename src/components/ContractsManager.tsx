@@ -1,18 +1,17 @@
 /**
  * 📄 Contracts Manager - Complete CRUD Management
- * 
+ *
  * Full CRUD operations for contract and service management
  */
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
+import {
+  HeaderActionButton,
+  HeaderActionButtonGroup,
+} from "@/components/ui/header-action-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,12 +44,7 @@ import {
   TableHead,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -98,18 +92,24 @@ interface Contract {
   contract_number: string; // Like asset_code
   contract_title: string; // Like asset_name
   description?: string;
-  contract_type: 'PURCHASE' | 'SERVICE' | 'MAINTENANCE' | 'LEASE' | 'SUPPORT' | 'OTHER';
+  contract_type:
+    | "PURCHASE"
+    | "SERVICE"
+    | "MAINTENANCE"
+    | "LEASE"
+    | "SUPPORT"
+    | "OTHER";
   counterparty_name: string;
   counterparty_contact?: string;
   department: string;
   location?: string; // Following Asset pattern
-  status: 'DRAFT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'COMPLETED';
+  status: "DRAFT" | "ACTIVE" | "EXPIRED" | "CANCELLED" | "COMPLETED";
   contract_value?: number;
   currency?: string;
   start_date?: string;
   end_date?: string;
   payment_terms?: string;
-  payment_schedule?: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'ONE_TIME' | 'OTHER';
+  payment_schedule?: "MONTHLY" | "QUARTERLY" | "YEARLY" | "ONE_TIME" | "OTHER";
   auto_renewal?: boolean;
   renewal_period?: number; // months
   terms_conditions?: string;
@@ -121,26 +121,29 @@ interface Contract {
   created_by?: string;
 }
 
-type FormData = Omit<Contract, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
+type FormData = Omit<
+  Contract,
+  "id" | "created_at" | "updated_at" | "created_by"
+>;
 
 const defaultFormData: FormData = {
-  contract_number: '',
-  contract_title: '',
-  contract_type: 'SERVICE',
-  counterparty_name: '',
-  counterparty_contact: '',
+  contract_number: "",
+  contract_title: "",
+  contract_type: "SERVICE",
+  counterparty_name: "",
+  counterparty_contact: "",
   contract_value: 0,
-  currency: 'VND',
-  start_date: '',
-  end_date: '',
-  status: 'DRAFT',
-  department: 'IT',
-  payment_terms: '',
-  payment_schedule: 'MONTHLY',
+  currency: "VND",
+  start_date: "",
+  end_date: "",
+  status: "DRAFT",
+  department: "IT",
+  payment_terms: "",
+  payment_schedule: "MONTHLY",
   auto_renewal: false,
   renewal_period: 12,
-  description: '',
-  terms_conditions: '',
+  description: "",
+  terms_conditions: "",
   related_assets: [],
   attachment_urls: [],
 };
@@ -156,19 +159,25 @@ export const ContractsManager = () => {
   // Contract State
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingContract, setEditingContract] = useState<Contract | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [saving, setSaving] = useState(false);
 
   // Dynamic Configuration State
-  const [contractTypeOptions, setContractTypeOptions] = useState<ContractTypeOption[]>([]);
+  const [contractTypeOptions, setContractTypeOptions] = useState<
+    ContractTypeOption[]
+  >([]);
   const [statusOptions, setStatusOptions] = useState<StatusOption[]>([]);
-  const [paymentScheduleOptions, setPaymentScheduleOptions] = useState<PaymentScheduleOption[]>([]);
-  const [departmentOptions, setDepartmentOptions] = useState<DepartmentOption[]>([]);
+  const [paymentScheduleOptions, setPaymentScheduleOptions] = useState<
+    PaymentScheduleOption[]
+  >([]);
+  const [departmentOptions, setDepartmentOptions] = useState<
+    DepartmentOption[]
+  >([]);
   const [currencyOptions, setCurrencyOptions] = useState<string[]>([]);
   const [configLoading, setConfigLoading] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
@@ -204,50 +213,75 @@ export const ContractsManager = () => {
         statuses,
         paymentSchedules,
         departments,
-        currencies
+        currencies,
       ] = await Promise.all([
         ContractConfigService.getContractTypes(),
         ContractConfigService.getStatusOptions(),
         ContractConfigService.getPaymentScheduleOptions(),
         ContractConfigService.getDepartments(),
-        ContractConfigService.getCurrencies()
+        ContractConfigService.getCurrencies(),
       ]);
 
       setContractTypeOptions(contractTypes);
       setStatusOptions(statuses);
       setPaymentScheduleOptions(paymentSchedules);
       setDepartmentOptions(departments);
-      setCurrencyOptions(currencies.map(c => c.code));
+      setCurrencyOptions(currencies.map((c) => c.code));
 
-      console.log('📊 Dynamic configurations loaded:', {
+      console.log("📊 Dynamic configurations loaded:", {
         contractTypes: contractTypes.length,
         statuses: statuses.length,
         departments: departments.length,
-        currencies: currencies.length
+        currencies: currencies.length,
       });
-
     } catch (error) {
-      console.error('Error loading configurations:', error);
+      console.error("Error loading configurations:", error);
       toast({
-        title: t('contracts.configLoadError'),
-        description: t('contracts.configLoadErrorDesc'),
-        variant: "destructive"
+        title: t("contracts.configLoadError"),
+        description: t("contracts.configLoadErrorDesc"),
+        variant: "destructive",
       });
 
       // Fallback to default options
       setContractTypeOptions([
-        { value: 'SERVICE', label: t('contracts.service', 'Dịch vụ'), icon: '🔧', color: 'bg-green-100 text-green-800', active: true, sort_order: 1 }
+        {
+          value: "SERVICE",
+          label: t("contracts.service", "Dịch vụ"),
+          icon: "🔧",
+          color: "bg-green-100 text-green-800",
+          active: true,
+          sort_order: 1,
+        },
       ]);
       setStatusOptions([
-        { value: 'ACTIVE', label: t('contracts.statusActive', 'Đang hiệu lực'), color: 'bg-green-100 text-green-800', icon: '✅', active: true, sort_order: 1 }
+        {
+          value: "ACTIVE",
+          label: t("contracts.statusActive", "Đang hiệu lực"),
+          color: "bg-green-100 text-green-800",
+          icon: "✅",
+          active: true,
+          sort_order: 1,
+        },
       ]);
       setPaymentScheduleOptions([
-        { value: 'MONTHLY', label: t('contracts.monthly'), icon: '📅', active: true, sort_order: 1 }
+        {
+          value: "MONTHLY",
+          label: t("contracts.monthly"),
+          icon: "📅",
+          active: true,
+          sort_order: 1,
+        },
       ]);
       setDepartmentOptions([
-        { code: 'IT', name: 'Information Technology', manager_email: '', active: true, sort_order: 1 }
+        {
+          code: "IT",
+          name: "Information Technology",
+          manager_email: "",
+          active: true,
+          sort_order: 1,
+        },
       ]);
-      setCurrencyOptions(['VND', 'USD']);
+      setCurrencyOptions(["VND", "USD"]);
     } finally {
       setConfigLoading(false);
     }
@@ -264,80 +298,89 @@ export const ContractsManager = () => {
 
       // Build query with filters
       let query = supabase
-        .from('contracts')
-        .select('*', { count: 'exact' })
-        .order('created_at', { ascending: false })
+        .from("contracts")
+        .select("*", { count: "exact" })
+        .order("created_at", { ascending: false })
         .range(from, to);
 
       // Apply status filter
-      if (statusFilter && statusFilter !== 'all') {
-        query = query.eq('status', statusFilter);
+      if (statusFilter && statusFilter !== "all") {
+        query = query.eq("status", statusFilter);
       }
 
       // Apply type filter
-      if (typeFilter && typeFilter !== 'all') {
-        query = query.eq('contract_type', typeFilter);
+      if (typeFilter && typeFilter !== "all") {
+        query = query.eq("contract_type", typeFilter);
       }
 
       // Apply search filter
       if (searchTerm) {
-        query = query.or(`contract_title.ilike.%${searchTerm}%,contract_number.ilike.%${searchTerm}%,vendor.ilike.%${searchTerm}%`);
+        query = query.or(
+          `contract_title.ilike.%${searchTerm}%,contract_number.ilike.%${searchTerm}%,vendor.ilike.%${searchTerm}%`,
+        );
       }
 
       const { data, count, error } = await query;
 
       if (error) {
         // Check if it's a "relation does not exist" error (following BasicAssetsManager pattern)
-        if (error.message.includes('does not exist') || error.code === 'PGRST204') {
-          console.warn('Contracts table does not exist yet. Please run database migrations.');
+        if (
+          error.message.includes("does not exist") ||
+          error.code === "PGRST204"
+        ) {
+          console.warn(
+            "Contracts table does not exist yet. Please run database migrations.",
+          );
           toast({
-            title: t('contracts.dbNotSetup'),
+            title: t("contracts.dbNotSetup"),
             description: (
               <div className="space-y-2">
-                <p>{t('contracts.dbNotSetupDesc')}</p>
+                <p>{t("contracts.dbNotSetupDesc")}</p>
                 <button
                   onClick={async () => {
                     try {
                       // Gracefully handle database setup with fallback
-                      const result = await DatabaseSetupService.setupRequiredTables();
+                      const result =
+                        await DatabaseSetupService.setupRequiredTables();
                       if (result.success) {
                         toast({
-                          title: t('contracts.dbSetupSuccess'),
-                          description: t('contracts.dbSetupSuccessDesc'),
+                          title: t("contracts.dbSetupSuccess"),
+                          description: t("contracts.dbSetupSuccessDesc"),
                         });
                         setTimeout(() => loadContracts(), 1000);
                       } else {
                         toast({
-                          title: t('assets.setupDbBtn') + " failed",
-                          description: result.errors.join(', '),
-                          variant: "destructive"
+                          title: t("assets.setupDbBtn") + " failed",
+                          description: result.errors.join(", "),
+                          variant: "destructive",
                         });
                       }
                     } catch (error: any) {
-                      console.error('Database setup failed:', error);
+                      console.error("Database setup failed:", error);
                       toast({
-                        title: t('assets.dbSetupErrorTitle'),
-                        description: error.message || t('assets.dbSetupErrorDesc'),
-                        variant: "destructive"
+                        title: t("assets.dbSetupErrorTitle"),
+                        description:
+                          error.message || t("assets.dbSetupErrorDesc"),
+                        variant: "destructive",
                       });
                     }
                   }}
                   className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"
                 >
-                  {t('contracts.setupDbBtn')}
+                  {t("contracts.setupDbBtn")}
                 </button>
               </div>
             ),
-            variant: "destructive"
+            variant: "destructive",
           });
           return;
         }
 
-        console.error('Error loading contracts:', error);
+        console.error("Error loading contracts:", error);
         toast({
-          title: t('contracts.dataLoadError'),
-          description: t('contracts.dbLoadErrorDesc'),
-          variant: "destructive"
+          title: t("contracts.dataLoadError"),
+          description: t("contracts.dbLoadErrorDesc"),
+          variant: "destructive",
         });
         return;
       }
@@ -345,11 +388,11 @@ export const ContractsManager = () => {
       setContracts(data || []);
       setTotalCount(count || 0);
     } catch (error) {
-      console.error('Error loading contracts:', error);
+      console.error("Error loading contracts:", error);
       toast({
-        title: t('contracts.dataLoadError'),
-        description: t('contracts.loadErrorDesc'),
-        variant: "destructive"
+        title: t("contracts.dataLoadError"),
+        description: t("contracts.loadErrorDesc"),
+        variant: "destructive",
       });
       setContracts([]);
       setTotalCount(0);
@@ -389,7 +432,7 @@ export const ContractsManager = () => {
     if (selectedIds.size === contracts.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(contracts.map(c => c.id)));
+      setSelectedIds(new Set(contracts.map((c) => c.id)));
     }
   };
 
@@ -404,9 +447,9 @@ export const ContractsManager = () => {
       for (const id of selectedIds) {
         try {
           const { error } = await supabase
-            .from('contracts')
+            .from("contracts")
             .delete()
-            .eq('id', id);
+            .eq("id", id);
 
           if (error) throw error;
           successCount++;
@@ -418,16 +461,18 @@ export const ContractsManager = () => {
 
       if (successCount > 0) {
         toast({
-          title: t('contracts.deleteSuccess'),
-          description: t('contracts.deleteSuccessCount', { count: successCount }) + (errorCount > 0 ? `, ${errorCount} ${t('common.error')}` : ''),
+          title: t("contracts.deleteSuccess"),
+          description:
+            t("contracts.deleteSuccessCount", { count: successCount }) +
+            (errorCount > 0 ? `, ${errorCount} ${t("common.error")}` : ""),
         });
       }
 
       if (errorCount > 0 && successCount === 0) {
         toast({
-          title: t('contracts.deleteFailed'),
-          description: t('contracts.deleteFailedCount', { count: errorCount }),
-          variant: "destructive"
+          title: t("contracts.deleteFailed"),
+          description: t("contracts.deleteFailedCount", { count: errorCount }),
+          variant: "destructive",
         });
       }
 
@@ -435,11 +480,11 @@ export const ContractsManager = () => {
       setShowBulkDeleteDialog(false);
       await loadContracts();
     } catch (error) {
-      console.error('Bulk delete error:', error);
+      console.error("Bulk delete error:", error);
       toast({
-        title: t('contracts.bulkDeleteError'),
-        description: t('contracts.bulkDeleteErrorDesc'),
-        variant: "destructive"
+        title: t("contracts.bulkDeleteError"),
+        description: t("contracts.bulkDeleteErrorDesc"),
+        variant: "destructive",
       });
     }
   };
@@ -449,23 +494,21 @@ export const ContractsManager = () => {
     try {
       if (isUpdate) {
         const { error } = await supabase
-          .from('contracts')
+          .from("contracts")
           .update({
             ...contract,
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           })
-          .eq('id', contract.id);
+          .eq("id", contract.id);
 
         if (error) throw error;
       } else {
-        const { error } = await supabase
-          .from('contracts')
-          .insert({
-            ...contract,
-            created_by: user?.id,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          });
+        const { error } = await supabase.from("contracts").insert({
+          ...contract,
+          created_by: user?.id,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        });
 
         if (error) throw error;
       }
@@ -473,7 +516,7 @@ export const ContractsManager = () => {
       // Reload contracts from database
       await loadContracts();
     } catch (error) {
-      console.error('Error saving contract:', error);
+      console.error("Error saving contract:", error);
       throw error;
     }
   };
@@ -482,7 +525,7 @@ export const ContractsManager = () => {
   const generateContractNumber = () => {
     const year = new Date().getFullYear();
     const count = contracts.length + 1;
-    return `CT-${year}-${count.toString().padStart(3, '0')}`;
+    return `CT-${year}-${count.toString().padStart(3, "0")}`;
   };
 
   // Handle form submission
@@ -497,9 +540,14 @@ export const ContractsManager = () => {
         ...formData,
         contract_number: formData.contract_number || generateContractNumber(),
         contract_value: Number(formData.contract_value) || 0,
-        renewal_period: formData.auto_renewal ? (Number(formData.renewal_period) || 12) : undefined,
-        related_assets: Array.isArray(formData.related_assets) ? formData.related_assets :
-          formData.related_assets ? [formData.related_assets] : [],
+        renewal_period: formData.auto_renewal
+          ? Number(formData.renewal_period) || 12
+          : undefined,
+        related_assets: Array.isArray(formData.related_assets)
+          ? formData.related_assets
+          : formData.related_assets
+            ? [formData.related_assets]
+            : [],
         updated_at: new Date().toISOString(),
       };
 
@@ -509,8 +557,8 @@ export const ContractsManager = () => {
         await saveContract(updatedContract, true);
 
         toast({
-          title: t('contracts.updateSuccess'),
-          description: t('contracts.updateSuccessDesc'),
+          title: t("contracts.updateSuccess"),
+          description: t("contracts.updateSuccessDesc"),
         });
       } else {
         // Create new contract
@@ -523,18 +571,18 @@ export const ContractsManager = () => {
         await saveContract(newContract, false);
 
         toast({
-          title: t('contracts.createSuccess'),
-          description: t('contracts.createSuccessDesc'),
+          title: t("contracts.createSuccess"),
+          description: t("contracts.createSuccessDesc"),
         });
       }
 
       handleCloseDialog();
     } catch (error) {
-      console.error('Error saving contract:', error);
+      console.error("Error saving contract:", error);
       toast({
-        title: t('contracts.saveError'),
-        description: t('contracts.saveErrorDesc'),
-        variant: "destructive"
+        title: t("contracts.saveError"),
+        description: t("contracts.saveErrorDesc"),
+        variant: "destructive",
       });
     } finally {
       setSaving(false);
@@ -545,9 +593,9 @@ export const ContractsManager = () => {
   const handleDelete = async (contractId: string) => {
     try {
       const { error } = await supabase
-        .from('contracts')
+        .from("contracts")
         .delete()
-        .eq('id', contractId);
+        .eq("id", contractId);
 
       if (error) throw error;
 
@@ -555,15 +603,15 @@ export const ContractsManager = () => {
       await loadContracts();
 
       toast({
-        title: t('contracts.deleteSuccess'),
-        description: t('contracts.deleteSingleSuccessDesc'),
+        title: t("contracts.deleteSuccess"),
+        description: t("contracts.deleteSingleSuccessDesc"),
       });
     } catch (error) {
-      console.error('Error deleting contract:', error);
+      console.error("Error deleting contract:", error);
       toast({
-        title: t('contracts.deleteFailed'),
-        description: t('contracts.deleteSingleErrorDesc'),
-        variant: "destructive"
+        title: t("contracts.deleteFailed"),
+        description: t("contracts.deleteSingleErrorDesc"),
+        variant: "destructive",
       });
     }
   };
@@ -588,8 +636,8 @@ export const ContractsManager = () => {
         payment_schedule: contract.payment_schedule,
         auto_renewal: contract.auto_renewal,
         renewal_period: contract.renewal_period || 12,
-        description: contract.description || '',
-        terms_conditions: contract.terms_conditions || '',
+        description: contract.description || "",
+        terms_conditions: contract.terms_conditions || "",
         related_assets: contract.related_assets || [],
         attachment_urls: contract.attachment_urls || [],
       });
@@ -613,45 +661,51 @@ export const ContractsManager = () => {
   // Export to CSV
   const handleExportCSV = () => {
     const csvHeaders = [
-      'Mã hợp đồng',
-      'Tiêu đề',
-      'Loại hợp đồng',
-      'Đối tác',
-      'Giá trị',
-      'Tiền tệ',
-      'Ngày bắt đầu',
-      'Ngày kết thúc',
-      'Trạng thái',
-      'Bộ phận',
-      'Điều khoản thanh toán',
-      'Ghi chú'
-    ].join(',');
+      "Mã hợp đồng",
+      "Tiêu đề",
+      "Loại hợp đồng",
+      "Đối tác",
+      "Giá trị",
+      "Tiền tệ",
+      "Ngày bắt đầu",
+      "Ngày kết thúc",
+      "Trạng thái",
+      "Bộ phận",
+      "Điều khoản thanh toán",
+      "Ghi chú",
+    ].join(",");
 
-    const csvRows = contracts.map(contract => [
-      contract.contract_number || '',
-      `"${contract.contract_title || ''}"`,
-      contract.contract_type || '',
-      `"${contract.counterparty_name || ''}"`,
-      contract.contract_value || 0,
-      contract.currency || 'VND',
-      contract.start_date || '',
-      contract.end_date || '',
-      contract.status || '',
-      contract.department || '',
-      `"${contract.payment_terms || ''}"`,
-      `"${contract.notes || ''}"`
-    ].join(','));
+    const csvRows = contracts.map((contract) =>
+      [
+        contract.contract_number || "",
+        `"${contract.contract_title || ""}"`,
+        contract.contract_type || "",
+        `"${contract.counterparty_name || ""}"`,
+        contract.contract_value || 0,
+        contract.currency || "VND",
+        contract.start_date || "",
+        contract.end_date || "",
+        contract.status || "",
+        contract.department || "",
+        `"${contract.payment_terms || ""}"`,
+        `"${contract.notes || ""}"`,
+      ].join(","),
+    );
 
-    const csvContent = [csvHeaders, ...csvRows].join('\n');
-    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
+    const csvContent = [csvHeaders, ...csvRows].join("\n");
+    const blob = new Blob(["\uFEFF" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `contracts_export_${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `contracts_export_${new Date().toISOString().split("T")[0]}.csv`;
     link.click();
 
     toast({
-      title: t('contracts.exportSuccess'),
-      description: t('contracts.exportSuccessDesc', { count: contracts.length }),
+      title: t("contracts.exportSuccess"),
+      description: t("contracts.exportSuccessDesc", {
+        count: contracts.length,
+      }),
     });
   };
 
@@ -659,62 +713,64 @@ export const ContractsManager = () => {
   const handleDownloadTemplate = () => {
     // Standard contract format headers only
     const csvHeaders1 = [
-      'Mã hợp đồng',
-      'Tiêu đề',
-      'Loại hợp đồng',
-      'Đối tác',
-      'Giá trị',
-      'Tiền tệ',
-      'Ngày bắt đầu (YYYY-MM-DD)',
-      'Ngày kết thúc (YYYY-MM-DD)',
-      'Trạng thái',
-      'Bộ phận',
-      'Điều khoản thanh toán',
-      'Ghi chú'
-    ].join(',');
+      "Mã hợp đồng",
+      "Tiêu đề",
+      "Loại hợp đồng",
+      "Đối tác",
+      "Giá trị",
+      "Tiền tệ",
+      "Ngày bắt đầu (YYYY-MM-DD)",
+      "Ngày kết thúc (YYYY-MM-DD)",
+      "Trạng thái",
+      "Bộ phận",
+      "Điều khoản thanh toán",
+      "Ghi chú",
+    ].join(",");
 
     // Internet/Telecom format headers only
     const csvHeaders2 = [
-      '',
-      'IP',
-      'Username Admin',
-      'Pass Admin',
-      'Wifi',
-      'Pass Wifi',
-      'Nhà mạng',
-      'Gói cước',
-      'Ghi chú'
-    ].join(',');
+      "",
+      "IP",
+      "Username Admin",
+      "Pass Admin",
+      "Wifi",
+      "Pass Wifi",
+      "Nhà mạng",
+      "Gói cước",
+      "Ghi chú",
+    ].join(",");
 
     // Template with format instructions ONLY (no example data)
     const csvContent = [
-      '# Contract Import Template - Format 1: Standard',
-      '# Loại hợp đồng: SERVICE, PURCHASE, MAINTENANCE, LEASE, SUPPORT, OTHER',
-      '# Trạng thái: ACTIVE, DRAFT, EXPIRED, CANCELLED, COMPLETED',
+      "# Contract Import Template - Format 1: Standard",
+      "# Loại hợp đồng: SERVICE, PURCHASE, MAINTENANCE, LEASE, SUPPORT, OTHER",
+      "# Trạng thái: ACTIVE, DRAFT, EXPIRED, CANCELLED, COMPLETED",
       csvHeaders1,
-      '',
-      '# Contract Import Template - Format 2: Internet/Telecom',
-      '# First column: Location (Văn phòng, Kho, etc)',
+      "",
+      "# Contract Import Template - Format 2: Internet/Telecom",
+      "# First column: Location (Văn phòng, Kho, etc)",
       csvHeaders2,
-      '',
-      '# NOTE: Delete these instruction lines before importing'
-    ].join('\n');
+      "",
+      "# NOTE: Delete these instruction lines before importing",
+    ].join("\n");
 
-    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
+    const blob = new Blob(["\uFEFF" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = 'contract_import_template.csv';
+    link.download = "contract_import_template.csv";
     link.click();
 
     toast({
-      title: t('contracts.templateDownloaded'),
-      description: t('contracts.templateDownloadedDesc'),
+      title: t("contracts.templateDownloaded"),
+      description: t("contracts.templateDownloadedDesc"),
     });
   };
 
   // Print contracts
   const handlePrint = () => {
-    const printWindow = window.open('', '_blank');
+    const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
     const printContent = `
@@ -735,7 +791,7 @@ export const ContractsManager = () => {
       <body>
         <h1>📄 Danh Sách Hợp Đồng & Dịch Vụ</h1>
         <div class="meta">
-          <p>Ngày in: ${new Date().toLocaleDateString('vi-VN')}</p>
+          <p>Ngày in: ${new Date().toLocaleDateString("vi-VN")}</p>
           <p>Tổng số: ${contracts.length} hợp đồng</p>
         </div>
         <table>
@@ -752,18 +808,22 @@ export const ContractsManager = () => {
             </tr>
           </thead>
           <tbody>
-            ${contracts.map(contract => `
+            ${contracts
+              .map(
+                (contract) => `
               <tr>
-                <td>${contract.contract_number || ''}</td>
-                <td>${contract.contract_title || ''}</td>
-                <td>${contract.contract_type || ''}</td>
-                <td>${contract.counterparty_name || ''}</td>
-                <td>${contract.contract_value?.toLocaleString()} ${contract.currency || 'VND'}</td>
-                <td>${contract.status || ''}</td>
-                <td>${contract.start_date || ''}</td>
-                <td>${contract.end_date || ''}</td>
+                <td>${contract.contract_number || ""}</td>
+                <td>${contract.contract_title || ""}</td>
+                <td>${contract.contract_type || ""}</td>
+                <td>${contract.counterparty_name || ""}</td>
+                <td>${contract.contract_value?.toLocaleString()} ${contract.currency || "VND"}</td>
+                <td>${contract.status || ""}</td>
+                <td>${contract.start_date || ""}</td>
+                <td>${contract.end_date || ""}</td>
               </tr>
-            `).join('')}
+            `,
+              )
+              .join("")}
           </tbody>
         </table>
       </body>
@@ -775,8 +835,8 @@ export const ContractsManager = () => {
     printWindow.print();
 
     toast({
-      title: t('contracts.printList'),
-      description: t('contracts.printListDesc'),
+      title: t("contracts.printList"),
+      description: t("contracts.printListDesc"),
     });
   };
 
@@ -797,25 +857,28 @@ export const ContractsManager = () => {
 
       if (result.success) {
         toast({
-          title: t('contracts.importSuccess'),
-          description: t('contracts.importSuccessDesc', { imported: result.imported, errorCount: result.errors.length }),
+          title: t("contracts.importSuccess"),
+          description: t("contracts.importSuccessDesc", {
+            imported: result.imported,
+            errorCount: result.errors.length,
+          }),
         });
 
         // Reload contracts after successful import
         await loadContracts();
       } else {
         toast({
-          title: t('contracts.importFailed'),
-          description: result.errors.join(', '),
-          variant: "destructive"
+          title: t("contracts.importFailed"),
+          description: result.errors.join(", "),
+          variant: "destructive",
         });
       }
     } catch (error) {
-      console.error('Import error:', error);
+      console.error("Import error:", error);
       toast({
-        title: t('contracts.importError'),
-        description: t('contracts.importErrorDesc'),
-        variant: "destructive"
+        title: t("contracts.importError"),
+        description: t("contracts.importErrorDesc"),
+        variant: "destructive",
       });
     } finally {
       setImporting(false);
@@ -832,11 +895,16 @@ export const ContractsManager = () => {
 
   // Get option info helpers
   const getStatusInfo = (status: string) => {
-    return statusOptions.find(opt => opt.value === status) || statusOptions[0];
+    return (
+      statusOptions.find((opt) => opt.value === status) || statusOptions[0]
+    );
   };
 
   const getTypeInfo = (type: string) => {
-    return contractTypeOptions.find(opt => opt.value === type) || contractTypeOptions[contractTypeOptions.length - 1];
+    return (
+      contractTypeOptions.find((opt) => opt.value === type) ||
+      contractTypeOptions[contractTypeOptions.length - 1]
+    );
   };
 
   // Calculate days until expiry
@@ -863,11 +931,8 @@ export const ContractsManager = () => {
       <div className="flex flex-col lg:flex-row justify-end items-start lg:items-center gap-4">
         <HeaderActionButtonGroup>
           {can.addContract() && (
-            <HeaderActionButton
-              icon={Plus}
-              onClick={() => handleOpenDialog()}
-            >
-              {t('contracts.addBtn')}
+            <HeaderActionButton icon={Plus} onClick={() => handleOpenDialog()}>
+              {t("contracts.addBtn")}
             </HeaderActionButton>
           )}
 
@@ -881,22 +946,13 @@ export const ContractsManager = () => {
             config={contractsImportConfig}
           /> */}
 
-          <HeaderActionButton
-            icon={Printer}
-            onClick={handlePrint}
-          >
-            {t('contracts.printReport')}
+          <HeaderActionButton icon={Printer} onClick={handlePrint}>
+            {t("contracts.printReport")}
           </HeaderActionButton>
-          <HeaderActionButton
-            icon={RefreshCw}
-            onClick={() => loadContracts()}
-          >
-            {t('contracts.refresh')}
+          <HeaderActionButton icon={RefreshCw} onClick={() => loadContracts()}>
+            {t("contracts.refresh")}
           </HeaderActionButton>
-          <HeaderActionButton
-            icon={Download}
-            onClick={handleExportCSV}
-          >
+          <HeaderActionButton icon={Download} onClick={handleExportCSV}>
             Export CSV
           </HeaderActionButton>
         </HeaderActionButtonGroup>
@@ -909,24 +965,33 @@ export const ContractsManager = () => {
             <AssetTableHeader
               searchValue={searchTerm}
               onSearchChange={setSearchTerm}
-              searchPlaceholder={t('contracts.searchPlaceholder')}
+              searchPlaceholder={t("contracts.searchPlaceholder")}
               filters={[
-                { value: 'all', label: t('contracts.allStatuses') },
-                ...statusOptions.map(opt => ({ value: opt.value, label: opt.label }))
+                { value: "all", label: t("contracts.allStatuses") },
+                ...statusOptions.map((opt) => ({
+                  value: opt.value,
+                  label: opt.label,
+                })),
               ]}
               activeFilter={statusFilter}
               onFilterChange={setStatusFilter}
             />
             {/* Additional type filter */}
             <div className="flex items-center gap-2 bg-slate-50 p-2 rounded-md w-fit">
-              <Label className="text-sm font-medium whitespace-nowrap">{t('contracts.contractType')}</Label>
+              <Label className="text-sm font-medium whitespace-nowrap">
+                {t("contracts.contractType")}
+              </Label>
               <Select value={typeFilter} onValueChange={setTypeFilter}>
                 <SelectTrigger className="w-[200px] h-9 bg-white">
-                  <SelectValue placeholder={t('contracts.selectContractType')} />
+                  <SelectValue
+                    placeholder={t("contracts.selectContractType")}
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t('contracts.allContractTypes')}</SelectItem>
-                  {contractTypeOptions.map(type => (
+                  <SelectItem value="all">
+                    {t("contracts.allContractTypes")}
+                  </SelectItem>
+                  {contractTypeOptions.map((type) => (
                     <SelectItem key={type.value} value={type.value}>
                       <div className="flex items-center gap-2">
                         <span>{type.icon}</span>
@@ -940,8 +1005,17 @@ export const ContractsManager = () => {
           </div>
           <div className="flex items-center justify-between text-sm text-muted-foreground pt-2 border-t">
             <div className="flex items-center gap-2">
-              <span className="font-medium">{t('contracts.totalContracts', { count: totalCount })}</span>
-              <span>({t('contracts.pageText', { current: currentPage, total: totalPages })})</span>
+              <span className="font-medium">
+                {t("contracts.totalContracts", { count: totalCount })}
+              </span>
+              <span>
+                (
+                {t("contracts.pageText", {
+                  current: currentPage,
+                  total: totalPages,
+                })}
+                )
+              </span>
             </div>
           </div>
         </CardHeader>
@@ -951,15 +1025,16 @@ export const ContractsManager = () => {
               <BulkActionToolbar
                 selectedCount={selectedIds.size}
                 totalCount={contracts.length}
-                allSelected={selectedIds.size === contracts.length && contracts.length > 0}
+                allSelected={
+                  selectedIds.size === contracts.length && contracts.length > 0
+                }
                 onSelectAll={handleSelectAll}
                 onBulkDelete={() => setShowBulkDeleteDialog(true)}
-                itemName={t('contracts.contractItem')}
+                itemName={t("contracts.contractItem")}
               />
             </div>
           )}
           <div className="overflow-visible">
-
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -967,27 +1042,32 @@ export const ContractsManager = () => {
                     <TableHead className="w-[50px]">
                       <input
                         type="checkbox"
-                        checked={selectedIds.size === contracts.length && contracts.length > 0}
+                        checked={
+                          selectedIds.size === contracts.length &&
+                          contracts.length > 0
+                        }
                         onChange={handleSelectAll}
                         className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
                         aria-label="Select all contracts"
                       />
                     </TableHead>
-                    <TableHead>{t('contracts.contractNumber')}</TableHead>
-                    <TableHead>{t('contracts.contractTitle')}</TableHead>
-                    <TableHead>{t('contracts.contractTypeLabel')}</TableHead>
-                    <TableHead>{t('contracts.partner')}</TableHead>
-                    <TableHead>{t('contracts.value')}</TableHead>
-                    <TableHead>{t('contracts.duration')}</TableHead>
-                    <TableHead>{t('contracts.status')}</TableHead>
-                    <TableHead>{t('contracts.actions')}</TableHead>
+                    <TableHead>{t("contracts.contractNumber")}</TableHead>
+                    <TableHead>{t("contracts.contractTitle")}</TableHead>
+                    <TableHead>{t("contracts.contractTypeLabel")}</TableHead>
+                    <TableHead>{t("contracts.partner")}</TableHead>
+                    <TableHead>{t("contracts.value")}</TableHead>
+                    <TableHead>{t("contracts.duration")}</TableHead>
+                    <TableHead>{t("contracts.status")}</TableHead>
+                    <TableHead>{t("contracts.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {contracts.map((contract) => {
                     const statusInfo = getStatusInfo(contract.status);
                     const typeInfo = getTypeInfo(contract.contract_type);
-                    const daysUntilExpiry = contract.end_date ? getDaysUntilExpiry(contract.end_date) : 0;
+                    const daysUntilExpiry = contract.end_date
+                      ? getDaysUntilExpiry(contract.end_date)
+                      : 0;
 
                     return (
                       <TableRow key={contract.id}>
@@ -1007,7 +1087,9 @@ export const ContractsManager = () => {
                         </TableCell>
                         <TableCell>
                           <div>
-                            <div className="font-medium max-w-xs truncate">{contract.contract_title}</div>
+                            <div className="font-medium max-w-xs truncate">
+                              {contract.contract_title}
+                            </div>
                             <div className="text-xs text-muted-foreground flex items-center gap-1">
                               <Building className="h-3 w-3" />
                               {contract.department}
@@ -1021,7 +1103,9 @@ export const ContractsManager = () => {
                         </TableCell>
                         <TableCell>
                           <div className="max-w-xs">
-                            <div className="font-medium truncate">{contract.counterparty_name}</div>
+                            <div className="font-medium truncate">
+                              {contract.counterparty_name}
+                            </div>
                             <div className="text-xs text-muted-foreground truncate">
                               {contract.counterparty_contact}
                             </div>
@@ -1030,12 +1114,18 @@ export const ContractsManager = () => {
                         <TableCell>
                           <div className="text-sm">
                             <div className="font-medium">
-                              {((contract.contract_value || 0) / 1000000).toFixed(0)}M {contract.currency || 'VND'}
+                              {(
+                                (contract.contract_value || 0) / 1000000
+                              ).toFixed(0)}
+                              M {contract.currency || "VND"}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              {contract.payment_schedule === 'MONTHLY' && t('contracts.monthly')}
-                              {contract.payment_schedule === 'YEARLY' && t('contracts.yearly')}
-                              {contract.payment_schedule === 'ONE_TIME' && t('contracts.oneTime')}
+                              {contract.payment_schedule === "MONTHLY" &&
+                                t("contracts.monthly")}
+                              {contract.payment_schedule === "YEARLY" &&
+                                t("contracts.yearly")}
+                              {contract.payment_schedule === "ONE_TIME" &&
+                                t("contracts.oneTime")}
                             </div>
                           </div>
                         </TableCell>
@@ -1043,15 +1133,29 @@ export const ContractsManager = () => {
                           <div className="text-sm">
                             <div className="flex items-center gap-1">
                               <Calendar className="h-3 w-3" />
-                              {contract.start_date ? new Date(contract.start_date).toLocaleDateString('vi-VN') : '-'} -
+                              {contract.start_date
+                                ? new Date(
+                                    contract.start_date,
+                                  ).toLocaleDateString("vi-VN")
+                                : "-"}{" "}
+                              -
                             </div>
                             <div className="text-xs">
-                              {contract.end_date ? new Date(contract.end_date).toLocaleDateString('vi-VN') : '-'}
-                              {contract.end_date && contract.status === 'ACTIVE' && daysUntilExpiry > 0 && (
-                                <div className={`text-xs ${daysUntilExpiry <= 30 ? 'text-red-600' : 'text-muted-foreground'}`}>
-                                  {daysUntilExpiry <= 30 ? '⚠️' : '📅'} {daysUntilExpiry} {t('contracts.days')}
-                                </div>
-                              )}
+                              {contract.end_date
+                                ? new Date(
+                                    contract.end_date,
+                                  ).toLocaleDateString("vi-VN")
+                                : "-"}
+                              {contract.end_date &&
+                                contract.status === "ACTIVE" &&
+                                daysUntilExpiry > 0 && (
+                                  <div
+                                    className={`text-xs ${daysUntilExpiry <= 30 ? "text-red-600" : "text-muted-foreground"}`}
+                                  >
+                                    {daysUntilExpiry <= 30 ? "⚠️" : "📅"}{" "}
+                                    {daysUntilExpiry} {t("contracts.days")}
+                                  </div>
+                                )}
                             </div>
                           </div>
                         </TableCell>
@@ -1061,7 +1165,9 @@ export const ContractsManager = () => {
                               {statusInfo.icon} {statusInfo.label}
                             </Badge>
                             {contract.auto_renewal && (
-                              <div className="text-xs text-blue-600">🔄 Auto renewal</div>
+                              <div className="text-xs text-blue-600">
+                                🔄 Auto renewal
+                              </div>
                             )}
                           </div>
                         </TableCell>
@@ -1073,10 +1179,12 @@ export const ContractsManager = () => {
                                 variant="outline"
                                 onClick={() => handleOpenDialog(contract)}
                                 className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
-                                title={t('contracts.editContract')}
+                                title={t("contracts.editContract")}
                               >
                                 <Edit className="h-4 w-4" />
-                                <span className="sr-only">{t('common.edit')}</span>
+                                <span className="sr-only">
+                                  {t("common.edit")}
+                                </span>
                               </Button>
                             )}
                             {can.deleteContract() && (
@@ -1086,28 +1194,34 @@ export const ContractsManager = () => {
                                     size="sm"
                                     variant="outline"
                                     className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
-                                    title={t('contracts.deleteContract')}
+                                    title={t("contracts.deleteContract")}
                                   >
                                     <Trash2 className="h-4 w-4" />
-                                    <span className="sr-only">{t('common.delete')}</span>
+                                    <span className="sr-only">
+                                      {t("common.delete")}
+                                    </span>
                                   </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                   <AlertDialogHeader>
-                                    <AlertDialogTitle>{t('contracts.confirmDelete')}</AlertDialogTitle>
+                                    <AlertDialogTitle>
+                                      {t("contracts.confirmDelete")}
+                                    </AlertDialogTitle>
                                     <AlertDialogDescription>
-                                      {t('contracts.confirmDeleteDesc', { title: contract.contract_title })}
+                                      {t("contracts.confirmDeleteDesc", {
+                                        title: contract.contract_title,
+                                      })}
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
                                   <AlertDialogFooter className="flex-col sm:flex-row gap-2">
                                     <AlertDialogCancel className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto">
-                                      {t('contracts.cancel')}
+                                      {t("contracts.cancel")}
                                     </AlertDialogCancel>
                                     <AlertDialogAction
                                       onClick={() => handleDelete(contract.id)}
                                       className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
                                     >
-                                      {t('contracts.delete')}
+                                      {t("contracts.delete")}
                                     </AlertDialogAction>
                                   </AlertDialogFooter>
                                 </AlertDialogContent>
@@ -1124,7 +1238,9 @@ export const ContractsManager = () => {
               {contracts.length === 0 && (
                 <div className="text-center py-8">
                   <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                  <p className="text-muted-foreground">{t('contracts.noContractsFound')}</p>
+                  <p className="text-muted-foreground">
+                    {t("contracts.noContractsFound")}
+                  </p>
                 </div>
               )}
             </div>
@@ -1146,20 +1262,30 @@ export const ContractsManager = () => {
       </Card>
 
       {/* Bulk Delete Confirmation Dialog */}
-      <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+      <Dialog
+        open={showBulkDeleteDialog}
+        onOpenChange={setShowBulkDeleteDialog}
+      >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('contracts.confirmBulkDelete')}</DialogTitle>
+            <DialogTitle>{t("contracts.confirmBulkDelete")}</DialogTitle>
             <DialogDescription>
-              {t('contracts.confirmBulkDeleteDesc', { count: selectedIds.size })}
+              {t("contracts.confirmBulkDeleteDesc", {
+                count: selectedIds.size,
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
-              {t('contracts.cancel')}
+            <Button
+              variant="outline"
+              onClick={() => setShowBulkDeleteDialog(false)}
+            >
+              {t("contracts.cancel")}
             </Button>
             <Button variant="destructive" onClick={handleBulkDelete}>
-              {t('contracts.deleteSelectedContracts', { count: selectedIds.size })}
+              {t("contracts.deleteSelectedContracts", {
+                count: selectedIds.size,
+              })}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1170,59 +1296,84 @@ export const ContractsManager = () => {
         <DialogContent className="max-w-[95vw] sm:max-w-3xl lg:max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingContract ? t('contracts.editContract') : t('contracts.addBtn')}
+              {editingContract
+                ? t("contracts.editContract")
+                : t("contracts.addBtn")}
             </DialogTitle>
             <DialogDescription>
               {editingContract
-                ? t('contracts.updateContractInfo')
-                : t('contracts.createNewContract')
-              }
+                ? t("contracts.updateContractInfo")
+                : t("contracts.createNewContract")}
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <Tabs defaultValue="basic" className="w-full">
               <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1">
-                <TabsTrigger value="basic" className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm">
-                  {t('contracts.tabBasic')}
+                <TabsTrigger
+                  value="basic"
+                  className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm"
+                >
+                  {t("contracts.tabBasic")}
                 </TabsTrigger>
-                <TabsTrigger value="financial" className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm">
-                  {t('contracts.tabFinancial')}
+                <TabsTrigger
+                  value="financial"
+                  className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm"
+                >
+                  {t("contracts.tabFinancial")}
                 </TabsTrigger>
-                <TabsTrigger value="terms" className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm">
-                  {t('contracts.tabTerms')}
+                <TabsTrigger
+                  value="terms"
+                  className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm"
+                >
+                  {t("contracts.tabTerms")}
                 </TabsTrigger>
-                <TabsTrigger value="assets" className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm">
-                  {t('contracts.tabAssets')}
+                <TabsTrigger
+                  value="assets"
+                  className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm"
+                >
+                  {t("contracts.tabAssets")}
                 </TabsTrigger>
               </TabsList>
 
               <TabsContent value="basic" className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="contract_number">{t('contracts.contractNumberRequired')}</Label>
+                    <Label htmlFor="contract_number">
+                      {t("contracts.contractNumberRequired")}
+                    </Label>
                     <Input
                       id="contract_number"
                       value={formData.contract_number}
-                      onChange={(e) => setFormData(prev => ({ ...prev, contract_number: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          contract_number: e.target.value,
+                        }))
+                      }
                       placeholder="CT-2024-001"
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="contract_type">{t('contracts.contractTypeRequired')}</Label>
+                    <Label htmlFor="contract_type">
+                      {t("contracts.contractTypeRequired")}
+                    </Label>
                     <select
                       id="contract_type"
                       value={formData.contract_type}
-                      onChange={(e) => setFormData(prev => ({
-                        ...prev,
-                        contract_type: e.target.value as FormData['contract_type']
-                      }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          contract_type: e.target
+                            .value as FormData["contract_type"],
+                        }))
+                      }
                       className="w-full px-3 py-2 border rounded-md"
                       required
                     >
-                      {contractTypeOptions.map(option => (
+                      {contractTypeOptions.map((option) => (
                         <option key={option.value} value={option.value}>
                           {option.icon} {option.label}
                         </option>
@@ -1231,47 +1382,75 @@ export const ContractsManager = () => {
                   </div>
 
                   <div className="md:col-span-2">
-                    <Label htmlFor="contract_title">{t('contracts.contractTitleRequired')}</Label>
+                    <Label htmlFor="contract_title">
+                      {t("contracts.contractTitleRequired")}
+                    </Label>
                     <Input
                       id="contract_title"
                       value={formData.contract_title}
-                      onChange={(e) => setFormData(prev => ({ ...prev, contract_title: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          contract_title: e.target.value,
+                        }))
+                      }
                       placeholder="Hợp đồng bảo trì hệ thống IT"
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="counterparty_name">{t('contracts.partnerRequired')}</Label>
+                    <Label htmlFor="counterparty_name">
+                      {t("contracts.partnerRequired")}
+                    </Label>
                     <Input
                       id="counterparty_name"
                       value={formData.counterparty_name}
-                      onChange={(e) => setFormData(prev => ({ ...prev, counterparty_name: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          counterparty_name: e.target.value,
+                        }))
+                      }
                       placeholder="Tên công ty đối tác"
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="counterparty_contact">{t('contracts.contactInfo')}</Label>
+                    <Label htmlFor="counterparty_contact">
+                      {t("contracts.contactInfo")}
+                    </Label>
                     <Input
                       id="counterparty_contact"
                       value={formData.counterparty_contact}
-                      onChange={(e) => setFormData(prev => ({ ...prev, counterparty_contact: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          counterparty_contact: e.target.value,
+                        }))
+                      }
                       placeholder="Email - Phone"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="department">{t('contracts.managingDeptRequired')}</Label>
+                    <Label htmlFor="department">
+                      {t("contracts.managingDeptRequired")}
+                    </Label>
                     <select
                       id="department"
                       value={formData.department}
-                      onChange={(e) => setFormData(prev => ({ ...prev, department: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          department: e.target.value,
+                        }))
+                      }
                       className="w-full px-3 py-2 border rounded-md"
                       required
                     >
-                      {departmentOptions.map(dept => (
+                      {departmentOptions.map((dept) => (
                         <option key={dept.code} value={dept.code}>
                           {dept.name}
                         </option>
@@ -1280,17 +1459,19 @@ export const ContractsManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="status">{t('contracts.status')}</Label>
+                    <Label htmlFor="status">{t("contracts.status")}</Label>
                     <select
                       id="status"
                       value={formData.status}
-                      onChange={(e) => setFormData(prev => ({
-                        ...prev,
-                        status: e.target.value as FormData['status']
-                      }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          status: e.target.value as FormData["status"],
+                        }))
+                      }
                       className="w-full px-3 py-2 border rounded-md"
                     >
-                      {statusOptions.map(option => (
+                      {statusOptions.map((option) => (
                         <option key={option.value} value={option.value}>
                           {option.icon} {option.label}
                         </option>
@@ -1300,13 +1481,20 @@ export const ContractsManager = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="description">{t('contracts.contractDesc')}</Label>
+                  <Label htmlFor="description">
+                    {t("contracts.contractDesc")}
+                  </Label>
                   <Textarea
                     id="description"
                     value={formData.description}
-                    onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        description: e.target.value,
+                      }))
+                    }
                     rows={3}
-                    placeholder={t('contracts.detailedDescPlaceholder')}
+                    placeholder={t("contracts.detailedDescPlaceholder")}
                   />
                 </div>
               </TabsContent>
@@ -1314,30 +1502,39 @@ export const ContractsManager = () => {
               <TabsContent value="financial" className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="md:col-span-2">
-                    <Label htmlFor="contract_value">{t('contracts.contractValueRequired')}</Label>
+                    <Label htmlFor="contract_value">
+                      {t("contracts.contractValueRequired")}
+                    </Label>
                     <Input
                       id="contract_value"
                       type="number"
                       min="0"
                       value={formData.contract_value}
-                      onChange={(e) => setFormData(prev => ({
-                        ...prev,
-                        contract_value: parseInt(e.target.value) || 0
-                      }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          contract_value: parseInt(e.target.value) || 0,
+                        }))
+                      }
                       placeholder="0"
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="currency">{t('contracts.currency')}</Label>
+                    <Label htmlFor="currency">{t("contracts.currency")}</Label>
                     <select
                       id="currency"
                       value={formData.currency}
-                      onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          currency: e.target.value,
+                        }))
+                      }
                       className="w-full px-3 py-2 border rounded-md"
                     >
-                      {currencyOptions.map(currency => (
+                      {currencyOptions.map((currency) => (
                         <option key={currency} value={currency}>
                           {currency}
                         </option>
@@ -1346,39 +1543,58 @@ export const ContractsManager = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="start_date">{t('contracts.startDateRequired')}</Label>
+                    <Label htmlFor="start_date">
+                      {t("contracts.startDateRequired")}
+                    </Label>
                     <Input
                       id="start_date"
                       type="date"
                       value={formData.start_date}
-                      onChange={(e) => setFormData(prev => ({ ...prev, start_date: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          start_date: e.target.value,
+                        }))
+                      }
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="end_date">{t('contracts.endDateRequired')}</Label>
+                    <Label htmlFor="end_date">
+                      {t("contracts.endDateRequired")}
+                    </Label>
                     <Input
                       id="end_date"
                       type="date"
                       value={formData.end_date}
-                      onChange={(e) => setFormData(prev => ({ ...prev, end_date: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          end_date: e.target.value,
+                        }))
+                      }
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="payment_schedule">{t('contracts.paymentSchedule')}</Label>
+                    <Label htmlFor="payment_schedule">
+                      {t("contracts.paymentSchedule")}
+                    </Label>
                     <select
                       id="payment_schedule"
                       value={formData.payment_schedule}
-                      onChange={(e) => setFormData(prev => ({
-                        ...prev,
-                        payment_schedule: e.target.value as FormData['payment_schedule']
-                      }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          payment_schedule: e.target
+                            .value as FormData["payment_schedule"],
+                        }))
+                      }
                       className="w-full px-3 py-2 border rounded-md"
                     >
-                      {paymentScheduleOptions.map(option => (
+                      {paymentScheduleOptions.map((option) => (
                         <option key={option.value} value={option.value}>
                           {option.icon} {option.label}
                         </option>
@@ -1388,13 +1604,20 @@ export const ContractsManager = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="payment_terms">{t('contracts.paymentTerms')}</Label>
+                  <Label htmlFor="payment_terms">
+                    {t("contracts.paymentTerms")}
+                  </Label>
                   <Textarea
                     id="payment_terms"
                     value={formData.payment_terms}
-                    onChange={(e) => setFormData(prev => ({ ...prev, payment_terms: e.target.value }))}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        payment_terms: e.target.value,
+                      }))
+                    }
                     rows={3}
-                    placeholder={t('contracts.paymentTermsPlaceholder')}
+                    placeholder={t("contracts.paymentTermsPlaceholder")}
                   />
                 </div>
 
@@ -1404,25 +1627,36 @@ export const ContractsManager = () => {
                       type="checkbox"
                       id="auto_renewal"
                       checked={formData.auto_renewal}
-                      onChange={(e) => setFormData(prev => ({ ...prev, auto_renewal: e.target.checked }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          auto_renewal: e.target.checked,
+                        }))
+                      }
                       className="h-4 w-4"
                     />
-                    <Label htmlFor="auto_renewal">{t('contracts.autoRenewal')}</Label>
+                    <Label htmlFor="auto_renewal">
+                      {t("contracts.autoRenewal")}
+                    </Label>
                   </div>
 
                   {formData.auto_renewal && (
                     <div>
-                      <Label htmlFor="renewal_period">{t('contracts.renewalPeriod')}</Label>
+                      <Label htmlFor="renewal_period">
+                        {t("contracts.renewalPeriod")}
+                      </Label>
                       <Input
                         id="renewal_period"
                         type="number"
                         min="1"
                         max="60"
                         value={formData.renewal_period}
-                        onChange={(e) => setFormData(prev => ({
-                          ...prev,
-                          renewal_period: parseInt(e.target.value) || 12
-                        }))}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            renewal_period: parseInt(e.target.value) || 12,
+                          }))
+                        }
                         className="w-20"
                       />
                     </div>
@@ -1432,49 +1666,77 @@ export const ContractsManager = () => {
 
               <TabsContent value="terms" className="space-y-4">
                 <div>
-                  <Label htmlFor="terms_conditions">{t('contracts.termsAndConditions')}</Label>
+                  <Label htmlFor="terms_conditions">
+                    {t("contracts.termsAndConditions")}
+                  </Label>
                   <Textarea
                     id="terms_conditions"
                     value={formData.terms_conditions}
-                    onChange={(e) => setFormData(prev => ({ ...prev, terms_conditions: e.target.value }))}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        terms_conditions: e.target.value,
+                      }))
+                    }
                     rows={8}
-                    placeholder={t('contracts.termsAndConditionsPlaceholder')}
+                    placeholder={t("contracts.termsAndConditionsPlaceholder")}
                   />
                 </div>
               </TabsContent>
 
               <TabsContent value="assets" className="space-y-4">
                 <div>
-                  <Label htmlFor="related_assets">{t('contracts.relatedAssets')}</Label>
+                  <Label htmlFor="related_assets">
+                    {t("contracts.relatedAssets")}
+                  </Label>
                   <Textarea
                     id="related_assets"
-                    value={Array.isArray(formData.related_assets) ? formData.related_assets.join(', ') : formData.related_assets}
-                    onChange={(e) => setFormData(prev => ({
-                      ...prev,
-                      related_assets: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
-                    }))}
+                    value={
+                      Array.isArray(formData.related_assets)
+                        ? formData.related_assets.join(", ")
+                        : formData.related_assets
+                    }
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        related_assets: e.target.value
+                          .split(",")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      }))
+                    }
                     rows={3}
-                    placeholder={t('contracts.relatedAssetsPlaceholder')}
+                    placeholder={t("contracts.relatedAssetsPlaceholder")}
                   />
                   <div className="text-xs text-muted-foreground mt-1">
-                    {t('contracts.relatedAssetsDesc')}
+                    {t("contracts.relatedAssetsDesc")}
                   </div>
                 </div>
 
                 <div>
-                  <Label htmlFor="attachment_urls">{t('contracts.attachments')}</Label>
+                  <Label htmlFor="attachment_urls">
+                    {t("contracts.attachments")}
+                  </Label>
                   <Textarea
                     id="attachment_urls"
-                    value={Array.isArray(formData.attachment_urls) ? formData.attachment_urls.join('\n') : ''}
-                    onChange={(e) => setFormData(prev => ({
-                      ...prev,
-                      attachment_urls: e.target.value.split('\n').filter(Boolean)
-                    }))}
+                    value={
+                      Array.isArray(formData.attachment_urls)
+                        ? formData.attachment_urls.join("\n")
+                        : ""
+                    }
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        attachment_urls: e.target.value
+                          .split("\n")
+                          .filter(Boolean),
+                      }))
+                    }
                     rows={4}
-                    placeholder={t('contracts.attachmentsPlaceholder')}
+                    placeholder={t("contracts.attachmentsPlaceholder")}
                   />
                   <div className="text-xs text-muted-foreground mt-1">
-                    {t('contracts.attachmentsDesc')}
+                    {t("contracts.attachmentsDesc")}
                   </div>
                 </div>
               </TabsContent>
@@ -1488,7 +1750,7 @@ export const ContractsManager = () => {
                 className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
               >
                 <X className="h-4 w-4 mr-2" />
-                {t('contracts.cancel')}
+                {t("contracts.cancel")}
               </Button>
               <Button
                 type="submit"
@@ -1500,7 +1762,9 @@ export const ContractsManager = () => {
                 ) : (
                   <Save className="h-4 w-4 mr-2" />
                 )}
-                {editingContract ? t('contracts.update') : t('contracts.createNew')}
+                {editingContract
+                  ? t("contracts.update")
+                  : t("contracts.createNew")}
               </Button>
             </DialogFooter>
           </form>
@@ -1511,9 +1775,11 @@ export const ContractsManager = () => {
       <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>📤 {t('contracts.importContractsFromCsv')}</DialogTitle>
+            <DialogTitle>
+              📤 {t("contracts.importContractsFromCsv")}
+            </DialogTitle>
             <DialogDescription>
-              {t('contracts.importContractsDesc')}
+              {t("contracts.importContractsDesc")}
             </DialogDescription>
           </DialogHeader>
 
@@ -1521,7 +1787,9 @@ export const ContractsManager = () => {
             {!importStats && (
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="csv-file">{t('contracts.selectCsvFile')}</Label>
+                  <Label htmlFor="csv-file">
+                    {t("contracts.selectCsvFile")}
+                  </Label>
                   <Input
                     id="csv-file"
                     type="file"
@@ -1534,14 +1802,18 @@ export const ContractsManager = () => {
                     }}
                   />
                   <div className="text-xs text-muted-foreground mt-1">
-                    {t('contracts.csvStructureDesc')}
+                    {t("contracts.csvStructureDesc")}
                   </div>
                 </div>
 
                 {importFile && (
                   <div className="p-3 bg-muted rounded-lg">
-                    <div className="text-sm font-medium">{t('contracts.selectedFile')}</div>
-                    <div className="text-sm text-muted-foreground">{importFile.name}</div>
+                    <div className="text-sm font-medium">
+                      {t("contracts.selectedFile")}
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {importFile.name}
+                    </div>
                     <div className="text-xs text-muted-foreground">
                       {(importFile.size / 1024).toFixed(1)} KB
                     </div>
@@ -1552,21 +1824,33 @@ export const ContractsManager = () => {
 
             {importStats && (
               <div className="space-y-3">
-                <div className={`p-3 rounded-lg ${importStats.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border`}>
+                <div
+                  className={`p-3 rounded-lg ${importStats.success ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"} border`}
+                >
                   <div className="font-medium text-sm">
-                    {importStats.success ? `✅ ${t('contracts.importSuccess')}` : `❌ ${t('contracts.importFailed')}`}
+                    {importStats.success
+                      ? `✅ ${t("contracts.importSuccess")}`
+                      : `❌ ${t("contracts.importFailed")}`}
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    {t('contracts.importSuccessDesc', { imported: importStats.imported, errorCount: importStats.errors.length })}
+                    {t("contracts.importSuccessDesc", {
+                      imported: importStats.imported,
+                      errorCount: importStats.errors.length,
+                    })}
                   </div>
                 </div>
 
                 {importStats.errors.length > 0 && (
                   <div className="space-y-2">
-                    <div className="font-medium text-sm">{t('contracts.errorsLabel')}</div>
+                    <div className="font-medium text-sm">
+                      {t("contracts.errorsLabel")}
+                    </div>
                     <div className="max-h-32 overflow-y-auto space-y-1">
                       {importStats.errors.map((error, index) => (
-                        <div key={index} className="text-xs text-red-600 bg-red-50 p-2 rounded">
+                        <div
+                          key={index}
+                          className="text-xs text-red-600 bg-red-50 p-2 rounded"
+                        >
                           {error}
                         </div>
                       ))}
@@ -1578,8 +1862,12 @@ export const ContractsManager = () => {
           </div>
 
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={handleCloseImportDialog}>
-              {importStats ? t('contracts.close') : t('contracts.cancel')}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleCloseImportDialog}
+            >
+              {importStats ? t("contracts.close") : t("contracts.cancel")}
             </Button>
             {!importStats && importFile && (
               <Button
@@ -1589,12 +1877,12 @@ export const ContractsManager = () => {
                 {importing ? (
                   <>
                     <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                    {t('contracts.importing')}
+                    {t("contracts.importing")}
                   </>
                 ) : (
                   <>
                     <Upload className="h-4 w-4 mr-2" />
-                    {t('contracts.import')}
+                    {t("contracts.import")}
                   </>
                 )}
               </Button>
@@ -1609,6 +1897,6 @@ export const ContractsManager = () => {
         onOpenChange={setShowSettings}
         onConfigsUpdated={loadConfigurations}
       />
-    </div >
+    </div>
   );
 };

@@ -1,16 +1,16 @@
 /**
  * 🚀 NEW OCR Configuration Service (using new database tables)
- * 
+ *
  * Reads OCR providers from new dedicated tables:
  * - ocr_provider_configs: Provider definitions
  * - ocr_instance_configs: User instances with credentials
- * 
+ *
  * Replaces old app_config based system
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { BaseService } from './core/BaseService';
-import type { ServiceResult } from './core/BaseService';
+import { supabase } from "@/integrations/supabase/client";
+import { BaseService } from "./core/BaseService";
+import type { ServiceResult } from "./core/BaseService";
 
 export interface OCRProviderConfig {
   id: string;
@@ -28,7 +28,7 @@ export interface OCRProviderConfig {
   priority: number;
   supported_formats: string[];
   max_file_size_mb: number;
-  pricing_model: 'free' | 'freemium' | 'paid';
+  pricing_model: "free" | "freemium" | "paid";
   supports_ai_analysis: boolean;
   ai_confidence_threshold: number;
   version: string;
@@ -53,7 +53,7 @@ export interface OCRInstanceConfig {
   ai_confidence_threshold: number;
   created_at: string;
   updated_at: string;
-  
+
   // Joined provider data
   provider_config?: OCRProviderConfig;
 }
@@ -64,118 +64,121 @@ export interface OCRProviderWithInstances extends OCRProviderConfig {
 
 export class NewOCRConfigService extends BaseService {
   constructor() {
-    super('NewOCRConfigService');
+    super("NewOCRConfigService");
   }
 
   /**
    * Get all enabled OCR instances with provider info, ordered by priority
    */
   async getEnabledInstances(): Promise<ServiceResult<OCRInstanceConfig[]>> {
-    return this.execute(
-      async () => {
-        const { data, error } = await supabase
-          .from('ocr_instance_configs')
-          .select(`
+    return this.execute(async () => {
+      const { data, error } = await supabase
+        .from("ocr_instance_configs")
+        .select(
+          `
             *,
             provider_config:ocr_provider_configs(*)
-          `)
-          .eq('enabled', true)
-          .order('priority');
+          `,
+        )
+        .eq("enabled", true)
+        .order("priority");
 
-        if (error) throw error;
-        return data || [];
-      },
-      'getEnabledInstances'
-    );
+      if (error) throw error;
+      return data || [];
+    }, "getEnabledInstances");
   }
 
   /**
    * Get default OCR instance
    */
   async getDefaultInstance(): Promise<ServiceResult<OCRInstanceConfig | null>> {
-    return this.execute(
-      async () => {
-        const { data, error } = await supabase
-          .from('ocr_instance_configs')
-          .select(`
+    return this.execute(async () => {
+      const { data, error } = await supabase
+        .from("ocr_instance_configs")
+        .select(
+          `
             *,
             provider_config:ocr_provider_configs(*)
-          `)
-          .eq('enabled', true)
-          .eq('is_default', true)
-          .single();
+          `,
+        )
+        .eq("enabled", true)
+        .eq("is_default", true)
+        .single();
 
-        if (error) {
-          if (error.code === 'PGRST116') return null; // No rows found
-          throw error;
-        }
-        
-        return data;
-      },
-      'getDefaultInstance'
-    );
+      if (error) {
+        if (error.code === "PGRST116") return null; // No rows found
+        throw error;
+      }
+
+      return data;
+    }, "getDefaultInstance");
   }
 
   /**
    * Get all OCR providers with their instances
    */
-  async getProvidersWithInstances(): Promise<ServiceResult<OCRProviderWithInstances[]>> {
-    return this.execute(
-      async () => {
-        // Get all providers
-        const { data: providers, error: providerError } = await supabase
-          .from('ocr_provider_configs')
-          .select('*')
-          .order('priority');
+  async getProvidersWithInstances(): Promise<
+    ServiceResult<OCRProviderWithInstances[]>
+  > {
+    return this.execute(async () => {
+      // Get all providers
+      const { data: providers, error: providerError } = await supabase
+        .from("ocr_provider_configs")
+        .select("*")
+        .order("priority");
 
-        if (providerError) throw providerError;
+      if (providerError) throw providerError;
 
-        // Get all instances
-        const { data: instances, error: instanceError } = await supabase
-          .from('ocr_instance_configs')
-          .select('*')
-          .order('priority');
+      // Get all instances
+      const { data: instances, error: instanceError } = await supabase
+        .from("ocr_instance_configs")
+        .select("*")
+        .order("priority");
 
-        if (instanceError) throw instanceError;
+      if (instanceError) throw instanceError;
 
-        // Combine providers with their instances
-        const result: OCRProviderWithInstances[] = (providers || []).map(provider => ({
+      // Combine providers with their instances
+      const result: OCRProviderWithInstances[] = (providers || []).map(
+        (provider) => ({
           ...provider,
-          instances: (instances || []).filter(instance => 
-            instance.provider_config_id === provider.id
-          )
-        }));
+          instances: (instances || []).filter(
+            (instance) => instance.provider_config_id === provider.id,
+          ),
+        }),
+      );
 
-        return result;
-      },
-      'getProvidersWithInstances'
-    );
+      return result;
+    }, "getProvidersWithInstances");
   }
 
   /**
    * Get OCR instance by ID with provider info
    */
-  async getInstanceById(instanceId: string): Promise<ServiceResult<OCRInstanceConfig | null>> {
+  async getInstanceById(
+    instanceId: string,
+  ): Promise<ServiceResult<OCRInstanceConfig | null>> {
     return this.execute(
       async () => {
         const { data, error } = await supabase
-          .from('ocr_instance_configs')
-          .select(`
+          .from("ocr_instance_configs")
+          .select(
+            `
             *,
             provider_config:ocr_provider_configs(*)
-          `)
-          .eq('id', instanceId)
+          `,
+          )
+          .eq("id", instanceId)
           .single();
 
         if (error) {
-          if (error.code === 'PGRST116') return null;
+          if (error.code === "PGRST116") return null;
           throw error;
         }
 
         return data;
       },
-      'getInstanceById',
-      { instanceId }
+      "getInstanceById",
+      { instanceId },
     );
   }
 
@@ -183,29 +186,36 @@ export class NewOCRConfigService extends BaseService {
    * Update OCR instance configuration
    */
   async updateInstance(
-    instanceId: string, 
-    updates: Partial<Omit<OCRInstanceConfig, 'id' | 'created_at' | 'updated_at' | 'provider_config'>>
+    instanceId: string,
+    updates: Partial<
+      Omit<
+        OCRInstanceConfig,
+        "id" | "created_at" | "updated_at" | "provider_config"
+      >
+    >,
   ): Promise<ServiceResult<OCRInstanceConfig>> {
     return this.execute(
       async () => {
         const { data, error } = await supabase
-          .from('ocr_instance_configs')
+          .from("ocr_instance_configs")
           .update({
             ...updates,
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           })
-          .eq('id', instanceId)
-          .select(`
+          .eq("id", instanceId)
+          .select(
+            `
             *,
             provider_config:ocr_provider_configs(*)
-          `)
+          `,
+          )
           .single();
 
         if (error) throw error;
         return data;
       },
-      'updateInstance',
-      { instanceId, updates }
+      "updateInstance",
+      { instanceId, updates },
     );
   }
 
@@ -213,24 +223,29 @@ export class NewOCRConfigService extends BaseService {
    * Create new OCR instance
    */
   async createInstance(
-    instance: Omit<OCRInstanceConfig, 'id' | 'created_at' | 'updated_at' | 'provider_config'>
+    instance: Omit<
+      OCRInstanceConfig,
+      "id" | "created_at" | "updated_at" | "provider_config"
+    >,
   ): Promise<ServiceResult<OCRInstanceConfig>> {
     return this.execute(
       async () => {
         const { data, error } = await supabase
-          .from('ocr_instance_configs')
+          .from("ocr_instance_configs")
           .insert(instance)
-          .select(`
+          .select(
+            `
             *,
             provider_config:ocr_provider_configs(*)
-          `)
+          `,
+          )
           .single();
 
         if (error) throw error;
         return data;
       },
-      'createInstance',
-      { instance }
+      "createInstance",
+      { instance },
     );
   }
 
@@ -241,14 +256,14 @@ export class NewOCRConfigService extends BaseService {
     return this.execute(
       async () => {
         const { error } = await supabase
-          .from('ocr_instance_configs')
+          .from("ocr_instance_configs")
           .delete()
-          .eq('id', instanceId);
+          .eq("id", instanceId);
 
         if (error) throw error;
       },
-      'deleteInstance',
-      { instanceId }
+      "deleteInstance",
+      { instanceId },
     );
   }
 
@@ -260,61 +275,61 @@ export class NewOCRConfigService extends BaseService {
       async () => {
         // First, unset all defaults
         const { error: unsetError } = await supabase
-          .from('ocr_instance_configs')
+          .from("ocr_instance_configs")
           .update({ is_default: false, updated_at: new Date().toISOString() })
-          .eq('is_default', true);
+          .eq("is_default", true);
 
         if (unsetError) throw unsetError;
 
         // Then set the new default
         const { error: setError } = await supabase
-          .from('ocr_instance_configs')
+          .from("ocr_instance_configs")
           .update({ is_default: true, updated_at: new Date().toISOString() })
-          .eq('id', instanceId);
+          .eq("id", instanceId);
 
         if (setError) throw setError;
       },
-      'setDefaultInstance',
-      { instanceId }
+      "setDefaultInstance",
+      { instanceId },
     );
   }
 
   /**
    * Get OCR statistics and usage
    */
-  async getOCRStats(): Promise<ServiceResult<{
-    totalInstances: number;
-    enabledInstances: number;
-    providers: { [key: string]: number };
-  }>> {
-    return this.execute(
-      async () => {
-        const { data: instances, error } = await supabase
-          .from('ocr_instance_configs')
-          .select(`
+  async getOCRStats(): Promise<
+    ServiceResult<{
+      totalInstances: number;
+      enabledInstances: number;
+      providers: { [key: string]: number };
+    }>
+  > {
+    return this.execute(async () => {
+      const { data: instances, error } = await supabase.from(
+        "ocr_instance_configs",
+      ).select(`
             *,
             provider_config:ocr_provider_configs(provider_id, display_name)
           `);
 
-        if (error) throw error;
+      if (error) throw error;
 
-        const totalInstances = instances?.length || 0;
-        const enabledInstances = instances?.filter(i => i.enabled).length || 0;
-        
-        const providers: { [key: string]: number } = {};
-        instances?.forEach(instance => {
-          const providerName = instance.provider_config?.display_name || 'Unknown';
-          providers[providerName] = (providers[providerName] || 0) + 1;
-        });
+      const totalInstances = instances?.length || 0;
+      const enabledInstances = instances?.filter((i) => i.enabled).length || 0;
 
-        return {
-          totalInstances,
-          enabledInstances,
-          providers
-        };
-      },
-      'getOCRStats'
-    );
+      const providers: { [key: string]: number } = {};
+      instances?.forEach((instance) => {
+        const providerName =
+          instance.provider_config?.display_name || "Unknown";
+        providers[providerName] = (providers[providerName] || 0) + 1;
+      });
+
+      return {
+        totalInstances,
+        enabledInstances,
+        providers,
+      };
+    }, "getOCRStats");
   }
 }
 

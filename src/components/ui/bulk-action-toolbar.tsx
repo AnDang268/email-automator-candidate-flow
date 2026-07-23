@@ -35,7 +35,7 @@ export function BulkActionToolbar({
   actions,
 }: BulkActionToolbarProps) {
   const { t } = useTranslation();
-  const defaultItemName = itemName || t('common.none', 'mục');
+  const defaultItemName = itemName || t("common.none", "mục");
 
   if (totalCount === 0) return null;
 
@@ -51,8 +51,17 @@ export function BulkActionToolbar({
         />
         <span className="text-muted-foreground">
           {selectedCount > 0
-            ? t('common.selectedCount', { count: selectedCount, total: totalCount, item: defaultItemName, defaultValue: `Đã chọn ${selectedCount} / ${totalCount} ${defaultItemName}` })
-            : t('common.selectAllCount', { count: totalCount, item: defaultItemName, defaultValue: `Chọn tất cả ${totalCount} ${defaultItemName}` })}
+            ? t("common.selectedCount", {
+                count: selectedCount,
+                total: totalCount,
+                item: defaultItemName,
+                defaultValue: `Đã chọn ${selectedCount} / ${totalCount} ${defaultItemName}`,
+              })
+            : t("common.selectAllCount", {
+                count: totalCount,
+                item: defaultItemName,
+                defaultValue: `Chọn tất cả ${totalCount} ${defaultItemName}`,
+              })}
         </span>
       </div>
 
@@ -67,7 +76,11 @@ export function BulkActionToolbar({
               className="min-h-[44px] md:min-h-[40px] font-bold shadow-md"
             >
               <Trash2 className="h-4 w-4 mr-2" />
-              {t('common.deleteCount', { count: selectedCount, item: defaultItemName, defaultValue: `Xóa ${selectedCount} ${defaultItemName}` })}
+              {t("common.deleteCount", {
+                count: selectedCount,
+                item: defaultItemName,
+                defaultValue: `Xóa ${selectedCount} ${defaultItemName}`,
+              })}
             </Button>
           )}
 
@@ -79,7 +92,11 @@ export function BulkActionToolbar({
               className="min-h-[44px] md:min-h-[40px]"
             >
               <CheckCircle className="h-4 w-4 mr-2" />
-              {t('common.enableCount', { count: selectedCount, item: defaultItemName, defaultValue: `Bật ${selectedCount} ${defaultItemName}` })}
+              {t("common.enableCount", {
+                count: selectedCount,
+                item: defaultItemName,
+                defaultValue: `Bật ${selectedCount} ${defaultItemName}`,
+              })}
             </Button>
           )}
 
@@ -91,7 +108,11 @@ export function BulkActionToolbar({
               className="min-h-[44px] md:min-h-[40px]"
             >
               <XCircle className="h-4 w-4 mr-2" />
-              {t('common.disableCount', { count: selectedCount, item: defaultItemName, defaultValue: `Tắt ${selectedCount} ${defaultItemName}` })}
+              {t("common.disableCount", {
+                count: selectedCount,
+                item: defaultItemName,
+                defaultValue: `Tắt ${selectedCount} ${defaultItemName}`,
+              })}
             </Button>
           )}
 
@@ -103,14 +124,16 @@ export function BulkActionToolbar({
               className="bg-blue-600 hover:bg-blue-700 text-white border-none gap-2 min-h-[44px] md:min-h-[40px] px-4 font-bold shadow-md"
             >
               <Printer className="h-4 w-4" />
-              {t('common.printCount', { count: selectedCount, item: defaultItemName, defaultValue: `In ${selectedCount} ${defaultItemName}` })}
+              {t("common.printCount", {
+                count: selectedCount,
+                item: defaultItemName,
+                defaultValue: `In ${selectedCount} ${defaultItemName}`,
+              })}
             </Button>
           )}
 
           {actions && (
-            <div className="flex flex-wrap gap-2 items-center">
-              {actions}
-            </div>
+            <div className="flex flex-wrap gap-2 items-center">{actions}</div>
           )}
         </div>
       )}

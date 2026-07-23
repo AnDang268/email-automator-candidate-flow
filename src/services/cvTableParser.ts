@@ -25,7 +25,7 @@ export class CVTableParser {
    * Parse table-based CV and extract structured data
    */
   static parse(text: string): ParsedTableCV {
-    console.log('📊 Parsing table-based CV...');
+    console.log("📊 Parsing table-based CV...");
 
     const entries: TableEntry[] = [];
 
@@ -46,19 +46,20 @@ export class CVTableParser {
       entries.push({
         label: this.normalizeLabel(label),
         value: this.normalizeValue(value),
-        confidence: 0.9 // High confidence for table border patterns
+        confidence: 0.9, // High confidence for table border patterns
       });
     }
 
     // Pattern 2: Label: Value (without borders)
-    const colonPattern = /^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ\s]+)\s*:\s*(.+)$/gm;
+    const colonPattern =
+      /^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ\s]+)\s*:\s*(.+)$/gm;
 
     while ((match = colonPattern.exec(text)) !== null) {
       const label = match[1].trim();
       const value = match[2].trim();
 
       // Skip if already captured by table border pattern
-      if (entries.some(e => e.label === this.normalizeLabel(label))) continue;
+      if (entries.some((e) => e.label === this.normalizeLabel(label))) continue;
 
       // Skip if not a valid label
       if (!this.isValidLabel(label) || !value) continue;
@@ -66,7 +67,7 @@ export class CVTableParser {
       entries.push({
         label: this.normalizeLabel(label),
         value: this.normalizeValue(value),
-        confidence: 0.7 // Medium confidence for colon patterns
+        confidence: 0.7, // Medium confidence for colon patterns
       });
     }
 
@@ -82,7 +83,7 @@ export class CVTableParser {
     return {
       entries,
       rawText: text,
-      structuredText
+      structuredText,
     };
   }
 
@@ -91,15 +92,15 @@ export class CVTableParser {
    */
   private static isTableHeader(text: string): boolean {
     const headers = [
-      'THÔNG TIN',
-      'INFORMATION',
-      'LABEL',
-      'VALUE',
-      'NỘI DUNG',
-      'CHI TIẾT'
+      "THÔNG TIN",
+      "INFORMATION",
+      "LABEL",
+      "VALUE",
+      "NỘI DUNG",
+      "CHI TIẾT",
     ];
 
-    return headers.some(h => text.toUpperCase().includes(h));
+    return headers.some((h) => text.toUpperCase().includes(h));
   }
 
   /**
@@ -130,20 +131,22 @@ export class CVTableParser {
    * Normalize label (uppercase, trim, standardize)
    */
   private static normalizeLabel(label: string): string {
-    return label
-      .trim()
-      .toUpperCase()
-      .replace(/\s+/g, ' ')
-      // Standardize common labels
-      .replace(/^HỌ VÀ TÊN$/, 'HỌ TÊN')
-      .replace(/^FULL NAME$/, 'HỌ TÊN')
-      .replace(/^EMAIL ADDRESS$/, 'EMAIL')
-      .replace(/^SỐ ĐIỆN THOẠI$/, 'ĐIỆN THOẠI')
-      .replace(/^PHONE NUMBER$/, 'ĐIỆN THOẠI')
-      .replace(/^ĐỊA CHỈ LIÊN HỆ$/, 'ĐỊA CHỈ')
-      .replace(/^ADDRESS$/, 'ĐỊA CHỈ')
-      .replace(/^NGÀY THÁNG NĂM SINH$/, 'NGÀY SINH')
-      .replace(/^DATE OF BIRTH$/, 'NGÀY SINH');
+    return (
+      label
+        .trim()
+        .toUpperCase()
+        .replace(/\s+/g, " ")
+        // Standardize common labels
+        .replace(/^HỌ VÀ TÊN$/, "HỌ TÊN")
+        .replace(/^FULL NAME$/, "HỌ TÊN")
+        .replace(/^EMAIL ADDRESS$/, "EMAIL")
+        .replace(/^SỐ ĐIỆN THOẠI$/, "ĐIỆN THOẠI")
+        .replace(/^PHONE NUMBER$/, "ĐIỆN THOẠI")
+        .replace(/^ĐỊA CHỈ LIÊN HỆ$/, "ĐỊA CHỈ")
+        .replace(/^ADDRESS$/, "ĐỊA CHỈ")
+        .replace(/^NGÀY THÁNG NĂM SINH$/, "NGÀY SINH")
+        .replace(/^DATE OF BIRTH$/, "NGÀY SINH")
+    );
   }
 
   /**
@@ -152,9 +155,9 @@ export class CVTableParser {
   private static normalizeValue(value: string): string {
     return value
       .trim()
-      .replace(/\s+/g, ' ')
-      .replace(/^[│|]\s*/, '') // Remove leading border chars
-      .replace(/\s*[│|]$/, ''); // Remove trailing border chars
+      .replace(/\s+/g, " ")
+      .replace(/^[│|]\s*/, "") // Remove leading border chars
+      .replace(/\s*[│|]$/, ""); // Remove trailing border chars
   }
 
   /**
@@ -164,7 +167,9 @@ export class CVTableParser {
     const entries: TableEntry[] = [];
 
     // Find KINH NGHIỆM section
-    const experienceMatch = text.match(/KINH NGHIỆM(?:\s+LÀM VIỆC)?(.+?)(?=\n\n[A-Z]|$)/s);
+    const experienceMatch = text.match(
+      /KINH NGHIỆM(?:\s+LÀM VIỆC)?(.+?)(?=\n\n[A-Z]|$)/s,
+    );
     if (experienceMatch) {
       const expText = experienceMatch[1];
 
@@ -190,15 +195,15 @@ export class CVTableParser {
 
       // Combine into structured entries
       for (let i = 0; i < companies.length; i++) {
-        const company = companies[i] || '';
-        const year = years[i] || '';
-        const desc = descriptions[i] || '';
+        const company = companies[i] || "";
+        const year = years[i] || "";
+        const desc = descriptions[i] || "";
 
         if (company) {
           entries.push({
             label: `KINH NGHIỆM ${i + 1}`,
             value: `${company} (${year}) - ${desc}`,
-            confidence: 0.8
+            confidence: 0.8,
           });
         }
       }
@@ -210,8 +215,11 @@ export class CVTableParser {
   /**
    * Generate structured text for AI (key-value format)
    */
-  private static generateStructuredText(entries: TableEntry[], originalText: string): string {
-    console.log('📝 Generating structured text for AI...');
+  private static generateStructuredText(
+    entries: TableEntry[],
+    originalText: string,
+  ): string {
+    console.log("📝 Generating structured text for AI...");
 
     // Group entries by category
     const personalInfo: TableEntry[] = [];
@@ -220,23 +228,27 @@ export class CVTableParser {
     const skills: TableEntry[] = [];
     const other: TableEntry[] = [];
 
-    entries.forEach(entry => {
+    entries.forEach((entry) => {
       const label = entry.label.toUpperCase();
 
       if (
-        label.includes('HỌ TÊN') ||
-        label.includes('EMAIL') ||
-        label.includes('ĐIỆN THOẠI') ||
-        label.includes('ĐỊA CHỈ') ||
-        label.includes('NGÀY SINH') ||
-        label.includes('GIỚI TÍNH')
+        label.includes("HỌ TÊN") ||
+        label.includes("EMAIL") ||
+        label.includes("ĐIỆN THOẠI") ||
+        label.includes("ĐỊA CHỈ") ||
+        label.includes("NGÀY SINH") ||
+        label.includes("GIỚI TÍNH")
       ) {
         personalInfo.push(entry);
-      } else if (label.includes('KINH NGHIỆM')) {
+      } else if (label.includes("KINH NGHIỆM")) {
         experience.push(entry);
-      } else if (label.includes('HỌC VẤN') || label.includes('EDUCATION')) {
+      } else if (label.includes("HỌC VẤN") || label.includes("EDUCATION")) {
         education.push(entry);
-      } else if (label.includes('KỸ NĂNG') || label.includes('SKILL') || label.includes('CHỨNG CHỈ')) {
+      } else if (
+        label.includes("KỸ NĂNG") ||
+        label.includes("SKILL") ||
+        label.includes("CHỨNG CHỈ")
+      ) {
         skills.push(entry);
       } else {
         other.push(entry);
@@ -244,52 +256,54 @@ export class CVTableParser {
     });
 
     // Build structured text
-    let structured = '';
+    let structured = "";
 
     // Personal Info section
     if (personalInfo.length > 0) {
-      structured += '=== THÔNG TIN CÁ NHÂN ===\n\n';
-      personalInfo.forEach(entry => {
+      structured += "=== THÔNG TIN CÁ NHÂN ===\n\n";
+      personalInfo.forEach((entry) => {
         structured += `${entry.label}: ${entry.value}\n`;
       });
-      structured += '\n';
+      structured += "\n";
     }
 
     // Experience section
     if (experience.length > 0) {
-      structured += '=== KINH NGHIỆM LÀM VIỆC ===\n\n';
-      experience.forEach(entry => {
+      structured += "=== KINH NGHIỆM LÀM VIỆC ===\n\n";
+      experience.forEach((entry) => {
         structured += `${entry.value}\n\n`;
       });
     }
 
     // Education section
     if (education.length > 0) {
-      structured += '=== HỌC VẤN ===\n\n';
-      education.forEach(entry => {
+      structured += "=== HỌC VẤN ===\n\n";
+      education.forEach((entry) => {
         structured += `${entry.label}: ${entry.value}\n`;
       });
-      structured += '\n';
+      structured += "\n";
     }
 
     // Skills section
     if (skills.length > 0) {
-      structured += '=== KỸ NĂNG & CHỨNG CHỈ ===\n\n';
-      skills.forEach(entry => {
+      structured += "=== KỸ NĂNG & CHỨNG CHỈ ===\n\n";
+      skills.forEach((entry) => {
         structured += `${entry.label}: ${entry.value}\n`;
       });
-      structured += '\n';
+      structured += "\n";
     }
 
     // Other entries
     if (other.length > 0) {
-      structured += '=== THÔNG TIN KHÁC ===\n\n';
-      other.forEach(entry => {
+      structured += "=== THÔNG TIN KHÁC ===\n\n";
+      other.forEach((entry) => {
         structured += `${entry.label}: ${entry.value}\n`;
       });
     }
 
-    console.log(`✅ Generated structured text: ${originalText.length} → ${structured.length} chars`);
+    console.log(
+      `✅ Generated structured text: ${originalText.length} → ${structured.length} chars`,
+    );
 
     return structured;
   }
@@ -301,18 +315,18 @@ export class CVTableParser {
     const normalizedFieldName = fieldName.toUpperCase();
 
     // Try exact match first
-    let entry = entries.find(e => e.label === normalizedFieldName);
+    let entry = entries.find((e) => e.label === normalizedFieldName);
 
     // Try partial match
     if (!entry) {
-      entry = entries.find(e => e.label.includes(normalizedFieldName));
+      entry = entries.find((e) => e.label.includes(normalizedFieldName));
     }
 
     // Try alternative names
     if (!entry) {
       const alternatives = this.getFieldAlternatives(fieldName);
       for (const alt of alternatives) {
-        entry = entries.find(e => e.label.includes(alt.toUpperCase()));
+        entry = entries.find((e) => e.label.includes(alt.toUpperCase()));
         if (entry) break;
       }
     }
@@ -325,11 +339,11 @@ export class CVTableParser {
    */
   private static getFieldAlternatives(fieldName: string): string[] {
     const mapping: Record<string, string[]> = {
-      'HỌ TÊN': ['FULL NAME', 'NAME', 'TÊN'],
-      'EMAIL': ['EMAIL ADDRESS', 'E-MAIL'],
-      'ĐIỆN THOẠI': ['PHONE', 'PHONE NUMBER', 'SỐ ĐIỆN THOẠI', 'DI ĐỘNG'],
-      'ĐỊA CHỈ': ['ADDRESS', 'LOCATION', 'NƠI Ở'],
-      'NGÀY SINH': ['BIRTHDAY', 'DATE OF BIRTH', 'DOB', 'SINH NHẬT']
+      "HỌ TÊN": ["FULL NAME", "NAME", "TÊN"],
+      EMAIL: ["EMAIL ADDRESS", "E-MAIL"],
+      "ĐIỆN THOẠI": ["PHONE", "PHONE NUMBER", "SỐ ĐIỆN THOẠI", "DI ĐỘNG"],
+      "ĐỊA CHỈ": ["ADDRESS", "LOCATION", "NƠI Ở"],
+      "NGÀY SINH": ["BIRTHDAY", "DATE OF BIRTH", "DOB", "SINH NHẬT"],
     };
 
     return mapping[fieldName.toUpperCase()] || [];

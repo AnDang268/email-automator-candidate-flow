@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
+import { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
   DialogDescription,
-  DialogFooter
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,9 +13,16 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { docSignService, DocSignTemplate } from '@/services/docSignService';
-import { FileText, Search, Check, ChevronRight, Loader2, X } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { docSignService, DocSignTemplate } from "@/services/docSignService";
+import {
+  FileText,
+  Search,
+  Check,
+  ChevronRight,
+  Loader2,
+  X,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface TemplateSelectorDialogProps {
   open: boolean;
@@ -30,24 +37,25 @@ export default function TemplateSelectorDialog({
   onOpenChange,
   contextTag,
   initialData = {},
-  onSuccess
+  onSuccess,
 }: TemplateSelectorDialogProps) {
   const { toast } = useToast();
-  const [step, setStep] = useState<'select' | 'fill' | 'preview'>('select');
+  const [step, setStep] = useState<"select" | "fill" | "preview">("select");
   const [templates, setTemplates] = useState<DocSignTemplate[]>([]);
-  const [selectedTemplate, setSelectedTemplate] = useState<DocSignTemplate | null>(null);
+  const [selectedTemplate, setSelectedTemplate] =
+    useState<DocSignTemplate | null>(null);
   const [loading, setLoading] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [formData, setFormData] = useState<any>({});
-  const [previewHtml, setPreviewHtml] = useState('');
+  const [previewHtml, setPreviewHtml] = useState("");
 
   useEffect(() => {
     if (open) {
       loadTemplates();
-      setStep('select');
+      setStep("select");
       setSelectedTemplate(null);
       setFormData(initialData);
-      setPreviewHtml('');
+      setPreviewHtml("");
     }
   }, [open, contextTag, initialData]);
 
@@ -72,22 +80,22 @@ export default function TemplateSelectorDialog({
       }
     });
     setFormData(initialForm);
-    setStep('fill');
+    setStep("fill");
   };
 
   const handleGoToPreview = () => {
     if (!selectedTemplate) return;
-    
+
     let merged = selectedTemplate.content_html;
     Object.entries(formData).forEach(([key, value]) => {
       // Escape special characters in key for regex
-      const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const regex = new RegExp(`\\{\\{\\s*${escapedKey}\\s*\\}\\}`, 'g');
-      merged = merged.replace(regex, String(value || ''));
+      const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(`\\{\\{\\s*${escapedKey}\\s*\\}\\}`, "g");
+      merged = merged.replace(regex, String(value || ""));
     });
-    
+
     setPreviewHtml(merged);
-    setStep('preview');
+    setStep("preview");
   };
 
   const handleGenerate = async () => {
@@ -99,15 +107,15 @@ export default function TemplateSelectorDialog({
         selectedTemplate.id,
         formData,
         {
-          title: `${selectedTemplate.name} - ${new Date().toLocaleDateString('vi-VN')}`,
-          category: selectedTemplate.category
-        }
+          title: `${selectedTemplate.name} - ${new Date().toLocaleDateString("vi-VN")}`,
+          category: selectedTemplate.category,
+        },
       );
 
       if (result.success && result.data) {
         toast({
           title: "Thành công",
-          description: "Tài liệu đã được tạo từ mẫu."
+          description: "Tài liệu đã được tạo từ mẫu.",
         });
         onOpenChange(false);
         if (onSuccess) onSuccess(result.data.id);
@@ -118,16 +126,17 @@ export default function TemplateSelectorDialog({
       toast({
         title: "Lỗi",
         description: error.message,
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
     }
   };
 
-  const filteredTemplates = templates.filter(t => 
-    t.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    t.category.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredTemplates = templates.filter(
+    (t) =>
+      t.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      t.category.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   return (
@@ -135,24 +144,27 @@ export default function TemplateSelectorDialog({
       <DialogContent className="max-w-4xl max-h-[95vh] flex flex-col p-0 overflow-hidden bg-white">
         <DialogHeader className="p-6 pb-0">
           <DialogTitle>
-            {step === 'select' && 'Chọn biểu mẫu'}
-            {step === 'fill' && `Điền thông tin: ${selectedTemplate?.name}`}
-            {step === 'preview' && `Xem trước: ${selectedTemplate?.name}`}
+            {step === "select" && "Chọn biểu mẫu"}
+            {step === "fill" && `Điền thông tin: ${selectedTemplate?.name}`}
+            {step === "preview" && `Xem trước: ${selectedTemplate?.name}`}
           </DialogTitle>
           <DialogDescription>
-            {step === 'select' && 'Chọn mẫu tài liệu bạn muốn sử dụng để ký hoặc in.'}
-            {step === 'fill' && 'Kiểm tra và hoàn thiện các trường dữ liệu dưới đây.'}
-            {step === 'preview' && 'Kiểm tra kỹ nội dung đã trộn trước khi tạo tài liệu chính thức.'}
+            {step === "select" &&
+              "Chọn mẫu tài liệu bạn muốn sử dụng để ký hoặc in."}
+            {step === "fill" &&
+              "Kiểm tra và hoàn thiện các trường dữ liệu dưới đây."}
+            {step === "preview" &&
+              "Kiểm tra kỹ nội dung đã trộn trước khi tạo tài liệu chính thức."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-hidden flex flex-col">
-          {step === 'select' ? (
+          {step === "select" ? (
             <div className="p-6 pt-4 flex flex-col gap-4 h-full">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <Input 
-                  placeholder="Tìm kiếm mẫu..." 
+                <Input
+                  placeholder="Tìm kiếm mẫu..."
                   className="pl-9"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -167,9 +179,9 @@ export default function TemplateSelectorDialog({
                       Đang tải danh sách mẫu...
                     </div>
                   ) : filteredTemplates.length > 0 ? (
-                    filteredTemplates.map(template => (
-                      <Card 
-                        key={template.id} 
+                    filteredTemplates.map((template) => (
+                      <Card
+                        key={template.id}
                         className="cursor-pointer hover:bg-slate-50 transition-colors border-slate-200"
                         onClick={() => handleSelectTemplate(template)}
                       >
@@ -179,9 +191,14 @@ export default function TemplateSelectorDialog({
                               <FileText className="w-5 h-5" />
                             </div>
                             <div>
-                              <h4 className="font-bold text-sm text-slate-900">{template.name}</h4>
+                              <h4 className="font-bold text-sm text-slate-900">
+                                {template.name}
+                              </h4>
                               <div className="flex gap-2 mt-1">
-                                <Badge variant="outline" className="text-[10px] py-0 h-4 uppercase tracking-tighter">
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] py-0 h-4 uppercase tracking-tighter"
+                                >
                                   {template.category}
                                 </Badge>
                                 {template.is_system && (
@@ -204,25 +221,35 @@ export default function TemplateSelectorDialog({
                 </div>
               </ScrollArea>
             </div>
-          ) : step === 'fill' ? (
+          ) : step === "fill" ? (
             <ScrollArea className="flex-1 p-6 pt-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-6">
                 {selectedTemplate?.field_definitions?.map((field: any) => (
                   <div key={field.key} className="space-y-2">
                     <Label className="text-xs font-bold text-slate-600 uppercase tracking-tighter">
-                      {field.label} {field.required && <span className="text-red-500">*</span>}
+                      {field.label}{" "}
+                      {field.required && (
+                        <span className="text-red-500">*</span>
+                      )}
                     </Label>
-                    <Input 
-                      value={formData[field.key] || ''} 
-                      onChange={(e) => setFormData({...formData, [field.key]: e.target.value})}
+                    <Input
+                      value={formData[field.key] || ""}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          [field.key]: e.target.value,
+                        })
+                      }
                       placeholder={`Nhập ${field.label}...`}
                     />
                   </div>
                 ))}
-                
-                {(!selectedTemplate?.field_definitions || selectedTemplate.field_definitions.length === 0) && (
+
+                {(!selectedTemplate?.field_definitions ||
+                  selectedTemplate.field_definitions.length === 0) && (
                   <div className="col-span-2 py-10 text-center text-slate-400 italic">
-                    Mẫu này không có trường dữ liệu cần điền. Bạn có thể nhấn Tiếp tục để xem trước.
+                    Mẫu này không có trường dữ liệu cần điền. Bạn có thể nhấn
+                    Tiếp tục để xem trước.
                   </div>
                 )}
               </div>
@@ -249,10 +276,13 @@ export default function TemplateSelectorDialog({
                     }
 
                     // Detect if content is raw binary (ZIP/DOCX header "PK\x03\x04" or OLE2 "D0 CF 11 E0")
-                    const isBinary = previewHtml.startsWith('PK\u0003\u0004') || 
-                                    previewHtml.startsWith('\u00D0\u00CF\u0011\u00E0') ||
-                                    previewHtml.includes('\u0000') || 
-                                    (previewHtml.length > 100 && !previewHtml.includes('<') && !previewHtml.includes('>'));
+                    const isBinary =
+                      previewHtml.startsWith("PK\u0003\u0004") ||
+                      previewHtml.startsWith("\u00D0\u00CF\u0011\u00E0") ||
+                      previewHtml.includes("\u0000") ||
+                      (previewHtml.length > 100 &&
+                        !previewHtml.includes("<") &&
+                        !previewHtml.includes(">"));
 
                     if (isBinary) {
                       return (
@@ -261,12 +291,17 @@ export default function TemplateSelectorDialog({
                             <X className="w-8 h-8" />
                           </div>
                           <div>
-                            <h3 className="font-bold text-slate-900">Mẫu tài liệu bị lỗi</h3>
+                            <h3 className="font-bold text-slate-900">
+                              Mẫu tài liệu bị lỗi
+                            </h3>
                             <p className="text-sm text-slate-500 max-w-md mx-auto mt-1">
-                              Nội dung mẫu này chứa dữ liệu nhị phân không hợp lệ. Có thể file nén (.docx) đã được lưu trực tiếp thay vì chuyển đổi sang HTML.
+                              Nội dung mẫu này chứa dữ liệu nhị phân không hợp
+                              lệ. Có thể file nén (.docx) đã được lưu trực tiếp
+                              thay vì chuyển đổi sang HTML.
                             </p>
                             <p className="text-xs text-red-500 mt-4 font-medium uppercase tracking-widest">
-                              Vui lòng xóa và upload lại mẫu này trong Quản trị Wiki.
+                              Vui lòng xóa và upload lại mẫu này trong Quản trị
+                              Wiki.
                             </p>
                           </div>
                         </div>
@@ -274,9 +309,9 @@ export default function TemplateSelectorDialog({
                     }
 
                     return (
-                      <div 
+                      <div
                         className="template-preview-content"
-                        dangerouslySetInnerHTML={{ __html: previewHtml }} 
+                        dangerouslySetInnerHTML={{ __html: previewHtml }}
                       />
                     );
                   })()}
@@ -284,41 +319,56 @@ export default function TemplateSelectorDialog({
               </ScrollArea>
               <div className="p-4 bg-amber-50 border-t border-amber-100 text-amber-800 text-[11px] flex items-center gap-2">
                 <FileText className="w-4 h-4 text-amber-600" />
-                <span>Đây là bản xem trước. Dữ liệu sẽ được chốt sau khi bạn nhấn "Xác nhận tạo".</span>
+                <span>
+                  Đây là bản xem trước. Dữ liệu sẽ được chốt sau khi bạn nhấn
+                  "Xác nhận tạo".
+                </span>
               </div>
             </div>
           )}
         </div>
 
         <DialogFooter className="p-6 bg-slate-50 border-t">
-          {step === 'fill' && (
-            <Button 
-              variant="outline" 
-              onClick={() => setStep('select')}
+          {step === "fill" && (
+            <Button
+              variant="outline"
+              onClick={() => setStep("select")}
               disabled={loading}
             >
               Quay lại
             </Button>
           )}
-          {step === 'preview' && (
-            <Button 
-              variant="outline" 
-              onClick={() => setStep('fill')}
+          {step === "preview" && (
+            <Button
+              variant="outline"
+              onClick={() => setStep("fill")}
               disabled={loading}
             >
               Quay lại sửa dữ liệu
             </Button>
           )}
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
+          <Button
+            variant="ghost"
+            onClick={() => onOpenChange(false)}
+            disabled={loading}
+          >
             Đóng
           </Button>
-          {step === 'fill' && (
-            <Button onClick={handleGoToPreview} disabled={loading} className="bg-blue-600 hover:bg-blue-700 text-white">
+          {step === "fill" && (
+            <Button
+              onClick={handleGoToPreview}
+              disabled={loading}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
               Tiếp tục (Xem trước) <ChevronRight className="w-4 h-4 ml-2" />
             </Button>
           )}
-          {step === 'preview' && (
-            <Button onClick={handleGenerate} disabled={loading} className="bg-green-600 hover:bg-green-700 text-white min-w-[150px]">
+          {step === "preview" && (
+            <Button
+              onClick={handleGenerate}
+              disabled={loading}
+              className="bg-green-600 hover:bg-green-700 text-white min-w-[150px]"
+            >
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />

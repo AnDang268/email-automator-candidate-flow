@@ -1,53 +1,65 @@
 /**
  * 🔧 CANDIDATE SOURCES STATUS COMPONENT
- * 
+ *
  * Component to display and manage candidate sources status
  * Shows current sources and allows initialization if needed
  */
 
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { useToast } from '@/hooks/use-toast';
-import { Plus, Settings, CheckCircle, AlertTriangle } from 'lucide-react';
-import CandidateSourceService from '@/services/candidateSourceService';
-import { CandidateSourceInitializer } from '@/services/candidateSourceInitializer';
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { Plus, Settings, CheckCircle, AlertTriangle } from "lucide-react";
+import CandidateSourceService from "@/services/candidateSourceService";
+import { CandidateSourceInitializer } from "@/services/candidateSourceInitializer";
 
 interface CandidateSourcesStatusProps {
-  variant?: 'full' | 'compact';
+  variant?: "full" | "compact";
   showActions?: boolean;
 }
 
 export const CandidateSourcesStatus: React.FC<CandidateSourcesStatusProps> = ({
-  variant = 'full',
-  showActions = true
+  variant = "full",
+  showActions = true,
 }) => {
   const { toast } = useToast();
   const [isInitializing, setIsInitializing] = React.useState(false);
   const [isCleaning, setIsCleaning] = React.useState(false);
 
   // Fetch sources status
-  const { data: sources, isLoading, refetch } = useQuery({
-    queryKey: ['candidate_sources'],
-    queryFn: CandidateSourceService.getAllSources
+  const {
+    data: sources,
+    isLoading,
+    refetch,
+  } = useQuery({
+    queryKey: ["candidate_sources"],
+    queryFn: CandidateSourceService.getAllSources,
   });
 
   // Check sources status
   const { data: status } = useQuery({
-    queryKey: ['candidate_sources_status'],
-    queryFn: CandidateSourceInitializer.checkSourcesStatus
+    queryKey: ["candidate_sources_status"],
+    queryFn: CandidateSourceInitializer.checkSourcesStatus,
   });
 
-  const needsInitialization = !sources || sources.length < 5 || status?.needsInitialization;
+  const needsInitialization =
+    !sources || sources.length < 5 || status?.needsInitialization;
 
   // Initialize sources
   const handleInitialize = async () => {
     setIsInitializing(true);
     try {
-      const result = await CandidateSourceInitializer.initializeCandidateSources();
-      
+      const result =
+        await CandidateSourceInitializer.initializeCandidateSources();
+
       if (result.success) {
         toast({
           title: "Khởi tạo thành công",
@@ -64,7 +76,7 @@ export const CandidateSourcesStatus: React.FC<CandidateSourcesStatusProps> = ({
     } catch (error) {
       toast({
         title: "Lỗi hệ thống",
-        description: `Không thể khởi tạo: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        description: `Không thể khởi tạo: ${error instanceof Error ? error.message : "Unknown error"}`,
         variant: "destructive",
       });
     } finally {
@@ -77,7 +89,7 @@ export const CandidateSourcesStatus: React.FC<CandidateSourcesStatusProps> = ({
     setIsCleaning(true);
     try {
       const result = await CandidateSourceInitializer.cleanupCandidateSources();
-      
+
       if (result.success) {
         toast({
           title: "Dọn dẹp thành công",
@@ -94,7 +106,7 @@ export const CandidateSourcesStatus: React.FC<CandidateSourcesStatusProps> = ({
     } catch (error) {
       toast({
         title: "Lỗi hệ thống",
-        description: `Không thể dọn dẹp: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        description: `Không thể dọn dẹp: ${error instanceof Error ? error.message : "Unknown error"}`,
         variant: "destructive",
       });
     } finally {
@@ -102,11 +114,14 @@ export const CandidateSourcesStatus: React.FC<CandidateSourcesStatusProps> = ({
     }
   };
 
-  if (variant === 'compact') {
+  if (variant === "compact") {
     return (
       <div className="flex items-center gap-2">
         {needsInitialization ? (
-          <Badge variant="outline" className="text-yellow-600 border-yellow-600">
+          <Badge
+            variant="outline"
+            className="text-yellow-600 border-yellow-600"
+          >
             <AlertTriangle className="w-3 h-3 mr-1" />
             Cần khởi tạo nguồn
           </Badge>
@@ -121,7 +136,9 @@ export const CandidateSourcesStatus: React.FC<CandidateSourcesStatusProps> = ({
   }
 
   return (
-    <Card className={needsInitialization ? "border-yellow-200 bg-yellow-50" : ""}>
+    <Card
+      className={needsInitialization ? "border-yellow-200 bg-yellow-50" : ""}
+    >
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -131,14 +148,21 @@ export const CandidateSourcesStatus: React.FC<CandidateSourcesStatusProps> = ({
               <CheckCircle className="h-6 w-6 text-green-600" />
             )}
             <div>
-              <CardTitle className={needsInitialization ? "text-yellow-800" : "text-green-800"}>
+              <CardTitle
+                className={
+                  needsInitialization ? "text-yellow-800" : "text-green-800"
+                }
+              >
                 Quản lý nguồn ứng viên
               </CardTitle>
-              <CardDescription className={needsInitialization ? "text-yellow-700" : "text-green-700"}>
+              <CardDescription
+                className={
+                  needsInitialization ? "text-yellow-700" : "text-green-700"
+                }
+              >
                 {needsInitialization
                   ? "Hệ thống nguồn ứng viên cần được khởi tạo"
-                  : `${sources?.length || 0} nguồn ứng viên đang hoạt động`
-                }
+                  : `${sources?.length || 0} nguồn ứng viên đang hoạt động`}
               </CardDescription>
             </div>
           </div>
@@ -164,7 +188,8 @@ export const CandidateSourcesStatus: React.FC<CandidateSourcesStatusProps> = ({
         ) : needsInitialization ? (
           <div className="space-y-4">
             <p className="text-sm text-yellow-700">
-              Hệ thống cần khởi tạo các nguồn ứng viên chuẩn để đảm bảo hoạt động ổn định.
+              Hệ thống cần khởi tạo các nguồn ứng viên chuẩn để đảm bảo hoạt
+              động ổn định.
             </p>
             <Button
               onClick={handleInitialize}
@@ -199,10 +224,12 @@ export const CandidateSourcesStatus: React.FC<CandidateSourcesStatusProps> = ({
           <div className="mt-4 pt-4 border-t">
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="font-medium">Tổng nguồn:</span> {status.sourcesCount}
+                <span className="font-medium">Tổng nguồn:</span>{" "}
+                {status.sourcesCount}
               </div>
               <div>
-                <span className="font-medium">Đang hoạt động:</span> {status.activeSources}
+                <span className="font-medium">Đang hoạt động:</span>{" "}
+                {status.activeSources}
               </div>
             </div>
           </div>

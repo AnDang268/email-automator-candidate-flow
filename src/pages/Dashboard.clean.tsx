@@ -1,12 +1,34 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
-  UserPlus, Download, Users, Eye, Edit, Trash2, RefreshCw,
-  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target, Star, Mail, Award
+  UserPlus,
+  Download,
+  Users,
+  Eye,
+  Edit,
+  Trash2,
+  RefreshCw,
+  Upload,
+  Vote,
+  Settings,
+  CheckCircle2,
+  Zap,
+  Clock,
+  UserX,
+  Target,
+  Star,
+  Mail,
+  Award,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -20,9 +42,12 @@ import {
   ResponsiveGrid,
   StatsCard,
   ListView,
-  MobileCard
+  MobileCard,
 } from "@/components/ui/responsive-layout";
-import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
+import {
+  HeaderActionButton,
+  HeaderActionButtonGroup,
+} from "@/components/ui/header-action-button";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
 import { EnhancedBatchImportDialog } from "@/components/EnhancedBatchImportDialog";
@@ -43,7 +68,7 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-  PaginationEllipsis
+  PaginationEllipsis,
 } from "@/components/ui/pagination";
 
 const Dashboard = () => {
@@ -54,9 +79,15 @@ const Dashboard = () => {
 
   // State management
   const [candidates, setCandidates] = useState<CandidateWithApplication[]>([]);
-  const [talentPoolCandidates, setTalentPoolCandidates] = useState<CandidateWithApplication[]>([]);
+  const [talentPoolCandidates, setTalentPoolCandidates] = useState<
+    CandidateWithApplication[]
+  >([]);
   const [loading, setLoading] = useState(true);
-  const [dashboardStats, setDashboardStats] = useState({ candidates: 0, applications: 0, voting: 0 });
+  const [dashboardStats, setDashboardStats] = useState({
+    candidates: 0,
+    applications: 0,
+    voting: 0,
+  });
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("INTERVIEW"); // ⭐ Default to INTERVIEW
   const [sourceFilter, setSourceFilter] = useState<string>("all");
@@ -68,7 +99,9 @@ const Dashboard = () => {
   const [totalCount, setTotalCount] = useState(0);
 
   // Bulk selection state
-  const [selectedCandidates, setSelectedCandidates] = useState<CandidateWithApplication[]>([]);
+  const [selectedCandidates, setSelectedCandidates] = useState<
+    CandidateWithApplication[]
+  >([]);
   const [showBulkEmailDialog, setShowBulkEmailDialog] = useState(false);
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
 
@@ -80,14 +113,20 @@ const Dashboard = () => {
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showBatchImportDialog, setShowBatchImportDialog] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
-  const [selectedCandidate, setSelectedCandidate] = useState<CandidateWithApplication | null>(null);
-  const [editCandidate, setEditCandidate] = useState<CandidateWithApplication | null>(null);
-  const [candidateToDelete, setCandidateToDelete] = useState<CandidateWithApplication | null>(null);
-  const [applicationCandidate, setApplicationCandidate] = useState<CandidateWithApplication | null>(null);
-  const [emailCandidate, setEmailCandidate] = useState<CandidateWithApplication | null>(null);
+  const [selectedCandidate, setSelectedCandidate] =
+    useState<CandidateWithApplication | null>(null);
+  const [editCandidate, setEditCandidate] =
+    useState<CandidateWithApplication | null>(null);
+  const [candidateToDelete, setCandidateToDelete] =
+    useState<CandidateWithApplication | null>(null);
+  const [applicationCandidate, setApplicationCandidate] =
+    useState<CandidateWithApplication | null>(null);
+  const [emailCandidate, setEmailCandidate] =
+    useState<CandidateWithApplication | null>(null);
 
   // 📊 Evaluation dialog state (optional feature - non-intrusive)
-  const [evaluationCandidate, setEvaluationCandidate] = useState<CandidateWithApplication | null>(null);
+  const [evaluationCandidate, setEvaluationCandidate] =
+    useState<CandidateWithApplication | null>(null);
   const [showEvaluationDialog, setShowEvaluationDialog] = useState(false);
 
   // Fetch candidates data and dashboard stats with improved error handling
@@ -97,31 +136,41 @@ const Dashboard = () => {
       console.log("🔍 Dashboard: Starting data fetch...");
 
       // 🗂️ Fetch candidates with PAGINATION + FILTERS (Pattern 9)
-      const candidatesResult = await CandidateService.getCandidatesWithApplicationsPaginated({
-        page,
-        pageSize,
-        sortBy: 'created_at',
-        sortOrder: 'desc',
-        statusFilter, // ⭐ Pass filters to server
-        searchTerm,
-        sourceFilter,
-        positionFilter
-      });
-      console.log("📊 Dashboard: Paginated candidates result:", candidatesResult);
+      const candidatesResult =
+        await CandidateService.getCandidatesWithApplicationsPaginated({
+          page,
+          pageSize,
+          sortBy: "created_at",
+          sortOrder: "desc",
+          statusFilter, // ⭐ Pass filters to server
+          searchTerm,
+          sourceFilter,
+          positionFilter,
+        });
+      console.log(
+        "📊 Dashboard: Paginated candidates result:",
+        candidatesResult,
+      );
 
       if (candidatesResult.success && Array.isArray(candidatesResult.data)) {
         setCandidates(candidatesResult.data);
         setTotalCount(candidatesResult.total || 0);
-        console.log(`✅ Dashboard: Loaded ${candidatesResult.data.length} candidates (page ${page}/${candidatesResult.totalPages}, total: ${candidatesResult.total})`);
+        console.log(
+          `✅ Dashboard: Loaded ${candidatesResult.data.length} candidates (page ${page}/${candidatesResult.totalPages}, total: ${candidatesResult.total})`,
+        );
       } else {
-        console.warn("⚠️ Dashboard: Candidates fetch failed, using fallback:", candidatesResult);
+        console.warn(
+          "⚠️ Dashboard: Candidates fetch failed, using fallback:",
+          candidatesResult,
+        );
         setCandidates([]);
         setTotalCount(0);
       }
 
       // Try to fetch talent pool (may not exist in current implementation)
       try {
-        const talentPoolResult = await CandidateService.getTalentPoolCandidates?.();
+        const talentPoolResult =
+          await CandidateService.getTalentPoolCandidates?.();
         if (talentPoolResult?.success && Array.isArray(talentPoolResult.data)) {
           setTalentPoolCandidates(talentPoolResult.data);
         } else {
@@ -140,9 +189,8 @@ const Dashboard = () => {
         console.warn("⚠️ Dashboard: Stats fetch failed:", statsError);
         setDashboardStats({ candidates: 0, applications: 0, voting: 0 });
       }
-
     } catch (error) {
-      console.error('❌ Dashboard: Error loading data:', error);
+      console.error("❌ Dashboard: Error loading data:", error);
 
       toast({
         title: "Lỗi tải dữ liệu",
@@ -152,7 +200,15 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast, page, pageSize, statusFilter, searchTerm, sourceFilter, positionFilter]); // ⭐ Add filter dependencies
+  }, [
+    toast,
+    page,
+    pageSize,
+    statusFilter,
+    searchTerm,
+    sourceFilter,
+    positionFilter,
+  ]); // ⭐ Add filter dependencies
 
   useEffect(() => {
     fetchCandidates();
@@ -167,7 +223,7 @@ const Dashboard = () => {
           setPositions(result.data || []);
         }
       } catch (error) {
-        console.error('Failed to load positions:', error);
+        console.error("Failed to load positions:", error);
       }
     };
     loadPositions();
@@ -175,33 +231,37 @@ const Dashboard = () => {
 
   // Handle URL parameters for deep linking
   useEffect(() => {
-    const candidateId = searchParams.get('candidate');
-    const action = searchParams.get('action');
-    
+    const candidateId = searchParams.get("candidate");
+    const action = searchParams.get("action");
+
     // Handle actions only once, then clear to prevent re-triggering
-    if (action === 'add-candidate') {
+    if (action === "add-candidate") {
       setShowAddDialog(true);
       // Clear action parameter after handling
       const newSearchParams = new URLSearchParams(searchParams);
-      newSearchParams.delete('action');
+      newSearchParams.delete("action");
       setSearchParams(newSearchParams, { replace: true });
-    } else if (action === 'import') {
+    } else if (action === "import") {
       setShowImportDialog(true);
       // Clear action parameter after handling
       const newSearchParams = new URLSearchParams(searchParams);
-      newSearchParams.delete('action');
+      newSearchParams.delete("action");
       setSearchParams(newSearchParams, { replace: true });
     }
-    
+
     // Handle candidate-specific actions
-    if (candidateId && action === 'create-app' && Array.isArray(talentPoolCandidates)) {
-      const candidate = talentPoolCandidates.find(c => c.id === candidateId);
+    if (
+      candidateId &&
+      action === "create-app" &&
+      Array.isArray(talentPoolCandidates)
+    ) {
+      const candidate = talentPoolCandidates.find((c) => c.id === candidateId);
       if (candidate) {
         setSelectedCandidate(candidate);
         // Clear parameters after handling
         const newSearchParams = new URLSearchParams(searchParams);
-        newSearchParams.delete('action');
-        newSearchParams.delete('candidate');
+        newSearchParams.delete("action");
+        newSearchParams.delete("candidate");
         setSearchParams(newSearchParams, { replace: true });
       }
     }
@@ -210,28 +270,39 @@ const Dashboard = () => {
   // Statistics calculations
   const stats = useMemo(() => {
     // Use dashboard stats if available and candidates array is empty/problematic
-    if ((!candidates || !Array.isArray(candidates) || candidates.length === 0) && dashboardStats.candidates > 0) {
-      console.log('📊 Using dashboard stats fallback:', dashboardStats);
-      return { 
-        total: dashboardStats.candidates, 
+    if (
+      (!candidates || !Array.isArray(candidates) || candidates.length === 0) &&
+      dashboardStats.candidates > 0
+    ) {
+      console.log("📊 Using dashboard stats fallback:", dashboardStats);
+      return {
+        total: dashboardStats.candidates,
         pending: Math.floor(dashboardStats.applications * 0.4), // Estimate pending
         interview: Math.floor(dashboardStats.applications * 0.3), // Estimate interview
         accepted: Math.floor(dashboardStats.applications * 0.2), // Estimate accepted
-        rejected: Math.floor(dashboardStats.applications * 0.1) // Estimate rejected
+        rejected: Math.floor(dashboardStats.applications * 0.1), // Estimate rejected
       };
     }
-    
+
     // Use actual candidate data if available
     if (candidates && Array.isArray(candidates) && candidates.length > 0) {
       const total = candidates.length;
-      const pending = candidates.filter(c => c?.application?.status === 'PENDING').length;
-      const interview = candidates.filter(c => c?.application?.status === 'INTERVIEW').length;
-      const accepted = candidates.filter(c => c?.application?.status === 'ACCEPT').length;
-      const rejected = candidates.filter(c => c?.application?.status === 'REJECT').length;
-      
+      const pending = candidates.filter(
+        (c) => c?.application?.status === "PENDING",
+      ).length;
+      const interview = candidates.filter(
+        (c) => c?.application?.status === "INTERVIEW",
+      ).length;
+      const accepted = candidates.filter(
+        (c) => c?.application?.status === "ACCEPT",
+      ).length;
+      const rejected = candidates.filter(
+        (c) => c?.application?.status === "REJECT",
+      ).length;
+
       return { total, pending, interview, accepted, rejected };
     }
-    
+
     return { total: 0, pending: 0, interview: 0, accepted: 0, rejected: 0 };
   }, [candidates, dashboardStats]);
 
@@ -248,7 +319,7 @@ const Dashboard = () => {
       totalCount,
       statusFilter,
       searchTerm,
-      sourceFilter
+      sourceFilter,
     });
 
     return candidates;
@@ -256,7 +327,7 @@ const Dashboard = () => {
 
   // Event handlers
   const handleStatClick = (status: string) => {
-    setStatusFilter(status === 'total' ? 'all' : status.toUpperCase());
+    setStatusFilter(status === "total" ? "all" : status.toUpperCase());
     setPage(1); // ⭐ Reset to page 1 when filter changes
   };
 
@@ -275,11 +346,16 @@ const Dashboard = () => {
   };
 
   // Bulk selection handlers
-  const handleSelectCandidate = (candidate: CandidateWithApplication, checked: boolean) => {
+  const handleSelectCandidate = (
+    candidate: CandidateWithApplication,
+    checked: boolean,
+  ) => {
     if (checked) {
-      setSelectedCandidates(prev => [...prev, candidate]);
+      setSelectedCandidates((prev) => [...prev, candidate]);
     } else {
-      setSelectedCandidates(prev => prev.filter(c => c.id !== candidate.id));
+      setSelectedCandidates((prev) =>
+        prev.filter((c) => c.id !== candidate.id),
+      );
     }
   };
 
@@ -304,17 +380,17 @@ const Dashboard = () => {
   const confirmBulkDelete = async () => {
     try {
       setLoading(true);
-      const deletePromises = selectedCandidates.map(candidate => 
-        CandidateService.deleteCandidate(candidate.id)
+      const deletePromises = selectedCandidates.map((candidate) =>
+        CandidateService.deleteCandidate(candidate.id),
       );
-      
+
       await Promise.all(deletePromises);
-      
+
       toast({
         title: "Xóa thành công",
         description: `Đã xóa ${selectedCandidates.length} ứng viên`,
       });
-      
+
       setSelectedCandidates([]);
       setShowBulkDeleteDialog(false);
       fetchCandidates(); // Refresh data
@@ -342,22 +418,28 @@ const Dashboard = () => {
   const renderCandidateItem = (candidate: CandidateWithApplication) => {
     const application = candidate.application;
     const statusConfig = {
-      'PENDING': { label: 'Chờ xử lý', variant: 'secondary' as const },
-      'INTERVIEW': { label: 'Phỏng vấn', variant: 'default' as const },
-      'ACCEPT': { label: 'Chấp nhận', variant: 'default' as const },
-      'REJECT': { label: 'Từ chối', variant: 'destructive' as const }
+      PENDING: { label: "Chờ xử lý", variant: "secondary" as const },
+      INTERVIEW: { label: "Phỏng vấn", variant: "default" as const },
+      ACCEPT: { label: "Chấp nhận", variant: "default" as const },
+      REJECT: { label: "Từ chối", variant: "destructive" as const },
     };
 
-    const status = application?.status && statusConfig[application.status as keyof typeof statusConfig] ? statusConfig[application.status as keyof typeof statusConfig] : null;
+    const status =
+      application?.status &&
+      statusConfig[application.status as keyof typeof statusConfig]
+        ? statusConfig[application.status as keyof typeof statusConfig]
+        : null;
 
-    const isSelected = selectedCandidates.some(c => c.id === candidate.id);
+    const isSelected = selectedCandidates.some((c) => c.id === candidate.id);
 
     return (
       <div className="flex items-start space-x-3">
         {/* Checkbox for bulk selection */}
         <Checkbox
           checked={isSelected}
-          onCheckedChange={(checked) => handleSelectCandidate(candidate, checked as boolean)}
+          onCheckedChange={(checked) =>
+            handleSelectCandidate(candidate, checked as boolean)
+          }
           className="mt-4"
         />
 
@@ -366,68 +448,85 @@ const Dashboard = () => {
             key={candidate.id}
             title={candidate.full_name}
             subtitle={candidate.email}
-            status={status ? { label: status.label, variant: status.variant } : undefined}
+            status={
+              status
+                ? { label: status.label, variant: status.variant }
+                : undefined
+            }
             metadata={[
               { label: "Nguồn", value: candidate.source || "N/A" },
               { label: "Vị trí", value: application?.position || "N/A" },
-              { label: "Ngày tạo", value: new Date(candidate.created_at).toLocaleDateString('vi-VN') }
+              {
+                label: "Ngày tạo",
+                value: new Date(candidate.created_at).toLocaleDateString(
+                  "vi-VN",
+                ),
+              },
             ]}
             actions={
-          <div className="flex gap-1">
-            <Button size="sm" variant="ghost" onClick={() => handleViewCandidate(candidate)}>
-              <Eye className="h-4 w-4" />
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setApplicationCandidate(candidate)}
-              title="Cập nhật trạng thái & Gửi Email"
-              className="text-blue-600 hover:text-blue-800"
-            >
-              <Star className="h-4 w-4 mr-1" />
-              Trạng thái
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setEmailCandidate(candidate)}
-              title="Gửi Email"
-              className="text-green-600 hover:text-green-800"
-            >
-              <Mail className="h-4 w-4 mr-1" />
-              Email
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setEvaluationCandidate(candidate);
-                setShowEvaluationDialog(true);
-              }}
-              title="Đánh giá ứng viên"
-              className="text-purple-600 hover:text-purple-800"
-            >
-              <Award className="h-4 w-4 mr-1" />
-              Đánh giá
-            </Button>
-            {can.editCandidate() && (
-              <Button size="sm" variant="ghost" onClick={() => handleEditCandidate(candidate)}>
-                <Edit className="h-4 w-4" />
-              </Button>
-            )}
-            {can.deleteCandidate() && (
-              <Button 
-                size="sm" 
-                variant="ghost" 
-                onClick={() => handleDeleteCandidate(candidate)}
-                className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                title="Xóa ứng viên"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-        }
+              <div className="flex gap-1">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => handleViewCandidate(candidate)}
+                >
+                  <Eye className="h-4 w-4" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setApplicationCandidate(candidate)}
+                  title="Cập nhật trạng thái & Gửi Email"
+                  className="text-blue-600 hover:text-blue-800"
+                >
+                  <Star className="h-4 w-4 mr-1" />
+                  Trạng thái
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEmailCandidate(candidate)}
+                  title="Gửi Email"
+                  className="text-green-600 hover:text-green-800"
+                >
+                  <Mail className="h-4 w-4 mr-1" />
+                  Email
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setEvaluationCandidate(candidate);
+                    setShowEvaluationDialog(true);
+                  }}
+                  title="Đánh giá ứng viên"
+                  className="text-purple-600 hover:text-purple-800"
+                >
+                  <Award className="h-4 w-4 mr-1" />
+                  Đánh giá
+                </Button>
+                {can.editCandidate() && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleEditCandidate(candidate)}
+                  >
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                )}
+                {can.deleteCandidate() && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleDeleteCandidate(candidate)}
+                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                    title="Xóa ứng viên"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            }
           />
         </div>
       </div>
@@ -443,14 +542,16 @@ const Dashboard = () => {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="w-full"
-          
         />
       </div>
       <div className="flex gap-2">
-        <Select value={statusFilter} onValueChange={(value) => {
-          setStatusFilter(value);
-          setPage(1); // ⭐ Reset to page 1 when filter changes
-        }}>
+        <Select
+          value={statusFilter}
+          onValueChange={(value) => {
+            setStatusFilter(value);
+            setPage(1); // ⭐ Reset to page 1 when filter changes
+          }}
+        >
           <SelectTrigger className="w-40">
             <SelectValue placeholder="Trạng thái" />
           </SelectTrigger>
@@ -462,11 +563,14 @@ const Dashboard = () => {
             <SelectItem value="REJECT">Từ chối</SelectItem>
           </SelectContent>
         </Select>
-        
-        <Select value={positionFilter} onValueChange={(value) => {
-          setPositionFilter(value);
-          setPage(1); // ⭐ Reset to page 1 when filter changes
-        }}>
+
+        <Select
+          value={positionFilter}
+          onValueChange={(value) => {
+            setPositionFilter(value);
+            setPage(1); // ⭐ Reset to page 1 when filter changes
+          }}
+        >
           <SelectTrigger className="w-40">
             <SelectValue placeholder="Vị trí" />
           </SelectTrigger>
@@ -489,298 +593,344 @@ const Dashboard = () => {
 
   return (
     <>
-    <ResponsiveContainer className="page-background">
-      <div className="space-y-6">
-        <PageHeader
-          title="📊 HR Management"
-          description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
-          breadcrumbs={[
-            { label: "HR Management", href: "/" }
-          ]}
-          actions={
-            <HeaderActionButtonGroup>
-              {can.addCandidate() && (
+      <ResponsiveContainer className="page-background">
+        <div className="space-y-6">
+          <PageHeader
+            title="📊 HR Management"
+            description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
+            breadcrumbs={[{ label: "HR Management", href: "/" }]}
+            actions={
+              <HeaderActionButtonGroup>
+                {can.addCandidate() && (
+                  <HeaderActionButton
+                    icon={UserPlus}
+                    onClick={() => setShowAddDialog(true)}
+                  >
+                    Thêm ứng viên
+                  </HeaderActionButton>
+                )}
+                {can.importCandidates() && (
+                  <>
+                    <HeaderActionButton
+                      icon={Upload}
+                      onClick={() => setShowImportDialog(true)}
+                    >
+                      Import CV
+                    </HeaderActionButton>
+                    <HeaderActionButton
+                      icon={Zap}
+                      onClick={() => setShowBatchImportDialog(true)}
+                    >
+                      Import Batch
+                    </HeaderActionButton>
+                  </>
+                )}
                 <HeaderActionButton
-                  icon={UserPlus}
-                  onClick={() => setShowAddDialog(true)}
+                  icon={Download}
+                  onClick={() => setShowExportDialog(true)}
                 >
-                  Thêm ứng viên
+                  Export báo cáo
                 </HeaderActionButton>
-              )}
-              {can.importCandidates() && (
-                <>
+                {selectedCandidates.length > 0 && (
                   <HeaderActionButton
-                    icon={Upload}
-                    onClick={() => setShowImportDialog(true)}
+                    icon={Mail}
+                    onClick={() => setShowBulkEmailDialog(true)}
                   >
-                    Import CV
+                    Gửi email ({selectedCandidates.length})
                   </HeaderActionButton>
-                  <HeaderActionButton
-                    icon={Zap}
-                    onClick={() => setShowBatchImportDialog(true)}
-                  >
-                    Import Batch
-                  </HeaderActionButton>
-                </>
-              )}
-              <HeaderActionButton
-                icon={Download}
-                onClick={() => setShowExportDialog(true)}
-              >
-                Export báo cáo
-              </HeaderActionButton>
-              {selectedCandidates.length > 0 && (
-                <HeaderActionButton
-                  icon={Mail}
-                  onClick={() => setShowBulkEmailDialog(true)}
-                >
-                  Gửi email ({selectedCandidates.length})
-                </HeaderActionButton>
-              )}
-              {can.canManageVoteShow() && (
-                <>
-                  <HeaderActionButton
-                    icon={Vote}
-                    onClick={() => navigate('/voting')}
-                  >
-                    Tham gia Voting
-                  </HeaderActionButton>
-                  <HeaderActionButton
-                    icon={Settings}
-                    onClick={() => navigate('/voting/admin')}
-                  >
-                    Quản lý Voting
-                  </HeaderActionButton>
-                </>
-              )}
-            </HeaderActionButtonGroup>
-          }
-        />
+                )}
+                {can.canManageVoteShow() && (
+                  <>
+                    <HeaderActionButton
+                      icon={Vote}
+                      onClick={() => navigate("/voting")}
+                    >
+                      Tham gia Voting
+                    </HeaderActionButton>
+                    <HeaderActionButton
+                      icon={Settings}
+                      onClick={() => navigate("/voting/admin")}
+                    >
+                      Quản lý Voting
+                    </HeaderActionButton>
+                  </>
+                )}
+              </HeaderActionButtonGroup>
+            }
+          />
 
-        <div className="space-y-6 py-6">
-          {/* Statistics Cards */}
-          <ResponsiveGrid cols={{ base: 2, sm: 3, lg: 5 }}>
-            <StatsCard
-              title="Tổng ứng viên"
-              value={stats.total}
-              icon={<Users className="h-4 w-4" />}
-              trend="up"
-              onClick={() => handleStatClick('total')}
-              loading={loading}
-            />
-            <StatsCard
-              title="Chờ xử lý"
-              value={stats.pending}
-              description="Cần xem xét"
-              icon={<Clock className="h-4 w-4" />}
-              onClick={() => handleStatClick('pending')}
-              loading={loading}
-            />
-            <StatsCard
-              title="Phỏng vấn"
-              value={stats.interview}
-              description="Đang phỏng vấn"
-              icon={<Users className="h-4 w-4" />}
-              onClick={() => handleStatClick('interview')}
-              loading={loading}
-            />
-            <StatsCard
-              title="Chấp nhận"
-              value={stats.accepted}
-              description="Đã tuyển"
-              icon={<CheckCircle2 className="h-4 w-4" />}
-              onClick={() => handleStatClick('accept')}
-              loading={loading}
-            />
-            <StatsCard
-              title="Từ chối"
-              value={stats.rejected}
-              description="Không phù hợp"
-              icon={<UserX className="h-4 w-4" />}
-              onClick={() => handleStatClick('reject')}
-              loading={loading}
-            />
-          </ResponsiveGrid>
+          <div className="space-y-6 py-6">
+            {/* Statistics Cards */}
+            <ResponsiveGrid cols={{ base: 2, sm: 3, lg: 5 }}>
+              <StatsCard
+                title="Tổng ứng viên"
+                value={stats.total}
+                icon={<Users className="h-4 w-4" />}
+                trend="up"
+                onClick={() => handleStatClick("total")}
+                loading={loading}
+              />
+              <StatsCard
+                title="Chờ xử lý"
+                value={stats.pending}
+                description="Cần xem xét"
+                icon={<Clock className="h-4 w-4" />}
+                onClick={() => handleStatClick("pending")}
+                loading={loading}
+              />
+              <StatsCard
+                title="Phỏng vấn"
+                value={stats.interview}
+                description="Đang phỏng vấn"
+                icon={<Users className="h-4 w-4" />}
+                onClick={() => handleStatClick("interview")}
+                loading={loading}
+              />
+              <StatsCard
+                title="Chấp nhận"
+                value={stats.accepted}
+                description="Đã tuyển"
+                icon={<CheckCircle2 className="h-4 w-4" />}
+                onClick={() => handleStatClick("accept")}
+                loading={loading}
+              />
+              <StatsCard
+                title="Từ chối"
+                value={stats.rejected}
+                description="Không phù hợp"
+                icon={<UserX className="h-4 w-4" />}
+                onClick={() => handleStatClick("reject")}
+                loading={loading}
+              />
+            </ResponsiveGrid>
 
-          {/* Main Content Tabs */}
-          <Tabs 
-            value={searchParams.get('tab') || 'candidates'} 
-            onValueChange={(value) => {
-              const newSearchParams = new URLSearchParams(searchParams);
-              newSearchParams.set('tab', value);
-              setSearchParams(newSearchParams);
-            }}
-            className="w-full"
-          >
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="candidates">Ứng viên ({candidates?.length || 0})</TabsTrigger>
-              <TabsTrigger value="talent-pool">Talent Pool ({talentPoolCandidates?.length || 0})</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="candidates" className="mt-6">
-              {/* Bulk Actions Controls - Always show when there are candidates */}
-              {filteredCandidates.length > 0 && (
-                <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <div className="flex items-center space-x-4">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        checked={selectedCandidates.length === filteredCandidates.length && filteredCandidates.length > 0}
-                        onCheckedChange={handleSelectAll}
-                      />
-                      <span className="text-sm font-medium">
-                        📧 Chọn tất cả để gửi email hàng loạt ({selectedCandidates.length}/{filteredCandidates.length})
-                      </span>
+            {/* Main Content Tabs */}
+            <Tabs
+              value={searchParams.get("tab") || "candidates"}
+              onValueChange={(value) => {
+                const newSearchParams = new URLSearchParams(searchParams);
+                newSearchParams.set("tab", value);
+                setSearchParams(newSearchParams);
+              }}
+              className="w-full"
+            >
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="candidates">
+                  Ứng viên ({candidates?.length || 0})
+                </TabsTrigger>
+                <TabsTrigger value="talent-pool">
+                  Talent Pool ({talentPoolCandidates?.length || 0})
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="candidates" className="mt-6">
+                {/* Bulk Actions Controls - Always show when there are candidates */}
+                {filteredCandidates.length > 0 && (
+                  <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          checked={
+                            selectedCandidates.length ===
+                              filteredCandidates.length &&
+                            filteredCandidates.length > 0
+                          }
+                          onCheckedChange={handleSelectAll}
+                        />
+                        <span className="text-sm font-medium">
+                          📧 Chọn tất cả để gửi email hàng loạt (
+                          {selectedCandidates.length}/
+                          {filteredCandidates.length})
+                        </span>
+                      </div>
+
+                      {selectedCandidates.length > 0 && (
+                        <>
+                          <Button
+                            onClick={() => setShowBulkEmailDialog(true)}
+                            className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                          >
+                            <Mail className="mr-2 h-4 w-4" />
+                            📧 Gửi Email Hàng Loạt ({selectedCandidates.length})
+                          </Button>
+
+                          {can.deleteCandidate() && (
+                            <Button
+                              onClick={handleBulkDelete}
+                              variant="ghost"
+                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              🗑️ Xóa Hàng Loạt ({selectedCandidates.length})
+                            </Button>
+                          )}
+                        </>
+                      )}
                     </div>
 
                     {selectedCandidates.length > 0 && (
-                      <>
-                        <Button
-                          onClick={() => setShowBulkEmailDialog(true)}
-                          className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
-                        >
-                          <Mail className="mr-2 h-4 w-4" />
-                          📧 Gửi Email Hàng Loạt ({selectedCandidates.length})
-                        </Button>
-                        
-                        {can.deleteCandidate() && (
-                          <Button
-                            onClick={handleBulkDelete}
-                            variant="ghost"
-                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            🗑️ Xóa Hàng Loạt ({selectedCandidates.length})
-                          </Button>
-                        )}
-                      </>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedCandidates([])}
+                      >
+                        Bỏ chọn tất cả
+                      </Button>
                     )}
                   </div>
+                )}
 
-                  {selectedCandidates.length > 0 && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSelectedCandidates([])}
+                <ListView
+                  title="Danh sách ứng viên"
+                  description="Quản lý tất cả ứng viên trong hệ thống"
+                  items={filteredCandidates}
+                  renderItem={(candidate: unknown) =>
+                    renderCandidateItem(candidate as CandidateWithApplication)
+                  }
+                  filters={filterControls}
+                  loading={loading}
+                  emptyState={
+                    <div className="text-center py-12">
+                      <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                      <h3 className="text-lg font-semibold">
+                        Chưa có ứng viên nào
+                      </h3>
+                      <p className="text-muted-foreground mb-4">
+                        Bắt đầu bằng cách thêm ứng viên mới hoặc import CV
+                      </p>
+                      <Button onClick={() => setShowAddDialog(true)}>
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        Thêm ứng viên đầu tiên
+                      </Button>
+                    </div>
+                  }
+                />
+
+                {/* 🗂️ Pagination Controls (Pattern 9) */}
+                {filteredCandidates.length > 0 && (
+                  <div className="flex flex-col sm:flex-row items-center justify-between mt-6 gap-4">
+                    {/* Left: Result count */}
+                    <div className="text-sm text-muted-foreground">
+                      Hiển thị {(page - 1) * pageSize + 1}-
+                      {Math.min(page * pageSize, totalCount)} trong tổng số{" "}
+                      {totalCount} kết quả
+                    </div>
+
+                    {/* Center: Page navigation */}
+                    <Pagination>
+                      <PaginationContent>
+                        <PaginationItem>
+                          <PaginationPrevious
+                            onClick={() => setPage((p) => Math.max(1, p - 1))}
+                            className={
+                              page === 1
+                                ? "pointer-events-none opacity-50"
+                                : "cursor-pointer"
+                            }
+                          />
+                        </PaginationItem>
+
+                        {/* Generate page numbers */}
+                        {Array.from(
+                          {
+                            length: Math.min(
+                              5,
+                              Math.ceil(totalCount / pageSize),
+                            ),
+                          },
+                          (_, i) => {
+                            const pageNum = i + 1;
+                            return (
+                              <PaginationItem key={pageNum}>
+                                <PaginationLink
+                                  onClick={() => setPage(pageNum)}
+                                  isActive={page === pageNum}
+                                  className="cursor-pointer"
+                                >
+                                  {pageNum}
+                                </PaginationLink>
+                              </PaginationItem>
+                            );
+                          },
+                        )}
+
+                        {Math.ceil(totalCount / pageSize) > 5 && (
+                          <PaginationEllipsis />
+                        )}
+
+                        <PaginationItem>
+                          <PaginationNext
+                            onClick={() =>
+                              setPage((p) =>
+                                Math.min(
+                                  Math.ceil(totalCount / pageSize),
+                                  p + 1,
+                                ),
+                              )
+                            }
+                            className={
+                              page === Math.ceil(totalCount / pageSize)
+                                ? "pointer-events-none opacity-50"
+                                : "cursor-pointer"
+                            }
+                          />
+                        </PaginationItem>
+                      </PaginationContent>
+                    </Pagination>
+
+                    {/* Right: Page size selector */}
+                    <Select
+                      value={pageSize.toString()}
+                      onValueChange={(val) => {
+                        setPageSize(Number(val));
+                        setPage(1); // Reset to first page
+                      }}
                     >
-                      Bỏ chọn tất cả
-                    </Button>
-                  )}
-                </div>
-              )}
-
-              <ListView
-                title="Danh sách ứng viên"
-                description="Quản lý tất cả ứng viên trong hệ thống"
-                items={filteredCandidates}
-                renderItem={(candidate: unknown) => renderCandidateItem(candidate as CandidateWithApplication)}
-                filters={filterControls}
-                loading={loading}
-                emptyState={
-                  <div className="text-center py-12">
-                    <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Chưa có ứng viên nào</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Bắt đầu bằng cách thêm ứng viên mới hoặc import CV
-                    </p>
-                    <Button onClick={() => setShowAddDialog(true)}>
-                      <UserPlus className="mr-2 h-4 w-4" />
-                      Thêm ứng viên đầu tiên
-                    </Button>
+                      <SelectTrigger className="w-[130px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10">10 / trang</SelectItem>
+                        <SelectItem value="20">20 / trang</SelectItem>
+                        <SelectItem value="50">50 / trang</SelectItem>
+                        <SelectItem value="100">100 / trang</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
-                }
-              />
+                )}
+              </TabsContent>
 
-              {/* 🗂️ Pagination Controls (Pattern 9) */}
-              {filteredCandidates.length > 0 && (
-                <div className="flex flex-col sm:flex-row items-center justify-between mt-6 gap-4">
-                  {/* Left: Result count */}
-                  <div className="text-sm text-muted-foreground">
-                    Hiển thị {((page - 1) * pageSize) + 1}-{Math.min(page * pageSize, totalCount)} trong tổng số {totalCount} kết quả
-                  </div>
-
-                  {/* Center: Page navigation */}
-                  <Pagination>
-                    <PaginationContent>
-                      <PaginationItem>
-                        <PaginationPrevious
-                          onClick={() => setPage(p => Math.max(1, p - 1))}
-                          className={page === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                        />
-                      </PaginationItem>
-
-                      {/* Generate page numbers */}
-                      {Array.from({ length: Math.min(5, Math.ceil(totalCount / pageSize)) }, (_, i) => {
-                        const pageNum = i + 1;
-                        return (
-                          <PaginationItem key={pageNum}>
-                            <PaginationLink
-                              onClick={() => setPage(pageNum)}
-                              isActive={page === pageNum}
-                              className="cursor-pointer"
-                            >
-                              {pageNum}
-                            </PaginationLink>
-                          </PaginationItem>
-                        );
-                      })}
-
-                      {Math.ceil(totalCount / pageSize) > 5 && <PaginationEllipsis />}
-
-                      <PaginationItem>
-                        <PaginationNext
-                          onClick={() => setPage(p => Math.min(Math.ceil(totalCount / pageSize), p + 1))}
-                          className={page === Math.ceil(totalCount / pageSize) ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                        />
-                      </PaginationItem>
-                    </PaginationContent>
-                  </Pagination>
-
-                  {/* Right: Page size selector */}
-                  <Select value={pageSize.toString()} onValueChange={(val) => {
-                    setPageSize(Number(val));
-                    setPage(1); // Reset to first page
-                  }}>
-                    <SelectTrigger className="w-[130px]">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="10">10 / trang</SelectItem>
-                      <SelectItem value="20">20 / trang</SelectItem>
-                      <SelectItem value="50">50 / trang</SelectItem>
-                      <SelectItem value="100">100 / trang</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-            </TabsContent>
-            
-            <TabsContent value="talent-pool" className="mt-6">
-              <ListView
-                title="Talent Pool"
-                description="Quản lý ứng viên tiềm năng trong kho tài năng"
-                items={talentPoolCandidates}
-                renderItem={(candidate: unknown) => renderCandidateItem(candidate as CandidateWithApplication)}
-                filters={filterControls}
-                loading={loading}
-                emptyState={
-                  <div className="text-center py-12">
-                    <Target className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Talent Pool trống</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Chưa có ứng viên tiềm năng nào trong kho tài năng
-                    </p>
-                    <Button onClick={() => setShowAddDialog(true)}>
-                      <UserPlus className="mr-2 h-4 w-4" />
-                      Thêm ứng viên vào Talent Pool
-                    </Button>
-                  </div>
-                }
-              />
-            </TabsContent>
-          </Tabs>
+              <TabsContent value="talent-pool" className="mt-6">
+                <ListView
+                  title="Talent Pool"
+                  description="Quản lý ứng viên tiềm năng trong kho tài năng"
+                  items={talentPoolCandidates}
+                  renderItem={(candidate: unknown) =>
+                    renderCandidateItem(candidate as CandidateWithApplication)
+                  }
+                  filters={filterControls}
+                  loading={loading}
+                  emptyState={
+                    <div className="text-center py-12">
+                      <Target className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                      <h3 className="text-lg font-semibold">
+                        Talent Pool trống
+                      </h3>
+                      <p className="text-muted-foreground mb-4">
+                        Chưa có ứng viên tiềm năng nào trong kho tài năng
+                      </p>
+                      <Button onClick={() => setShowAddDialog(true)}>
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        Thêm ứng viên vào Talent Pool
+                      </Button>
+                    </div>
+                  }
+                />
+              </TabsContent>
+            </Tabs>
+          </div>
         </div>
-      </div>
-    </ResponsiveContainer>
+      </ResponsiveContainer>
 
       {/* Dialogs */}
       <AddCandidateDialog
@@ -830,18 +980,21 @@ const Dashboard = () => {
                 description: `Ứng viên ${candidateToDelete.full_name} đã được xóa thành công.`,
               });
               setCandidateToDelete(null);
-              
+
               // Clear URL parameters to prevent unwanted dialog reopening
               const newSearchParams = new URLSearchParams(searchParams);
-              newSearchParams.delete('action');
-              newSearchParams.delete('candidate');
+              newSearchParams.delete("action");
+              newSearchParams.delete("candidate");
               setSearchParams(newSearchParams);
-              
+
               fetchCandidates();
             } catch (error) {
               toast({
                 title: "Lỗi xóa ứng viên",
-                description: error instanceof Error ? error.message : "Không thể xóa ứng viên. Vui lòng thử lại.",
+                description:
+                  error instanceof Error
+                    ? error.message
+                    : "Không thể xóa ứng viên. Vui lòng thử lại.",
                 variant: "destructive",
               });
             }
@@ -890,9 +1043,9 @@ const Dashboard = () => {
           candidateName={evaluationCandidate.full_name}
           applicationId={evaluationCandidate.application?.id || null}
           defaultStage={
-            evaluationCandidate.application?.status === 'INTERVIEW'
-              ? 'interview_r1'
-              : 'screening'
+            evaluationCandidate.application?.status === "INTERVIEW"
+              ? "interview_r1"
+              : "screening"
           }
         />
       )}

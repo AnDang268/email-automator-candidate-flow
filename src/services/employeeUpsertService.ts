@@ -4,8 +4,8 @@
  * Uses: Database function upsert_employee_bulk() for bulk insert/update operations
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { BaseService, ServiceResult } from './core/BaseService';
+import { supabase } from "@/integrations/supabase/client";
+import { BaseService, ServiceResult } from "./core/BaseService";
 
 export interface EmployeeImportData {
   email: string;
@@ -24,7 +24,7 @@ export interface UpsertResult {
   result_id: string;
   result_email: string;
   result_full_name: string;
-  result_action: 'inserted' | 'updated';
+  result_action: "inserted" | "updated";
 }
 
 export interface EmployeeImportResult {
@@ -38,7 +38,7 @@ export interface EmployeeImportResult {
 
 class EmployeeUpsertService extends BaseService {
   constructor() {
-    super('EmployeeUpsertService');
+    super("EmployeeUpsertService");
   }
 
   /**
@@ -47,18 +47,18 @@ class EmployeeUpsertService extends BaseService {
    * @returns ServiceResult with import statistics
    */
   async importEmployees(
-    employees: EmployeeImportData[]
+    employees: EmployeeImportData[],
   ): Promise<ServiceResult<EmployeeImportResult>> {
     return this.execute(
       async () => {
         // Validate required fields
         const errors: Array<{ row: number; message: string }> = [];
-        
+
         employees.forEach((emp, index) => {
           if (!emp.email || !emp.full_name) {
             errors.push({
               row: index + 2, // +2 for header row + 1-based indexing
-              message: 'Missing required fields: email or full_name'
+              message: "Missing required fields: email or full_name",
             });
           }
         });
@@ -70,7 +70,7 @@ class EmployeeUpsertService extends BaseService {
             updatedCount: 0,
             errorCount: errors.length,
             errors,
-            details: []
+            details: [],
           };
         }
 
@@ -86,16 +86,19 @@ class EmployeeUpsertService extends BaseService {
 
           try {
             // Call database upsert function
-            const { data, error } = await supabase.rpc('upsert_employee_bulk', {
-              employee_data: chunk as any
+            const { data, error } = await supabase.rpc("upsert_employee_bulk", {
+              employee_data: chunk as any,
             });
 
             if (error) {
-              this.logger.error('Chunk upsert failed', { error, chunkIndex: i });
+              this.logger.error("Chunk upsert failed", {
+                error,
+                chunkIndex: i,
+              });
               chunk.forEach((_, idx) => {
                 importErrors.push({
                   row: i + idx + 2,
-                  message: error.message
+                  message: error.message,
                 });
               });
               continue;
@@ -104,27 +107,35 @@ class EmployeeUpsertService extends BaseService {
             // Process results
             if (data && Array.isArray(data)) {
               data.forEach((result: UpsertResult) => {
-                if (result.result_action === 'inserted') {
+                if (result.result_action === "inserted") {
                   insertedCount++;
-                } else if (result.result_action === 'updated') {
+                } else if (result.result_action === "updated") {
                   updatedCount++;
                 }
                 allDetails.push(result);
               });
             }
 
-            this.logger.info('Chunk processed successfully', {
+            this.logger.info("Chunk processed successfully", {
               chunkStart: i,
               chunkSize: chunk.length,
-              inserted: data?.filter((r: UpsertResult) => r.result_action === 'inserted').length,
-              updated: data?.filter((r: UpsertResult) => r.result_action === 'updated').length
+              inserted: data?.filter(
+                (r: UpsertResult) => r.result_action === "inserted",
+              ).length,
+              updated: data?.filter(
+                (r: UpsertResult) => r.result_action === "updated",
+              ).length,
             });
           } catch (error) {
-            this.logger.error('Unexpected error in chunk processing', { error, chunkIndex: i });
+            this.logger.error("Unexpected error in chunk processing", {
+              error,
+              chunkIndex: i,
+            });
             chunk.forEach((_, idx) => {
               importErrors.push({
                 row: i + idx + 2,
-                message: error instanceof Error ? error.message : 'Unknown error'
+                message:
+                  error instanceof Error ? error.message : "Unknown error",
               });
             });
           }
@@ -136,20 +147,20 @@ class EmployeeUpsertService extends BaseService {
           updatedCount,
           errorCount: importErrors.length,
           errors: importErrors,
-          details: allDetails
+          details: allDetails,
         };
 
-        this.logger.info('Employee import completed', {
+        this.logger.info("Employee import completed", {
           total: result.totalRows,
           inserted: result.insertedCount,
           updated: result.updatedCount,
-          errors: result.errorCount
+          errors: result.errorCount,
         });
 
         return result;
       },
-      'importEmployees',
-      { employeeCount: employees.length }
+      "importEmployees",
+      { employeeCount: employees.length },
     );
   }
 
@@ -158,33 +169,35 @@ class EmployeeUpsertService extends BaseService {
    * @param employees - Array of employee data
    * @returns Array of validation errors
    */
-  validateEmployees(employees: EmployeeImportData[]): Array<{ row: number; message: string }> {
+  validateEmployees(
+    employees: EmployeeImportData[],
+  ): Array<{ row: number; message: string }> {
     const errors: Array<{ row: number; message: string }> = [];
 
     employees.forEach((emp, index) => {
       const rowNum = index + 2; // +2 for header row + 1-based
 
       // Required fields
-      if (!emp.email || emp.email.trim() === '') {
-        errors.push({ row: rowNum, message: 'Email is required' });
+      if (!emp.email || emp.email.trim() === "") {
+        errors.push({ row: rowNum, message: "Email is required" });
       }
-      if (!emp.full_name || emp.full_name.trim() === '') {
-        errors.push({ row: rowNum, message: 'Full name is required' });
+      if (!emp.full_name || emp.full_name.trim() === "") {
+        errors.push({ row: rowNum, message: "Full name is required" });
       }
 
       // Email format validation
       if (emp.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emp.email)) {
-        errors.push({ row: rowNum, message: 'Invalid email format' });
+        errors.push({ row: rowNum, message: "Invalid email format" });
       }
 
       // Employment status validation
       if (emp.employment_status) {
-        const validStatuses = ['ACTIVE', 'INACTIVE', 'ON_LEAVE', 'TERMINATED'];
+        const validStatuses = ["ACTIVE", "INACTIVE", "ON_LEAVE", "TERMINATED"];
         const upperStatus = emp.employment_status.toUpperCase();
         if (!validStatuses.includes(upperStatus)) {
           errors.push({
             row: rowNum,
-            message: `Invalid employment_status. Must be one of: ${validStatuses.join(', ')}`
+            message: `Invalid employment_status. Must be one of: ${validStatuses.join(", ")}`,
           });
         }
       }
@@ -193,7 +206,7 @@ class EmployeeUpsertService extends BaseService {
       if (emp.hire_date && !/^\d{4}-\d{2}-\d{2}$/.test(emp.hire_date)) {
         errors.push({
           row: rowNum,
-          message: 'hire_date must be in YYYY-MM-DD format'
+          message: "hire_date must be in YYYY-MM-DD format",
         });
       }
     });

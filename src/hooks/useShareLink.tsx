@@ -1,18 +1,18 @@
 /**
  * 🔗 ShareLink Hook
- * 
+ *
  * Custom hook for managing ShareLink processing operations
  */
 
-import { useState } from 'react';
-import { useToast } from './use-toast';
-import { sanitizeFilename } from '@/utils/fileNameUtils';
-import { 
+import { useState } from "react";
+import { useToast } from "./use-toast";
+import { sanitizeFilename } from "@/utils/fileNameUtils";
+import {
   shareLinkParserService,
   DocumentResult,
   ParseOptions,
-  SupportedPlatform
-} from '@/services/shareLinkParserService';
+  SupportedPlatform,
+} from "@/services/shareLinkParserService";
 
 export interface ShareLinkHistory {
   id: string;
@@ -31,18 +31,21 @@ export function useShareLink() {
 
   const processLink = async (
     url: string,
-    options: ParseOptions
+    options: ParseOptions,
   ): Promise<DocumentResult | null> => {
     setIsLoading(true);
-    
+
     try {
-      const result = await shareLinkParserService.processShareLink(url, options);
-      
+      const result = await shareLinkParserService.processShareLink(
+        url,
+        options,
+      );
+
       if (!result.success) {
         toast({
           title: "Processing Failed",
           description: result.error || "Failed to process share link",
-          variant: "destructive"
+          variant: "destructive",
         });
         return null;
       }
@@ -57,10 +60,10 @@ export function useShareLink() {
         title: documentResult.content.title,
         processedAt: new Date(),
         documentCount: documentResult.documents.length,
-        wordCount: documentResult.metadata.wordCount
+        wordCount: documentResult.metadata.wordCount,
       };
 
-      setHistory(prev => [historyEntry, ...prev.slice(0, 9)]); // Keep last 10
+      setHistory((prev) => [historyEntry, ...prev.slice(0, 9)]); // Keep last 10
 
       toast({
         title: "Success!",
@@ -68,16 +71,15 @@ export function useShareLink() {
       });
 
       return documentResult;
-      
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
+      const errorMessage =
+        error instanceof Error ? error.message : "An unexpected error occurred";
       toast({
         title: "Error",
         description: errorMessage,
-        variant: "destructive"
+        variant: "destructive",
       });
       return null;
-      
     } finally {
       setIsLoading(false);
     }
@@ -85,27 +87,28 @@ export function useShareLink() {
 
   const executeWithToast = async <T,>(
     operation: () => Promise<T>,
-    successMessage?: string
+    successMessage?: string,
   ): Promise<T | null> => {
     setIsLoading(true);
-    
+
     try {
       const result = await operation();
-      
+
       if (successMessage) {
         toast({ title: successMessage });
       }
 
       return result;
-      
     } catch (error) {
       toast({
         title: "Operation Failed",
-        description: error instanceof Error ? error.message : "An unexpected error occurred",
-        variant: "destructive"
+        description:
+          error instanceof Error
+            ? error.message
+            : "An unexpected error occurred",
+        variant: "destructive",
       });
       return null;
-      
     } finally {
       setIsLoading(false);
     }
@@ -115,7 +118,7 @@ export function useShareLink() {
     setHistory([]);
     toast({
       title: "History Cleared",
-      description: "ShareLink processing history has been cleared"
+      description: "ShareLink processing history has been cleared",
     });
   };
 
@@ -123,15 +126,15 @@ export function useShareLink() {
     try {
       // Sanitize filename to prevent XSS
       const sanitizedFilename = sanitizeFilename(doc.filename);
-      
+
       // Validate URL format to prevent XSS
       const url = new URL(doc.url);
-      
-      const link = document.createElement('a');
+
+      const link = document.createElement("a");
       link.href = url.href; // Use validated URL
       link.download = sanitizedFilename; // Use sanitized filename
-      link.style.display = 'none'; // Hide the link element
-      
+      link.style.display = "none"; // Hide the link element
+
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -144,7 +147,7 @@ export function useShareLink() {
       toast({
         title: "Download Failed",
         description: "Failed to download document",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -153,14 +156,14 @@ export function useShareLink() {
     // State
     isLoading,
     history,
-    
+
     // Methods
     processLink,
     executeWithToast,
     clearHistory,
     downloadDocument,
-    
+
     // Service access
-    service: shareLinkParserService
+    service: shareLinkParserService,
   };
 }

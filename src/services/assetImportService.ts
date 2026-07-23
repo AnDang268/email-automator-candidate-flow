@@ -3,7 +3,7 @@
  * Handles importing asset data from various sources
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from "@/integrations/supabase/client";
 
 // Types for import system
 export interface ColumnMapping {
@@ -76,30 +76,36 @@ export class AssetImportService {
    */
   async importFromGoogleSheets(
     config: GoogleSheetsConfig,
-    mapping: ColumnMapping
+    mapping: ColumnMapping,
   ): Promise<ImportResult> {
     try {
       // In a real implementation, this would fetch from Google Sheets API
       // For now, we'll return mock data to demonstrate the flow
-      console.log('🔗 Fetching from Google Sheets:', config.spreadsheet_id);
-      
+      console.log("🔗 Fetching from Google Sheets:", config.spreadsheet_id);
+
       const mockData = this.generateMockDataFromGoogleSheets();
-      return await this.processImportData(mockData, mapping, 'GOOGLE_SHEETS');
-      
+      return await this.processImportData(mockData, mapping, "GOOGLE_SHEETS");
     } catch (error: any) {
-      console.error('❌ Google Sheets import error:', error);
+      console.error("❌ Google Sheets import error:", error);
       return {
         success: false,
         imported_count: 0,
         failed_count: 0,
-        errors: [{ row: 0, field: 'google_sheets', value: config.spreadsheet_id, error: error.message }],
+        errors: [
+          {
+            row: 0,
+            field: "google_sheets",
+            value: config.spreadsheet_id,
+            error: error.message,
+          },
+        ],
         summary: {
           total_rows: 0,
           successful_imports: 0,
           failed_imports: 0,
           duplicate_skipped: 0,
-          warnings: [error.message]
-        }
+          warnings: [error.message],
+        },
       };
     }
   }
@@ -109,36 +115,40 @@ export class AssetImportService {
    */
   async importFromFile(
     file: File,
-    mapping: ColumnMapping
+    mapping: ColumnMapping,
   ): Promise<ImportResult> {
     try {
-      const fileType = file.name.split('.').pop()?.toLowerCase();
+      const fileType = file.name.split(".").pop()?.toLowerCase();
       let data: any[] = [];
-      
-      if (fileType === 'csv') {
+
+      if (fileType === "csv") {
         data = await this.parseCSVFile(file);
-      } else if (fileType === 'xlsx' || fileType === 'xls') {
+      } else if (fileType === "xlsx" || fileType === "xls") {
         data = await this.parseExcelFile(file);
       } else {
-        throw new Error('Unsupported file type. Please use CSV or Excel files.');
+        throw new Error(
+          "Unsupported file type. Please use CSV or Excel files.",
+        );
       }
-      
-      return await this.processImportData(data, mapping, 'FILE_UPLOAD');
-      
-    } catch (error: any) { // Cast error to 'any'
-      console.error('❌ File import error:', error);
+
+      return await this.processImportData(data, mapping, "FILE_UPLOAD");
+    } catch (error: any) {
+      // Cast error to 'any'
+      console.error("❌ File import error:", error);
       return {
         success: false,
         imported_count: 0,
         failed_count: 0,
-        errors: [{ row: 0, field: 'file', value: file.name, error: error.message }],
+        errors: [
+          { row: 0, field: "file", value: file.name, error: error.message },
+        ],
         summary: {
           total_rows: 0,
           successful_imports: 0,
           failed_imports: 0,
           duplicate_skipped: 0,
-          warnings: [error.message]
-        }
+          warnings: [error.message],
+        },
       };
     }
   }
@@ -149,69 +159,89 @@ export class AssetImportService {
   private async processImportData(
     rawData: any[],
     mapping: ColumnMapping,
-    sourceType: string
+    sourceType: string,
   ): Promise<ImportResult> {
     const errors: ImportError[] = [];
     const warnings: string[] = [];
     let successCount = 0;
     let failCount = 0;
     let duplicateCount = 0;
-    
+
     // Create import batch record
-    const batchId = await this.createImportBatch(sourceType, rawData.length, mapping);
-    
+    const batchId = await this.createImportBatch(
+      sourceType,
+      rawData.length,
+      mapping,
+    );
+
     // Process each row
     for (let i = 0; i < rawData.length; i++) {
       try {
         const row = rawData[i];
-        
+
         // Map columns to database fields
         const mappedData = this.mapRowData(row, mapping);
-        
+
         // Validate data
         const validation = this.validateAssetData(mappedData);
         if (!validation.isValid) {
-          validation.errors.forEach(error => {
-            errors.push({ row: i + 1, field: error.field, value: error.value, error: error.message });
+          validation.errors.forEach((error) => {
+            errors.push({
+              row: i + 1,
+              field: error.field,
+              value: error.value,
+              error: error.message,
+            });
           });
           failCount++;
           continue;
         }
-        
+
         // Check for duplicates
         const duplicate = await this.checkDuplicate(mappedData);
         if (duplicate) {
           duplicateCount++;
-          warnings.push(`Row ${i + 1}: Duplicate asset code ${mappedData.asset_code}`);
+          warnings.push(
+            `Row ${i + 1}: Duplicate asset code ${mappedData.asset_code}`,
+          );
           continue;
         }
-        
+
         // Insert asset
         const { error: insertError } = await supabase
-          .from('assets')
+          .from("assets")
           .insert([this.prepareAssetForInsert(mappedData)]);
-        
+
         if (insertError) {
-          errors.push({ row: i + 1, field: 'database', value: '', error: insertError.message });
+          errors.push({
+            row: i + 1,
+            field: "database",
+            value: "",
+            error: insertError.message,
+          });
           failCount++;
         } else {
           successCount++;
         }
-        
       } catch (error: any) {
-        errors.push({ row: i + 1, field: 'processing', value: '', error: error.message });
+        errors.push({
+          row: i + 1,
+          field: "processing",
+          value: "",
+          error: error.message,
+        });
         failCount++;
       }
     }
-    
+
     // Update batch record
     await this.updateImportBatch(batchId, {
       successful_imports: successCount,
       failed_imports: failCount,
       duplicate_skipped: duplicateCount,
-      status: errors.length > 0 ? 'COMPLETED_WITH_ERRORS' : 'COMPLETED'
+      status: errors.length > 0 ? "COMPLETED_WITH_ERRORS" : "COMPLETED",
     });
-    
+
     return {
       success: successCount > 0,
       imported_count: successCount,
@@ -223,8 +253,8 @@ export class AssetImportService {
         successful_imports: successCount,
         failed_imports: failCount,
         duplicate_skipped: duplicateCount,
-        warnings
-      }
+        warnings,
+      },
     };
   }
 
@@ -233,77 +263,112 @@ export class AssetImportService {
    */
   async detectColumns(data: any[]): Promise<ColumnMapping> {
     if (!data || data.length === 0) return {};
-    
+
     const firstRow = data[0];
     const detectedMapping: ColumnMapping = {};
-    
+
     // Common column patterns for Vietnamese asset management
     const columnPatterns = {
-      'asset_code': ['mã', 'code', 'id', 'asset_code', 'asset_id'],
-      'asset_name': ['tên', 'name', 'thiết bị', 'device', 'equipment', 'asset_name'],
-      'category': ['loại', 'category', 'type', 'phân loại'],
-      'department': ['phòng ban', 'bộ phận', 'department', 'dept', 'division'],
-      'location': ['vị trí', 'location', 'địa điểm', 'place', 'room'],
-      'employee_id': ['người dùng', 'assigned', 'user', 'owner', 'sử dụng'],
-      'purchase_date': ['ngày mua', 'purchase', 'bought', 'date', 'mua'],
-      'purchase_price': ['giá', 'price', 'cost', 'tiền', 'value'],
-      'supplier': ['nhà cung cấp', 'supplier', 'vendor', 'provider'],
-      'manufacturer': ['hãng', 'manufacturer', 'brand', 'make'],
-      'model': ['model', 'mẫu', 'version'],
-      'serial_number': ['serial', 'sn', 'số serial', 'number'],
-      'warranty_end_date': ['bảo hành', 'warranty', 'hết hạn', 'expiry'],
-      'status': ['trạng thái', 'status', 'state', 'condition'],
-      'notes': ['ghi chú', 'notes', 'comment', 'remark', 'description'],
-      'label_asset_code': ['mã in tem', 'mã nhãn', 'label code', 'label_asset_code']
+      asset_code: ["mã", "code", "id", "asset_code", "asset_id"],
+      asset_name: [
+        "tên",
+        "name",
+        "thiết bị",
+        "device",
+        "equipment",
+        "asset_name",
+      ],
+      category: ["loại", "category", "type", "phân loại"],
+      department: ["phòng ban", "bộ phận", "department", "dept", "division"],
+      location: ["vị trí", "location", "địa điểm", "place", "room"],
+      employee_id: ["người dùng", "assigned", "user", "owner", "sử dụng"],
+      purchase_date: ["ngày mua", "purchase", "bought", "date", "mua"],
+      purchase_price: ["giá", "price", "cost", "tiền", "value"],
+      supplier: ["nhà cung cấp", "supplier", "vendor", "provider"],
+      manufacturer: ["hãng", "manufacturer", "brand", "make"],
+      model: ["model", "mẫu", "version"],
+      serial_number: ["serial", "sn", "số serial", "number"],
+      warranty_end_date: ["bảo hành", "warranty", "hết hạn", "expiry"],
+      status: ["trạng thái", "status", "state", "condition"],
+      notes: ["ghi chú", "notes", "comment", "remark", "description"],
+      label_asset_code: [
+        "mã in tem",
+        "mã nhãn",
+        "label code",
+        "label_asset_code",
+      ],
     };
-    
+
     // Auto-detect based on column names
-    Object.keys(firstRow).forEach(column => {
+    Object.keys(firstRow).forEach((column) => {
       const columnLower = column.toLowerCase();
-      
+
       for (const [dbField, patterns] of Object.entries(columnPatterns)) {
-        if (patterns.some(pattern => columnLower.includes(pattern))) {
+        if (patterns.some((pattern) => columnLower.includes(pattern))) {
           detectedMapping[column] = dbField;
           break;
         }
       }
     });
-    
+
     return detectedMapping;
   }
 
   /**
    * Validate asset data
    */
-  private validateAssetData(data: AssetData): { isValid: boolean; errors: Array<{field: string; value: any; message: string}> } {
-    const errors: Array<{field: string; value: any; message: string}> = [];
-    
+  private validateAssetData(data: AssetData): {
+    isValid: boolean;
+    errors: Array<{ field: string; value: any; message: string }>;
+  } {
+    const errors: Array<{ field: string; value: any; message: string }> = [];
+
     // Required fields validation
-    if (!data.asset_name || data.asset_name.trim() === '') {
-      errors.push({ field: 'asset_name', value: data.asset_name, message: 'Tên thiết bị là bắt buộc' });
+    if (!data.asset_name || data.asset_name.trim() === "") {
+      errors.push({
+        field: "asset_name",
+        value: data.asset_name,
+        message: "Tên thiết bị là bắt buộc",
+      });
     }
-    
-    if (!data.department || data.department.trim() === '') {
-      errors.push({ field: 'department', value: data.department, message: 'Bộ phận là bắt buộc' });
+
+    if (!data.department || data.department.trim() === "") {
+      errors.push({
+        field: "department",
+        value: data.department,
+        message: "Bộ phận là bắt buộc",
+      });
     }
-    
+
     // Data type validation
     if (data.purchase_price && isNaN(Number(data.purchase_price))) {
-      errors.push({ field: 'purchase_price', value: data.purchase_price, message: 'Giá mua phải là số' });
+      errors.push({
+        field: "purchase_price",
+        value: data.purchase_price,
+        message: "Giá mua phải là số",
+      });
     }
-    
+
     // Date validation
     if (data.purchase_date && !this.isValidDate(data.purchase_date)) {
-      errors.push({ field: 'purchase_date', value: data.purchase_date, message: 'Ngày mua không hợp lệ' });
+      errors.push({
+        field: "purchase_date",
+        value: data.purchase_date,
+        message: "Ngày mua không hợp lệ",
+      });
     }
-    
+
     if (data.warranty_end_date && !this.isValidDate(data.warranty_end_date)) {
-      errors.push({ field: 'warranty_end_date', value: data.warranty_end_date, message: 'Ngày hết bảo hành không hợp lệ' });
+      errors.push({
+        field: "warranty_end_date",
+        value: data.warranty_end_date,
+        message: "Ngày hết bảo hành không hợp lệ",
+      });
     }
-    
+
     return {
       isValid: errors.length === 0,
-      errors
+      errors,
     };
   }
 
@@ -314,16 +379,16 @@ export class AssetImportService {
     if (!data.asset_code) return false;
 
     const { data: existing, error } = await supabase
-      .from('assets')
-      .select('id')
-      .eq('asset_code', data.asset_code)
+      .from("assets")
+      .select("id")
+      .eq("asset_code", data.asset_code)
       .limit(1);
-    
+
     if (error) {
-      console.error('Error checking duplicates:', error);
+      console.error("Error checking duplicates:", error);
       return false;
     }
-    
+
     return existing && existing.length > 0;
   }
 
@@ -332,16 +397,16 @@ export class AssetImportService {
    */
   private mapRowData(row: any, mapping: ColumnMapping): AssetData {
     const mappedData: AssetData = {
-      asset_name: '',
-      department: ''
+      asset_name: "",
+      department: "",
     };
-    
+
     Object.entries(mapping).forEach(([sourceColumn, targetField]) => {
       if (row[sourceColumn] !== undefined && row[sourceColumn] !== null) {
         mappedData[targetField] = row[sourceColumn];
       }
     });
-    
+
     return mappedData;
   }
 
@@ -353,7 +418,8 @@ export class AssetImportService {
     const asset_class = this.determineAssetClass(category);
 
     return {
-      asset_code: data.asset_code || this.generateAssetCode(data.department, category),
+      asset_code:
+        data.asset_code || this.generateAssetCode(data.department, category),
       asset_name: data.asset_name,
       asset_class: asset_class,
       category: category,
@@ -369,31 +435,33 @@ export class AssetImportService {
       warranty_start_date: this.parseDate(data.warranty_start_date),
       warranty_end_date: this.parseDate(data.warranty_end_date),
       warranty_provider: data.warranty_provider,
-      status: this.standardizeStatus(data.status) || 'ACTIVE',
-      condition: this.standardizeCondition(data.condition) || 'GOOD',
+      status: this.standardizeStatus(data.status) || "ACTIVE",
+      condition: this.standardizeCondition(data.condition) || "GOOD",
       notes: data.notes,
       label_asset_code: data.label_asset_code,
-      imported_from: 'IMPORT',
-      created_at: new Date().toISOString()
+      imported_from: "IMPORT",
+      created_at: new Date().toISOString(),
     };
   }
 
   /**
    * Determine asset class based on category
    */
-  private determineAssetClass(category: string): 'PHYSICAL' | 'DIGITAL' | 'CONSUMABLE' {
+  private determineAssetClass(
+    category: string,
+  ): "PHYSICAL" | "DIGITAL" | "CONSUMABLE" {
     // SOFTWARE is DIGITAL
-    if (category === 'SOFTWARE') {
-      return 'DIGITAL';
+    if (category === "SOFTWARE") {
+      return "DIGITAL";
     }
 
     // CABLE and ACCESSORY are CONSUMABLE
-    if (category === 'CABLE' || category === 'ACCESSORY') {
-      return 'CONSUMABLE';
+    if (category === "CABLE" || category === "ACCESSORY") {
+      return "CONSUMABLE";
     }
 
     // Everything else is PHYSICAL (COMPUTER, SERVER, MOBILE, PRINTER, CAMERA, MEETING_EQUIPMENT, OTHER)
-    return 'PHYSICAL';
+    return "PHYSICAL";
   }
 
   /**
@@ -403,7 +471,7 @@ export class AssetImportService {
     const deptCode = this.getDepartmentCode(department);
     const catCode = this.getCategoryCode(category);
     const timestamp = Date.now().toString().slice(-6);
-    
+
     return `${deptCode}${catCode}${timestamp}`;
   }
 
@@ -411,98 +479,98 @@ export class AssetImportService {
    * Standardize department names
    */
   private standardizeDepartment(department: string): string {
-    if (!department) return 'ADMIN';
-    
+    if (!department) return "ADMIN";
+
     const deptMap: { [key: string]: string } = {
-      'it': 'IT',
-      'công nghệ': 'IT',
-      'technology': 'IT',
-      'hr': 'HR',
-      'nhân sự': 'HR',
-      'human resources': 'HR',
-      'sales': 'SALES',
-      'bán hàng': 'SALES',
-      'kinh doanh': 'SALES',
-      'marketing': 'MARKETING',
-      'operations': 'OPERATIONS',
-      'vận hành': 'OPERATIONS',
-      'finance': 'FINANCE',
-      'tài chính': 'FINANCE',
-      'admin': 'ADMIN',
-      'hành chính': 'ADMIN'
+      it: "IT",
+      "công nghệ": "IT",
+      technology: "IT",
+      hr: "HR",
+      "nhân sự": "HR",
+      "human resources": "HR",
+      sales: "SALES",
+      "bán hàng": "SALES",
+      "kinh doanh": "SALES",
+      marketing: "MARKETING",
+      operations: "OPERATIONS",
+      "vận hành": "OPERATIONS",
+      finance: "FINANCE",
+      "tài chính": "FINANCE",
+      admin: "ADMIN",
+      "hành chính": "ADMIN",
     };
-    
+
     const normalized = department.toLowerCase().trim();
-    return deptMap[normalized] || 'ADMIN';
+    return deptMap[normalized] || "ADMIN";
   }
 
   /**
    * Standardize asset categories (Updated for new schema)
    */
   private standardizeCategory(category?: string): string {
-    if (!category) return 'OTHER';
+    if (!category) return "OTHER";
 
     const categoryMap: { [key: string]: string } = {
       // Computer & Laptop
-      'laptop': 'COMPUTER',
-      'máy tính': 'COMPUTER',
-      'computer': 'COMPUTER',
-      'pc': 'COMPUTER',
-      'desktop': 'COMPUTER',
-      'workstation': 'COMPUTER',
+      laptop: "COMPUTER",
+      "máy tính": "COMPUTER",
+      computer: "COMPUTER",
+      pc: "COMPUTER",
+      desktop: "COMPUTER",
+      workstation: "COMPUTER",
 
       // Server
-      'server': 'SERVER',
-      'máy chủ': 'SERVER',
+      server: "SERVER",
+      "máy chủ": "SERVER",
 
       // Mobile devices
-      'mobile': 'MOBILE',
-      'phone': 'MOBILE',
-      'điện thoại': 'MOBILE',
-      'smartphone': 'MOBILE',
-      'tablet': 'MOBILE',
-      'ipad': 'MOBILE',
+      mobile: "MOBILE",
+      phone: "MOBILE",
+      "điện thoại": "MOBILE",
+      smartphone: "MOBILE",
+      tablet: "MOBILE",
+      ipad: "MOBILE",
 
       // Printer
-      'printer': 'PRINTER',
-      'máy in': 'PRINTER',
-      'photocopy': 'PRINTER',
-      'scanner': 'PRINTER',
+      printer: "PRINTER",
+      "máy in": "PRINTER",
+      photocopy: "PRINTER",
+      scanner: "PRINTER",
 
       // Camera
-      'camera': 'CAMERA',
-      'webcam': 'CAMERA',
-      'cctv': 'CAMERA',
+      camera: "CAMERA",
+      webcam: "CAMERA",
+      cctv: "CAMERA",
 
       // Meeting equipment
-      'projector': 'MEETING_EQUIPMENT',
-      'máy chiếu': 'MEETING_EQUIPMENT',
-      'tv': 'MEETING_EQUIPMENT',
-      'screen': 'MEETING_EQUIPMENT',
-      'whiteboard': 'MEETING_EQUIPMENT',
+      projector: "MEETING_EQUIPMENT",
+      "máy chiếu": "MEETING_EQUIPMENT",
+      tv: "MEETING_EQUIPMENT",
+      screen: "MEETING_EQUIPMENT",
+      whiteboard: "MEETING_EQUIPMENT",
 
       // Software
-      'software': 'SOFTWARE',
-      'phần mềm': 'SOFTWARE',
-      'license': 'SOFTWARE',
-      'subscription': 'SOFTWARE',
+      software: "SOFTWARE",
+      "phần mềm": "SOFTWARE",
+      license: "SOFTWARE",
+      subscription: "SOFTWARE",
 
       // Cable & Accessories
-      'cable': 'CABLE',
-      'dây': 'CABLE',
-      'cáp': 'CABLE',
-      'accessory': 'ACCESSORY',
-      'phụ kiện': 'ACCESSORY',
-      'mouse': 'ACCESSORY',
-      'keyboard': 'ACCESSORY',
-      'bàn phím': 'ACCESSORY',
-      'chuột': 'ACCESSORY',
-      'monitor': 'ACCESSORY',
-      'màn hình': 'ACCESSORY'
+      cable: "CABLE",
+      dây: "CABLE",
+      cáp: "CABLE",
+      accessory: "ACCESSORY",
+      "phụ kiện": "ACCESSORY",
+      mouse: "ACCESSORY",
+      keyboard: "ACCESSORY",
+      "bàn phím": "ACCESSORY",
+      chuột: "ACCESSORY",
+      monitor: "ACCESSORY",
+      "màn hình": "ACCESSORY",
     };
 
     const normalized = category.toLowerCase().trim();
-    return categoryMap[normalized] || 'OTHER';
+    return categoryMap[normalized] || "OTHER";
   }
 
   /**
@@ -510,23 +578,23 @@ export class AssetImportService {
    */
   private standardizeStatus(status?: string): string | null {
     if (!status) return null;
-    
+
     const statusMap: { [key: string]: string } = {
-      'active': 'ACTIVE',
-      'hoạt động': 'ACTIVE',
-      'đang dùng': 'ACTIVE',
-      'maintenance': 'MAINTENANCE',
-      'bảo trì': 'MAINTENANCE',
-      'sửa chữa': 'MAINTENANCE',
-      'retired': 'RETIRED',
-      'hỏng': 'DAMAGED',
-      'damaged': 'DAMAGED',
-      'lost': 'LOST',
-      'mất': 'LOST'
+      active: "ACTIVE",
+      "hoạt động": "ACTIVE",
+      "đang dùng": "ACTIVE",
+      maintenance: "MAINTENANCE",
+      "bảo trì": "MAINTENANCE",
+      "sửa chữa": "MAINTENANCE",
+      retired: "RETIRED",
+      hỏng: "DAMAGED",
+      damaged: "DAMAGED",
+      lost: "LOST",
+      mất: "LOST",
     };
-    
+
     const normalized = status.toLowerCase().trim();
-    return statusMap[normalized] || 'ACTIVE';
+    return statusMap[normalized] || "ACTIVE";
   }
 
   /**
@@ -534,22 +602,22 @@ export class AssetImportService {
    */
   private standardizeCondition(condition?: string): string | null {
     if (!condition) return null;
-    
+
     const conditionMap: { [key: string]: string } = {
-      'new': 'NEW',
-      'mới': 'NEW',
-      'good': 'GOOD',
-      'tốt': 'GOOD',
-      'fair': 'FAIR',
-      'khá': 'FAIR',
-      'poor': 'POOR',
-      'kém': 'POOR',
-      'broken': 'BROKEN',
-      'hỏng': 'BROKEN'
+      new: "NEW",
+      mới: "NEW",
+      good: "GOOD",
+      tốt: "GOOD",
+      fair: "FAIR",
+      khá: "FAIR",
+      poor: "POOR",
+      kém: "POOR",
+      broken: "BROKEN",
+      hỏng: "BROKEN",
     };
-    
+
     const normalized = condition.toLowerCase().trim();
-    return conditionMap[normalized] || 'GOOD';
+    return conditionMap[normalized] || "GOOD";
   }
 
   /**
@@ -557,28 +625,28 @@ export class AssetImportService {
    */
   private parseDate(dateString?: string): string | null {
     if (!dateString) return null;
-    
+
     try {
       // Handle Vietnamese date formats
       const cleanDate = dateString.toString().trim();
-      
+
       // DD/MM/YYYY format
       if (cleanDate.match(/^\d{1,2}\/\d{1,2}\/\d{4}$/)) {
-        const [day, month, year] = cleanDate.split('/');
-        return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+        const [day, month, year] = cleanDate.split("/");
+        return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
       }
-      
+
       // YYYY-MM-DD format (already correct)
       if (cleanDate.match(/^\d{4}-\d{1,2}-\d{1,2}$/)) {
         return cleanDate;
       }
-      
+
       // Try to parse as Date object
       const parsed = new Date(cleanDate);
       if (!isNaN(parsed.getTime())) {
-        return parsed.toISOString().split('T')[0];
+        return parsed.toISOString().split("T")[0];
       }
-      
+
       return null;
     } catch (error) {
       return null;
@@ -592,23 +660,21 @@ export class AssetImportService {
     return this.parseDate(dateString) !== null;
   }
 
-
-
   /**
    * Generate department code for asset codes
    */
   private getDepartmentCode(department: string): string {
     const codes: { [key: string]: string } = {
-      'IT': 'IT',
-      'HR': 'HR', 
-      'SALES': 'SL',
-      'MARKETING': 'MK',
-      'OPERATIONS': 'OP',
-      'FINANCE': 'FN',
-      'ADMIN': 'AD'
+      IT: "IT",
+      HR: "HR",
+      SALES: "SL",
+      MARKETING: "MK",
+      OPERATIONS: "OP",
+      FINANCE: "FN",
+      ADMIN: "AD",
     };
-    
-    return codes[department] || 'GN';
+
+    return codes[department] || "GN";
   }
 
   /**
@@ -616,62 +682,67 @@ export class AssetImportService {
    */
   private getCategoryCode(category?: string): string {
     const codes: { [key: string]: string } = {
-      'COMPUTER': 'CP',
-      'SERVER': 'SV',
-      'MOBILE': 'MB',
-      'PRINTER': 'PR',
-      'CAMERA': 'CM',
-      'MEETING_EQUIPMENT': 'ME',
-      'SOFTWARE': 'SW',
-      'CABLE': 'CB',
-      'ACCESSORY': 'AC',
-      'OTHER': 'OT'
+      COMPUTER: "CP",
+      SERVER: "SV",
+      MOBILE: "MB",
+      PRINTER: "PR",
+      CAMERA: "CM",
+      MEETING_EQUIPMENT: "ME",
+      SOFTWARE: "SW",
+      CABLE: "CB",
+      ACCESSORY: "AC",
+      OTHER: "OT",
     };
 
-    return codes[category || 'OTHER'] || 'OT';
+    return codes[category || "OTHER"] || "OT";
   }
 
   /**
    * Create import batch record
    */
   private async createImportBatch(
-    sourceType: string, 
-    totalRows: number, 
-    mapping: ColumnMapping
+    sourceType: string,
+    totalRows: number,
+    mapping: ColumnMapping,
   ): Promise<string> {
     const { data, error } = await supabase
-      .from('asset_import_batches')
-      .insert([{
-        source_type: sourceType,
-        total_rows: totalRows,
-        column_mapping: mapping,
-        status: 'PROCESSING'
-      }])
-      .select('id')
+      .from("asset_import_batches")
+      .insert([
+        {
+          source_type: sourceType,
+          total_rows: totalRows,
+          column_mapping: mapping,
+          status: "PROCESSING",
+        },
+      ])
+      .select("id")
       .single();
-    
+
     if (error) {
-      console.error('Error creating import batch:', error);
+      console.error("Error creating import batch:", error);
       throw error;
     }
-    
+
     return data.id;
   }
 
   /**
    * Update import batch with results
    */
-  private async updateImportBatch(batchId: string, updates: any): Promise<void> {
+  private async updateImportBatch(
+    batchId: string,
+    updates: any,
+  ): Promise<void> {
     const { error } = await supabase
-      .from('asset_import_batches')
+      .from("asset_import_batches")
       .update({
         ...updates,
-        import_completed_at: new Date().toISOString()
+        import_completed_at: new Date().toISOString(),
       })
-      .eq('id', batchId);
-    
+      .eq("id", batchId);
+
     if (error) {
-      console.error('Error updating import batch:', error);
+      console.error("Error updating import batch:", error);
     }
   }
 
@@ -684,20 +755,25 @@ export class AssetImportService {
       reader.onload = (e) => {
         try {
           const csv = e.target?.result as string;
-          const lines = csv.split('\n');
-          const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
-          
-          const data = lines.slice(1)
-            .filter(line => line.trim())
-            .map(line => {
-              const values = line.split(',').map(v => v.trim().replace(/"/g, ''));
+          const lines = csv.split("\n");
+          const headers = lines[0]
+            .split(",")
+            .map((h) => h.trim().replace(/"/g, ""));
+
+          const data = lines
+            .slice(1)
+            .filter((line) => line.trim())
+            .map((line) => {
+              const values = line
+                .split(",")
+                .map((v) => v.trim().replace(/"/g, ""));
               const row: any = {};
               headers.forEach((header, index) => {
-                row[header] = values[index] || '';
+                row[header] = values[index] || "";
               });
               return row;
             });
-          
+
           resolve(data);
         } catch (error) {
           reject(error);
@@ -714,7 +790,9 @@ export class AssetImportService {
   private async parseExcelFile(_file: File): Promise<any[]> {
     // This would require xlsx library integration
     // For now, return empty array with error
-    throw new Error('Excel import requires xlsx library. Please convert to CSV format.');
+    throw new Error(
+      "Excel import requires xlsx library. Please convert to CSV format.",
+    );
   }
 
   /**
@@ -723,31 +801,31 @@ export class AssetImportService {
   private generateMockDataFromGoogleSheets(): any[] {
     return [
       {
-        'Mã tài sản': 'IT001',
-        'Tên thiết bị': 'MacBook Pro 16"',
-        'Loại': 'Laptop',
-        'Bộ phận': 'IT',
-        'Người dùng': 'Nguyễn Văn A',
-        'Ngày mua': '15/01/2024',
-        'Giá mua': '50000000',
-        'Nhà cung cấp': 'FPT Shop',
-        'Bảo hành đến': '15/01/2027',
-        'Trạng thái': 'Đang dùng',
-        'Ghi chú': 'Laptop cho developer'
+        "Mã tài sản": "IT001",
+        "Tên thiết bị": 'MacBook Pro 16"',
+        Loại: "Laptop",
+        "Bộ phận": "IT",
+        "Người dùng": "Nguyễn Văn A",
+        "Ngày mua": "15/01/2024",
+        "Giá mua": "50000000",
+        "Nhà cung cấp": "FPT Shop",
+        "Bảo hành đến": "15/01/2027",
+        "Trạng thái": "Đang dùng",
+        "Ghi chú": "Laptop cho developer",
       },
       {
-        'Mã tài sản': 'OP001',
-        'Tên thiết bị': 'Máy photocopy Canon',
-        'Loại': 'Thiết bị văn phòng',
-        'Bộ phận': 'Admin',
-        'Vị trí': 'Tầng 1',
-        'Ngày mua': '10/03/2024',
-        'Giá mua': '15000000',
-        'Nhà cung cấp': 'Canon Vietnam',
-        'Bảo hành đến': '10/03/2026',
-        'Trạng thái': 'Hoạt động',
-        'Ghi chú': 'Bảo trì định kỳ 6 tháng'
-      }
+        "Mã tài sản": "OP001",
+        "Tên thiết bị": "Máy photocopy Canon",
+        Loại: "Thiết bị văn phòng",
+        "Bộ phận": "Admin",
+        "Vị trí": "Tầng 1",
+        "Ngày mua": "10/03/2024",
+        "Giá mua": "15000000",
+        "Nhà cung cấp": "Canon Vietnam",
+        "Bảo hành đến": "10/03/2026",
+        "Trạng thái": "Hoạt động",
+        "Ghi chú": "Bảo trì định kỳ 6 tháng",
+      },
     ];
   }
 }

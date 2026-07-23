@@ -31,10 +31,10 @@ import { cn } from "@/lib/utils";
 interface ContractNotification {
   id: string;
   contract_id: string;
-  notification_type: 'EXPIRY_WARNING' | 'RENEWAL_DUE' | 'PAYMENT_DUE';
+  notification_type: "EXPIRY_WARNING" | "RENEWAL_DUE" | "PAYMENT_DUE";
   alert_date: string;
   days_before_expiry: number;
-  status: 'PENDING' | 'SENT' | 'FAILED';
+  status: "PENDING" | "SENT" | "FAILED";
   notification_title: string;
   notification_message: string;
   created_at: string;
@@ -48,7 +48,9 @@ interface ContractNotification {
 
 export const NotificationBell = () => {
   const { toast } = useToast();
-  const [notifications, setNotifications] = useState<ContractNotification[]>([]);
+  const [notifications, setNotifications] = useState<ContractNotification[]>(
+    [],
+  );
   const [loading, setLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -59,8 +61,9 @@ export const NotificationBell = () => {
 
       // Get current pending notifications with contract details
       const { data, error } = await supabase
-        .from('contract_notifications')
-        .select(`
+        .from("contract_notifications")
+        .select(
+          `
           *,
           contracts!inner (
             contract_number,
@@ -69,43 +72,44 @@ export const NotificationBell = () => {
             end_date,
             department
           )
-        `)
-        .eq('status', 'PENDING')
-        .lte('alert_date', new Date().toISOString().split('T')[0])
-        .order('created_at', { ascending: false })
+        `,
+        )
+        .eq("status", "PENDING")
+        .lte("alert_date", new Date().toISOString().split("T")[0])
+        .order("created_at", { ascending: false })
         .limit(20);
 
       if (error) {
         // Silently fail if table doesn't exist or no access
         if (
-          error.code === '42P01' ||
-          error.code === 'PGRST301' ||
-          error.message?.includes('does not exist') ||
-          error.message?.includes('permission denied') ||
-          error.message?.includes('row-level security')
+          error.code === "42P01" ||
+          error.code === "PGRST301" ||
+          error.message?.includes("does not exist") ||
+          error.message?.includes("permission denied") ||
+          error.message?.includes("row-level security")
         ) {
           // Feature in development - silently skip
           setNotifications([]);
           return;
         }
         // Only log unexpected errors
-        console.warn('Notifications unavailable:', error.message);
+        console.warn("Notifications unavailable:", error.message);
         setNotifications([]);
         return;
       }
 
       // Transform data to flat structure
-      const transformedData = data?.map(notification => ({
-        ...notification,
-        contract_number: notification.contracts.contract_number,
-        contract_title: notification.contracts.contract_title,
-        counterparty_name: notification.contracts.counterparty_name,
-        end_date: notification.contracts.end_date,
-        department: notification.contracts.department,
-      })) || [];
+      const transformedData =
+        data?.map((notification) => ({
+          ...notification,
+          contract_number: notification.contracts.contract_number,
+          contract_title: notification.contracts.contract_title,
+          counterparty_name: notification.contracts.counterparty_name,
+          end_date: notification.contracts.end_date,
+          department: notification.contracts.department,
+        })) || [];
 
       setNotifications(transformedData);
-
     } catch (error) {
       // Silently handle errors - feature in development
       setNotifications([]);
@@ -129,17 +133,17 @@ export const NotificationBell = () => {
     try {
       // Get active contracts that are expiring soon
       const { data: contracts, error } = await supabase
-        .from('contracts')
-        .select('*')
-        .eq('status', 'ACTIVE');
+        .from("contracts")
+        .select("*")
+        .eq("status", "ACTIVE");
 
       if (error) {
         // Silently fail if table doesn't exist or no access
         if (
-          error.code === '42P01' ||
-          error.code === 'PGRST301' ||
-          error.message?.includes('does not exist') ||
-          error.message?.includes('permission denied')
+          error.code === "42P01" ||
+          error.code === "PGRST301" ||
+          error.message?.includes("does not exist") ||
+          error.message?.includes("permission denied")
         ) {
           // Feature in development - silently skip
           return;
@@ -155,7 +159,9 @@ export const NotificationBell = () => {
 
       for (const contract of contracts) {
         const endDate = new Date(contract.end_date);
-        const daysUntilExpiry = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        const daysUntilExpiry = Math.ceil(
+          (endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+        );
 
         // Create notifications for 90, 30, 7, and 1 days before expiry
         const alertDays = [90, 30, 7, 1];
@@ -164,25 +170,29 @@ export const NotificationBell = () => {
           if (daysUntilExpiry === alertDay) {
             // Check if notification already exists
             const { data: existing } = await supabase
-              .from('contract_notifications')
-              .select('id')
-              .eq('contract_id', contract.id)
-              .eq('days_before_expiry', alertDay)
-              .eq('notification_type', 'EXPIRY_WARNING');
+              .from("contract_notifications")
+              .select("id")
+              .eq("contract_id", contract.id)
+              .eq("days_before_expiry", alertDay)
+              .eq("notification_type", "EXPIRY_WARNING");
 
             if (!existing || existing.length === 0) {
               const alertDate = new Date();
-              alertDate.setDate(alertDate.getDate() + (daysUntilExpiry - alertDay));
+              alertDate.setDate(
+                alertDate.getDate() + (daysUntilExpiry - alertDay),
+              );
 
               notificationsToCreate.push({
                 contract_id: contract.id,
-                notification_type: 'EXPIRY_WARNING',
-                alert_date: alertDate.toISOString().split('T')[0],
+                notification_type: "EXPIRY_WARNING",
+                alert_date: alertDate.toISOString().split("T")[0],
                 days_before_expiry: alertDay,
                 notification_title: `Hợp đồng sắp hết hạn: ${contract.contract_title}`,
                 notification_message: `Hợp đồng ${contract.contract_number} sẽ hết hạn trong ${daysUntilExpiry} ngày. Cần liên hệ ${contract.counterparty_name} để gia hạn.`,
-                email_recipients: [`${contract.department.toLowerCase()}.manager@company.com`],
-                status: 'PENDING'
+                email_recipients: [
+                  `${contract.department.toLowerCase()}.manager@company.com`,
+                ],
+                status: "PENDING",
               });
             }
           }
@@ -192,15 +202,16 @@ export const NotificationBell = () => {
       // Insert new notifications
       if (notificationsToCreate.length > 0) {
         const { error } = await supabase
-          .from('contract_notifications')
+          .from("contract_notifications")
           .insert(notificationsToCreate);
 
         if (!error) {
-          console.log(`Generated ${notificationsToCreate.length} new contract notifications`);
+          console.log(
+            `Generated ${notificationsToCreate.length} new contract notifications`,
+          );
           loadNotifications(); // Reload to show new notifications
         }
       }
-
     } catch (error) {
       // Silently handle errors - feature in development
     }
@@ -215,17 +226,16 @@ export const NotificationBell = () => {
   const markAsRead = async (notificationId: string) => {
     try {
       await supabase
-        .from('contract_notifications')
-        .update({ status: 'SENT' })
-        .eq('id', notificationId);
+        .from("contract_notifications")
+        .update({ status: "SENT" })
+        .eq("id", notificationId);
 
-      setNotifications(prev => prev.filter(n => n.id !== notificationId));
+      setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
 
       toast({
         title: "Đã đánh dấu",
         description: "Thông báo đã được đánh dấu đã đọc",
       });
-
     } catch (error) {
       // Silently handle errors - feature in development
     }
@@ -234,20 +244,40 @@ export const NotificationBell = () => {
   // Get notification icon and color
   const getNotificationStyle = (type: string, daysRemaining: number) => {
     switch (type) {
-      case 'EXPIRY_WARNING':
+      case "EXPIRY_WARNING":
         if (daysRemaining <= 7) {
-          return { icon: AlertTriangle, color: 'text-red-600', bgColor: 'bg-red-50' };
+          return {
+            icon: AlertTriangle,
+            color: "text-red-600",
+            bgColor: "bg-red-50",
+          };
         } else if (daysRemaining <= 30) {
-          return { icon: Clock, color: 'text-orange-600', bgColor: 'bg-orange-50' };
+          return {
+            icon: Clock,
+            color: "text-orange-600",
+            bgColor: "bg-orange-50",
+          };
         } else {
-          return { icon: Calendar, color: 'text-blue-600', bgColor: 'bg-blue-50' };
+          return {
+            icon: Calendar,
+            color: "text-blue-600",
+            bgColor: "bg-blue-50",
+          };
         }
-      case 'RENEWAL_DUE':
-        return { icon: Calendar, color: 'text-purple-600', bgColor: 'bg-purple-50' };
-      case 'PAYMENT_DUE':
-        return { icon: FileText, color: 'text-green-600', bgColor: 'bg-green-50' };
+      case "RENEWAL_DUE":
+        return {
+          icon: Calendar,
+          color: "text-purple-600",
+          bgColor: "bg-purple-50",
+        };
+      case "PAYMENT_DUE":
+        return {
+          icon: FileText,
+          color: "text-green-600",
+          bgColor: "bg-green-50",
+        };
       default:
-        return { icon: Bell, color: 'text-gray-600', bgColor: 'bg-gray-50' };
+        return { icon: Bell, color: "text-gray-600", bgColor: "bg-gray-50" };
     }
   };
 
@@ -255,13 +285,15 @@ export const NotificationBell = () => {
   const formatRelativeTime = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
-    const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
+    const diffInHours = Math.floor(
+      (now.getTime() - date.getTime()) / (1000 * 60 * 60),
+    );
 
-    if (diffInHours < 1) return 'Vừa xong';
+    if (diffInHours < 1) return "Vừa xong";
     if (diffInHours < 24) return `${diffInHours} giờ trước`;
     const diffInDays = Math.floor(diffInHours / 24);
     if (diffInDays < 7) return `${diffInDays} ngày trước`;
-    return date.toLocaleDateString('vi-VN');
+    return date.toLocaleDateString("vi-VN");
   };
 
   const unreadCount = notifications.length;
@@ -269,18 +301,14 @@ export const NotificationBell = () => {
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="relative"
-        >
+        <Button variant="ghost" size="sm" className="relative">
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <Badge
               variant="destructive"
               className="absolute -top-1 -right-1 h-5 w-5 p-0 text-xs flex items-center justify-center"
             >
-              {unreadCount > 99 ? '99+' : unreadCount}
+              {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>
           )}
         </Button>
@@ -329,7 +357,10 @@ export const NotificationBell = () => {
               ) : (
                 <div className="divide-y">
                   {notifications.map((notification) => {
-                    const style = getNotificationStyle(notification.notification_type, notification.days_before_expiry);
+                    const style = getNotificationStyle(
+                      notification.notification_type,
+                      notification.days_before_expiry,
+                    );
                     const IconComponent = style.icon;
 
                     return (
@@ -337,11 +368,13 @@ export const NotificationBell = () => {
                         key={notification.id}
                         className={cn(
                           "p-4 hover:bg-muted/50 transition-colors cursor-pointer group",
-                          style.bgColor
+                          style.bgColor,
                         )}
                       >
                         <div className="flex gap-3">
-                          <div className={cn("flex-shrink-0 mt-1", style.color)}>
+                          <div
+                            className={cn("flex-shrink-0 mt-1", style.color)}
+                          >
                             <IconComponent className="h-5 w-5" />
                           </div>
 
@@ -382,7 +415,10 @@ export const NotificationBell = () => {
                                   {formatRelativeTime(notification.created_at)}
                                 </span>
                                 {notification.days_before_expiry <= 7 && (
-                                  <Badge variant="destructive" className="text-xs">
+                                  <Badge
+                                    variant="destructive"
+                                    className="text-xs"
+                                  >
                                     Khẩn cấp
                                   </Badge>
                                 )}
@@ -409,7 +445,7 @@ export const NotificationBell = () => {
                   onClick={() => {
                     setIsOpen(false);
                     // Navigate to contracts page
-                    window.location.href = '/contracts';
+                    window.location.href = "/contracts";
                   }}
                 >
                   <ExternalLink className="h-3 w-3 mr-2" />

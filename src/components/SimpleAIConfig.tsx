@@ -3,25 +3,25 @@
  * Fallback component for testing purposes
  */
 
-import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
-import { Brain, Settings, CheckCircle } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Brain, Settings, CheckCircle } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export function SimpleAIConfig() {
   const { toast } = useToast();
-  const [geminiKey, setGeminiKey] = useState('');
+  const [geminiKey, setGeminiKey] = useState("");
   const [geminiEnabled, setGeminiEnabled] = useState(false);
 
   const handleSave = () => {
     toast({
-      title: 'Cấu hình đã lưu',
-      description: 'Cấu hình AI đã được lưu thành công',
+      title: "Cấu hình đã lưu",
+      description: "Cấu hình AI đã được lưu thành công",
     });
   };
 
@@ -137,25 +137,25 @@ export function SimpleAIConfig() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-            <Badge 
+            <Badge
               variant={geminiEnabled && geminiKey ? "default" : "secondary"}
               className="justify-center"
             >
               Smart Email Composer
             </Badge>
-            <Badge 
+            <Badge
               variant={geminiEnabled && geminiKey ? "default" : "secondary"}
               className="justify-center"
             >
               ShareLink Processor
             </Badge>
-            <Badge 
+            <Badge
               variant={geminiEnabled && geminiKey ? "default" : "secondary"}
               className="justify-center"
             >
               CV Parser
             </Badge>
-            <Badge 
+            <Badge
               variant={geminiEnabled && geminiKey ? "default" : "secondary"}
               className="justify-center"
             >

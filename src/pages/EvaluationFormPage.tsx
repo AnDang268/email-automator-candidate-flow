@@ -5,21 +5,23 @@
  * Accessible via direct URL: /evaluations?candidate=:id
  */
 
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
-import { CandidateEvaluationDialog } from '@/components/CandidateEvaluationDialog';
-import { CandidateService } from '@/services/candidateService';
-import { CandidateWithApplication } from '@/types/database';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { useSearchParams, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { CandidateEvaluationDialog } from "@/components/CandidateEvaluationDialog";
+import { CandidateService } from "@/services/candidateService";
+import { CandidateWithApplication } from "@/types/database";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function EvaluationFormPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const candidateId = searchParams.get('candidate');
-  const [candidate, setCandidate] = useState<CandidateWithApplication | null>(null);
+  const candidateId = searchParams.get("candidate");
+  const [candidate, setCandidate] = useState<CandidateWithApplication | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [showDialog, setShowDialog] = useState(false);
 
@@ -29,9 +31,9 @@ export default function EvaluationFormPage() {
         toast({
           title: "Lỗi",
           description: "Không tìm thấy ID ứng viên trong URL",
-          variant: "destructive"
+          variant: "destructive",
         });
-        navigate('/');
+        navigate("/");
         return;
       }
 
@@ -43,16 +45,19 @@ export default function EvaluationFormPage() {
           setCandidate(result.data);
           setShowDialog(true);
         } else {
-          throw new Error(result.error || 'Không thể tải thông tin ứng viên');
+          throw new Error(result.error || "Không thể tải thông tin ứng viên");
         }
       } catch (error) {
-        console.error('Error loading candidate:', error);
+        console.error("Error loading candidate:", error);
         toast({
           title: "Lỗi tải dữ liệu",
-          description: error instanceof Error ? error.message : "Không thể tải thông tin ứng viên",
-          variant: "destructive"
+          description:
+            error instanceof Error
+              ? error.message
+              : "Không thể tải thông tin ứng viên",
+          variant: "destructive",
         });
-        navigate('/');
+        navigate("/");
       } finally {
         setLoading(false);
       }
@@ -64,9 +69,9 @@ export default function EvaluationFormPage() {
   const handleEvaluationSaved = () => {
     toast({
       title: "Đã lưu đánh giá",
-      description: "Đánh giá của bạn đã được lưu thành công"
+      description: "Đánh giá của bạn đã được lưu thành công",
     });
-    navigate('/');
+    navigate("/");
   };
 
   if (loading) {
@@ -85,8 +90,10 @@ export default function EvaluationFormPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center space-y-4">
           <h2 className="text-2xl font-bold">Không tìm thấy ứng viên</h2>
-          <p className="text-muted-foreground">Ứng viên không tồn tại hoặc đã bị xóa</p>
-          <Button onClick={() => navigate('/')}>
+          <p className="text-muted-foreground">
+            Ứng viên không tồn tại hoặc đã bị xóa
+          </p>
+          <Button onClick={() => navigate("/")}>
             <ArrowLeft className="h-4 w-4 mr-2" />
             Quay lại trang chủ
           </Button>
@@ -100,16 +107,20 @@ export default function EvaluationFormPage() {
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
           title="Đánh giá ứng viên"
-          description={candidate ? `Điền thông tin đánh giá cho ứng viên: ${candidate.full_name}` : "Đang tải thông tin ứng viên..."}
+          description={
+            candidate
+              ? `Điền thông tin đánh giá cho ứng viên: ${candidate.full_name}`
+              : "Đang tải thông tin ứng viên..."
+          }
           breadcrumbs={[
             { label: "Trang chủ", href: "/" },
-            { label: "Phỏng vấn", href: "/interviews" }
+            { label: "Phỏng vấn", href: "/interviews" },
           ]}
           actions={
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate('/')}
+              onClick={() => navigate("/")}
               className="bg-white hover:bg-white/90"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
@@ -132,7 +143,7 @@ export default function EvaluationFormPage() {
                   <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <FileText className="h-4 w-4" />
-                      {candidate.position || 'N/A'}
+                      {candidate.position || "N/A"}
                     </span>
                     <span>{candidate.email}</span>
                   </div>
@@ -148,12 +159,12 @@ export default function EvaluationFormPage() {
                 onOpenChange={(open) => {
                   setShowDialog(open);
                   if (!open) {
-                    navigate('/');
+                    navigate("/");
                   }
                 }}
                 candidateId={candidate.id}
                 candidateName={candidate.full_name}
-                position={candidate.position || ''}
+                position={candidate.position || ""}
                 onEvaluationSaved={handleEvaluationSaved}
               />
             </div>

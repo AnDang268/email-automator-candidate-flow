@@ -13,8 +13,10 @@
 
 // @deprecated DO NOT USE - Violates project rules
 export const getEmailTemplateContent = (templateCode: string): string => {
-  console.error(`⛔ DEPRECATED: getEmailTemplateContent() called with ${templateCode}. This violates project rules. Use database templates instead.`);
-  return '';
+  console.error(
+    `⛔ DEPRECATED: getEmailTemplateContent() called with ${templateCode}. This violates project rules. Use database templates instead.`,
+  );
+  return "";
   switch (templateCode) {
     case "TEMPLATE_INTERVIEW_INVITATION":
       return `THƯ MỜI PHỎNG VẤN

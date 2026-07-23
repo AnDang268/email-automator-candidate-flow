@@ -1,6 +1,9 @@
-import React, { useRef, useEffect } from 'react';
-import { cn } from '@/lib/utils';
-import { useArrowKeyNavigation, useFocusManagement } from '@/hooks/useKeyboardNavigation';
+import React, { useRef, useEffect } from "react";
+import { cn } from "@/lib/utils";
+import {
+  useArrowKeyNavigation,
+  useFocusManagement,
+} from "@/hooks/useKeyboardNavigation";
 
 // Keyboard navigable list component
 interface KeyboardNavigableListProps {
@@ -8,7 +11,7 @@ interface KeyboardNavigableListProps {
   onSelect?: (index: number) => void;
   className?: string;
   itemClassName?: string;
-  direction?: 'horizontal' | 'vertical';
+  direction?: "horizontal" | "vertical";
   loop?: boolean;
 }
 
@@ -17,24 +20,24 @@ export const KeyboardNavigableList: React.FC<KeyboardNavigableListProps> = ({
   onSelect,
   className,
   itemClassName,
-  direction = 'vertical',
-  loop = true
+  direction = "vertical",
+  loop = true,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useArrowKeyNavigation(containerRef, {
     direction,
     loop,
-    itemSelector: '[data-navigable]',
+    itemSelector: "[data-navigable]",
     onSelect: (_element, index) => {
       onSelect?.(index);
-    }
+    },
   });
 
   return (
     <div
       ref={containerRef}
-      className={cn('focus-within:outline-none', className)}
+      className={cn("focus-within:outline-none", className)}
       role="listbox"
       aria-label="Navigable list"
     >
@@ -44,8 +47,8 @@ export const KeyboardNavigableList: React.FC<KeyboardNavigableListProps> = ({
           data-navigable
           tabIndex={index === 0 ? 0 : -1}
           className={cn(
-            'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-md',
-            itemClassName
+            "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-md",
+            itemClassName,
           )}
           role="option"
           aria-selected={false}
@@ -75,26 +78,26 @@ interface KeyboardNavigableMenuProps {
 export const KeyboardNavigableMenu: React.FC<KeyboardNavigableMenuProps> = ({
   items,
   onSelect,
-  className
+  className,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useArrowKeyNavigation(containerRef, {
-    direction: 'vertical',
+    direction: "vertical",
     loop: true,
     itemSelector: '[data-menu-item]:not([aria-disabled="true"])',
     onSelect: (element) => {
-      const value = element.getAttribute('data-value');
+      const value = element.getAttribute("data-value");
       if (value) onSelect(value);
-    }
+    },
   });
 
   return (
     <div
       ref={containerRef}
       className={cn(
-        'py-1 bg-popover border rounded-md shadow-lg min-w-[200px]',
-        className
+        "py-1 bg-popover border rounded-md shadow-lg min-w-[200px]",
+        className,
       )}
       role="menu"
       aria-label="Menu options"
@@ -107,10 +110,10 @@ export const KeyboardNavigableMenu: React.FC<KeyboardNavigableMenuProps> = ({
           tabIndex={index === 0 ? 0 : -1}
           aria-disabled={item.disabled}
           className={cn(
-            'flex items-center justify-between px-3 py-2 text-sm cursor-pointer',
-            'focus:outline-none focus:bg-accent focus:text-accent-foreground',
-            'hover:bg-accent hover:text-accent-foreground',
-            item.disabled && 'opacity-50 cursor-not-allowed'
+            "flex items-center justify-between px-3 py-2 text-sm cursor-pointer",
+            "focus:outline-none focus:bg-accent focus:text-accent-foreground",
+            "hover:bg-accent hover:text-accent-foreground",
+            item.disabled && "opacity-50 cursor-not-allowed",
           )}
           role="menuitem"
         >
@@ -145,7 +148,7 @@ export const FocusTrap: React.FC<FocusTrapProps> = ({
   children,
   enabled = true,
   restoreFocus = true,
-  className
+  className,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
@@ -190,9 +193,16 @@ export const SkipLink: React.FC<{
 );
 
 // Accessible button with keyboard support
-interface AccessibleButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
-  size?: 'default' | 'sm' | 'lg' | 'icon';
+interface AccessibleButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?:
+    | "default"
+    | "destructive"
+    | "outline"
+    | "secondary"
+    | "ghost"
+    | "link";
+  size?: "default" | "sm" | "lg" | "icon";
   shortcut?: string;
 }
 
@@ -205,17 +215,15 @@ export const AccessibleButton: React.FC<AccessibleButtonProps> = ({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium',
-        'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-        'disabled:pointer-events-none disabled:opacity-50',
-        className
+        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium",
+        "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "disabled:pointer-events-none disabled:opacity-50",
+        className,
       )}
       {...props}
     >
       {children}
-      {shortcut && (
-        <span className="sr-only">Shortcut: {shortcut}</span>
-      )}
+      {shortcut && <span className="sr-only">Shortcut: {shortcut}</span>}
     </button>
   );
 };
@@ -226,7 +234,12 @@ export const KeyboardHint: React.FC<{
   description: string;
   className?: string;
 }> = ({ keys, description, className }) => (
-  <div className={cn('flex items-center gap-2 text-xs text-muted-foreground', className)}>
+  <div
+    className={cn(
+      "flex items-center gap-2 text-xs text-muted-foreground",
+      className,
+    )}
+  >
     <div className="flex items-center gap-1">
       {keys.map((key, index) => (
         <React.Fragment key={key}>
@@ -245,12 +258,15 @@ export const KeyboardHint: React.FC<{
 export const KeyboardShortcutsHelp: React.FC<{
   shortcuts: { keys: string[]; description: string; category?: string }[];
 }> = ({ shortcuts }) => {
-  const categories = shortcuts.reduce((acc, shortcut) => {
-    const category = shortcut.category || 'General';
-    if (!acc[category]) acc[category] = [];
-    acc[category].push(shortcut);
-    return acc;
-  }, {} as Record<string, typeof shortcuts>);
+  const categories = shortcuts.reduce(
+    (acc, shortcut) => {
+      const category = shortcut.category || "General";
+      if (!acc[category]) acc[category] = [];
+      acc[category].push(shortcut);
+      return acc;
+    },
+    {} as Record<string, typeof shortcuts>,
+  );
 
   return (
     <div className="space-y-6">

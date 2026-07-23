@@ -73,20 +73,25 @@ serve(async (req) => {
       application_id: payload.application_id,
       candidate_email: payload.candidate_email,
       status_change: `${payload.old_status} -> ${payload.new_status}`,
-      template_code: payload.template_code
+      template_code: payload.template_code,
     });
 
     // Validate required fields
-    if (!payload.candidate_email || !payload.template_code || !payload.application_id) {
+    if (
+      !payload.candidate_email ||
+      !payload.template_code ||
+      !payload.application_id
+    ) {
       return new Response(
         JSON.stringify({
           success: false,
-          error: "Missing required fields: candidate_email, template_code, application_id",
+          error:
+            "Missing required fields: candidate_email, template_code, application_id",
         }),
         {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
@@ -95,8 +100,13 @@ serve(async (req) => {
       .from("app_config")
       .select("key, value")
       .in("key", [
-        "smtp_host", "smtp_port", "smtp_secure", "smtp_username",
-        "smtp_password", "smtp_from_email", "smtp_from_name"
+        "smtp_host",
+        "smtp_port",
+        "smtp_secure",
+        "smtp_username",
+        "smtp_password",
+        "smtp_from_email",
+        "smtp_from_name",
       ]);
 
     if (configError || !smtpConfigs || smtpConfigs.length === 0) {
@@ -109,19 +119,25 @@ serve(async (req) => {
         {
           status: 404,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
     // Convert configs array to object
     const configObj: Record<string, string> = {};
-    smtpConfigs.forEach(config => {
+    smtpConfigs.forEach((config) => {
       configObj[config.key] = config.value;
     });
 
     // Validate required configs
-    const requiredKeys = ["smtp_host", "smtp_port", "smtp_username", "smtp_password", "smtp_from_email"];
-    const missingKeys = requiredKeys.filter(key => !configObj[key]);
+    const requiredKeys = [
+      "smtp_host",
+      "smtp_port",
+      "smtp_username",
+      "smtp_password",
+      "smtp_from_email",
+    ];
+    const missingKeys = requiredKeys.filter((key) => !configObj[key]);
 
     if (missingKeys.length > 0) {
       console.error("❌ Missing SMTP configs:", missingKeys);
@@ -133,7 +149,7 @@ serve(async (req) => {
         {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
@@ -145,9 +161,9 @@ serve(async (req) => {
       smtp_username: configObj.smtp_username,
       smtp_password: configObj.smtp_password,
       smtp_from_email: configObj.smtp_from_email,
-      smtp_from_name: configObj.smtp_from_name || 'HR System',
-      smtp_use_tls: configObj.smtp_secure !== 'true', // TLS when not SSL
-      smtp_use_ssl: configObj.smtp_secure === 'true',
+      smtp_from_name: configObj.smtp_from_name || "HR System",
+      smtp_use_tls: configObj.smtp_secure !== "true", // TLS when not SSL
+      smtp_use_ssl: configObj.smtp_secure === "true",
     };
 
     console.log("✅ SMTP config loaded from standard keys");
@@ -161,7 +177,11 @@ serve(async (req) => {
       .single();
 
     if (templateError || !template) {
-      console.error("❌ Email template not found:", payload.template_code, templateError);
+      console.error(
+        "❌ Email template not found:",
+        payload.template_code,
+        templateError,
+      );
       return new Response(
         JSON.stringify({
           success: false,
@@ -170,32 +190,37 @@ serve(async (req) => {
         {
           status: 404,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
     // Build template variables based on payload
     const templateVariables: Record<string, string> = {
-      candidateName: payload.candidate_name || '',
-      candidateTitle: 'Anh/Chị',
-      position: payload.position || '',
-      interviewDate: payload.interview_date || '',
-      interviewTime: payload.interview_date ? new Date(payload.interview_date).toLocaleTimeString('vi-VN') : '',
-      interviewLocation: payload.interview_location || '',
-      interviewer: payload.interviewer || '',
-      contactPerson: payload.hr_handler || 'Bộ phận Nhân sự',
-      contactPhone: payload.candidate_phone || '',
-      companyName: '',
-      companyEmail: emailConfig.smtp_from_email || '',
-      companyWebsite: '',
-      startDate: payload.start_date || '',
-      salary: payload.salary_offer || '',
-      workLocation: payload.interview_location || '',
-      department: payload.department || ''
+      candidateName: payload.candidate_name || "",
+      candidateTitle: "Anh/Chị",
+      position: payload.position || "",
+      interviewDate: payload.interview_date || "",
+      interviewTime: payload.interview_date
+        ? new Date(payload.interview_date).toLocaleTimeString("vi-VN")
+        : "",
+      interviewLocation: payload.interview_location || "",
+      interviewer: payload.interviewer || "",
+      contactPerson: payload.hr_handler || "Bộ phận Nhân sự",
+      contactPhone: payload.candidate_phone || "",
+      companyName: "",
+      companyEmail: emailConfig.smtp_from_email || "",
+      companyWebsite: "",
+      startDate: payload.start_date || "",
+      salary: payload.salary_offer || "",
+      workLocation: payload.interview_location || "",
+      department: payload.department || "",
     };
 
     // Process template content with variables
-    const processedContent = processTemplateContent(template, templateVariables);
+    const processedContent = processTemplateContent(
+      template,
+      templateVariables,
+    );
 
     // Send email using SMTP
     const emailResult = await sendSMTPEmail(emailConfig, {
@@ -224,7 +249,7 @@ serve(async (req) => {
       console.log("✅ Email sent successfully:", {
         recipient: payload.candidate_email,
         template: payload.template_code,
-        messageId: emailResult.messageId
+        messageId: emailResult.messageId,
       });
 
       return new Response(
@@ -238,7 +263,7 @@ serve(async (req) => {
         {
           status: 200,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     } else {
       // Log failed email
@@ -267,7 +292,7 @@ serve(async (req) => {
         {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
   } catch (error) {
@@ -280,7 +305,7 @@ serve(async (req) => {
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      },
     );
   }
 });
@@ -288,10 +313,13 @@ serve(async (req) => {
 /**
  * Process template content with variables
  */
-function processTemplateContent(template: EmailTemplate, variables: Record<string, string>) {
-  let subject = template.subject || '';
-  let htmlContent = template.html_content || template.text_content || '';
-  let textContent = template.text_content || '';
+function processTemplateContent(
+  template: EmailTemplate,
+  variables: Record<string, string>,
+) {
+  let subject = template.subject || "";
+  let htmlContent = template.html_content || template.text_content || "";
+  let textContent = template.text_content || "";
 
   console.log("📧 Processing template:", {
     templateId: template.id,
@@ -299,7 +327,7 @@ function processTemplateContent(template: EmailTemplate, variables: Record<strin
     hasHtmlContent: !!template.html_content,
     hasTextContent: !!template.text_content,
     htmlContentLength: htmlContent.length,
-    textContentLength: textContent.length
+    textContentLength: textContent.length,
   });
 
   // Ensure we have content
@@ -312,19 +340,23 @@ function processTemplateContent(template: EmailTemplate, variables: Record<strin
   for (const [key, value] of Object.entries(variables)) {
     const placeholder = `{{${key}}}`;
     // Escape special regex characters
-    const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(escapedPlaceholder, 'g');
+    const escapedPlaceholder = placeholder.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&",
+    );
+    const regex = new RegExp(escapedPlaceholder, "g");
 
-    subject = subject.replace(regex, value || '');
-    htmlContent = htmlContent.replace(regex, value || '');
-    textContent = textContent.replace(regex, value || '');
+    subject = subject.replace(regex, value || "");
+    htmlContent = htmlContent.replace(regex, value || "");
+    textContent = textContent.replace(regex, value || "");
   }
 
   console.log("📧 Processed template content:", {
     subjectLength: subject.length,
     htmlContentLength: htmlContent.length,
     textContentLength: textContent.length,
-    contentPreview: htmlContent.substring(0, 200) + (htmlContent.length > 200 ? '...' : '')
+    contentPreview:
+      htmlContent.substring(0, 200) + (htmlContent.length > 200 ? "..." : ""),
   });
 
   return {
@@ -339,7 +371,7 @@ function processTemplateContent(template: EmailTemplate, variables: Record<strin
  */
 async function sendSMTPEmail(
   config: SMTPConfig,
-  email: { to: string; subject: string; body: string; isHtml: boolean }
+  email: { to: string; subject: string; body: string; isHtml: boolean },
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
     console.log("📧 Sending email via SMTP:", {
@@ -353,20 +385,23 @@ async function sendSMTPEmail(
     });
 
     // Call the existing send-direct-email function
-    const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-direct-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+    const response = await fetch(
+      `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-direct-email`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+        },
+        body: JSON.stringify({
+          to: email.to,
+          subject: email.subject,
+          body: email.body,
+          isHtml: email.isHtml,
+          configId: config.id,
+        }),
       },
-      body: JSON.stringify({
-        to: email.to,
-        subject: email.subject,
-        body: email.body,
-        isHtml: email.isHtml,
-        configId: config.id,
-      }),
-    });
+    );
 
     if (response.ok) {
       const result = await response.json();

@@ -2,7 +2,9 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import CandidateSourceService, { CandidateSource } from "@/services/candidateSourceService";
+import CandidateSourceService, {
+  CandidateSource,
+} from "@/services/candidateSourceService";
 import {
   Dialog,
   DialogContent,
@@ -152,7 +154,8 @@ export function AddCandidateDialog({
         setPositionOptions(positionsResult.data || []);
 
         // Set default source to WEBSITE or first available source
-        const defaultSource = sources.find(s => s.code === "WEBSITE") || sources[0];
+        const defaultSource =
+          sources.find((s) => s.code === "WEBSITE") || sources[0];
         if (defaultSource && !watchedSource) {
           setValue("source", defaultSource.code);
         }
@@ -394,7 +397,10 @@ export function AddCandidateDialog({
                 </SelectTrigger>
                 <SelectContent>
                   {positionOptions.map((option) => (
-                    <SelectItem key={option.position_code} value={option.position_name}>
+                    <SelectItem
+                      key={option.position_code}
+                      value={option.position_name}
+                    >
                       {option.position_name}
                     </SelectItem>
                   ))}

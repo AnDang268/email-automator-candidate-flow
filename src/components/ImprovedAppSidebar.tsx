@@ -12,19 +12,42 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
-  Home, Users, UserSearch, LogOut, Vote,
-  BarChart3, Settings, Award, UserPlus, FileText,
-  Zap, Package, FileText as FileContract, Network as NetworkIcon,
-  FolderKanban, Calendar as CalendarIcon, ClipboardCheck,
-  Mail, Upload, Route, Wrench, TrendingUp, Star, BookOpen,
-  Store, Database
+  Home,
+  Users,
+  UserSearch,
+  LogOut,
+  Vote,
+  BarChart3,
+  Settings,
+  Award,
+  UserPlus,
+  FileText,
+  Zap,
+  Package,
+  FileText as FileContract,
+  Network as NetworkIcon,
+  FolderKanban,
+  Calendar as CalendarIcon,
+  ClipboardCheck,
+  Mail,
+  Upload,
+  Route,
+  Wrench,
+  TrendingUp,
+  Star,
+  BookOpen,
+  Store,
+  Database,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useWikiPermissions } from "@/hooks/useWikiPermissions";
 import { useState, useEffect } from "react";
-import { DashboardStatsService, DashboardStats } from "@/services/dashboardStatsService";
+import {
+  DashboardStatsService,
+  DashboardStats,
+} from "@/services/dashboardStatsService";
 import { APP_INFO } from "@/config/constants";
 
 // Menu configuration with permission-based access control
@@ -38,8 +61,8 @@ const menuConfig = [
         icon: Home,
         description: "Tổng quan hệ thống",
         permissionCheck: "always", // Always visible
-      }
-    ]
+      },
+    ],
   },
   {
     group: "Quản lý ứng viên",
@@ -64,8 +87,8 @@ const menuConfig = [
         icon: FileText,
         description: "Nhập từ file",
         permissionCheck: "importCandidates",
-      }
-    ]
+      },
+    ],
   },
   {
     group: "Hệ thống Voting",
@@ -75,14 +98,14 @@ const menuConfig = [
         url: "/voting",
         icon: Vote,
         description: "Bảng điều khiển voting",
-        permissionCheck: "canViewVoteShow"
+        permissionCheck: "canViewVoteShow",
       },
       {
         title: "Quản lý Voting",
         url: "/voting/admin",
         icon: Settings,
         description: "Cấu hình và quản lý",
-        permissionCheck: "canManageVoteShow"
+        permissionCheck: "canManageVoteShow",
       },
       {
         title: "Kết quả",
@@ -96,9 +119,9 @@ const menuConfig = [
         url: "/voting/analytics",
         icon: BarChart3,
         description: "Phân tích dữ liệu",
-        permissionCheck: "canManageVoteShow"
-      }
-    ]
+        permissionCheck: "canManageVoteShow",
+      },
+    ],
   },
   {
     group: "Báo cáo & Phân tích",
@@ -116,8 +139,8 @@ const menuConfig = [
         icon: ClipboardCheck,
         description: "Báo cáo đánh giá ứng viên",
         permissionCheck: "viewEvaluation",
-      }
-    ]
+      },
+    ],
   },
   {
     group: "Quản lý tài sản & Hạ tầng",
@@ -149,8 +172,8 @@ const menuConfig = [
         icon: FolderKanban,
         description: "Quản lý tài nguyên",
         permissionCheck: "viewUserResources",
-      }
-    ]
+      },
+    ],
   },
   {
     group: "Lịch & Phỏng vấn",
@@ -175,8 +198,8 @@ const menuConfig = [
         icon: Star,
         description: "Đánh giá ứng viên",
         permissionCheck: "viewEvaluation",
-      }
-    ]
+      },
+    ],
   },
   {
     group: "Kiến thức & Tài liệu",
@@ -194,8 +217,8 @@ const menuConfig = [
         icon: Settings,
         description: "Quản trị nội dung Wiki",
         permissionCheck: "canAccessWikiAdmin",
-      }
-    ]
+      },
+    ],
   },
   {
     group: "Quản trị hệ thống",
@@ -233,7 +256,7 @@ const menuConfig = [
       //   url: "/warehouses",
       //   icon: Store,
       //   description: "Quản lý danh sách kho",
-      //   permissionCheck: "viewSystemConfig", 
+      //   permissionCheck: "viewSystemConfig",
       // },
       {
         title: "Cấu hình Email",
@@ -255,9 +278,9 @@ const menuConfig = [
         icon: Route,
         description: "Quản lý routing templates",
         permissionCheck: "viewRoutingTemplates",
-      }
-    ]
-  }
+      },
+    ],
+  },
 ];
 
 export function ImprovedAppSidebar() {
@@ -267,7 +290,11 @@ export function ImprovedAppSidebar() {
   const { can } = usePermissions();
   const wikiPermissions = useWikiPermissions();
   const { toast } = useToast();
-  const [stats, setStats] = useState<DashboardStats>({ candidates: 0, applications: 0, voting: 0 });
+  const [stats, setStats] = useState<DashboardStats>({
+    candidates: 0,
+    applications: 0,
+    voting: 0,
+  });
   const [isLoadingStats, setIsLoadingStats] = useState(true);
 
   const currentPath = location.pathname;
@@ -281,7 +308,7 @@ export function ImprovedAppSidebar() {
         const realStats = await DashboardStatsService.getDashboardStats();
         setStats(realStats);
       } catch (error) {
-        console.error('Error loading dashboard stats:', error);
+        console.error("Error loading dashboard stats:", error);
         // Keep default values on error
       } finally {
         setIsLoadingStats(false);
@@ -291,9 +318,11 @@ export function ImprovedAppSidebar() {
     fetchStats();
 
     // Set up real-time subscription
-    const unsubscribe = DashboardStatsService.subscribeToStatsUpdates((newStats) => {
-      setStats(newStats);
-    });
+    const unsubscribe = DashboardStatsService.subscribeToStatsUpdates(
+      (newStats) => {
+        setStats(newStats);
+      },
+    );
 
     return () => {
       unsubscribe();
@@ -329,7 +358,7 @@ export function ImprovedAppSidebar() {
       : "hover:bg-accent/50 transition-colors";
 
   // Filter menu items based on actual permissions
-  const getVisibleMenuItems = (items: typeof menuConfig[0]['items']) => {
+  const getVisibleMenuItems = (items: (typeof menuConfig)[0]["items"]) => {
     return items.filter((item) => {
       const check = item.permissionCheck;
 
@@ -392,8 +421,10 @@ export function ImprovedAppSidebar() {
         viewSystemDebug: can.viewSystemDebug,
 
         // Wiki Portal
-        canAccessWiki: () => wikiPermissions.permissions?.canAccessWiki || false,
-        canAccessWikiAdmin: () => wikiPermissions.permissions?.canAccessAdmin || false,
+        canAccessWiki: () =>
+          wikiPermissions.permissions?.canAccessWiki || false,
+        canAccessWikiAdmin: () =>
+          wikiPermissions.permissions?.canAccessAdmin || false,
 
         // Admin features (fallback)
         accessAdminFeatures: can.accessAdminFeatures,
@@ -412,24 +443,24 @@ export function ImprovedAppSidebar() {
 
   const getRoleIcon = (roleCode: string) => {
     const icons = {
-      'super_admin': '👑',
-      'hr_admin': '🛡️',
-      'hr_manager': '👨‍💼',
-      'hr_staff': '👥',
-      'vote_show_admin': '🎭'
+      super_admin: "👑",
+      hr_admin: "🛡️",
+      hr_manager: "👨‍💼",
+      hr_staff: "👥",
+      vote_show_admin: "🎭",
     };
-    return icons[roleCode as keyof typeof icons] || '👀';
+    return icons[roleCode as keyof typeof icons] || "👀";
   };
 
   const getRoleLabel = (roleCode: string) => {
     const labels = {
-      'super_admin': 'Super Admin',
-      'hr_admin': 'HR Admin',
-      'hr_manager': 'HR Manager',
-      'hr_staff': 'HR Staff',
-      'vote_show_admin': 'Vote Admin'
+      super_admin: "Super Admin",
+      hr_admin: "HR Admin",
+      hr_manager: "HR Manager",
+      hr_staff: "HR Staff",
+      vote_show_admin: "Vote Admin",
     };
-    return labels[roleCode as keyof typeof labels] || 'Viewer';
+    return labels[roleCode as keyof typeof labels] || "Viewer";
   };
 
   return (
@@ -503,7 +534,9 @@ export function ImprovedAppSidebar() {
                               {!isCollapsed && (
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center justify-between">
-                                    <span className="font-medium">{item.title}</span>
+                                    <span className="font-medium">
+                                      {item.title}
+                                    </span>
                                     {/* Badge removed - no longer needed */}
                                   </div>
                                   <p className="text-xs text-muted-foreground truncate">
@@ -530,7 +563,7 @@ export function ImprovedAppSidebar() {
               <div className="mb-4 p-3 rounded-xl bg-white shadow-sm border">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="w-10 h-10 bg-gradient-to-r from-red-500 to-red-600 rounded-full flex items-center justify-center text-white font-bold">
-                    {profile?.full_name?.charAt(0) || 'U'}
+                    {profile?.full_name?.charAt(0) || "U"}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold truncate">
@@ -538,17 +571,19 @@ export function ImprovedAppSidebar() {
                     </p>
                     <div className="flex items-center gap-1">
                       <span className="text-lg">
-                        {getRoleIcon(profile?.role_code || 'viewer')}
+                        {getRoleIcon(profile?.role_code || "viewer")}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {getRoleLabel(profile?.role_code || 'viewer')}
+                        {getRoleLabel(profile?.role_code || "viewer")}
                       </span>
                     </div>
                   </div>
                 </div>
 
                 {/* Quick Actions */}
-                <div className={`grid ${can.canViewVoteShow() ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
+                <div
+                  className={`grid ${can.canViewVoteShow() ? "grid-cols-2" : "grid-cols-1"} gap-2`}
+                >
                   <NavLink
                     to="/?action=add-candidate"
                     className="text-center py-2 px-3 bg-blue-50 hover:bg-blue-100 rounded-lg text-blue-700 transition-colors"

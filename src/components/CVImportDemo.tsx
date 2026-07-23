@@ -1,20 +1,26 @@
 /**
  * 📄 CV Import with Storage Options Demo
- * 
+ *
  * Standalone demo để test ImportCandidatesDialog với các options lưu trữ CV
  */
 
-import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { ImportCandidatesDialog } from './ImportCandidatesDialog';
-import { FileText, Upload, Info } from 'lucide-react';
+import { useState } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ImportCandidatesDialog } from "./ImportCandidatesDialog";
+import { FileText, Upload, Info } from "lucide-react";
 
 export default function CVImportDemo() {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
 
   const handleImportComplete = () => {
-    console.log('Import completed');
+    console.log("Import completed");
     // Callback khi import xong
   };
 
@@ -27,7 +33,8 @@ export default function CVImportDemo() {
             CV Import với Storage Options Demo
           </CardTitle>
           <CardDescription>
-            Test chức năng import CV với 3 tùy chọn lưu trữ: Auto Upload, External URL, và No Storage
+            Test chức năng import CV với 3 tùy chọn lưu trữ: Auto Upload,
+            External URL, và No Storage
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -37,10 +44,13 @@ export default function CVImportDemo() {
               <CardContent className="p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                  <span className="font-medium text-green-800">Auto Upload</span>
+                  <span className="font-medium text-green-800">
+                    Auto Upload
+                  </span>
                 </div>
                 <p className="text-sm text-green-700">
-                  File CV được upload lên Supabase Storage. Ổn định, không lo link hết hạn.
+                  File CV được upload lên Supabase Storage. Ổn định, không lo
+                  link hết hạn.
                 </p>
               </CardContent>
             </Card>
@@ -49,7 +59,9 @@ export default function CVImportDemo() {
               <CardContent className="p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                  <span className="font-medium text-blue-800">External URL</span>
+                  <span className="font-medium text-blue-800">
+                    External URL
+                  </span>
                 </div>
                 <p className="text-sm text-blue-700">
                   Lưu link CV từ Google Drive, Dropbox. Tiết kiệm storage.

@@ -1,24 +1,24 @@
 /**
  * 🚨 Emergency Auth Checker
- * 
+ *
  * Component để debug auth issues và provide emergency access
  */
 
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { 
-  AlertTriangle, 
-  User, 
-  Shield, 
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import {
+  AlertTriangle,
+  User,
+  Shield,
   Database,
   RefreshCw,
   Eye,
-  Settings
-} from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+  Settings,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface AuthStatus {
   hasUsers: boolean;
@@ -41,8 +41,8 @@ export default function EmergencyAuthChecker() {
     setLoading(true);
     try {
       // Check auth health
-      const { data: healthData, error: healthError } = await supabase
-        .rpc('auth_health_check');
+      const { data: healthData, error: healthError } =
+        await supabase.rpc("auth_health_check");
 
       if (healthError) {
         throw healthError;
@@ -52,17 +52,16 @@ export default function EmergencyAuthChecker() {
         hasUsers: healthData.user_count > 0,
         currentUser: healthData.current_user_id,
         profileCount: healthData.profile_count,
-        authWorking: healthData.auth_working
+        authWorking: healthData.auth_working,
       });
-
     } catch (error) {
-      console.error('Auth status check failed:', error);
+      console.error("Auth status check failed:", error);
       setAuthStatus({
         hasUsers: false,
         currentUser: null,
         profileCount: 0,
         authWorking: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Unknown error",
       });
     } finally {
       setLoading(false);
@@ -70,23 +69,26 @@ export default function EmergencyAuthChecker() {
   };
 
   const enableDebugMode = () => {
-    localStorage.setItem('auth_debug_mode', 'true');
+    localStorage.setItem("auth_debug_mode", "true");
     setDebugMode(true);
     // Reload page to activate debug mode
-    window.location.search = '?debug=true';
+    window.location.search = "?debug=true";
   };
 
   const goToAuth = () => {
-    window.location.href = '/auth';
+    window.location.href = "/auth";
   };
 
   const goToSupabaseDashboard = () => {
-    window.open('https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf/auth/users', '_blank');
+    window.open(
+      "https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf/auth/users",
+      "_blank",
+    );
   };
 
   useEffect(() => {
     checkAuthStatus();
-    setDebugMode(localStorage.getItem('auth_debug_mode') === 'true');
+    setDebugMode(localStorage.getItem("auth_debug_mode") === "true");
   }, []);
 
   if (loading) {
@@ -121,22 +123,30 @@ export default function EmergencyAuthChecker() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span>Authentication Status:</span>
-                  <Badge variant={authStatus?.authWorking ? "default" : "destructive"}>
-                    {authStatus?.authWorking ? 'Working' : 'Failed'}
+                  <Badge
+                    variant={
+                      authStatus?.authWorking ? "default" : "destructive"
+                    }
+                  >
+                    {authStatus?.authWorking ? "Working" : "Failed"}
                   </Badge>
                 </div>
-                
+
                 <div className="flex items-center justify-between">
                   <span>Users in System:</span>
-                  <Badge variant={authStatus?.hasUsers ? "default" : "secondary"}>
-                    {authStatus?.hasUsers ? 'Yes' : 'No Users'}
+                  <Badge
+                    variant={authStatus?.hasUsers ? "default" : "secondary"}
+                  >
+                    {authStatus?.hasUsers ? "Yes" : "No Users"}
                   </Badge>
                 </div>
-                
+
                 <div className="flex items-center justify-between">
                   <span>Current User:</span>
-                  <Badge variant={authStatus?.currentUser ? "default" : "secondary"}>
-                    {authStatus?.currentUser ? 'Logged In' : 'Not Logged In'}
+                  <Badge
+                    variant={authStatus?.currentUser ? "default" : "secondary"}
+                  >
+                    {authStatus?.currentUser ? "Logged In" : "Not Logged In"}
                   </Badge>
                 </div>
 
@@ -165,8 +175,9 @@ export default function EmergencyAuthChecker() {
             <Alert>
               <Eye className="h-4 w-4" />
               <AlertDescription>
-                <strong>Debug Mode Active:</strong> Emergency authentication bypass is enabled.
-                You can access the application without real authentication.
+                <strong>Debug Mode Active:</strong> Emergency authentication
+                bypass is enabled. You can access the application without real
+                authentication.
               </AlertDescription>
             </Alert>
           )}
@@ -190,18 +201,22 @@ export default function EmergencyAuthChecker() {
             )}
 
             {/* Debug mode toggle */}
-            <Button 
-              onClick={enableDebugMode} 
+            <Button
+              onClick={enableDebugMode}
               variant={debugMode ? "secondary" : "outline"}
               className="w-full"
               disabled={debugMode}
             >
               <Settings className="h-4 w-4 mr-2" />
-              {debugMode ? 'Debug Mode Active' : 'Enable Debug Mode'}
+              {debugMode ? "Debug Mode Active" : "Enable Debug Mode"}
             </Button>
 
             {/* Refresh status */}
-            <Button onClick={checkAuthStatus} variant="outline" className="w-full">
+            <Button
+              onClick={checkAuthStatus}
+              variant="outline"
+              className="w-full"
+            >
               <RefreshCw className="h-4 w-4 mr-2" />
               Refresh Status
             </Button>
@@ -209,7 +224,9 @@ export default function EmergencyAuthChecker() {
 
           {/* Instructions */}
           <div className="text-sm text-gray-600 space-y-2">
-            <p><strong>Quick Fixes:</strong></p>
+            <p>
+              <strong>Quick Fixes:</strong>
+            </p>
             <ul className="list-disc list-inside space-y-1">
               <li>If no users exist: Create a user in Supabase Dashboard</li>
               <li>If users exist: Try logging in via the Auth page</li>

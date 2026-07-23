@@ -75,10 +75,16 @@ export class CVDataExtractorUtils {
         const low = parseInt(match[1]);
         const high = parseInt(match[2]);
 
-        if (!isNaN(low) && !isNaN(high) && low > 0 && high > low && high <= 200) {
+        if (
+          !isNaN(low) &&
+          !isNaN(high) &&
+          low > 0 &&
+          high > low &&
+          high <= 200
+        ) {
           return {
             salaryLow: low * 1000000,
-            salaryHigh: high * 1000000
+            salaryHigh: high * 1000000,
           };
         }
       }
@@ -98,7 +104,7 @@ export class CVDataExtractorUtils {
         if (!isNaN(salary) && salary > 0 && salary <= 200) {
           return {
             salaryLow: Math.floor(salary * 1000000 * 0.8), // 80% as low range
-            salaryHigh: salary * 1000000
+            salaryHigh: salary * 1000000,
           };
         }
       }
@@ -131,7 +137,7 @@ export class CVDataExtractorUtils {
       if (match && match[1]) {
         const objectives = match[1]
           .trim()
-          .replace(/\s+/g, ' ')
+          .replace(/\s+/g, " ")
           .substring(0, 500); // Limit length
 
         if (objectives.length > 20) {
@@ -164,10 +170,7 @@ export class CVDataExtractorUtils {
     for (const pattern of patterns) {
       const match = text.match(pattern);
       if (match && match[1]) {
-        const skills = match[1]
-          .trim()
-          .replace(/\s+/g, ' ')
-          .substring(0, 1000);
+        const skills = match[1].trim().replace(/\s+/g, " ").substring(0, 1000);
 
         if (skills.length > 10) {
           return skills;
@@ -186,11 +189,11 @@ export class CVDataExtractorUtils {
    * calculateCareerLevel(5) → "senior"
    */
   static calculateCareerLevel(experienceYears: number): string {
-    if (experienceYears >= 10) return 'expert';
-    if (experienceYears >= 5) return 'senior';
-    if (experienceYears >= 2) return 'mid';
-    if (experienceYears >= 1) return 'junior';
-    return 'intern';
+    if (experienceYears >= 10) return "expert";
+    if (experienceYears >= 5) return "senior";
+    if (experienceYears >= 2) return "mid";
+    if (experienceYears >= 1) return "junior";
+    return "intern";
   }
 
   /**
@@ -204,18 +207,21 @@ export class CVDataExtractorUtils {
     if (!text) return undefined;
 
     const levels = [
-      { keywords: ['tiến sĩ', 'phd', 'doctorate'], level: 'doctorate' },
-      { keywords: ['thạc sĩ', 'master', 'mba'], level: 'master' },
-      { keywords: ['đại học', 'cử nhân', 'bachelor', 'degree'], level: 'bachelor' },
-      { keywords: ['cao đẳng', 'college', 'associate'], level: 'associate' },
-      { keywords: ['trung cấp', 'vocational'], level: 'vocational' },
-      { keywords: ['thpt', 'high school'], level: 'high_school' },
+      { keywords: ["tiến sĩ", "phd", "doctorate"], level: "doctorate" },
+      { keywords: ["thạc sĩ", "master", "mba"], level: "master" },
+      {
+        keywords: ["đại học", "cử nhân", "bachelor", "degree"],
+        level: "bachelor",
+      },
+      { keywords: ["cao đẳng", "college", "associate"], level: "associate" },
+      { keywords: ["trung cấp", "vocational"], level: "vocational" },
+      { keywords: ["thpt", "high school"], level: "high_school" },
     ];
 
     const lowerText = text.toLowerCase();
 
     for (const { keywords, level } of levels) {
-      if (keywords.some(keyword => lowerText.includes(keyword))) {
+      if (keywords.some((keyword) => lowerText.includes(keyword))) {
         return level;
       }
     }
@@ -230,11 +236,13 @@ export class CVDataExtractorUtils {
    * parseSkills(['Excel', 'SAP', 'Kế toán']) → "Excel, SAP, Kế toán"
    * parseSkills("Excel, SAP, Kế toán") → "Excel, SAP, Kế toán"
    */
-  static parseSkills(skills: string[] | string | undefined): string | undefined {
+  static parseSkills(
+    skills: string[] | string | undefined,
+  ): string | undefined {
     if (!skills) return undefined;
 
     if (Array.isArray(skills)) {
-      return skills.filter(s => s && s.length > 0).join(', ');
+      return skills.filter((s) => s && s.length > 0).join(", ");
     }
 
     return skills;
@@ -257,13 +265,13 @@ export class CVDataExtractorUtils {
     hasObjectives: boolean;
   }): number {
     const weights = {
-      hasName: 20,      // CRITICAL
-      hasEmail: 15,     // CRITICAL
-      hasPhone: 15,     // CRITICAL
+      hasName: 20, // CRITICAL
+      hasEmail: 15, // CRITICAL
+      hasPhone: 15, // CRITICAL
       hasExperience: 15, // HIGH
       hasEducation: 10, // HIGH
-      hasSkills: 10,    // MEDIUM
-      hasSalary: 10,    // MEDIUM
+      hasSkills: 10, // MEDIUM
+      hasSalary: 10, // MEDIUM
       hasObjectives: 5, // LOW
     };
 
@@ -296,7 +304,8 @@ export class CVDataExtractorUtils {
       hasPhone: !!data.phone,
       hasExperience: (data.experience_years || data.experience || 0) > 0,
       hasSalary: !!data.salary_expectation_low || !!data.salary,
-      hasSkills: !!data.skills || (data.parsed_skills && data.parsed_skills.length > 0),
+      hasSkills:
+        !!data.skills || (data.parsed_skills && data.parsed_skills.length > 0),
       hasEducation: !!data.education,
       hasObjectives: !!data.career_objectives || !!data.summary,
     };
@@ -306,17 +315,19 @@ export class CVDataExtractorUtils {
     const warnings: string[] = [];
 
     // Check critical fields
-    if (!qualityData.hasName) missingFields.push('Tên ứng viên');
+    if (!qualityData.hasName) missingFields.push("Tên ứng viên");
     if (!qualityData.hasEmail && !qualityData.hasPhone) {
-      warnings.push('Thiếu cả email và phone - cần ít nhất 1 trong 2');
+      warnings.push("Thiếu cả email và phone - cần ít nhất 1 trong 2");
     }
 
     // Check important fields
-    if (!qualityData.hasExperience) warnings.push('Thiếu thông tin kinh nghiệm');
-    if (!qualityData.hasEducation) warnings.push('Thiếu thông tin học vấn');
+    if (!qualityData.hasExperience)
+      warnings.push("Thiếu thông tin kinh nghiệm");
+    if (!qualityData.hasEducation) warnings.push("Thiếu thông tin học vấn");
 
     return {
-      isValid: qualityData.hasName && (qualityData.hasEmail || qualityData.hasPhone),
+      isValid:
+        qualityData.hasName && (qualityData.hasEmail || qualityData.hasPhone),
       score,
       missingFields,
       warnings,

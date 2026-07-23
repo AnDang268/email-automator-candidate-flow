@@ -6,7 +6,7 @@
  * @version 1.1.0 - Production Ready
  */
 
-import { ContractsManager } from '@/components/ContractsManager';
+import { ContractsManager } from "@/components/ContractsManager";
 import { PageHeader } from "@/components/ui/responsive-layout";
 import { useTranslation } from "react-i18next";
 
@@ -17,11 +17,14 @@ export default function ContractManagement() {
     <div className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] w-full bg-white/80 backdrop-blur-md border-b">
         <PageHeader
-          title={"📄 " + (t('sidebar.menu.Contracts') || "Contract Management")}
+          title={"📄 " + (t("sidebar.menu.Contracts") || "Contract Management")}
           showBack={false}
           breadcrumbs={[
-            { label: t('common.home') || "Home", href: "/" },
-            { label: t('sidebar.menu.Contracts') || "Contracts", href: "/contracts" }
+            { label: t("common.home") || "Home", href: "/" },
+            {
+              label: t("sidebar.menu.Contracts") || "Contracts",
+              href: "/contracts",
+            },
           ]}
         />
       </div>

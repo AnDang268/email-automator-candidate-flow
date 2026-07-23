@@ -1,58 +1,58 @@
 /**
  * 🔗 System Config Link Component
- * 
+ *
  * Component link gọn nhẹ để dẫn tới System Admin configuration
  */
 
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Settings, ArrowRight, Wrench, Mail, Brain } from 'lucide-react';
+import React from "react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Settings, ArrowRight, Wrench, Mail, Brain } from "lucide-react";
 
 interface SystemConfigLinkProps {
-  type?: 'button' | 'alert' | 'inline';
-  variant?: 'default' | 'outline' | 'ghost' | 'link';
-  size?: 'sm' | 'default' | 'lg';
-  configType?: 'all' | 'email' | 'ai';
+  type?: "button" | "alert" | "inline";
+  variant?: "default" | "outline" | "ghost" | "link";
+  size?: "sm" | "default" | "lg";
+  configType?: "all" | "email" | "ai";
   showIcon?: boolean;
   text?: string;
   className?: string;
 }
 
 const SystemConfigLink: React.FC<SystemConfigLinkProps> = ({
-  type = 'button',
-  variant = 'outline', 
-  size = 'default',
-  configType = 'all',
+  type = "button",
+  variant = "outline",
+  size = "default",
+  configType = "all",
   showIcon = true,
   text,
-  className = ''
+  className = "",
 }) => {
   // Config type specific settings
   const configSettings = {
     all: {
       icon: Settings,
-      defaultText: 'System Admin',
-      path: '/system-admin',
-      description: 'Cấu hình tập trung Email, AI, Database',
-      color: 'text-blue-600'
+      defaultText: "System Admin",
+      path: "/system-admin",
+      description: "Cấu hình tập trung Email, AI, Database",
+      color: "text-blue-600",
     },
     email: {
       icon: Mail,
-      defaultText: 'Cấu hình Email', 
-      path: '/system-admin',
-      description: 'Cấu hình SMTP và N8N cho gửi email',
-      color: 'text-green-600'
+      defaultText: "Cấu hình Email",
+      path: "/system-admin",
+      description: "Cấu hình SMTP và N8N cho gửi email",
+      color: "text-green-600",
     },
     ai: {
       icon: Brain,
-      defaultText: 'Cấu hình AI',
-      path: '/system-admin',
-      description: 'Cấu hình Gemini AI cho Smart Composer',
-      color: 'text-purple-600'
-    }
+      defaultText: "Cấu hình AI",
+      path: "/system-admin",
+      description: "Cấu hình Gemini AI cho Smart Composer",
+      color: "text-purple-600",
+    },
   };
 
   const config = configSettings[configType];
@@ -60,14 +60,9 @@ const SystemConfigLink: React.FC<SystemConfigLinkProps> = ({
   const displayText = text || config.defaultText;
 
   // Button type
-  if (type === 'button') {
+  if (type === "button") {
     return (
-      <Button 
-        variant={variant} 
-        size={size} 
-        asChild
-        className={className}
-      >
+      <Button variant={variant} size={size} asChild className={className}>
         <Link to={config.path} className="flex items-center gap-2">
           {showIcon && <Icon className="h-4 w-4" />}
           {displayText}
@@ -77,8 +72,8 @@ const SystemConfigLink: React.FC<SystemConfigLinkProps> = ({
     );
   }
 
-  // Alert type  
-  if (type === 'alert') {
+  // Alert type
+  if (type === "alert") {
     return (
       <Alert className={className}>
         <Icon className="h-4 w-4" />
@@ -101,7 +96,7 @@ const SystemConfigLink: React.FC<SystemConfigLinkProps> = ({
 
   // Inline type
   return (
-    <Link 
+    <Link
       to={config.path}
       className={`inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 hover:underline ${className}`}
     >

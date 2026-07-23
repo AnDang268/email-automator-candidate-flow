@@ -28,17 +28,17 @@ export class FileProcessingService {
     const lowerGender = gender.toLowerCase().trim();
     const genderMap: Record<string, string> = {
       // Vietnamese labels to codes
-      "nam": "male",
-      "nữ": "female",
-      "khác": "other",
+      nam: "male",
+      nữ: "female",
+      khác: "other",
       // English labels to codes
-      "male": "male",
-      "female": "female",
-      "other": "other",
+      male: "male",
+      female: "female",
+      other: "other",
       // Alternative spellings
-      "nu": "female",
+      nu: "female",
       "nam giới": "male",
-      "nữ giới": "female"
+      "nữ giới": "female",
     };
 
     return genderMap[lowerGender] || gender; // Return original if not found
@@ -62,13 +62,30 @@ export class FileProcessingService {
 
               // Extract data with multiple column name variations
               const parsedCandidate = {
-                full_name: (row.full_name || row["Full Name"] || row.name || "").trim(),
+                full_name: (
+                  row.full_name ||
+                  row["Full Name"] ||
+                  row.name ||
+                  ""
+                ).trim(),
                 email: (row.email || row.Email || "").trim(),
-                phone: (row.phone || row.Phone || row["Phone Number"] || "").trim(),
-                linkedin_url: (row.linkedin_url || row["LinkedIn URL"] || row.linkedin || "").trim(),
+                phone: (
+                  row.phone ||
+                  row.Phone ||
+                  row["Phone Number"] ||
+                  ""
+                ).trim(),
+                linkedin_url: (
+                  row.linkedin_url ||
+                  row["LinkedIn URL"] ||
+                  row.linkedin ||
+                  ""
+                ).trim(),
                 cv_url: (row.cv_url || row["CV URL"] || "").trim(),
                 source: (row.source || row.Source || "CV_UPLOAD").trim(),
-                gender: this.convertGenderToCode(row.gender || row.Gender || ""),
+                gender: this.convertGenderToCode(
+                  row.gender || row.Gender || "",
+                ),
                 status: (row.status || row.Status || "").trim(),
                 position: (row.position || row.Position || "").trim(),
               };
@@ -80,14 +97,18 @@ export class FileProcessingService {
               }
 
               if (!parsedCandidate.email) {
-                errors.push(`Dòng ${rowNumber}: Thiếu email cho ứng viên ${parsedCandidate.full_name}`);
+                errors.push(
+                  `Dòng ${rowNumber}: Thiếu email cho ứng viên ${parsedCandidate.full_name}`,
+                );
                 return;
               }
 
               // Basic email format validation
               const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
               if (!emailRegex.test(parsedCandidate.email)) {
-                errors.push(`Dòng ${rowNumber}: Email không hợp lệ cho ${parsedCandidate.full_name}: ${parsedCandidate.email}`);
+                errors.push(
+                  `Dòng ${rowNumber}: Email không hợp lệ cho ${parsedCandidate.full_name}: ${parsedCandidate.email}`,
+                );
                 return;
               }
 
@@ -256,13 +277,13 @@ export class FileProcessingService {
     let worksheetName = "Candidates"; // Default fallback
     try {
       const config = await appConfigService.getExcelConfig();
-      if (config.success && config.data['excel.default_sheet_name']) {
-        worksheetName = config.data['excel.default_sheet_name'];
+      if (config.success && config.data["excel.default_sheet_name"]) {
+        worksheetName = config.data["excel.default_sheet_name"];
       }
     } catch (error) {
-      console.warn('Failed to load Excel config for worksheet name:', error);
+      console.warn("Failed to load Excel config for worksheet name:", error);
     }
-    
+
     const worksheet = workbook.addWorksheet(worksheetName);
 
     // Define headers
@@ -304,8 +325,12 @@ export class FileProcessingService {
     // Auto-size columns using database configuration
     try {
       const config = await appConfigService.getExcelConfig();
-      const autoSizeColumns = config.success ? config.data['excel.auto_size_columns'] ?? true : true;
-      const maxColumnWidth = config.success ? config.data['excel.max_column_width'] ?? 50 : 50;
+      const autoSizeColumns = config.success
+        ? (config.data["excel.auto_size_columns"] ?? true)
+        : true;
+      const maxColumnWidth = config.success
+        ? (config.data["excel.max_column_width"] ?? 50)
+        : 50;
 
       if (autoSizeColumns) {
         worksheet.columns.forEach((column) => {
@@ -316,11 +341,12 @@ export class FileProcessingService {
               maxLength = columnLength;
             }
           });
-          column.width = maxLength < 10 ? 10 : Math.min(maxLength + 2, maxColumnWidth);
+          column.width =
+            maxLength < 10 ? 10 : Math.min(maxLength + 2, maxColumnWidth);
         });
       }
     } catch (error) {
-      console.warn('Failed to load Excel config, using defaults:', error);
+      console.warn("Failed to load Excel config, using defaults:", error);
       // Fallback to default behavior
       worksheet.columns.forEach((column) => {
         let maxLength = 0;
@@ -352,13 +378,13 @@ export class FileProcessingService {
   ) {
     // Sanitize filename to prevent XSS
     const sanitizedFilename = sanitizeFilename(filename);
-    
+
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = sanitizedFilename;
-    link.style.display = 'none'; // Hide the link element
+    link.style.display = "none"; // Hide the link element
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -374,29 +400,40 @@ export class FileProcessingService {
       "application/vnd.ms-excel",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "application/json",
-      
+
       // Documents
       "application/pdf",
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "application/msword",
-      
+
       // Images
       "image/jpeg",
-      "image/png", 
+      "image/png",
       "image/tiff",
       "image/bmp",
-      "image/webp"
+      "image/webp",
     ];
 
     const allowedExtensions = [
       // Structured data
-      ".csv", ".xlsx", ".xls", ".json",
-      // Documents  
-      ".pdf", ".docx", ".doc",
+      ".csv",
+      ".xlsx",
+      ".xls",
+      ".json",
+      // Documents
+      ".pdf",
+      ".docx",
+      ".doc",
       // Images
-      ".jpg", ".jpeg", ".png", ".tiff", ".tif", ".bmp", ".webp"
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".tiff",
+      ".tif",
+      ".bmp",
+      ".webp",
     ];
-    
+
     const fileExtension = file.name
       .toLowerCase()
       .substring(file.name.lastIndexOf("."));
@@ -407,7 +444,8 @@ export class FileProcessingService {
     ) {
       return {
         valid: false,
-        error: "File type not supported. Please upload CSV, Excel, JSON, PDF, Word, or Image files.",
+        error:
+          "File type not supported. Please upload CSV, Excel, JSON, PDF, Word, or Image files.",
       };
     }
 
@@ -420,22 +458,28 @@ export class FileProcessingService {
     }
 
     // Additional validation for specific file types
-    if ([".jpg", ".jpeg", ".png", ".tiff", ".tif", ".bmp", ".webp"].includes(fileExtension)) {
+    if (
+      [".jpg", ".jpeg", ".png", ".tiff", ".tif", ".bmp", ".webp"].includes(
+        fileExtension,
+      )
+    ) {
       // Validate image files
-      if (file.size < 1024) { // Less than 1KB is suspicious for images
+      if (file.size < 1024) {
+        // Less than 1KB is suspicious for images
         return {
           valid: false,
-          error: `Image file ${file.name} appears to be corrupted (too small). Please check the file.`
+          error: `Image file ${file.name} appears to be corrupted (too small). Please check the file.`,
         };
       }
     }
 
     if ([".docx", ".doc"].includes(fileExtension)) {
       // Validate Word documents
-      if (file.size < 1024) { // Less than 1KB is suspicious for Word docs
+      if (file.size < 1024) {
+        // Less than 1KB is suspicious for Word docs
         return {
           valid: false,
-          error: `Word document ${file.name} appears to be corrupted (too small). Please check the file.`
+          error: `Word document ${file.name} appears to be corrupted (too small). Please check the file.`,
         };
       }
     }

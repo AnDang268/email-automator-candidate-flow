@@ -1,18 +1,20 @@
-import { createClient } from '@supabase/supabase-js';
-import dotenv from 'dotenv';
+import { createClient } from "@supabase/supabase-js";
+import dotenv from "dotenv";
 
 dotenv.config();
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
-const supabaseServiceKey = process.env.VITE_SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabaseServiceKey =
+  process.env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
 async function inspect() {
   console.log("🔍 Fetching survey responses...");
   const { data: responses, error: rError } = await supabase
-    .from('survey_responses')
-    .select('*')
+    .from("survey_responses")
+    .select("*")
     .limit(3);
 
   if (rError) {
@@ -21,7 +23,7 @@ async function inspect() {
   }
 
   console.log("\n=== SURVEY RESPONSES ===");
-  responses.forEach(r => {
+  responses.forEach((r) => {
     console.log(`\nID: ${r.id}`);
     console.log(`Survey ID: ${r.survey_id}`);
     console.log(`Email: ${r.email}`);
@@ -32,10 +34,10 @@ async function inspect() {
     const surveyId = responses[0].survey_id;
     console.log(`\n🔍 Fetching survey questions for Survey ID: ${surveyId}...`);
     const { data: questions, error: qError } = await supabase
-      .from('survey_questions')
-      .select('*')
-      .eq('survey_id', surveyId)
-      .order('sort_order', { ascending: true });
+      .from("survey_questions")
+      .select("*")
+      .eq("survey_id", surveyId)
+      .order("sort_order", { ascending: true });
 
     if (qError) {
       console.error("❌ Error fetching survey questions:", qError);
@@ -45,7 +47,9 @@ async function inspect() {
     console.log("\n=== SURVEY QUESTIONS ===");
     console.log("Questions array length:", questions?.length);
     questions?.forEach((q, i) => {
-      console.log(`Question ${i + 1}: ID="${q.id}" | Title="${q.title}" | Type="${q.type}"`);
+      console.log(
+        `Question ${i + 1}: ID="${q.id}" | Title="${q.title}" | Type="${q.type}"`,
+      );
     });
   }
 }

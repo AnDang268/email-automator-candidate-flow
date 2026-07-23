@@ -1,8 +1,8 @@
-import React, { useRef, useState, useEffect } from 'react';
-import SignatureCanvas from 'react-signature-canvas';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Eraser, Check } from 'lucide-react';
+import React, { useRef, useState, useEffect } from "react";
+import SignatureCanvas from "react-signature-canvas";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Eraser, Check } from "lucide-react";
 
 interface SignaturePadProps {
   onSave: (signatureData: string) => void;
@@ -38,7 +38,7 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
     if (sigPadRef.current && !sigPadRef.current.isEmpty()) {
       setIsSaving(true);
       try {
-        const signatureData = sigPadRef.current.toDataURL('image/png');
+        const signatureData = sigPadRef.current.toDataURL("image/png");
         await onSave(signatureData);
       } finally {
         setIsSaving(false);
@@ -93,14 +93,15 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
       <CardContent className="p-4 space-y-4">
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">
-            Vui lòng ký vào ô bên dưới để xác nhận bạn đã đọc và hiểu tài liệu này:
+            Vui lòng ký vào ô bên dưới để xác nhận bạn đã đọc và hiểu tài liệu
+            này:
           </label>
           <div className="border-2 border-gray-300 rounded-lg bg-white overflow-hidden touch-none">
             <SignatureCanvas
               ref={sigPadRef}
               canvasProps={{
-                className: 'w-full h-48 cursor-crosshair',
-                style: { touchAction: 'none' },
+                className: "w-full h-48 cursor-crosshair",
+                style: { touchAction: "none" },
               }}
               onEnd={handleSignatureEnd}
               backgroundColor="rgb(255, 255, 255)"
@@ -130,7 +131,7 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
             className="flex items-center gap-2 flex-1"
           >
             <Check className="h-4 w-4" />
-            {isSaving ? 'Đang lưu...' : 'Xác nhận và gửi chữ ký'}
+            {isSaving ? "Đang lưu..." : "Xác nhận và gửi chữ ký"}
           </Button>
         </div>
       </CardContent>

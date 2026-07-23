@@ -1,13 +1,16 @@
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
-const filePath = path.join(__dirname, '../src/components/bod-report/ReportEditor.tsx');
+const filePath = path.join(
+  __dirname,
+  "../src/components/bod-report/ReportEditor.tsx",
+);
 if (!fs.existsSync(filePath)) {
   console.error("File not found:", filePath);
   process.exit(1);
 }
 
-let content = fs.readFileSync(filePath, 'utf8');
+let content = fs.readFileSync(filePath, "utf8");
 
 // Find the target select block in the unassigned tasks section
 const oldSelectBlock = `                                          <select 
@@ -86,11 +89,15 @@ content = content.replace(
                                     }`,
   `                                    if (!taskKpiId) {
                                       taskKpiId = resolvedKpis[0]?.id || "it-kpi-2";
-                                    }`
+                                    }`,
 );
 
 // We will find the target select block ignoring trailing spaces and CRLF differences
-const normalizeStr = s => s.replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
+const normalizeStr = (s) =>
+  s
+    .replace(/\r\n/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .trim();
 
 const normalizedContent = normalizeStr(content);
 const normalizedOldSelect = normalizeStr(oldSelectBlock);
@@ -103,12 +110,12 @@ if (!normalizedContent.includes(normalizedOldSelect)) {
 // Since direct string replace might fail due to line ending / spacing differences,
 // let's do a regex replacement or find it with sliding comparison.
 // We'll replace it using regex.
-const escapeRegExp = string => string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegExp = (string) => string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Generate regex pattern by replacing whitespace with \\s+
 const patternStr = escapeRegExp(oldSelectBlock)
-  .replace(/\\\s\+/g, '\\s+') // Keep any original \\s+ escapes if any
-  .replace(/\s+/g, '\\s+');
+  .replace(/\\\s\+/g, "\\s+") // Keep any original \\s+ escapes if any
+  .replace(/\s+/g, "\\s+");
 
 const regex = new RegExp(patternStr);
 if (!regex.test(content)) {
@@ -117,5 +124,5 @@ if (!regex.test(content)) {
 }
 
 content = content.replace(regex, newSelectBlock);
-fs.writeFileSync(filePath, content, 'utf8');
+fs.writeFileSync(filePath, content, "utf8");
 console.log("Successfully updated ReportEditor.tsx!");

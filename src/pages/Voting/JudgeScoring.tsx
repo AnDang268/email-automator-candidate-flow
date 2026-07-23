@@ -1,7 +1,13 @@
 import React from "react";
 import { useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
@@ -14,7 +20,11 @@ import { VoteJudgeService } from "../../services/voting/voteJudgeService";
 import { VoteScoringService } from "../../services/voting/voteScoringService";
 import { VoteActService } from "../../services/voting/voteActService";
 import { PageHeader } from "../../components/ui/responsive-layout";
-import type { VoteAct, VoteScoringCriteria, VoteDetailedScoreWithCriteria } from "../../types/voting";
+import type {
+  VoteAct,
+  VoteScoringCriteria,
+  VoteDetailedScoreWithCriteria,
+} from "../../types/voting";
 
 const JudgeScoring: React.FC = () => {
   const { token } = useParams<{ token: string }>();
@@ -27,40 +37,54 @@ const JudgeScoring: React.FC = () => {
 
   // State for scoring
   const [selectedActId, setSelectedActId] = React.useState<string>("");
-  const [scores, setScores] = React.useState<Record<string, { score: number; notes: string }>>({});
+  const [scores, setScores] = React.useState<
+    Record<string, { score: number; notes: string }>
+  >({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   // Validate token and get judge info
-  const { data: tokenData, isLoading: loadingToken, error: tokenError } = useQuery({
+  const {
+    data: tokenData,
+    isLoading: loadingToken,
+    error: tokenError,
+  } = useQuery({
     queryKey: ["judge_token", token],
-    queryFn: () => token ? VoteJudgeService.validateTokenForScoring(token) : null,
-    enabled: !!token
+    queryFn: () =>
+      token ? VoteJudgeService.validateTokenForScoring(token) : null,
+    enabled: !!token,
   });
 
   // Fetch acts
   const { data: acts, isLoading: loadingActs } = useQuery<VoteAct[]>({
     queryKey: ["vote_acts"],
     queryFn: VoteActService.fetchAll,
-    enabled: !!tokenData?.judge
+    enabled: !!tokenData?.judge,
   });
 
   // Fetch scoring criteria
-  const { data: criteria, isLoading: loadingCriteria } = useQuery<VoteScoringCriteria[]>({
+  const { data: criteria, isLoading: loadingCriteria } = useQuery<
+    VoteScoringCriteria[]
+  >({
     queryKey: ["vote_scoring_criteria"],
     queryFn: VoteScoringService.fetchCriteria,
-    enabled: !!tokenData?.judge
+    enabled: !!tokenData?.judge,
   });
 
   // Fetch existing scores for selected act
-  const { data: existingScores, isLoading: loadingExistingScores } = useQuery<VoteDetailedScoreWithCriteria[]>({
+  const { data: existingScores, isLoading: loadingExistingScores } = useQuery<
+    VoteDetailedScoreWithCriteria[]
+  >({
     queryKey: ["judge_detailed_scores", tokenData?.judge?.id, selectedActId],
     queryFn: async () => {
       if (tokenData?.judge?.id && selectedActId) {
-        return await VoteScoringService.fetchJudgeDetailedScores(tokenData.judge.id, selectedActId);
+        return await VoteScoringService.fetchJudgeDetailedScores(
+          tokenData.judge.id,
+          selectedActId,
+        );
       }
       return [];
     },
-    enabled: !!tokenData?.judge?.id && !!selectedActId
+    enabled: !!tokenData?.judge?.id && !!selectedActId,
   });
 
   // Load existing scores when fetched
@@ -70,7 +94,7 @@ const JudgeScoring: React.FC = () => {
       (existingScores ?? []).forEach((score: VoteDetailedScoreWithCriteria) => {
         scoreMap[score.criteria_id] = {
           score: score.score,
-          notes: score.notes || ""
+          notes: score.notes || "",
         };
       });
       setScores(scoreMap);
@@ -94,13 +118,13 @@ const JudgeScoring: React.FC = () => {
       const detailedScores = criteria.map((criterion: VoteScoringCriteria) => ({
         criteria_id: criterion.id,
         score: scores[criterion.id]?.score || criterion.min_score,
-        notes: scores[criterion.id]?.notes || ""
+        notes: scores[criterion.id]?.notes || "",
       }));
 
       await VoteScoringService.submitDetailedScores(
         tokenData.judge.id,
         selectedActId,
-        detailedScores
+        detailedScores,
       );
     },
     onSuccess: () => {
@@ -112,20 +136,20 @@ const JudgeScoring: React.FC = () => {
     },
     onError: (error) => {
       toast.error("Lỗi lưu điểm: " + (error as Error).message);
-    }
+    },
   });
 
   const handleScoreChange = (criteriaId: string, score: number) => {
-    setScores(prev => ({
+    setScores((prev) => ({
       ...prev,
-      [criteriaId]: { ...prev[criteriaId], score }
+      [criteriaId]: { ...prev[criteriaId], score },
     }));
   };
 
   const handleNotesChange = (criteriaId: string, notes: string) => {
-    setScores(prev => ({
+    setScores((prev) => ({
       ...prev,
-      [criteriaId]: { ...prev[criteriaId], notes }
+      [criteriaId]: { ...prev[criteriaId], notes },
     }));
   };
 
@@ -133,7 +157,7 @@ const JudgeScoring: React.FC = () => {
     if (!criteria) return 0;
     return criteria.reduce((total, criterion: VoteScoringCriteria) => {
       const score = scores[criterion.id]?.score || criterion.min_score;
-      return total + (score * criterion.weight);
+      return total + score * criterion.weight;
     }, 0);
   };
 
@@ -141,7 +165,11 @@ const JudgeScoring: React.FC = () => {
     if (!selectedActId || !criteria) return false;
     return criteria.every((criterion: VoteScoringCriteria) => {
       const score = scores[criterion.id]?.score;
-      return score !== undefined && score >= criterion.min_score && score <= criterion.max_score;
+      return (
+        score !== undefined &&
+        score >= criterion.min_score &&
+        score <= criterion.max_score
+      );
     });
   };
 
@@ -183,11 +211,10 @@ const JudgeScoring: React.FC = () => {
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground mb-4">
-              Link không hợp lệ hoặc đã hết hạn. Vui lòng liên hệ admin để được cấp link mới.
+              Link không hợp lệ hoặc đã hết hạn. Vui lòng liên hệ admin để được
+              cấp link mới.
             </p>
-            <Button onClick={() => window.history.back()}>
-              Quay lại
-            </Button>
+            <Button onClick={() => window.history.back()}>Quay lại</Button>
           </CardContent>
         </Card>
       </div>
@@ -205,7 +232,7 @@ const JudgeScoring: React.FC = () => {
         breadcrumbs={[
           { label: "Dashboard", href: "/" },
           { label: "Voting", href: "/voting" },
-          { label: "Chấm điểm", href: `/voting/judge/${token}` }
+          { label: "Chấm điểm", href: `/voting/judge/${token}` },
         ]}
         actions={
           <>
@@ -221,7 +248,7 @@ const JudgeScoring: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => window.open('/voting/results', '_blank')}
+              onClick={() => window.open("/voting/results", "_blank")}
               className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <Eye className="h-4 w-4 mr-2" />
@@ -245,7 +272,9 @@ const JudgeScoring: React.FC = () => {
           </CardHeader>
           <CardContent>
             {loadingActs ? (
-              <div className="text-center py-4">Đang tải danh sách tiết mục...</div>
+              <div className="text-center py-4">
+                Đang tải danh sách tiết mục...
+              </div>
             ) : acts && acts.length > 0 ? (
               <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                 {acts.map((act: VoteAct) => (
@@ -253,8 +282,8 @@ const JudgeScoring: React.FC = () => {
                     key={act.id}
                     className={`p-4 border rounded-lg cursor-pointer transition-all hover:shadow-md ${
                       selectedActId === act.id
-                        ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
-                        : 'border-gray-200 hover:border-gray-300'
+                        ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+                        : "border-gray-200 hover:border-gray-300"
                     }`}
                     onClick={() => setSelectedActId(act.id)}
                   >
@@ -282,73 +311,95 @@ const JudgeScoring: React.FC = () => {
             <CardHeader>
               <CardTitle>Chấm điểm chi tiết</CardTitle>
               <CardDescription>
-                Chấm điểm cho tiết mục: <strong>{acts?.find((a: VoteAct) => a.id === selectedActId)?.name}</strong>
+                Chấm điểm cho tiết mục:{" "}
+                <strong>
+                  {acts?.find((a: VoteAct) => a.id === selectedActId)?.name}
+                </strong>
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               {loadingCriteria || loadingExistingScores ? (
-                <div className="text-center py-8">Đang tải tiêu chí chấm điểm...</div>
+                <div className="text-center py-8">
+                  Đang tải tiêu chí chấm điểm...
+                </div>
               ) : criteria && criteria.length > 0 ? (
                 <>
-                  {criteria.map((criterion: VoteScoringCriteria, index: number) => (
-                    <div key={criterion.id} className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <Label className="text-base font-medium">
-                            {index + 1}. {criterion.name}
-                          </Label>
-                          {criterion.description && (
-                            <p className="text-sm text-muted-foreground mt-1">
-                              {criterion.description}
-                            </p>
-                          )}
+                  {criteria.map(
+                    (criterion: VoteScoringCriteria, index: number) => (
+                      <div key={criterion.id} className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <Label className="text-base font-medium">
+                              {index + 1}. {criterion.name}
+                            </Label>
+                            {criterion.description && (
+                              <p className="text-sm text-muted-foreground mt-1">
+                                {criterion.description}
+                              </p>
+                            )}
+                          </div>
+                          <Badge variant="outline">
+                            {criterion.min_score} - {criterion.max_score} điểm
+                            {criterion.weight !== 1 &&
+                              ` (×${criterion.weight})`}
+                          </Badge>
                         </div>
-                        <Badge variant="outline">
-                          {criterion.min_score} - {criterion.max_score} điểm
-                          {criterion.weight !== 1 && ` (×${criterion.weight})`}
-                        </Badge>
+
+                        <div className="grid gap-4 md:grid-cols-2">
+                          <div>
+                            <Label htmlFor={`score-${criterion.id}`}>
+                              Điểm số ({criterion.min_score}-
+                              {criterion.max_score})
+                            </Label>
+                            <Input
+                              id={`score-${criterion.id}`}
+                              type="number"
+                              min={criterion.min_score}
+                              max={criterion.max_score}
+                              step="0.5"
+                              value={
+                                scores[criterion.id]?.score ||
+                                criterion.min_score
+                              }
+                              onChange={(e) =>
+                                handleScoreChange(
+                                  criterion.id,
+                                  parseFloat(e.target.value) ||
+                                    criterion.min_score,
+                                )
+                              }
+                              className="text-center font-medium text-lg"
+                            />
+                          </div>
+
+                          <div>
+                            <Label htmlFor={`notes-${criterion.id}`}>
+                              Ghi chú (tùy chọn)
+                            </Label>
+                            <Textarea
+                              id={`notes-${criterion.id}`}
+                              placeholder="Nhận xét về tiêu chí này..."
+                              value={scores[criterion.id]?.notes || ""}
+                              onChange={(e) =>
+                                handleNotesChange(criterion.id, e.target.value)
+                              }
+                              rows={2}
+                            />
+                          </div>
+                        </div>
+
+                        {index < criteria.length - 1 && <Separator />}
                       </div>
-                      
-                      <div className="grid gap-4 md:grid-cols-2">
-                        <div>
-                          <Label htmlFor={`score-${criterion.id}`}>
-                            Điểm số ({criterion.min_score}-{criterion.max_score})
-                          </Label>
-                          <Input
-                            id={`score-${criterion.id}`}
-                            type="number"
-                            min={criterion.min_score}
-                            max={criterion.max_score}
-                            step="0.5"
-                            value={scores[criterion.id]?.score || criterion.min_score}
-                            onChange={(e) => handleScoreChange(criterion.id, parseFloat(e.target.value) || criterion.min_score)}
-                            className="text-center font-medium text-lg"
-                          />
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor={`notes-${criterion.id}`}>
-                            Ghi chú (tùy chọn)
-                          </Label>
-                          <Textarea
-                            id={`notes-${criterion.id}`}
-                            placeholder="Nhận xét về tiêu chí này..."
-                            value={scores[criterion.id]?.notes || ""}
-                            onChange={(e) => handleNotesChange(criterion.id, e.target.value)}
-                            rows={2}
-                          />
-                        </div>
-                      </div>
-                      
-                      {index < criteria.length - 1 && <Separator />}
-                    </div>
-                  ))}
+                    ),
+                  )}
 
                   {/* Total Score Preview */}
                   <div className="mt-6 p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="font-medium text-primary">Tổng điểm dự kiến</h3>
+                        <h3 className="font-medium text-primary">
+                          Tổng điểm dự kiến
+                        </h3>
                         <p className="text-sm text-muted-foreground">
                           Tính theo công thức: Σ(điểm × trọng số)
                         </p>
@@ -357,7 +408,9 @@ const JudgeScoring: React.FC = () => {
                         <div className="text-2xl font-bold text-primary num">
                           {calculateTotalScore().toFixed(1)}
                         </div>
-                        <div className="text-sm text-muted-foreground">điểm</div>
+                        <div className="text-sm text-muted-foreground">
+                          điểm
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -374,7 +427,7 @@ const JudgeScoring: React.FC = () => {
                       <RotateCcw className="w-4 h-4 mr-2" />
                       Hủy
                     </Button>
-                    
+
                     <Button
                       onClick={handleSubmit}
                       disabled={!isFormValid() || isSubmitting}
@@ -389,7 +442,9 @@ const JudgeScoring: React.FC = () => {
                 <div className="text-center py-8 text-muted-foreground">
                   <AlertTriangle className="mx-auto h-12 w-12 mb-4 opacity-50" />
                   <p>Chưa có tiêu chí chấm điểm</p>
-                  <p className="text-sm">Vui lòng liên hệ admin để thiết lập tiêu chí</p>
+                  <p className="text-sm">
+                    Vui lòng liên hệ admin để thiết lập tiêu chí
+                  </p>
                 </div>
               )}
             </CardContent>

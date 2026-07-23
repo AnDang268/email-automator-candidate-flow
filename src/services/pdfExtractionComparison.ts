@@ -1,13 +1,13 @@
 /**
  * 🔬 PDF EXTRACTION COMPARISON SERVICE
- * 
+ *
  * So sánh hiệu suất giữa JSON extraction vs Binary extraction
  * Chứng minh tại sao JSON approach tốt hơn
  */
 
-import { JSONPDFExtractor } from './jsonPDFExtractor';
-import { EnhancedPDFTextExtractor } from './enhancedPDFTextExtractor';
-import { VietnameseCVExtractor } from './vietnameseCVExtractor';
+import { JSONPDFExtractor } from "./jsonPDFExtractor";
+import { EnhancedPDFTextExtractor } from "./enhancedPDFTextExtractor";
+import { VietnameseCVExtractor } from "./vietnameseCVExtractor";
 
 export interface ExtractionBenchmark {
   method: string;
@@ -49,73 +49,83 @@ export class PDFExtractionComparison {
    * 🏁 BENCHMARK COMPARISON
    * So sánh tất cả methods extraction
    */
-  static async benchmarkExtractionMethods(file: File): Promise<ComparisonResult> {
+  static async benchmarkExtractionMethods(
+    file: File,
+  ): Promise<ComparisonResult> {
     console.log(`🔬 Starting extraction benchmark for: ${file.name}`);
-    
+
     const benchmarks: ExtractionBenchmark[] = [];
-    
+
     // Test 1: JSON PDF Extraction
     benchmarks.push(await this.benchmarkJSONExtraction(file));
-    
+
     // Test 2: Enhanced Binary Extraction
     benchmarks.push(await this.benchmarkBinaryExtraction(file));
-    
+
     // Test 3: Legacy Text Extraction (for comparison)
     benchmarks.push(await this.benchmarkLegacyExtraction(file));
-    
+
     // Analyze results
     const analysis = this.analyzeResults(benchmarks);
-    
+
     const result: ComparisonResult = {
       file: {
         name: file.name,
         size: file.size,
-        type: file.type
+        type: file.type,
       },
       benchmarks,
       winner: analysis.winner,
       improvements: analysis.improvements,
       recommendations: analysis.recommendations,
-      summary: analysis.summary
+      summary: analysis.summary,
     };
-    
+
     console.log(`🏆 Benchmark completed. Winner: ${result.winner}`);
     console.log(`📊 Summary: ${result.summary}`);
-    
+
     return result;
   }
 
   /**
    * ⚡ JSON Extraction Benchmark
    */
-  private static async benchmarkJSONExtraction(file: File): Promise<ExtractionBenchmark> {
+  private static async benchmarkJSONExtraction(
+    file: File,
+  ): Promise<ExtractionBenchmark> {
     const startTime = Date.now();
-    const startMemory = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize || 0;
-    
+    const startMemory =
+      (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory
+        ?.usedJSHeapSize || 0;
+
     try {
-      console.log('🚀 Testing JSON extraction...');
-      
+      console.log("🚀 Testing JSON extraction...");
+
       const extractionResult = await JSONPDFExtractor.extractCVFromJSON(file);
-      
+
       const extractionTime = Date.now() - startTime;
-      const endMemory = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize || 0;
+      const endMemory =
+        (performance as unknown as { memory?: { usedJSHeapSize: number } })
+          .memory?.usedJSHeapSize || 0;
       const memoryUsed = endMemory - startMemory;
-      
+
       if (extractionResult.success && extractionResult.cvData) {
         const cv = extractionResult.cvData;
-        
+
         return {
-          method: 'JSON PDF Extraction',
+          method: "JSON PDF Extraction",
           success: true,
           extractionTime,
-          textLength: extractionResult.jsonResult?.metadata.cleanedCharacters || 0,
+          textLength:
+            extractionResult.jsonResult?.metadata.cleanedCharacters || 0,
           confidence: extractionResult.jsonResult?.confidence || 0,
           candidateInfo: {
-            name: cv.full_name !== 'Unknown Candidate' ? cv.full_name : undefined,
+            name:
+              cv.full_name !== "Unknown Candidate" ? cv.full_name : undefined,
             email: cv.email || undefined,
             phone: cv.phone || undefined,
             hasAddress: !!cv.address,
-            hasSkills: !!cv.skills
+            hasSkills: !!cv.skills,
           },
           memoryUsage: memoryUsed,
           errors: [],
@@ -123,40 +133,40 @@ export class PDFExtractionComparison {
             pages: extractionResult.jsonResult?.metadata.pageCount,
             textItems: extractionResult.jsonResult?.metadata.textItemsCount,
             fonts: extractionResult.jsonResult?.metadata.fonts.length,
-            vietnameseChars: extractionResult.jsonResult?.metadata.hasVietnameseChars
-          }
+            vietnameseChars:
+              extractionResult.jsonResult?.metadata.hasVietnameseChars,
+          },
         };
       } else {
         return {
-          method: 'JSON PDF Extraction',
+          method: "JSON PDF Extraction",
           success: false,
           extractionTime,
           textLength: 0,
           confidence: 0,
           candidateInfo: {
             hasAddress: false,
-            hasSkills: false
+            hasSkills: false,
           },
           memoryUsage: memoryUsed,
           errors: extractionResult.errors,
-          details: null
+          details: null,
         };
       }
-      
     } catch (error) {
       return {
-        method: 'JSON PDF Extraction',
+        method: "JSON PDF Extraction",
         success: false,
         extractionTime: Date.now() - startTime,
         textLength: 0,
         confidence: 0,
         candidateInfo: {
           hasAddress: false,
-          hasSkills: false
+          hasSkills: false,
         },
         memoryUsage: 0,
         errors: [error.message],
-        details: null
+        details: null,
       };
     }
   }
@@ -164,39 +174,45 @@ export class PDFExtractionComparison {
   /**
    * 🔧 Binary Extraction Benchmark
    */
-  private static async benchmarkBinaryExtraction(file: File): Promise<ExtractionBenchmark> {
+  private static async benchmarkBinaryExtraction(
+    file: File,
+  ): Promise<ExtractionBenchmark> {
     const startTime = Date.now();
     const startMemory = performance.memory?.usedJSHeapSize || 0;
-    
+
     try {
-      console.log('🔧 Testing binary extraction...');
-      
-      const extractionResult = await EnhancedPDFTextExtractor.extractCleanText(file);
-      
+      console.log("🔧 Testing binary extraction...");
+
+      const extractionResult =
+        await EnhancedPDFTextExtractor.extractCleanText(file);
+
       const extractionTime = Date.now() - startTime;
       const endMemory = performance.memory?.usedJSHeapSize || 0;
       const memoryUsed = endMemory - startMemory;
-      
+
       if (extractionResult && extractionResult.text.length > 50) {
         // Apply Vietnamese CV extraction
         const cvData = VietnameseCVExtractor.extractCandidateInfo(
-          extractionResult.text, 
-          file.name
+          extractionResult.text,
+          file.name,
         );
-        
+
         if (cvData) {
           return {
-            method: 'Binary Enhanced Extraction',
+            method: "Binary Enhanced Extraction",
             success: true,
             extractionTime,
             textLength: extractionResult.text.length,
             confidence: extractionResult.confidence,
             candidateInfo: {
-              name: cvData.full_name !== 'Unknown Candidate' ? cvData.full_name : undefined,
+              name:
+                cvData.full_name !== "Unknown Candidate"
+                  ? cvData.full_name
+                  : undefined,
               email: cvData.email || undefined,
               phone: cvData.phone || undefined,
               hasAddress: !!cvData.address,
-              hasSkills: !!cvData.skills
+              hasSkills: !!cvData.skills,
             },
             memoryUsage: memoryUsed,
             errors: [],
@@ -204,44 +220,45 @@ export class PDFExtractionComparison {
               method: extractionResult.method,
               totalChars: extractionResult.metadata.totalCharacters,
               vietnameseChars: extractionResult.metadata.vietnameseCharacters,
-              extractionMethods: extractionResult.metadata.extractionMethods
-            }
+              extractionMethods: extractionResult.metadata.extractionMethods,
+            },
           };
         }
       }
-      
+
       return {
-        method: 'Binary Enhanced Extraction',
+        method: "Binary Enhanced Extraction",
         success: false,
         extractionTime,
         textLength: extractionResult?.text.length || 0,
         confidence: extractionResult?.confidence || 0,
         candidateInfo: {
           hasAddress: false,
-          hasSkills: false
+          hasSkills: false,
         },
         memoryUsage: memoryUsed,
-        errors: ['Could not extract candidate information'],
-        details: extractionResult ? {
-          method: extractionResult.method,
-          textLength: extractionResult.text.length
-        } : null
+        errors: ["Could not extract candidate information"],
+        details: extractionResult
+          ? {
+              method: extractionResult.method,
+              textLength: extractionResult.text.length,
+            }
+          : null,
       };
-      
     } catch (error) {
       return {
-        method: 'Binary Enhanced Extraction',
+        method: "Binary Enhanced Extraction",
         success: false,
         extractionTime: Date.now() - startTime,
         textLength: 0,
         confidence: 0,
         candidateInfo: {
           hasAddress: false,
-          hasSkills: false
+          hasSkills: false,
         },
         memoryUsage: 0,
         errors: [error.message],
-        details: null
+        details: null,
       };
     }
   }
@@ -249,23 +266,27 @@ export class PDFExtractionComparison {
   /**
    * 🔄 Legacy Extraction Benchmark
    */
-  private static async benchmarkLegacyExtraction(file: File): Promise<ExtractionBenchmark> {
+  private static async benchmarkLegacyExtraction(
+    file: File,
+  ): Promise<ExtractionBenchmark> {
     const startTime = Date.now();
     const startMemory = performance.memory?.usedJSHeapSize || 0;
-    
+
     try {
-      console.log('🔄 Testing legacy extraction...');
-      
+      console.log("🔄 Testing legacy extraction...");
+
       // Simple filename-based extraction for comparison
-      const cvData = VietnameseCVExtractor.extractFromFilenameFallback(file.name);
-      
+      const cvData = VietnameseCVExtractor.extractFromFilenameFallback(
+        file.name,
+      );
+
       const extractionTime = Date.now() - startTime;
       const endMemory = performance.memory?.usedJSHeapSize || 0;
       const memoryUsed = endMemory - startMemory;
-      
+
       if (cvData) {
         return {
-          method: 'Legacy Filename Extraction',
+          method: "Legacy Filename Extraction",
           success: true,
           extractionTime,
           textLength: cvData.extractedText.length,
@@ -275,46 +296,45 @@ export class PDFExtractionComparison {
             email: cvData.email || undefined,
             phone: cvData.phone || undefined,
             hasAddress: !!cvData.address,
-            hasSkills: !!cvData.skills
+            hasSkills: !!cvData.skills,
           },
           memoryUsage: memoryUsed,
           errors: [],
           details: {
-            method: 'filename-only',
-            source: file.name
-          }
+            method: "filename-only",
+            source: file.name,
+          },
         };
       } else {
         return {
-          method: 'Legacy Filename Extraction',
+          method: "Legacy Filename Extraction",
           success: false,
           extractionTime,
           textLength: 0,
           confidence: 0,
           candidateInfo: {
             hasAddress: false,
-            hasSkills: false
+            hasSkills: false,
           },
           memoryUsage: memoryUsed,
-          errors: ['Could not extract name from filename'],
-          details: { filename: file.name }
+          errors: ["Could not extract name from filename"],
+          details: { filename: file.name },
         };
       }
-      
     } catch (error) {
       return {
-        method: 'Legacy Filename Extraction',
+        method: "Legacy Filename Extraction",
         success: false,
         extractionTime: Date.now() - startTime,
         textLength: 0,
         confidence: 0,
         candidateInfo: {
           hasAddress: false,
-          hasSkills: false
+          hasSkills: false,
         },
         memoryUsage: 0,
         errors: [error.message],
-        details: null
+        details: null,
       };
     }
   }
@@ -333,64 +353,99 @@ export class PDFExtractionComparison {
     summary: string;
   } {
     // Find successful methods
-    const successfulMethods = benchmarks.filter(b => b.success);
-    
+    const successfulMethods = benchmarks.filter((b) => b.success);
+
     if (successfulMethods.length === 0) {
       return {
-        winner: 'None',
+        winner: "None",
         improvements: {
-          speedup: 'N/A',
-          accuracyGain: 'N/A', 
-          memoryEfficiency: 'N/A'
+          speedup: "N/A",
+          accuracyGain: "N/A",
+          memoryEfficiency: "N/A",
         },
         recommendations: [
-          'All extraction methods failed',
-          'Consider manual data entry',
-          'Check PDF quality and format'
+          "All extraction methods failed",
+          "Consider manual data entry",
+          "Check PDF quality and format",
         ],
-        summary: 'Không có phương pháp nào thành công. PDF có thể bị corrupt hoặc định dạng không hỗ trợ.'
+        summary:
+          "Không có phương pháp nào thành công. PDF có thể bị corrupt hoặc định dạng không hỗ trợ.",
       };
     }
 
     // Rank by overall score (weighted combination)
-    const scoredMethods = successfulMethods.map(method => {
-      const speedScore = method.extractionTime < 1000 ? 100 : Math.max(0, 100 - (method.extractionTime / 100));
+    const scoredMethods = successfulMethods.map((method) => {
+      const speedScore =
+        method.extractionTime < 1000
+          ? 100
+          : Math.max(0, 100 - method.extractionTime / 100);
       const confidenceScore = method.confidence * 100;
-      const completenessScore = this.calculateCompletenessScore(method.candidateInfo);
-      const memoryScore = method.memoryUsage ? Math.max(0, 100 - (method.memoryUsage / 1000000)) : 50;
-      
-      const totalScore = (speedScore * 0.25) + (confidenceScore * 0.35) + (completenessScore * 0.3) + (memoryScore * 0.1);
-      
+      const completenessScore = this.calculateCompletenessScore(
+        method.candidateInfo,
+      );
+      const memoryScore = method.memoryUsage
+        ? Math.max(0, 100 - method.memoryUsage / 1000000)
+        : 50;
+
+      const totalScore =
+        speedScore * 0.25 +
+        confidenceScore * 0.35 +
+        completenessScore * 0.3 +
+        memoryScore * 0.1;
+
       return { ...method, score: totalScore };
     });
 
     scoredMethods.sort((a, b) => b.score - a.score);
     const winner = scoredMethods[0];
-    
+
     // Calculate improvements
-    const jsonMethod = benchmarks.find(b => b.method.includes('JSON'));
-    const binaryMethod = benchmarks.find(b => b.method.includes('Binary'));
-    
-    let speedup = 'N/A';
-    let accuracyGain = 'N/A';
-    let memoryEfficiency = 'N/A';
-    
-    if (jsonMethod && binaryMethod && jsonMethod.success && binaryMethod.success) {
-      const speedImprovement = ((binaryMethod.extractionTime - jsonMethod.extractionTime) / binaryMethod.extractionTime * 100);
-      speedup = speedImprovement > 0 ? `${speedImprovement.toFixed(1)}% faster` : `${Math.abs(speedImprovement).toFixed(1)}% slower`;
-      
-      const accuracyImprovement = ((jsonMethod.confidence - binaryMethod.confidence) / binaryMethod.confidence * 100);
-      accuracyGain = accuracyImprovement > 0 ? `${accuracyImprovement.toFixed(1)}% more accurate` : `${Math.abs(accuracyImprovement).toFixed(1)}% less accurate`;
-      
+    const jsonMethod = benchmarks.find((b) => b.method.includes("JSON"));
+    const binaryMethod = benchmarks.find((b) => b.method.includes("Binary"));
+
+    let speedup = "N/A";
+    let accuracyGain = "N/A";
+    let memoryEfficiency = "N/A";
+
+    if (
+      jsonMethod &&
+      binaryMethod &&
+      jsonMethod.success &&
+      binaryMethod.success
+    ) {
+      const speedImprovement =
+        ((binaryMethod.extractionTime - jsonMethod.extractionTime) /
+          binaryMethod.extractionTime) *
+        100;
+      speedup =
+        speedImprovement > 0
+          ? `${speedImprovement.toFixed(1)}% faster`
+          : `${Math.abs(speedImprovement).toFixed(1)}% slower`;
+
+      const accuracyImprovement =
+        ((jsonMethod.confidence - binaryMethod.confidence) /
+          binaryMethod.confidence) *
+        100;
+      accuracyGain =
+        accuracyImprovement > 0
+          ? `${accuracyImprovement.toFixed(1)}% more accurate`
+          : `${Math.abs(accuracyImprovement).toFixed(1)}% less accurate`;
+
       if (jsonMethod.memoryUsage && binaryMethod.memoryUsage) {
-        const memoryImprovement = ((binaryMethod.memoryUsage - jsonMethod.memoryUsage) / binaryMethod.memoryUsage * 100);
-        memoryEfficiency = memoryImprovement > 0 ? `${memoryImprovement.toFixed(1)}% less memory` : `${Math.abs(memoryImprovement).toFixed(1)}% more memory`;
+        const memoryImprovement =
+          ((binaryMethod.memoryUsage - jsonMethod.memoryUsage) /
+            binaryMethod.memoryUsage) *
+          100;
+        memoryEfficiency =
+          memoryImprovement > 0
+            ? `${memoryImprovement.toFixed(1)}% less memory`
+            : `${Math.abs(memoryImprovement).toFixed(1)}% more memory`;
       }
     }
 
     // Generate recommendations
     const recommendations = this.generateRecommendations(benchmarks, winner);
-    
+
     // Create summary
     const summary = this.generateSummary(winner, benchmarks.length);
 
@@ -399,10 +454,10 @@ export class PDFExtractionComparison {
       improvements: {
         speedup,
         accuracyGain,
-        memoryEfficiency
+        memoryEfficiency,
       },
       recommendations,
-      summary
+      summary,
     };
   }
 
@@ -422,29 +477,37 @@ export class PDFExtractionComparison {
     return score;
   }
 
-  private static generateRecommendations(benchmarks: ExtractionBenchmark[], winner: ExtractionBenchmark & { score: number }): string[] {
+  private static generateRecommendations(
+    benchmarks: ExtractionBenchmark[],
+    winner: ExtractionBenchmark & { score: number },
+  ): string[] {
     const recommendations: string[] = [];
-    
-    if (winner.method.includes('JSON')) {
-      recommendations.push('✅ Sử dụng JSON extraction làm phương pháp chính');
-      recommendations.push('⚡ JSON extraction có hiệu suất tốt nhất');
+
+    if (winner.method.includes("JSON")) {
+      recommendations.push("✅ Sử dụng JSON extraction làm phương pháp chính");
+      recommendations.push("⚡ JSON extraction có hiệu suất tốt nhất");
     }
-    
-    if (benchmarks.some(b => !b.success)) {
-      recommendations.push('🔄 Cần có fallback method cho PDF chất lượng kém');
+
+    if (benchmarks.some((b) => !b.success)) {
+      recommendations.push("🔄 Cần có fallback method cho PDF chất lượng kém");
     }
-    
-    const avgTime = benchmarks.reduce((sum, b) => sum + b.extractionTime, 0) / benchmarks.length;
+
+    const avgTime =
+      benchmarks.reduce((sum, b) => sum + b.extractionTime, 0) /
+      benchmarks.length;
     if (avgTime > 5000) {
-      recommendations.push('⏰ Cân nhắc optimization cho file lớn');
+      recommendations.push("⏰ Cân nhắc optimization cho file lớn");
     }
-    
-    recommendations.push('📊 Monitor extraction performance thường xuyên');
-    
+
+    recommendations.push("📊 Monitor extraction performance thường xuyên");
+
     return recommendations;
   }
 
-  private static generateSummary(winner: ExtractionBenchmark & { score: number }, totalMethods: number): string {
+  private static generateSummary(
+    winner: ExtractionBenchmark & { score: number },
+    totalMethods: number,
+  ): string {
     return `${winner.method} là phương pháp tốt nhất với confidence ${(winner.confidence * 100).toFixed(1)}% và thời gian xử lý ${winner.extractionTime}ms. Đã test ${totalMethods} phương pháp.`;
   }
 
@@ -457,7 +520,7 @@ export class PDFExtractionComparison {
     recommendation: string;
   }> {
     console.log(`⚡ Quick comparison for: ${file.name}`);
-    
+
     // Quick JSON test
     const jsonStart = Date.now();
     const jsonResult = { success: false, confidence: 0 };
@@ -469,8 +532,8 @@ export class PDFExtractionComparison {
       // Silent fail for comparison
     }
     const jsonTime = Date.now() - jsonStart;
-    
-    // Quick binary test  
+
+    // Quick binary test
     const binaryStart = Date.now();
     const binaryResult = { success: false, confidence: 0 };
     try {
@@ -483,19 +546,19 @@ export class PDFExtractionComparison {
       // Silent fail for comparison
     }
     const binaryTime = Date.now() - binaryStart;
-    
+
     // Make recommendation
-    let recommendation = 'Use JSON extraction';
+    let recommendation = "Use JSON extraction";
     if (!jsonResult.success && binaryResult.success) {
-      recommendation = 'Use binary extraction';
+      recommendation = "Use binary extraction";
     } else if (!jsonResult.success && !binaryResult.success) {
-      recommendation = 'Use OCR or manual entry';
+      recommendation = "Use OCR or manual entry";
     }
-    
+
     return {
       jsonExtraction: { time: jsonTime, ...jsonResult },
       binaryExtraction: { time: binaryTime, ...binaryResult },
-      recommendation
+      recommendation,
     };
   }
 }

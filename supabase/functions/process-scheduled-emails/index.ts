@@ -71,11 +71,14 @@ Deno.serve(async (req: Request) => {
     // Get due scheduled emails (batch of 10)
     const { data: dueEmails, error: fetchError } = await supabase.rpc(
       "get_due_scheduled_emails",
-      { p_batch_size: 10 }
+      { p_batch_size: 10 },
     );
 
     if (fetchError) {
-      console.error("[process-scheduled-emails] Error fetching emails:", fetchError);
+      console.error(
+        "[process-scheduled-emails] Error fetching emails:",
+        fetchError,
+      );
       throw fetchError;
     }
 
@@ -93,11 +96,13 @@ Deno.serve(async (req: Request) => {
         {
           status: 200,
           headers: { "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
-    console.log(`[process-scheduled-emails] Found ${dueEmails.length} emails to send`);
+    console.log(
+      `[process-scheduled-emails] Found ${dueEmails.length} emails to send`,
+    );
 
     // Process each email
     for (const email of dueEmails) {
@@ -109,7 +114,9 @@ Deno.serve(async (req: Request) => {
           throw new Error("No recipients specified");
         }
 
-        console.log(`[process-scheduled-emails] Sending email ${email.id} to ${recipients.join(", ")}`);
+        console.log(
+          `[process-scheduled-emails] Sending email ${email.id} to ${recipients.join(", ")}`,
+        );
 
         // Send email via SMTP to each recipient
         for (const recipient of recipients) {
@@ -130,16 +137,21 @@ Deno.serve(async (req: Request) => {
         });
 
         processedCount++;
-        console.log(`[process-scheduled-emails] Successfully sent email ${email.id}`);
-
+        console.log(
+          `[process-scheduled-emails] Successfully sent email ${email.id}`,
+        );
       } catch (emailError) {
-        console.error(`[process-scheduled-emails] Failed to send email ${email.id}:`, emailError);
+        console.error(
+          `[process-scheduled-emails] Failed to send email ${email.id}:`,
+          emailError,
+        );
 
         // Mark as failed/retry
         await supabase.rpc("update_email_send_status", {
           p_email_id: email.id,
           p_success: false,
-          p_error_message: emailError instanceof Error ? emailError.message : "Unknown error",
+          p_error_message:
+            emailError instanceof Error ? emailError.message : "Unknown error",
         });
 
         failedCount++;
@@ -149,7 +161,9 @@ Deno.serve(async (req: Request) => {
     await smtpClient.close();
 
     const duration = Date.now() - startTime;
-    console.log(`[process-scheduled-emails] Completed: ${processedCount} sent, ${failedCount} failed in ${duration}ms`);
+    console.log(
+      `[process-scheduled-emails] Completed: ${processedCount} sent, ${failedCount} failed in ${duration}ms`,
+    );
 
     return new Response(
       JSON.stringify({
@@ -163,9 +177,8 @@ Deno.serve(async (req: Request) => {
       {
         status: 200,
         headers: { "Content-Type": "application/json" },
-      }
+      },
     );
-
   } catch (error) {
     console.error("[process-scheduled-emails] Unexpected error:", error);
     return new Response(
@@ -179,7 +192,7 @@ Deno.serve(async (req: Request) => {
       {
         status: 500,
         headers: { "Content-Type": "application/json" },
-      }
+      },
     );
   }
 });

@@ -1,17 +1,24 @@
 /**
  * 🤖 AI Document Processing Service
- * 
+ *
  * Advanced AI-powered document processing with classification and auto-population
  * Enhanced with CORS-free proxy support
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { GoogleGenerativeAI } from '@google/generative-ai';
-import { proxiedAIService } from './proxiedAIService';
-import { AIConfigService } from './aiConfigService';
+import { supabase } from "@/integrations/supabase/client";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import { proxiedAIService } from "./proxiedAIService";
+import { AIConfigService } from "./aiConfigService";
 
 export interface DocumentClassificationResult {
-  category: 'resume' | 'cover_letter' | 'certificate' | 'contract' | 'invoice' | 'manual' | 'other';
+  category:
+    | "resume"
+    | "cover_letter"
+    | "certificate"
+    | "contract"
+    | "invoice"
+    | "manual"
+    | "other";
   confidence: number;
   suggestedTags: string[];
   relatedAssets?: string[];
@@ -48,7 +55,7 @@ export interface AssetExtractionResult {
 export class AIDocumentService {
   private genAI: GoogleGenerativeAI | null = null;
   private activeProvider: any = null;
-  
+
   constructor() {
     // Initialize will be called when needed
   }
@@ -60,12 +67,14 @@ export class AIDocumentService {
     if (this.genAI) return; // Already initialized
 
     const activeProvider = await AIConfigService.getActiveProvider();
-    if (!activeProvider || activeProvider.provider !== 'google') {
-      throw new Error('No Google AI provider configured. Please configure in System Admin.');
+    if (!activeProvider || activeProvider.provider !== "google") {
+      throw new Error(
+        "No Google AI provider configured. Please configure in System Admin.",
+      );
     }
 
     if (!activeProvider.apiKey) {
-      throw new Error('Google AI API key not configured in active provider');
+      throw new Error("Google AI API key not configured in active provider");
     }
 
     this.activeProvider = activeProvider;
@@ -76,20 +85,20 @@ export class AIDocumentService {
    * Classify document type and extract metadata
    */
   async classifyDocument(
-    content: string, 
-    filename?: string
+    content: string,
+    filename?: string,
   ): Promise<DocumentClassificationResult> {
     await this.initialize();
 
     try {
       if (!this.genAI) {
-        throw new Error('AI service initialization failed');
+        throw new Error("AI service initialization failed");
       }
-      
+
       // Use model from active provider
       const modelName = this.activeProvider?.model || "gemini-1.5-flash-latest";
       const model = this.genAI.getGenerativeModel({ model: modelName });
-      
+
       const prompt = `
 Analyze this document content and classify it. Return a JSON response with:
 - category: one of [resume, cover_letter, certificate, contract, invoice, manual, other]
@@ -97,7 +106,7 @@ Analyze this document content and classify it. Return a JSON response with:
 - suggestedTags: array of relevant tags
 - summary: brief description
 
-Document filename: ${filename || 'unknown'}
+Document filename: ${filename || "unknown"}
 Content preview: ${content.substring(0, 2000)}
 
 Response format:
@@ -112,22 +121,22 @@ Response format:
       const result = await model.generateContent(prompt);
       const response = await result.response;
       const text = response.text();
-      
+
       try {
         const parsed = JSON.parse(text);
         return {
-          category: parsed.category || 'other',
+          category: parsed.category || "other",
           confidence: parsed.confidence || 0.5,
           suggestedTags: parsed.suggestedTags || [],
           relatedAssets: [],
-          relatedCandidates: []
+          relatedCandidates: [],
         };
       } catch {
         // Fallback classification based on content keywords
         return this.fallbackClassification(content, filename);
       }
     } catch (error) {
-      console.error('AI document classification failed:', error);
+      console.error("AI document classification failed:", error);
       return this.fallbackClassification(content, filename);
     }
   }
@@ -136,13 +145,15 @@ Response format:
    * Extract candidate information from resume/CV
    * ENHANCED: Uses CORS-free proxy first, fallback to direct API
    */
-  async extractCandidateData(content: string): Promise<CandidateExtractionResult> {
+  async extractCandidateData(
+    content: string,
+  ): Promise<CandidateExtractionResult> {
     await this.initialize();
-    
+
     try {
       // PRIORITY 1: Try CORS-free proxied AI service
-      console.log('🔄 Attempting CORS-free candidate extraction...');
-      
+      console.log("🔄 Attempting CORS-free candidate extraction...");
+
       const extractionPrompt = `
 You are a professional Vietnamese CV parser. Extract ONLY the actual information from this resume/CV.
 Return ONLY valid JSON with these fields (use null if not found):
@@ -188,57 +199,77 @@ ${content.substring(0, 3000)}
 `;
 
       try {
-        const proxiedResult = await proxiedAIService.processShareLinkContent(extractionPrompt, 'gemini');
-        
+        const proxiedResult = await proxiedAIService.processShareLinkContent(
+          extractionPrompt,
+          "gemini",
+        );
+
         if (proxiedResult.success && proxiedResult.data) {
-          console.log('✅ Proxied candidate extraction successful!');
-          
+          console.log("✅ Proxied candidate extraction successful!");
+
           // Parse the AI response
           let cleanedText = proxiedResult.data.content.trim();
-          if (cleanedText.startsWith('```json')) {
-            cleanedText = cleanedText.replace(/^```json\s*/, '').replace(/```\s*$/, '');
-          } else if (cleanedText.startsWith('```')) {
-            cleanedText = cleanedText.replace(/^```\s*/, '').replace(/```\s*$/, '');
+          if (cleanedText.startsWith("```json")) {
+            cleanedText = cleanedText
+              .replace(/^```json\s*/, "")
+              .replace(/```\s*$/, "");
+          } else if (cleanedText.startsWith("```")) {
+            cleanedText = cleanedText
+              .replace(/^```\s*/, "")
+              .replace(/```\s*$/, "");
           }
-          
+
           const parsed = JSON.parse(cleanedText);
-          
+
           // CRITICAL: Reject if AI returned placeholder/example data
-          if (parsed.fullName?.toLowerCase().includes('full name') ||
-              parsed.fullName?.toLowerCase().includes('candidate name') ||
-              parsed.email?.includes('example.com') ||
-              parsed.email?.includes('@email.com')) {
-            console.warn('⚠️ Proxied AI returned placeholder data, trying fallback');
-            throw new Error('Placeholder data returned');
+          if (
+            parsed.fullName?.toLowerCase().includes("full name") ||
+            parsed.fullName?.toLowerCase().includes("candidate name") ||
+            parsed.email?.includes("example.com") ||
+            parsed.email?.includes("@email.com")
+          ) {
+            console.warn(
+              "⚠️ Proxied AI returned placeholder data, trying fallback",
+            );
+            throw new Error("Placeholder data returned");
           }
-          
+
           return {
             fullName: parsed.fullName,
             email: parsed.email,
             phone: parsed.phone,
-            experience: typeof parsed.experience === 'number' ? parsed.experience : (parseInt(parsed.experience) || 0),
+            experience:
+              typeof parsed.experience === "number"
+                ? parsed.experience
+                : parseInt(parsed.experience) || 0,
             education: parsed.education,
             skills: Array.isArray(parsed.skills) ? parsed.skills : [],
             position: parsed.position,
-            salary: typeof parsed.salary === 'number' ? parsed.salary : (parseInt(parsed.salary) || undefined),
+            salary:
+              typeof parsed.salary === "number"
+                ? parsed.salary
+                : parseInt(parsed.salary) || undefined,
             location: parsed.location,
-            summary: parsed.summary
+            summary: parsed.summary,
           };
         }
       } catch (proxiedError) {
-        console.warn('⚠️ Proxied AI service failed, falling back to direct API:', proxiedError);
+        console.warn(
+          "⚠️ Proxied AI service failed, falling back to direct API:",
+          proxiedError,
+        );
       }
 
       // PRIORITY 2: Fallback to direct API calls (may have CORS issues)
       if (!this.genAI) {
-        throw new Error('AI service not configured and proxy failed');
+        throw new Error("AI service not configured and proxy failed");
       }
 
-      console.log('🔄 Falling back to direct Gemini API...');
+      console.log("🔄 Falling back to direct Gemini API...");
       // Use model from active provider
       const modelName = this.activeProvider?.model || "gemini-1.5-flash-latest";
       const model = this.genAI.getGenerativeModel({ model: modelName });
-      
+
       const prompt = `
 You are a professional CV parser. Extract ONLY the actual information from this resume/CV.
 Return ONLY valid JSON with these fields (use null if not found):
@@ -271,55 +302,69 @@ ${content.substring(0, 3000)}
       const result = await model.generateContent(prompt);
       const response = await result.response;
       const text = response.text();
-      
-      console.log('🤖 AI Raw Response:', text.substring(0, 500));
-      
+
+      console.log("🤖 AI Raw Response:", text.substring(0, 500));
+
       try {
         // Remove markdown code blocks if present
         let cleanedText = text.trim();
-        if (cleanedText.startsWith('```json')) {
-          cleanedText = cleanedText.replace(/^```json\s*/, '').replace(/```\s*$/, '');
-        } else if (cleanedText.startsWith('```')) {
-          cleanedText = cleanedText.replace(/^```\s*/, '').replace(/```\s*$/, '');
+        if (cleanedText.startsWith("```json")) {
+          cleanedText = cleanedText
+            .replace(/^```json\s*/, "")
+            .replace(/```\s*$/, "");
+        } else if (cleanedText.startsWith("```")) {
+          cleanedText = cleanedText
+            .replace(/^```\s*/, "")
+            .replace(/```\s*$/, "");
         }
-        
+
         const parsed = JSON.parse(cleanedText);
-        
-        console.log('✅ AI Parsed Data:', {
+
+        console.log("✅ AI Parsed Data:", {
           fullName: parsed.fullName,
           email: parsed.email,
           experience: parsed.experience,
-          hasPlaceholder: parsed.fullName?.includes('candidate') || parsed.email?.includes('example.com')
+          hasPlaceholder:
+            parsed.fullName?.includes("candidate") ||
+            parsed.email?.includes("example.com"),
         });
-        
+
         // CRITICAL: Reject if AI returned placeholder/example data
-        if (parsed.fullName?.toLowerCase().includes('full name') ||
-            parsed.fullName?.toLowerCase().includes('candidate name') ||
-            parsed.email?.includes('example.com') ||
-            parsed.email?.includes('@email.com')) {
-          console.warn('⚠️ AI returned placeholder data, using fallback');
+        if (
+          parsed.fullName?.toLowerCase().includes("full name") ||
+          parsed.fullName?.toLowerCase().includes("candidate name") ||
+          parsed.email?.includes("example.com") ||
+          parsed.email?.includes("@email.com")
+        ) {
+          console.warn("⚠️ AI returned placeholder data, using fallback");
           return this.fallbackCandidateExtraction(content);
         }
-        
+
         return {
           fullName: parsed.fullName,
           email: parsed.email,
           phone: parsed.phone,
-          experience: typeof parsed.experience === 'number' ? parsed.experience : (parseInt(parsed.experience) || 0),
+          experience:
+            typeof parsed.experience === "number"
+              ? parsed.experience
+              : parseInt(parsed.experience) || 0,
           education: parsed.education,
           skills: Array.isArray(parsed.skills) ? parsed.skills : [],
           position: parsed.position,
-          salary: typeof parsed.salary === 'number' ? parsed.salary : (parseInt(parsed.salary) || undefined),
+          salary:
+            typeof parsed.salary === "number"
+              ? parsed.salary
+              : parseInt(parsed.salary) || undefined,
           location: parsed.location,
-          summary: parsed.summary
+          summary: parsed.summary,
         };
       } catch (parseError) {
-        console.error('❌ Failed to parse AI response:', parseError);
-        console.error('Raw text:', text);
+        console.error("❌ Failed to parse AI response:", parseError);
+        console.error("Raw text:", text);
         return this.fallbackCandidateExtraction(content);
       }
     } catch (error) {
-      console.error('AI candidate extraction failed:', error);
+      console.error("AI candidate extraction failed:", error);
       return this.fallbackCandidateExtraction(content);
     }
   }
@@ -329,16 +374,16 @@ ${content.substring(0, 3000)}
    */
   async extractAssetData(content: string): Promise<AssetExtractionResult> {
     await this.initialize();
-    
+
     if (!this.genAI) {
-      throw new Error('AI service initialization failed');
+      throw new Error("AI service initialization failed");
     }
 
     try {
       // Use model from active provider
       const modelName = this.activeProvider?.model || "gemini-1.5-flash-latest";
       const model = this.genAI.getGenerativeModel({ model: modelName });
-      
+
       const prompt = `
 Extract asset/equipment information from this document. Return JSON format:
 
@@ -365,7 +410,7 @@ ${content.substring(0, 3000)}
       const result = await model.generateContent(prompt);
       const response = await result.response;
       const text = response.text();
-      
+
       try {
         const parsed = JSON.parse(text);
         return {
@@ -375,13 +420,15 @@ ${content.substring(0, 3000)}
           serialNumber: parsed.serialNumber,
           specifications: parsed.specifications || {},
           warrantyInfo: parsed.warrantyInfo || {},
-          maintenanceSchedule: Array.isArray(parsed.maintenanceSchedule) ? parsed.maintenanceSchedule : []
+          maintenanceSchedule: Array.isArray(parsed.maintenanceSchedule)
+            ? parsed.maintenanceSchedule
+            : [],
         };
       } catch {
         return this.fallbackAssetExtraction(content);
       }
     } catch (error) {
-      console.error('AI asset extraction failed:', error);
+      console.error("AI asset extraction failed:", error);
       return this.fallbackAssetExtraction(content);
     }
   }
@@ -391,7 +438,7 @@ ${content.substring(0, 3000)}
    */
   async suggestDocumentLinks(
     classification: DocumentClassificationResult,
-    content: string
+    content: string,
   ): Promise<{
     candidates: { id: string; name: string; similarity: number }[];
     assets: { id: string; name: string; similarity: number }[];
@@ -403,47 +450,47 @@ ${content.substring(0, 3000)}
       } = { candidates: [], assets: [] };
 
       // For resumes, suggest candidate matches
-      if (classification.category === 'resume') {
+      if (classification.category === "resume") {
         const { data: candidates } = await supabase
-          .from('candidates')
-          .select('id, full_name, email, position')
+          .from("candidates")
+          .select("id, full_name, email, position")
           .limit(10);
 
         if (candidates) {
           // Simple similarity matching based on keywords
           suggestions.candidates = candidates
-            .map(c => ({
+            .map((c) => ({
               id: c.id,
               name: c.full_name,
               similarity: this.calculateTextSimilarity(
                 content.toLowerCase(),
-                `${c.full_name} ${c.email} ${c.position}`.toLowerCase()
-              )
+                `${c.full_name} ${c.email} ${c.position}`.toLowerCase(),
+              ),
             }))
-            .filter(c => c.similarity > 0.2)
+            .filter((c) => c.similarity > 0.2)
             .sort((a, b) => b.similarity - a.similarity)
             .slice(0, 5);
         }
       }
 
       // For manuals/specs, suggest asset matches
-      if (classification.category === 'manual') {
+      if (classification.category === "manual") {
         const { data: assets } = await supabase
-          .from('assets')
-          .select('id, asset_name, category')
+          .from("assets")
+          .select("id, asset_name, category")
           .limit(10);
 
         if (assets) {
           suggestions.assets = assets
-            .map(a => ({
+            .map((a) => ({
               id: a.id,
               name: a.asset_name,
               similarity: this.calculateTextSimilarity(
                 content.toLowerCase(),
-                `${a.asset_name} ${a.category}`.toLowerCase()
-              )
+                `${a.asset_name} ${a.category}`.toLowerCase(),
+              ),
             }))
-            .filter(a => a.similarity > 0.2)
+            .filter((a) => a.similarity > 0.2)
             .sort((a, b) => b.similarity - a.similarity)
             .slice(0, 5);
         }
@@ -451,7 +498,7 @@ ${content.substring(0, 3000)}
 
       return suggestions;
     } catch (error) {
-      console.error('Error generating document suggestions:', error);
+      console.error("Error generating document suggestions:", error);
       return { candidates: [], assets: [] };
     }
   }
@@ -460,10 +507,10 @@ ${content.substring(0, 3000)}
    * Auto-populate form fields from extracted data
    */
   async autoPopulateForm(
-    formType: 'candidate' | 'asset',
-    extractedData: CandidateExtractionResult | AssetExtractionResult
+    formType: "candidate" | "asset",
+    extractedData: CandidateExtractionResult | AssetExtractionResult,
   ): Promise<Record<string, any>> {
-    if (formType === 'candidate') {
+    if (formType === "candidate") {
       const candidateData = extractedData as CandidateExtractionResult;
       return {
         full_name: candidateData.fullName,
@@ -475,18 +522,18 @@ ${content.substring(0, 3000)}
         location: candidateData.location,
         salary_expectation: candidateData.salary,
         skills: candidateData.skills,
-        notes: candidateData.summary
+        notes: candidateData.summary,
       };
     }
 
-    if (formType === 'asset') {
+    if (formType === "asset") {
       const assetData = extractedData as AssetExtractionResult;
       return {
         asset_name: assetData.assetName,
         // manufacturer: assetData.manufacturer,
         // model: assetData.model,
         // serial_number: assetData.serialNumber,
-        notes: `Auto-extracted: ${JSON.stringify(assetData.specifications, null, 2)}`
+        notes: `Auto-extracted: ${JSON.stringify(assetData.specifications, null, 2)}`,
       };
     }
 
@@ -495,74 +542,119 @@ ${content.substring(0, 3000)}
 
   // Private helper methods
 
-  private fallbackClassification(content: string, filename?: string): DocumentClassificationResult {
+  private fallbackClassification(
+    content: string,
+    filename?: string,
+  ): DocumentClassificationResult {
     const lower = content.toLowerCase();
-    const file = filename?.toLowerCase() || '';
-    
-    if (lower.includes('resume') || lower.includes('cv') || lower.includes('experience') || file.includes('cv') || file.includes('resume')) {
-      return { category: 'resume', confidence: 0.7, suggestedTags: ['resume', 'cv', 'candidate'] };
+    const file = filename?.toLowerCase() || "";
+
+    if (
+      lower.includes("resume") ||
+      lower.includes("cv") ||
+      lower.includes("experience") ||
+      file.includes("cv") ||
+      file.includes("resume")
+    ) {
+      return {
+        category: "resume",
+        confidence: 0.7,
+        suggestedTags: ["resume", "cv", "candidate"],
+      };
     }
-    
-    if (lower.includes('cover letter') || lower.includes('application')) {
-      return { category: 'cover_letter', confidence: 0.6, suggestedTags: ['cover letter', 'application'] };
+
+    if (lower.includes("cover letter") || lower.includes("application")) {
+      return {
+        category: "cover_letter",
+        confidence: 0.6,
+        suggestedTags: ["cover letter", "application"],
+      };
     }
-    
-    if (lower.includes('manual') || lower.includes('specification') || lower.includes('user guide')) {
-      return { category: 'manual', confidence: 0.6, suggestedTags: ['manual', 'documentation'] };
+
+    if (
+      lower.includes("manual") ||
+      lower.includes("specification") ||
+      lower.includes("user guide")
+    ) {
+      return {
+        category: "manual",
+        confidence: 0.6,
+        suggestedTags: ["manual", "documentation"],
+      };
     }
-    
-    if (lower.includes('certificate') || lower.includes('certification')) {
-      return { category: 'certificate', confidence: 0.6, suggestedTags: ['certificate', 'qualification'] };
+
+    if (lower.includes("certificate") || lower.includes("certification")) {
+      return {
+        category: "certificate",
+        confidence: 0.6,
+        suggestedTags: ["certificate", "qualification"],
+      };
     }
-    
-    return { category: 'other', confidence: 0.3, suggestedTags: ['document'] };
+
+    return { category: "other", confidence: 0.3, suggestedTags: ["document"] };
   }
 
-  private fallbackCandidateExtraction(content: string): CandidateExtractionResult {
+  private fallbackCandidateExtraction(
+    content: string,
+  ): CandidateExtractionResult {
     const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/;
-    const phoneRegex = /(?:\+\d{1,3}\s?)?(?:\(\d{1,4}\)|\d{1,4})[\s.-]?\d{1,4}[\s.-]?\d{1,9}/;
-    
+    const phoneRegex =
+      /(?:\+\d{1,3}\s?)?(?:\(\d{1,4}\)|\d{1,4})[\s.-]?\d{1,4}[\s.-]?\d{1,9}/;
+
     const email = content.match(emailRegex)?.[0];
     const phone = content.match(phoneRegex)?.[0];
-    
+
     return {
       email,
       phone,
-      skills: this.extractSkillsFromText(content)
+      skills: this.extractSkillsFromText(content),
     };
   }
 
   private fallbackAssetExtraction(content: string): AssetExtractionResult {
     const serialRegex = /(?:serial|s\/n|sn)[\s:]+([A-Z0-9-]+)/i;
     const modelRegex = /(?:model|part)[\s:]+([A-Z0-9-]+)/i;
-    
+
     const serialNumber = content.match(serialRegex)?.[1];
     const model = content.match(modelRegex)?.[1];
-    
+
     return {
       serialNumber,
-      model
+      model,
     };
   }
 
   private extractSkillsFromText(text: string): string[] {
     const commonSkills = [
-      'JavaScript', 'TypeScript', 'Python', 'Java', 'React', 'Node.js', 'SQL', 
-      'HTML', 'CSS', 'Git', 'Docker', 'AWS', 'Azure', 'MongoDB', 'PostgreSQL'
+      "JavaScript",
+      "TypeScript",
+      "Python",
+      "Java",
+      "React",
+      "Node.js",
+      "SQL",
+      "HTML",
+      "CSS",
+      "Git",
+      "Docker",
+      "AWS",
+      "Azure",
+      "MongoDB",
+      "PostgreSQL",
     ];
-    
-    return commonSkills.filter(skill => 
-      text.toLowerCase().includes(skill.toLowerCase())
+
+    return commonSkills.filter((skill) =>
+      text.toLowerCase().includes(skill.toLowerCase()),
     );
   }
 
   private calculateTextSimilarity(text1: string, text2: string): number {
     const words1 = new Set(text1.split(/\s+/));
     const words2 = new Set(text2.split(/\s+/));
-    
-    const intersection = new Set([...words1].filter(x => words2.has(x)));
+
+    const intersection = new Set([...words1].filter((x) => words2.has(x)));
     const union = new Set([...words1, ...words2]);
-    
+
     return intersection.size / union.size;
   }
 }

@@ -44,7 +44,7 @@ export function BulkDeleteDialog({
             </div>
           </div>
         </AlertDialogHeader>
-        
+
         <div className="py-4 space-y-4">
           <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg border">
             <Users className="h-5 w-5 text-muted-foreground" />
@@ -56,9 +56,14 @@ export function BulkDeleteDialog({
           <div className="max-h-32 overflow-y-auto">
             <div className="text-sm space-y-1">
               {candidates.slice(0, 5).map((candidate, index) => (
-                <div key={candidate.id} className="flex items-center justify-between py-1">
+                <div
+                  key={candidate.id}
+                  className="flex items-center justify-between py-1"
+                >
                   <span className="text-foreground">{candidate.full_name}</span>
-                  <span className="text-xs text-muted-foreground">{candidate.email}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {candidate.email}
+                  </span>
                 </div>
               ))}
               {candidates.length > 5 && (
@@ -68,7 +73,7 @@ export function BulkDeleteDialog({
               )}
             </div>
           </div>
-          
+
           <div className="p-3 bg-destructive/5 rounded-lg border border-destructive/20">
             <p className="text-xs font-medium text-destructive mb-2">
               ⚠️ Dữ liệu sẽ bị xóa vĩnh viễn:
@@ -83,9 +88,7 @@ export function BulkDeleteDialog({
         </div>
 
         <AlertDialogFooter className="gap-2 sm:gap-2">
-          <AlertDialogCancel className="mt-0 sm:mt-0">
-            Hủy bỏ
-          </AlertDialogCancel>
+          <AlertDialogCancel className="mt-0 sm:mt-0">Hủy bỏ</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90 mt-0 sm:mt-0"

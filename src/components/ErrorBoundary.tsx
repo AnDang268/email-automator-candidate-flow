@@ -1,10 +1,16 @@
-import React from 'react';
-import { ErrorBoundaryHelper } from '@/utils/errorHandler';
-import { logger } from '@/utils/logger';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { AlertTriangle, RefreshCw, Home, Bug } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import React from "react";
+import { ErrorBoundaryHelper } from "@/utils/errorHandler";
+import { logger } from "@/utils/logger";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { AlertTriangle, RefreshCw, Home, Bug } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -18,7 +24,10 @@ interface ErrorBoundaryProps {
   onError?: (error: Error, errorInfo: React.ErrorInfo) => void;
 }
 
-export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+export class ErrorBoundary extends React.Component<
+  ErrorBoundaryProps,
+  ErrorBoundaryState
+> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false };
@@ -35,25 +44,27 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     this.setState({ errorInfo });
 
     // FORCE log to console immediately
-    console.error('🔴 ERROR BOUNDARY CAUGHT:');
-    console.error('Name:', error.name);
-    console.error('Message:', error.message);
-    console.error('Stack:', error.stack);
-    console.error('Component Stack:', errorInfo.componentStack);
+    console.error("🔴 ERROR BOUNDARY CAUGHT:");
+    console.error("Name:", error.name);
+    console.error("Message:", error.message);
+    console.error("Stack:", error.stack);
+    console.error("Component Stack:", errorInfo.componentStack);
 
     // Check if it's a dynamic import failure (Vite build chunk 404 after deployment)
     if (
-      error.message && 
-      (error.message.includes('Failed to fetch dynamically imported module') ||
-       error.message.includes('dynamically imported module') ||
-       error.message.includes('Loading chunk'))
+      error.message &&
+      (error.message.includes("Failed to fetch dynamically imported module") ||
+        error.message.includes("dynamically imported module") ||
+        error.message.includes("Loading chunk"))
     ) {
-      console.warn('Dynamic import failed (likely due to new deployment). Reloading page...');
+      console.warn(
+        "Dynamic import failed (likely due to new deployment). Reloading page...",
+      );
       try {
-        const lastReload = sessionStorage.getItem('chunk_error_reload');
+        const lastReload = sessionStorage.getItem("chunk_error_reload");
         const now = Date.now();
         if (!lastReload || now - parseInt(lastReload, 10) > 10000) {
-          sessionStorage.setItem('chunk_error_reload', now.toString());
+          sessionStorage.setItem("chunk_error_reload", now.toString());
           window.location.reload();
           return;
         }
@@ -68,11 +79,11 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       name: error.name,
       message: error.message,
       stack: error.stack,
-      componentStack: errorInfo.componentStack
+      componentStack: errorInfo.componentStack,
     };
 
     // Log error using our logger
-    logger.error('React Error Boundary caught error', 'ErrorBoundary', {
+    logger.error("React Error Boundary caught error", "ErrorBoundary", {
       error: error.message,
       stack: error.stack,
       componentStack: errorInfo.componentStack,
@@ -82,7 +93,9 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     this.props.onError?.(error, errorInfo);
 
     // Use our error handler utility
-    ErrorBoundaryHelper.componentDidCatch(error, { componentStack: errorInfo.componentStack || '' });
+    ErrorBoundaryHelper.componentDidCatch(error, {
+      componentStack: errorInfo.componentStack || "",
+    });
   }
 
   retry = () => {
@@ -93,10 +106,14 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     if (this.state.hasError) {
       if (this.props.fallback) {
         const FallbackComponent = this.props.fallback;
-        return <FallbackComponent error={this.state.error!} retry={this.retry} />;
+        return (
+          <FallbackComponent error={this.state.error!} retry={this.retry} />
+        );
       }
 
-      return <DefaultErrorFallback error={this.state.error!} retry={this.retry} />;
+      return (
+        <DefaultErrorFallback error={this.state.error!} retry={this.retry} />
+      );
     }
 
     return this.props.children;
@@ -108,37 +125,48 @@ interface ErrorFallbackProps {
   retry: () => void;
 }
 
-export const DefaultErrorFallback: React.FC<ErrorFallbackProps> = ({ error, retry }) => {
+export const DefaultErrorFallback: React.FC<ErrorFallbackProps> = ({
+  error,
+  retry,
+}) => {
   // Show error details in production temporarily for debugging
   const isDevMode = true; // TEMP: Force show errors
 
   // Log full error to console for debugging
-  console.error('=== ERROR BOUNDARY CAUGHT ===');
-  console.error('Error:', error);
-  console.error('Stack:', error.stack);
-  console.error('=============================');
+  console.error("=== ERROR BOUNDARY CAUGHT ===");
+  console.error("Error:", error);
+  console.error("Stack:", error.stack);
+  console.error("=============================");
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-muted/50">
       <Card className="w-full max-w-lg">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
-            <AlertTriangle className="h-8 w-8 text-destructive" aria-hidden="true" />
+            <AlertTriangle
+              className="h-8 w-8 text-destructive"
+              aria-hidden="true"
+            />
           </div>
           <CardTitle className="text-xl">Đã xảy ra lỗi</CardTitle>
           <CardDescription>
-            Ứng dụng đã gặp lỗi không mong muốn. Vui lòng thử lại hoặc liên hệ hỗ trợ.
+            Ứng dụng đã gặp lỗi không mong muốn. Vui lòng thử lại hoặc liên hệ
+            hỗ trợ.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-col sm:flex-row gap-2">
-            <Button onClick={retry} className="flex-1" aria-label="Thử lại tải trang">
+            <Button
+              onClick={retry}
+              className="flex-1"
+              aria-label="Thử lại tải trang"
+            >
               <RefreshCw className="mr-2 h-4 w-4" />
               Thử lại
             </Button>
-            <Button 
-              variant="outline" 
-              onClick={() => window.location.href = '/'}
+            <Button
+              variant="outline"
+              onClick={() => (window.location.href = "/")}
               className="flex-1"
               aria-label="Về trang chủ"
             >
@@ -175,7 +203,9 @@ export const DefaultErrorFallback: React.FC<ErrorFallbackProps> = ({ error, retr
 };
 
 // Specific error components for common scenarios
-export const NetworkErrorFallback: React.FC<ErrorFallbackProps> = ({ retry }) => (
+export const NetworkErrorFallback: React.FC<ErrorFallbackProps> = ({
+  retry,
+}) => (
   <div className="text-center py-8">
     <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-warning/10">
       <AlertTriangle className="h-6 w-6 text-warning" />
@@ -191,7 +221,9 @@ export const NetworkErrorFallback: React.FC<ErrorFallbackProps> = ({ retry }) =>
   </div>
 );
 
-export const LoadingErrorFallback: React.FC<ErrorFallbackProps> = ({ retry }) => (
+export const LoadingErrorFallback: React.FC<ErrorFallbackProps> = ({
+  retry,
+}) => (
   <div className="text-center py-8">
     <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
       <AlertTriangle className="h-6 w-6 text-destructive" />

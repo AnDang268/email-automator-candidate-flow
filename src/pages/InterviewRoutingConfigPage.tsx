@@ -3,7 +3,7 @@
  * Page wrapper for InterviewRoutingConfig component
  */
 
-import { InterviewRoutingConfig } from '@/components/InterviewRoutingConfig';
+import { InterviewRoutingConfig } from "@/components/InterviewRoutingConfig";
 
 export default function InterviewRoutingConfigPage() {
   return <InterviewRoutingConfig />;

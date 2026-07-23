@@ -75,7 +75,7 @@ const ChangePasswordDialog = ({
 
     // Confirm action
     const confirmChange = window.confirm(
-      `⚠️ Bạn có chắc chắn muốn đổi mật khẩu cho:\n\n${userName} (${userEmail})\n\nMật khẩu mới sẽ được áp dụng ngay lập tức.`
+      `⚠️ Bạn có chắc chắn muốn đổi mật khẩu cho:\n\n${userName} (${userEmail})\n\nMật khẩu mới sẽ được áp dụng ngay lập tức.`,
     );
 
     if (!confirmChange) {
@@ -95,7 +95,7 @@ const ChangePasswordDialog = ({
       if (isSelf) {
         // Direct update for self
         const { error } = await supabase.auth.updateUser({
-          password: newPassword
+          password: newPassword,
         });
 
         if (error) {
@@ -107,12 +107,15 @@ const ChangePasswordDialog = ({
         toast.success(`✅ Đã đổi mật khẩu của bạn thành công!`);
       } else {
         // Call Edge Function to update password using Supabase Admin API
-        const { data, error } = await supabase.functions.invoke('admin-update-password', {
-          body: {
-            targetUserId: userId,
-            newPassword: newPassword
-          }
-        });
+        const { data, error } = await supabase.functions.invoke(
+          "admin-update-password",
+          {
+            body: {
+              targetUserId: userId,
+              newPassword: newPassword,
+            },
+          },
+        );
 
         if (error) {
           console.error("Error calling Edge Function:", error);
@@ -122,7 +125,10 @@ const ChangePasswordDialog = ({
 
         // Check Edge Function result
         if (data && data.success === false) {
-          console.error("Edge Function returned error:", data.error || data.message);
+          console.error(
+            "Edge Function returned error:",
+            data.error || data.message,
+          );
           toast.error(data.message || data.error || "Không thể đổi mật khẩu");
           return;
         }
@@ -147,7 +153,10 @@ const ChangePasswordDialog = ({
       }
     } catch (error) {
       console.error("Exception changing password:", error);
-      toast.error("Có lỗi xảy ra khi đổi mật khẩu: " + (error instanceof Error ? error.message : 'Unknown error'));
+      toast.error(
+        "Có lỗi xảy ra khi đổi mật khẩu: " +
+          (error instanceof Error ? error.message : "Unknown error"),
+      );
     } finally {
       setLoading(false);
     }
@@ -176,19 +185,26 @@ const ChangePasswordDialog = ({
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>{isSelf ? "Đổi mật khẩu của bạn" : "Đặt mật khẩu mới"}</DialogTitle>
+          <DialogTitle>
+            {isSelf ? "Đổi mật khẩu của bạn" : "Đặt mật khẩu mới"}
+          </DialogTitle>
           <DialogDescription>
-            {isSelf
-              ? "Cập nhật mật khẩu để bảo mật tài khoản của bạn."
-              : <span>Đặt mật khẩu mới cho người dùng: <strong>{userName}</strong> ({userEmail})</span>
-            }
+            {isSelf ? (
+              "Cập nhật mật khẩu để bảo mật tài khoản của bạn."
+            ) : (
+              <span>
+                Đặt mật khẩu mới cho người dùng: <strong>{userName}</strong> (
+                {userEmail})
+              </span>
+            )}
           </DialogDescription>
         </DialogHeader>
 
         {!isSelf && (
           <Alert>
             <AlertDescription>
-              ⚠️ Mật khẩu mới sẽ được áp dụng ngay lập tức mà không cần gửi email xác nhận.
+              ⚠️ Mật khẩu mới sẽ được áp dụng ngay lập tức mà không cần gửi
+              email xác nhận.
             </AlertDescription>
           </Alert>
         )}
@@ -210,10 +226,18 @@ const ChangePasswordDialog = ({
                 <li className={newPassword.length >= 8 ? "text-green-600" : ""}>
                   Ít nhất 8 ký tự
                 </li>
-                <li className={/(?=.*[A-Za-z])/.test(newPassword) ? "text-green-600" : ""}>
+                <li
+                  className={
+                    /(?=.*[A-Za-z])/.test(newPassword) ? "text-green-600" : ""
+                  }
+                >
                   Chứa chữ cái
                 </li>
-                <li className={/(?=.*\d)/.test(newPassword) ? "text-green-600" : ""}>
+                <li
+                  className={
+                    /(?=.*\d)/.test(newPassword) ? "text-green-600" : ""
+                  }
+                >
                   Chứa số
                 </li>
               </ul>
@@ -253,16 +277,17 @@ const ChangePasswordDialog = ({
         </div>
 
         <div className="flex justify-end gap-2">
-          <Button
-            variant="outline"
-            onClick={handleClose}
-            disabled={loading}
-          >
+          <Button variant="outline" onClick={handleClose} disabled={loading}>
             Hủy
           </Button>
           <Button
             onClick={handleChangePassword}
-            disabled={loading || !newPassword || !confirmPassword || newPassword !== confirmPassword}
+            disabled={
+              loading ||
+              !newPassword ||
+              !confirmPassword ||
+              newPassword !== confirmPassword
+            }
           >
             {loading ? "Đang cập nhật..." : "Đổi mật khẩu"}
           </Button>

@@ -1,33 +1,42 @@
 /**
  * 📄 CV Storage Settings Component
- * 
+ *
  * Admin settings to toggle between storage modes:
  * - EXTERNAL_URL: Fast, no storage cost
  * - SUPABASE_STORAGE: Secure, controlled storage
  */
 
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { 
-  FileText, 
-  Cloud, 
-  Link as LinkIcon, 
-  CheckCircle, 
+import { useState, useEffect } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import {
+  FileText,
+  Cloud,
+  Link as LinkIcon,
+  CheckCircle,
   XCircle,
   AlertTriangle,
-  Info
-} from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { cvStorageService, type CVStorageMode } from '@/services/cvStorageService';
+  Info,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import {
+  cvStorageService,
+  type CVStorageMode,
+} from "@/services/cvStorageService";
 
 export function CVStorageSettings() {
   const { toast } = useToast();
-  const [storageMode, setStorageMode] = useState<CVStorageMode>('EXTERNAL_URL');
+  const [storageMode, setStorageMode] = useState<CVStorageMode>("EXTERNAL_URL");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [stats, setStats] = useState<{
@@ -45,7 +54,7 @@ export function CVStorageSettings() {
     try {
       const [modeResult, statsResult] = await Promise.all([
         cvStorageService.getStorageMode(),
-        cvStorageService.getStorageStats()
+        cvStorageService.getStorageStats(),
       ]);
 
       if (modeResult.success && modeResult.data) {
@@ -56,11 +65,11 @@ export function CVStorageSettings() {
         setStats(statsResult.data);
       }
     } catch (error) {
-      console.error('Failed to load CV storage settings:', error);
+      console.error("Failed to load CV storage settings:", error);
       toast({
-        title: 'Lỗi tải cấu hình',
-        description: 'Không thể tải cài đặt lưu trữ CV',
-        variant: 'destructive'
+        title: "Lỗi tải cấu hình",
+        description: "Không thể tải cài đặt lưu trữ CV",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -68,14 +77,16 @@ export function CVStorageSettings() {
   };
 
   const handleModeToggle = async () => {
-    const newMode: CVStorageMode = storageMode === 'EXTERNAL_URL' ? 'SUPABASE_STORAGE' : 'EXTERNAL_URL';
-    
+    const newMode: CVStorageMode =
+      storageMode === "EXTERNAL_URL" ? "SUPABASE_STORAGE" : "EXTERNAL_URL";
+
     // Check if bucket exists when switching to SUPABASE_STORAGE
-    if (newMode === 'SUPABASE_STORAGE' && stats && !stats.bucket_exists) {
+    if (newMode === "SUPABASE_STORAGE" && stats && !stats.bucket_exists) {
       toast({
-        title: 'Cảnh báo',
-        description: 'Chưa có Supabase Storage bucket. Vui lòng tạo bucket "candidates-cvs" trước.',
-        variant: 'destructive'
+        title: "Cảnh báo",
+        description:
+          'Chưa có Supabase Storage bucket. Vui lòng tạo bucket "candidates-cvs" trước.',
+        variant: "destructive",
       });
       return;
     }
@@ -83,25 +94,28 @@ export function CVStorageSettings() {
     setSaving(true);
     try {
       const result = await cvStorageService.setStorageMode(newMode);
-      
+
       if (result.success) {
         setStorageMode(newMode);
         toast({
-          title: '✅ Đã lưu',
-          description: `Chuyển sang chế độ ${newMode === 'SUPABASE_STORAGE' ? 'Supabase Storage' : 'External URL'}`,
+          title: "✅ Đã lưu",
+          description: `Chuyển sang chế độ ${newMode === "SUPABASE_STORAGE" ? "Supabase Storage" : "External URL"}`,
         });
-        
+
         // Reload stats
         await loadSettings();
       } else {
-        throw new Error(result.error || 'Failed to update storage mode');
+        throw new Error(result.error || "Failed to update storage mode");
       }
     } catch (error) {
-      console.error('Failed to update storage mode:', error);
+      console.error("Failed to update storage mode:", error);
       toast({
-        title: 'Lỗi',
-        description: error instanceof Error ? error.message : 'Không thể cập nhật chế độ lưu trữ',
-        variant: 'destructive'
+        title: "Lỗi",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Không thể cập nhật chế độ lưu trữ",
+        variant: "destructive",
       });
     } finally {
       setSaving(false);
@@ -127,7 +141,7 @@ export function CVStorageSettings() {
     );
   }
 
-  const isSupabaseMode = storageMode === 'SUPABASE_STORAGE';
+  const isSupabaseMode = storageMode === "SUPABASE_STORAGE";
 
   return (
     <Card>
@@ -151,16 +165,16 @@ export function CVStorageSettings() {
                 <LinkIcon className="h-5 w-5 text-gray-600" />
               )}
               <Label htmlFor="storage-mode" className="text-base font-semibold">
-                {isSupabaseMode ? 'Supabase Storage' : 'External URL'}
+                {isSupabaseMode ? "Supabase Storage" : "External URL"}
               </Label>
-              <Badge variant={isSupabaseMode ? 'default' : 'secondary'}>
+              <Badge variant={isSupabaseMode ? "default" : "secondary"}>
                 {storageMode}
               </Badge>
             </div>
             <p className="text-sm text-muted-foreground ml-8">
-              {isSupabaseMode 
-                ? 'Upload và lưu trữ CV trên Supabase Storage (bảo mật, kiểm soát cao)'
-                : 'Lưu link CV từ nguồn bên ngoài (nhanh, không tốn storage)'}
+              {isSupabaseMode
+                ? "Upload và lưu trữ CV trên Supabase Storage (bảo mật, kiểm soát cao)"
+                : "Lưu link CV từ nguồn bên ngoài (nhanh, không tốn storage)"}
             </p>
           </div>
           <Switch
@@ -176,7 +190,9 @@ export function CVStorageSettings() {
           <div className="grid grid-cols-2 gap-4">
             <div className="p-4 border rounded-lg">
               <div className="text-2xl font-bold">{stats.total_cvs}</div>
-              <div className="text-sm text-muted-foreground">CVs trong hệ thống</div>
+              <div className="text-sm text-muted-foreground">
+                CVs trong hệ thống
+              </div>
             </div>
             <div className="p-4 border rounded-lg">
               <div className="flex items-center gap-2 mb-1">
@@ -186,7 +202,7 @@ export function CVStorageSettings() {
                   <XCircle className="h-5 w-5 text-red-600" />
                 )}
                 <div className="text-sm font-semibold">
-                  {stats.bucket_exists ? 'Bucket sẵn sàng' : 'Bucket chưa có'}
+                  {stats.bucket_exists ? "Bucket sẵn sàng" : "Bucket chưa có"}
                 </div>
               </div>
               <div className="text-sm text-muted-foreground">
@@ -202,7 +218,7 @@ export function CVStorageSettings() {
             <Info className="h-4 w-4" />
             So sánh 2 chế độ
           </h4>
-          
+
           {/* External URL Mode */}
           <Alert>
             <LinkIcon className="h-4 w-4" />
@@ -242,12 +258,18 @@ export function CVStorageSettings() {
             <AlertTitle>Chưa có Storage Bucket</AlertTitle>
             <AlertDescription>
               <p className="mb-2">
-                Để sử dụng Supabase Storage mode, bạn cần tạo bucket "candidates-cvs" trong Supabase Dashboard.
+                Để sử dụng Supabase Storage mode, bạn cần tạo bucket
+                "candidates-cvs" trong Supabase Dashboard.
               </p>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => window.open('https://supabase.com/dashboard/project/_/storage/buckets', '_blank')}
+                onClick={() =>
+                  window.open(
+                    "https://supabase.com/dashboard/project/_/storage/buckets",
+                    "_blank",
+                  )
+                }
               >
                 Mở Supabase Storage
               </Button>

@@ -1,5 +1,5 @@
-const { createClient } = require('@supabase/supabase-js');
-require('dotenv').config();
+const { createClient } = require("@supabase/supabase-js");
+require("dotenv").config();
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -19,7 +19,10 @@ async function run() {
   }
 
   if (data) {
-    console.log("Overrides in DB:", JSON.stringify(JSON.parse(data.value), null, 2));
+    console.log(
+      "Overrides in DB:",
+      JSON.stringify(JSON.parse(data.value), null, 2),
+    );
   } else {
     console.log("No overrides found in database.");
   }

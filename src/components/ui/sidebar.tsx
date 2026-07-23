@@ -18,7 +18,10 @@ import {
   TooltipTrigger,
 } from "./tooltip";
 // Import DEFAULT_SIDEBAR_WIDTH_MOBILE from sidebar-config
-import { useSidebarConfig, DEFAULT_SIDEBAR_WIDTH_MOBILE } from "./sidebar-config";
+import {
+  useSidebarConfig,
+  DEFAULT_SIDEBAR_WIDTH_MOBILE,
+} from "./sidebar-config";
 
 type SidebarContext = {
   state: "expanded" | "collapsed";
@@ -93,11 +96,11 @@ const SidebarProvider = React.forwardRef<
         const success = setUIStateCookie(
           sidebarConfig.cookieName,
           openState,
-          sidebarConfig.cookieMaxAge
+          sidebarConfig.cookieMaxAge,
         );
-        
+
         if (!success) {
-          console.warn('Failed to persist sidebar state to secure cookie');
+          console.warn("Failed to persist sidebar state to secure cookie");
         }
       },
       [setOpenProp, open, sidebarConfig.cookieName, sidebarConfig.cookieMaxAge],

@@ -1,6 +1,6 @@
 /**
  * 🔧 OCR Configuration Types
- * 
+ *
  * Type definitions for OCR provider configurations
  * stored in database with CRUD support
  */
@@ -8,24 +8,30 @@
 // Base OCR Config (from database)
 export interface OCRConfig {
   id: string;
-  provider_name: 'tesseract' | 'ocr_space' | 'google_vision' | 'azure_ocr' | 'compdf' | string;
+  provider_name:
+    | "tesseract"
+    | "ocr_space"
+    | "google_vision"
+    | "azure_ocr"
+    | "compdf"
+    | string;
   display_name: string;
   description?: string;
   config: OCRProviderConfig;
   enabled: boolean;
   is_default: boolean;
   priority: number;
-  
+
   // Performance metrics
   success_rate: number;
   avg_processing_time: number;
   total_requests: number;
   failed_requests: number;
-  
+
   // Usage tracking
   current_month_usage: number;
   usage_month?: string;
-  
+
   // Metadata
   created_at: string;
   updated_at: string;
@@ -34,9 +40,9 @@ export interface OCRConfig {
 }
 
 // Provider-specific configurations
-export type OCRProviderConfig = 
-  | TesseractConfig 
-  | OCRSpaceConfig 
+export type OCRProviderConfig =
+  | TesseractConfig
+  | OCRSpaceConfig
   | GoogleVisionConfig
   | AzureOCRConfig
   | CompDFConfig;
@@ -53,7 +59,7 @@ export interface TesseractConfig {
 export interface OCRSpaceConfig {
   apiKey: string;
   endpoint: string;
-  engine: '1' | '2'; // Engine 2 better for Vietnamese
+  engine: "1" | "2"; // Engine 2 better for Vietnamese
   language: string;
   scale: boolean;
   detectOrientation: boolean;
@@ -73,7 +79,7 @@ export interface AzureOCRConfig {
   apiKey: string;
   endpoint: string;
   language: string;
-  readingOrder: 'basic' | 'natural';
+  readingOrder: "basic" | "natural";
 }
 
 // CompDF configuration
@@ -121,7 +127,7 @@ export interface OCRConfigFormData {
 // AI Mapping configuration
 export interface AIMappingConfig {
   enabled: boolean;
-  provider: 'gemini' | 'openai' | 'azure';
+  provider: "gemini" | "openai" | "azure";
   auto_mapping: boolean; // Auto map after OCR
   confidence_threshold: number; // Only map if OCR confidence > threshold
   fields_to_map: string[]; // Which fields to auto-map

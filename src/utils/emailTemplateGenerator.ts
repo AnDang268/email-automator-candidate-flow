@@ -23,8 +23,10 @@ export interface EmailData {
 
 // @deprecated DO NOT USE - Violates project rules
 export const generateJobOfferEmail = (data: EmailData): string => {
-  console.error(`⛔ DEPRECATED: generateJobOfferEmail() called. This violates project rules. Use database templates instead.`);
-  return '';
+  console.error(
+    `⛔ DEPRECATED: generateJobOfferEmail() called. This violates project rules. Use database templates instead.`,
+  );
+  return "";
   return `
 <!DOCTYPE html>
 <html lang="vi">

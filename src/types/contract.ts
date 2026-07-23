@@ -4,41 +4,37 @@
  */
 
 export type ContractType =
-  | 'PURCHASE'
-  | 'SERVICE'
-  | 'MAINTENANCE'
-  | 'LEASE'
-  | 'SUPPORT'
-  | 'HOSTING'
-  | 'DOMAIN'
-  | 'OTHER';
+  | "PURCHASE"
+  | "SERVICE"
+  | "MAINTENANCE"
+  | "LEASE"
+  | "SUPPORT"
+  | "HOSTING"
+  | "DOMAIN"
+  | "OTHER";
 
 export type ContractStatus =
-  | 'DRAFT'
-  | 'ACTIVE'
-  | 'EXPIRED'
-  | 'CANCELLED'
-  | 'COMPLETED'
-  | 'PENDING_RENEWAL';
+  | "DRAFT"
+  | "ACTIVE"
+  | "EXPIRED"
+  | "CANCELLED"
+  | "COMPLETED"
+  | "PENDING_RENEWAL";
 
 export type PaymentSchedule =
-  | 'MONTHLY'
-  | 'QUARTERLY'
-  | 'YEARLY'
-  | 'ONE_TIME'
-  | 'OTHER';
+  | "MONTHLY"
+  | "QUARTERLY"
+  | "YEARLY"
+  | "ONE_TIME"
+  | "OTHER";
 
-export type AlertStatus =
-  | 'NONE'
-  | 'WARNING'
-  | 'CRITICAL'
-  | 'EXPIRED';
+export type AlertStatus = "NONE" | "WARNING" | "CRITICAL" | "EXPIRED";
 
 export type ApprovalStatus =
-  | 'PENDING'
-  | 'APPROVED'
-  | 'REJECTED'
-  | 'NOT_REQUIRED';
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "NOT_REQUIRED";
 
 /**
  * Full Contract interface matching database schema
@@ -170,7 +166,12 @@ export interface Contract {
  */
 export type ContractFormData = Omit<
   Contract,
-  'id' | 'created_at' | 'updated_at' | 'created_by' | 'updated_by' | 'days_until_expiry'
+  | "id"
+  | "created_at"
+  | "updated_at"
+  | "created_by"
+  | "updated_by"
+  | "days_until_expiry"
 >;
 
 /**
@@ -209,20 +210,20 @@ export interface ContractStats {
  * Contract Import/Export Row
  */
 export interface ContractCSVRow {
-  'Mã hợp đồng': string;
-  'Tên hợp đồng': string;
-  'Loại hợp đồng': string;
-  'Đối tác': string;
-  'Liên hệ': string;
-  'Bộ phận': string;
-  'Trạng thái': string;
-  'Giá trị': number | string;
-  'Tiền tệ': string;
-  'Ngày bắt đầu': string;
-  'Ngày kết thúc': string;
-  'Lịch thanh toán': string;
-  'Tự động gia hạn': string;
-  'Admin URL': string;
-  'Admin Username': string;
-  'Ghi chú': string;
+  "Mã hợp đồng": string;
+  "Tên hợp đồng": string;
+  "Loại hợp đồng": string;
+  "Đối tác": string;
+  "Liên hệ": string;
+  "Bộ phận": string;
+  "Trạng thái": string;
+  "Giá trị": number | string;
+  "Tiền tệ": string;
+  "Ngày bắt đầu": string;
+  "Ngày kết thúc": string;
+  "Lịch thanh toán": string;
+  "Tự động gia hạn": string;
+  "Admin URL": string;
+  "Admin Username": string;
+  "Ghi chú": string;
 }

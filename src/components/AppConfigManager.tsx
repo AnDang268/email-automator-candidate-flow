@@ -1,6 +1,6 @@
 /**
  * ⚙️ App Configuration Manager - Complete CRUD Management
- * 
+ *
  * Full CRUD operations for application configuration settings
  */
 
@@ -45,12 +45,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Plus,
   Edit,
@@ -77,7 +72,7 @@ interface AppConfig {
   encrypted_value?: string;
   description?: string;
   category: string;
-  data_type: 'string' | 'number' | 'boolean' | 'json';
+  data_type: "string" | "number" | "boolean" | "json";
   is_encrypted: boolean;
   is_public: boolean;
   is_active: boolean;
@@ -92,50 +87,50 @@ type FormData = {
   value: string;
   description: string;
   category: string;
-  data_type: 'string' | 'number' | 'boolean' | 'json';
+  data_type: "string" | "number" | "boolean" | "json";
   is_encrypted: boolean;
   is_public: boolean;
   is_active: boolean;
 };
 
 const defaultFormData: FormData = {
-  key: '',
-  value: '',
-  description: '',
-  category: 'general',
-  data_type: 'string',
+  key: "",
+  value: "",
+  description: "",
+  category: "general",
+  data_type: "string",
   is_encrypted: false,
   is_public: false,
   is_active: true,
 };
 
 const categoryOptions = [
-  { value: 'general', label: 'General', icon: '⚙️' },
-  { value: 'ui', label: 'UI/UX', icon: '🎨' },
-  { value: 'email', label: 'Email', icon: '📧' },
-  { value: 'security', label: 'Security', icon: '🔒' },
-  { value: 'supabase', label: 'Supabase', icon: '🗄️' },
-  { value: 'excel', label: 'Excel', icon: '📊' },
-  { value: 'ai', label: 'AI/ML', icon: '🤖' },
-  { value: 'webhook', label: 'Webhooks', icon: '🔗' },
+  { value: "general", label: "General", icon: "⚙️" },
+  { value: "ui", label: "UI/UX", icon: "🎨" },
+  { value: "email", label: "Email", icon: "📧" },
+  { value: "security", label: "Security", icon: "🔒" },
+  { value: "supabase", label: "Supabase", icon: "🗄️" },
+  { value: "excel", label: "Excel", icon: "📊" },
+  { value: "ai", label: "AI/ML", icon: "🤖" },
+  { value: "webhook", label: "Webhooks", icon: "🔗" },
 ];
 
 const dataTypeOptions = [
-  { value: 'string', label: 'String (Text)', icon: '📝' },
-  { value: 'number', label: 'Number', icon: '🔢' },
-  { value: 'boolean', label: 'Boolean (True/False)', icon: '✓' },
-  { value: 'json', label: 'JSON Object', icon: '{ }' },
+  { value: "string", label: "String (Text)", icon: "📝" },
+  { value: "number", label: "Number", icon: "🔢" },
+  { value: "boolean", label: "Boolean (True/False)", icon: "✓" },
+  { value: "json", label: "JSON Object", icon: "{ }" },
 ];
 
 export const AppConfigManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
-  
+
   // State
   const [configs, setConfigs] = useState<AppConfig[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingConfig, setEditingConfig] = useState<AppConfig | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
@@ -147,19 +142,19 @@ export const AppConfigManager = () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('app_config')
-        .select('*')
-        .order('category', { ascending: true })
-        .order('key', { ascending: true });
+        .from("app_config")
+        .select("*")
+        .order("category", { ascending: true })
+        .order("key", { ascending: true });
 
       if (error) throw error;
       setConfigs(data || []);
     } catch (error) {
-      console.error('Error loading app configs:', error);
+      console.error("Error loading app configs:", error);
       toast({
         title: "Lỗi tải dữ liệu",
         description: "Không thể tải cấu hình ứng dụng",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -177,16 +172,16 @@ export const AppConfigManager = () => {
 
     try {
       setSaving(true);
-      
+
       // Validate JSON if data_type is json
-      if (formData.data_type === 'json') {
+      if (formData.data_type === "json") {
         try {
           JSON.parse(formData.value);
         } catch {
-          throw new Error('Invalid JSON format');
+          throw new Error("Invalid JSON format");
         }
       }
-      
+
       const configData = {
         key: formData.key,
         value: formData.is_encrypted ? null : formData.value,
@@ -204,9 +199,9 @@ export const AppConfigManager = () => {
       if (editingConfig) {
         // Update existing config
         const { error } = await supabase
-          .from('app_config')
+          .from("app_config")
           .update(configData)
-          .eq('id', editingConfig.id);
+          .eq("id", editingConfig.id);
 
         if (error) throw error;
 
@@ -216,13 +211,13 @@ export const AppConfigManager = () => {
         });
       } else {
         // Create new config
-        const { error } = await supabase
-          .from('app_config')
-          .insert([{
+        const { error } = await supabase.from("app_config").insert([
+          {
             ...configData,
             created_by: user.id,
             created_at: new Date().toISOString(),
-          }]);
+          },
+        ]);
 
         if (error) throw error;
 
@@ -235,11 +230,11 @@ export const AppConfigManager = () => {
       await loadConfigs();
       handleCloseDialog();
     } catch (error) {
-      console.error('Error saving app config:', error);
+      console.error("Error saving app config:", error);
       toast({
         title: "Lỗi lưu dữ liệu",
         description: error.message || "Không thể lưu cấu hình",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setSaving(false);
@@ -250,9 +245,9 @@ export const AppConfigManager = () => {
   const handleDelete = async (configId: string) => {
     try {
       const { error } = await supabase
-        .from('app_config')
+        .from("app_config")
         .delete()
-        .eq('id', configId);
+        .eq("id", configId);
 
       if (error) throw error;
 
@@ -263,11 +258,11 @@ export const AppConfigManager = () => {
 
       await loadConfigs();
     } catch (error) {
-      console.error('Error deleting app config:', error);
+      console.error("Error deleting app config:", error);
       toast({
         title: "Lỗi xóa dữ liệu",
         description: "Không thể xóa cấu hình",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -278,8 +273,8 @@ export const AppConfigManager = () => {
       setEditingConfig(config);
       setFormData({
         key: config.key,
-        value: config.value || config.encrypted_value || '',
-        description: config.description || '',
+        value: config.value || config.encrypted_value || "",
+        description: config.description || "",
         category: config.category,
         data_type: config.data_type,
         is_encrypted: config.is_encrypted,
@@ -300,50 +295,59 @@ export const AppConfigManager = () => {
   };
 
   // Filter configs
-  const filteredConfigs = configs.filter(config => {
-    const matchesSearch = 
+  const filteredConfigs = configs.filter((config) => {
+    const matchesSearch =
       config.key.toLowerCase().includes(searchTerm.toLowerCase()) ||
       config.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       config.category.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesCategory = selectedCategory === 'all' || config.category === selectedCategory;
-    
+
+    const matchesCategory =
+      selectedCategory === "all" || config.category === selectedCategory;
+
     return matchesSearch && matchesCategory;
   });
 
   // Get category info
   const getCategoryInfo = (category: string) => {
-    return categoryOptions.find(opt => opt.value === category) || 
-           { value: category, label: category, icon: '📁' };
+    return (
+      categoryOptions.find((opt) => opt.value === category) || {
+        value: category,
+        label: category,
+        icon: "📁",
+      }
+    );
   };
 
   // Format value for display
   const formatValue = (config: AppConfig) => {
-    const value = config.value || config.encrypted_value || '';
-    
+    const value = config.value || config.encrypted_value || "";
+
     if (config.is_encrypted && !showSensitive) {
-      return '••••••••';
+      return "••••••••";
     }
-    
-    if (config.data_type === 'json') {
+
+    if (config.data_type === "json") {
       try {
         return JSON.stringify(JSON.parse(value), null, 2);
       } catch {
         return value;
       }
     }
-    
+
     return value;
   };
 
   // Get configs by category for tabs
-  const configsByCategory = configs.reduce((acc, config) => {
-    if (!acc[config.category]) {
-      acc[config.category] = [];
-    }
-    acc[config.category].push(config);
-    return acc;
-  }, {} as Record<string, AppConfig[]>);
+  const configsByCategory = configs.reduce(
+    (acc, config) => {
+      if (!acc[config.category]) {
+        acc[config.category] = [];
+      }
+      acc[config.category].push(config);
+      return acc;
+    },
+    {} as Record<string, AppConfig[]>,
+  );
 
   if (loading) {
     return (
@@ -358,7 +362,9 @@ export const AppConfigManager = () => {
       {/* Header */}
       <div className="flex justify-between items-center gap-4">
         <div className="flex-1 min-w-0 app-config-header">
-          <h2 className="text-xl lg:text-2xl font-bold truncate">⚙️ Quản Lý Cấu Hình</h2>
+          <h2 className="text-xl lg:text-2xl font-bold truncate">
+            ⚙️ Quản Lý Cấu Hình
+          </h2>
           <p className="text-sm text-muted-foreground truncate max-w-full">
             Quản lý thiết lập hệ thống
           </p>
@@ -370,9 +376,15 @@ export const AppConfigManager = () => {
             size="sm"
             className="text-xs lg:text-sm"
           >
-            {showSensitive ? <EyeOff className="h-4 w-4 mr-1" /> : <Eye className="h-4 w-4 mr-1" />}
-            <span className="hidden sm:inline">{showSensitive ? 'Ẩn' : 'Hiện'} Sensitive</span>
-            <span className="sm:hidden">{showSensitive ? 'Ẩn' : 'Hiện'}</span>
+            {showSensitive ? (
+              <EyeOff className="h-4 w-4 mr-1" />
+            ) : (
+              <Eye className="h-4 w-4 mr-1" />
+            )}
+            <span className="hidden sm:inline">
+              {showSensitive ? "Ẩn" : "Hiện"} Sensitive
+            </span>
+            <span className="sm:hidden">{showSensitive ? "Ẩn" : "Hiện"}</span>
           </Button>
           <Button
             onClick={() => loadConfigs()}
@@ -383,7 +395,11 @@ export const AppConfigManager = () => {
             <RefreshCw className="h-4 w-4 mr-1" />
             <span className="hidden sm:inline">Refresh</span>
           </Button>
-          <Button onClick={() => handleOpenDialog()} size="sm" className="text-xs lg:text-sm">
+          <Button
+            onClick={() => handleOpenDialog()}
+            size="sm"
+            className="text-xs lg:text-sm"
+          >
             <Plus className="h-4 w-4 mr-1" />
             <span className="hidden sm:inline">Thêm Config</span>
             <span className="sm:hidden">Thêm</span>
@@ -411,7 +427,7 @@ export const AppConfigManager = () => {
                 className="px-3 py-2 border rounded-md bg-background"
               >
                 <option value="all">Tất cả danh mục</option>
-                {categoryOptions.map(cat => (
+                {categoryOptions.map((cat) => (
                   <option key={cat.value} value={cat.value}>
                     {cat.icon} {cat.label}
                   </option>
@@ -426,18 +442,20 @@ export const AppConfigManager = () => {
       <Tabs defaultValue="all" className="w-full">
         <TabsList className="grid grid-cols-4 lg:grid-cols-8 gap-1">
           <TabsTrigger value="all">All ({configs.length})</TabsTrigger>
-          {Object.entries(configsByCategory).map(([category, categoryConfigs]) => {
-            const info = getCategoryInfo(category);
-            return (
-              <TabsTrigger key={category} value={category}>
-                {info.icon} {info.label} ({categoryConfigs.length})
-              </TabsTrigger>
-            );
-          })}
+          {Object.entries(configsByCategory).map(
+            ([category, categoryConfigs]) => {
+              const info = getCategoryInfo(category);
+              return (
+                <TabsTrigger key={category} value={category}>
+                  {info.icon} {info.label} ({categoryConfigs.length})
+                </TabsTrigger>
+              );
+            },
+          )}
         </TabsList>
 
         <TabsContent value="all">
-          <ConfigTable 
+          <ConfigTable
             configs={filteredConfigs}
             onEdit={handleOpenDialog}
             onDelete={handleDelete}
@@ -446,20 +464,27 @@ export const AppConfigManager = () => {
           />
         </TabsContent>
 
-        {Object.entries(configsByCategory).map(([category, categoryConfigs]) => (
-          <TabsContent key={category} value={category}>
-            <ConfigTable 
-              configs={categoryConfigs.filter(config => 
-                config.key.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                config.description?.toLowerCase().includes(searchTerm.toLowerCase())
-              )}
-              onEdit={handleOpenDialog}
-              onDelete={handleDelete}
-              formatValue={formatValue}
-              getCategoryInfo={getCategoryInfo}
-            />
-          </TabsContent>
-        ))}
+        {Object.entries(configsByCategory).map(
+          ([category, categoryConfigs]) => (
+            <TabsContent key={category} value={category}>
+              <ConfigTable
+                configs={categoryConfigs.filter(
+                  (config) =>
+                    config.key
+                      .toLowerCase()
+                      .includes(searchTerm.toLowerCase()) ||
+                    config.description
+                      ?.toLowerCase()
+                      .includes(searchTerm.toLowerCase()),
+                )}
+                onEdit={handleOpenDialog}
+                onDelete={handleDelete}
+                formatValue={formatValue}
+                getCategoryInfo={getCategoryInfo}
+              />
+            </TabsContent>
+          ),
+        )}
       </Tabs>
 
       {/* Create/Edit Dialog */}
@@ -467,13 +492,12 @@ export const AppConfigManager = () => {
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingConfig ? 'Sửa Cấu Hình' : 'Thêm Cấu Hình'}
+              {editingConfig ? "Sửa Cấu Hình" : "Thêm Cấu Hình"}
             </DialogTitle>
             <DialogDescription>
-              {editingConfig 
-                ? 'Cập nhật thông tin cấu hình ứng dụng' 
-                : 'Tạo cấu hình ứng dụng mới'
-              }
+              {editingConfig
+                ? "Cập nhật thông tin cấu hình ứng dụng"
+                : "Tạo cấu hình ứng dụng mới"}
             </DialogDescription>
           </DialogHeader>
 
@@ -484,23 +508,30 @@ export const AppConfigManager = () => {
                 <Input
                   id="key"
                   value={formData.key}
-                  onChange={(e) => setFormData(prev => ({ ...prev, key: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, key: e.target.value }))
+                  }
                   placeholder="e.g., app.feature.enabled"
                   disabled={!!editingConfig}
                   required
                 />
               </div>
-              
+
               <div>
                 <Label htmlFor="category">Danh mục *</Label>
                 <select
                   id="category"
                   value={formData.category}
-                  onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      category: e.target.value,
+                    }))
+                  }
                   className="w-full px-3 py-2 border rounded-md"
                   required
                 >
-                  {categoryOptions.map(option => (
+                  {categoryOptions.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.icon} {option.label}
                     </option>
@@ -514,7 +545,12 @@ export const AppConfigManager = () => {
               <Textarea
                 id="description"
                 value={formData.description}
-                onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    description: e.target.value,
+                  }))
+                }
                 placeholder="Mô tả ý nghĩa và cách sử dụng của config này..."
                 rows={2}
               />
@@ -526,14 +562,16 @@ export const AppConfigManager = () => {
                 <select
                   id="data_type"
                   value={formData.data_type}
-                  onChange={(e) => setFormData(prev => ({ 
-                    ...prev, 
-                    data_type: e.target.value as FormData['data_type']
-                  }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      data_type: e.target.value as FormData["data_type"],
+                    }))
+                  }
                   className="w-full px-3 py-2 border rounded-md"
                   required
                 >
-                  {dataTypeOptions.map(option => (
+                  {dataTypeOptions.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.icon} {option.label}
                     </option>
@@ -547,13 +585,19 @@ export const AppConfigManager = () => {
               <Textarea
                 id="value"
                 value={formData.value}
-                onChange={(e) => setFormData(prev => ({ ...prev, value: e.target.value }))}
-                placeholder={
-                  formData.data_type === 'json' ? '{"key": "value"}' :
-                  formData.data_type === 'boolean' ? 'true hoặc false' :
-                  formData.data_type === 'number' ? '123' : 'text value'
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, value: e.target.value }))
                 }
-                rows={formData.data_type === 'json' ? 4 : 2}
+                placeholder={
+                  formData.data_type === "json"
+                    ? '{"key": "value"}'
+                    : formData.data_type === "boolean"
+                      ? "true hoặc false"
+                      : formData.data_type === "number"
+                        ? "123"
+                        : "text value"
+                }
+                rows={formData.data_type === "json" ? 4 : 2}
                 required
               />
             </div>
@@ -563,7 +607,9 @@ export const AppConfigManager = () => {
                 <Switch
                   id="is_active"
                   checked={formData.is_active}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_active: checked }))}
+                  onCheckedChange={(checked) =>
+                    setFormData((prev) => ({ ...prev, is_active: checked }))
+                  }
                 />
                 <Label htmlFor="is_active">Kích hoạt</Label>
               </div>
@@ -572,7 +618,9 @@ export const AppConfigManager = () => {
                 <Switch
                   id="is_public"
                   checked={formData.is_public}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_public: checked }))}
+                  onCheckedChange={(checked) =>
+                    setFormData((prev) => ({ ...prev, is_public: checked }))
+                  }
                 />
                 <Label htmlFor="is_public">Public (Client access)</Label>
               </div>
@@ -581,14 +629,20 @@ export const AppConfigManager = () => {
                 <Switch
                   id="is_encrypted"
                   checked={formData.is_encrypted}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_encrypted: checked }))}
+                  onCheckedChange={(checked) =>
+                    setFormData((prev) => ({ ...prev, is_encrypted: checked }))
+                  }
                 />
                 <Label htmlFor="is_encrypted">Mã hóa (Sensitive)</Label>
               </div>
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleCloseDialog}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCloseDialog}
+              >
                 <X className="h-4 w-4 mr-2" />
                 Hủy
               </Button>
@@ -598,7 +652,7 @@ export const AppConfigManager = () => {
                 ) : (
                   <Save className="h-4 w-4 mr-2" />
                 )}
-                {editingConfig ? 'Cập nhật' : 'Tạo mới'}
+                {editingConfig ? "Cập nhật" : "Tạo mới"}
               </Button>
             </DialogFooter>
           </form>
@@ -609,18 +663,22 @@ export const AppConfigManager = () => {
 };
 
 // Separate ConfigTable component to reduce complexity
-const ConfigTable = ({ 
-  configs, 
-  onEdit, 
-  onDelete, 
-  formatValue, 
-  getCategoryInfo 
+const ConfigTable = ({
+  configs,
+  onEdit,
+  onDelete,
+  formatValue,
+  getCategoryInfo,
 }: {
   configs: AppConfig[];
   onEdit: (config: AppConfig) => void;
   onDelete: (id: string) => void;
   formatValue: (config: AppConfig) => string;
-  getCategoryInfo: (category: string) => { value: string; label: string; icon: string; };
+  getCategoryInfo: (category: string) => {
+    value: string;
+    label: string;
+    icon: string;
+  };
 }) => {
   return (
     <Card>
@@ -686,15 +744,13 @@ const ConfigTable = ({
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">
-                        {config.data_type}
-                      </Badge>
+                      <Badge variant="outline">{config.data_type}</Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge 
-                        variant={config.is_active ? 'default' : 'secondary'}
+                      <Badge
+                        variant={config.is_active ? "default" : "secondary"}
                       >
-                        {config.is_active ? 'Active' : 'Inactive'}
+                        {config.is_active ? "Active" : "Inactive"}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -708,10 +764,7 @@ const ConfigTable = ({
                         </Button>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                            >
+                            <Button size="sm" variant="outline">
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </AlertDialogTrigger>
@@ -719,8 +772,8 @@ const ConfigTable = ({
                             <AlertDialogHeader>
                               <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
                               <AlertDialogDescription>
-                                Bạn có chắc chắn muốn xóa cấu hình "{config.key}"?
-                                Hành động này không thể hoàn tác.
+                                Bạn có chắc chắn muốn xóa cấu hình "{config.key}
+                                "? Hành động này không thể hoàn tác.
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
@@ -740,10 +793,12 @@ const ConfigTable = ({
               })}
             </TableBody>
           </Table>
-          
+
           {configs.length === 0 && (
             <div className="text-center py-8">
-              <p className="text-muted-foreground">Không tìm thấy cấu hình nào</p>
+              <p className="text-muted-foreground">
+                Không tìm thấy cấu hình nào
+              </p>
             </div>
           )}
         </div>

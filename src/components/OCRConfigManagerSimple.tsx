@@ -1,15 +1,15 @@
 /**
  * 🔧 OCR Configuration Manager (Simple Version)
- * 
+ *
  * Uses app_config table instead of dedicated ocr_configs table
  * Pattern matching aiConfigService.ts
  */
 
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -17,9 +17,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -27,10 +27,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog';
-import { useToast } from '@/hooks/use-toast';
-import { OCRConfigCompatibilityService } from '@/services/ocrConfigCompatibilityService';
-import type { OCRProvider } from '@/services/ocrAppConfigService';
+} from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { OCRConfigCompatibilityService } from "@/services/ocrConfigCompatibilityService";
+import type { OCRProvider } from "@/services/ocrAppConfigService";
 import {
   Settings,
   Star,
@@ -39,16 +39,18 @@ import {
   Edit,
   CheckCircle,
   XCircle,
-} from 'lucide-react';
+} from "lucide-react";
 
 export function OCRConfigManagerSimple() {
   const [providers, setProviders] = useState<OCRProvider[]>([]);
   const [loading, setLoading] = useState(true);
   const [editDialog, setEditDialog] = useState(false);
-  const [editingProvider, setEditingProvider] = useState<OCRProvider | null>(null);
-  const [apiKey, setApiKey] = useState('');
-  const [publicKey, setPublicKey] = useState('');
-  const [secretKey, setSecretKey] = useState('');
+  const [editingProvider, setEditingProvider] = useState<OCRProvider | null>(
+    null,
+  );
+  const [apiKey, setApiKey] = useState("");
+  const [publicKey, setPublicKey] = useState("");
+  const [secretKey, setSecretKey] = useState("");
   const { toast } = useToast();
 
   // Load providers from app_config
@@ -65,18 +67,21 @@ export function OCRConfigManagerSimple() {
 
   // Toggle enabled
   const handleToggle = async (id: string, enabled: boolean) => {
-    const result = await OCRConfigCompatibilityService.toggleProvider(id, enabled);
+    const result = await OCRConfigCompatibilityService.toggleProvider(
+      id,
+      enabled,
+    );
     if (result.success) {
       toast({
-        title: 'Thành công',
-        description: `Đã ${enabled ? 'bật' : 'tắt'} ${providers.find(p => p.id === id)?.display_name}`
+        title: "Thành công",
+        description: `Đã ${enabled ? "bật" : "tắt"} ${providers.find((p) => p.id === id)?.display_name}`,
       });
       loadProviders();
     } else {
       toast({
-        title: 'Lỗi',
+        title: "Lỗi",
         description: result.error,
-        variant: 'destructive'
+        variant: "destructive",
       });
     }
   };
@@ -86,15 +91,15 @@ export function OCRConfigManagerSimple() {
     const result = await OCRConfigCompatibilityService.setDefaultProvider(id);
     if (result.success) {
       toast({
-        title: 'Thành công',
-        description: 'Đã đặt làm provider mặc định'
+        title: "Thành công",
+        description: "Đã đặt làm provider mặc định",
       });
       loadProviders();
     } else {
       toast({
-        title: 'Lỗi',
+        title: "Lỗi",
         description: result.error,
-        variant: 'destructive'
+        variant: "destructive",
       });
     }
   };
@@ -102,9 +107,9 @@ export function OCRConfigManagerSimple() {
   // Open edit dialog
   const handleEdit = (provider: OCRProvider) => {
     setEditingProvider(provider);
-    setApiKey(provider.config.apiKey || '');
-    setPublicKey(provider.config.publicKey || '');
-    setSecretKey(provider.config.secretKey || '');
+    setApiKey(provider.config.apiKey || "");
+    setPublicKey(provider.config.publicKey || "");
+    setSecretKey(provider.config.secretKey || "");
     setEditDialog(true);
   };
 
@@ -115,59 +120,60 @@ export function OCRConfigManagerSimple() {
     let updatedConfig = { ...editingProvider.config };
 
     // Handle CompDF provider (2 keys)
-    if (editingProvider.provider_name === 'compdf') {
+    if (editingProvider.provider_name === "compdf") {
       updatedConfig = {
         ...updatedConfig,
         publicKey: publicKey.trim(),
-        secretKey: secretKey.trim()
+        secretKey: secretKey.trim(),
       };
     } else {
       // Handle regular providers (1 API key)
       updatedConfig = {
         ...updatedConfig,
-        apiKey: apiKey.trim()
+        apiKey: apiKey.trim(),
       };
     }
 
     const result = await OCRConfigCompatibilityService.updateProvider(
       editingProvider.id,
-      { config: updatedConfig }
+      { config: updatedConfig },
     );
 
     if (result.success) {
       toast({
-        title: 'Thành công',
-        description: 'Đã cập nhật cấu hình'
+        title: "Thành công",
+        description: "Đã cập nhật cấu hình",
       });
       setEditDialog(false);
       setEditingProvider(null);
       loadProviders();
     } else {
       toast({
-        title: 'Lỗi',
+        title: "Lỗi",
         description: result.error,
-        variant: 'destructive'
+        variant: "destructive",
       });
     }
   };
 
   // Test provider (simple validation)
   const handleTest = async (id: string) => {
-    const provider = providers.find(p => p.id === id);
+    const provider = providers.find((p) => p.id === id);
     if (!provider) return;
 
-    const hasApiKey = provider.config.apiKey && provider.config.apiKey.trim() !== '';
+    const hasApiKey =
+      provider.config.apiKey && provider.config.apiKey.trim() !== "";
 
-    if (provider.provider_name === 'tesseract' || hasApiKey) {
+    if (provider.provider_name === "tesseract" || hasApiKey) {
       toast({
-        title: 'Cấu hình hợp lệ ✅',
-        description: `${provider.display_name} đã sẵn sàng sử dụng`
+        title: "Cấu hình hợp lệ ✅",
+        description: `${provider.display_name} đã sẵn sàng sử dụng`,
       });
     } else {
       toast({
-        title: 'Thiếu API key ⚠️',
-        description: 'Vui lòng thêm API key để sử dụng provider này',
-        variant: 'destructive'
+        title: "Thiếu API key ⚠️",
+        description: "Vui lòng thêm API key để sử dụng provider này",
+        variant: "destructive",
       });
     }
   };
@@ -177,8 +183,8 @@ export function OCRConfigManagerSimple() {
     await OCRConfigCompatibilityService.initializeIfNeeded();
     loadProviders();
     toast({
-      title: 'Đã khởi tạo',
-      description: 'Cấu hình OCR mặc định đã được tạo'
+      title: "Đã khởi tạo",
+      description: "Cấu hình OCR mặc định đã được tạo",
     });
   };
 
@@ -237,111 +243,119 @@ export function OCRConfigManagerSimple() {
                     <TableHead>Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
-              <TableBody>
-                {providers.map((provider) => (
-                  <TableRow key={provider.id}>
-                    {/* Provider Info */}
-                    <TableCell>
-                      <div>
-                        <div className="font-medium">{provider.display_name}</div>
-                        <div className="text-sm text-muted-foreground">
-                          {provider.description}
-                        </div>
-                        {provider.config.apiKey && (
-                          <Badge variant="outline" className="mt-1">
-                            API Key: {provider.config.apiKey.substring(0, 8)}...
-                          </Badge>
-                        )}
-                        {provider.config.publicKey && (
-                          <Badge variant="outline" className="mt-1">
-                            Public Key: {provider.config.publicKey.substring(0, 8)}...
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-
-                    {/* Status */}
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={provider.enabled}
-                          onCheckedChange={(checked) => handleToggle(provider.id, checked)}
-                        />
-                        <Badge variant={provider.enabled ? 'default' : 'secondary'}>
-                          {provider.enabled ? 'Bật' : 'Tắt'}
-                        </Badge>
-                      </div>
-                    </TableCell>
-
-                    {/* Default */}
-                    <TableCell>
-                      {provider.is_default ? (
-                        <Badge variant="default">
-                          <Star className="h-3 w-3 mr-1" />
-                          Mặc định
-                        </Badge>
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleSetDefault(provider.id)}
-                        >
-                          <Star className="h-3 w-3 mr-1" />
-                          Đặt làm mặc định
-                        </Button>
-                      )}
-                    </TableCell>
-
-                    {/* Priority */}
-                    <TableCell>
-                      <Badge variant="outline">{provider.priority}</Badge>
-                    </TableCell>
-
-                    {/* Statistics */}
-                    <TableCell>
-                      <div className="flex items-center gap-1 text-sm">
-                        <Activity className="h-3 w-3" />
-                        <span>{provider.total_requests || 0}</span>
-                        {provider.success_rate !== undefined && (
-                          <span className="text-muted-foreground ml-2">
-                            ({provider.success_rate.toFixed(1)}%)
-                          </span>
-                        )}
-                      </div>
-                      {provider.current_month_usage !== undefined && (
-                        <div className="text-xs text-muted-foreground">
-                          Tháng này: {provider.current_month_usage}
-                        </div>
-                      )}
-                    </TableCell>
-
-                    {/* Actions */}
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleEdit(provider)}
-                        >
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleTest(provider.id)}
-                        >
-                          {provider.enabled ? (
-                            <CheckCircle className="h-3 w-3 text-green-600" />
-                          ) : (
-                            <XCircle className="h-3 w-3 text-gray-400" />
+                <TableBody>
+                  {providers.map((provider) => (
+                    <TableRow key={provider.id}>
+                      {/* Provider Info */}
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">
+                            {provider.display_name}
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            {provider.description}
+                          </div>
+                          {provider.config.apiKey && (
+                            <Badge variant="outline" className="mt-1">
+                              API Key: {provider.config.apiKey.substring(0, 8)}
+                              ...
+                            </Badge>
                           )}
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                          {provider.config.publicKey && (
+                            <Badge variant="outline" className="mt-1">
+                              Public Key:{" "}
+                              {provider.config.publicKey.substring(0, 8)}...
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
+
+                      {/* Status */}
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={provider.enabled}
+                            onCheckedChange={(checked) =>
+                              handleToggle(provider.id, checked)
+                            }
+                          />
+                          <Badge
+                            variant={provider.enabled ? "default" : "secondary"}
+                          >
+                            {provider.enabled ? "Bật" : "Tắt"}
+                          </Badge>
+                        </div>
+                      </TableCell>
+
+                      {/* Default */}
+                      <TableCell>
+                        {provider.is_default ? (
+                          <Badge variant="default">
+                            <Star className="h-3 w-3 mr-1" />
+                            Mặc định
+                          </Badge>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleSetDefault(provider.id)}
+                          >
+                            <Star className="h-3 w-3 mr-1" />
+                            Đặt làm mặc định
+                          </Button>
+                        )}
+                      </TableCell>
+
+                      {/* Priority */}
+                      <TableCell>
+                        <Badge variant="outline">{provider.priority}</Badge>
+                      </TableCell>
+
+                      {/* Statistics */}
+                      <TableCell>
+                        <div className="flex items-center gap-1 text-sm">
+                          <Activity className="h-3 w-3" />
+                          <span>{provider.total_requests || 0}</span>
+                          {provider.success_rate !== undefined && (
+                            <span className="text-muted-foreground ml-2">
+                              ({provider.success_rate.toFixed(1)}%)
+                            </span>
+                          )}
+                        </div>
+                        {provider.current_month_usage !== undefined && (
+                          <div className="text-xs text-muted-foreground">
+                            Tháng này: {provider.current_month_usage}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      {/* Actions */}
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEdit(provider)}
+                          >
+                            <Edit className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleTest(provider.id)}
+                          >
+                            {provider.enabled ? (
+                              <CheckCircle className="h-3 w-3 text-green-600" />
+                            ) : (
+                              <XCircle className="h-3 w-3 text-gray-400" />
+                            )}
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           )}
         </CardContent>
@@ -359,7 +373,7 @@ export function OCRConfigManagerSimple() {
 
           <div className="space-y-4">
             {/* CompDF Provider - 2 keys */}
-            {editingProvider?.provider_name === 'compdf' && (
+            {editingProvider?.provider_name === "compdf" && (
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="publicKey">Public Key</Label>
@@ -382,33 +396,35 @@ export function OCRConfigManagerSimple() {
                   />
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  CompDF API cho phép đọc PDF với AI. Liên hệ CompDF để lấy API keys.
+                  CompDF API cho phép đọc PDF với AI. Liên hệ CompDF để lấy API
+                  keys.
                 </p>
               </div>
             )}
 
             {/* Regular Providers - 1 API key */}
-            {editingProvider?.provider_name !== 'tesseract' && editingProvider?.provider_name !== 'compdf' && (
-              <div className="space-y-2">
-                <Label htmlFor="apiKey">API Key</Label>
-                <Input
-                  id="apiKey"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="Nhập API key..."
-                  type="password"
-                />
-                <p className="text-sm text-muted-foreground">
-                  {editingProvider?.provider_name === 'ocr_space' && 
-                    'Đăng ký miễn phí tại: https://ocr.space/ocrapi'}
-                  {editingProvider?.provider_name === 'google_vision' && 
-                    'Lấy API key từ Google Cloud Console'}
-                </p>
-              </div>
-            )}
+            {editingProvider?.provider_name !== "tesseract" &&
+              editingProvider?.provider_name !== "compdf" && (
+                <div className="space-y-2">
+                  <Label htmlFor="apiKey">API Key</Label>
+                  <Input
+                    id="apiKey"
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                    placeholder="Nhập API key..."
+                    type="password"
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    {editingProvider?.provider_name === "ocr_space" &&
+                      "Đăng ký miễn phí tại: https://ocr.space/ocrapi"}
+                    {editingProvider?.provider_name === "google_vision" &&
+                      "Lấy API key từ Google Cloud Console"}
+                  </p>
+                </div>
+              )}
 
             {/* Tesseract - No keys needed */}
-            {editingProvider?.provider_name === 'tesseract' && (
+            {editingProvider?.provider_name === "tesseract" && (
               <div className="text-sm text-muted-foreground">
                 Tesseract.js chạy hoàn toàn trên trình duyệt, không cần API key.
               </div>
@@ -419,9 +435,7 @@ export function OCRConfigManagerSimple() {
             <Button variant="outline" onClick={() => setEditDialog(false)}>
               Hủy
             </Button>
-            <Button onClick={handleSave}>
-              Lưu
-            </Button>
+            <Button onClick={handleSave}>Lưu</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

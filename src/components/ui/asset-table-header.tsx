@@ -60,7 +60,9 @@ export function AssetTableHeader({
             >
               {filter.label}
               {filter.count !== undefined && (
-                <span className="ml-2 text-xs opacity-70">({filter.count})</span>
+                <span className="ml-2 text-xs opacity-70">
+                  ({filter.count})
+                </span>
               )}
             </Button>
           ))}

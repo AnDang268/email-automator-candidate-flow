@@ -1,11 +1,11 @@
-import { CapacitorConfig } from '@capacitor/cli';
+import { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: 'com.kienthanhtin.wiki',
-  appName: 'KTT Wiki',
-  webDir: 'dist',
+  appId: "com.kienthanhtin.wiki",
+  appName: "KTT Wiki",
+  webDir: "dist",
   server: {
-    androidScheme: 'https'
+    androidScheme: "https",
     // url: '...' removed to use bundled files
   },
   plugins: {

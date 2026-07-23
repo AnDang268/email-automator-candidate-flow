@@ -9,21 +9,21 @@
  * - Quick actions (Activate, Edit, Delete)
  */
 
-import React, { useState, useEffect } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import React, { useState, useEffect } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from "@/components/ui/select";
 import {
   Plus,
   Edit,
@@ -33,36 +33,41 @@ import {
   AlertCircle,
   CheckCircle,
   Save,
-  RefreshCw
-} from 'lucide-react';
-import { AIProviderService } from '@/services/aiProviderService';
-import type { AIProvider, AIProviderConfig } from '@/services/aiProviderService';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+  RefreshCw,
+} from "lucide-react";
+import { AIProviderService } from "@/services/aiProviderService";
+import type {
+  AIProvider,
+  AIProviderConfig,
+} from "@/services/aiProviderService";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface AIProviderListProps {
   onProviderChange?: () => void;
 }
 
-type FilterType = 'all' | 'active' | 'inactive';
+type FilterType = "all" | "active" | "inactive";
 
 export function AIProviderList({ onProviderChange }: AIProviderListProps) {
   const [providers, setProviders] = useState<AIProvider[]>([]);
   const [activeProviderId, setActiveProviderId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [editingProvider, setEditingProvider] = useState<AIProvider | null>(null);
+  const [editingProvider, setEditingProvider] = useState<AIProvider | null>(
+    null,
+  );
   const [showAddForm, setShowAddForm] = useState(false);
-  const [filterType, setFilterType] = useState<FilterType>('active'); // Default to 'active'
-  const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState<FilterType>("active"); // Default to 'active'
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Form state
   const [formData, setFormData] = useState<Partial<AIProvider>>({
-    id: '',
-    name: '',
-    provider: 'google',
-    model: '',
-    apiKey: '',
+    id: "",
+    name: "",
+    provider: "google",
+    model: "",
+    apiKey: "",
     enabled: true,
   });
 
@@ -70,27 +75,27 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
   const loadProviders = async () => {
     try {
       setIsLoading(true);
-      console.log('🔄 AIProviderList: Loading providers...');
+      console.log("🔄 AIProviderList: Loading providers...");
 
       // Get providers list from database using new service
       const configs = await AIProviderService.getAllProviderConfigs();
       const providerArray = Object.values(configs);
-      console.log('📋 AIProviderList: Loaded providers:', providerArray.length);
+      console.log("📋 AIProviderList: Loaded providers:", providerArray.length);
       setProviders(providerArray);
 
       // Get active provider ID from app_config
       const { data: activeConfig } = await supabase
-        .from('app_config')
-        .select('value')
-        .eq('key', 'ai.active_provider')
+        .from("app_config")
+        .select("value")
+        .eq("key", "ai.active_provider")
         .maybeSingle();
 
       const activeId = activeConfig?.value || null;
-      console.log('✅ AIProviderList: Active provider ID:', activeId);
+      console.log("✅ AIProviderList: Active provider ID:", activeId);
       setActiveProviderId(activeId);
     } catch (error) {
-      console.error('❌ AIProviderList: Failed to load providers:', error);
-      toast.error('Lỗi khi tải danh sách providers');
+      console.error("❌ AIProviderList: Failed to load providers:", error);
+      toast.error("Lỗi khi tải danh sách providers");
     } finally {
       setIsLoading(false);
     }
@@ -102,130 +107,143 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
 
   // Handle activate provider
   const handleActivate = async (providerId: string) => {
-    console.log('🎯 handleActivate called:', providerId);
+    console.log("🎯 handleActivate called:", providerId);
     try {
       await AIConfigService.setActiveProvider(providerId);
       setActiveProviderId(providerId);
-      toast.success('Đã kích hoạt AI provider');
+      toast.success("Đã kích hoạt AI provider");
       onProviderChange?.();
     } catch (error) {
-      console.error('Failed to activate provider:', error);
-      toast.error('Lỗi khi kích hoạt provider');
+      console.error("Failed to activate provider:", error);
+      toast.error("Lỗi khi kích hoạt provider");
     }
   };
 
   // Handle edit provider
   const handleEdit = async (provider: AIProvider) => {
-    console.log('🔧 Editing provider:', provider.id);
-    console.log('📋 Provider apiKey from list:', provider.apiKey);
+    console.log("🔧 Editing provider:", provider.id);
+    console.log("📋 Provider apiKey from list:", provider.apiKey);
 
     setEditingProvider(provider);
     setShowAddForm(false);
 
     // Load API key from separate config if empty
-    let apiKey = provider.apiKey || '';
+    let apiKey = provider.apiKey || "";
 
-    if (!apiKey && provider.provider === 'google') {
+    if (!apiKey && provider.provider === "google") {
       // Try to load from ai.gemini.api_key
       try {
-        console.log('🔑 Loading Gemini API key from app_config...');
+        console.log("🔑 Loading Gemini API key from app_config...");
         const { data, error } = await supabase
-          .from('app_config')
-          .select('value')
-          .eq('key', 'ai.gemini.api_key')
+          .from("app_config")
+          .select("value")
+          .eq("key", "ai.gemini.api_key")
           .maybeSingle();
 
-        console.log('📊 API key config data:', data);
-        console.log('📊 API key config error:', error);
+        console.log("📊 API key config data:", data);
+        console.log("📊 API key config error:", error);
 
         if (data?.value) {
           apiKey = data.value;
-          console.log('✅ Loaded API key:', apiKey.substring(0, 20) + '...');
-          console.log('✅ API key length:', apiKey.length);
+          console.log("✅ Loaded API key:", apiKey.substring(0, 20) + "...");
+          console.log("✅ API key length:", apiKey.length);
         } else {
-          console.warn('⚠️ No API key found in config');
+          console.warn("⚠️ No API key found in config");
         }
       } catch (err) {
-        console.error('❌ Could not load Gemini API key:', err);
+        console.error("❌ Could not load Gemini API key:", err);
       }
     }
 
-    const newFormData = { ...provider, apiKey: apiKey || '' };
-    console.log('📝 Setting formData with apiKey:', apiKey ? apiKey.substring(0, 20) + '...' : '(empty)');
-    console.log('📝 Full formData:', { ...newFormData, apiKey: newFormData.apiKey ? `${newFormData.apiKey.substring(0, 20)}...` : '(empty)' });
+    const newFormData = { ...provider, apiKey: apiKey || "" };
+    console.log(
+      "📝 Setting formData with apiKey:",
+      apiKey ? apiKey.substring(0, 20) + "..." : "(empty)",
+    );
+    console.log("📝 Full formData:", {
+      ...newFormData,
+      apiKey: newFormData.apiKey
+        ? `${newFormData.apiKey.substring(0, 20)}...`
+        : "(empty)",
+    });
     setFormData(newFormData);
   };
 
   // Handle save provider
   const handleSave = async () => {
-    console.log('💾 handleSave called');
+    console.log("💾 handleSave called");
     try {
-      if (!formData.id || !formData.name || !formData.provider || !formData.model) {
-        toast.error('Vui lòng điền đầy đủ thông tin bắt buộc');
+      if (
+        !formData.id ||
+        !formData.name ||
+        !formData.provider ||
+        !formData.model
+      ) {
+        toast.error("Vui lòng điền đầy đủ thông tin bắt buộc");
         return;
       }
 
       if (editingProvider) {
-        console.log('📝 Updating provider:', editingProvider.id);
+        console.log("📝 Updating provider:", editingProvider.id);
         await AIConfigService.updateProvider(editingProvider.id, formData);
-        toast.success('Đã cập nhật provider');
+        toast.success("Đã cập nhật provider");
       } else {
-        console.log('✨ Adding new provider:', formData.id);
+        console.log("✨ Adding new provider:", formData.id);
         await AIConfigService.addProvider(formData as AIProvider);
-        toast.success('Đã thêm provider mới');
+        toast.success("Đã thêm provider mới");
       }
 
       await loadProviders();
       handleCancelEdit();
       onProviderChange?.();
     } catch (error) {
-      console.error('Failed to save provider:', error);
-      toast.error('Lỗi khi lưu provider');
+      console.error("Failed to save provider:", error);
+      toast.error("Lỗi khi lưu provider");
     }
   };
 
   // Handle delete provider
   const handleDelete = async (providerId: string) => {
-    console.log('🗑️ handleDelete called:', providerId);
-    if (!confirm('Bạn có chắc chắn muốn xóa provider này?')) return;
+    console.log("🗑️ handleDelete called:", providerId);
+    if (!confirm("Bạn có chắc chắn muốn xóa provider này?")) return;
 
     try {
       await AIConfigService.deleteProvider(providerId);
-      toast.success('Đã xóa provider');
+      toast.success("Đã xóa provider");
       await loadProviders();
       onProviderChange?.();
     } catch (error) {
-      console.error('Failed to delete provider:', error);
-      toast.error('Lỗi khi xóa provider');
+      console.error("Failed to delete provider:", error);
+      toast.error("Lỗi khi xóa provider");
     }
   };
 
   // Handle cancel edit
   const handleCancelEdit = () => {
-    console.log('❌ handleCancelEdit called');
+    console.log("❌ handleCancelEdit called");
     setEditingProvider(null);
     setShowAddForm(false);
     setFormData({
-      id: '',
-      name: '',
-      provider: 'google',
-      model: '',
-      apiKey: '',
+      id: "",
+      name: "",
+      provider: "google",
+      model: "",
+      apiKey: "",
       enabled: true,
     });
   };
 
   // Handle add new
   const handleAddNew = () => {
-    console.log('➕ handleAddNew called');
+    console.log("➕ handleAddNew called");
     setShowAddForm(true);
     setEditingProvider(null);
     setFormData({
-      id: '',
-      name: '',
-      provider: 'google',
-      model: '',
-      apiKey: '',
+      id: "",
+      name: "",
+      provider: "google",
+      model: "",
+      apiKey: "",
       enabled: true,
     });
   };
@@ -246,7 +264,7 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
     if (selectedIds.size === filteredProviders.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(filteredProviders.map(p => p.id)));
+      setSelectedIds(new Set(filteredProviders.map((p) => p.id)));
     }
   };
 
@@ -255,8 +273,8 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
     if (selectedIds.size === 0) return;
 
     // Check if trying to delete active provider
-    if (selectedIds.has(activeProviderId || '')) {
-      toast.error('Không thể xóa provider đang active');
+    if (selectedIds.has(activeProviderId || "")) {
+      toast.error("Không thể xóa provider đang active");
       return;
     }
 
@@ -288,8 +306,8 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
       await loadProviders();
       onProviderChange?.();
     } catch (error) {
-      console.error('Bulk delete failed:', error);
-      toast.error('Lỗi khi xóa hàng loạt');
+      console.error("Bulk delete failed:", error);
+      toast.error("Lỗi khi xóa hàng loạt");
     }
   };
 
@@ -306,9 +324,9 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
     }
 
     // Status filter
-    if (filterType === 'active') {
+    if (filterType === "active") {
       return provider.id === activeProviderId;
-    } else if (filterType === 'inactive') {
+    } else if (filterType === "inactive") {
       return provider.id !== activeProviderId;
     }
     // 'all' - no filter
@@ -319,7 +337,9 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
     return (
       <div className="text-center py-8">
         <RefreshCw className="h-8 w-8 mx-auto mb-4 animate-spin text-muted-foreground" />
-        <p className="text-muted-foreground">Đang tải danh sách AI providers...</p>
+        <p className="text-muted-foreground">
+          Đang tải danh sách AI providers...
+        </p>
       </div>
     );
   }
@@ -330,28 +350,29 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <div className="flex gap-2">
           <Button
-            variant={filterType === 'all' ? 'default' : 'outline'}
+            variant={filterType === "all" ? "default" : "outline"}
             size="sm"
-            onClick={() => setFilterType('all')}
+            onClick={() => setFilterType("all")}
             className="min-h-[44px] md:min-h-[40px]"
           >
             All ({providers.length})
           </Button>
           <Button
-            variant={filterType === 'active' ? 'default' : 'outline'}
+            variant={filterType === "active" ? "default" : "outline"}
             size="sm"
-            onClick={() => setFilterType('active')}
+            onClick={() => setFilterType("active")}
             className="min-h-[44px] md:min-h-[40px]"
           >
-            Active ({providers.filter(p => p.id === activeProviderId).length})
+            Active ({providers.filter((p) => p.id === activeProviderId).length})
           </Button>
           <Button
-            variant={filterType === 'inactive' ? 'default' : 'outline'}
+            variant={filterType === "inactive" ? "default" : "outline"}
             size="sm"
-            onClick={() => setFilterType('inactive')}
+            onClick={() => setFilterType("inactive")}
             className="min-h-[44px] md:min-h-[40px]"
           >
-            Inactive ({providers.filter(p => p.id !== activeProviderId).length})
+            Inactive (
+            {providers.filter((p) => p.id !== activeProviderId).length})
           </Button>
         </div>
 
@@ -383,14 +404,17 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
         <div className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
-            checked={selectedIds.size === filteredProviders.length && filteredProviders.length > 0}
+            checked={
+              selectedIds.size === filteredProviders.length &&
+              filteredProviders.length > 0
+            }
             onChange={handleSelectAll}
             className="h-4 w-4 rounded border-gray-300"
           />
           <span className="text-muted-foreground">
             {selectedIds.size > 0
               ? `Đã chọn ${selectedIds.size} / ${filteredProviders.length}`
-              : 'Chọn tất cả'}
+              : "Chọn tất cả"}
           </span>
         </div>
       )}
@@ -402,8 +426,8 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
             key={provider.id}
             className={`transition-all ${
               activeProviderId === provider.id
-                ? 'ring-2 ring-blue-500 bg-blue-50/50 dark:bg-blue-950/50'
-                : ''
+                ? "ring-2 ring-blue-500 bg-blue-50/50 dark:bg-blue-950/50"
+                : ""
             }`}
           >
             <CardContent className="p-4">
@@ -435,35 +459,35 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
 
                   {/* Action Buttons */}
                   <div className="flex items-center gap-2">
-                  {activeProviderId !== provider.id && (
+                    {activeProviderId !== provider.id && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleActivate(provider.id)}
+                        className="min-h-[40px] md:min-h-[32px]"
+                      >
+                        Kích hoạt
+                      </Button>
+                    )}
+
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => handleActivate(provider.id)}
+                      onClick={() => handleEdit(provider)}
                       className="min-h-[40px] md:min-h-[32px]"
                     >
-                      Kích hoạt
+                      <Edit className="h-4 w-4" />
                     </Button>
-                  )}
 
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleEdit(provider)}
-                    className="min-h-[40px] md:min-h-[32px]"
-                  >
-                    <Edit className="h-4 w-4" />
-                  </Button>
-
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    onClick={() => handleDelete(provider.id)}
-                    disabled={activeProviderId === provider.id}
-                    className="min-h-[40px] md:min-h-[32px]"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => handleDelete(provider.id)}
+                      disabled={activeProviderId === provider.id}
+                      className="min-h-[40px] md:min-h-[32px]"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -485,7 +509,8 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
         <Alert>
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            Chưa có AI provider nào. Thêm provider đầu tiên để bắt đầu sử dụng AI.
+            Chưa có AI provider nào. Thêm provider đầu tiên để bắt đầu sử dụng
+            AI.
           </AlertDescription>
         </Alert>
       )}
@@ -496,7 +521,7 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
           <CardContent className="p-6 space-y-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold">
-                {editingProvider ? 'Chỉnh sửa Provider' : 'Thêm Provider Mới'}
+                {editingProvider ? "Chỉnh sửa Provider" : "Thêm Provider Mới"}
               </h3>
               <Button
                 variant="ghost"
@@ -514,7 +539,9 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
                 <Input
                   id="provider-id"
                   value={formData.id}
-                  onChange={(e) => setFormData({ ...formData, id: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, id: e.target.value })
+                  }
                   placeholder="google-gemini-flash"
                   disabled={!!editingProvider}
                   className="min-h-[44px] md:min-h-[40px]"
@@ -526,7 +553,9 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
                 <Input
                   id="provider-name"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
                   placeholder="Google Gemini 1.5 Flash"
                   className="min-h-[44px] md:min-h-[40px]"
                 />
@@ -536,17 +565,22 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
                 <Label htmlFor="provider-type">Loại Provider *</Label>
                 <Select
                   value={formData.provider}
-                  onValueChange={(value: 'google' | 'openai' | 'anthropic') =>
+                  onValueChange={(value: "google" | "openai" | "anthropic") =>
                     setFormData({ ...formData, provider: value })
                   }
                 >
-                  <SelectTrigger id="provider-type" className="min-h-[44px] md:min-h-[40px]">
+                  <SelectTrigger
+                    id="provider-type"
+                    className="min-h-[44px] md:min-h-[40px]"
+                  >
                     <SelectValue placeholder="Chọn provider" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="google">Google (Gemini)</SelectItem>
                     <SelectItem value="openai">OpenAI (GPT)</SelectItem>
-                    <SelectItem value="anthropic">Anthropic (Claude)</SelectItem>
+                    <SelectItem value="anthropic">
+                      Anthropic (Claude)
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -556,7 +590,9 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
                 <Input
                   id="provider-model"
                   value={formData.model}
-                  onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, model: e.target.value })
+                  }
                   placeholder="gemini-1.5-flash-latest"
                   className="min-h-[44px] md:min-h-[40px]"
                 />
@@ -565,17 +601,20 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
               <div className="md:col-span-2">
                 <Label htmlFor="provider-apikey">API Key</Label>
                 <Input
-                  key={`apikey-${editingProvider?.id || 'new'}`}
+                  key={`apikey-${editingProvider?.id || "new"}`}
                   id="provider-apikey"
                   type="text"
-                  value={formData.apiKey || ''}
-                  onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
+                  value={formData.apiKey || ""}
+                  onChange={(e) =>
+                    setFormData({ ...formData, apiKey: e.target.value })
+                  }
                   placeholder="Nhập API key (để trống nếu dùng env variable)"
                   className="min-h-[44px] md:min-h-[40px]"
                 />
                 {formData.apiKey && (
                   <p className="text-xs text-muted-foreground mt-1">
-                    ✅ Key đã tải: {formData.apiKey.substring(0, 20)}... (độ dài: {formData.apiKey.length})
+                    ✅ Key đã tải: {formData.apiKey.substring(0, 20)}... (độ
+                    dài: {formData.apiKey.length})
                   </p>
                 )}
                 {!formData.apiKey && (
@@ -610,7 +649,7 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
                 className="min-h-[44px] md:min-h-[40px]"
               >
                 <Save className="h-4 w-4 mr-2" />
-                {editingProvider ? 'Cập nhật' : 'Thêm'}
+                {editingProvider ? "Cập nhật" : "Thêm"}
               </Button>
             </div>
           </CardContent>

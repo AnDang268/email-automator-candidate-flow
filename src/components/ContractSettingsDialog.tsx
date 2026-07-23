@@ -11,12 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Card,
   CardContent,
@@ -81,11 +76,16 @@ export const ContractSettingsDialog = ({
   const [statuses, setStatuses] = useState<StatusOption[]>([]);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [alertRules, setAlertRules] = useState<AlertRule[]>([]);
-  const [emailConfigs, setEmailConfigs] = useState<EmailNotificationConfig[]>([]);
+  const [emailConfigs, setEmailConfigs] = useState<EmailNotificationConfig[]>(
+    [],
+  );
 
   // Form states
-  const [editingType, setEditingType] = useState<ContractTypeOption | null>(null);
-  const [editingDepartment, setEditingDepartment] = useState<DepartmentOption | null>(null);
+  const [editingType, setEditingType] = useState<ContractTypeOption | null>(
+    null,
+  );
+  const [editingDepartment, setEditingDepartment] =
+    useState<DepartmentOption | null>(null);
   const [editingAlert, setEditingAlert] = useState<AlertRule | null>(null);
 
   // Load all configurations
@@ -106,13 +106,12 @@ export const ContractSettingsDialog = ({
       setDepartments(depts);
       setAlertRules(alerts);
       setEmailConfigs(emails);
-
     } catch (error) {
-      console.error('Error loading configurations:', error);
+      console.error("Error loading configurations:", error);
       toast({
         title: "Lỗi tải cấu hình",
         description: "Không thể tải cấu hình hệ thống",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -128,10 +127,10 @@ export const ContractSettingsDialog = ({
   // Save contract type
   const saveContractType = async (type: ContractTypeOption) => {
     try {
-      const updatedTypes = contractTypes.map(t =>
-        t.value === type.value ? type : t
+      const updatedTypes = contractTypes.map((t) =>
+        t.value === type.value ? type : t,
       );
-      if (!contractTypes.find(t => t.value === type.value)) {
+      if (!contractTypes.find((t) => t.value === type.value)) {
         updatedTypes.push(type);
       }
 
@@ -146,11 +145,11 @@ export const ContractSettingsDialog = ({
 
       onConfigsUpdated?.();
     } catch (error) {
-      console.error('Error saving contract type:', error);
+      console.error("Error saving contract type:", error);
       toast({
         title: "Lỗi lưu",
         description: "Không thể lưu loại hợp đồng",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -158,10 +157,10 @@ export const ContractSettingsDialog = ({
   // Save department
   const saveDepartment = async (dept: DepartmentOption) => {
     try {
-      const updatedDepts = departments.map(d =>
-        d.code === dept.code ? dept : d
+      const updatedDepts = departments.map((d) =>
+        d.code === dept.code ? dept : d,
       );
-      if (!departments.find(d => d.code === dept.code)) {
+      if (!departments.find((d) => d.code === dept.code)) {
         updatedDepts.push(dept);
       }
 
@@ -176,11 +175,11 @@ export const ContractSettingsDialog = ({
 
       onConfigsUpdated?.();
     } catch (error) {
-      console.error('Error saving department:', error);
+      console.error("Error saving department:", error);
       toast({
         title: "Lỗi lưu",
         description: "Không thể lưu bộ phận",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -234,14 +233,16 @@ export const ContractSettingsDialog = ({
               <CardContent>
                 <div className="space-y-4">
                   <Button
-                    onClick={() => setEditingType({
-                      value: '',
-                      label: '',
-                      icon: '📄',
-                      color: 'bg-gray-100 text-gray-800',
-                      active: true,
-                      sort_order: contractTypes.length + 1
-                    })}
+                    onClick={() =>
+                      setEditingType({
+                        value: "",
+                        label: "",
+                        icon: "📄",
+                        color: "bg-gray-100 text-gray-800",
+                        active: true,
+                        sort_order: contractTypes.length + 1,
+                      })
+                    }
                     className="mb-4"
                   >
                     <Plus className="h-4 w-4 mr-2" />
@@ -260,33 +261,37 @@ export const ContractSettingsDialog = ({
                           <TableHead>Thao tác</TableHead>
                         </TableRow>
                       </TableHeader>
-                    <TableBody>
-                      {contractTypes.map((type) => (
-                        <TableRow key={type.value}>
-                          <TableCell className="font-mono">{type.value}</TableCell>
-                          <TableCell>{type.label}</TableCell>
-                          <TableCell>{type.icon}</TableCell>
-                          <TableCell>
-                            <Badge className={type.color}>Demo</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={type.active ? "default" : "secondary"}>
-                              {type.active ? "Hoạt động" : "Tạm dừng"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setEditingType(type)}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      <TableBody>
+                        {contractTypes.map((type) => (
+                          <TableRow key={type.value}>
+                            <TableCell className="font-mono">
+                              {type.value}
+                            </TableCell>
+                            <TableCell>{type.label}</TableCell>
+                            <TableCell>{type.icon}</TableCell>
+                            <TableCell>
+                              <Badge className={type.color}>Demo</Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={type.active ? "default" : "secondary"}
+                              >
+                                {type.active ? "Hoạt động" : "Tạm dừng"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setEditingType(type)}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
                   </div>
                 </div>
               </CardContent>
@@ -305,13 +310,15 @@ export const ContractSettingsDialog = ({
               <CardContent>
                 <div className="space-y-4">
                   <Button
-                    onClick={() => setEditingDepartment({
-                      code: '',
-                      name: '',
-                      manager_email: '',
-                      active: true,
-                      sort_order: departments.length + 1
-                    })}
+                    onClick={() =>
+                      setEditingDepartment({
+                        code: "",
+                        name: "",
+                        manager_email: "",
+                        active: true,
+                        sort_order: departments.length + 1,
+                      })
+                    }
                     className="mb-4"
                   >
                     <Plus className="h-4 w-4 mr-2" />
@@ -329,30 +336,34 @@ export const ContractSettingsDialog = ({
                           <TableHead>Thao tác</TableHead>
                         </TableRow>
                       </TableHeader>
-                    <TableBody>
-                      {departments.map((dept) => (
-                        <TableRow key={dept.code}>
-                          <TableCell className="font-mono">{dept.code}</TableCell>
-                          <TableCell>{dept.name}</TableCell>
-                          <TableCell>{dept.manager_email}</TableCell>
-                          <TableCell>
-                            <Badge variant={dept.active ? "default" : "secondary"}>
-                              {dept.active ? "Hoạt động" : "Tạm dừng"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setEditingDepartment(dept)}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      <TableBody>
+                        {departments.map((dept) => (
+                          <TableRow key={dept.code}>
+                            <TableCell className="font-mono">
+                              {dept.code}
+                            </TableCell>
+                            <TableCell>{dept.name}</TableCell>
+                            <TableCell>{dept.manager_email}</TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={dept.active ? "default" : "secondary"}
+                              >
+                                {dept.active ? "Hoạt động" : "Tạm dừng"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setEditingDepartment(dept)}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
                   </div>
                 </div>
               </CardContent>
@@ -372,7 +383,10 @@ export const ContractSettingsDialog = ({
                 <div className="text-center py-8 text-muted-foreground">
                   <AlertTriangle className="h-12 w-12 mx-auto mb-4" />
                   <p>Tính năng cảnh báo đang được phát triển...</p>
-                  <p className="text-sm">Sẽ bao gồm: Email alerts, Calendar integration, Workflow automation</p>
+                  <p className="text-sm">
+                    Sẽ bao gồm: Email alerts, Calendar integration, Workflow
+                    automation
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -391,7 +405,10 @@ export const ContractSettingsDialog = ({
                 <div className="text-center py-8 text-muted-foreground">
                   <Mail className="h-12 w-12 mx-auto mb-4" />
                   <p>Cấu hình email templates đang được phát triển...</p>
-                  <p className="text-sm">Sẽ bao gồm: Contract expiry, Renewal reminders, Status changes</p>
+                  <p className="text-sm">
+                    Sẽ bao gồm: Contract expiry, Renewal reminders, Status
+                    changes
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -410,7 +427,10 @@ export const ContractSettingsDialog = ({
                 <div className="text-center py-8 text-muted-foreground">
                   <Database className="h-12 w-12 mx-auto mb-4" />
                   <p>Tích hợp hệ thống đang được phát triển...</p>
-                  <p className="text-sm">Sẽ bao gồm: Google Sheets bidirectional sync, Calendar APIs, Webhook configurations</p>
+                  <p className="text-sm">
+                    Sẽ bao gồm: Google Sheets bidirectional sync, Calendar APIs,
+                    Webhook configurations
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -419,11 +439,14 @@ export const ContractSettingsDialog = ({
 
         {/* Edit Type Dialog */}
         {editingType && (
-          <Dialog open={!!editingType} onOpenChange={() => setEditingType(null)}>
+          <Dialog
+            open={!!editingType}
+            onOpenChange={() => setEditingType(null)}
+          >
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>
-                  {editingType.value ? 'Sửa' : 'Thêm'} Loại Hợp đồng
+                  {editingType.value ? "Sửa" : "Thêm"} Loại Hợp đồng
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
@@ -432,7 +455,13 @@ export const ContractSettingsDialog = ({
                   <Input
                     id="type_value"
                     value={editingType.value}
-                    onChange={(e) => setEditingType(prev => prev ? { ...prev, value: e.target.value.toUpperCase() } : null)}
+                    onChange={(e) =>
+                      setEditingType((prev) =>
+                        prev
+                          ? { ...prev, value: e.target.value.toUpperCase() }
+                          : null,
+                      )
+                    }
                     placeholder="VD: PURCHASE"
                   />
                 </div>
@@ -441,7 +470,11 @@ export const ContractSettingsDialog = ({
                   <Input
                     id="type_label"
                     value={editingType.label}
-                    onChange={(e) => setEditingType(prev => prev ? { ...prev, label: e.target.value } : null)}
+                    onChange={(e) =>
+                      setEditingType((prev) =>
+                        prev ? { ...prev, label: e.target.value } : null,
+                      )
+                    }
                     placeholder="VD: Mua sắm"
                   />
                 </div>
@@ -450,7 +483,11 @@ export const ContractSettingsDialog = ({
                   <Input
                     id="type_icon"
                     value={editingType.icon}
-                    onChange={(e) => setEditingType(prev => prev ? { ...prev, icon: e.target.value } : null)}
+                    onChange={(e) =>
+                      setEditingType((prev) =>
+                        prev ? { ...prev, icon: e.target.value } : null,
+                      )
+                    }
                     placeholder="VD: 🛒"
                   />
                 </div>
@@ -459,7 +496,11 @@ export const ContractSettingsDialog = ({
                   <Input
                     id="type_color"
                     value={editingType.color}
-                    onChange={(e) => setEditingType(prev => prev ? { ...prev, color: e.target.value } : null)}
+                    onChange={(e) =>
+                      setEditingType((prev) =>
+                        prev ? { ...prev, color: e.target.value } : null,
+                      )
+                    }
                     placeholder="VD: bg-blue-100 text-blue-800"
                   />
                 </div>
@@ -471,7 +512,10 @@ export const ContractSettingsDialog = ({
                     <Save className="h-4 w-4 mr-2" />
                     Lưu
                   </Button>
-                  <Button variant="outline" onClick={() => setEditingType(null)}>
+                  <Button
+                    variant="outline"
+                    onClick={() => setEditingType(null)}
+                  >
                     Hủy
                   </Button>
                 </div>
@@ -482,11 +526,14 @@ export const ContractSettingsDialog = ({
 
         {/* Edit Department Dialog */}
         {editingDepartment && (
-          <Dialog open={!!editingDepartment} onOpenChange={() => setEditingDepartment(null)}>
+          <Dialog
+            open={!!editingDepartment}
+            onOpenChange={() => setEditingDepartment(null)}
+          >
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>
-                  {editingDepartment.code ? 'Sửa' : 'Thêm'} Bộ phận
+                  {editingDepartment.code ? "Sửa" : "Thêm"} Bộ phận
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
@@ -495,7 +542,13 @@ export const ContractSettingsDialog = ({
                   <Input
                     id="dept_code"
                     value={editingDepartment.code}
-                    onChange={(e) => setEditingDepartment(prev => prev ? { ...prev, code: e.target.value.toUpperCase() } : null)}
+                    onChange={(e) =>
+                      setEditingDepartment((prev) =>
+                        prev
+                          ? { ...prev, code: e.target.value.toUpperCase() }
+                          : null,
+                      )
+                    }
                     placeholder="VD: IT"
                   />
                 </div>
@@ -504,7 +557,11 @@ export const ContractSettingsDialog = ({
                   <Input
                     id="dept_name"
                     value={editingDepartment.name}
-                    onChange={(e) => setEditingDepartment(prev => prev ? { ...prev, name: e.target.value } : null)}
+                    onChange={(e) =>
+                      setEditingDepartment((prev) =>
+                        prev ? { ...prev, name: e.target.value } : null,
+                      )
+                    }
                     placeholder="VD: Information Technology"
                   />
                 </div>
@@ -514,19 +571,32 @@ export const ContractSettingsDialog = ({
                     id="dept_email"
                     type="email"
                     value={editingDepartment.manager_email}
-                    onChange={(e) => setEditingDepartment(prev => prev ? { ...prev, manager_email: e.target.value } : null)}
+                    onChange={(e) =>
+                      setEditingDepartment((prev) =>
+                        prev
+                          ? { ...prev, manager_email: e.target.value }
+                          : null,
+                      )
+                    }
                     placeholder="VD: it.manager@company.com"
                   />
                 </div>
                 <div className="flex gap-2">
                   <Button
-                    onClick={() => editingDepartment && saveDepartment(editingDepartment)}
-                    disabled={!editingDepartment.code || !editingDepartment.name}
+                    onClick={() =>
+                      editingDepartment && saveDepartment(editingDepartment)
+                    }
+                    disabled={
+                      !editingDepartment.code || !editingDepartment.name
+                    }
                   >
                     <Save className="h-4 w-4 mr-2" />
                     Lưu
                   </Button>
-                  <Button variant="outline" onClick={() => setEditingDepartment(null)}>
+                  <Button
+                    variant="outline"
+                    onClick={() => setEditingDepartment(null)}
+                  >
                     Hủy
                   </Button>
                 </div>

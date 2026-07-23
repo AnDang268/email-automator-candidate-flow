@@ -16,25 +16,25 @@ interface WebhookRecord {
 
 // Unicode sanitization utility for webhook payloads
 function sanitizeForJSON(text: string): string {
-  if (!text || typeof text !== 'string') {
-    return '';
+  if (!text || typeof text !== "string") {
+    return "";
   }
 
   try {
     // Normalize Unicode and fix common issues
-    let sanitized = text.normalize('NFC');
-    
+    let sanitized = text.normalize("NFC");
+
     // Remove problematic Unicode escape sequences
     sanitized = sanitized
       .replace(/\\u([0-9a-fA-F]{1,3})(?![0-9a-fA-F])/g, (match, hex) => {
-        const paddedHex = hex.padStart(4, '0');
+        const paddedHex = hex.padStart(4, "0");
         try {
           return String.fromCharCode(parseInt(paddedHex, 16));
         } catch {
-          return '';
+          return "";
         }
       })
-      .replace(/\\u[^0-9a-fA-F]/g, '')
+      .replace(/\\u[^0-9a-fA-F]/g, "")
       .replace(/\\([0-7]{1,3})/g, (match, octal) => {
         try {
           const charCode = parseInt(octal, 8);
@@ -43,39 +43,47 @@ function sanitizeForJSON(text: string): string {
           }
           return match;
         } catch {
-          return '';
+          return "";
         }
       })
-      .replace(/\\x[0-9a-fA-F]{0,2}/g, '')
-      .replace(/\\[^nrtbfav"'\\]/g, '')
+      .replace(/\\x[0-9a-fA-F]{0,2}/g, "")
+      .replace(/\\[^nrtbfav"'\\]/g, "")
       // eslint-disable-next-line no-control-regex
-      .replace(new RegExp('[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]', 'g'), '')
-      .replace(/\n{3,}/g, '\n\n')
-      .replace(/[ ]{2,}/g, ' ')
+      .replace(
+        new RegExp(
+          "[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]",
+          "g",
+        ),
+        "",
+      )
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/[ ]{2,}/g, " ")
       .trim();
 
     // Verify JSON safety
     JSON.stringify({ test: sanitized });
     return sanitized;
   } catch {
-    return text.replace(/[^\u0020-\u007E\u00C0-\u1EF9]/g, '').trim();
+    return text.replace(/[^\u0020-\u007E\u00C0-\u1EF9]/g, "").trim();
   }
 }
 
 function sanitizeWebhookPayload(payload: unknown): unknown {
-  if (!payload || typeof payload !== 'object') {
+  if (!payload || typeof payload !== "object") {
     return payload;
   }
 
   try {
-    return JSON.parse(JSON.stringify(payload, (key, value) => {
-      if (typeof value === 'string') {
-        return sanitizeForJSON(value);
-      }
-      return value;
-    }));
+    return JSON.parse(
+      JSON.stringify(payload, (key, value) => {
+        if (typeof value === "string") {
+          return sanitizeForJSON(value);
+        }
+        return value;
+      }),
+    );
   } catch (error) {
-    console.error('Webhook payload sanitization failed:', error);
+    console.error("Webhook payload sanitization failed:", error);
     return payload;
   }
 }
@@ -96,7 +104,9 @@ const N8N_WEBHOOK_SECRET = Deno.env.get("N8N_WEBHOOK_SECRET");
 // Validate that required environment variables are present
 if (!N8N_WEBHOOK_URL || !N8N_WEBHOOK_SECRET) {
   console.error("Missing required N8N environment variables");
-  throw new Error('Missing required N8N environment variables. Please check your environment configuration.');
+  throw new Error(
+    "Missing required N8N environment variables. Please check your environment configuration.",
+  );
 }
 
 serve(async (req) => {
@@ -193,7 +203,9 @@ serve(async (req) => {
           }
 
           processedCount++;
-          console.log(`✅ Webhook ${webhook.id} processed successfully via ${webhook.operation === "SEND_EMAIL_DIRECT" ? "DIRECT" : "N8N"}`);
+          console.log(
+            `✅ Webhook ${webhook.id} processed successfully via ${webhook.operation === "SEND_EMAIL_DIRECT" ? "DIRECT" : "N8N"}`,
+          );
         } else {
           console.log(
             `⏭️ Skipping webhook with unsupported operation: ${webhook.operation}`,
@@ -274,15 +286,18 @@ async function forwardWebhookToDirectEmail(webhook: WebhookRecord) {
 
   try {
     // Call the send-candidate-status-email Edge Function
-    const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-candidate-status-email`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
-        "User-Agent": "Supabase-Email-Processor/1.0",
+    const response = await fetch(
+      `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-candidate-status-email`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+          "User-Agent": "Supabase-Email-Processor/1.0",
+        },
+        body: JSON.stringify(webhook.payload),
       },
-      body: JSON.stringify(webhook.payload),
-    });
+    );
 
     if (!response.ok) {
       const errorText = await response.text();
@@ -304,7 +319,7 @@ async function forwardWebhookToDirectEmail(webhook: WebhookRecord) {
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
       const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
       const supabase = createClient(supabaseUrl, supabaseKey);
-      
+
       await supabase
         .from("applications")
         .update({
@@ -314,12 +329,17 @@ async function forwardWebhookToDirectEmail(webhook: WebhookRecord) {
         })
         .eq("id", webhook.payload.application_id);
 
-      console.log(`✅ Application ${webhook.payload.application_id} marked as email sent`);
+      console.log(
+        `✅ Application ${webhook.payload.application_id} marked as email sent`,
+      );
     }
 
     return result;
   } catch (error) {
-    console.error(`❌ Failed to forward webhook to direct email service:`, error);
+    console.error(
+      `❌ Failed to forward webhook to direct email service:`,
+      error,
+    );
     throw new Error(`Direct email forwarding failed: ${error.message}`);
   }
 }

@@ -12,23 +12,23 @@ export interface EnvironmentConfig {
 
 export const ENVIRONMENT_CONFIGS: Record<string, EnvironmentConfig> = {
   development: {
-    name: 'Development',
-    baseUrl: 'http://localhost:8080',
-    logoUrl: 'http://localhost:8080/logo-ktt-do.png',
-    apiUrl: 'http://localhost:8080/api'
+    name: "Development",
+    baseUrl: "http://localhost:8080",
+    logoUrl: "http://localhost:8080/logo-ktt-do.png",
+    apiUrl: "http://localhost:8080/api",
   },
   production: {
-    name: 'Production',
-    baseUrl: 'https://hrflow.kienthanhtin.com',
-    logoUrl: 'https://hrflow.kienthanhtin.com/logo-ktt-do.png',
-    apiUrl: 'https://hrflow.kienthanhtin.com/api'
+    name: "Production",
+    baseUrl: "https://hrflow.kienthanhtin.com",
+    logoUrl: "https://hrflow.kienthanhtin.com/logo-ktt-do.png",
+    apiUrl: "https://hrflow.kienthanhtin.com/api",
   },
   staging: {
-    name: 'Staging',
-    baseUrl: 'https://staging-hrflow.kienthanhtin.com',
-    logoUrl: 'https://staging-hrflow.kienthanhtin.com/logo-ktt-do.png',
-    apiUrl: 'https://staging-hrflow.kienthanhtin.com/api'
-  }
+    name: "Staging",
+    baseUrl: "https://staging-hrflow.kienthanhtin.com",
+    logoUrl: "https://staging-hrflow.kienthanhtin.com/logo-ktt-do.png",
+    apiUrl: "https://staging-hrflow.kienthanhtin.com/api",
+  },
 };
 
 /**
@@ -36,13 +36,15 @@ export const ENVIRONMENT_CONFIGS: Record<string, EnvironmentConfig> = {
  */
 export function getCurrentEnvironmentConfig(): EnvironmentConfig {
   // Browser environment - auto-detect from current URL
-  if (typeof window !== 'undefined') {
+  if (typeof window !== "undefined") {
     const currentOrigin = window.location.origin;
 
     // Check if current URL matches any configured environment
     for (const [env, config] of Object.entries(ENVIRONMENT_CONFIGS)) {
       if (config.baseUrl === currentOrigin) {
-        console.log(`🌍 Detected environment: ${config.name} (${currentOrigin})`);
+        console.log(
+          `🌍 Detected environment: ${config.name} (${currentOrigin})`,
+        );
         return config;
       }
     }
@@ -50,18 +52,21 @@ export function getCurrentEnvironmentConfig(): EnvironmentConfig {
     // If not found, create dynamic config based on current origin
     console.log(`🌍 Dynamic environment detected: ${currentOrigin}`);
     return {
-      name: 'Dynamic',
+      name: "Dynamic",
       baseUrl: currentOrigin,
       logoUrl: `${currentOrigin}/logo-ktt-do.png`,
-      apiUrl: `${currentOrigin}/api`
+      apiUrl: `${currentOrigin}/api`,
     };
   }
 
   // Server-side environment - use NODE_ENV
-  const environment = process.env.NODE_ENV || 'development';
-  const config = ENVIRONMENT_CONFIGS[environment] || ENVIRONMENT_CONFIGS.development;
+  const environment = process.env.NODE_ENV || "development";
+  const config =
+    ENVIRONMENT_CONFIGS[environment] || ENVIRONMENT_CONFIGS.development;
 
-  console.log(`🌍 Server environment: ${config.name} (NODE_ENV: ${environment})`);
+  console.log(
+    `🌍 Server environment: ${config.name} (NODE_ENV: ${environment})`,
+  );
   return config;
 }
 

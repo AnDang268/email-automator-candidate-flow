@@ -1,6 +1,6 @@
 /**
  * 🛡️ Supabase RPC Wrapper with Graceful Error Handling
- * 
+ *
  * Wraps Supabase RPC calls to handle common network errors gracefully
  */
 
@@ -18,33 +18,36 @@ export interface RpcResult<T = any> {
  */
 export async function safeSupabaseRpc<T = any>(
   functionName: string,
-  params?: Record<string, any>
+  params?: Record<string, any>,
 ): Promise<RpcResult<T>> {
   try {
     const { data, error } = await supabase.rpc(functionName, params);
-    
+
     if (error) {
       console.warn(`RPC call ${functionName} failed:`, error);
       return {
         success: false,
         error,
-        fallback: false
+        fallback: false,
       };
     }
 
     return {
       data,
       success: true,
-      fallback: false
+      fallback: false,
     };
   } catch (networkError) {
-    console.warn(`RPC call ${functionName} network error (graceful fallback):`, networkError);
-    
+    console.warn(
+      `RPC call ${functionName} network error (graceful fallback):`,
+      networkError,
+    );
+
     // Return graceful fallback result
     return {
       success: false,
       error: networkError,
-      fallback: true
+      fallback: true,
     };
   }
 }
@@ -54,22 +57,22 @@ export async function safeSupabaseRpc<T = any>(
  */
 export async function safeDatabaseSetup(
   setupFunction: () => Promise<any>,
-  fallbackMessage: string = "Database setup không khả dụng, chuyển sang demo mode"
+  fallbackMessage: string = "Database setup không khả dụng, chuyển sang demo mode",
 ): Promise<RpcResult> {
   try {
     const result = await setupFunction();
     return {
       success: true,
       data: result,
-      fallback: false
+      fallback: false,
     };
   } catch (error) {
-    console.warn('Database setup failed, using demo mode:', error);
+    console.warn("Database setup failed, using demo mode:", error);
     return {
       success: false,
       error,
       fallback: true,
-      data: { message: fallbackMessage }
+      data: { message: fallbackMessage },
     };
   }
 }
@@ -80,17 +83,17 @@ export async function safeDatabaseSetup(
 export async function safeAuthRpc<T = any>(
   functionName: string,
   params?: Record<string, any>,
-  fallbackData?: T
+  fallbackData?: T,
 ): Promise<RpcResult<T>> {
   const result = await safeSupabaseRpc<T>(functionName, params);
-  
+
   if (!result.success && fallbackData) {
     return {
       success: true,
       data: fallbackData,
-      fallback: true
+      fallback: true,
     };
   }
-  
+
   return result;
 }

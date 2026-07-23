@@ -305,7 +305,8 @@ export interface VoteActScoreSummary {
     weight: number;
     weighted_average: number;
   }[];
-  scores?: { // Add this property for compatibility with getDetailedLeaderboard
+  scores?: {
+    // Add this property for compatibility with getDetailedLeaderboard
     judge_name: string;
     score: number;
   }[];
@@ -332,7 +333,7 @@ export interface VoteActForm {
   description?: string;
 }
 
-// Form for creating/editing judges  
+// Form for creating/editing judges
 export interface VoteJudgeForm {
   name: string;
   email?: string;
@@ -399,53 +400,53 @@ export interface VoteLeaderboardResponse {
 // Default scoring criteria (6 criteria system)
 export const DEFAULT_SCORING_CRITERIA = [
   {
-    name: 'Kỹ thuật',
-    description: 'Đánh giá kỹ thuật biểu diễn',
+    name: "Kỹ thuật",
+    description: "Đánh giá kỹ thuật biểu diễn",
     min_score: 0,
     max_score: 20,
     weight: 1.0,
-    display_order: 1
+    display_order: 1,
   },
   {
-    name: 'Nghệ thuật',
-    description: 'Tính nghệ thuật và sáng tạo',
+    name: "Nghệ thuật",
+    description: "Tính nghệ thuật và sáng tạo",
     min_score: 0,
     max_score: 20,
     weight: 1.0,
-    display_order: 2
+    display_order: 2,
   },
   {
-    name: 'Trình bày',
-    description: 'Khả năng trình bày, thể hiện',
+    name: "Trình bày",
+    description: "Khả năng trình bày, thể hiện",
     min_score: 0,
     max_score: 20,
     weight: 1.0,
-    display_order: 3
+    display_order: 3,
   },
   {
-    name: 'Trang phục',
-    description: 'Trang phục và tạo hình',
+    name: "Trang phục",
+    description: "Trang phục và tạo hình",
     min_score: 0,
     max_score: 10,
     weight: 0.5,
-    display_order: 4
+    display_order: 4,
   },
   {
-    name: 'Âm nhạc',
-    description: 'Chọn lựa và phối hợp âm nhạc',
+    name: "Âm nhạc",
+    description: "Chọn lựa và phối hợp âm nhạc",
     min_score: 0,
     max_score: 15,
     weight: 0.75,
-    display_order: 5
+    display_order: 5,
   },
   {
-    name: 'Tổng thể',
-    description: 'Ấn tượng tổng thể',
+    name: "Tổng thể",
+    description: "Ấn tượng tổng thể",
     min_score: 0,
     max_score: 15,
     weight: 0.75,
-    display_order: 6
-  }
+    display_order: 6,
+  },
 ] as const;
 
 // Score ranges for validation
@@ -455,7 +456,7 @@ export const SCORE_RANGES = {
   PRESENTATION: { min: 0, max: 20 },
   COSTUME: { min: 0, max: 10 },
   MUSIC: { min: 0, max: 15 },
-  OVERALL: { min: 0, max: 15 }
+  OVERALL: { min: 0, max: 15 },
 } as const;
 
 // Maximum possible total score (sum of all max_score * weight)

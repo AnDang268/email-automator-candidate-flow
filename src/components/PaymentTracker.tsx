@@ -3,15 +3,38 @@
  * Dashboard for tracking asset/device/contract payments
  */
 
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { DollarSign, AlertTriangle, CheckCircle, Clock, TrendingUp } from 'lucide-react';
-import { PaymentService, PaymentRecord, PaymentSummary } from '@/services/paymentService';
-import { useToast } from '@/hooks/use-toast';
+import { useState, useEffect } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DollarSign,
+  AlertTriangle,
+  CheckCircle,
+  Clock,
+  TrendingUp,
+} from "lucide-react";
+import {
+  PaymentService,
+  PaymentRecord,
+  PaymentSummary,
+} from "@/services/paymentService";
+import { useToast } from "@/hooks/use-toast";
 
 export function PaymentTracker() {
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
@@ -33,7 +56,7 @@ export function PaymentTracker() {
       const [overdue, upcoming, summaryData] = await Promise.all([
         paymentService.getOverduePayments(),
         paymentService.getUpcomingPayments(30),
-        paymentService.getPaymentSummary()
+        paymentService.getPaymentSummary(),
       ]);
 
       setOverduePayments(overdue);
@@ -41,9 +64,9 @@ export function PaymentTracker() {
       setSummary(summaryData);
     } catch (error: any) {
       toast({
-        title: 'Lỗi',
-        description: 'Không thể tải dữ liệu thanh toán',
-        variant: 'destructive'
+        title: "Lỗi",
+        description: "Không thể tải dữ liệu thanh toán",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -53,31 +76,43 @@ export function PaymentTracker() {
   const markAsPaid = async (paymentId: string) => {
     const result = await paymentService.markAsPaid(
       paymentId,
-      new Date().toISOString().split('T')[0],
-      'Bank Transfer'
+      new Date().toISOString().split("T")[0],
+      "Bank Transfer",
     );
 
     if (result.success) {
       toast({
-        title: 'Thành công',
-        description: 'Đã cập nhật trạng thái thanh toán'
+        title: "Thành công",
+        description: "Đã cập nhật trạng thái thanh toán",
       });
       loadPayments();
     } else {
       toast({
-        title: 'Lỗi',
-        description: result.error || 'Không thể cập nhật',
-        variant: 'destructive'
+        title: "Lỗi",
+        description: result.error || "Không thể cập nhật",
+        variant: "destructive",
       });
     }
   };
 
   const getStatusBadge = (status: string) => {
     const variants: any = {
-      PENDING: { variant: 'secondary', icon: <Clock className="h-3 w-3 mr-1" />, label: 'Chờ thanh toán' },
-      PAID: { variant: 'default', icon: <CheckCircle className="h-3 w-3 mr-1" />, label: 'Đã thanh toán' },
-      OVERDUE: { variant: 'destructive', icon: <AlertTriangle className="h-3 w-3 mr-1" />, label: 'Quá hạn' },
-      CANCELLED: { variant: 'outline', icon: null, label: 'Đã hủy' }
+      PENDING: {
+        variant: "secondary",
+        icon: <Clock className="h-3 w-3 mr-1" />,
+        label: "Chờ thanh toán",
+      },
+      PAID: {
+        variant: "default",
+        icon: <CheckCircle className="h-3 w-3 mr-1" />,
+        label: "Đã thanh toán",
+      },
+      OVERDUE: {
+        variant: "destructive",
+        icon: <AlertTriangle className="h-3 w-3 mr-1" />,
+        label: "Quá hạn",
+      },
+      CANCELLED: { variant: "outline", icon: null, label: "Đã hủy" },
     };
 
     const config = variants[status] || variants.PENDING;
@@ -91,9 +126,9 @@ export function PaymentTracker() {
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND'
+    return new Intl.NumberFormat("vi-VN", {
+      style: "currency",
+      currency: "VND",
     }).format(amount);
   };
 
@@ -111,11 +146,15 @@ export function PaymentTracker() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Tổng thanh toán</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Tổng thanh toán
+            </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{summary?.total_payments || 0}</div>
+            <div className="text-2xl font-bold">
+              {summary?.total_payments || 0}
+            </div>
             <p className="text-xs text-muted-foreground">
               {formatCurrency(summary?.total_amount_vnd || 0)}
             </p>
@@ -124,7 +163,9 @@ export function PaymentTracker() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Chờ thanh toán</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Chờ thanh toán
+            </CardTitle>
             <Clock className="h-4 w-4 text-yellow-500" />
           </CardHeader>
           <CardContent>
@@ -175,9 +216,7 @@ export function PaymentTracker() {
           <TabsTrigger value="upcoming">
             Sắp đến hạn ({upcomingPayments.length})
           </TabsTrigger>
-          <TabsTrigger value="summary">
-            Thống kê
-          </TabsTrigger>
+          <TabsTrigger value="summary">Thống kê</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overdue" className="space-y-4">
@@ -212,14 +251,20 @@ export function PaymentTracker() {
                   <TableBody>
                     {overduePayments.map((payment) => (
                       <TableRow key={payment.id}>
-                        <TableCell className="font-medium">{payment.vendor_name}</TableCell>
+                        <TableCell className="font-medium">
+                          {payment.vendor_name}
+                        </TableCell>
                         <TableCell>{payment.payment_type}</TableCell>
-                        <TableCell>{formatCurrency(payment.amount_vnd || payment.amount)}</TableCell>
+                        <TableCell>
+                          {formatCurrency(payment.amount_vnd || payment.amount)}
+                        </TableCell>
                         <TableCell>{payment.due_date}</TableCell>
                         <TableCell className="text-red-600 font-semibold">
                           {Math.abs(payment.days_until_due || 0)} ngày
                         </TableCell>
-                        <TableCell>{getStatusBadge(payment.payment_status || 'PENDING')}</TableCell>
+                        <TableCell>
+                          {getStatusBadge(payment.payment_status || "PENDING")}
+                        </TableCell>
                         <TableCell>
                           <Button
                             size="sm"
@@ -267,14 +312,20 @@ export function PaymentTracker() {
                   <TableBody>
                     {upcomingPayments.map((payment) => (
                       <TableRow key={payment.id}>
-                        <TableCell className="font-medium">{payment.vendor_name}</TableCell>
+                        <TableCell className="font-medium">
+                          {payment.vendor_name}
+                        </TableCell>
                         <TableCell>{payment.payment_type}</TableCell>
-                        <TableCell>{formatCurrency(payment.amount_vnd || payment.amount)}</TableCell>
+                        <TableCell>
+                          {formatCurrency(payment.amount_vnd || payment.amount)}
+                        </TableCell>
                         <TableCell>{payment.due_date}</TableCell>
                         <TableCell className="text-yellow-600">
                           {payment.days_until_due} ngày
                         </TableCell>
-                        <TableCell>{getStatusBadge(payment.payment_status || 'PENDING')}</TableCell>
+                        <TableCell>
+                          {getStatusBadge(payment.payment_status || "PENDING")}
+                        </TableCell>
                         <TableCell>
                           <Button
                             size="sm"
@@ -305,7 +356,10 @@ export function PaymentTracker() {
               {summary && Object.keys(summary.by_type).length > 0 ? (
                 <div className="space-y-4">
                   {Object.entries(summary.by_type).map(([type, data]) => (
-                    <div key={type} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div
+                      key={type}
+                      className="flex items-center justify-between p-4 border rounded-lg"
+                    >
                       <div>
                         <p className="font-medium">{type}</p>
                         <p className="text-sm text-muted-foreground">
@@ -313,7 +367,9 @@ export function PaymentTracker() {
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-lg font-bold">{formatCurrency(data.total_amount)}</p>
+                        <p className="text-lg font-bold">
+                          {formatCurrency(data.total_amount)}
+                        </p>
                       </div>
                     </div>
                   ))}

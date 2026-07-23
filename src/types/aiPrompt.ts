@@ -1,6 +1,11 @@
 // AI Extraction Prompt Types
 
-export type AIPromptFieldType = 'string' | 'number' | 'email' | 'phone' | 'date';
+export type AIPromptFieldType =
+  | "string"
+  | "number"
+  | "email"
+  | "phone"
+  | "date";
 
 export interface AIExtractionPrompt {
   id: string;
@@ -14,7 +19,7 @@ export interface AIExtractionPrompt {
   is_active: boolean;
   priority: number;
   validation_regex?: string;
-  
+
   created_at: string;
   updated_at: string;
   created_by?: string;

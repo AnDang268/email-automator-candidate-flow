@@ -1,26 +1,58 @@
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Edit, Trash2, Upload, Download, Search, RefreshCw, ArrowUpDown, ArrowUp, ArrowDown, Filter } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import { EmployeeImportService } from '@/services/employeeImportService';
-import { CreateEmployeeFromCandidateDialog } from '@/components/CreateEmployeeFromCandidateDialog';
-import { positionsService, PositionOption } from '@/services/positionsService';
-import { ImportExportService } from '@/services/importExportService';
-import { EmployeeAssetDetailDialog } from '@/components/EmployeeAssetDetailDialog';
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Plus,
+  Edit,
+  Trash2,
+  Upload,
+  Download,
+  Search,
+  RefreshCw,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Filter,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { EmployeeImportService } from "@/services/employeeImportService";
+import { CreateEmployeeFromCandidateDialog } from "@/components/CreateEmployeeFromCandidateDialog";
+import { positionsService, PositionOption } from "@/services/positionsService";
+import { ImportExportService } from "@/services/importExportService";
+import { EmployeeAssetDetailDialog } from "@/components/EmployeeAssetDetailDialog";
 
-import { PageHeader } from './ui/responsive-layout';
-import { employeeService } from '@/services/employeeService';
-import { cn } from '@/lib/utils';
-import { useTranslation } from 'react-i18next';
+import { PageHeader } from "./ui/responsive-layout";
+import { employeeService } from "@/services/employeeService";
+import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 interface Employee {
   id: string;
@@ -43,9 +75,9 @@ export function EmployeeManagement() {
   const { t } = useTranslation();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [filteredEmployees, setFilteredEmployees] = useState<Employee[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedDepartment, setSelectedDepartment] = useState<string>('all');
-  const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
+  const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [loading, setLoading] = useState(true);
   const [showDialog, setShowDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
@@ -63,10 +95,15 @@ export function EmployeeManagement() {
   const [itemsPerPage] = useState(20);
 
   // Bulk selection state
-  const [selectedEmployees, setSelectedEmployees] = useState<Set<string>>(new Set());
+  const [selectedEmployees, setSelectedEmployees] = useState<Set<string>>(
+    new Set(),
+  );
 
   // Sorting state
-  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  const [sortConfig, setSortConfig] = useState<{
+    key: string;
+    direction: "asc" | "desc";
+  } | null>(null);
 
   // Asset detail state
   const [detailEmployee, setDetailEmployee] = useState<Employee | null>(null);
@@ -88,13 +125,13 @@ export function EmployeeManagement() {
   const loadDepartments = async () => {
     try {
       const { data, error } = await supabase
-        .from('departments')
-        .select('*')
-        .eq('is_active', true)
-        .order('name');
+        .from("departments")
+        .select("*")
+        .eq("is_active", true)
+        .order("name");
 
       if (error) {
-        console.error('Error loading departments:', error);
+        console.error("Error loading departments:", error);
         // Fallback to default departments if table doesn't exist or has no data
         setDepartments([]);
         return;
@@ -102,7 +139,7 @@ export function EmployeeManagement() {
 
       setDepartments(data || []);
     } catch (error) {
-      console.error('Error loading departments:', error);
+      console.error("Error loading departments:", error);
       setDepartments([]);
     }
   };
@@ -116,7 +153,7 @@ export function EmployeeManagement() {
         setPositions([]);
       }
     } catch (error) {
-      console.error('Error loading positions:', error);
+      console.error("Error loading positions:", error);
       setPositions([]);
     }
   };
@@ -126,8 +163,9 @@ export function EmployeeManagement() {
     try {
       // Query employees table instead of profiles
       const { data, error } = await supabase
-        .from('employees')
-        .select(`
+        .from("employees")
+        .select(
+          `
           *,
           user:user_id (
             id,
@@ -135,23 +173,28 @@ export function EmployeeManagement() {
             role,
             is_active
           )
-        `)
-        .order('created_at', { ascending: false });
+        `,
+        )
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
 
       // Transform data to match Employee interface
-      const transformedData = data?.map(emp => ({
-        ...emp,
-        is_system_user: !!emp.user_id // Has user account if user_id is set
-      })) || [];
+      const transformedData =
+        data?.map((emp) => ({
+          ...emp,
+          is_system_user: !!emp.user_id, // Has user account if user_id is set
+        })) || [];
 
       setEmployees(transformedData);
     } catch (error: any) {
       toast({
-        title: t('common.error'),
-        description: t('employees.loadError', 'Không thể tải danh sách nhân viên'),
-        variant: 'destructive'
+        title: t("common.error"),
+        description: t(
+          "employees.loadError",
+          "Không thể tải danh sách nhân viên",
+        ),
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -164,26 +207,29 @@ export function EmployeeManagement() {
     // Filter by search term
     if (searchTerm) {
       const lowerSearch = searchTerm.toLowerCase().trim();
-      filtered = filtered.filter(emp =>
-        emp.full_name?.toLowerCase().includes(lowerSearch) ||
-        emp.email?.toLowerCase().includes(lowerSearch) ||
-        emp.employee_code?.toLowerCase().includes(lowerSearch) ||
-        emp.department?.toLowerCase().includes(lowerSearch) ||
-        emp.position?.toLowerCase().includes(lowerSearch)
+      filtered = filtered.filter(
+        (emp) =>
+          emp.full_name?.toLowerCase().includes(lowerSearch) ||
+          emp.email?.toLowerCase().includes(lowerSearch) ||
+          emp.employee_code?.toLowerCase().includes(lowerSearch) ||
+          emp.department?.toLowerCase().includes(lowerSearch) ||
+          emp.position?.toLowerCase().includes(lowerSearch),
       );
     }
 
     // Filter by department
-    if (selectedDepartment && selectedDepartment !== 'all') {
-      filtered = filtered.filter(emp => 
-        emp.department?.toLowerCase().trim() === selectedDepartment.toLowerCase().trim()
+    if (selectedDepartment && selectedDepartment !== "all") {
+      filtered = filtered.filter(
+        (emp) =>
+          emp.department?.toLowerCase().trim() ===
+          selectedDepartment.toLowerCase().trim(),
       );
     }
 
     // Filter by status
-    if (selectedStatus && selectedStatus !== 'all') {
-      filtered = filtered.filter(emp => 
-        (emp.employment_status || 'ACTIVE') === selectedStatus
+    if (selectedStatus && selectedStatus !== "all") {
+      filtered = filtered.filter(
+        (emp) => (emp.employment_status || "ACTIVE") === selectedStatus,
       );
     }
 
@@ -192,14 +238,14 @@ export function EmployeeManagement() {
       filtered.sort((a, b) => {
         // Handle nested properties or special cases if needed, but for now simple property access
         const key = sortConfig.key as keyof Employee;
-        const aValue = a[key] ?? '';
-        const bValue = b[key] ?? '';
+        const aValue = a[key] ?? "";
+        const bValue = b[key] ?? "";
 
         if (aValue < bValue) {
-          return sortConfig.direction === 'asc' ? -1 : 1;
+          return sortConfig.direction === "asc" ? -1 : 1;
         }
         if (aValue > bValue) {
-          return sortConfig.direction === 'asc' ? 1 : -1;
+          return sortConfig.direction === "asc" ? 1 : -1;
         }
         return 0;
       });
@@ -211,15 +257,17 @@ export function EmployeeManagement() {
   };
 
   const handleSort = (key: string) => {
-    setSortConfig((current: { key: string; direction: 'asc' | 'desc' } | null) => {
-      if (current?.key === key) {
-        return {
-          key,
-          direction: current.direction === 'asc' ? 'desc' : 'asc'
-        };
-      }
-      return { key, direction: 'asc' };
-    });
+    setSortConfig(
+      (current: { key: string; direction: "asc" | "desc" } | null) => {
+        if (current?.key === key) {
+          return {
+            key,
+            direction: current.direction === "asc" ? "desc" : "asc",
+          };
+        }
+        return { key, direction: "asc" };
+      },
+    );
   };
 
   const renderSortableHeader = (label: string, key: string) => {
@@ -232,7 +280,7 @@ export function EmployeeManagement() {
         <div className="flex items-center gap-1">
           {label}
           {isSorted ? (
-            sortConfig.direction === 'asc' ? (
+            sortConfig.direction === "asc" ? (
               <ArrowUp className="h-4 w-4" />
             ) : (
               <ArrowDown className="h-4 w-4" />
@@ -246,7 +294,11 @@ export function EmployeeManagement() {
   };
 
   // Pagination helper
-  const paginateData = <T,>(data: T[], page: number, perPage: number = itemsPerPage) => {
+  const paginateData = <T,>(
+    data: T[],
+    page: number,
+    perPage: number = itemsPerPage,
+  ) => {
     const startIndex = (page - 1) * perPage;
     const endIndex = startIndex + perPage;
     const paginatedItems = data.slice(startIndex, endIndex);
@@ -258,50 +310,59 @@ export function EmployeeManagement() {
       totalPages,
       totalItems: data.length,
       hasNext: page < totalPages,
-      hasPrev: page > 1
+      hasPrev: page > 1,
     };
   };
 
-  const paginatedEmployees = paginateData<Employee>(filteredEmployees, currentPage);
+  const paginatedEmployees = paginateData<Employee>(
+    filteredEmployees,
+    currentPage,
+  );
 
   // Bulk delete handler
   const handleBulkDelete = async () => {
     if (selectedEmployees.size === 0) {
       toast({
-        title: t('common.error'),
-        description: t('employees.selectAtLeastOne', 'Vui lòng chọn ít nhất một nhân viên'),
-        variant: 'destructive',
+        title: t("common.error"),
+        description: t(
+          "employees.selectAtLeastOne",
+          "Vui lòng chọn ít nhất một nhân viên",
+        ),
+        variant: "destructive",
       });
       return;
     }
 
     const confirmed = window.confirm(
-      t('employees.confirmBulkDelete', { count: selectedEmployees.size })
+      t("employees.confirmBulkDelete", { count: selectedEmployees.size }),
     );
 
     if (!confirmed) return;
 
     try {
       const { error } = await supabase
-        .from('employees')
+        .from("employees")
         .delete()
-        .in('id', Array.from(selectedEmployees));
+        .in("id", Array.from(selectedEmployees));
 
       if (error) throw error;
 
       toast({
-        title: t('common.success'),
-        description: t('employees.deleteSuccessCount', `Đã xóa ${selectedEmployees.size} nhân viên`),
+        title: t("common.success"),
+        description: t(
+          "employees.deleteSuccessCount",
+          `Đã xóa ${selectedEmployees.size} nhân viên`,
+        ),
       });
 
       setSelectedEmployees(new Set());
       loadEmployees();
     } catch (error) {
-      console.error('Error bulk deleting employees:', error);
+      console.error("Error bulk deleting employees:", error);
       toast({
-        title: t('common.error'),
-        description: t('employees.deleteError', 'Không thể xóa nhân viên'),
-        variant: 'destructive',
+        title: t("common.error"),
+        description: t("employees.deleteError", "Không thể xóa nhân viên"),
+        variant: "destructive",
       });
     }
   };
@@ -309,8 +370,8 @@ export function EmployeeManagement() {
   const handleSave = async () => {
     if (!formData.full_name) {
       toast({
-        title: t('common.error'),
-        description: t('employees.fullNameRequired', 'Họ tên là bắt buộc'),
+        title: t("common.error"),
+        description: t("employees.fullNameRequired", "Họ tên là bắt buộc"),
         variant: "destructive",
       });
       return;
@@ -323,8 +384,11 @@ export function EmployeeManagement() {
       if (deleteSignature) {
         finalSignatureUrl = null as any;
       } else if (signatureFile) {
-        const idToUse = editingEmployee?.id || 'new_temp';
-        const uploadResult = await employeeService.uploadSignature(signatureFile, idToUse);
+        const idToUse = editingEmployee?.id || "new_temp";
+        const uploadResult = await employeeService.uploadSignature(
+          signatureFile,
+          idToUse,
+        );
         if (uploadResult.success && uploadResult.data) {
           finalSignatureUrl = uploadResult.data.url;
         }
@@ -334,36 +398,36 @@ export function EmployeeManagement() {
       const { is_system_user, user, ...cleanFormData } = formData as any;
       const submissionData = {
         ...cleanFormData,
-        signature_url: finalSignatureUrl
+        signature_url: finalSignatureUrl,
       };
 
       if (editingEmployee) {
         // Update employee
         const { error } = await supabase
-          .from('employees')
+          .from("employees")
           .update(submissionData)
-          .eq('id', editingEmployee.id);
+          .eq("id", editingEmployee.id);
 
         if (error) throw error;
 
         toast({
-          title: t('common.success'),
-          description: t('employees.saveSuccess')
+          title: t("common.success"),
+          description: t("employees.saveSuccess"),
         });
       } else {
         // Create new employee (source = 'MANUAL')
-        const { error } = await supabase
-          .from('employees')
-          .insert([{
+        const { error } = await supabase.from("employees").insert([
+          {
             ...submissionData,
-            source: 'MANUAL'
-          }]);
+            source: "MANUAL",
+          },
+        ]);
 
         if (error) throw error;
 
         toast({
-          title: t('common.success'),
-          description: t('employees.addSuccess')
+          title: t("common.success"),
+          description: t("employees.addSuccess"),
         });
       }
 
@@ -375,9 +439,9 @@ export function EmployeeManagement() {
       loadEmployees();
     } catch (error: any) {
       toast({
-        title: 'Lỗi',
+        title: "Lỗi",
         description: error.message,
-        variant: 'destructive'
+        variant: "destructive",
       });
     } finally {
       setSaving(false);
@@ -385,28 +449,30 @@ export function EmployeeManagement() {
   };
 
   const handleDelete = async (id: string) => {
-    const employee = employees.find(e => e.id === id);
-    if (!confirm(t('employees.confirmDeleteSingle', { name: employee?.full_name || '' }))) return;
+    const employee = employees.find((e) => e.id === id);
+    if (
+      !confirm(
+        t("employees.confirmDeleteSingle", { name: employee?.full_name || "" }),
+      )
+    )
+      return;
 
     try {
-      const { error } = await supabase
-        .from('employees')
-        .delete()
-        .eq('id', id);
+      const { error } = await supabase.from("employees").delete().eq("id", id);
 
       if (error) throw error;
 
       toast({
-        title: t('common.success'),
-        description: t('employees.deleteSuccess')
+        title: t("common.success"),
+        description: t("employees.deleteSuccess"),
       });
 
       loadEmployees();
     } catch (error: any) {
       toast({
-        title: t('common.error'),
+        title: t("common.error"),
         description: error.message,
-        variant: 'destructive'
+        variant: "destructive",
       });
     }
   };
@@ -414,9 +480,9 @@ export function EmployeeManagement() {
   const handleImport = async () => {
     if (!importFile) {
       toast({
-        title: 'Lỗi',
-        description: 'Vui lòng chọn file để import',
-        variant: 'destructive'
+        title: "Lỗi",
+        description: "Vui lòng chọn file để import",
+        variant: "destructive",
       });
       return;
     }
@@ -429,13 +495,15 @@ export function EmployeeManagement() {
       const result = await employeeImportService.importEmployees(employeeData);
 
       toast({
-        title: result.success ? t('common.success') : t('employees.importWarning', 'Hoàn thành với lỗi'),
-        description: t('employees.importSuccess', { summary: result.summary }),
-        variant: result.success ? 'default' : 'destructive'
+        title: result.success
+          ? t("common.success")
+          : t("employees.importWarning", "Hoàn thành với lỗi"),
+        description: t("employees.importSuccess", { summary: result.summary }),
+        variant: result.success ? "default" : "destructive",
       });
 
       if (result.errors.length > 0) {
-        console.log('Import errors:', result.errors);
+        console.log("Import errors:", result.errors);
       }
 
       setShowImportDialog(false);
@@ -443,9 +511,9 @@ export function EmployeeManagement() {
       loadEmployees();
     } catch (error: any) {
       toast({
-        title: t('employees.importError', 'Lỗi import'),
+        title: t("employees.importError", "Lỗi import"),
         description: error.message,
-        variant: 'destructive'
+        variant: "destructive",
       });
     }
   };
@@ -459,48 +527,84 @@ export function EmployeeManagement() {
   const openNewDialog = () => {
     setEditingEmployee(null);
     setFormData({
-      employment_status: 'ACTIVE',
-      department: 'IT'
+      employment_status: "ACTIVE",
+      department: "IT",
     });
     setShowDialog(true);
   };
 
   const downloadTemplate = () => {
     // Create CSV template
-    const headers = ['employee_code', 'full_name', 'email', 'phone', 'position', 'department', 'team', 'office_location', 'hire_date', 'employment_status'];
-    const exampleRow = ['NV001', 'Nguyễn Văn A', 'nguyenvana@company.com', '0912345678', 'Developer', 'IT', 'Backend Team', 'Hà Nội', '2024-01-15', 'ACTIVE'];
+    const headers = [
+      "employee_code",
+      "full_name",
+      "email",
+      "phone",
+      "position",
+      "department",
+      "team",
+      "office_location",
+      "hire_date",
+      "employment_status",
+    ];
+    const exampleRow = [
+      "NV001",
+      "Nguyễn Văn A",
+      "nguyenvana@company.com",
+      "0912345678",
+      "Developer",
+      "IT",
+      "Backend Team",
+      "Hà Nội",
+      "2024-01-15",
+      "ACTIVE",
+    ];
 
-    const csvContent = [
-      headers.join(','),
-      exampleRow.join(',')
-    ].join('\n');
+    const csvContent = [headers.join(","), exampleRow.join(",")].join("\n");
 
     // Create blob and download
-    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
+    const blob = new Blob(["\ufeff" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'employee_import_template.csv');
-    link.style.visibility = 'hidden';
+    link.setAttribute("href", url);
+    link.setAttribute("download", "employee_import_template.csv");
+    link.style.visibility = "hidden";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 
     toast({
-      title: t('employees.templateDownloadSuccess', 'Tải template thành công'),
-      description: t('employees.templateDownloaded', 'File mẫu đã được tải xuống')
+      title: t("employees.templateDownloadSuccess", "Tải template thành công"),
+      description: t(
+        "employees.templateDownloaded",
+        "File mẫu đã được tải xuống",
+      ),
     });
   };
 
   const getStatusBadge = (status?: string) => {
     const variants: any = {
-      ACTIVE: { variant: 'default', label: t('employees.statusActive', 'Đang làm') },
-      INACTIVE: { variant: 'secondary', label: t('employees.statusInactive', 'Không hoạt động') },
-      ON_LEAVE: { variant: 'outline', label: t('employees.statusOnLeave', 'Nghỉ phép') },
-      TERMINATED: { variant: 'destructive', label: t('employees.statusTerminated', 'Đã nghỉ') }
+      ACTIVE: {
+        variant: "default",
+        label: t("employees.statusActive", "Đang làm"),
+      },
+      INACTIVE: {
+        variant: "secondary",
+        label: t("employees.statusInactive", "Không hoạt động"),
+      },
+      ON_LEAVE: {
+        variant: "outline",
+        label: t("employees.statusOnLeave", "Nghỉ phép"),
+      },
+      TERMINATED: {
+        variant: "destructive",
+        label: t("employees.statusTerminated", "Đã nghỉ"),
+      },
     };
 
-    const config = variants[status || 'ACTIVE'] || variants.ACTIVE;
+    const config = variants[status || "ACTIVE"] || variants.ACTIVE;
 
     return <Badge variant={config.variant}>{config.label}</Badge>;
   };
@@ -509,55 +613,73 @@ export function EmployeeManagement() {
     <div className="page-container flex flex-col h-screen overflow-hidden bg-[#fafafa]">
       <div className="page-header-wrapper sticky top-0 z-[50] w-full flex-shrink-0">
         <PageHeader
-          title={t('employees.title')}
-          description={t('employees.description')}
+          title={t("employees.title")}
+          description={t("employees.description")}
           breadcrumbs={[
-            { label: t('sidebar.menu.Dashboard'), href: "/" },
-            { label: t('sidebar.menu.Nhân viên'), href: "/employees" }
+            { label: t("sidebar.menu.Dashboard"), href: "/" },
+            { label: t("sidebar.menu.Nhân viên"), href: "/employees" },
           ]}
           actions={
             <div className="flex flex-wrap gap-2">
-              <Button 
-                variant="outline" 
-                size="sm" 
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={loadEmployees}
                 className="header-action-button"
               >
                 <RefreshCw className="h-4 w-4 mr-2" />
-                {t('employees.refreshBtn')}
+                {t("employees.refreshBtn")}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 className="header-action-button"
                 onClick={() => {
-                  ImportExportService.exportEmployees(employees, "danh_sach_nhan_vien");
+                  ImportExportService.exportEmployees(
+                    employees,
+                    "danh_sach_nhan_vien",
+                  );
                   toast({
-                    title: t('common.success'),
-                    description: t('employees.exporting', 'Đang tải xuống danh sách nhân viên...'),
+                    title: t("common.success"),
+                    description: t(
+                      "employees.exporting",
+                      "Đang tải xuống danh sách nhân viên...",
+                    ),
                   });
                 }}
               >
                 <Download className="h-4 w-4 mr-2" />
-                {t('employees.exportExcel')}
+                {t("employees.exportExcel")}
               </Button>
-              <Button variant="outline" size="sm" className="header-action-button" onClick={downloadTemplate}>
-                <Download className="h-4 w-4 mr-2" />
-                {t('employees.downloadTemplate')}
-              </Button>
-              <Button variant="outline" size="sm" className="header-action-button" onClick={() => setShowImportDialog(true)}>
-                <Upload className="h-4 w-4 mr-2" />
-                {t('employees.importCsv')}
-              </Button>
-              <CreateEmployeeFromCandidateDialog onEmployeeCreated={loadEmployees} />
-              <Button 
+              <Button
                 variant="outline"
-                size="sm" 
+                size="sm"
+                className="header-action-button"
+                onClick={downloadTemplate}
+              >
+                <Download className="h-4 w-4 mr-2" />
+                {t("employees.downloadTemplate")}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="header-action-button"
+                onClick={() => setShowImportDialog(true)}
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                {t("employees.importCsv")}
+              </Button>
+              <CreateEmployeeFromCandidateDialog
+                onEmployeeCreated={loadEmployees}
+              />
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={openNewDialog}
                 className="header-action-button"
               >
                 <Plus className="h-4 w-4 mr-2" />
-                {t('employees.addEmployee')}
+                {t("employees.addEmployee")}
               </Button>
             </div>
           }
@@ -573,23 +695,28 @@ export function EmployeeManagement() {
                 <Search className="h-5 w-5 text-gray-400 group-focus-within:text-red-500 transition-colors" />
               </div>
               <Input
-                placeholder={t('employees.searchPlaceholder')}
+                placeholder={t("employees.searchPlaceholder")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="block w-full pl-12 h-12 text-base bg-gray-50 hover:bg-white focus:bg-white border-gray-200 focus:border-red-500 focus:ring-0 rounded-xl transition-all shadow-sm"
               />
             </div>
-            
+
             <div className="col-span-1 flex items-center gap-3">
-              <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+              <Select
+                value={selectedDepartment}
+                onValueChange={setSelectedDepartment}
+              >
                 <SelectTrigger className="w-full h-12 bg-gray-50 hover:bg-white focus:bg-white border-gray-200 focus:border-red-500 focus:ring-0 rounded-xl transition-all shadow-sm">
                   <span className="flex items-center gap-2">
                     <Filter className="h-4 w-4 text-gray-400" />
-                    <SelectValue placeholder={t('employees.allDepartments')} />
+                    <SelectValue placeholder={t("employees.allDepartments")} />
                   </span>
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-gray-200 shadow-2xl">
-                  <SelectItem value="all" className="font-medium">🌍 {t('employees.allDepartments')}</SelectItem>
+                  <SelectItem value="all" className="font-medium">
+                    🌍 {t("employees.allDepartments")}
+                  </SelectItem>
                   {departments.map((dept: any) => (
                     <SelectItem key={dept.id} value={dept.name}>
                       {dept.name}
@@ -604,11 +731,18 @@ export function EmployeeManagement() {
                 <SelectTrigger className="w-full h-12 bg-gray-50 hover:bg-white focus:bg-white border-gray-200 focus:border-red-500 focus:ring-0 rounded-xl transition-all shadow-sm">
                   <span className="flex items-center gap-2">
                     <Filter className="h-4 w-4 text-gray-400" />
-                    <SelectValue placeholder={t('employees.allStatuses', 'Tất cả trạng thái')} />
+                    <SelectValue
+                      placeholder={t(
+                        "employees.allStatuses",
+                        "Tất cả trạng thái",
+                      )}
+                    />
                   </span>
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-gray-200 shadow-2xl">
-                  <SelectItem value="all" className="font-medium">💼 {t('employees.allStatuses', 'Tất cả trạng thái')}</SelectItem>
+                  <SelectItem value="all" className="font-medium">
+                    💼 {t("employees.allStatuses", "Tất cả trạng thái")}
+                  </SelectItem>
                   <SelectItem value="ACTIVE">Đang làm</SelectItem>
                   <SelectItem value="INACTIVE">Không hoạt động</SelectItem>
                   <SelectItem value="ON_LEAVE">Nghỉ phép</SelectItem>
@@ -618,13 +752,15 @@ export function EmployeeManagement() {
             </div>
 
             <div className="col-span-1 sm:col-span-2 lg:col-span-1 flex items-center gap-2">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={loadEmployees}
                 className="flex-1 h-12 rounded-xl border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-all font-medium"
               >
-                <RefreshCw className={cn("h-4 w-4 mr-2", loading && "animate-spin")} />
-                {t('employees.refreshBtn')}
+                <RefreshCw
+                  className={cn("h-4 w-4 mr-2", loading && "animate-spin")}
+                />
+                {t("employees.refreshBtn")}
               </Button>
             </div>
           </div>
@@ -637,7 +773,9 @@ export function EmployeeManagement() {
                   {selectedEmployees.size}
                 </div>
                 <span className="text-sm font-medium text-blue-900">
-                  {t('employees.selectedCount', { count: selectedEmployees.size })}
+                  {t("employees.selectedCount", {
+                    count: selectedEmployees.size,
+                  })}
                 </span>
               </div>
               <div className="flex gap-2">
@@ -647,7 +785,7 @@ export function EmployeeManagement() {
                   onClick={() => setSelectedEmployees(new Set())}
                   className="bg-white"
                 >
-                  {t('employees.deselect')}
+                  {t("employees.deselect")}
                 </Button>
                 <Button
                   variant="destructive"
@@ -656,7 +794,7 @@ export function EmployeeManagement() {
                   className="gap-2"
                 >
                   <Trash2 className="h-4 w-4" />
-                  {t('employees.deletePermanent')}
+                  {t("employees.deletePermanent")}
                 </Button>
               </div>
             </div>
@@ -667,215 +805,280 @@ export function EmployeeManagement() {
             {loading ? (
               <div className="text-center py-20">
                 <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-red-600 border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]" />
-                <p className="mt-4 text-gray-500 font-medium">{t('common.loading')}</p>
+                <p className="mt-4 text-gray-500 font-medium">
+                  {t("common.loading")}
+                </p>
               </div>
             ) : (
               <>
-
-              <div className="border rounded-lg">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-12">
-                        <Checkbox
-                          checked={
-                            paginatedEmployees.items.length > 0 &&
-                            paginatedEmployees.items.every(emp => selectedEmployees.has(emp.id))
-                          }
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              const allIds = new Set([
-                                ...Array.from(selectedEmployees),
-                                ...paginatedEmployees.items.map(emp => emp.id)
-                              ]);
-                              setSelectedEmployees(allIds);
-                            } else {
-                              const newSet = new Set(selectedEmployees);
-                              paginatedEmployees.items.forEach(emp => newSet.delete(emp.id));
-                              setSelectedEmployees(newSet);
-                            }
-                          }}
-                        />
-                      </TableHead>
-                      {renderSortableHeader(t('employees.employeeCode'), 'employee_code')}
-                      {renderSortableHeader(t('employees.fullName'), 'full_name')}
-                      {renderSortableHeader(t('common.email'), 'email')}
-                      {renderSortableHeader(t('common.phone'), 'phone')}
-                      {renderSortableHeader(t('common.position'), 'position')}
-                      {renderSortableHeader(t('common.department'), 'department')}
-                      {renderSortableHeader(t('common.status'), 'employment_status')}
-                      {renderSortableHeader(t('employees.accountStatus'), 'is_system_user')}
-                      <TableHead>{t('common.actions')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedEmployees.items.length === 0 ? (
+                <div className="border rounded-lg">
+                  <Table>
+                    <TableHeader>
                       <TableRow>
-                        <TableCell colSpan={10} className="text-center text-muted-foreground">
-                          {t('employees.emptyEmployees', 'Không có nhân viên nào')}
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      paginatedEmployees.items.map((employee) => (
-                        <TableRow key={employee.id}>
-                          <TableCell>
-                            <Checkbox
-                              checked={selectedEmployees.has(employee.id)}
-                              onCheckedChange={(checked) => {
+                        <TableHead className="w-12">
+                          <Checkbox
+                            checked={
+                              paginatedEmployees.items.length > 0 &&
+                              paginatedEmployees.items.every((emp) =>
+                                selectedEmployees.has(emp.id),
+                              )
+                            }
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                const allIds = new Set([
+                                  ...Array.from(selectedEmployees),
+                                  ...paginatedEmployees.items.map(
+                                    (emp) => emp.id,
+                                  ),
+                                ]);
+                                setSelectedEmployees(allIds);
+                              } else {
                                 const newSet = new Set(selectedEmployees);
-                                if (checked) {
-                                  newSet.add(employee.id);
-                                } else {
-                                  newSet.delete(employee.id);
-                                }
+                                paginatedEmployees.items.forEach((emp) =>
+                                  newSet.delete(emp.id),
+                                );
                                 setSelectedEmployees(newSet);
-                              }}
-                            />
-                          </TableCell>
-                          <TableCell className="font-mono">{employee.employee_code || '-'}</TableCell>
-                          <TableCell className="font-medium">{employee.full_name || '-'}</TableCell>
-                          <TableCell>{employee.email || '-'}</TableCell>
-                          <TableCell>{employee.phone || '-'}</TableCell>
-                          <TableCell>{employee.position || '-'}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{employee.department || '-'}</Badge>
-                          </TableCell>
-                          <TableCell>{getStatusBadge(employee.employment_status)}</TableCell>
-                          <TableCell>
-                            {employee.is_system_user ? (
-                              <Badge variant="default" className="bg-green-600">
-                                ✓ {t('employees.hasAccount')}
-                              </Badge>
-                            ) : (
-                              <Badge variant="secondary">
-                                - {t('employees.noAccount')}
-                              </Badge>
+                              }
+                            }}
+                          />
+                        </TableHead>
+                        {renderSortableHeader(
+                          t("employees.employeeCode"),
+                          "employee_code",
+                        )}
+                        {renderSortableHeader(
+                          t("employees.fullName"),
+                          "full_name",
+                        )}
+                        {renderSortableHeader(t("common.email"), "email")}
+                        {renderSortableHeader(t("common.phone"), "phone")}
+                        {renderSortableHeader(t("common.position"), "position")}
+                        {renderSortableHeader(
+                          t("common.department"),
+                          "department",
+                        )}
+                        {renderSortableHeader(
+                          t("common.status"),
+                          "employment_status",
+                        )}
+                        {renderSortableHeader(
+                          t("employees.accountStatus"),
+                          "is_system_user",
+                        )}
+                        <TableHead>{t("common.actions")}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedEmployees.items.length === 0 ? (
+                        <TableRow>
+                          <TableCell
+                            colSpan={10}
+                            className="text-center text-muted-foreground"
+                          >
+                            {t(
+                              "employees.emptyEmployees",
+                              "Không có nhân viên nào",
                             )}
                           </TableCell>
-                          <TableCell>
-                            <div className="flex gap-2">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="text-blue-600 border-blue-200 hover:bg-blue-50"
-                                onClick={() => setDetailEmployee(employee)}
-                                title={t('employees.statsTitle')}
-                              >
-                                {t('employees.statsTitle')}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => openEditDialog(employee)}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => handleDelete(employee.id)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
                         </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Pagination Controls */}
-              {paginatedEmployees.totalPages > 1 && (
-                <div className="mt-4 flex items-center justify-between">
-                  <div className="text-sm text-muted-foreground">
-                    {t('common.page', 'Trang')} {paginatedEmployees.currentPage} / {paginatedEmployees.totalPages}
-                    {' '}({t('common.showing', 'Hiển thị')} {paginatedEmployees.items.length} / {paginatedEmployees.totalItems} {t('sidebar.menu.Nhân viên', 'nhân viên')})
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                      disabled={!paginatedEmployees.hasPrev}
-                    >
-                      {t('common.previous', 'Trước')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCurrentPage(p => Math.min(p + 1, paginatedEmployees.totalPages))}
-                      disabled={!paginatedEmployees.hasNext}
-                    >
-                      {t('common.next', 'Tiếp')}
-                    </Button>
-                  </div>
+                      ) : (
+                        paginatedEmployees.items.map((employee) => (
+                          <TableRow key={employee.id}>
+                            <TableCell>
+                              <Checkbox
+                                checked={selectedEmployees.has(employee.id)}
+                                onCheckedChange={(checked) => {
+                                  const newSet = new Set(selectedEmployees);
+                                  if (checked) {
+                                    newSet.add(employee.id);
+                                  } else {
+                                    newSet.delete(employee.id);
+                                  }
+                                  setSelectedEmployees(newSet);
+                                }}
+                              />
+                            </TableCell>
+                            <TableCell className="font-mono">
+                              {employee.employee_code || "-"}
+                            </TableCell>
+                            <TableCell className="font-medium">
+                              {employee.full_name || "-"}
+                            </TableCell>
+                            <TableCell>{employee.email || "-"}</TableCell>
+                            <TableCell>{employee.phone || "-"}</TableCell>
+                            <TableCell>{employee.position || "-"}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline">
+                                {employee.department || "-"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {getStatusBadge(employee.employment_status)}
+                            </TableCell>
+                            <TableCell>
+                              {employee.is_system_user ? (
+                                <Badge
+                                  variant="default"
+                                  className="bg-green-600"
+                                >
+                                  ✓ {t("employees.hasAccount")}
+                                </Badge>
+                              ) : (
+                                <Badge variant="secondary">
+                                  - {t("employees.noAccount")}
+                                </Badge>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="text-blue-600 border-blue-200 hover:bg-blue-50"
+                                  onClick={() => setDetailEmployee(employee)}
+                                  title={t("employees.statsTitle")}
+                                >
+                                  {t("employees.statsTitle")}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => openEditDialog(employee)}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => handleDelete(employee.id)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
                 </div>
-              )}
 
-              <div className="mt-4 text-sm text-muted-foreground">
-                {t('employees.totalItems', 'Tổng số')}: {paginatedEmployees.totalItems} {t('sidebar.menu.Nhân viên', 'nhân viên')}
-              </div>
+                {/* Pagination Controls */}
+                {paginatedEmployees.totalPages > 1 && (
+                  <div className="mt-4 flex items-center justify-between">
+                    <div className="text-sm text-muted-foreground">
+                      {t("common.page", "Trang")}{" "}
+                      {paginatedEmployees.currentPage} /{" "}
+                      {paginatedEmployees.totalPages} (
+                      {t("common.showing", "Hiển thị")}{" "}
+                      {paginatedEmployees.items.length} /{" "}
+                      {paginatedEmployees.totalItems}{" "}
+                      {t("sidebar.menu.Nhân viên", "nhân viên")})
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setCurrentPage((p) => Math.max(1, p - 1))
+                        }
+                        disabled={!paginatedEmployees.hasPrev}
+                      >
+                        {t("common.previous", "Trước")}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setCurrentPage((p) =>
+                            Math.min(p + 1, paginatedEmployees.totalPages),
+                          )
+                        }
+                        disabled={!paginatedEmployees.hasNext}
+                      >
+                        {t("common.next", "Tiếp")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="mt-4 text-sm text-muted-foreground">
+                  {t("employees.totalItems", "Tổng số")}:{" "}
+                  {paginatedEmployees.totalItems}{" "}
+                  {t("sidebar.menu.Nhân viên", "nhân viên")}
+                </div>
               </>
             )}
           </div>
         </div>
       </div>
 
-
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              {editingEmployee ? t('employees.editEmployee') : t('employees.addNewEmployee')}
+              {editingEmployee
+                ? t("employees.editEmployee")
+                : t("employees.addNewEmployee")}
             </DialogTitle>
             <DialogDescription>
-              {t('employees.fillInformation')}
+              {t("employees.fillInformation")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>{t('employees.employeeCode')}</Label>
+              <Label>{t("employees.employeeCode")}</Label>
               <Input
-                value={formData.employee_code || ''}
-                onChange={(e) => setFormData({ ...formData, employee_code: e.target.value })}
+                value={formData.employee_code || ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, employee_code: e.target.value })
+                }
                 placeholder="NV001"
               />
             </div>
             <div>
-              <Label>{t('employees.fullName')} *</Label>
+              <Label>{t("employees.fullName")} *</Label>
               <Input
-                value={formData.full_name || ''}
-                onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                value={formData.full_name || ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, full_name: e.target.value })
+                }
                 placeholder="Nguyễn Văn A"
               />
             </div>
             <div>
-              <Label>{t('common.email')}</Label>
+              <Label>{t("common.email")}</Label>
               <Input
                 type="email"
-                value={formData.email || ''}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                value={formData.email || ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, email: e.target.value })
+                }
                 placeholder="nva@company.com"
               />
             </div>
             <div>
-              <Label>{t('common.phone')}</Label>
+              <Label>{t("common.phone")}</Label>
               <Input
-                value={formData.phone || ''}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                value={formData.phone || ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, phone: e.target.value })
+                }
                 placeholder="0901234567"
               />
             </div>
             <div>
-              <Label>{t('common.position')}</Label>
+              <Label>{t("common.position")}</Label>
               <Select
                 value={formData.position}
-                onValueChange={(value) => setFormData({ ...formData, position: value })}
+                onValueChange={(value) =>
+                  setFormData({ ...formData, position: value })
+                }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder={t('employees.selectPosition', 'Chọn chức vụ')} />
+                  <SelectValue
+                    placeholder={t("employees.selectPosition", "Chọn chức vụ")}
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {positions.map((pos: PositionOption) => (
@@ -887,50 +1090,69 @@ export function EmployeeManagement() {
               </Select>
             </div>
             <div>
-              <Label>{t('common.department')}</Label>
+              <Label>{t("common.department")}</Label>
               <Select
                 value={formData.department}
-                onValueChange={(value) => setFormData({ ...formData, department: value })}
+                onValueChange={(value) =>
+                  setFormData({ ...formData, department: value })
+                }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder={t('employees.selectDepartment', 'Chọn bộ phận')} />
+                  <SelectValue
+                    placeholder={t(
+                      "employees.selectDepartment",
+                      "Chọn bộ phận",
+                    )}
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                {departments.map((dept: any) => (
-                  <SelectItem key={dept.id} value={dept.name}>
-                    {dept.name}
-                  </SelectItem>
-                ))}
+                  {departments.map((dept: any) => (
+                    <SelectItem key={dept.id} value={dept.name}>
+                      {dept.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>{t('employees.team')}</Label>
+              <Label>{t("employees.team")}</Label>
               <Input
-                value={formData.team || ''}
-                onChange={(e) => setFormData({ ...formData, team: e.target.value })}
+                value={formData.team || ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, team: e.target.value })
+                }
                 placeholder="Engineering"
               />
             </div>
             <div>
-              <Label>{t('common.status')}</Label>
+              <Label>{t("common.status")}</Label>
               <Select
                 value={formData.employment_status}
-                onValueChange={(value) => setFormData({ ...formData, employment_status: value })}
+                onValueChange={(value) =>
+                  setFormData({ ...formData, employment_status: value })
+                }
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ACTIVE">{t('employees.statusActive')}</SelectItem>
-                  <SelectItem value="ON_LEAVE">{t('employees.statusOnLeave')}</SelectItem>
-                  <SelectItem value="INACTIVE">{t('employees.statusInactive')}</SelectItem>
-                  <SelectItem value="TERMINATED">{t('employees.statusTerminated')}</SelectItem>
+                  <SelectItem value="ACTIVE">
+                    {t("employees.statusActive")}
+                  </SelectItem>
+                  <SelectItem value="ON_LEAVE">
+                    {t("employees.statusOnLeave")}
+                  </SelectItem>
+                  <SelectItem value="INACTIVE">
+                    {t("employees.statusInactive")}
+                  </SelectItem>
+                  <SelectItem value="TERMINATED">
+                    {t("employees.statusTerminated")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="col-span-2">
-              <Label>{t('employees.signatureLabel')}</Label>
+              <Label>{t("employees.signatureLabel")}</Label>
               <div className="mt-2 space-y-4">
                 <Input
                   type="file"
@@ -941,41 +1163,48 @@ export function EmployeeManagement() {
                     setDeleteSignature(false);
                   }}
                 />
-                {(formData.signature_url || signatureFile) && !deleteSignature && (
-                  <div className="relative w-48 h-24 border rounded bg-white overflow-hidden group">
-                    <img
-                      src={signatureFile ? URL.createObjectURL(signatureFile) : formData.signature_url}
-                      alt="Signature Preview"
-                      className="w-full h-full object-contain"
-                    />
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={() => {
-                        setDeleteSignature(true);
-                        setSignatureFile(null);
-                      }}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
-                  </div>
-                )}
+                {(formData.signature_url || signatureFile) &&
+                  !deleteSignature && (
+                    <div className="relative w-48 h-24 border rounded bg-white overflow-hidden group">
+                      <img
+                        src={
+                          signatureFile
+                            ? URL.createObjectURL(signatureFile)
+                            : formData.signature_url
+                        }
+                        alt="Signature Preview"
+                        className="w-full h-full object-contain"
+                      />
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => {
+                          setDeleteSignature(true);
+                          setSignatureFile(null);
+                        }}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  )}
                 {deleteSignature && (
-                  <p className="text-sm text-destructive">{t('employees.signatureWillBeDeleted')}</p>
+                  <p className="text-sm text-destructive">
+                    {t("employees.signatureWillBeDeleted")}
+                  </p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  {t('employees.signatureDesc')}
+                  {t("employees.signatureDesc")}
                 </p>
               </div>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDialog(false)}>
-              {t('common.cancel')}
+              {t("common.cancel")}
             </Button>
             <Button onClick={handleSave} disabled={saving}>
-              {saving ? t('common.saving') : t('common.saveChanges')}
+              {saving ? t("common.saving") : t("common.saveChanges")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -990,10 +1219,8 @@ export function EmployeeManagement() {
       <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('employees.importTitle')}</DialogTitle>
-            <DialogDescription>
-              {t('employees.importDesc')}
-            </DialogDescription>
+            <DialogTitle>{t("employees.importTitle")}</DialogTitle>
+            <DialogDescription>{t("employees.importDesc")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <Input
@@ -1003,17 +1230,20 @@ export function EmployeeManagement() {
             />
             {importFile && (
               <p className="text-sm text-muted-foreground">
-                {t('employees.fileSelected', { name: importFile.name })}
+                {t("employees.fileSelected", { name: importFile.name })}
               </p>
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowImportDialog(false)}>
-              {t('common.cancel')}
+            <Button
+              variant="outline"
+              onClick={() => setShowImportDialog(false)}
+            >
+              {t("common.cancel")}
             </Button>
             <Button onClick={handleImport} disabled={!importFile}>
               <Upload className="h-4 w-4 mr-2" />
-              {t('employees.importCsv')}
+              {t("employees.importCsv")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1021,4 +1251,3 @@ export function EmployeeManagement() {
     </div>
   );
 }
-

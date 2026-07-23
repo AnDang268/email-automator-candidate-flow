@@ -26,13 +26,12 @@ const Index = () => {
   }
 
   // 2. Print Staff -> Redirect to Bulk QR Print
-  if (can.check('bulk_printing.view') || profile?.role_code === 'print_staff') {
+  if (can.check("bulk_printing.view") || profile?.role_code === "print_staff") {
     return <Navigate to="/bulk-qr-print" replace />;
   }
 
   // 3. Falling through to Dashboard for all users (View Page)
   return <Dashboard />;
-
 };
 
 export default Index;

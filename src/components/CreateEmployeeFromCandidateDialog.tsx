@@ -3,7 +3,7 @@
  * Allows selecting a candidate (status=ACCEPT) and converting to employee
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -12,10 +12,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -23,11 +23,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
-import { UserPlus, Search } from 'lucide-react';
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { UserPlus, Search } from "lucide-react";
 
 interface Candidate {
   id: string;
@@ -42,14 +42,20 @@ interface CreateEmployeeFromCandidateDialogProps {
   onEmployeeCreated: () => void;
 }
 
-export function CreateEmployeeFromCandidateDialog({ onEmployeeCreated }: CreateEmployeeFromCandidateDialogProps) {
+export function CreateEmployeeFromCandidateDialog({
+  onEmployeeCreated,
+}: CreateEmployeeFromCandidateDialogProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
-  const [employeeCode, setEmployeeCode] = useState('');
-  const [hireDate, setHireDate] = useState(new Date().toISOString().split('T')[0]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(
+    null,
+  );
+  const [employeeCode, setEmployeeCode] = useState("");
+  const [hireDate, setHireDate] = useState(
+    new Date().toISOString().split("T")[0],
+  );
 
   useEffect(() => {
     if (open) {
@@ -61,8 +67,9 @@ export function CreateEmployeeFromCandidateDialog({ onEmployeeCreated }: CreateE
     try {
       // Load candidates with ACCEPT status that haven't been converted to employees yet
       const { data: applications, error } = await supabase
-        .from('applications')
-        .select(`
+        .from("applications")
+        .select(
+          `
           id,
           candidate_id,
           position,
@@ -73,71 +80,81 @@ export function CreateEmployeeFromCandidateDialog({ onEmployeeCreated }: CreateE
             email,
             phone
           )
-        `)
-        .eq('status', 'ACCEPT')
-        .order('updated_at', { ascending: false });
+        `,
+        )
+        .eq("status", "ACCEPT")
+        .order("updated_at", { ascending: false });
 
       if (error) throw error;
 
       // Check which candidates are already employees
-      const candidateIds = applications?.map(app => app.candidate_id).filter(Boolean) || [];
+      const candidateIds =
+        applications?.map((app) => app.candidate_id).filter(Boolean) || [];
 
       const { data: existingEmployees } = await supabase
-        .from('employees')
-        .select('candidate_id')
-        .in('candidate_id', candidateIds);
+        .from("employees")
+        .select("candidate_id")
+        .in("candidate_id", candidateIds);
 
-      const existingCandidateIds = new Set(existingEmployees?.map(e => e.candidate_id) || []);
+      const existingCandidateIds = new Set(
+        existingEmployees?.map((e) => e.candidate_id) || [],
+      );
 
       // Filter out candidates that are already employees
-      const availableCandidates = applications
-        ?.filter(app => !existingCandidateIds.has(app.candidate_id))
-        .map(app => ({
-          id: app.candidates.id,
-          full_name: app.candidates.full_name,
-          email: app.candidates.email,
-          phone: app.candidates.phone,
-          position: app.position,
-          department: app.department,
-        })) || [];
+      const availableCandidates =
+        applications
+          ?.filter((app) => !existingCandidateIds.has(app.candidate_id))
+          .map((app) => ({
+            id: app.candidates.id,
+            full_name: app.candidates.full_name,
+            email: app.candidates.email,
+            phone: app.candidates.phone,
+            position: app.position,
+            department: app.department,
+          })) || [];
 
       setCandidates(availableCandidates);
     } catch (error: any) {
-      toast.error('Không thể tải danh sách ứng viên');
+      toast.error("Không thể tải danh sách ứng viên");
       console.error(error);
     }
   };
 
-  const filteredCandidates = candidates.filter(cand =>
-    cand.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (cand.email?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
-    (cand.position?.toLowerCase().includes(searchTerm.toLowerCase()) || false)
+  const filteredCandidates = candidates.filter(
+    (cand) =>
+      cand.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      cand.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      false ||
+      cand.position?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      false,
   );
 
   const generateEmployeeCode = (name: string, dept: string) => {
-    const deptCode = dept?.substring(0, 2).toUpperCase() || 'EMP';
-    const nameCode = name.split(' ').pop()?.substring(0, 3).toUpperCase() || 'XXX';
+    const deptCode = dept?.substring(0, 2).toUpperCase() || "EMP";
+    const nameCode =
+      name.split(" ").pop()?.substring(0, 3).toUpperCase() || "XXX";
     const timestamp = Date.now().toString().slice(-4);
     return `${deptCode}${nameCode}${timestamp}`;
   };
 
   const handleSelectCandidate = (candidate: Candidate) => {
     setSelectedCandidate(candidate);
-    setEmployeeCode(generateEmployeeCode(candidate.full_name, candidate.department || ''));
+    setEmployeeCode(
+      generateEmployeeCode(candidate.full_name, candidate.department || ""),
+    );
   };
 
   const handleCreateEmployee = async () => {
     if (!selectedCandidate || !employeeCode) {
-      toast.error('Vui lòng chọn ứng viên và nhập mã nhân viên');
+      toast.error("Vui lòng chọn ứng viên và nhập mã nhân viên");
       return;
     }
 
     setLoading(true);
     try {
       // Create employee from candidate
-      const { error: employeeError } = await supabase
-        .from('employees')
-        .insert([{
+      const { error: employeeError } = await supabase.from("employees").insert([
+        {
           employee_code: employeeCode,
           full_name: selectedCandidate.full_name,
           email: selectedCandidate.email,
@@ -145,21 +162,24 @@ export function CreateEmployeeFromCandidateDialog({ onEmployeeCreated }: CreateE
           position: selectedCandidate.position,
           department: selectedCandidate.department,
           hire_date: hireDate,
-          employment_status: 'ACTIVE',
-          source: 'FROM_CANDIDATE',
+          employment_status: "ACTIVE",
+          source: "FROM_CANDIDATE",
           candidate_id: selectedCandidate.id,
-        }]);
+        },
+      ]);
 
       if (employeeError) throw employeeError;
 
-      toast.success(`Đã tạo nhân viên từ ứng viên ${selectedCandidate.full_name}`);
+      toast.success(
+        `Đã tạo nhân viên từ ứng viên ${selectedCandidate.full_name}`,
+      );
       setOpen(false);
       setSelectedCandidate(null);
-      setEmployeeCode('');
+      setEmployeeCode("");
       onEmployeeCreated();
     } catch (error: any) {
-      console.error('Employee creation error:', error);
-      toast.error('Lỗi: ' + error.message);
+      console.error("Employee creation error:", error);
+      toast.error("Lỗi: " + error.message);
     } finally {
       setLoading(false);
     }
@@ -210,19 +230,28 @@ export function CreateEmployeeFromCandidateDialog({ onEmployeeCreated }: CreateE
                 <TableBody>
                   {filteredCandidates.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground">
-                        {searchTerm ? 'Không tìm thấy ứng viên' : 'Không có ứng viên ACCEPT nào chưa được tạo nhân viên'}
+                      <TableCell
+                        colSpan={6}
+                        className="text-center text-muted-foreground"
+                      >
+                        {searchTerm
+                          ? "Không tìm thấy ứng viên"
+                          : "Không có ứng viên ACCEPT nào chưa được tạo nhân viên"}
                       </TableCell>
                     </TableRow>
                   ) : (
                     filteredCandidates.map((candidate) => (
                       <TableRow key={candidate.id}>
-                        <TableCell className="font-medium">{candidate.full_name}</TableCell>
+                        <TableCell className="font-medium">
+                          {candidate.full_name}
+                        </TableCell>
                         <TableCell>{candidate.email}</TableCell>
-                        <TableCell>{candidate.phone || '-'}</TableCell>
-                        <TableCell>{candidate.position || '-'}</TableCell>
+                        <TableCell>{candidate.phone || "-"}</TableCell>
+                        <TableCell>{candidate.position || "-"}</TableCell>
                         <TableCell>
-                          <Badge variant="outline">{candidate.department || '-'}</Badge>
+                          <Badge variant="outline">
+                            {candidate.department || "-"}
+                          </Badge>
                         </TableCell>
                         <TableCell>
                           <Button
@@ -246,19 +275,27 @@ export function CreateEmployeeFromCandidateDialog({ onEmployeeCreated }: CreateE
               <h3 className="font-semibold">Ứng viên đã chọn:</h3>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <div>
-                  <span className="text-muted-foreground">Họ tên:</span> {selectedCandidate.full_name}
+                  <span className="text-muted-foreground">Họ tên:</span>{" "}
+                  {selectedCandidate.full_name}
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Email:</span> {selectedCandidate.email}
+                  <span className="text-muted-foreground">Email:</span>{" "}
+                  {selectedCandidate.email}
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Điện thoại:</span> {selectedCandidate.phone || '-'}
+                  <span className="text-muted-foreground">Điện thoại:</span>{" "}
+                  {selectedCandidate.phone || "-"}
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Vị trí:</span> {selectedCandidate.position || '-'}
+                  <span className="text-muted-foreground">Vị trí:</span>{" "}
+                  {selectedCandidate.position || "-"}
                 </div>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedCandidate(null)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedCandidate(null)}
+              >
                 Chọn lại
               </Button>
             </div>
@@ -295,8 +332,11 @@ export function CreateEmployeeFromCandidateDialog({ onEmployeeCreated }: CreateE
             Hủy
           </Button>
           {selectedCandidate && (
-            <Button onClick={handleCreateEmployee} disabled={loading || !employeeCode}>
-              {loading ? 'Đang tạo...' : 'Tạo nhân viên'}
+            <Button
+              onClick={handleCreateEmployee}
+              disabled={loading || !employeeCode}
+            >
+              {loading ? "Đang tạo..." : "Tạo nhân viên"}
             </Button>
           )}
         </DialogFooter>

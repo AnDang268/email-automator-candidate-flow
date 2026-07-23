@@ -1,8 +1,6 @@
 import { EnhancedImportService } from "./enhancedImportService";
 import { IntegratedCVService } from "./integratedCVService";
-import {
-  ProcessingProgress,
-} from "./realTimeProcessingService";
+import { ProcessingProgress } from "./realTimeProcessingService";
 
 interface CVImportRequest {
   file: File;
@@ -67,7 +65,7 @@ export class CvImportManager {
           processed.status === "failed"
             ? [
                 ...result.errors,
-                ...processed.message ? [processed.message] : [],
+                ...(processed.message ? [processed.message] : []),
               ]
             : [],
       };

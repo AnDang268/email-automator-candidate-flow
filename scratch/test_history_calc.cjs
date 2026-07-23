@@ -1,13 +1,13 @@
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
-const envPath = path.join(__dirname, '..', '.env');
-const envContent = fs.readFileSync(envPath, 'utf8');
+const envPath = path.join(__dirname, "..", ".env");
+const envContent = fs.readFileSync(envPath, "utf8");
 const env = {};
-envContent.split('\n').forEach(line => {
+envContent.split("\n").forEach((line) => {
   const match = line.match(/^\s*([^#=]+)\s*=\s*(.*)\s*$/);
   if (match) {
-    env[match[1].trim()] = match[2].trim().replace(/^['"]|['"]$/g, '');
+    env[match[1].trim()] = match[2].trim().replace(/^['"]|['"]$/g, "");
   }
 });
 
@@ -15,27 +15,33 @@ const supabaseUrl = env.VITE_SUPABASE_URL;
 const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY || env.VITE_SUPABASE_ANON_KEY;
 
 const headers = {
-  'apikey': supabaseKey,
-  'Authorization': `Bearer ${supabaseKey}`,
-  'Content-Type': 'application/json'
+  apikey: supabaseKey,
+  Authorization: `Bearer ${supabaseKey}`,
+  "Content-Type": "application/json",
 };
 
 const KPI_WEIGHTS = {
   "it-kpi-1": 0.05,
-  "it-kpi-2": 0.20,
-  "it-kpi-3": 0.20,
-  "it-kpi-4": 0.20,
-  "it-kpi-5": 0.20,
-  "it-kpi-6": 0.15
+  "it-kpi-2": 0.2,
+  "it-kpi-3": 0.2,
+  "it-kpi-4": 0.2,
+  "it-kpi-5": 0.2,
+  "it-kpi-6": 0.15,
 };
 
 async function testCalc() {
   // 1. Fetch budget config
-  const budgetRes = await fetch(`${supabaseUrl}/rest/v1/app_config?key=eq.bsc.budget.override`, { headers });
+  const budgetRes = await fetch(
+    `${supabaseUrl}/rest/v1/app_config?key=eq.bsc.budget.override`,
+    { headers },
+  );
   const budgetData = await budgetRes.json();
   let budgetOverride = {};
   if (budgetData && budgetData[0]) {
-    budgetOverride = typeof budgetData[0].value === 'string' ? JSON.parse(budgetData[0].value) : budgetData[0].value;
+    budgetOverride =
+      typeof budgetData[0].value === "string"
+        ? JSON.parse(budgetData[0].value)
+        : budgetData[0].value;
   }
 
   // 2. Fetch reports and tasks
@@ -46,14 +52,14 @@ async function testCalc() {
   console.log("Found reports:", reports.length);
 
   for (let q = 1; q <= 4; q++) {
-    const report = reports.find(r => r.quarter === q);
+    const report = reports.find((r) => r.quarter === q);
     if (!report) {
       console.log(`Q${q}/26: No report in DB`);
       continue;
     }
 
     const tasks = report.tasks || [];
-    
+
     // Map tasks to KPI
     const kpiTasksMap = {
       "it-kpi-1": [],
@@ -61,10 +67,10 @@ async function testCalc() {
       "it-kpi-3": [],
       "it-kpi-4": [],
       "it-kpi-5": [],
-      "it-kpi-6": []
+      "it-kpi-6": [],
     };
 
-    tasks.forEach(t => {
+    tasks.forEach((t) => {
       const match = t.title.match(/^(\d+\.\d+)/);
       const code = match ? match[1] : "";
       let kpiId = "";
@@ -82,8 +88,8 @@ async function testCalc() {
 
     let totalScore = 0;
     console.log(`\n--- Q${q}/2026 BSC Calculation Details ---`);
-    
-    Object.keys(KPI_WEIGHTS).forEach(kpiId => {
+
+    Object.keys(KPI_WEIGHTS).forEach((kpiId) => {
       const weight = KPI_WEIGHTS[kpiId];
       let pct = 0;
 
@@ -106,15 +112,19 @@ async function testCalc() {
           pct = sum / kpiTasks.length;
         } else {
           // If no tasks in DB, use fallback mock progress for completed quarters
-          if (q === 1) pct = 100; // Q1 completed
-          else if (q === 2) pct = 100; // Q2 completed
+          if (q === 1)
+            pct = 100; // Q1 completed
+          else if (q === 2)
+            pct = 100; // Q2 completed
           else pct = 0; // Q3/Q4 default
         }
       }
 
       const score = pct * weight;
       totalScore += score;
-      console.log(`KPI ${kpiId}: progress=${pct.toFixed(1)}%, weight=${weight}, weightedScore=${score.toFixed(2)}%`);
+      console.log(
+        `KPI ${kpiId}: progress=${pct.toFixed(1)}%, weight=${weight}, weightedScore=${score.toFixed(2)}%`,
+      );
     });
 
     console.log(`Total BSC Score for Q${q}/26: ${totalScore.toFixed(2)}%`);

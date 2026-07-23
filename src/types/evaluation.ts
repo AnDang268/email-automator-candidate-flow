@@ -5,22 +5,18 @@
  */
 
 export type EvaluationStage =
-  | 'screening'      // Initial CV review
-  | 'interview_r1'   // First interview round
-  | 'interview_r2'   // Second interview round
-  | 'final_decision'; // Final hiring decision
+  | "screening" // Initial CV review
+  | "interview_r1" // First interview round
+  | "interview_r2" // Second interview round
+  | "final_decision"; // Final hiring decision
 
 export type EvaluationType =
-  | 'accept'   // Move to next stage
-  | 'reject'   // Reject candidate
-  | 'hold'     // Put on hold
-  | 'forward'; // Forward to another interviewer
+  | "accept" // Move to next stage
+  | "reject" // Reject candidate
+  | "hold" // Put on hold
+  | "forward"; // Forward to another interviewer
 
-export type EvaluatorRole =
-  | 'hr'
-  | 'interviewer'
-  | 'manager'
-  | 'director';
+export type EvaluatorRole = "hr" | "interviewer" | "manager" | "director";
 
 export interface CandidateEvaluation {
   id: string;
@@ -134,49 +130,49 @@ export interface EvaluatorStatistics {
 
 // Predefined strength/weakness tags
 export const STRENGTH_TAGS = [
-  'Strong technical skills',
-  'Excellent communication',
-  'Cultural fit',
-  'Leadership potential',
-  'Problem-solving ability',
-  'Relevant experience',
-  'Quick learner',
-  'Team player',
-  'Proactive',
-  'Attention to detail',
-  'Adaptable',
-  'Motivated',
-  'Industry knowledge',
-  'Certifications',
-  'Portfolio quality'
+  "Strong technical skills",
+  "Excellent communication",
+  "Cultural fit",
+  "Leadership potential",
+  "Problem-solving ability",
+  "Relevant experience",
+  "Quick learner",
+  "Team player",
+  "Proactive",
+  "Attention to detail",
+  "Adaptable",
+  "Motivated",
+  "Industry knowledge",
+  "Certifications",
+  "Portfolio quality",
 ] as const;
 
 export const WEAKNESS_TAGS = [
-  'Limited experience',
-  'Communication issues',
-  'Salary expectations too high',
-  'Technical gaps',
-  'Cultural misfit',
-  'Overqualified',
-  'Underqualified',
-  'Availability concerns',
-  'Unclear career goals',
-  'Lack of specific skills',
-  'Poor presentation',
-  'Unstable work history',
-  'Geographic constraints'
+  "Limited experience",
+  "Communication issues",
+  "Salary expectations too high",
+  "Technical gaps",
+  "Cultural misfit",
+  "Overqualified",
+  "Underqualified",
+  "Availability concerns",
+  "Unclear career goals",
+  "Lack of specific skills",
+  "Poor presentation",
+  "Unstable work history",
+  "Geographic constraints",
 ] as const;
 
 export const STAGE_LABELS: Record<EvaluationStage, string> = {
-  screening: 'CV Screening',
-  interview_r1: 'Interview Round 1',
-  interview_r2: 'Interview Round 2',
-  final_decision: 'Final Decision'
+  screening: "CV Screening",
+  interview_r1: "Interview Round 1",
+  interview_r2: "Interview Round 2",
+  final_decision: "Final Decision",
 };
 
 export const TYPE_LABELS: Record<EvaluationType, string> = {
-  accept: 'Accept / Move Forward',
-  reject: 'Reject',
-  hold: 'Put on Hold',
-  forward: 'Forward to Another'
+  accept: "Accept / Move Forward",
+  reject: "Reject",
+  hold: "Put on Hold",
+  forward: "Forward to Another",
 };

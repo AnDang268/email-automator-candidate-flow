@@ -13,12 +13,12 @@ import type {
   Result,
   CalendarAccountInfo,
   CalendarProviderType,
-} from './types';
-import { GoogleCalendarService } from '../googleCalendarService';
+} from "./types";
+import { GoogleCalendarService } from "../googleCalendarService";
 
 export class GoogleCalendarProvider implements ICalendarProvider {
-  readonly providerType: CalendarProviderType = 'google';
-  readonly providerName = 'Google Calendar';
+  readonly providerType: CalendarProviderType = "google";
+  readonly providerName = "Google Calendar";
 
   /**
    * Check if Google Calendar is properly configured
@@ -48,7 +48,10 @@ export class GoogleCalendarProvider implements ICalendarProvider {
   /**
    * Create event in Google Calendar
    */
-  async createEvent(event: CalendarEvent, accountId?: string): Promise<EventResult> {
+  async createEvent(
+    event: CalendarEvent,
+    accountId?: string,
+  ): Promise<EventResult> {
     return GoogleCalendarService.createEvent(event);
   }
 
@@ -58,7 +61,7 @@ export class GoogleCalendarProvider implements ICalendarProvider {
   async updateEvent(
     eventId: string,
     event: Partial<CalendarEvent>,
-    accountId?: string
+    accountId?: string,
   ): Promise<Result> {
     return GoogleCalendarService.updateEvent(eventId, event);
   }
@@ -105,10 +108,10 @@ export class GoogleCalendarProvider implements ICalendarProvider {
     // In the future, this will be extended to support multiple Google accounts
     return [
       {
-        id: 'google-primary',
-        provider: 'google',
-        email: '', // Will be populated from user info in the future
-        name: 'Google Calendar',
+        id: "google-primary",
+        provider: "google",
+        email: "", // Will be populated from user info in the future
+        name: "Google Calendar",
         isDefault: true,
         isActive: true,
       },

@@ -1,14 +1,16 @@
-import { createClient } from '@supabase/supabase-js';
-import dotenv from 'dotenv';
+import { createClient } from "@supabase/supabase-js";
+import dotenv from "dotenv";
 
 // Load env vars
 dotenv.config();
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
-const supabaseServiceKey = process.env.VITE_SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabaseServiceKey =
+  process.env.VITE_SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!supabaseUrl || !supabaseServiceKey) {
-  console.error('❌ Missing Supabase credentials in .env');
+  console.error("❌ Missing Supabase credentials in .env");
   process.exit(1);
 }
 
@@ -68,13 +70,17 @@ $$;
 `;
 
 async function run() {
-  console.log("🔄 Deploying updated check_survey_duplicate SQL function to Supabase...");
-  const { data, error } = await supabase.rpc('exec_sql', { sql_query: sql });
+  console.log(
+    "🔄 Deploying updated check_survey_duplicate SQL function to Supabase...",
+  );
+  const { data, error } = await supabase.rpc("exec_sql", { sql_query: sql });
 
   if (error) {
     console.error("❌ Error executing SQL:", error);
   } else {
-    console.log("✅ SQL executed successfully! check_survey_duplicate has been updated.");
+    console.log(
+      "✅ SQL executed successfully! check_survey_duplicate has been updated.",
+    );
   }
 }
 

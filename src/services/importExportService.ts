@@ -6,7 +6,10 @@ import {
 } from "./fileProcessingService";
 import { CandidateFormData, CandidateWithApplication } from "@/types/database";
 import { ClientSidePDFParser } from "./clientSidePDFParser";
-import { mapToValidCandidateSource, getDefaultImportSource } from "./candidateSourceUtils";
+import {
+  mapToValidCandidateSource,
+  getDefaultImportSource,
+} from "./candidateSourceUtils";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { ValidationUtils } from "@/utils/validationUtils";
 import { AuthService } from "./authService";
@@ -53,8 +56,12 @@ export class ImportExportService {
   static async importCandidates(
     file: File,
     options?: {
-      onOCRProgress?: (progress: number, stage: string, confidence?: number) => void;
-    }
+      onOCRProgress?: (
+        progress: number,
+        stage: string,
+        confidence?: number,
+      ) => void;
+    },
   ): Promise<ImportResult> {
     const result: ImportResult = {
       success: 0,
@@ -67,7 +74,9 @@ export class ImportExportService {
       // Validate authentication first
       const sessionValid = await AuthService.validateAndRefreshSession();
       if (!sessionValid) {
-        throw new Error("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+        throw new Error(
+          "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+        );
       }
 
       // Validate file
@@ -109,9 +118,7 @@ export class ImportExportService {
             candidates = pdfResult.candidates;
             extractedText = pdfResult.extractedText || "";
             serverSuccess = true;
-            console.log(
-              `✅ PDF processing successful for ${file.name}`,
-            );
+            console.log(`✅ PDF processing successful for ${file.name}`);
           }
         } catch (serverError) {
           console.warn(
@@ -126,11 +133,12 @@ export class ImportExportService {
             console.log(
               `🔄 Server-side parsing failed, trying client-side for ${file.name}...`,
             );
-            const clientResult = await ClientSidePDFParser.processEnhancedPDFFile(file);
+            const clientResult =
+              await ClientSidePDFParser.processEnhancedPDFFile(file);
             const extractedData = clientResult;
             const clientProcessedResult = {
               candidates: [extractedData],
-              extractedText: extractedData.extractedText || ""
+              extractedText: extractedData.extractedText || "",
             };
             candidates = clientProcessedResult.candidates;
             extractedText = clientProcessedResult.extractedText || "";
@@ -169,15 +177,26 @@ export class ImportExportService {
             result.errors.push(`Tên không hợp lệ: ${candidateData.full_name}`);
             candidateData.full_name = "";
           }
-          if (candidateData.phone && !ValidationUtils.isValidPhone(candidateData.phone)) {
-            result.errors.push(`Số điện thoại không hợp lệ: ${candidateData.phone}`);
+          if (
+            candidateData.phone &&
+            !ValidationUtils.isValidPhone(candidateData.phone)
+          ) {
+            result.errors.push(
+              `Số điện thoại không hợp lệ: ${candidateData.phone}`,
+            );
             candidateData.phone = "";
           }
 
           // If all key fields are empty, skip this row
-          if (!candidateData.full_name && !candidateData.email && !candidateData.phone) {
+          if (
+            !candidateData.full_name &&
+            !candidateData.email &&
+            !candidateData.phone
+          ) {
             result.failed++;
-            result.errors.push("Bỏ qua dòng không có thông tin ứng viên hợp lệ");
+            result.errors.push(
+              "Bỏ qua dòng không có thông tin ứng viên hợp lệ",
+            );
             continue;
           }
 
@@ -202,7 +221,9 @@ export class ImportExportService {
               if (emailError) {
                 console.error("Email duplicate check failed:", emailError);
                 result.failed++;
-                result.errors.push(`Không thể kiểm tra email trùng lặp cho ${candidateData.email}: ${emailError.message}`);
+                result.errors.push(
+                  `Không thể kiểm tra email trùng lặp cho ${candidateData.email}: ${emailError.message}`,
+                );
                 continue;
               }
 
@@ -222,7 +243,9 @@ export class ImportExportService {
             } catch (error) {
               console.error("Duplicate check failed:", error);
               result.failed++;
-              result.errors.push(`Lỗi kiểm tra trùng lặp cho ${candidateData.email}: ${error instanceof Error ? error.message : 'Lỗi không xác định'}`);
+              result.errors.push(
+                `Lỗi kiểm tra trùng lặp cho ${candidateData.email}: ${error instanceof Error ? error.message : "Lỗi không xác định"}`,
+              );
               continue;
             }
           }
@@ -249,17 +272,19 @@ export class ImportExportService {
                     );
                     return true;
                   },
-                  "tạo bản ghi tài liệu"
+                  "tạo bản ghi tài liệu",
                 );
 
                 if (!docResult) {
-                  console.warn(`Không thể tạo tài liệu cho ứng viên trùng lặp ${exactMatch.id}`);
+                  console.warn(
+                    `Không thể tạo tài liệu cho ứng viên trùng lặp ${exactMatch.id}`,
+                  );
                 }
               }
 
               // Check if profile exists
-              const profileCheckResult = await AuthService.safeDatabaseOperation(
-                async () => {
+              const profileCheckResult =
+                await AuthService.safeDatabaseOperation(async () => {
                   const { data, error } = await supabase
                     .from("candidate_profiles")
                     .select("candidate_id")
@@ -268,9 +293,7 @@ export class ImportExportService {
 
                   if (error) throw error;
                   return data;
-                },
-                "kiểm tra hồ sơ ứng viên"
-              );
+                }, "kiểm tra hồ sơ ứng viên");
 
               if (!profileCheckResult) {
                 // Create profile if missing
@@ -282,7 +305,9 @@ export class ImportExportService {
               }
 
               result.duplicates++;
-              result.errors.push(`Trùng lặp email: ${candidateData.email} (đã tồn tại: ${exactMatch.full_name})`);
+              result.errors.push(
+                `Trùng lặp email: ${candidateData.email} (đã tồn tại: ${exactMatch.full_name})`,
+              );
               continue;
             }
           }
@@ -295,7 +320,9 @@ export class ImportExportService {
               ? await mapToValidCandidateSource(candidateData.source, "OTHER")
               : await getDefaultImportSource();
 
-            console.log(`📝 Creating candidate: ${candidateData.full_name} with source: ${candidateData.source} → ${validSource}`);
+            console.log(
+              `📝 Creating candidate: ${candidateData.full_name} with source: ${candidateData.source} → ${validSource}`,
+            );
 
             newCandidate = await CandidateService.createCandidate({
               full_name: candidateData.full_name,
@@ -311,38 +338,58 @@ export class ImportExportService {
             console.error("Failed to create candidate:", createError);
 
             // Check if it's a duplicate email error that wasn't caught earlier
-            if (createError instanceof Error && createError.message.includes('đã tồn tại')) {
+            if (
+              createError instanceof Error &&
+              createError.message.includes("đã tồn tại")
+            ) {
               result.duplicates++;
               result.errors.push(createError.message);
             } else {
               console.error("Detailed create error:", {
                 error: createError,
-                errorMessage: createError instanceof Error ? createError.message : 'Unknown',
+                errorMessage:
+                  createError instanceof Error
+                    ? createError.message
+                    : "Unknown",
                 errorCode: createError?.code,
                 candidateData: {
                   full_name: candidateData.full_name,
                   email: candidateData.email,
-                  source: candidateData.source
-                }
+                  source: candidateData.source,
+                },
               });
 
               result.failed++;
-              const errorMsg = createError instanceof Error ? createError.message : String(createError);
-              result.errors.push(`Không thể tạo ứng viên ${candidateData.full_name} (${candidateData.email}): ${errorMsg}`);
+              const errorMsg =
+                createError instanceof Error
+                  ? createError.message
+                  : String(createError);
+              result.errors.push(
+                `Không thể tạo ứng viên ${candidateData.full_name} (${candidateData.email}): ${errorMsg}`,
+              );
             }
             continue;
           }
 
           // Create candidate profile
-          await this.createCandidateProfile(newCandidate.id, candidateData, extractedText);
+          await this.createCandidateProfile(
+            newCandidate.id,
+            candidateData,
+            extractedText,
+          );
 
           // Create document record if PDF
           if (isPDF && filePath && extractedText) {
-            await this.createDocumentRecord(newCandidate.id, file.name, filePath, extractedText);
+            await this.createDocumentRecord(
+              newCandidate.id,
+              file.name,
+              filePath,
+              extractedText,
+            );
           }
 
           // Create application if status is provided and not PENDING
-          if (candidateData.status && candidateData.status !== 'PENDING') {
+          if (candidateData.status && candidateData.status !== "PENDING") {
             await this.createApplication(newCandidate.id, candidateData);
           }
 
@@ -350,19 +397,24 @@ export class ImportExportService {
         } catch (error) {
           console.error("Error importing candidate:", error);
           result.failed++;
-          result.errors.push(error instanceof Error ? error.message : String(error));
+          result.errors.push(
+            error instanceof Error ? error.message : String(error),
+          );
         }
       }
       // If no valid candidates at all, block import
       if (validCandidateCount === 0) {
-        throw new Error("Không nhập được ứng viên nào: File không có dòng hợp lệ.");
+        throw new Error(
+          "Không nhập được ứng viên nào: File không có dòng hợp lệ.",
+        );
       }
       return result;
     } catch (error) {
       // Use AuthService to handle the error properly
       AuthService.handleDatabaseError(error, "import candidates");
 
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       result.failed++;
       result.errors.push(`Import failed: ${errorMessage}`);
       return result;
@@ -400,7 +452,8 @@ export class ImportExportService {
       if (file) {
         console.log("🔄 Falling back to client-side PDF parsing...");
         try {
-          const extracted = await ClientSidePDFParser.processEnhancedPDFFile(file);
+          const extracted =
+            await ClientSidePDFParser.processEnhancedPDFFile(file);
 
           // Convert to ParsedCandidate format
           const candidate: ParsedCandidate = {
@@ -444,16 +497,25 @@ export class ImportExportService {
       // ENHANCED: Sanitize and validate extracted text
       let sanitizedSummary = null;
       if (extractedText) {
-        const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
-        const contentValidation = ValidationUtils.isValidContent(sanitizedText, false);
+        const sanitizedText =
+          UnicodeSanitizer.sanitizeExtractedText(extractedText);
+        const contentValidation = ValidationUtils.isValidContent(
+          sanitizedText,
+          false,
+        );
 
         if (contentValidation.isValid) {
           sanitizedSummary = sanitizedText.substring(0, 2000);
-          console.log(`✅ Valid CV summary created (${sanitizedSummary.length} chars)`);
+          console.log(
+            `✅ Valid CV summary created (${sanitizedSummary.length} chars)`,
+          );
         } else {
-          console.warn("Invalid extracted text for profile:", contentValidation.errors);
+          console.warn(
+            "Invalid extracted text for profile:",
+            contentValidation.errors,
+          );
           // Use a minimal summary instead of invalid content
-          sanitizedSummary = `CV từ file: ${candidateData.full_name || 'Unknown'}`;
+          sanitizedSummary = `CV từ file: ${candidateData.full_name || "Unknown"}`;
         }
       }
 
@@ -493,12 +555,13 @@ export class ImportExportService {
       }
 
       // ENHANCED: Apply Unicode sanitization to the entire profile
-      const sanitizedProfileData = UnicodeSanitizer.sanitizeCandidateData(profileData);
+      const sanitizedProfileData =
+        UnicodeSanitizer.sanitizeCandidateData(profileData);
 
       console.log(`📝 Inserting profile data:`, {
         candidate_id: candidateId,
         cv_summary_length: sanitizedSummary?.length || 0,
-        nationality: sanitizedProfileData.nationality
+        nationality: sanitizedProfileData.nationality,
       });
 
       const { error } = await supabase
@@ -509,12 +572,13 @@ export class ImportExportService {
         console.error("❌ Error creating candidate profile:", error);
 
         // ENHANCED: Provide more specific error information
-        if (error.code === '23505') { // Unique constraint violation
+        if (error.code === "23505") {
+          // Unique constraint violation
           console.error("Profile already exists for candidate:", candidateId);
           return; // Don't throw, just return - profile already exists
         }
 
-        if (error.message?.includes('invalid input syntax')) {
+        if (error.message?.includes("invalid input syntax")) {
           console.error("Invalid data format in profile:", error.message);
         }
 
@@ -532,7 +596,7 @@ export class ImportExportService {
           message: error.message,
           candidateId,
           candidateName: candidateData?.full_name,
-          extractedTextLength: extractedText?.length || 0
+          extractedTextLength: extractedText?.length || 0,
         });
       }
 
@@ -551,19 +615,29 @@ export class ImportExportService {
       console.log(`📄 Creating document record for candidate: ${candidateId}`);
 
       // ENHANCED: Sanitize extracted text for safe database storage
-      const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
+      const sanitizedText =
+        UnicodeSanitizer.sanitizeExtractedText(extractedText);
 
       // ENHANCED: Validate content before storage
-      const contentValidation = ValidationUtils.isValidContent(sanitizedText, false);
+      const contentValidation = ValidationUtils.isValidContent(
+        sanitizedText,
+        false,
+      );
       if (!contentValidation.isValid) {
-        console.warn("⚠️ Document content validation issues:", contentValidation.errors);
+        console.warn(
+          "⚠️ Document content validation issues:",
+          contentValidation.errors,
+        );
         // Continue but log the issues
       }
 
       // ENHANCED: Limit document content size
       let finalContent = sanitizedText;
-      if (finalContent.length > 100000) { // 100KB limit
-        finalContent = finalContent.substring(0, 100000) + "\n\n[CONTENT TRUNCATED DUE TO SIZE]";
+      if (finalContent.length > 100000) {
+        // 100KB limit
+        finalContent =
+          finalContent.substring(0, 100000) +
+          "\n\n[CONTENT TRUNCATED DUE TO SIZE]";
         console.warn("⚠️ Document content truncated due to size");
       }
 
@@ -581,7 +655,9 @@ export class ImportExportService {
         );
 
       // ENHANCED: Sanitize metadata text preview
-      const textPreview = UnicodeSanitizer.sanitizeForJSON(finalContent.substring(0, 200));
+      const textPreview = UnicodeSanitizer.sanitizeForJSON(
+        finalContent.substring(0, 200),
+      );
 
       const documentData = {
         candidate_id: candidateId,
@@ -608,8 +684,8 @@ export class ImportExportService {
           unicode_sanitized: true, // NEW: Flag indicating Unicode sanitization
           content_validation: {
             passed: contentValidation.isValid,
-            issues: contentValidation.errors
-          }
+            issues: contentValidation.errors,
+          },
         },
         imported_at: new Date().toISOString(),
         processed_at: new Date().toISOString(),
@@ -631,11 +707,13 @@ export class ImportExportService {
           file_type: "pdf",
           processing_method: "enhanced_with_fallback",
           processed_at: new Date().toISOString(),
-          content_type: "extracted_text"
+          content_type: "extracted_text",
         } as Record<string, unknown>;
       }
 
-      console.log(`📊 Document stats: ${wordCount} words, ${characterCount} chars`);
+      console.log(
+        `📊 Document stats: ${wordCount} words, ${characterCount} chars`,
+      );
 
       const { error } = await supabase.from("documents").insert(documentData);
 
@@ -643,7 +721,7 @@ export class ImportExportService {
         console.error("❌ Error creating document record:", error);
 
         // ENHANCED: Specific error handling
-        if (error.message?.includes('invalid input syntax')) {
+        if (error.message?.includes("invalid input syntax")) {
           console.error("Invalid Unicode characters in document data");
         }
 
@@ -720,7 +798,7 @@ export class ImportExportService {
     candidates: CandidateFormData[],
     fileName: string,
   ): Promise<void> {
-    const csvContent = '\uFEFF' + this.convertToCSV(candidates);
+    const csvContent = "\uFEFF" + this.convertToCSV(candidates);
     this.downloadFile(csvContent, `${fileName}.csv`, "text/csv;charset=utf-8;");
   }
 
@@ -729,7 +807,7 @@ export class ImportExportService {
     fileName: string,
   ): Promise<void> {
     // Simple Excel export using CSV format for now
-    const csvContent = '\uFEFF' + this.convertToCSV(candidates);
+    const csvContent = "\uFEFF" + this.convertToCSV(candidates);
     this.downloadFile(
       csvContent,
       `${fileName}.xlsx`,
@@ -748,7 +826,7 @@ export class ImportExportService {
   // Export employees
   static async exportEmployees(
     employees: any[],
-    fileName: string = "danh_sach_nhan_vien"
+    fileName: string = "danh_sach_nhan_vien",
   ): Promise<void> {
     const timestamp = new Date()
       .toISOString()
@@ -756,18 +834,20 @@ export class ImportExportService {
       .replace(/[:.]/g, "-");
 
     // Format data for export
-    const exportData = employees.map(emp => ({
+    const exportData = employees.map((emp) => ({
       "Mã NV": emp.employee_code || "",
       "Họ và tên": emp.full_name,
-      "Email": emp.email,
+      Email: emp.email,
       "Điện thoại": emp.phone || "",
       "Bộ phận": emp.department || "",
       "Chức vụ": emp.position || "",
       "Vị trí": emp.office_location || "",
-      "Team": emp.team || "",
-      "Ngày vào làm": emp.hire_date ? new Date(emp.hire_date).toLocaleDateString("vi-VN") : "",
+      Team: emp.team || "",
+      "Ngày vào làm": emp.hire_date
+        ? new Date(emp.hire_date).toLocaleDateString("vi-VN")
+        : "",
       "Trạng thái": this.getEmployeeStatusLabel(emp.employment_status),
-      "Ngày tạo": new Date(emp.created_at).toLocaleDateString("vi-VN")
+      "Ngày tạo": new Date(emp.created_at).toLocaleDateString("vi-VN"),
     }));
 
     await this.exportToCSV(exportData as any, `${fileName}_${timestamp}`);
@@ -775,10 +855,10 @@ export class ImportExportService {
 
   private static getEmployeeStatusLabel(status: string): string {
     const statusMap: Record<string, string> = {
-      'ACTIVE': 'Đang làm việc',
-      'INACTIVE': 'Nghỉ việc',
-      'ON_LEAVE': 'Nghỉ phép',
-      'TERMINATED': 'Đã sa thải'
+      ACTIVE: "Đang làm việc",
+      INACTIVE: "Nghỉ việc",
+      ON_LEAVE: "Nghỉ phép",
+      TERMINATED: "Đã sa thải",
     };
     return statusMap[status] || status;
   }
@@ -817,7 +897,7 @@ export class ImportExportService {
     const link = document.createElement("a");
     link.href = url;
     link.download = sanitizedFileName;
-    link.style.display = 'none'; // Hide the link element
+    link.style.display = "none"; // Hide the link element
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -825,17 +905,24 @@ export class ImportExportService {
   }
 
   // Create application for imported candidate with status
-  static async createApplication(candidateId: string, candidateData: ParsedCandidate) {
+  static async createApplication(
+    candidateId: string,
+    candidateData: ParsedCandidate,
+  ) {
     try {
-      const validStatuses = ['PENDING', 'INTERVIEW', 'ACCEPT', 'REJECT'];
+      const validStatuses = ["PENDING", "INTERVIEW", "ACCEPT", "REJECT"];
       const status = candidateData.status?.toUpperCase();
 
       if (!status || !validStatuses.includes(status)) {
-        console.warn(`Invalid status: ${candidateData.status}, skipping application creation`);
+        console.warn(
+          `Invalid status: ${candidateData.status}, skipping application creation`,
+        );
         return;
       }
 
-      console.log(`📝 Creating application for candidate ${candidateId} with status ${status}`);
+      console.log(
+        `📝 Creating application for candidate ${candidateId} with status ${status}`,
+      );
 
       const applicationData = {
         candidate_id: candidateId,
@@ -857,23 +944,32 @@ export class ImportExportService {
 
       if (error) {
         console.error("Error creating application:", error);
-        console.warn(`⚠️ Failed to create application for candidate ${candidateId}: ${error.message}`);
+        console.warn(
+          `⚠️ Failed to create application for candidate ${candidateId}: ${error.message}`,
+        );
         return; // Don't throw, just return to continue import
       }
 
-      console.log(`✅ Application created successfully for candidate ${candidateId}`);
+      console.log(
+        `✅ Application created successfully for candidate ${candidateId}`,
+      );
       return data;
     } catch (error) {
       console.error("Error in createApplication:", error);
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      console.warn(`⚠️ Application creation failed for candidate ${candidateId}: ${errorMessage}`);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      console.warn(
+        `⚠️ Application creation failed for candidate ${candidateId}: ${errorMessage}`,
+      );
       // Don't throw error to avoid failing the entire import
       // Just log the error and continue
     }
   }
 
   // Import candidate from VietnameseCVData (for preview dialog)
-  static async importCandidateFromData(cvData: VietnameseCVData): Promise<ImportResult> {
+  static async importCandidateFromData(
+    cvData: VietnameseCVData,
+  ): Promise<ImportResult> {
     const result: ImportResult = {
       success: 0,
       failed: 0,
@@ -885,7 +981,9 @@ export class ImportExportService {
       // Validate authentication first
       const sessionValid = await AuthService.validateAndRefreshSession();
       if (!sessionValid) {
-        throw new Error("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+        throw new Error(
+          "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+        );
       }
 
       // Convert VietnameseCVData to candidate format
@@ -893,25 +991,36 @@ export class ImportExportService {
         full_name: cvData.full_name,
         email: cvData.email || null, // Use null instead of empty string
         phone: cvData.phone || null, // Use null instead of empty string
-        address: cvData.address || '',
+        address: cvData.address || "",
         source: await getDefaultImportSource(),
       };
 
       // Create the candidate
-      const candidateResult = await CandidateService.createCandidate(candidateData);
+      const candidateResult =
+        await CandidateService.createCandidate(candidateData);
 
       if (!candidateResult.success || !candidateResult.data) {
-        throw new Error(candidateResult.error || 'Failed to create candidate');
+        throw new Error(candidateResult.error || "Failed to create candidate");
       }
 
       const candidateId = candidateResult.data.id;
 
       // Create candidate profile with better error handling
       try {
-        await this.createCandidateProfile(candidateId, cvData, cvData.extractedText || '');
-        console.log('✅ Candidate profile created successfully for:', candidateId);
+        await this.createCandidateProfile(
+          candidateId,
+          cvData,
+          cvData.extractedText || "",
+        );
+        console.log(
+          "✅ Candidate profile created successfully for:",
+          candidateId,
+        );
       } catch (profileError) {
-        console.warn('⚠️ Profile creation failed but candidate exists:', profileError);
+        console.warn(
+          "⚠️ Profile creation failed but candidate exists:",
+          profileError,
+        );
         // Don't fail the entire import if profile creation fails
         // The candidate record is already created successfully
       }
@@ -920,9 +1029,11 @@ export class ImportExportService {
 
       return result;
     } catch (error) {
-      console.error('❌ Error importing candidate from data:', error);
+      console.error("❌ Error importing candidate from data:", error);
       result.failed = 1;
-      result.errors.push(error instanceof Error ? error.message : 'Unknown error');
+      result.errors.push(
+        error instanceof Error ? error.message : "Unknown error",
+      );
       return result;
     }
   }

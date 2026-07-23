@@ -14,9 +14,9 @@ export interface PaginationParams {
   page: number;
   pageSize: number;
   sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
+  sortOrder?: "asc" | "desc";
   statusFilter?: string; // ⭐ NEW: Filter by application status
-  searchTerm?: string;   // ⭐ NEW: Search by name/email
+  searchTerm?: string; // ⭐ NEW: Search by name/email
   sourceFilter?: string; // ⭐ NEW: Filter by source
   positionFilter?: string; // ⭐ NEW: Filter by position
 }
@@ -72,12 +72,15 @@ export class CandidateService {
     error?: any;
   }> {
     try {
-      console.log('🔍 CandidateService: Fetching candidates with applications...');
+      console.log(
+        "🔍 CandidateService: Fetching candidates with applications...",
+      );
 
       // ⚡ OPTIMIZED: Single query with proper joins instead of multiple queries
       const { data: candidates, error: candidatesError } = await supabase
         .from("candidates")
-        .select(`
+        .select(
+          `
           *,
           candidate_profiles (
             preferred_industries,
@@ -88,119 +91,150 @@ export class CandidateService {
             skills
           ),
           applications!candidate_id (*)
-        `)
+        `,
+        )
         .order("created_at", { ascending: false });
 
       if (candidatesError) {
-        console.error('❌ CandidateService: Error fetching candidates:', candidatesError);
+        console.error(
+          "❌ CandidateService: Error fetching candidates:",
+          candidatesError,
+        );
         return { success: false, error: candidatesError };
       }
 
-      console.log('✅ CandidateService: Fetched candidates:', candidates?.length || 0);
+      console.log(
+        "✅ CandidateService: Fetched candidates:",
+        candidates?.length || 0,
+      );
 
       if (!candidates || candidates.length === 0) {
-        console.log('⚠️ CandidateService: No candidates found');
+        console.log("⚠️ CandidateService: No candidates found");
         return { success: true, data: [] };
       }
 
       // ⚡ Map candidates with their most recent application (applications already joined)
-      const candidatesWithApplications: CandidateWithApplication[] = candidates.map((candidate: any) => {
-        const candidateApplications = candidate.applications || [];
-        // Sort by created_at desc to get the latest
-        const latestApplication = candidateApplications.length > 0
-          ? candidateApplications.sort((a: any, b: any) =>
-              new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-            )[0]
-          : null;
+      const candidatesWithApplications: CandidateWithApplication[] =
+        candidates.map((candidate: any) => {
+          const candidateApplications = candidate.applications || [];
+          // Sort by created_at desc to get the latest
+          const latestApplication =
+            candidateApplications.length > 0
+              ? candidateApplications.sort(
+                  (a: any, b: any) =>
+                    new Date(b.created_at).getTime() -
+                    new Date(a.created_at).getTime(),
+                )[0]
+              : null;
 
-        // Remove applications array from candidate object
-        const { applications, ...candidateData } = candidate;
+          // Remove applications array from candidate object
+          const { applications, ...candidateData } = candidate;
 
-        return {
-          ...candidateData,
-          application: latestApplication,
-        };
-      });
+          return {
+            ...candidateData,
+            application: latestApplication,
+          };
+        });
 
-      console.log('✅ CandidateService: Combined data successfully (optimized single query)');
+      console.log(
+        "✅ CandidateService: Combined data successfully (optimized single query)",
+      );
       return { success: true, data: candidatesWithApplications };
     } catch (error) {
-      console.error("❌ CandidateService: Error fetching candidates with applications:", error);
+      console.error(
+        "❌ CandidateService: Error fetching candidates with applications:",
+        error,
+      );
       return { success: false, data: [], error };
     }
   }
 
   // Fetch candidates with pagination support - OPTIMIZED VERSION
   static async getCandidatesWithApplicationsPaginated(
-    params: PaginationParams
+    params: PaginationParams,
   ): Promise<PaginatedResult<CandidateWithApplication>> {
     try {
       const {
         page = 1,
         pageSize = 20,
-        sortBy = 'created_at',
-        sortOrder = 'desc',
+        sortBy = "created_at",
+        sortOrder = "desc",
         statusFilter,
         searchTerm,
         sourceFilter,
-        positionFilter
+        positionFilter,
       } = params;
 
-      console.log(`🔍 CandidateService: Fetching paginated candidates (page ${page}, size ${pageSize}, filters:`, {
-        statusFilter,
-        searchTerm,
-        sourceFilter,
-        positionFilter
-      });
+      console.log(
+        `🔍 CandidateService: Fetching paginated candidates (page ${page}, size ${pageSize}, filters:`,
+        {
+          statusFilter,
+          searchTerm,
+          sourceFilter,
+          positionFilter,
+        },
+      );
 
       const from = (page - 1) * pageSize;
       const to = from + pageSize - 1;
 
       // ⚡ OPTIMIZED: Query from applications table to enable status filtering at DB level
       // Build query with candidates joined
-      let query = supabase
-        .from("applications")
-        .select(`
+      let query = supabase.from("applications").select(
+        `
           *,
           candidates!candidate_id (*)
-        `, { count: 'exact' });
+        `,
+        { count: "exact" },
+      );
 
       // ⭐ SERVER-SIDE FILTERS (before pagination for correct counts)
 
       // Apply status filter at database level
-      if (statusFilter && statusFilter !== 'all') {
-        query = query.eq('status', statusFilter);
+      if (statusFilter && statusFilter !== "all") {
+        query = query.eq("status", statusFilter);
       }
 
       // Apply position filter at database level
-      if (positionFilter && positionFilter !== 'all') {
-        query = query.ilike('position', `%${positionFilter}%`);
+      if (positionFilter && positionFilter !== "all") {
+        query = query.ilike("position", `%${positionFilter}%`);
       }
 
       // Apply source filter via candidate
-      if (sourceFilter && sourceFilter !== 'all') {
-        query = query.eq('candidates.source', sourceFilter);
+      if (sourceFilter && sourceFilter !== "all") {
+        query = query.eq("candidates.source", sourceFilter);
       }
 
       // Apply search filter (optimized with lowercase indexes)
-      if (searchTerm && searchTerm.trim() !== '') {
-        query = query.or(`candidates.full_name.ilike.%${searchTerm}%,candidates.email.ilike.%${searchTerm}%`);
+      if (searchTerm && searchTerm.trim() !== "") {
+        query = query.or(
+          `candidates.full_name.ilike.%${searchTerm}%,candidates.email.ilike.%${searchTerm}%`,
+        );
       }
 
       // Apply sorting and pagination
       // Sort by application created_at to get latest applications first
       query = query
-        .order('created_at', { ascending: sortOrder === 'asc' })
+        .order("created_at", { ascending: sortOrder === "asc" })
         .range(from, to);
 
-      const { data: applicationsRaw, error: candidatesError, count } = await query;
+      const {
+        data: applicationsRaw,
+        error: candidatesError,
+        count,
+      } = await query;
 
       if (candidatesError) {
-        console.error('❌ CandidateService: Error fetching paginated applications:', candidatesError);
+        console.error(
+          "❌ CandidateService: Error fetching paginated applications:",
+          candidatesError,
+        );
         throw candidatesError;
       }
 
-      console.log(`✅ CandidateService: Fetched ${applicationsRaw?.length || 0} applications with JOIN (total: ${count})`);
+      console.log(
+        `✅ CandidateService: Fetched ${applicationsRaw?.length || 0} applications with JOIN (total: ${count})`,
+      );
 
       if (!applicationsRaw || applicationsRaw.length === 0) {
         return {
@@ -209,22 +243,23 @@ export class CandidateService {
           total: 0,
           page,
           pageSize,
-          totalPages: 0
+          totalPages: 0,
         };
       }
 
       // ⚡ Map applications to candidates with their application data
-      const candidatesWithApplications: CandidateWithApplication[] = applicationsRaw.map((application: any) => {
-        const candidateData = application.candidates;
+      const candidatesWithApplications: CandidateWithApplication[] =
+        applicationsRaw.map((application: any) => {
+          const candidateData = application.candidates;
 
-        // Remove candidates object from application
-        const { candidates, ...applicationData } = application;
+          // Remove candidates object from application
+          const { candidates, ...applicationData } = application;
 
-        return {
-          ...candidateData,
-          application: applicationData,
-        };
-      });
+          return {
+            ...candidateData,
+            application: applicationData,
+          };
+        });
 
       // Use actual count from database
       const total = count || 0;
@@ -236,10 +271,13 @@ export class CandidateService {
         total,
         page,
         pageSize,
-        totalPages
+        totalPages,
       };
     } catch (error) {
-      console.error("❌ CandidateService: Error fetching paginated candidates:", error);
+      console.error(
+        "❌ CandidateService: Error fetching paginated candidates:",
+        error,
+      );
       return {
         success: false,
         data: [],
@@ -247,13 +285,15 @@ export class CandidateService {
         page: params.page,
         pageSize: params.pageSize,
         totalPages: 0,
-        error
+        error,
       };
     }
   }
 
   // Get candidate statistics by tab - OPTIMIZED VERSION
-  static async getCandidateStats(tabType: 'candidates' | 'talent-pool' = 'candidates'): Promise<{
+  static async getCandidateStats(
+    tabType: "candidates" | "talent-pool" = "candidates",
+  ): Promise<{
     success: boolean;
     stats?: {
       total: number;
@@ -267,26 +307,38 @@ export class CandidateService {
     try {
       console.log(`🔍 CandidateService: Fetching stats for tab: ${tabType}`);
 
-      if (tabType === 'candidates') {
+      if (tabType === "candidates") {
         // ⚡ OPTIMIZED: Use SQL aggregation instead of loading all data
         // Ứng viên tab: candidates WITH applications
 
         // Get total unique candidates with applications (using COUNT DISTINCT)
         const { count: totalCount, error: totalError } = await supabase
           .from("applications")
-          .select("candidate_id", { count: 'exact', head: true });
+          .select("candidate_id", { count: "exact", head: true });
 
         if (totalError) {
-          console.error('❌ Error fetching total candidates:', totalError);
+          console.error("❌ Error fetching total candidates:", totalError);
           return { success: false, error: totalError };
         }
 
         // Get counts by status using SQL COUNT with filters
         const statusQueries = await Promise.all([
-          supabase.from("applications").select("*", { count: 'exact', head: true }).eq('status', 'PENDING'),
-          supabase.from("applications").select("*", { count: 'exact', head: true }).eq('status', 'INTERVIEW'),
-          supabase.from("applications").select("*", { count: 'exact', head: true }).eq('status', 'ACCEPT'),
-          supabase.from("applications").select("*", { count: 'exact', head: true }).eq('status', 'REJECT'),
+          supabase
+            .from("applications")
+            .select("*", { count: "exact", head: true })
+            .eq("status", "PENDING"),
+          supabase
+            .from("applications")
+            .select("*", { count: "exact", head: true })
+            .eq("status", "INTERVIEW"),
+          supabase
+            .from("applications")
+            .select("*", { count: "exact", head: true })
+            .eq("status", "ACCEPT"),
+          supabase
+            .from("applications")
+            .select("*", { count: "exact", head: true })
+            .eq("status", "REJECT"),
         ]);
 
         const stats = {
@@ -297,7 +349,7 @@ export class CandidateService {
           rejected: statusQueries[3].count || 0,
         };
 
-        console.log('✅ Candidate stats (Ứng viên) - Optimized:', stats);
+        console.log("✅ Candidate stats (Ứng viên) - Optimized:", stats);
         return { success: true, stats };
       } else {
         // ⚡ OPTIMIZED: Talent Pool - candidates WITHOUT applications
@@ -305,13 +357,14 @@ export class CandidateService {
 
         const { count: totalCandidatesCount } = await supabase
           .from("candidates")
-          .select("*", { count: 'exact', head: true });
+          .select("*", { count: "exact", head: true });
 
         const { count: candidatesWithAppsCount } = await supabase
           .from("applications")
-          .select("candidate_id", { count: 'exact', head: true });
+          .select("candidate_id", { count: "exact", head: true });
 
-        const talentPoolCount = (totalCandidatesCount || 0) - (candidatesWithAppsCount || 0);
+        const talentPoolCount =
+          (totalCandidatesCount || 0) - (candidatesWithAppsCount || 0);
 
         const stats = {
           total: talentPoolCount,
@@ -321,11 +374,11 @@ export class CandidateService {
           rejected: 0,
         };
 
-        console.log('✅ Candidate stats (Talent Pool) - Optimized:', stats);
+        console.log("✅ Candidate stats (Talent Pool) - Optimized:", stats);
         return { success: true, stats };
       }
     } catch (error) {
-      console.error('❌ Error fetching candidate stats:', error);
+      console.error("❌ Error fetching candidate stats:", error);
       return { success: false, error };
     }
   }
@@ -337,7 +390,7 @@ export class CandidateService {
     error?: any;
   }> {
     try {
-      console.log('🔍 CandidateService: Simple fetch...');
+      console.log("🔍 CandidateService: Simple fetch...");
 
       const { data: candidates, error } = await supabase
         .from("candidates")
@@ -346,16 +399,21 @@ export class CandidateService {
         .limit(100);
 
       if (error) {
-        console.error('❌ CandidateService: Simple fetch error:', error);
+        console.error("❌ CandidateService: Simple fetch error:", error);
         return { success: false, error };
       }
 
-      console.log('✅ CandidateService: Simple fetch success:', candidates?.length || 0);
+      console.log(
+        "✅ CandidateService: Simple fetch success:",
+        candidates?.length || 0,
+      );
 
       // Transform to expected format (without applications for simplicity)
-      const transformedData: CandidateWithApplication[] = (candidates || []).map(candidate => ({
+      const transformedData: CandidateWithApplication[] = (
+        candidates || []
+      ).map((candidate) => ({
         ...candidate,
-        application: null
+        application: null,
       }));
 
       return { success: true, data: transformedData };
@@ -379,20 +437,31 @@ export class CandidateService {
           .maybeSingle();
 
         if (existingCandidate) {
-          console.warn(`⚠️ Candidate with email ${candidateData.email} already exists:`, existingCandidate);
-          throw new Error(`Ứng viên với email ${candidateData.email} đã tồn tại: ${existingCandidate.full_name}`);
+          console.warn(
+            `⚠️ Candidate with email ${candidateData.email} already exists:`,
+            existingCandidate,
+          );
+          throw new Error(
+            `Ứng viên với email ${candidateData.email} đã tồn tại: ${existingCandidate.full_name}`,
+          );
         }
       }
 
       // Validate source field - must be a non-empty string
-      if (!candidateData.source || typeof candidateData.source !== 'string' || candidateData.source.trim() === '') {
+      if (
+        !candidateData.source ||
+        typeof candidateData.source !== "string" ||
+        candidateData.source.trim() === ""
+      ) {
         console.error("🚨 Invalid source field:", candidateData.source);
-        throw new Error(`Source field is required and must be a valid string. Received: ${candidateData.source}`);
+        throw new Error(
+          `Source field is required and must be a valid string. Received: ${candidateData.source}`,
+        );
       }
 
       console.log("🔍 Inserting candidate with data:", {
         ...candidateData,
-        phone: candidateData.phone?.substring(0, 5) + "***" // Hide phone for security
+        phone: candidateData.phone?.substring(0, 5) + "***", // Hide phone for security
       });
 
       const { data, error } = await supabase
@@ -409,23 +478,29 @@ export class CandidateService {
           hint: error.hint,
           candidateEmail: candidateData.email,
           candidateSource: candidateData.source,
-          fullError: error // Log full error object for debugging
+          fullError: error, // Log full error object for debugging
         });
 
         // Handle specific constraint violations
-        if (error.code === '23505') {
-          if (error.message.includes('email')) {
-            throw new Error(`Email ${candidateData.email} đã tồn tại trong hệ thống`);
+        if (error.code === "23505") {
+          if (error.message.includes("email")) {
+            throw new Error(
+              `Email ${candidateData.email} đã tồn tại trong hệ thống`,
+            );
           }
-          if (error.message.includes('candidates_pkey')) {
-            throw new Error(`Lỗi khóa chính khi tạo ứng viên ${candidateData.email}`);
+          if (error.message.includes("candidates_pkey")) {
+            throw new Error(
+              `Lỗi khóa chính khi tạo ứng viên ${candidateData.email}`,
+            );
           }
           // Generic unique constraint violation
           throw new Error(`Dữ liệu trùng lặp: ${error.message}`);
         }
 
-        if (error.code === '23503') {
-          throw new Error(`Lỗi ràng buộc dữ liệu (foreign key): ${error.message}`);
+        if (error.code === "23503") {
+          throw new Error(
+            `Lỗi ràng buộc dữ liệu (foreign key): ${error.message}`,
+          );
         }
 
         throw error;
@@ -566,10 +641,14 @@ export class CandidateService {
       const validPriorities = ["HIGH", "NORMAL", "LOW"];
       let priorityValue = applicationData.priority;
       if (typeof priorityValue === "string") {
-        priorityValue = priorityValue.trim().toUpperCase() as "HIGH" | "NORMAL" | "LOW";
+        priorityValue = priorityValue.trim().toUpperCase() as
+          | "HIGH"
+          | "NORMAL"
+          | "LOW";
       }
       if (priorityValue && validPriorities.includes(priorityValue)) {
-        finalUpsertData.priority = priorityValue as ApplicationUpdate["priority"];
+        finalUpsertData.priority =
+          priorityValue as ApplicationUpdate["priority"];
       } else {
         // Remove priority from upsert object if not valid
         if ("priority" in finalUpsertData) delete finalUpsertData.priority;
@@ -610,63 +689,72 @@ export class CandidateService {
         try {
           // Get candidate data for email
           const { data: candidateData } = await supabase
-            .from('candidates')
-            .select('*')
-            .eq('id', candidateId)
+            .from("candidates")
+            .select("*")
+            .eq("id", candidateId)
             .single();
 
           if (candidateData) {
             // Map gender to Vietnamese title
             const getCandidateTitle = (gender?: string | null): string => {
-              if (gender === 'male') return 'Anh';
-              if (gender === 'female') return 'Chị';
-              return 'Anh/Chị'; // Default for 'other' or null
+              if (gender === "male") return "Anh";
+              if (gender === "female") return "Chị";
+              return "Anh/Chị"; // Default for 'other' or null
             };
 
             // Use UnifiedEmailService with complete variables for signature generation
             const emailVariables = {
-              candidateName: candidateData.name || candidateData.full_name || 'Ứng viên',
+              candidateName:
+                candidateData.name || candidateData.full_name || "Ứng viên",
               candidateTitle: getCandidateTitle(candidateData.gender),
-              position: candidateData.position || applicationData.position || 'Vị trí ứng tuyển',
-              interviewDate: applicationData.interview_date || '',
-              interviewTime: '10:00 AM', // Fixed: interview_time doesn't exist in ApplicationFormData
-              interviewLocation: applicationData.interview_location || 'Văn phòng công ty',
-              interviewer: applicationData.interviewer || 'Ban phỏng vấn',
-              contactPerson: 'Phòng Nhân sự',
-              contactPhone: '0919 534 349',
-              hrManagerName: 'Trần Thúy Ngọc',
-              hrManagerTitle: 'Nhân viên Nhân sự hành chính',
-              companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
-              companyEmail: 'nhansu@kienthanhtin.com',
-              companyWebsite: 'www.kienthanhtin.com',
-              companyAddress: '66 An Dương Vương, P. An Lạc, Quận 6, TP. HCM',
-              supportPhone: '0919 534 349',
-              supportEmail: 'nhansu@kienthanhtin.com',
-              companyTaxCode: '0316371367',
-              companyPhone: '0919 534 349',
-              startDate: applicationData.start_date || '',
-              salaryOffer: applicationData.salary_offer || '',
-              jobBenefits: 'Lương cạnh tranh, bảo hiểm xã hội đầy đủ'
+              position:
+                candidateData.position ||
+                applicationData.position ||
+                "Vị trí ứng tuyển",
+              interviewDate: applicationData.interview_date || "",
+              interviewTime: "10:00 AM", // Fixed: interview_time doesn't exist in ApplicationFormData
+              interviewLocation:
+                applicationData.interview_location || "Văn phòng công ty",
+              interviewer: applicationData.interviewer || "Ban phỏng vấn",
+              contactPerson: "Phòng Nhân sự",
+              contactPhone: "0919 534 349",
+              hrManagerName: "Trần Thúy Ngọc",
+              hrManagerTitle: "Nhân viên Nhân sự hành chính",
+              companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+              companyEmail: "nhansu@kienthanhtin.com",
+              companyWebsite: "www.kienthanhtin.com",
+              companyAddress: "66 An Dương Vương, P. An Lạc, Quận 6, TP. HCM",
+              supportPhone: "0919 534 349",
+              supportEmail: "nhansu@kienthanhtin.com",
+              companyTaxCode: "0316371367",
+              companyPhone: "0919 534 349",
+              startDate: applicationData.start_date || "",
+              salaryOffer: applicationData.salary_offer || "",
+              jobBenefits: "Lương cạnh tranh, bảo hiểm xã hội đầy đủ",
             };
 
             // Import and use UnifiedEmailService instead of direct API call
-            const { UnifiedEmailService } = await import('./unifiedEmailService');
+            const { UnifiedEmailService } = await import(
+              "./unifiedEmailService"
+            );
             const result = await UnifiedEmailService.sendStatusEmail({
               to: candidateData.email,
               candidateName: emailVariables.candidateName,
               templateCode: templateCode,
-              variables: emailVariables as Record<string, string>
+              variables: emailVariables as Record<string, string>,
             });
 
             if (result.success) {
-              console.log(`✅ Email sent successfully to ${candidateData.email}`);
+              console.log(
+                `✅ Email sent successfully to ${candidateData.email}`,
+              );
               finalUpsertData.email_sent = true;
             } else {
               console.error(`❌ Email failed: ${result.message}`);
             }
           }
         } catch (emailError) {
-          console.error('❌ Email sending error:', emailError);
+          console.error("❌ Email sending error:", emailError);
           // Continue with database update even if email fails
         }
 
@@ -709,7 +797,9 @@ export class CandidateService {
           throw updateError;
         }
         if (!updateData) {
-          throw new Error("No application row was updated. Please check candidate_id and application id.");
+          throw new Error(
+            "No application row was updated. Please check candidate_id and application id.",
+          );
         }
         data = updateData;
         console.log("Application updated successfully:", data);
@@ -746,7 +836,9 @@ export class CandidateService {
           throw insertError;
         }
         if (!insertData) {
-          throw new Error("No application row was inserted. Please check candidate_id and input data.");
+          throw new Error(
+            "No application row was inserted. Please check candidate_id and input data.",
+          );
         }
         data = insertData;
         console.log("Application created successfully:", data);
@@ -871,13 +963,15 @@ export class CandidateService {
     error?: any;
   }> {
     try {
-      console.log('🔍 CandidateService: Fetching Talent Pool candidates...');
-      
+      console.log("🔍 CandidateService: Fetching Talent Pool candidates...");
+
       // Get all candidates with applications
       const result = await this.getCandidatesWithApplications();
-      
+
       if (!result.success || !result.data) {
-        console.error('❌ CandidateService: Failed to fetch candidates for Talent Pool');
+        console.error(
+          "❌ CandidateService: Failed to fetch candidates for Talent Pool",
+        );
         return { success: false, error: result.error };
       }
 
@@ -885,37 +979,54 @@ export class CandidateService {
       // Talent Pool = candidates who have NOT created any application yet
       // Dashboard = candidates who HAVE created application (any status: PENDING/INTERVIEW/ACCEPT/REJECT)
       const talentPoolCandidates = result.data.filter(
-        (candidate) => candidate.application === null || candidate.application === undefined
+        (candidate) =>
+          candidate.application === null || candidate.application === undefined,
       );
 
-      console.log('✅ CandidateService: Talent Pool candidates:', talentPoolCandidates.length);
-      console.log('📊 CandidateService: Total candidates:', result.data.length, '| Talent Pool:', talentPoolCandidates.length, '| With applications:', result.data.length - talentPoolCandidates.length);
+      console.log(
+        "✅ CandidateService: Talent Pool candidates:",
+        talentPoolCandidates.length,
+      );
+      console.log(
+        "📊 CandidateService: Total candidates:",
+        result.data.length,
+        "| Talent Pool:",
+        talentPoolCandidates.length,
+        "| With applications:",
+        result.data.length - talentPoolCandidates.length,
+      );
 
       return { success: true, data: talentPoolCandidates };
     } catch (error) {
-      console.error("❌ CandidateService: Error fetching Talent Pool candidates:", error);
+      console.error(
+        "❌ CandidateService: Error fetching Talent Pool candidates:",
+        error,
+      );
       return { success: false, error };
     }
   }
 
   // Get Talent Pool candidates with pagination - OPTIMIZED VERSION
   static async getTalentPoolCandidatesPaginated(
-    params: PaginationParams
+    params: PaginationParams,
   ): Promise<PaginatedResult<CandidateWithApplication>> {
     try {
       const {
         page = 1,
         pageSize = 20,
-        sortBy = 'created_at',
-        sortOrder = 'desc',
+        sortBy = "created_at",
+        sortOrder = "desc",
         searchTerm,
-        positionFilter
+        positionFilter,
       } = params;
 
-      console.log(`🔍 CandidateService: Fetching paginated Talent Pool (page ${page}, size ${pageSize}, filters:`, {
-        searchTerm,
-        positionFilter
-      });
+      console.log(
+        `🔍 CandidateService: Fetching paginated Talent Pool (page ${page}, size ${pageSize}, filters:`,
+        {
+          searchTerm,
+          positionFilter,
+        },
+      );
 
       const from = (page - 1) * pageSize;
       const to = from + pageSize - 1;
@@ -928,50 +1039,55 @@ export class CandidateService {
         .from("applications")
         .select("candidate_id");
 
-      const idsWithApps = candidateIdsWithApps?.map(a => a.candidate_id) || [];
+      const idsWithApps =
+        candidateIdsWithApps?.map((a) => a.candidate_id) || [];
 
       // Build query for candidates WITHOUT applications
-      let query = supabase
-        .from("candidates")
-        .select("*", { count: 'exact' });
+      let query = supabase.from("candidates").select("*", { count: "exact" });
 
       // Filter out candidates with applications
       if (idsWithApps.length > 0) {
-        query = query.not('id', 'in', `(${idsWithApps.join(',')})`);
+        query = query.not("id", "in", `(${idsWithApps.join(",")})`);
       }
 
       // Apply search filter
-      if (searchTerm && searchTerm.trim() !== '') {
-        query = query.or(`full_name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%`);
+      if (searchTerm && searchTerm.trim() !== "") {
+        query = query.or(
+          `full_name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%`,
+        );
       }
 
       // Apply position filter
-      if (positionFilter && positionFilter !== 'all') {
-        query = query.ilike('suggested_position', `%${positionFilter}%`);
+      if (positionFilter && positionFilter !== "all") {
+        query = query.ilike("suggested_position", `%${positionFilter}%`);
       }
 
       // Apply sorting and pagination
       query = query
-        .order(sortBy, { ascending: sortOrder === 'asc' })
+        .order(sortBy, { ascending: sortOrder === "asc" })
         .range(from, to);
 
       const { data: candidates, error, count } = await query;
 
       if (error) {
-        console.error('❌ Error fetching Talent Pool:', error);
+        console.error("❌ Error fetching Talent Pool:", error);
         throw error;
       }
 
       // ⚡ Transform to expected format (filters already applied server-side)
-      const talentPoolCandidates: CandidateWithApplication[] = (candidates || []).map(candidate => ({
+      const talentPoolCandidates: CandidateWithApplication[] = (
+        candidates || []
+      ).map((candidate) => ({
         ...candidate,
-        application: null
+        application: null,
       }));
 
       const total = count || 0;
       const totalPages = Math.ceil(total / pageSize);
 
-      console.log(`✅ CandidateService: Returning ${talentPoolCandidates.length} Talent Pool candidates (page ${page}/${totalPages}, total: ${total}) - Optimized query`);
+      console.log(
+        `✅ CandidateService: Returning ${talentPoolCandidates.length} Talent Pool candidates (page ${page}/${totalPages}, total: ${total}) - Optimized query`,
+      );
 
       return {
         success: true,
@@ -979,10 +1095,13 @@ export class CandidateService {
         total,
         page,
         pageSize,
-        totalPages
+        totalPages,
       };
     } catch (error) {
-      console.error("❌ CandidateService: Error fetching paginated Talent Pool:", error);
+      console.error(
+        "❌ CandidateService: Error fetching paginated Talent Pool:",
+        error,
+      );
       return {
         success: false,
         data: [],
@@ -990,7 +1109,7 @@ export class CandidateService {
         page: params.page,
         pageSize: params.pageSize,
         totalPages: 0,
-        error
+        error,
       };
     }
   }
@@ -998,17 +1117,24 @@ export class CandidateService {
   // Delete candidate and all related data
   static async deleteCandidate(candidateId: string): Promise<void> {
     try {
-      console.log(`🗑️ Deleting candidate and all associated data: ${candidateId}`);
-      
+      console.log(
+        `🗑️ Deleting candidate and all associated data: ${candidateId}`,
+      );
+
       // Delete in correct order due to foreign key constraints
       // 1. Delete CV files from storage FIRST (before database records)
       try {
-        const cvStorageService = (await import('./cvStorageService')).CVStorageService.getInstance();
+        const cvStorageService = (
+          await import("./cvStorageService")
+        ).CVStorageService.getInstance();
         const cvDeleteResult = await cvStorageService.deleteCV(candidateId);
         if (cvDeleteResult.success) {
           console.log(`✅ CV files deleted for candidate: ${candidateId}`);
         } else {
-          console.warn(`⚠️ CV deletion warning for ${candidateId}:`, cvDeleteResult.error);
+          console.warn(
+            `⚠️ CV deletion warning for ${candidateId}:`,
+            cvDeleteResult.error,
+          );
         }
       } catch (cvError) {
         console.warn(`⚠️ CV deletion failed for ${candidateId}:`, cvError);
@@ -1040,31 +1166,38 @@ export class CandidateService {
           .from("notification_queue")
           .select("id, metadata")
           .eq("candidate_id", candidateId)
-          .in("status", ['PENDING', 'SCHEDULED']);
+          .in("status", ["PENDING", "SCHEDULED"]);
 
         if (pendingEmails && pendingEmails.length > 0) {
           // Update each email to cancelled status with reason
           for (const email of pendingEmails) {
             const updatedMetadata = {
               ...(email.metadata || {}),
-              cancelled_reason: 'Candidate deleted',
-              cancelled_at: new Date().toISOString()
+              cancelled_reason: "Candidate deleted",
+              cancelled_at: new Date().toISOString(),
             };
 
             await supabase
               .from("notification_queue")
               .update({
-                status: 'CANCELLED',
-                metadata: updatedMetadata
+                status: "CANCELLED",
+                metadata: updatedMetadata,
               })
               .eq("id", email.id);
           }
-          console.log(`✅ Cancelled ${pendingEmails.length} scheduled email(s) for candidate: ${candidateId}`);
+          console.log(
+            `✅ Cancelled ${pendingEmails.length} scheduled email(s) for candidate: ${candidateId}`,
+          );
         } else {
-          console.log(`ℹ️  No pending scheduled emails found for candidate: ${candidateId}`);
+          console.log(
+            `ℹ️  No pending scheduled emails found for candidate: ${candidateId}`,
+          );
         }
       } catch (emailError) {
-        console.warn(`⚠️ Warning: Exception cancelling scheduled emails for ${candidateId}:`, emailError);
+        console.warn(
+          `⚠️ Warning: Exception cancelling scheduled emails for ${candidateId}:`,
+          emailError,
+        );
         // Don't throw - continue with deletion
       }
 
@@ -1089,12 +1222,15 @@ export class CandidateService {
     error?: any;
   }> {
     try {
-      console.log(`🔍 CandidateService: Fetching candidate by ID: ${candidateId}`);
+      console.log(
+        `🔍 CandidateService: Fetching candidate by ID: ${candidateId}`,
+      );
 
       // Fetch candidate with profile and applications
       const { data: candidate, error: candidateError } = await supabase
         .from("candidates")
-        .select(`
+        .select(
+          `
           *,
           candidate_profiles (
             preferred_industries,
@@ -1105,25 +1241,32 @@ export class CandidateService {
             skills
           ),
           applications!candidate_id (*)
-        `)
+        `,
+        )
         .eq("id", candidateId)
         .single();
 
       if (candidateError) {
-        console.error('❌ CandidateService: Error fetching candidate:', candidateError);
+        console.error(
+          "❌ CandidateService: Error fetching candidate:",
+          candidateError,
+        );
         return { success: false, error: candidateError };
       }
 
       if (!candidate) {
-        console.warn('⚠️ CandidateService: Candidate not found:', candidateId);
-        return { success: false, error: 'Candidate not found' };
+        console.warn("⚠️ CandidateService: Candidate not found:", candidateId);
+        return { success: false, error: "Candidate not found" };
       }
 
-      console.log('✅ CandidateService: Fetched candidate:', candidate.full_name);
+      console.log(
+        "✅ CandidateService: Fetched candidate:",
+        candidate.full_name,
+      );
 
       return { success: true, data: candidate as CandidateWithApplication };
     } catch (error) {
-      console.error('❌ CandidateService: Error:', error);
+      console.error("❌ CandidateService: Error:", error);
       return { success: false, error };
     }
   }

@@ -38,8 +38,14 @@ import { IntelligentUpdateService } from "@/services/intelligentUpdateService";
 import { UnifiedEmailService } from "@/services/unifiedEmailService";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
-import { RoutingTemplateService, RoutingTemplate } from "@/services/routingTemplateService";
-import { interviewersService, type InterviewerOption } from "@/services/interviewersService";
+import {
+  RoutingTemplateService,
+  RoutingTemplate,
+} from "@/services/routingTemplateService";
+import {
+  interviewersService,
+  type InterviewerOption,
+} from "@/services/interviewersService";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -71,8 +77,12 @@ export function StatusUpdateDialog({
   const [position, setPosition] = useState("");
   const [department, setDepartment] = useState("");
   // New States for Routing
-  const [routingTemplates, setRoutingTemplates] = useState<RoutingTemplate[]>([]);
-  const [selectedRoutingTemplateId, setSelectedRoutingTemplateId] = useState<string | null>(null);
+  const [routingTemplates, setRoutingTemplates] = useState<RoutingTemplate[]>(
+    [],
+  );
+  const [selectedRoutingTemplateId, setSelectedRoutingTemplateId] = useState<
+    string | null
+  >(null);
 
   const [interviewDate, setInterviewDate] = useState<Date>();
   const [interviewLocation, setInterviewLocation] = useState("");
@@ -88,12 +98,26 @@ export function StatusUpdateDialog({
     { id: number; name: string; is_active: boolean; sort_order: number }[]
   >([]);
   const [allPositions, setAllPositions] = useState<
-    { id: string; position_code: string; position_name: string; is_active: boolean; department_id?: number }[]
+    {
+      id: string;
+      position_code: string;
+      position_name: string;
+      is_active: boolean;
+      department_id?: number;
+    }[]
   >([]);
   const [positions, setPositions] = useState<
-    { id: string; position_code: string; position_name: string; is_active: boolean; department_id?: number }[]
+    {
+      id: string;
+      position_code: string;
+      position_name: string;
+      is_active: boolean;
+      department_id?: number;
+    }[]
   >([]);
-  const [availableInterviewers, setAvailableInterviewers] = useState<InterviewerOption[]>([]);
+  const [availableInterviewers, setAvailableInterviewers] = useState<
+    InterviewerOption[]
+  >([]);
   // Removed unused selectedInterviewers state
   const [hrHandler, setHrHandler] = useState("");
   const [interviewType, setInterviewType] = useState("");
@@ -134,7 +158,8 @@ export function StatusUpdateDialog({
 
     const loadedStatus = candidate.application?.status || "PENDING";
     // Auto-suggest position: application.position > candidate.position > empty
-    const loadedPosition = candidate.application?.position || (candidate as any).position || "";
+    const loadedPosition =
+      candidate.application?.position || (candidate as any).position || "";
 
     setStatus(loadedStatus);
     setPosition(loadedPosition);
@@ -230,30 +255,45 @@ export function StatusUpdateDialog({
       if (!candidate) return;
 
       // Don't auto-fill if we are just opening the dialog with existing data
-      if (candidate.application?.status === "INTERVIEW" && candidate.application.interviewer) {
+      if (
+        candidate.application?.status === "INTERVIEW" &&
+        candidate.application.interviewer
+      ) {
         return;
       }
 
-      console.log('🔄 Auto-suggesting interviewer from Routing...');
+      console.log("🔄 Auto-suggesting interviewer from Routing...");
       try {
         let templateData: RoutingTemplate | null = null;
 
         // 1. Determine Template
         if (selectedRoutingTemplateId) {
           // A. User manually selected a template
-          console.log('👆 User selected routing template:', selectedRoutingTemplateId);
-          templateData = routingTemplates.find(t => t.id === selectedRoutingTemplateId) || null;
+          console.log(
+            "👆 User selected routing template:",
+            selectedRoutingTemplateId,
+          );
+          templateData =
+            routingTemplates.find((t) => t.id === selectedRoutingTemplateId) ||
+            null;
         }
 
         if (!templateData) {
           // B. Auto-detect based on CURRENT FORM DATA (department & position)
           // This is the key fix: react to form changes immediately
-          console.log('🔎 Detecting template from form inputs:', { department, position });
-          const templateResult = await RoutingTemplateService.findBestMatchingTemplate(department, position);
+          console.log("🔎 Detecting template from form inputs:", {
+            department,
+            position,
+          });
+          const templateResult =
+            await RoutingTemplateService.findBestMatchingTemplate(
+              department,
+              position,
+            );
 
           if (templateResult.success && templateResult.data) {
             templateData = templateResult.data;
-            console.log('✅ Found matching template:', templateData.name);
+            console.log("✅ Found matching template:", templateData.name);
 
             // Optional: Visually indicate which template is being used if not manually selected
             // But don't force select it in the dropdown to keep "Auto" option valid
@@ -261,46 +301,68 @@ export function StatusUpdateDialog({
         }
 
         if (!templateData) {
-          console.log('⚠️ No routing template found for auto-suggestion');
+          console.log("⚠️ No routing template found for auto-suggestion");
           return;
         }
 
         // 2. Get rounds/stages
-        const roundsResult = await RoutingTemplateService.getTemplateRounds(templateData.id);
+        const roundsResult = await RoutingTemplateService.getTemplateRounds(
+          templateData.id,
+        );
         if (!roundsResult.success || !roundsResult.data) return;
 
         // 3. Determine target round (usually the first interview round)
         // Since we are creating/updating to "INTERVIEW", we want the first round that requires an interviewer
         // logic: get first round with requires_interviewer = true
-        const interviewRound = roundsResult.data.find(r => r.requires_interviewer);
+        const interviewRound = roundsResult.data.find(
+          (r) => r.requires_interviewer,
+        );
 
         if (interviewRound) {
-          console.log('🎯 Found target round:', interviewRound.stage_name);
+          console.log("🎯 Found target round:", interviewRound.stage_name);
 
           // 4. Find matching interviewer
           let suggestedInterviewerName = "";
 
           // A. Priority: Specific assigned interviewer
-          if (interviewRound.assigned_interviewer_ids && interviewRound.assigned_interviewer_ids.length > 0) {
-            const specificInterviewerId = interviewRound.assigned_interviewer_ids[0]; // Take the first one for now
-            const specificInterviewer = availableInterviewers.find(i => i.id === specificInterviewerId);
+          if (
+            interviewRound.assigned_interviewer_ids &&
+            interviewRound.assigned_interviewer_ids.length > 0
+          ) {
+            const specificInterviewerId =
+              interviewRound.assigned_interviewer_ids[0]; // Take the first one for now
+            const specificInterviewer = availableInterviewers.find(
+              (i) => i.id === specificInterviewerId,
+            );
             if (specificInterviewer) {
               suggestedInterviewerName = specificInterviewer.full_name;
-              console.log('✅ Auto-assigned specific interviewer:', suggestedInterviewerName);
+              console.log(
+                "✅ Auto-assigned specific interviewer:",
+                suggestedInterviewerName,
+              );
             }
           }
 
           // B. Fallback: Match by role
-          if (!suggestedInterviewerName && interviewRound.default_roles && interviewRound.default_roles.length > 0) {
-            const roleMatchedInterviewer = availableInterviewers.find(i =>
-              interviewRound.default_roles?.some(roleCode =>
-                i.position_title.toLowerCase().includes(roleCode.toLowerCase().replace('_', ' '))
-              )
+          if (
+            !suggestedInterviewerName &&
+            interviewRound.default_roles &&
+            interviewRound.default_roles.length > 0
+          ) {
+            const roleMatchedInterviewer = availableInterviewers.find((i) =>
+              interviewRound.default_roles?.some((roleCode) =>
+                i.position_title
+                  .toLowerCase()
+                  .includes(roleCode.toLowerCase().replace("_", " ")),
+              ),
             );
 
             if (roleMatchedInterviewer) {
               suggestedInterviewerName = roleMatchedInterviewer.full_name;
-              console.log('✅ Auto-suggested interviewer by role:', suggestedInterviewerName);
+              console.log(
+                "✅ Auto-suggested interviewer by role:",
+                suggestedInterviewerName,
+              );
             }
           }
 
@@ -317,17 +379,26 @@ export function StatusUpdateDialog({
 
           // In future, we can check: templateData.default_location || department.location || DEFAULT_LOCATION
           setInterviewLocation(DEFAULT_LOCATION);
-          console.log('✅ Auto-suggested location:', DEFAULT_LOCATION);
+          console.log("✅ Auto-suggested location:", DEFAULT_LOCATION);
         }
-
       } catch (error) {
-        console.error('❌ Error in auto-suggesting interviewer:', error);
+        console.error("❌ Error in auto-suggesting interviewer:", error);
       }
     };
 
     autoSuggestInterviewer();
     // Add department and position to dependencies to re-run when they change
-  }, [status, candidate?.id, selectedRoutingTemplateId, routingTemplates, availableInterviewers, interviewer, candidate, department, position]);
+  }, [
+    status,
+    candidate?.id,
+    selectedRoutingTemplateId,
+    routingTemplates,
+    availableInterviewers,
+    interviewer,
+    candidate,
+    department,
+    position,
+  ]);
 
   // Validate start date when it changes
   const isStartDateValid = (date: Date | undefined): boolean => {
@@ -344,17 +415,22 @@ export function StatusUpdateDialog({
   // Load departments, positions and interviewers
   useEffect(() => {
     const loadOptions = async () => {
-      console.log('🔄 StatusUpdateDialog: Loading departments and positions...');
+      console.log(
+        "🔄 StatusUpdateDialog: Loading departments and positions...",
+      );
       try {
         // Load routing templates
         const templatesResult = await RoutingTemplateService.getAllTemplates();
         if (templatesResult.success && templatesResult.data) {
           setRoutingTemplates(templatesResult.data);
-          console.log("✅ Loaded routing templates:", templatesResult.data.length);
+          console.log(
+            "✅ Loaded routing templates:",
+            templatesResult.data.length,
+          );
         }
 
         // Load departments
-        console.log('📊 Fetching departments from database...');
+        console.log("📊 Fetching departments from database...");
         const deptResult = await supabase
           .from("departments")
           .select("id, name, is_active, sort_order")
@@ -365,8 +441,11 @@ export function StatusUpdateDialog({
           setDepartments(deptResult.data);
           console.log("✅ Loaded departments:", {
             count: deptResult.data.length,
-            departments: deptResult.data.map(d => ({ id: d.id, name: d.name })),
-            fullData: deptResult.data
+            departments: deptResult.data.map((d) => ({
+              id: d.id,
+              name: d.name,
+            })),
+            fullData: deptResult.data,
           });
         } else {
           console.error("❌ No departments loaded:", deptResult.error);
@@ -382,50 +461,107 @@ export function StatusUpdateDialog({
         console.log("🔍 Positions loading result:", {
           data: positionsResult.data?.length || 0,
           error: positionsResult.error?.message,
-          sample: positionsResult.data?.[0]
+          sample: positionsResult.data?.[0],
         });
 
         if (positionsResult.data && positionsResult.data.length > 0) {
           // Store all positions for filtering
-          const mappedPositions = positionsResult.data.map(pos => ({
+          const mappedPositions = positionsResult.data.map((pos) => ({
             id: pos.id,
             position_code: pos.position_code,
             position_name: pos.position_name,
             is_active: true,
-            department_id: pos.department_id
+            department_id: pos.department_id,
           }));
           setAllPositions(mappedPositions);
           setPositions(mappedPositions); // Initially show all positions
           console.log("✅ Loaded positions:", positionsResult.data.length, {
             sample: mappedPositions.slice(0, 3),
-            departmentIds: [...new Set(mappedPositions.map(p => p.department_id))]
+            departmentIds: [
+              ...new Set(mappedPositions.map((p) => p.department_id)),
+            ],
           });
         } else {
           console.warn("⚠️ No positions loaded - using fallback positions");
           // Set comprehensive fallback positions
           const fallbackPositions = [
-            { id: '1', position_code: 'DEV_FRONTEND', position_name: 'Lập trình viên Frontend React', is_active: true },
-            { id: '2', position_code: 'DEV_BACKEND', position_name: 'Lập trình viên Backend Node.js', is_active: true },
-            { id: '3', position_code: 'DEV_FULLSTACK', position_name: 'Lập trình viên Full-stack', is_active: true },
-            { id: '4', position_code: 'QA_TESTER', position_name: 'QA Tester', is_active: true },
-            { id: '5', position_code: 'UI_UX_DESIGNER', position_name: 'UI/UX Designer', is_active: true },
-            { id: '6', position_code: 'PP_MANAGER', position_name: 'PP Manager', is_active: true },
-            { id: '7', position_code: 'HR_SPECIALIST', position_name: 'HR Specialist', is_active: true },
-            { id: '8', position_code: 'SALES_REP', position_name: 'Sales Representative', is_active: true },
-            { id: '9', position_code: 'MARKETING_EXEC', position_name: 'Marketing Executive', is_active: true },
-            { id: '10', position_code: 'FINANCE_ANALYST', position_name: 'Finance Analyst', is_active: true }
+            {
+              id: "1",
+              position_code: "DEV_FRONTEND",
+              position_name: "Lập trình viên Frontend React",
+              is_active: true,
+            },
+            {
+              id: "2",
+              position_code: "DEV_BACKEND",
+              position_name: "Lập trình viên Backend Node.js",
+              is_active: true,
+            },
+            {
+              id: "3",
+              position_code: "DEV_FULLSTACK",
+              position_name: "Lập trình viên Full-stack",
+              is_active: true,
+            },
+            {
+              id: "4",
+              position_code: "QA_TESTER",
+              position_name: "QA Tester",
+              is_active: true,
+            },
+            {
+              id: "5",
+              position_code: "UI_UX_DESIGNER",
+              position_name: "UI/UX Designer",
+              is_active: true,
+            },
+            {
+              id: "6",
+              position_code: "PP_MANAGER",
+              position_name: "PP Manager",
+              is_active: true,
+            },
+            {
+              id: "7",
+              position_code: "HR_SPECIALIST",
+              position_name: "HR Specialist",
+              is_active: true,
+            },
+            {
+              id: "8",
+              position_code: "SALES_REP",
+              position_name: "Sales Representative",
+              is_active: true,
+            },
+            {
+              id: "9",
+              position_code: "MARKETING_EXEC",
+              position_name: "Marketing Executive",
+              is_active: true,
+            },
+            {
+              id: "10",
+              position_code: "FINANCE_ANALYST",
+              position_name: "Finance Analyst",
+              is_active: true,
+            },
           ];
           setPositions(fallbackPositions);
           console.log("✅ Using fallback positions:", fallbackPositions.length);
         }
 
         // Load interviewers using new combined service
-        const interviewersResult = await interviewersService.getAllInterviewers();
+        const interviewersResult =
+          await interviewersService.getAllInterviewers();
 
         if (interviewersResult.success && interviewersResult.data) {
           setAvailableInterviewers(interviewersResult.data);
         } else {
-          console.error("Error loading interviewers:", (interviewersResult as any).message || (interviewersResult as any).error);
+          console.error(
+            "Error loading interviewers:",
+            (interviewersResult as any).message ||
+              (interviewersResult as any).error,
+          );
         }
       } catch (error) {
         console.error("Error loading options:", error);
@@ -433,7 +569,7 @@ export function StatusUpdateDialog({
     };
 
     if (open) {
-      console.log('🚀 Dialog opened, force loading departments...');
+      console.log("🚀 Dialog opened, force loading departments...");
       loadOptions();
     }
   }, [open]);
@@ -503,7 +639,8 @@ export function StatusUpdateDialog({
       // Load full existing data when opening for edit
       const loadedStatus = candidate.application?.status || "PENDING";
       // Auto-suggest position: application.position > candidate.position > empty
-      const loadedPosition = candidate.application?.position || (candidate as any).position || "";
+      const loadedPosition =
+        candidate.application?.position || (candidate as any).position || "";
 
       setStatus(loadedStatus);
       setPosition(loadedPosition);
@@ -548,7 +685,7 @@ export function StatusUpdateDialog({
       position,
       department,
       departmentType: typeof department,
-      permissions: can.changeStatus()
+      permissions: can.changeStatus(),
     });
 
     // Check permissions before allowing status change
@@ -561,7 +698,7 @@ export function StatusUpdateDialog({
       canChangeStatus: can.changeStatus(),
       permissionsObject: can,
       isAdminUser,
-      bypassForDebug: true // Always allow for debugging
+      bypassForDebug: true, // Always allow for debugging
     });
 
     // ADMIN BYPASS: Allow admin to change status regardless of permissions
@@ -628,7 +765,10 @@ export function StatusUpdateDialog({
 
       const applicationData: ApplicationFormData = {
         status: status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
-        position: position.trim() || candidate?.application?.position || "Vị trí chưa xác định",
+        position:
+          position.trim() ||
+          candidate?.application?.position ||
+          "Vị trí chưa xác định",
         department: String(department || "").trim(),
         notes: String(notes || "").trim(),
         priority: priority as "HIGH" | "NORMAL" | "LOW",
@@ -641,7 +781,7 @@ export function StatusUpdateDialog({
         }),
         ...(status === "ACCEPT" && {
           salary_offer: salaryOffer ? parseFloat(salaryOffer) : undefined,
-          start_date: finalStartDate?.toISOString().split('T')[0], // Save as YYYY-MM-DD format
+          start_date: finalStartDate?.toISOString().split("T")[0], // Save as YYYY-MM-DD format
         }),
         ...(status === "REJECT" && {
           decision_reason: decisionReason,
@@ -665,14 +805,32 @@ export function StatusUpdateDialog({
         candidate.id,
         applicationData,
         permissions || {
-          candidates: { view: false, add: false, edit: false, delete: false, import: false, export: false },
-          applications: { view: false, add: false, edit: false, delete: false, status_change: false },
+          candidates: {
+            view: false,
+            add: false,
+            edit: false,
+            delete: false,
+            import: false,
+            export: false,
+          },
+          applications: {
+            view: false,
+            add: false,
+            edit: false,
+            delete: false,
+            status_change: false,
+          },
           users: { view: false, add: false, edit: false, delete: false },
-          email_templates: { view: false, add: false, edit: false, delete: false },
+          email_templates: {
+            view: false,
+            add: false,
+            edit: false,
+            delete: false,
+          },
           email_logs: { view: false, add: false, edit: false, delete: false },
           reports: { view: false, add: false, edit: false, delete: false },
           talent_pool: { view: false, add: false, edit: false, delete: false },
-          system: { view: false, add: false, edit: false, delete: false }
+          system: { view: false, add: false, edit: false, delete: false },
         },
       );
 
@@ -697,9 +855,11 @@ export function StatusUpdateDialog({
         // Force reload form data with updated values
         if (result.data) {
           const updatedData = result.data as any; // Cast to any to avoid TS errors if interface is incomplete
-          console.log('🔄 Reloading form with updated data:', {
+          console.log("🔄 Reloading form with updated data:", {
             startDateFromServer: updatedData.start_date,
-            startDateAsDate: updatedData.start_date ? new Date(updatedData.start_date) : null
+            startDateAsDate: updatedData.start_date
+              ? new Date(updatedData.start_date)
+              : null,
           });
 
           setStatus(updatedData.status || status);
@@ -709,10 +869,10 @@ export function StatusUpdateDialog({
           setHrHandler(updatedData.hr_handler || hrHandler);
           if (updatedData.start_date) {
             const parsedDate = new Date(updatedData.start_date);
-            console.log('📅 Setting start date:', {
+            console.log("📅 Setting start date:", {
               original: updatedData.start_date,
               parsed: parsedDate,
-              localString: parsedDate.toLocaleDateString()
+              localString: parsedDate.toLocaleDateString(),
             });
             setStartDate(parsedDate);
           }
@@ -720,23 +880,28 @@ export function StatusUpdateDialog({
 
         handleOpenChange(false);
 
-
-
         // 🔄 AUTO-SYNC: Create Evaluation Record for definitive statuses
-        if (status === 'ACCEPT' || status === 'REJECT') {
+        if (status === "ACCEPT" || status === "REJECT") {
           try {
-            console.log('🔄 [StatusUpdateDialog] Auto-creating evaluation record for:', status);
-            const { data: { user } } = await supabase.auth.getUser();
+            console.log(
+              "🔄 [StatusUpdateDialog] Auto-creating evaluation record for:",
+              status,
+            );
+            const {
+              data: { user },
+            } = await supabase.auth.getUser();
 
             if (user) {
               // Check if recent evaluation exists to avoid duplicates
-              const oneMinuteAgo = new Date(Date.now() - 60 * 1000).toISOString();
+              const oneMinuteAgo = new Date(
+                Date.now() - 60 * 1000,
+              ).toISOString();
               const { data: recentEval } = await supabase
-                .from('candidate_evaluations')
-                .select('id')
-                .eq('candidate_id', candidate.id)
-                .eq('evaluation_type', status.toLowerCase())
-                .gte('created_at', oneMinuteAgo)
+                .from("candidate_evaluations")
+                .select("id")
+                .eq("candidate_id", candidate.id)
+                .eq("evaluation_type", status.toLowerCase())
+                .gte("created_at", oneMinuteAgo)
                 .limit(1)
                 .maybeSingle();
 
@@ -744,26 +909,34 @@ export function StatusUpdateDialog({
                 const evalData = {
                   candidate_id: candidate.id,
                   application_id: candidate.application?.id,
-                  evaluation_stage: status === 'ACCEPT' ? 'final_decision' : (candidate.application?.status === 'INTERVIEW' ? 'interview_r1' : 'screening'),
-                  evaluation_type: status === 'ACCEPT' ? 'accept' : 'reject',
+                  evaluation_stage:
+                    status === "ACCEPT"
+                      ? "final_decision"
+                      : candidate.application?.status === "INTERVIEW"
+                        ? "interview_r1"
+                        : "screening",
+                  evaluation_type: status === "ACCEPT" ? "accept" : "reject",
                   overall_rating: 0, // Not rated
                   notes: `Tự động tạo từ cập nhật trạng thái: ${status}`,
-                  decision_reason: status === 'REJECT' ? decisionReason : null,
+                  decision_reason: status === "REJECT" ? decisionReason : null,
                   evaluator_id: user.id,
                   evaluator_name: user.email, // Fallback
-                  evaluator_role: 'hr',
+                  evaluator_role: "hr",
                   evaluated_at: new Date().toISOString(),
-                  is_final: true
+                  is_final: true,
                 };
 
                 const { error: evalError } = await supabase
-                  .from('candidate_evaluations')
+                  .from("candidate_evaluations")
                   .insert(evalData);
 
                 if (evalError) {
-                  console.error('❌ Failed to auto-create evaluation:', evalError);
+                  console.error(
+                    "❌ Failed to auto-create evaluation:",
+                    evalError,
+                  );
                 } else {
-                  console.log('✅ Auto-created evaluation record');
+                  console.log("✅ Auto-created evaluation record");
                   toast({
                     title: "Đã lưu lịch sử đánh giá",
                     description: `Đã tự động tạo phiếu đánh giá ${status}`,
@@ -772,7 +945,7 @@ export function StatusUpdateDialog({
               }
             }
           } catch (err) {
-            console.error('❌ Error in auto-sync evaluation:', err);
+            console.error("❌ Error in auto-sync evaluation:", err);
           }
         }
       } else {
@@ -785,13 +958,19 @@ export function StatusUpdateDialog({
         stack: error instanceof Error ? error.stack : "No stack trace",
         error: error,
         errorType: typeof error,
-        errorKeys: error && typeof error === 'object' ? Object.keys(error) : 'not object',
-        supabaseError: error && typeof error === 'object' && 'code' in error ? {
-          code: (error as any).code,
-          message: (error as any).message,
-          details: (error as any).details,
-          hint: (error as any).hint
-        } : 'not supabase error'
+        errorKeys:
+          error && typeof error === "object"
+            ? Object.keys(error)
+            : "not object",
+        supabaseError:
+          error && typeof error === "object" && "code" in error
+            ? {
+                code: (error as any).code,
+                message: (error as any).message,
+                details: (error as any).details,
+                hint: (error as any).hint,
+              }
+            : "not supabase error",
       });
 
       // More detailed error handling with better type checking
@@ -799,16 +978,26 @@ export function StatusUpdateDialog({
 
       const errorObj = error as unknown;
       const message =
-        (errorObj && typeof errorObj === 'object' && 'message' in errorObj ? (errorObj as { message: string }).message : '') ||
-        (errorObj && typeof errorObj === 'object' && 'error' in errorObj &&
-          errorObj.error && typeof errorObj.error === 'object' && 'message' in errorObj.error ?
-          (errorObj.error as { message: string }).message : '') ||
-        (errorObj && typeof errorObj === 'object' && 'error_description' in errorObj ?
-          (errorObj as { error_description: string }).error_description : '') ||
-        '';
+        (errorObj && typeof errorObj === "object" && "message" in errorObj
+          ? (errorObj as { message: string }).message
+          : "") ||
+        (errorObj &&
+        typeof errorObj === "object" &&
+        "error" in errorObj &&
+        errorObj.error &&
+        typeof errorObj.error === "object" &&
+        "message" in errorObj.error
+          ? (errorObj.error as { message: string }).message
+          : "") ||
+        (errorObj &&
+        typeof errorObj === "object" &&
+        "error_description" in errorObj
+          ? (errorObj as { error_description: string }).error_description
+          : "") ||
+        "";
 
       // Check for specific Supabase errors
-      if (errorObj && typeof errorObj === 'object' && 'code' in errorObj) {
+      if (errorObj && typeof errorObj === "object" && "code" in errorObj) {
         const code = (errorObj as { code?: string }).code;
         console.log("Supabase error code:", code);
         switch (code) {
@@ -876,7 +1065,7 @@ export function StatusUpdateDialog({
       selectedDepartmentId,
       allPositionsCount: allPositions.length,
       samplePosition: allPositions[0],
-      allDepartmentIds: allPositions.map(p => p.department_id)
+      allDepartmentIds: allPositions.map((p) => p.department_id),
     });
 
     setDepartment(selectedDepartmentId);
@@ -888,27 +1077,34 @@ export function StatusUpdateDialog({
       console.log("🔍 Showing all positions:", allPositions.length);
     } else {
       // Filter positions by department - try both string and number comparison
-      const filteredPositions = allPositions.filter(pos => {
+      const filteredPositions = allPositions.filter((pos) => {
         const positionDeptId = pos.department_id;
-        const matches = positionDeptId &&
+        const matches =
+          positionDeptId &&
           (positionDeptId.toString() === selectedDepartmentId ||
             positionDeptId === parseInt(selectedDepartmentId));
 
         if (matches) {
-          console.log(`✅ Position ${pos.position_name} matches department ${selectedDepartmentId}`);
+          console.log(
+            `✅ Position ${pos.position_name} matches department ${selectedDepartmentId}`,
+          );
         }
         return matches;
       });
 
       setPositions(filteredPositions);
-      console.log(`🔍 Filtered ${filteredPositions.length} positions for department ${selectedDepartmentId}`, {
-        selectedDepartmentId,
-        filteredPositions: filteredPositions.map(p => ({ name: p.position_name, dept_id: p.department_id }))
-      });
+      console.log(
+        `🔍 Filtered ${filteredPositions.length} positions for department ${selectedDepartmentId}`,
+        {
+          selectedDepartmentId,
+          filteredPositions: filteredPositions.map((p) => ({
+            name: p.position_name,
+            dept_id: p.department_id,
+          })),
+        },
+      );
     }
   };
-
-
 
   // Function để chỉ gửi email cho status hiện tại
   const handleSendEmailOnly = async () => {
@@ -923,22 +1119,30 @@ export function StatusUpdateDialog({
 
     setIsEmailLoading(true);
     try {
-      console.log('🎯 StatusUpdateDialog: Using UnifiedEmailService for consistent formatting');
+      console.log(
+        "🎯 StatusUpdateDialog: Using UnifiedEmailService for consistent formatting",
+      );
 
       // 🎯 Use UnifiedEmailService.sendStatusEmail for consistent formatting
       const result = await UnifiedEmailService.sendStatusEmail(
         candidate.id,
         candidate.application.status,
         {
-          status: candidate.application.status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
+          status: candidate.application.status as
+            | "PENDING"
+            | "INTERVIEW"
+            | "ACCEPT"
+            | "REJECT",
           position: candidate.application.position || position,
           interview_date: candidate.application.interview_date,
           interview_location: candidate.application.interview_location,
           interviewer: candidate.application.interviewer,
-          salary_offer: candidate.application.salary_offer ? String(candidate.application.salary_offer) : undefined,
+          salary_offer: candidate.application.salary_offer
+            ? String(candidate.application.salary_offer)
+            : undefined,
           start_date: candidate.application.start_date,
-          decision_reason: candidate.application.decision_reason
-        }
+          decision_reason: candidate.application.decision_reason,
+        },
       );
 
       if (result.success) {
@@ -953,7 +1157,8 @@ export function StatusUpdateDialog({
       console.error("Error sending email:", error);
       toast({
         title: "Lỗi gửi email",
-        description: error instanceof Error ? error.message : "Không thể gửi email",
+        description:
+          error instanceof Error ? error.message : "Không thể gửi email",
         variant: "destructive",
       });
     } finally {
@@ -979,20 +1184,30 @@ export function StatusUpdateDialog({
 
     setIsEmailLoading(true);
     try {
-      const applicationData = candidate.application ? {
-        status: candidate.application.status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
-        position: candidate.application.position || position,
-        department: candidate.application.department || department,
-        interview_date: candidate.application.interview_date,
-        interview_location: candidate.application.interview_location,
-        interviewer: candidate.application.interviewer,
-        salary_offer: candidate.application.salary_offer ? String(candidate.application.salary_offer) : undefined,
-        start_date: candidate.application.start_date,
-        decision_reason: candidate.application.decision_reason,
-        notes: candidate.application.notes || notes,
-        priority: (candidate.application.priority as "HIGH" | "NORMAL" | "LOW") || "NORMAL",
-        hr_handler: candidate.application.hr_handler || hrHandler,
-      } : undefined;
+      const applicationData = candidate.application
+        ? {
+            status: candidate.application.status as
+              | "PENDING"
+              | "INTERVIEW"
+              | "ACCEPT"
+              | "REJECT",
+            position: candidate.application.position || position,
+            department: candidate.application.department || department,
+            interview_date: candidate.application.interview_date,
+            interview_location: candidate.application.interview_location,
+            interviewer: candidate.application.interviewer,
+            salary_offer: candidate.application.salary_offer
+              ? String(candidate.application.salary_offer)
+              : undefined,
+            start_date: candidate.application.start_date,
+            decision_reason: candidate.application.decision_reason,
+            notes: candidate.application.notes || notes,
+            priority:
+              (candidate.application.priority as "HIGH" | "NORMAL" | "LOW") ||
+              "NORMAL",
+            hr_handler: candidate.application.hr_handler || hrHandler,
+          }
+        : undefined;
 
       // 🎯 Use UnifiedEmailService.sendStatusEmail for consistent formatting
       const result = await UnifiedEmailService.sendStatusEmail(
@@ -1000,16 +1215,16 @@ export function StatusUpdateDialog({
         status, // Use the new status being set
         applicationData
           ? {
-            status: applicationData.status,
-            position: applicationData.position,
-            interview_date: applicationData.interview_date,
-            interview_location: applicationData.interview_location,
-            interviewer: applicationData.interviewer,
-            salary_offer: applicationData.salary_offer,
-            start_date: applicationData.start_date,
-            decision_reason: applicationData.decision_reason,
-          }
-          : undefined
+              status: applicationData.status,
+              position: applicationData.position,
+              interview_date: applicationData.interview_date,
+              interview_location: applicationData.interview_location,
+              interviewer: applicationData.interviewer,
+              salary_offer: applicationData.salary_offer,
+              start_date: applicationData.start_date,
+              decision_reason: applicationData.decision_reason,
+            }
+          : undefined,
       );
 
       if (result.success) {
@@ -1024,15 +1239,14 @@ export function StatusUpdateDialog({
       console.error("Error sending email:", error);
       toast({
         title: "Lỗi gửi email",
-        description: error instanceof Error ? error.message : "Không thể gửi email",
+        description:
+          error instanceof Error ? error.message : "Không thể gửi email",
         variant: "destructive",
       });
     } finally {
       setIsEmailLoading(false);
     }
   };
-
-
 
   if (!candidate) return null;
 
@@ -1066,11 +1280,13 @@ export function StatusUpdateDialog({
                   ))}
                 </SelectContent>
               </Select>
-              {!candidate?.application && (candidate as any)?.position && position === (candidate as any).position && (
-                <div className="text-xs text-blue-600 bg-blue-50 p-2 rounded">
-                  💡 Auto-suggested từ CV: "{(candidate as any).position}"
-                </div>
-              )}
+              {!candidate?.application &&
+                (candidate as any)?.position &&
+                position === (candidate as any).position && (
+                  <div className="text-xs text-blue-600 bg-blue-50 p-2 rounded">
+                    💡 Auto-suggested từ CV: "{(candidate as any).position}"
+                  </div>
+                )}
             </div>
             <div className="grid gap-2">
               <Label htmlFor="department">Phòng ban</Label>
@@ -1092,7 +1308,7 @@ export function StatusUpdateDialog({
           <div className="grid gap-2">
             <Label htmlFor="status">Trạng thái mới *</Label>
             {candidate?.application?.status === "ACCEPT" &&
-              !can.editAcceptedApplication() ? (
+            !can.editAcceptedApplication() ? (
               <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-md">
                 <div className="flex items-center space-x-2">
                   <Badge variant="success" className="text-xs">
@@ -1115,10 +1331,10 @@ export function StatusUpdateDialog({
                         <Badge
                           variant={
                             option.color as
-                            | "default"
-                            | "secondary"
-                            | "destructive"
-                            | "outline"
+                              | "default"
+                              | "secondary"
+                              | "destructive"
+                              | "outline"
                           }
                           className="text-xs"
                         >
@@ -1155,9 +1371,9 @@ export function StatusUpdateDialog({
                     <SelectItem value="auto">
                       <span className="font-medium">⚡ Tự động (Mặc định)</span>
                     </SelectItem>
-                    {routingTemplates.map(t => (
+                    {routingTemplates.map((t) => (
                       <SelectItem key={t.id} value={t.id}>
-                        {t.name} {t.department_id === null ? '(Công ty)' : ''}
+                        {t.name} {t.department_id === null ? "(Công ty)" : ""}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1194,7 +1410,9 @@ export function StatusUpdateDialog({
                   </Popover>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="interviewer" className="whitespace-nowrap">Người phỏng vấn</Label>
+                  <Label htmlFor="interviewer" className="whitespace-nowrap">
+                    Người phỏng vấn
+                  </Label>
                   <Select value={interviewer} onValueChange={setInterviewer}>
                     <SelectTrigger className="w-full">
                       <SelectValue placeholder="Chọn người phỏng vấn" />
@@ -1250,8 +1468,8 @@ export function StatusUpdateDialog({
                           "justify-start text-left font-normal",
                           !startDate && "text-muted-foreground",
                           startDate &&
-                          !isStartDateValid(startDate) &&
-                          "border-red-500 text-red-500",
+                            !isStartDateValid(startDate) &&
+                            "border-red-500 text-red-500",
                         )}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
@@ -1330,7 +1548,9 @@ export function StatusUpdateDialog({
                 !status ||
                 !position.trim() ||
                 (status === "REJECT" && !decisionReason.trim()) ||
-                (status === "ACCEPT" && startDate && !isStartDateValid(startDate)) ||
+                (status === "ACCEPT" &&
+                  startDate &&
+                  !isStartDateValid(startDate)) ||
                 isLoading ||
                 isEmailLoading
               }
@@ -1349,16 +1569,11 @@ export function StatusUpdateDialog({
               )}
             </Button>
 
-
-
             {/* Dropdown Gửi Email với Template - Chỉ hiện khi đã có application */}
             {candidate?.application && emailTemplates.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    disabled={isEmailLoading}
-                    variant="secondary"
-                  >
+                  <Button disabled={isEmailLoading} variant="secondary">
                     {isEmailLoading ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -1377,7 +1592,9 @@ export function StatusUpdateDialog({
                   {emailTemplates.map((template) => (
                     <DropdownMenuItem
                       key={template.template_code}
-                      onClick={() => handleSendEmailWithTemplate(template.template_code)}
+                      onClick={() =>
+                        handleSendEmailWithTemplate(template.template_code)
+                      }
                       className="cursor-pointer"
                     >
                       <div className="flex flex-col">

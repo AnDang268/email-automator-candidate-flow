@@ -20,18 +20,18 @@ description: >
 File BSC gốc có nhiều sheet, mỗi sheet là một cấp (công ty hoặc 1 phòng ban:
 IT, Sales, Kế toán, Kho, HR, PP...). Mỗi sheet BSC có cùng một cấu trúc bảng:
 
-| Cột | Ý nghĩa |
-|---|---|
-| Mục tiêu (nhóm) | 1 trong 4 viễn cảnh BSC: **Tài chính, Khách hàng, Quy trình nội bộ, Học hỏi & Phát triển** |
-| STT | Số thứ tự KPI |
-| Mục tiêu cụ thể (objective) | Mục tiêu định tính, vd "Kiểm soát hiệu quả chi phí IT" |
-| KPI | Tên chỉ số đo lường |
-| Công thức đo | Cách tính (thường có công thức %, tỷ lệ) |
-| ĐVT | Đơn vị tính: %, Tỷ đồng, Số lượng, Ứng dụng, Thời gian, Khóa học, Số buổi... |
-| Tỷ trọng | Trọng số KPI trong tổng điểm (0–1), **tổng tỷ trọng mỗi sheet = 1** |
+| Cột                               | Ý nghĩa                                                                                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mục tiêu (nhóm)                   | 1 trong 4 viễn cảnh BSC: **Tài chính, Khách hàng, Quy trình nội bộ, Học hỏi & Phát triển**                                                                              |
+| STT                               | Số thứ tự KPI                                                                                                                                                           |
+| Mục tiêu cụ thể (objective)       | Mục tiêu định tính, vd "Kiểm soát hiệu quả chi phí IT"                                                                                                                  |
+| KPI                               | Tên chỉ số đo lường                                                                                                                                                     |
+| Công thức đo                      | Cách tính (thường có công thức %, tỷ lệ)                                                                                                                                |
+| ĐVT                               | Đơn vị tính: %, Tỷ đồng, Số lượng, Ứng dụng, Thời gian, Khóa học, Số buổi...                                                                                            |
+| Tỷ trọng                          | Trọng số KPI trong tổng điểm (0–1), **tổng tỷ trọng mỗi sheet = 1**                                                                                                     |
 | Chỉ tiêu: Năm / Q1 / Q2 / Q3 / Q4 | Target cả năm và/hoặc theo từng quý (không phải KPI nào cũng có target quý — nhiều KPI chỉ có target Năm hoặc chỉ có target ở 1 quý cụ thể, vd "Launching app đúng Q3") |
-| Trách nhiệm | Phòng ban/người chịu trách nhiệm |
-| Ghi chú | Điều kiện, diễn giải thêm, chi phí liên quan... |
+| Trách nhiệm                       | Phòng ban/người chịu trách nhiệm                                                                                                                                        |
+| Ghi chú                           | Điều kiện, diễn giải thêm, chi phí liên quan...                                                                                                                         |
 
 Chi tiết đầy đủ cấu trúc + ví dụ thật (sheet CTY và sheet IT) nằm ở
 `references/bsc_data_model.md`. Đọc file đó khi cần đối chiếu cấu trúc gốc
@@ -41,7 +41,9 @@ hoặc khi người dùng đưa một sheet BSC mới (phòng ban khác) để b
 ## Quy trình tạo báo cáo quý — làm theo đúng thứ tự
 
 ### Bước 1 — Xác định khung KPI (structure)
+
 Nguồn khung KPI (mục tiêu/KPI/công thức/ĐVT/tỷ trọng/target) có thể là:
+
 - File Excel BSC gốc (dùng skill `xlsx`/`extract-text` để đọc, KHÔNG hardcode số liệu — luôn đọc lại từ file thật)
 - Bảng `kpis` trong Supabase (xem schema ở `references/supabase_schema.sql`)
 
@@ -51,6 +53,7 @@ Nếu người dùng chưa có Supabase, hoặc muốn AI dựng cấu trúc: d�
 sheet phòng ban → 1 `department`, mỗi dòng KPI → 1 record trong `kpis`.
 
 ### Bước 2 — Thu thập kết quả thực tế của quý
+
 Kết quả thực tế (actual) có thể đến từ 3 nguồn, tùy người dùng chọn:
 
 1. **Form nhập liệu trên web (artifact)** — Khi người dùng muốn tự nhập số
@@ -72,10 +75,13 @@ Kết quả thực tế (actual) có thể đến từ 3 nguồn, tùy người 
 Nếu người dùng không nói rõ nguồn, hỏi 1 câu ngắn để chọn cách trên.
 
 ### Bước 3 — Tính điểm KPI
+
 Với mỗi KPI:
+
 ```
 % hoàn thành = Kết quả thực tế / Chỉ tiêu (Năm hoặc theo quý tương ứng) × 100%
 ```
+
 - Với KPI dạng "càng thấp càng tốt" (vd tỷ lệ nợ quá hạn, tỷ lệ đơn trễ, chi
   phí vượt ngân sách) đảo công thức: `% hoàn thành = Chỉ tiêu / Kết quả thực tế × 100%`.
   Xem cột "Công thức đo"/"Ghi chú" để biết chiều đo là thuận hay nghịch — nếu
@@ -87,6 +93,7 @@ Với mỗi KPI:
 - Điểm tổng BSC (sheet/phòng ban) = tổng Điểm KPI toàn bộ sheet (vì tổng tỷ trọng = 1 → thang điểm 0–100%)
 
 Ngưỡng màu (RAG status) mặc định, có thể chỉnh theo yêu cầu người dùng:
+
 - 🟢 Xanh: % hoàn thành ≥ 95%
 - 🟡 Vàng: 80% ≤ % hoàn thành < 95%
 - 🔴 Đỏ: % hoàn thành < 80%
@@ -94,6 +101,7 @@ Ngưỡng màu (RAG status) mặc định, có thể chỉnh theo yêu cầu ng�
 ### Bước 4 — Xuất báo cáo (luôn tạo cả 2 loại, trừ khi người dùng chỉ định 1 loại)
 
 **A. Dashboard tương tác (artifact)**
+
 - Trước khi code, đọc `frontend-design` SKILL.md để lấy design tokens.
 - Bố cục gợi ý: header (Tên phòng ban/công ty + Quý + điểm tổng BSC dạng gauge/donut lớn) →
   4 khối theo 4 viễn cảnh BSC (mỗi khối: danh sách KPI, thanh progress bar
@@ -103,6 +111,7 @@ Ngưỡng màu (RAG status) mặc định, có thể chỉnh theo yêu cầu ng�
   4 viễn cảnh và progress bar theo từng KPI.
 
 **B. File trình chiếu PPTX**
+
 - Đọc `/mnt/skills/public/pptx/SKILL.md` trước khi tạo file.
 - Cấu trúc đề xuất:
   1. Slide tiêu đề: Tên công ty/phòng ban — Báo cáo KPI Quý X/2026
@@ -112,10 +121,12 @@ Ngưỡng màu (RAG status) mặc định, có thể chỉnh theo yêu cầu ng�
   5. Slide kết luận / định hướng quý sau
 
 ### Bước 5 — Đối chiếu số liệu
+
 Trước khi trả kết quả, đối chiếu: tổng tỷ trọng mỗi sheet phải ≈ 1 (báo cho
 người dùng nếu lệch); không được tự bịa số liệu thực tế nếu người dùng chưa
 cung cấp — hỏi lại thay vì giả định.
 
 ## Tệp tham chiếu
+
 - `references/bsc_data_model.md` — cấu trúc gốc + ví dụ KPI thật (sheet CTY, sheet IT) để đối chiếu/tái sử dụng logic đọc file.
 - `references/supabase_schema.sql` — script SQL tạo bảng `departments`, `kpis`, `kpi_actuals` trên Supabase, kèm view tính % hoàn thành và điểm BSC.

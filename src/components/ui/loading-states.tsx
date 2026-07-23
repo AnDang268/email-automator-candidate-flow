@@ -1,25 +1,25 @@
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // Base loading spinner component
 export const LoadingSpinner: React.FC<{
-  size?: 'sm' | 'md' | 'lg';
+  size?: "sm" | "md" | "lg";
   className?: string;
-}> = ({ size = 'md', className }) => {
+}> = ({ size = "md", className }) => {
   const sizeClasses = {
-    sm: 'h-4 w-4',
-    md: 'h-6 w-6',
-    lg: 'h-8 w-8'
+    sm: "h-4 w-4",
+    md: "h-6 w-6",
+    lg: "h-8 w-8",
   };
 
   return (
     <div
       className={cn(
-        'animate-spin rounded-full border-2 border-current border-t-transparent',
+        "animate-spin rounded-full border-2 border-current border-t-transparent",
         sizeClasses[size],
-        className
+        className,
       )}
       role="status"
       aria-label="Đang tải"
@@ -33,7 +33,7 @@ export const LoadingSpinner: React.FC<{
 export const PageLoading: React.FC<{
   message?: string;
 }> = ({ message = "Đang tải..." }) => (
-  <div 
+  <div
     className="min-h-[400px] flex items-center justify-center"
     role="status"
     aria-live="polite"
@@ -52,9 +52,7 @@ export const ButtonLoading: React.FC<{
   loadingText?: string;
 }> = ({ children, loading, loadingText }) => (
   <>
-    {loading && (
-      <LoadingSpinner size="sm" className="mr-2" />
-    )}
+    {loading && <LoadingSpinner size="sm" className="mr-2" />}
     <span className={loading && loadingText ? "sr-only sm:not-sr-only" : ""}>
       {loading && loadingText ? loadingText : children}
     </span>
@@ -77,12 +75,9 @@ export const SkeletonCard: React.FC<{
     )}
     <CardContent className="space-y-2">
       {Array.from({ length: lines }).map((_, i) => (
-        <Skeleton 
-          key={i} 
-          className={cn(
-            "h-4",
-            i === lines - 1 ? "w-2/3" : "w-full"
-          )}
+        <Skeleton
+          key={i}
+          className={cn("h-4", i === lines - 1 ? "w-2/3" : "w-full")}
         />
       ))}
     </CardContent>
@@ -105,12 +100,9 @@ export const SkeletonTable: React.FC<{
     {Array.from({ length: rows }).map((_, rowIndex) => (
       <div key={rowIndex} className="flex space-x-4">
         {Array.from({ length: columns }).map((_, colIndex) => (
-          <Skeleton 
-            key={colIndex} 
-            className={cn(
-              "h-4",
-              colIndex === 0 ? "w-32" : "w-24"
-            )}
+          <Skeleton
+            key={colIndex}
+            className={cn("h-4", colIndex === 0 ? "w-32" : "w-24")}
           />
         ))}
       </div>
@@ -125,9 +117,7 @@ export const SkeletonList: React.FC<{
   <div className="space-y-4">
     {Array.from({ length: items }).map((_, i) => (
       <div key={i} className="flex items-start space-x-4">
-        {showAvatar && (
-          <Skeleton className="h-10 w-10 rounded-full" />
-        )}
+        {showAvatar && <Skeleton className="h-10 w-10 rounded-full" />}
         <div className="space-y-2 flex-1">
           <Skeleton className="h-4 w-3/4" />
           <Skeleton className="h-3 w-1/2" />
@@ -218,7 +208,7 @@ export const LoadingOverlay: React.FC<{
   <div className="relative">
     {children}
     {visible && (
-      <div 
+      <div
         className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50"
         role="status"
         aria-live="polite"
@@ -246,7 +236,7 @@ export const ProgressiveLoading: React.FC<{
       </p>
     </div>
     <div className="w-full bg-muted rounded-full h-2">
-      <div 
+      <div
         className="bg-primary h-2 rounded-full transition-all duration-500 ease-out"
         style={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
         role="progressbar"

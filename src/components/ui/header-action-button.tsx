@@ -23,25 +23,31 @@ export interface HeaderActionButtonProps extends ButtonProps {
   children: React.ReactNode;
 }
 
-export const HeaderActionButton = React.forwardRef<HTMLButtonElement, HeaderActionButtonProps>(
-  ({ className, icon, children, ...props }, ref) => {
-    return (
-      <Button
-        ref={ref}
-        variant="outline"
-        className={cn("header-action-button min-h-[44px] md:min-h-[40px]", className)}
-        {...props}
-      >
-        {icon && (
-          <span className="mr-2 h-4 w-4">
-            {React.isValidElement(icon) ? icon : React.createElement(icon as LucideIcon, { className: "h-4 w-4" })}
-          </span>
-        )}
-        {children}
-      </Button>
-    );
-  }
-);
+export const HeaderActionButton = React.forwardRef<
+  HTMLButtonElement,
+  HeaderActionButtonProps
+>(({ className, icon, children, ...props }, ref) => {
+  return (
+    <Button
+      ref={ref}
+      variant="outline"
+      className={cn(
+        "header-action-button min-h-[44px] md:min-h-[40px]",
+        className,
+      )}
+      {...props}
+    >
+      {icon && (
+        <span className="mr-2 h-4 w-4">
+          {React.isValidElement(icon)
+            ? icon
+            : React.createElement(icon as LucideIcon, { className: "h-4 w-4" })}
+        </span>
+      )}
+      {children}
+    </Button>
+  );
+});
 
 HeaderActionButton.displayName = "HeaderActionButton";
 
@@ -51,12 +57,8 @@ HeaderActionButton.displayName = "HeaderActionButton";
  */
 export const HeaderActionButtonGroup = ({
   children,
-  className
+  className,
 }: {
   children: React.ReactNode;
   className?: string;
-}) => (
-  <div className={cn("flex flex-wrap gap-2", className)}>
-    {children}
-  </div>
-);
+}) => <div className={cn("flex flex-wrap gap-2", className)}>{children}</div>;

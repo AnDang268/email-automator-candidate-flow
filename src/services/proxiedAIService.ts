@@ -1,4 +1,4 @@
-import { BaseService } from './core/BaseService';
+import { BaseService } from "./core/BaseService";
 
 export interface ProxiedAIResponse {
   text: string;
@@ -17,7 +17,7 @@ export interface ProxiedAIRequest {
  */
 export class ProxiedAIService extends BaseService {
   constructor() {
-    super('ProxiedAIService');
+    super("ProxiedAIService");
   }
 
   /**
@@ -27,30 +27,33 @@ export class ProxiedAIService extends BaseService {
     content: string;
     provider?: string;
     model?: string;
-    format?: 'json' | 'text';
+    format?: "json" | "text";
     fallback?: boolean;
   }) {
     return this.execute(
       async () => {
-        const apiUrl = '/api/ai/universal';
-        
+        const apiUrl = "/api/ai/universal";
+
         const response = await fetch(apiUrl, {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify(request),
         });
 
         if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+          throw new Error(
+            errorData.error ||
+              `HTTP ${response.status}: ${response.statusText}`,
+          );
         }
 
         const data = await response.json();
-        
+
         if (!data.success) {
-          throw new Error(data.error || 'AI request failed');
+          throw new Error(data.error || "AI request failed");
         }
 
         return {
@@ -58,11 +61,11 @@ export class ProxiedAIService extends BaseService {
           usage: data.data.usage,
           model: data.model,
           provider: data.provider,
-          fallbackUsed: data.fallbackUsed
+          fallbackUsed: data.fallbackUsed,
         };
       },
-      'makeUniversalRequest',
-      { request }
+      "makeUniversalRequest",
+      { request },
     );
   }
 
@@ -70,48 +73,42 @@ export class ProxiedAIService extends BaseService {
    * Get available providers from backend
    */
   async getAvailableProviders() {
-    return this.execute(
-      async () => {
-        const response = await fetch('/api/ai/providers');
-        
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
+    return this.execute(async () => {
+      const response = await fetch("/api/ai/providers");
 
-        const data = await response.json();
-        
-        if (!data.success) {
-          throw new Error(data.error || 'Failed to get providers');
-        }
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
 
-        return data.data;
-      },
-      'getAvailableProviders'
-    );
+      const data = await response.json();
+
+      if (!data.success) {
+        throw new Error(data.error || "Failed to get providers");
+      }
+
+      return data.data;
+    }, "getAvailableProviders");
   }
 
   /**
    * Get AI service status through proxy
    */
   async getStatus() {
-    return this.execute(
-      async () => {
-        const response = await fetch('/api/ai/status');
-        
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
+    return this.execute(async () => {
+      const response = await fetch("/api/ai/status");
 
-        const data = await response.json();
-        
-        if (!data.success) {
-          throw new Error(data.error || 'Status check failed');
-        }
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
 
-        return data.data;
-      },
-      'getStatus'
-    );
+      const data = await response.json();
+
+      if (!data.success) {
+        throw new Error(data.error || "Status check failed");
+      }
+
+      return data.data;
+    }, "getStatus");
   }
 
   /**
@@ -121,16 +118,16 @@ export class ProxiedAIService extends BaseService {
     return this.execute(
       async () => {
         const prompt = this.buildCVExtractionPrompt(extractedText);
-        
+
         const response = await this.makeUniversalRequest({
           content: prompt,
           provider: preferredProvider,
-          format: 'json',
-          fallback: true
+          format: "json",
+          fallback: true,
         });
 
         if (!response.success || !response.data) {
-          throw new Error(response.error || 'No response from AI service');
+          throw new Error(response.error || "No response from AI service");
         }
 
         const aiResponse = response.data;
@@ -138,12 +135,12 @@ export class ProxiedAIService extends BaseService {
         // Parse JSON response
         try {
           const cleanedResponse = aiResponse.text
-            .replace(/```json\n?/g, '')
-            .replace(/```\n?/g, '')
+            .replace(/```json\n?/g, "")
+            .replace(/```\n?/g, "")
             .trim();
 
           const parsedData = JSON.parse(cleanedResponse);
-          
+
           return {
             candidates: parsedData.candidates || {},
             candidate_profiles: parsedData.candidate_profiles || {},
@@ -155,17 +152,19 @@ export class ProxiedAIService extends BaseService {
               provider: aiResponse.provider,
               model: aiResponse.model,
               fallbackUsed: aiResponse.fallbackUsed,
-              usage: aiResponse.usage
-            }
+              usage: aiResponse.usage,
+            },
           };
-
         } catch (parseError) {
-          console.error('Failed to parse AI response as JSON', { parseError, response: aiResponse.text?.substring(0, 500) });
-          throw new Error('Invalid JSON response from AI service');
+          console.error("Failed to parse AI response as JSON", {
+            parseError,
+            response: aiResponse.text?.substring(0, 500),
+          });
+          throw new Error("Invalid JSON response from AI service");
         }
       },
-      'extractCVData',
-      { textLength: extractedText.length, preferredProvider }
+      "extractCVData",
+      { textLength: extractedText.length, preferredProvider },
     );
   }
 
@@ -174,7 +173,7 @@ export class ProxiedAIService extends BaseService {
    */
   private buildCVExtractionPrompt(extractedText: string): string {
     const cleanedText = extractedText.substring(0, 15000);
-    
+
     return `🤖 EXTRACT CV DATA - STRICT RULES
 
 ⚠️ CRITICAL RULES - READ CAREFULLY:
@@ -252,7 +251,7 @@ export class ProxiedAIService extends BaseService {
 
 📄 CV TEXT:
 ${cleanedText}
-${extractedText.length > 15000 ? `\n⚠️ [CV truncated. Total: ${extractedText.length} chars]` : ''}
+${extractedText.length > 15000 ? `\n⚠️ [CV truncated. Total: ${extractedText.length} chars]` : ""}
 
 Remember: Extract ONLY what exists in CV. DO NOT invent data!`;
   }
@@ -266,12 +265,12 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`;
         const response = await this.makeUniversalRequest({
           content: prompt,
           provider: preferredProvider,
-          format: 'text',
-          fallback: true
+          format: "text",
+          fallback: true,
         });
 
         if (!response.success || !response.data) {
-          throw new Error(response.error || 'ShareLink processing failed');
+          throw new Error(response.error || "ShareLink processing failed");
         }
 
         return {
@@ -279,11 +278,11 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`;
           usage: response.data.usage,
           provider: response.data.provider,
           model: response.data.model,
-          fallbackUsed: response.data.fallbackUsed
+          fallbackUsed: response.data.fallbackUsed,
         };
       },
-      'processShareLinkContent',
-      { promptLength: prompt.length, preferredProvider }
+      "processShareLinkContent",
+      { promptLength: prompt.length, preferredProvider },
     );
   }
 }

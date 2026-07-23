@@ -1,13 +1,21 @@
 import React, { useState } from "react";
 import { HelpCircle } from "lucide-react";
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "./tooltip";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from "./tooltip";
 
 interface HelpTooltipProps {
   content: string;
   className?: string;
 }
 
-export function HelpTooltip({ content, className = "h-3 w-3" }: HelpTooltipProps) {
+export function HelpTooltip({
+  content,
+  className = "h-3 w-3",
+}: HelpTooltipProps) {
   const [open, setOpen] = useState(false);
 
   return (

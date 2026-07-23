@@ -4,46 +4,46 @@
  */
 
 // GenKit approach - Server side only
-import { genkit } from 'genkit';
-import { googleAI } from '@genkit-ai/googleai';
+import { genkit } from "genkit";
+import { googleAI } from "@genkit-ai/googleai";
 
 // Initialize GenKit with Google AI
 const ai = genkit({
   plugins: [googleAI()],
-  model: 'googleai/gemini-1.5-flash',
+  model: "googleai/gemini-1.5-flash",
 });
 
 // Define AI flow
 const extractCVFlow = ai.defineFlow(
   {
-    name: 'extractCV',
+    name: "extractCV",
     inputSchema: z.string(),
     outputSchema: z.object({
       candidates: z.object({}),
-      candidate_profiles: z.object({})
-    })
+      candidate_profiles: z.object({}),
+    }),
   },
   async (cvText) => {
     const prompt = `Extract structured CV data from: ${cvText}`;
-    
+
     const response = await ai.generate({
-      model: 'googleai/gemini-1.5-flash',
+      model: "googleai/gemini-1.5-flash",
       prompt: prompt,
       config: {
         temperature: 0.1,
-        maxOutputTokens: 2048
-      }
+        maxOutputTokens: 2048,
+      },
     });
-    
+
     return JSON.parse(response.text());
-  }
+  },
 );
 
 // Express server using GenKit
-import express from 'express';
+import express from "express";
 const app = express();
 
-app.post('/api/extract-cv', async (req, res) => {
+app.post("/api/extract-cv", async (req, res) => {
   try {
     const { text } = req.body;
     const result = await extractCVFlow(text);

@@ -10,8 +10,8 @@
  * 4. Configure in Admin > Cấu hình > Outlook Calendar
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { AppConfigService } from '../appConfigService';
+import { supabase } from "@/integrations/supabase/client";
+import { AppConfigService } from "../appConfigService";
 import type {
   ICalendarProvider,
   CalendarEvent,
@@ -20,12 +20,12 @@ import type {
   Result,
   CalendarAccountInfo,
   CalendarProviderType,
-} from './types';
+} from "./types";
 
 interface OutlookCalendarEvent {
   subject: string;
   body?: {
-    contentType: 'HTML' | 'Text';
+    contentType: "HTML" | "Text";
     content: string;
   };
   location?: {
@@ -44,22 +44,22 @@ interface OutlookCalendarEvent {
       address: string;
       name?: string;
     };
-    type: 'required' | 'optional';
+    type: "required" | "optional";
   }>;
   isOnlineMeeting?: boolean;
-  onlineMeetingProvider?: 'teamsForBusiness';
+  onlineMeetingProvider?: "teamsForBusiness";
   reminderMinutesBeforeStart?: number;
 }
 
 export class OutlookCalendarService implements ICalendarProvider {
-  readonly providerType: CalendarProviderType = 'outlook';
-  readonly providerName = 'Outlook Calendar';
+  readonly providerType: CalendarProviderType = "outlook";
+  readonly providerName = "Outlook Calendar";
 
   private static SCOPES = [
-    'Calendars.ReadWrite',
-    'Calendars.ReadWrite.Shared',
-    'User.Read',
-    'OnlineMeetings.ReadWrite',
+    "Calendars.ReadWrite",
+    "Calendars.ReadWrite.Shared",
+    "User.Read",
+    "OnlineMeetings.ReadWrite",
   ];
 
   private static configService = AppConfigService.getInstance();
@@ -75,35 +75,42 @@ export class OutlookCalendarService implements ICalendarProvider {
     tenantId: string;
   }> {
     try {
-      const [enabledResult, clientIdResult, clientSecretResult, redirectUriResult, tenantIdResult] =
-        await Promise.all([
-          this.configService.get<boolean>('outlook_calendar.enabled', false),
-          this.configService.get<string>('outlook_calendar.client_id', ''),
-          this.configService.get<string>('outlook_calendar.client_secret', ''),
-          this.configService.get<string>(
-            'outlook_calendar.redirect_uri',
-            `${window.location.origin}/calendar/outlook/callback`
-          ),
-          this.configService.get<string>('outlook_calendar.tenant_id', 'common'),
-        ]);
+      const [
+        enabledResult,
+        clientIdResult,
+        clientSecretResult,
+        redirectUriResult,
+        tenantIdResult,
+      ] = await Promise.all([
+        this.configService.get<boolean>("outlook_calendar.enabled", false),
+        this.configService.get<string>("outlook_calendar.client_id", ""),
+        this.configService.get<string>("outlook_calendar.client_secret", ""),
+        this.configService.get<string>(
+          "outlook_calendar.redirect_uri",
+          `${window.location.origin}/calendar/outlook/callback`,
+        ),
+        this.configService.get<string>("outlook_calendar.tenant_id", "common"),
+      ]);
 
       const enabled = enabledResult.success ? enabledResult.data : false;
-      const clientId = (clientIdResult.success && clientIdResult.data) || '';
-      const clientSecret = (clientSecretResult.success && clientSecretResult.data) || '';
+      const clientId = (clientIdResult.success && clientIdResult.data) || "";
+      const clientSecret =
+        (clientSecretResult.success && clientSecretResult.data) || "";
       const redirectUri =
         (redirectUriResult.success && redirectUriResult.data) ||
         `${window.location.origin}/calendar/outlook/callback`;
-      const tenantId = (tenantIdResult.success && tenantIdResult.data) || 'common';
+      const tenantId =
+        (tenantIdResult.success && tenantIdResult.data) || "common";
 
       return { enabled, clientId, clientSecret, redirectUri, tenantId };
     } catch (error) {
-      console.error('Error loading Outlook Calendar config:', error);
+      console.error("Error loading Outlook Calendar config:", error);
       return {
         enabled: false,
-        clientId: '',
-        clientSecret: '',
+        clientId: "",
+        clientSecret: "",
         redirectUri: `${window.location.origin}/calendar/outlook/callback`,
-        tenantId: 'common',
+        tenantId: "common",
       };
     }
   }
@@ -119,8 +126,8 @@ export class OutlookCalendarService implements ICalendarProvider {
     const config = await OutlookCalendarService.getConfig();
     const missingFields: string[] = [];
 
-    if (!config.clientId) missingFields.push('Client ID (Application ID)');
-    if (!config.clientSecret) missingFields.push('Client Secret');
+    if (!config.clientId) missingFields.push("Client ID (Application ID)");
+    if (!config.clientSecret) missingFields.push("Client Secret");
 
     return {
       configured: missingFields.length === 0,
@@ -136,12 +143,12 @@ export class OutlookCalendarService implements ICalendarProvider {
     const config = await OutlookCalendarService.getConfig();
 
     if (!config.clientId) {
-      console.error('Outlook Calendar Client ID not configured');
-      return '';
+      console.error("Outlook Calendar Client ID not configured");
+      return "";
     }
 
     if (!config.enabled) {
-      console.warn('Outlook Calendar is disabled in system settings');
+      console.warn("Outlook Calendar is disabled in system settings");
     }
 
     // Microsoft OAuth 2.0 endpoint
@@ -150,10 +157,10 @@ export class OutlookCalendarService implements ICalendarProvider {
     const params = new URLSearchParams({
       client_id: config.clientId,
       redirect_uri: config.redirectUri,
-      response_type: 'code',
-      scope: OutlookCalendarService.SCOPES.join(' '),
-      response_mode: 'query',
-      prompt: 'select_account consent',
+      response_type: "code",
+      scope: OutlookCalendarService.SCOPES.join(" "),
+      response_mode: "query",
+      prompt: "select_account consent",
     });
 
     return `${authEndpoint}?${params.toString()}`;
@@ -167,7 +174,7 @@ export class OutlookCalendarService implements ICalendarProvider {
       const config = await OutlookCalendarService.getConfig();
 
       if (!config.clientId || !config.clientSecret) {
-        throw new Error('Outlook Calendar credentials not configured');
+        throw new Error("Outlook Calendar credentials not configured");
       }
 
       const tokenEndpoint = `https://login.microsoftonline.com/${config.tenantId}/oauth2/v2.0/token`;
@@ -177,20 +184,20 @@ export class OutlookCalendarService implements ICalendarProvider {
         client_secret: config.clientSecret,
         code,
         redirect_uri: config.redirectUri,
-        grant_type: 'authorization_code',
-        scope: OutlookCalendarService.SCOPES.join(' '),
+        grant_type: "authorization_code",
+        scope: OutlookCalendarService.SCOPES.join(" "),
       });
 
       const response = await fetch(tokenEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: body.toString(),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error_description || 'Failed to exchange code');
+        throw new Error(data.error_description || "Failed to exchange code");
       }
 
       // Get user info to save email
@@ -201,36 +208,38 @@ export class OutlookCalendarService implements ICalendarProvider {
         data: { user },
       } = await supabase.auth.getUser();
       if (user) {
-        const tokenExpiry = new Date(Date.now() + data.expires_in * 1000).toISOString();
+        const tokenExpiry = new Date(
+          Date.now() + data.expires_in * 1000,
+        ).toISOString();
 
         await Promise.all([
           OutlookCalendarService.configService.set(
             `outlook_calendar.user.${user.id}.access_token`,
-            data.access_token
+            data.access_token,
           ),
           OutlookCalendarService.configService.set(
             `outlook_calendar.user.${user.id}.refresh_token`,
-            data.refresh_token
+            data.refresh_token,
           ),
           OutlookCalendarService.configService.set(
             `outlook_calendar.user.${user.id}.token_expiry`,
-            tokenExpiry
+            tokenExpiry,
           ),
           OutlookCalendarService.configService.set(
             `outlook_calendar.user.${user.id}.email`,
-            userInfo.email
+            userInfo.email,
           ),
           OutlookCalendarService.configService.set(
             `outlook_calendar.user.${user.id}.name`,
-            userInfo.name
+            userInfo.name,
           ),
           OutlookCalendarService.configService.set(
             `outlook_calendar.user.${user.id}.connected`,
-            true
+            true,
           ),
         ]);
 
-        console.log('✅ Outlook Calendar OAuth tokens saved to app_config');
+        console.log("✅ Outlook Calendar OAuth tokens saved to app_config");
       }
 
       return {
@@ -240,10 +249,10 @@ export class OutlookCalendarService implements ICalendarProvider {
         expiresIn: data.expires_in,
       };
     } catch (error) {
-      console.error('Error exchanging code for token:', error);
+      console.error("Error exchanging code for token:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -252,22 +261,22 @@ export class OutlookCalendarService implements ICalendarProvider {
    * Get user info from Microsoft Graph API
    */
   private async getUserInfo(
-    accessToken: string
+    accessToken: string,
   ): Promise<{ email: string; name: string }> {
     try {
-      const response = await fetch('https://graph.microsoft.com/v1.0/me', {
+      const response = await fetch("https://graph.microsoft.com/v1.0/me", {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
 
       const data = await response.json();
 
       return {
-        email: data.userPrincipalName || data.mail || '',
-        name: data.displayName || '',
+        email: data.userPrincipalName || data.mail || "",
+        name: data.displayName || "",
       };
     } catch (error) {
-      console.error('Error getting user info:', error);
-      return { email: '', name: '' };
+      console.error("Error getting user info:", error);
+      return { email: "", name: "" };
     }
   }
 
@@ -281,27 +290,34 @@ export class OutlookCalendarService implements ICalendarProvider {
       } = await supabase.auth.getUser();
       if (!user) return null;
 
-      const [accessTokenResult, refreshTokenResult, tokenExpiryResult] = await Promise.all([
-        OutlookCalendarService.configService.get<string>(
-          `outlook_calendar.user.${user.id}.access_token`,
-          ''
-        ),
-        OutlookCalendarService.configService.get<string>(
-          `outlook_calendar.user.${user.id}.refresh_token`,
-          ''
-        ),
-        OutlookCalendarService.configService.get<string>(
-          `outlook_calendar.user.${user.id}.token_expiry`,
-          ''
-        ),
-      ]);
+      const [accessTokenResult, refreshTokenResult, tokenExpiryResult] =
+        await Promise.all([
+          OutlookCalendarService.configService.get<string>(
+            `outlook_calendar.user.${user.id}.access_token`,
+            "",
+          ),
+          OutlookCalendarService.configService.get<string>(
+            `outlook_calendar.user.${user.id}.refresh_token`,
+            "",
+          ),
+          OutlookCalendarService.configService.get<string>(
+            `outlook_calendar.user.${user.id}.token_expiry`,
+            "",
+          ),
+        ]);
 
-      const accessToken = accessTokenResult.success ? accessTokenResult.data : '';
-      const refreshToken = refreshTokenResult.success ? refreshTokenResult.data : '';
-      const tokenExpiry = tokenExpiryResult.success ? tokenExpiryResult.data : '';
+      const accessToken = accessTokenResult.success
+        ? accessTokenResult.data
+        : "";
+      const refreshToken = refreshTokenResult.success
+        ? refreshTokenResult.data
+        : "";
+      const tokenExpiry = tokenExpiryResult.success
+        ? tokenExpiryResult.data
+        : "";
 
       if (!accessToken || !refreshToken) {
-        console.log('ℹ️ No Outlook OAuth tokens found');
+        console.log("ℹ️ No Outlook OAuth tokens found");
         return null;
       }
 
@@ -321,7 +337,7 @@ export class OutlookCalendarService implements ICalendarProvider {
 
       return null;
     } catch (error) {
-      console.error('Error getting valid access token:', error);
+      console.error("Error getting valid access token:", error);
       return null;
     }
   }
@@ -338,7 +354,7 @@ export class OutlookCalendarService implements ICalendarProvider {
       const config = await OutlookCalendarService.getConfig();
 
       if (!config.clientId || !config.clientSecret) {
-        throw new Error('Outlook Calendar credentials not configured');
+        throw new Error("Outlook Calendar credentials not configured");
       }
 
       const tokenEndpoint = `https://login.microsoftonline.com/${config.tenantId}/oauth2/v2.0/token`;
@@ -347,20 +363,20 @@ export class OutlookCalendarService implements ICalendarProvider {
         client_id: config.clientId,
         client_secret: config.clientSecret,
         refresh_token: refreshToken,
-        grant_type: 'refresh_token',
-        scope: OutlookCalendarService.SCOPES.join(' '),
+        grant_type: "refresh_token",
+        scope: OutlookCalendarService.SCOPES.join(" "),
       });
 
       const response = await fetch(tokenEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: body.toString(),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error_description || 'Failed to refresh token');
+        throw new Error(data.error_description || "Failed to refresh token");
       }
 
       // Update tokens in app_config
@@ -368,20 +384,22 @@ export class OutlookCalendarService implements ICalendarProvider {
         data: { user },
       } = await supabase.auth.getUser();
       if (user) {
-        const tokenExpiry = new Date(Date.now() + data.expires_in * 1000).toISOString();
+        const tokenExpiry = new Date(
+          Date.now() + data.expires_in * 1000,
+        ).toISOString();
 
         await Promise.all([
           OutlookCalendarService.configService.set(
             `outlook_calendar.user.${user.id}.access_token`,
-            data.access_token
+            data.access_token,
           ),
           OutlookCalendarService.configService.set(
             `outlook_calendar.user.${user.id}.token_expiry`,
-            tokenExpiry
+            tokenExpiry,
           ),
         ]);
 
-        console.log('✅ Outlook Calendar OAuth token refreshed');
+        console.log("✅ Outlook Calendar OAuth token refreshed");
       }
 
       return {
@@ -390,7 +408,7 @@ export class OutlookCalendarService implements ICalendarProvider {
         expiresIn: data.expires_in,
       };
     } catch (error) {
-      console.error('Error refreshing access token:', error);
+      console.error("Error refreshing access token:", error);
       return { success: false };
     }
   }
@@ -398,13 +416,16 @@ export class OutlookCalendarService implements ICalendarProvider {
   /**
    * Create event in Outlook Calendar
    */
-  async createEvent(event: CalendarEvent, accountId?: string): Promise<EventResult> {
+  async createEvent(
+    event: CalendarEvent,
+    accountId?: string,
+  ): Promise<EventResult> {
     try {
       const accessToken = await this.getValidAccessToken(accountId);
       if (!accessToken) {
         return {
           success: false,
-          error: 'Not authenticated with Outlook Calendar',
+          error: "Not authenticated with Outlook Calendar",
         };
       }
 
@@ -413,7 +434,7 @@ export class OutlookCalendarService implements ICalendarProvider {
         subject: event.title,
         body: event.description
           ? {
-              contentType: 'HTML',
+              contentType: "HTML",
               content: event.description,
             }
           : undefined,
@@ -425,53 +446,56 @@ export class OutlookCalendarService implements ICalendarProvider {
         start: event.allDay
           ? {
               dateTime: event.startDate,
-              timeZone: 'SE Asia Standard Time', // Vietnam timezone
+              timeZone: "SE Asia Standard Time", // Vietnam timezone
             }
           : {
               dateTime: `${event.startDate}T${event.startTime}:00`,
-              timeZone: 'SE Asia Standard Time',
+              timeZone: "SE Asia Standard Time",
             },
         end: event.allDay
           ? {
               dateTime: event.endDate,
-              timeZone: 'SE Asia Standard Time',
+              timeZone: "SE Asia Standard Time",
             }
           : {
               dateTime: `${event.endDate}T${event.endTime}:00`,
-              timeZone: 'SE Asia Standard Time',
+              timeZone: "SE Asia Standard Time",
             },
         attendees: event.attendees?.map((a) => ({
           emailAddress: {
             address: a.email,
             name: a.name,
           },
-          type: 'required' as const,
+          type: "required" as const,
         })),
         reminderMinutesBeforeStart: event.reminders?.[0]?.minutesBefore || 15,
       };
 
       // Add Microsoft Teams meeting if requested
-      if (event.meetingLink?.includes('teams.microsoft.com')) {
+      if (event.meetingLink?.includes("teams.microsoft.com")) {
         outlookEvent.isOnlineMeeting = true;
-        outlookEvent.onlineMeetingProvider = 'teamsForBusiness';
+        outlookEvent.onlineMeetingProvider = "teamsForBusiness";
       }
 
-      const response = await fetch('https://graph.microsoft.com/v1.0/me/calendar/events', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
+      const response = await fetch(
+        "https://graph.microsoft.com/v1.0/me/calendar/events",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(outlookEvent),
         },
-        body: JSON.stringify(outlookEvent),
-      });
+      );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error?.message || 'Failed to create event');
+        throw new Error(data.error?.message || "Failed to create event");
       }
 
-      console.log('✅ Event created in Outlook Calendar:', data.id);
+      console.log("✅ Event created in Outlook Calendar:", data.id);
 
       return {
         success: true,
@@ -479,10 +503,10 @@ export class OutlookCalendarService implements ICalendarProvider {
         htmlLink: data.webLink,
       };
     } catch (error) {
-      console.error('Error creating Outlook Calendar event:', error);
+      console.error("Error creating Outlook Calendar event:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -493,14 +517,14 @@ export class OutlookCalendarService implements ICalendarProvider {
   async updateEvent(
     eventId: string,
     event: Partial<CalendarEvent>,
-    accountId?: string
+    accountId?: string,
   ): Promise<Result> {
     try {
       const accessToken = await this.getValidAccessToken(accountId);
       if (!accessToken) {
         return {
           success: false,
-          error: 'Not authenticated with Outlook Calendar',
+          error: "Not authenticated with Outlook Calendar",
         };
       }
 
@@ -509,7 +533,7 @@ export class OutlookCalendarService implements ICalendarProvider {
       if (event.title) outlookEvent.subject = event.title;
       if (event.description) {
         outlookEvent.body = {
-          contentType: 'HTML',
+          contentType: "HTML",
           content: event.description,
         };
       }
@@ -522,42 +546,42 @@ export class OutlookCalendarService implements ICalendarProvider {
       if (event.startDate && event.startTime) {
         outlookEvent.start = {
           dateTime: `${event.startDate}T${event.startTime}:00`,
-          timeZone: 'SE Asia Standard Time',
+          timeZone: "SE Asia Standard Time",
         };
       }
 
       if (event.endDate && event.endTime) {
         outlookEvent.end = {
           dateTime: `${event.endDate}T${event.endTime}:00`,
-          timeZone: 'SE Asia Standard Time',
+          timeZone: "SE Asia Standard Time",
         };
       }
 
       const response = await fetch(
         `https://graph.microsoft.com/v1.0/me/calendar/events/${eventId}`,
         {
-          method: 'PATCH',
+          method: "PATCH",
           headers: {
             Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify(outlookEvent),
-        }
+        },
       );
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error?.message || 'Failed to update event');
+        throw new Error(data.error?.message || "Failed to update event");
       }
 
-      console.log('✅ Event updated in Outlook Calendar:', eventId);
+      console.log("✅ Event updated in Outlook Calendar:", eventId);
 
       return { success: true };
     } catch (error) {
-      console.error('Error updating Outlook Calendar event:', error);
+      console.error("Error updating Outlook Calendar event:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -571,33 +595,33 @@ export class OutlookCalendarService implements ICalendarProvider {
       if (!accessToken) {
         return {
           success: false,
-          error: 'Not authenticated with Outlook Calendar',
+          error: "Not authenticated with Outlook Calendar",
         };
       }
 
       const response = await fetch(
         `https://graph.microsoft.com/v1.0/me/calendar/events/${eventId}`,
         {
-          method: 'DELETE',
+          method: "DELETE",
           headers: {
             Authorization: `Bearer ${accessToken}`,
           },
-        }
+        },
       );
 
       if (!response.ok && response.status !== 404) {
         const data = await response.json();
-        throw new Error(data.error?.message || 'Failed to delete event');
+        throw new Error(data.error?.message || "Failed to delete event");
       }
 
-      console.log('✅ Event deleted from Outlook Calendar:', eventId);
+      console.log("✅ Event deleted from Outlook Calendar:", eventId);
 
       return { success: true };
     } catch (error) {
-      console.error('Error deleting Outlook Calendar event:', error);
+      console.error("Error deleting Outlook Calendar event:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -617,14 +641,15 @@ export class OutlookCalendarService implements ICalendarProvider {
       } = await supabase.auth.getUser();
       if (!user) return false;
 
-      const connectedResult = await OutlookCalendarService.configService.get<boolean>(
-        `outlook_calendar.user.${user.id}.connected`,
-        false
-      );
+      const connectedResult =
+        await OutlookCalendarService.configService.get<boolean>(
+          `outlook_calendar.user.${user.id}.connected`,
+          false,
+        );
 
       return connectedResult.success && connectedResult.data === true;
     } catch (error) {
-      console.error('Error checking Outlook Calendar connection:', error);
+      console.error("Error checking Outlook Calendar connection:", error);
       return false;
     }
   }
@@ -644,34 +669,34 @@ export class OutlookCalendarService implements ICalendarProvider {
       await Promise.all([
         OutlookCalendarService.configService.set(
           `outlook_calendar.user.${user.id}.access_token`,
-          ''
+          "",
         ),
         OutlookCalendarService.configService.set(
           `outlook_calendar.user.${user.id}.refresh_token`,
-          ''
+          "",
         ),
         OutlookCalendarService.configService.set(
           `outlook_calendar.user.${user.id}.token_expiry`,
-          ''
+          "",
         ),
         OutlookCalendarService.configService.set(
           `outlook_calendar.user.${user.id}.email`,
-          ''
+          "",
         ),
         OutlookCalendarService.configService.set(
           `outlook_calendar.user.${user.id}.name`,
-          ''
+          "",
         ),
         OutlookCalendarService.configService.set(
           `outlook_calendar.user.${user.id}.connected`,
-          false
+          false,
         ),
       ]);
 
-      console.log('✅ Outlook Calendar disconnected');
+      console.log("✅ Outlook Calendar disconnected");
       return { success: true };
     } catch (error) {
-      console.error('Error disconnecting Outlook Calendar:', error);
+      console.error("Error disconnecting Outlook Calendar:", error);
       return { success: false };
     }
   }
@@ -689,20 +714,20 @@ export class OutlookCalendarService implements ICalendarProvider {
       const [emailResult, nameResult, connectedResult] = await Promise.all([
         OutlookCalendarService.configService.get<string>(
           `outlook_calendar.user.${user.id}.email`,
-          ''
+          "",
         ),
         OutlookCalendarService.configService.get<string>(
           `outlook_calendar.user.${user.id}.name`,
-          ''
+          "",
         ),
         OutlookCalendarService.configService.get<boolean>(
           `outlook_calendar.user.${user.id}.connected`,
-          false
+          false,
         ),
       ]);
 
-      const email = emailResult.success ? emailResult.data : '';
-      const name = nameResult.success ? nameResult.data : '';
+      const email = emailResult.success ? emailResult.data : "";
+      const name = nameResult.success ? nameResult.data : "";
       const connected = connectedResult.success ? connectedResult.data : false;
 
       if (!connected || !email) return [];
@@ -710,7 +735,7 @@ export class OutlookCalendarService implements ICalendarProvider {
       return [
         {
           id: `outlook-${user.id}`,
-          provider: 'outlook',
+          provider: "outlook",
           email,
           name,
           isDefault: true, // Single account for now
@@ -718,7 +743,7 @@ export class OutlookCalendarService implements ICalendarProvider {
         },
       ];
     } catch (error) {
-      console.error('Error listing Outlook accounts:', error);
+      console.error("Error listing Outlook accounts:", error);
       return [];
     }
   }

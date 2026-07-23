@@ -11,7 +11,7 @@ interface BrandingHeaderProps {
 export const BrandingHeader: React.FC<BrandingHeaderProps> = ({
   companyId,
   badgeText = "Ban Giám Đốc",
-  className = ""
+  className = "",
 }) => {
   // Fetch company info dynamically from database
   const { data: companyInfo } = useQuery({
@@ -38,16 +38,19 @@ export const BrandingHeader: React.FC<BrandingHeaderProps> = ({
       // Final fallback if no database record exists
       return {
         company_name: "KIÊN THÀNH TÍN",
-        company_logo_url: "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png",
+        company_logo_url:
+          "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png",
       };
-    }
+    },
   });
 
   const logoUrl = companyInfo?.company_logo_url || companyInfo?.logo_url;
   const companyName = companyInfo?.company_name || "KIÊN THÀNH TÍN";
 
   return (
-    <header className={`relative z-10 w-full max-w-2xl mx-auto px-4 pt-6 flex items-center justify-between border-b border-slate-200/40 pb-4 ${className}`}>
+    <header
+      className={`relative z-10 w-full max-w-2xl mx-auto px-4 pt-6 flex items-center justify-between border-b border-slate-200/40 pb-4 ${className}`}
+    >
       <div className="flex items-center gap-4">
         {logoUrl && (
           <img
@@ -55,7 +58,8 @@ export const BrandingHeader: React.FC<BrandingHeaderProps> = ({
             alt="Logo"
             className="h-11 w-auto object-contain max-w-[180px] transition-all duration-300 drop-shadow-sm"
             onError={(e) => {
-              (e.target as HTMLImageElement).src = "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png";
+              (e.target as HTMLImageElement).src =
+                "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png";
             }}
           />
         )}

@@ -8,34 +8,40 @@
  * - Sync with Google Calendar
  */
 
-import { useState, useEffect } from 'react';
-import { Plus, Filter, RefreshCw, Settings, Share2, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useTranslation } from 'react-i18next';
+import { useState, useEffect } from "react";
 import {
-  Card,
-  CardDescription,
-  CardHeader,
-} from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+  Plus,
+  Filter,
+  RefreshCw,
+  Settings,
+  Share2,
+  Loader2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
+import { Card, CardDescription, CardHeader } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { CalendarEventService, CalendarEvent } from '@/services/calendarEventService';
-import { GoogleCalendarService } from '@/services/googleCalendarService';
-import { useToast } from '@/hooks/use-toast';
-import CreateEventDialog from '@/components/calendar/CreateEventDialog';
-import MonthView from '@/components/calendar/MonthView';
-import WeekView from '@/components/calendar/WeekView';
-import DayView from '@/components/calendar/DayView';
-import EventsList from '@/components/calendar/EventsList';
-import GoogleCalendarSettings from '@/components/calendar/GoogleCalendarSettings';
-import EventDetailDialog from '@/components/calendar/EventDetailDialog';
-import { CalendarSharingDialog } from '@/components/calendar/CalendarSharingDialog';
+} from "@/components/ui/select";
+import {
+  CalendarEventService,
+  CalendarEvent,
+} from "@/services/calendarEventService";
+import { GoogleCalendarService } from "@/services/googleCalendarService";
+import { useToast } from "@/hooks/use-toast";
+import CreateEventDialog from "@/components/calendar/CreateEventDialog";
+import MonthView from "@/components/calendar/MonthView";
+import WeekView from "@/components/calendar/WeekView";
+import DayView from "@/components/calendar/DayView";
+import EventsList from "@/components/calendar/EventsList";
+import GoogleCalendarSettings from "@/components/calendar/GoogleCalendarSettings";
+import EventDetailDialog from "@/components/calendar/EventDetailDialog";
+import { CalendarSharingDialog } from "@/components/calendar/CalendarSharingDialog";
 import { usePermissions } from "@/hooks/usePermissions";
 import { PageHeader } from "@/components/ui/responsive-layout";
 
@@ -43,13 +49,13 @@ export default function CalendarPage() {
   const { toast } = useToast();
   const { can } = usePermissions();
   const { t, i18n } = useTranslation();
-  const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
+  const locale = i18n.language === "en" ? "en-US" : "vi-VN";
 
   // State
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [eventTypes, setEventTypes] = useState<any[]>([]);
-  const [selectedEventType, setSelectedEventType] = useState<string>('all');
-  const [view, setView] = useState<'month' | 'week' | 'day' | 'list'>('month');
+  const [selectedEventType, setSelectedEventType] = useState<string>("all");
+  const [view, setView] = useState<"month" | "week" | "day" | "list">("month");
   const [currentDate, setCurrentDate] = useState(new Date());
   const [loading, setLoading] = useState(true);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -59,7 +65,9 @@ export default function CalendarPage() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
-  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(
+    null,
+  );
   const [eventDetailDialogOpen, setEventDetailDialogOpen] = useState(false);
   const [isSyncingEvaluations, setIsSyncingEvaluations] = useState(false);
 
@@ -87,11 +95,11 @@ export default function CalendarPage() {
       // Load events
       await loadEvents();
     } catch (error) {
-      console.error('Error loading calendar data:', error);
+      console.error("Error loading calendar data:", error);
       toast({
-        title: t('calendar.errorLoading'),
-        description: t('calendar.errorLoadingDesc'),
-        variant: 'destructive',
+        title: t("calendar.errorLoading"),
+        description: t("calendar.errorLoadingDesc"),
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -106,7 +114,7 @@ export default function CalendarPage() {
       const filter: any = {};
 
       // Filter by event type
-      if (selectedEventType !== 'all') {
+      if (selectedEventType !== "all") {
         filter.event_type = selectedEventType;
       }
 
@@ -118,7 +126,7 @@ export default function CalendarPage() {
       const loadedEvents = await CalendarEventService.getEvents(filter);
       setEvents(loadedEvents);
     } catch (error) {
-      console.error('Error loading events:', error);
+      console.error("Error loading events:", error);
     }
   };
 
@@ -130,27 +138,27 @@ export default function CalendarPage() {
     const month = currentDate.getMonth();
     const date = currentDate.getDate();
 
-    if (view === 'month') {
+    if (view === "month") {
       // First and last day of month
       const firstDay = new Date(year, month, 1);
       const lastDay = new Date(year, month + 1, 0);
       return {
-        start_date: firstDay.toISOString().split('T')[0],
-        end_date: lastDay.toISOString().split('T')[0],
+        start_date: firstDay.toISOString().split("T")[0],
+        end_date: lastDay.toISOString().split("T")[0],
       };
-    } else if (view === 'week') {
+    } else if (view === "week") {
       // Current week (Monday to Sunday)
       const firstDay = new Date(currentDate);
       firstDay.setDate(date - currentDate.getDay() + 1);
       const lastDay = new Date(firstDay);
       lastDay.setDate(firstDay.getDate() + 6);
       return {
-        start_date: firstDay.toISOString().split('T')[0],
-        end_date: lastDay.toISOString().split('T')[0],
+        start_date: firstDay.toISOString().split("T")[0],
+        end_date: lastDay.toISOString().split("T")[0],
       };
-    } else if (view === 'day') {
+    } else if (view === "day") {
       // Current day only
-      const dayStr = currentDate.toISOString().split('T')[0];
+      const dayStr = currentDate.toISOString().split("T")[0];
       return {
         start_date: dayStr,
         end_date: dayStr,
@@ -161,8 +169,8 @@ export default function CalendarPage() {
       const futureDate = new Date();
       futureDate.setDate(today.getDate() + 30);
       return {
-        start_date: today.toISOString().split('T')[0],
-        end_date: futureDate.toISOString().split('T')[0],
+        start_date: today.toISOString().split("T")[0],
+        end_date: futureDate.toISOString().split("T")[0],
       };
     }
   };
@@ -210,8 +218,8 @@ export default function CalendarPage() {
     // Reload events from database to ensure we have the latest data
     await loadEvents();
     toast({
-      title: t('common.success'),
-      description: t('calendar.eventCreated'),
+      title: t("common.success"),
+      description: t("calendar.eventCreated"),
     });
   };
 
@@ -222,8 +230,8 @@ export default function CalendarPage() {
     // Reload events from database to ensure we have the latest data
     await loadEvents();
     toast({
-      title: t('common.success'),
-      description: t('calendar.eventUpdated'),
+      title: t("common.success"),
+      description: t("calendar.eventUpdated"),
     });
   };
 
@@ -234,8 +242,8 @@ export default function CalendarPage() {
     // Reload events from database to ensure we have the latest data
     await loadEvents();
     toast({
-      title: t('common.success'),
-      description: t('calendar.eventDeleted'),
+      title: t("common.success"),
+      description: t("calendar.eventDeleted"),
     });
   };
 
@@ -244,11 +252,11 @@ export default function CalendarPage() {
    */
   const goToPrevious = () => {
     const newDate = new Date(currentDate);
-    if (view === 'month') {
+    if (view === "month") {
       newDate.setMonth(newDate.getMonth() - 1);
-    } else if (view === 'week') {
+    } else if (view === "week") {
       newDate.setDate(newDate.getDate() - 7);
-    } else if (view === 'day') {
+    } else if (view === "day") {
       newDate.setDate(newDate.getDate() - 1);
     }
     setCurrentDate(newDate);
@@ -259,11 +267,11 @@ export default function CalendarPage() {
    */
   const goToNext = () => {
     const newDate = new Date(currentDate);
-    if (view === 'month') {
+    if (view === "month") {
       newDate.setMonth(newDate.getMonth() + 1);
-    } else if (view === 'week') {
+    } else if (view === "week") {
       newDate.setDate(newDate.getDate() + 7);
-    } else if (view === 'day') {
+    } else if (view === "day") {
       newDate.setDate(newDate.getDate() + 1);
     }
     setCurrentDate(newDate);
@@ -304,31 +312,33 @@ export default function CalendarPage() {
 
       if (result.synced > 0) {
         toast({
-          title: `✅ ${t('calendar.syncSuccess')}`,
-          description: t('calendar.syncSuccessDesc', { count: result.synced }),
+          title: `✅ ${t("calendar.syncSuccess")}`,
+          description: t("calendar.syncSuccessDesc", { count: result.synced }),
         });
         // Reload events to show new ones
         await loadEvents();
       } else if (result.synced === 0 && result.failed === 0) {
         toast({
-          title: `ℹ️ ${t('calendar.syncNoNew')}`,
-          description: t('calendar.syncNoNewDesc'),
+          title: `ℹ️ ${t("calendar.syncNoNew")}`,
+          description: t("calendar.syncNoNewDesc"),
         });
       }
 
       if (result.failed > 0) {
         toast({
-          title: `⚠️ ${t('calendar.syncSomeFailed')}`,
-          description: t('calendar.syncSomeFailedDesc', { count: result.failed }),
-          variant: 'destructive',
+          title: `⚠️ ${t("calendar.syncSomeFailed")}`,
+          description: t("calendar.syncSomeFailedDesc", {
+            count: result.failed,
+          }),
+          variant: "destructive",
         });
       }
     } catch (error) {
-      console.error('Error syncing evaluations:', error);
+      console.error("Error syncing evaluations:", error);
       toast({
-        title: `❌ ${t('calendar.syncFailed')}`,
-        description: t('calendar.syncFailedDesc'),
-        variant: 'destructive',
+        title: `❌ ${t("calendar.syncFailed")}`,
+        description: t("calendar.syncFailedDesc"),
+        variant: "destructive",
       });
     } finally {
       setIsSyncingEvaluations(false);
@@ -339,11 +349,11 @@ export default function CalendarPage() {
     <div className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden">
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
-          title={t('calendar.title')}
-          description={t('calendar.titleDesc')}
+          title={t("calendar.title")}
+          description={t("calendar.titleDesc")}
           breadcrumbs={[
-            { label: t('sidebar.menu.Dashboard', 'Dashboard'), href: "/" },
-            { label: t('calendar.title', 'Lịch'), href: "/calendar" }
+            { label: t("sidebar.menu.Dashboard", "Dashboard"), href: "/" },
+            { label: t("calendar.title", "Lịch"), href: "/calendar" },
           ]}
           actions={
             <div className="flex items-center gap-2">
@@ -358,7 +368,7 @@ export default function CalendarPage() {
                 ) : (
                   <RefreshCw className="w-4 h-4 mr-2" />
                 )}
-                {t('calendar.syncBtn')}
+                {t("calendar.syncBtn")}
               </Button>
 
               <Button
@@ -367,7 +377,7 @@ export default function CalendarPage() {
                 onClick={() => setSharingDialogOpen(true)}
               >
                 <Share2 className="w-4 h-4 mr-2" />
-                {t('calendar.shareBtn')}
+                {t("calendar.shareBtn")}
               </Button>
 
               <Button
@@ -376,13 +386,13 @@ export default function CalendarPage() {
                 onClick={() => setSettingsDialogOpen(true)}
               >
                 <Settings className="w-4 h-4 mr-2" />
-                {t('calendar.googleBtn')}
+                {t("calendar.googleBtn")}
               </Button>
 
               {can.addCalendarEvent() && (
                 <Button onClick={() => setCreateDialogOpen(true)}>
                   <Plus className="w-4 h-4 mr-2" />
-                  {t('calendar.createBtn')}
+                  {t("calendar.createBtn")}
                 </Button>
               )}
             </div>
@@ -398,182 +408,190 @@ export default function CalendarPage() {
               <CardHeader className="py-3">
                 <CardDescription className="flex items-center gap-2">
                   <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                  {t('calendar.connectedGoogle')}
+                  {t("calendar.connectedGoogle")}
                 </CardDescription>
               </CardHeader>
             </Card>
           )}
 
-      {/* Filters and Navigation */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            {/* Date Navigation */}
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={goToPrevious}>
-                ←
-              </Button>
-              <Button variant="outline" size="sm" onClick={goToToday}>
-                {t('calendar.todayBtn')}
-              </Button>
-              <Button variant="outline" size="sm" onClick={goToNext}>
-                →
-              </Button>
+          {/* Filters and Navigation */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                {/* Date Navigation */}
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" onClick={goToPrevious}>
+                    ←
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={goToToday}>
+                    {t("calendar.todayBtn")}
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={goToNext}>
+                    →
+                  </Button>
 
-              <div className="ml-4 font-semibold">
-                {view === 'month' &&
-                  currentDate.toLocaleDateString(locale, {
-                    month: 'long',
-                    year: 'numeric',
-                  })}
-                {view === 'week' &&
-                  (i18n.language === 'en' 
-                    ? `Week ${Math.ceil(currentDate.getDate() / 7)}, ${currentDate.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}`
-                    : `Tuần ${Math.ceil(currentDate.getDate() / 7)}, ${currentDate.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}`
-                  )}
-                {view === 'day' &&
-                  currentDate.toLocaleDateString(locale, {
-                    weekday: 'long',
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  })}
-                {view === 'list' && t('calendar.upcomingEvents')}
+                  <div className="ml-4 font-semibold">
+                    {view === "month" &&
+                      currentDate.toLocaleDateString(locale, {
+                        month: "long",
+                        year: "numeric",
+                      })}
+                    {view === "week" &&
+                      (i18n.language === "en"
+                        ? `Week ${Math.ceil(currentDate.getDate() / 7)}, ${currentDate.toLocaleDateString(locale, { month: "long", year: "numeric" })}`
+                        : `Tuần ${Math.ceil(currentDate.getDate() / 7)}, ${currentDate.toLocaleDateString(locale, { month: "long", year: "numeric" })}`)}
+                    {view === "day" &&
+                      currentDate.toLocaleDateString(locale, {
+                        weekday: "long",
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                      })}
+                    {view === "list" && t("calendar.upcomingEvents")}
+                  </div>
+                </div>
+
+                {/* Filters */}
+                <div className="flex items-center gap-2">
+                  <Select
+                    value={selectedEventType}
+                    onValueChange={setSelectedEventType}
+                  >
+                    <SelectTrigger className="w-[200px]">
+                      <Filter className="w-4 h-4 mr-2" />
+                      <SelectValue placeholder={t("calendar.eventType")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("calendar.all")}</SelectItem>
+                      {eventTypes.map((type) => (
+                        <SelectItem key={type.id} value={type.code}>
+                          {type.icon} {type.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={loadEvents}
+                    disabled={loading}
+                  >
+                    <RefreshCw
+                      className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
+                    />
+                  </Button>
+                </div>
               </div>
-            </div>
+            </CardHeader>
+          </Card>
 
-            {/* Filters */}
-            <div className="flex items-center gap-2">
-              <Select
-                value={selectedEventType}
-                onValueChange={setSelectedEventType}
-              >
-                <SelectTrigger className="w-[200px]">
-                  <Filter className="w-4 h-4 mr-2" />
-                  <SelectValue placeholder={t('calendar.eventType')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t('calendar.all')}</SelectItem>
-                  {eventTypes.map((type) => (
-                    <SelectItem key={type.id} value={type.code}>
-                      {type.icon} {type.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          {/* Calendar Views */}
+          <Tabs value={view} onValueChange={(v) => setView(v as any)}>
+            <TabsList className="grid w-full max-w-md grid-cols-4">
+              <TabsTrigger value="month">{t("calendar.viewMonth")}</TabsTrigger>
+              <TabsTrigger value="week">{t("calendar.viewWeek")}</TabsTrigger>
+              <TabsTrigger value="day">{t("calendar.viewDay")}</TabsTrigger>
+              <TabsTrigger value="list">{t("calendar.viewList")}</TabsTrigger>
+            </TabsList>
 
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={loadEvents}
-                disabled={loading}
-              >
-                <RefreshCw
-                  className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`}
-                />
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
+            <TabsContent value="month" className="mt-6">
+              <MonthView
+                currentDate={currentDate}
+                events={events}
+                onEventClick={handleEventClick}
+                onDateClick={(date) => handleDateClick(date)}
+              />
+            </TabsContent>
 
-      {/* Calendar Views */}
-      <Tabs value={view} onValueChange={(v) => setView(v as any)}>
-        <TabsList className="grid w-full max-w-md grid-cols-4">
-          <TabsTrigger value="month">{t('calendar.viewMonth')}</TabsTrigger>
-          <TabsTrigger value="week">{t('calendar.viewWeek')}</TabsTrigger>
-          <TabsTrigger value="day">{t('calendar.viewDay')}</TabsTrigger>
-          <TabsTrigger value="list">{t('calendar.viewList')}</TabsTrigger>
-        </TabsList>
+            <TabsContent value="week" className="mt-6">
+              <WeekView
+                currentDate={currentDate}
+                events={events}
+                onEventClick={handleEventClick}
+                onDateClick={(date) => handleDateClick(date)}
+              />
+            </TabsContent>
 
-        <TabsContent value="month" className="mt-6">
-          <MonthView
-            currentDate={currentDate}
-            events={events}
-            onEventClick={handleEventClick}
-            onDateClick={(date) => handleDateClick(date)}
+            <TabsContent value="day" className="mt-6">
+              <DayView
+                currentDate={currentDate}
+                events={events}
+                onEventClick={handleEventClick}
+                onTimeSlotClick={(date, time) =>
+                  handleTimeSlotClick(date, time)
+                }
+              />
+            </TabsContent>
+
+            <TabsContent value="list" className="mt-6">
+              <EventsList
+                events={events}
+                onEventClick={handleEventClick}
+                onEventUpdated={handleEventUpdated}
+                onEventDeleted={handleEventDeleted}
+                onEventEdit={handleEventEditFromDetail}
+              />
+            </TabsContent>
+          </Tabs>
+
+          {/* Dialogs */}
+          <CreateEventDialog
+            open={createDialogOpen}
+            onOpenChange={(open) => {
+              setCreateDialogOpen(open);
+              if (!open) {
+                setSelectedDate(null);
+                setSelectedTime(null);
+                setEditingEvent(null);
+              }
+            }}
+            onEventCreated={handleEventCreated}
+            existingEvents={events}
+            initialEvent={
+              editingEvent ||
+              (selectedDate
+                ? {
+                    start_date: selectedDate.toISOString().split("T")[0],
+                    end_date: selectedDate.toISOString().split("T")[0],
+                    start_time: selectedTime || "09:00",
+                    end_time: selectedTime
+                      ? (() => {
+                          const [hours, minutes] = selectedTime
+                            .split(":")
+                            .map(Number);
+                          const endTime = new Date();
+                          endTime.setHours(hours + 1, minutes);
+                          return endTime.toTimeString().slice(0, 5);
+                        })()
+                      : "10:00",
+                  }
+                : undefined)
+            }
           />
-        </TabsContent>
 
-        <TabsContent value="week" className="mt-6">
-          <WeekView
-            currentDate={currentDate}
-            events={events}
-            onEventClick={handleEventClick}
-            onDateClick={(date) => handleDateClick(date)}
+          <GoogleCalendarSettings
+            open={settingsDialogOpen}
+            onOpenChange={setSettingsDialogOpen}
+            onConnectionChanged={handleGoogleConnectionChanged}
           />
-        </TabsContent>
 
-        <TabsContent value="day" className="mt-6">
-          <DayView
-            currentDate={currentDate}
-            events={events}
-            onEventClick={handleEventClick}
-            onTimeSlotClick={(date, time) => handleTimeSlotClick(date, time)}
-          />
-        </TabsContent>
-
-        <TabsContent value="list" className="mt-6">
-          <EventsList
-            events={events}
-            onEventClick={handleEventClick}
-            onEventUpdated={handleEventUpdated}
-            onEventDeleted={handleEventDeleted}
+          <EventDetailDialog
+            open={eventDetailDialogOpen}
+            onOpenChange={setEventDetailDialogOpen}
+            event={selectedEvent}
             onEventEdit={handleEventEditFromDetail}
+            onEventDeleted={() => {
+              handleEventDeleted();
+              setEventDetailDialogOpen(false);
+            }}
           />
-        </TabsContent>
-      </Tabs>
 
-      {/* Dialogs */}
-      <CreateEventDialog
-        open={createDialogOpen}
-        onOpenChange={(open) => {
-          setCreateDialogOpen(open);
-          if (!open) {
-            setSelectedDate(null);
-            setSelectedTime(null);
-            setEditingEvent(null);
-          }
-        }}
-        onEventCreated={handleEventCreated}
-        existingEvents={events}
-        initialEvent={editingEvent || (selectedDate ? {
-          start_date: selectedDate.toISOString().split('T')[0],
-          end_date: selectedDate.toISOString().split('T')[0],
-          start_time: selectedTime || '09:00',
-          end_time: selectedTime ? 
-            (() => {
-              const [hours, minutes] = selectedTime.split(':').map(Number);
-              const endTime = new Date();
-              endTime.setHours(hours + 1, minutes);
-              return endTime.toTimeString().slice(0, 5);
-            })()
-            : '10:00'
-        } : undefined)}
-      />
-
-      <GoogleCalendarSettings
-        open={settingsDialogOpen}
-        onOpenChange={setSettingsDialogOpen}
-        onConnectionChanged={handleGoogleConnectionChanged}
-      />
-
-      <EventDetailDialog
-        open={eventDetailDialogOpen}
-        onOpenChange={setEventDetailDialogOpen}
-        event={selectedEvent}
-        onEventEdit={handleEventEditFromDetail}
-        onEventDeleted={() => {
-          handleEventDeleted();
-          setEventDetailDialogOpen(false);
-        }}
-      />
-
-      <CalendarSharingDialog
-        open={sharingDialogOpen}
-        onOpenChange={setSharingDialogOpen}
-        onShared={loadEvents}
-      />
+          <CalendarSharingDialog
+            open={sharingDialogOpen}
+            onOpenChange={setSharingDialogOpen}
+            onShared={loadEvents}
+          />
         </div>
       </div>
     </div>

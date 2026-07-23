@@ -1,17 +1,22 @@
-export type UserResourceType = 
-  | 'HARDWARE_DEVICE' 
-  | 'EMAIL_ACCOUNT' 
-  | 'SYSTEM_ACCESS' 
-  | 'SOFTWARE_LICENSE' 
-  | 'VPN_ACCESS' 
-  | 'CLOUD_SERVICE' 
-  | 'DATABASE_ACCESS' 
-  | 'APPLICATION_ACCESS' 
-  | 'OTHER';
+export type UserResourceType =
+  | "HARDWARE_DEVICE"
+  | "EMAIL_ACCOUNT"
+  | "SYSTEM_ACCESS"
+  | "SOFTWARE_LICENSE"
+  | "VPN_ACCESS"
+  | "CLOUD_SERVICE"
+  | "DATABASE_ACCESS"
+  | "APPLICATION_ACCESS"
+  | "OTHER";
 
-export type UserResourceStatus = 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'REVOKED' | 'PENDING';
+export type UserResourceStatus =
+  | "ACTIVE"
+  | "INACTIVE"
+  | "EXPIRED"
+  | "REVOKED"
+  | "PENDING";
 
-export type HandoverStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'NA';
+export type HandoverStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "NA";
 
 export interface UserResource {
   id: string;

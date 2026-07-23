@@ -1,27 +1,36 @@
 /**
  * 🔔 Push Notification Settings Component
- * 
+ *
  * Allows users to enable/disable push notifications for Wiki updates
  * - Request permission
  * - Subscribe/unsubscribe
  * - Show current status
  */
 
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Bell, BellOff, Smartphone, Monitor, Check, X, AlertCircle } from 'lucide-react';
-import { webPushService } from '@/services/webPushService';
-import { useToast } from '@/hooks/use-toast';
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Bell,
+  BellOff,
+  Smartphone,
+  Monitor,
+  Check,
+  X,
+  AlertCircle,
+} from "lucide-react";
+import { webPushService } from "@/services/webPushService";
+import { useToast } from "@/hooks/use-toast";
 
 export default function PushNotificationSettings() {
   const { toast } = useToast();
   const [isSupported, setIsSupported] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
-  const [permission, setPermission] = useState<NotificationPermission>('default');
+  const [permission, setPermission] =
+    useState<NotificationPermission>("default");
   const [loading, setLoading] = useState(false);
-  const [deviceType, setDeviceType] = useState<'mobile' | 'desktop'>('desktop');
+  const [deviceType, setDeviceType] = useState<"mobile" | "desktop">("desktop");
 
   useEffect(() => {
     checkSupport();
@@ -44,7 +53,7 @@ export default function PushNotificationSettings() {
 
   const detectDevice = () => {
     const isMobile = /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent);
-    setDeviceType(isMobile ? 'mobile' : 'desktop');
+    setDeviceType(isMobile ? "mobile" : "desktop");
   };
 
   const handleSubscribe = async () => {
@@ -56,11 +65,11 @@ export default function PushNotificationSettings() {
         throw new Error(permResult.error);
       }
 
-      if (permResult.data === 'denied') {
+      if (permResult.data === "denied") {
         toast({
           title: "Quyền bị từ chối",
           description: "Vui lòng bật thông báo trong cài đặt trình duyệt",
-          variant: "destructive"
+          variant: "destructive",
         });
         return;
       }
@@ -69,21 +78,21 @@ export default function PushNotificationSettings() {
       const subResult = await webPushService.subscribe();
       if (subResult.success) {
         setIsSubscribed(true);
-        setPermission('granted');
+        setPermission("granted");
         toast({
           title: "Đã bật thông báo",
           description: "Bạn sẽ nhận thông báo khi có tài liệu mới",
-          duration: 5000
+          duration: 5000,
         });
       } else {
         throw new Error(subResult.error);
       }
     } catch (error: any) {
-      console.error('Push subscription error:', error);
+      console.error("Push subscription error:", error);
       toast({
         title: "Lỗi",
         description: error.message || "Không thể bật thông báo",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -98,7 +107,7 @@ export default function PushNotificationSettings() {
         setIsSubscribed(false);
         toast({
           title: "Đã tắt thông báo",
-          description: "Bạn sẽ không nhận thông báo nữa"
+          description: "Bạn sẽ không nhận thông báo nữa",
         });
       } else {
         throw new Error(result.error);
@@ -107,7 +116,7 @@ export default function PushNotificationSettings() {
       toast({
         title: "Lỗi",
         description: error.message || "Không thể tắt thông báo",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -122,8 +131,8 @@ export default function PushNotificationSettings() {
           <h3 className="font-semibold">Thông báo đẩy không được hỗ trợ</h3>
         </div>
         <p className="text-sm text-gray-600">
-          Trình duyệt của bạn không hỗ trợ Web Push Notifications. 
-          Vui lòng sử dụng Chrome, Firefox, Safari hoặc Edge phiên bản mới nhất.
+          Trình duyệt của bạn không hỗ trợ Web Push Notifications. Vui lòng sử
+          dụng Chrome, Firefox, Safari hoặc Edge phiên bản mới nhất.
         </p>
       </Card>
     );
@@ -133,19 +142,21 @@ export default function PushNotificationSettings() {
     <Card className="p-6">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          {deviceType === 'mobile' ? (
+          {deviceType === "mobile" ? (
             <Smartphone className="h-5 w-5 text-blue-600" />
           ) : (
             <Monitor className="h-5 w-5 text-blue-600" />
           )}
           <div>
-            <h3 className="font-semibold">Thông báo đẩy (Push Notifications)</h3>
+            <h3 className="font-semibold">
+              Thông báo đẩy (Push Notifications)
+            </h3>
             <p className="text-sm text-gray-600">
               Nhận thông báo ngay cả khi không mở trình duyệt
             </p>
           </div>
         </div>
-        
+
         <div className="flex items-center gap-2">
           {isSubscribed ? (
             <Badge variant="default" className="bg-green-100 text-green-700">
@@ -167,20 +178,22 @@ export default function PushNotificationSettings() {
           <div>
             <p className="text-gray-600">Trạng thái</p>
             <p className="font-medium">
-              {isSubscribed ? 'Đã đăng ký' : 'Chưa đăng ký'}
+              {isSubscribed ? "Đã đăng ký" : "Chưa đăng ký"}
             </p>
           </div>
           <div>
             <p className="text-gray-600">Quyền truy cập</p>
             <p className="font-medium capitalize">
-              {permission === 'granted' && '✅ Đã cấp'}
-              {permission === 'denied' && '❌ Bị từ chối'}
-              {permission === 'default' && '⏳ Chưa hỏi'}
+              {permission === "granted" && "✅ Đã cấp"}
+              {permission === "denied" && "❌ Bị từ chối"}
+              {permission === "default" && "⏳ Chưa hỏi"}
             </p>
           </div>
           <div>
             <p className="text-gray-600">Thiết bị</p>
-            <p className="font-medium capitalize">{deviceType === 'mobile' ? 'Di động' : 'Máy tính'}</p>
+            <p className="font-medium capitalize">
+              {deviceType === "mobile" ? "Di động" : "Máy tính"}
+            </p>
           </div>
           <div>
             <p className="text-gray-600">Loại thông báo</p>
@@ -192,23 +205,23 @@ export default function PushNotificationSettings() {
       {/* Actions */}
       <div className="flex gap-3">
         {!isSubscribed ? (
-          <Button 
-            onClick={handleSubscribe} 
+          <Button
+            onClick={handleSubscribe}
             disabled={loading}
             className="flex-1"
           >
             <Bell className="h-4 w-4 mr-2" />
-            {loading ? 'Đang bật...' : 'Bật thông báo đẩy'}
+            {loading ? "Đang bật..." : "Bật thông báo đẩy"}
           </Button>
         ) : (
-          <Button 
-            onClick={handleUnsubscribe} 
+          <Button
+            onClick={handleUnsubscribe}
             disabled={loading}
             variant="outline"
             className="flex-1"
           >
             <BellOff className="h-4 w-4 mr-2" />
-            {loading ? 'Đang tắt...' : 'Tắt thông báo đẩy'}
+            {loading ? "Đang tắt..." : "Tắt thông báo đẩy"}
           </Button>
         )}
       </div>
@@ -236,14 +249,19 @@ export default function PushNotificationSettings() {
         </ul>
       </div>
 
-      {permission === 'denied' && (
+      {permission === "denied" && (
         <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
           <p className="text-sm text-yellow-800">
             ⚠️ <strong>Quyền bị từ chối.</strong> Để bật lại:
           </p>
           <ul className="text-sm text-yellow-700 mt-2 space-y-1 ml-4 list-disc">
-            <li>Trên Chrome: Click biểu tượng khóa → Cài đặt trang web → Thông báo → Cho phép</li>
-            <li>Trên Safari: Cài đặt → Trang web → Thông báo → email-automator...</li>
+            <li>
+              Trên Chrome: Click biểu tượng khóa → Cài đặt trang web → Thông báo
+              → Cho phép
+            </li>
+            <li>
+              Trên Safari: Cài đặt → Trang web → Thông báo → email-automator...
+            </li>
           </ul>
         </div>
       )}

@@ -5,8 +5,18 @@ export interface DuplicateMatch {
   type: "exact" | "high_similarity" | "medium_similarity" | "low_similarity";
   score: number; // 0-1
   reason: string;
-  existingCandidate?: { id: string; full_name: string; email: string; phone: string };
-  existingDocument?: { id: string; candidate_id: string; file_name: string; content: string };
+  existingCandidate?: {
+    id: string;
+    full_name: string;
+    email: string;
+    phone: string;
+  };
+  existingDocument?: {
+    id: string;
+    candidate_id: string;
+    file_name: string;
+    content: string;
+  };
   matchedFields: string[];
 }
 
@@ -177,12 +187,14 @@ export class SmartDuplicateDetectionService {
     extractedText: string,
   ): Promise<DuplicateMatch[]> {
     // ✅ DISABLED FOR SAFETY - Return empty array
-    console.warn('⚠️ Fuzzy matching disabled to prevent false positives');
-    console.log('ℹ️ Only EXACT matching (email, phone, document hash) will be used');
-    console.log('ℹ️ Candidate data:', {
+    console.warn("⚠️ Fuzzy matching disabled to prevent false positives");
+    console.log(
+      "ℹ️ Only EXACT matching (email, phone, document hash) will be used",
+    );
+    console.log("ℹ️ Candidate data:", {
       name: candidateData.full_name,
       email: candidateData.email,
-      phone: candidateData.phone
+      phone: candidateData.phone,
     });
 
     // Return empty - rely on exact matching only

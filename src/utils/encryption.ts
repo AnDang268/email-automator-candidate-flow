@@ -5,11 +5,11 @@
  * Uses AES-256-GCM for strong, authenticated encryption.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from "@/integrations/supabase/client";
 
 // New prefix to distinguish from the old insecure 'ENC:' format.
-const ENCRYPTION_PREFIX = 'AES256GCM:';
-const OLD_ENCRYPTION_PREFIX = 'ENC:';
+const ENCRYPTION_PREFIX = "AES256GCM:";
+const OLD_ENCRYPTION_PREFIX = "ENC:";
 
 // --- Core Crypto Functions ---
 
@@ -20,8 +20,10 @@ const OLD_ENCRYPTION_PREFIX = 'ENC:';
 function getEncryptionKey(): string {
   const key = process.env.VITE_ENCRYPTION_KEY;
   if (!key || key.length < 32) {
-    console.error('CRITICAL: VITE_ENCRYPTION_KEY is not set or is too short. Must be at least 32 characters.');
-    throw new Error('Encryption key is not configured.');
+    console.error(
+      "CRITICAL: VITE_ENCRYPTION_KEY is not set or is too short. Must be at least 32 characters.",
+    );
+    throw new Error("Encryption key is not configured.");
   }
   return key;
 }
@@ -33,11 +35,11 @@ async function importKey(): Promise<CryptoKey> {
   const keyString = getEncryptionKey();
   const keyBuffer = new TextEncoder().encode(keyString.slice(0, 32)); // Ensure key is 32 bytes for AES-256
   return crypto.subtle.importKey(
-    'raw',
+    "raw",
     keyBuffer,
-    { name: 'AES-GCM', length: 256 },
+    { name: "AES-GCM", length: 256 },
     true,
-    ['encrypt', 'decrypt']
+    ["encrypt", "decrypt"],
   );
 }
 
@@ -46,7 +48,9 @@ async function importKey(): Promise<CryptoKey> {
  * @param plaintext The string to encrypt.
  * @returns A promise that resolves to the encrypted string in 'iv:ciphertext' format, or null if input is empty.
  */
-export async function encrypt(plaintext: string | null | undefined): Promise<string | null> {
+export async function encrypt(
+  plaintext: string | null | undefined,
+): Promise<string | null> {
   if (!plaintext) return null;
 
   // Do not re-encrypt data that's already in the new format.
@@ -60,17 +64,19 @@ export async function encrypt(plaintext: string | null | undefined): Promise<str
     const encodedPlaintext = new TextEncoder().encode(plaintext);
 
     const ciphertext = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv },
+      { name: "AES-GCM", iv },
       key,
-      encodedPlaintext
+      encodedPlaintext,
     );
 
     const ivB64 = btoa(String.fromCharCode.apply(null, Array.from(iv)));
-    const ciphertextB64 = btoa(String.fromCharCode.apply(null, Array.from(new Uint8Array(ciphertext))));
+    const ciphertextB64 = btoa(
+      String.fromCharCode.apply(null, Array.from(new Uint8Array(ciphertext))),
+    );
 
     return `${ENCRYPTION_PREFIX}${ivB64}:${ciphertextB64}`;
   } catch (error) {
-    console.error('Encryption error:', error);
+    console.error("Encryption error:", error);
     // Return the original plaintext in case of an error to prevent data loss during transition.
     return plaintext;
   }
@@ -81,16 +87,18 @@ export async function encrypt(plaintext: string | null | undefined): Promise<str
  * @param encryptedText The string to decrypt (in 'iv:ciphertext' format).
  * @returns A promise that resolves to the decrypted plaintext, or the original string if not encrypted.
  */
-export async function decrypt(encryptedText: string | null | undefined): Promise<string | null> {
+export async function decrypt(
+  encryptedText: string | null | undefined,
+): Promise<string | null> {
   if (!encryptedText) return null;
 
   // Handle old, insecure Base64 format for migration purposes.
   if (encryptedText.startsWith(OLD_ENCRYPTION_PREFIX)) {
     try {
-      const encoded = encryptedText.replace(OLD_ENCRYPTION_PREFIX, '');
+      const encoded = encryptedText.replace(OLD_ENCRYPTION_PREFIX, "");
       return decodeURIComponent(escape(atob(encoded)));
     } catch (error) {
-      console.error('Old format decryption error:', error);
+      console.error("Old format decryption error:", error);
       return encryptedText; // Return as is if decoding fails
     }
   }
@@ -101,24 +109,26 @@ export async function decrypt(encryptedText: string | null | undefined): Promise
 
   try {
     const key = await importKey();
-    const parts = encryptedText.replace(ENCRYPTION_PREFIX, '').split(':');
+    const parts = encryptedText.replace(ENCRYPTION_PREFIX, "").split(":");
     if (parts.length !== 2) {
-      throw new Error('Invalid encrypted format.');
+      throw new Error("Invalid encrypted format.");
     }
 
     const [ivB64, ciphertextB64] = parts;
-    const iv = new Uint8Array(Array.from(atob(ivB64), c => c.charCodeAt(0)));
-    const ciphertext = new Uint8Array(Array.from(atob(ciphertextB64), c => c.charCodeAt(0)));
+    const iv = new Uint8Array(Array.from(atob(ivB64), (c) => c.charCodeAt(0)));
+    const ciphertext = new Uint8Array(
+      Array.from(atob(ciphertextB64), (c) => c.charCodeAt(0)),
+    );
 
     const decryptedBuffer = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv },
+      { name: "AES-GCM", iv },
       key,
-      ciphertext
+      ciphertext,
     );
 
     return new TextDecoder().decode(decryptedBuffer);
   } catch (error) {
-    console.error('Decryption error:', error);
+    console.error("Decryption error:", error);
     return encryptedText; // Return original encrypted text on failure to prevent data loss.
   }
 }
@@ -128,15 +138,17 @@ export async function decrypt(encryptedText: string | null | undefined): Promise
 /**
  * Masks a password for display, showing only the first 2 and last 2 characters.
  */
-export async function maskPassword(password: string | null | undefined): Promise<string> {
-    if (!password) return '';
-    const plain = await decrypt(password);
-    if (!plain) return '********';
-    if (plain.length <= 4) return '****';
-    const first = plain.substring(0, 2);
-    const last = plain.substring(plain.length - 2);
-    const middle = '*'.repeat(Math.min(plain.length - 4, 8));
-    return `${first}${middle}${last}`;
+export async function maskPassword(
+  password: string | null | undefined,
+): Promise<string> {
+  if (!password) return "";
+  const plain = await decrypt(password);
+  if (!plain) return "********";
+  if (plain.length <= 4) return "****";
+  const first = plain.substring(0, 2);
+  const last = plain.substring(plain.length - 2);
+  const middle = "*".repeat(Math.min(plain.length - 4, 8));
+  return `${first}${middle}${last}`;
 }
 
 /**
@@ -144,13 +156,13 @@ export async function maskPassword(password: string | null | undefined): Promise
  */
 export async function encryptFields<T extends Record<string, any>>(
   data: T,
-  fields: (keyof T)[]
+  fields: (keyof T)[],
 ): Promise<T> {
   const encryptedData = { ...data };
   for (const field of fields) {
     const value = data[field];
-    if (value && typeof value === 'string') {
-      encryptedData[field] = await encrypt(value) as any;
+    if (value && typeof value === "string") {
+      encryptedData[field] = (await encrypt(value)) as any;
     }
   }
   return encryptedData;
@@ -161,13 +173,13 @@ export async function encryptFields<T extends Record<string, any>>(
  */
 export async function decryptFields<T extends Record<string, any>>(
   data: T,
-  fields: (keyof T)[]
+  fields: (keyof T)[],
 ): Promise<T> {
   const decryptedData = { ...data };
   for (const field of fields) {
     const value = data[field];
-    if (value && typeof value === 'string') {
-      decryptedData[field] = await decrypt(value) as any;
+    if (value && typeof value === "string") {
+      decryptedData[field] = (await decrypt(value)) as any;
     }
   }
   return decryptedData;
@@ -177,17 +189,21 @@ export async function decryptFields<T extends Record<string, any>>(
 
 export async function canViewSensitiveData(): Promise<boolean> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) return false;
     const { data: profile } = await supabase
-      .from('profiles')
-      .select('role_code')
-      .eq('id', user.id)
+      .from("profiles")
+      .select("role_code")
+      .eq("id", user.id)
       .single();
     // Updated to use role_code and check for admin/super_admin
-    return ['admin', 'super_admin', 'hr_admin'].includes(profile?.role_code || '');
+    return ["admin", "super_admin", "hr_admin"].includes(
+      profile?.role_code || "",
+    );
   } catch (error) {
-    console.error('Permission check error:', error);
+    console.error("Permission check error:", error);
     return false;
   }
 }
@@ -200,37 +216,42 @@ export async function canViewSensitiveData(): Promise<boolean> {
 export async function logSensitiveDataAccess(
   resourceType: string,
   resourceId: string,
-  action: 'view' | 'decrypt' | 'export'
+  action: "view" | "decrypt" | "export",
 ): Promise<void> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) return;
 
-    await supabase.from('audit_logs').insert({
+    await supabase.from("audit_logs").insert({
       user_id: user.id,
       resource_type: resourceType,
       resource_id: resourceId,
       action: action,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('Audit log error:', error);
+    console.error("Audit log error:", error);
   }
 }
 
 // --- Sensitive Field Definitions (Unchanged) ---
 
 export const SENSITIVE_FIELDS: Record<string, string[]> = {
-  contracts: ['admin_password', 'ftp_password'],
-  user_resources: ['password', 'license_key'],
-  assets: ['admin_password', 'pin_code'],
-  network_devices: ['admin_password', 'wifi_password'] // Kept for legacy/safety
+  contracts: ["admin_password", "ftp_password"],
+  user_resources: ["password", "license_key"],
+  assets: ["admin_password", "pin_code"],
+  network_devices: ["admin_password", "wifi_password"], // Kept for legacy/safety
 };
 
 export function getSensitiveFields(tableName: string): string[] {
   return SENSITIVE_FIELDS[tableName] || [];
 }
 
-export function isSensitiveField(tableName: string, fieldName: string): boolean {
+export function isSensitiveField(
+  tableName: string,
+  fieldName: string,
+): boolean {
   return getSensitiveFields(tableName).includes(fieldName);
 }

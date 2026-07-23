@@ -1,7 +1,6 @@
-
-import { supabase } from '@/integrations/supabase/client';
-import { BaseService } from './core/BaseService';
-import type { ServiceResult } from './core/interfaces';
+import { supabase } from "@/integrations/supabase/client";
+import { BaseService } from "./core/BaseService";
+import type { ServiceResult } from "./core/interfaces";
 
 export interface Employee {
   id: string;
@@ -12,7 +11,7 @@ export interface Employee {
   position?: string;
   department?: string;
   team?: string;
-  employment_status: 'ACTIVE' | 'INACTIVE' | 'ON_LEAVE' | 'TERMINATED';
+  employment_status: "ACTIVE" | "INACTIVE" | "ON_LEAVE" | "TERMINATED";
   is_system_user: boolean;
   signature_url?: string;
   created_at: string;
@@ -21,10 +20,10 @@ export interface Employee {
 
 export class EmployeeService extends BaseService {
   private static instance: EmployeeService;
-  private readonly STORAGE_BUCKET = 'company-documents'; // Reusing existing bucket or use 'signatures' if available
+  private readonly STORAGE_BUCKET = "company-documents"; // Reusing existing bucket or use 'signatures' if available
 
   constructor() {
-    super('EmployeeService');
+    super("EmployeeService");
   }
 
   static getInstance(): EmployeeService {
@@ -35,68 +34,71 @@ export class EmployeeService extends BaseService {
   }
 
   async getAllEmployees(): Promise<ServiceResult<Employee[]>> {
-    return this.execute(
-      async () => {
-        const { data, error } = await supabase
-          .from('employees')
-          .select('*')
-          .order('full_name', { ascending: true });
+    return this.execute(async () => {
+      const { data, error } = await supabase
+        .from("employees")
+        .select("*")
+        .order("full_name", { ascending: true });
 
-        if (error) throw error;
-        return data as Employee[];
-      },
-      'getAllEmployees'
-    );
+      if (error) throw error;
+      return data as Employee[];
+    }, "getAllEmployees");
   }
 
-  async updateEmployee(id: string, updates: Partial<Employee>): Promise<ServiceResult<Employee>> {
+  async updateEmployee(
+    id: string,
+    updates: Partial<Employee>,
+  ): Promise<ServiceResult<Employee>> {
     return this.execute(
       async () => {
         const { data, error } = await supabase
-          .from('employees')
+          .from("employees")
           .update({
             ...updates,
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           })
-          .eq('id', id)
+          .eq("id", id)
           .select()
           .single();
 
         if (error) throw error;
         return data as Employee;
       },
-      'updateEmployee',
-      { id }
+      "updateEmployee",
+      { id },
     );
   }
 
-  async uploadSignature(file: File, employeeId: string): Promise<ServiceResult<{ url: string; path: string }>> {
+  async uploadSignature(
+    file: File,
+    employeeId: string,
+  ): Promise<ServiceResult<{ url: string; path: string }>> {
     return this.execute(
       async () => {
         const timestamp = Date.now();
-        const extension = file.name.split('.').pop();
+        const extension = file.name.split(".").pop();
         const fileName = `signatures/${employeeId}_${timestamp}.${extension}`;
 
         const { error } = await supabase.storage
           .from(this.STORAGE_BUCKET)
           .upload(fileName, file, {
-            cacheControl: '3600',
-            upsert: true
+            cacheControl: "3600",
+            upsert: true,
           });
 
         if (error) throw error;
 
-        const { data: { publicUrl } } = supabase.storage
-          .from(this.STORAGE_BUCKET)
-          .getPublicUrl(fileName);
+        const {
+          data: { publicUrl },
+        } = supabase.storage.from(this.STORAGE_BUCKET).getPublicUrl(fileName);
 
         return {
           url: publicUrl,
-          path: fileName
+          path: fileName,
         };
       },
-      'uploadSignature',
-      { employeeId }
+      "uploadSignature",
+      { employeeId },
     );
   }
 }

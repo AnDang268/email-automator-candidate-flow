@@ -8,16 +8,33 @@
  * - Track their interview history
  */
 
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useTranslation } from 'react-i18next';
-import { vi as viLocale, enUS } from 'date-fns/locale';
+import { useState, useEffect } from "react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useTranslation } from "react-i18next";
+import { vi as viLocale, enUS } from "date-fns/locale";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -26,13 +43,13 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from "@/components/ui/alert-dialog";
 import {
   PageHeader,
   ResponsiveContainer,
   ResponsiveGrid,
-  StatsCard
-} from '@/components/ui/responsive-layout';
+  StatsCard,
+} from "@/components/ui/responsive-layout";
 import {
   Calendar,
   Clock,
@@ -52,17 +69,17 @@ import {
   XCircle,
   ChevronLeft,
   ChevronRight,
-  Send
-} from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
-import { CandidateEvaluationDialog } from '@/components/CandidateEvaluationDialog';
-import { CandidateEvaluationHistory } from '@/components/CandidateEvaluationHistory';
-import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
-import { format } from 'date-fns';
-import { vi } from 'date-fns/locale';
-import { toast as sonnerToast } from 'sonner';
+  Send,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { CandidateEvaluationDialog } from "@/components/CandidateEvaluationDialog";
+import { CandidateEvaluationHistory } from "@/components/CandidateEvaluationHistory";
+import { InterviewSchedulingService } from "@/services/interviewSchedulingService";
+import { format } from "date-fns";
+import { vi } from "date-fns/locale";
+import { toast as sonnerToast } from "sonner";
 
 interface InterviewSchedule {
   id: string;
@@ -94,21 +111,21 @@ interface Stats {
 }
 
 const ROUND_LABELS: Record<string, string> = {
-  screening: 'Sàng lọc CV',
-  phone_interview: 'Phỏng vấn điện thoại',
-  interview_r1: 'Phỏng vấn vòng 1',
-  interview_r2: 'Phỏng vấn vòng 2',
-  technical_test: 'Kiểm tra kỹ thuật',
-  final_decision: 'Quyết định cuối cùng'
+  screening: "Sàng lọc CV",
+  phone_interview: "Phỏng vấn điện thoại",
+  interview_r1: "Phỏng vấn vòng 1",
+  interview_r2: "Phỏng vấn vòng 2",
+  technical_test: "Kiểm tra kỹ thuật",
+  final_decision: "Quyết định cuối cùng",
 };
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
-  scheduled: { label: 'Đã lên lịch', color: 'bg-blue-100 text-blue-700' },
-  confirmed: { label: 'Đã xác nhận', color: 'bg-green-100 text-green-700' },
-  completed: { label: 'Hoàn thành', color: 'bg-gray-100 text-gray-700' },
-  cancelled: { label: 'Đã hủy', color: 'bg-red-100 text-red-700' },
-  rescheduled: { label: 'Đã dời lịch', color: 'bg-yellow-100 text-yellow-700' },
-  no_show: { label: 'Không đến', color: 'bg-orange-100 text-orange-700' }
+  scheduled: { label: "Đã lên lịch", color: "bg-blue-100 text-blue-700" },
+  confirmed: { label: "Đã xác nhận", color: "bg-green-100 text-green-700" },
+  completed: { label: "Hoàn thành", color: "bg-gray-100 text-gray-700" },
+  cancelled: { label: "Đã hủy", color: "bg-red-100 text-red-700" },
+  rescheduled: { label: "Đã dời lịch", color: "bg-yellow-100 text-yellow-700" },
+  no_show: { label: "Không đến", color: "bg-orange-100 text-orange-700" },
 };
 
 export default function InterviewerDashboard() {
@@ -120,12 +137,18 @@ export default function InterviewerDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [interviews, setInterviews] = useState<InterviewSchedule[]>([]);
-  const [completedInterviews, setCompletedInterviews] = useState<InterviewSchedule[]>([]);
-  const [stats, setStats] = useState<Stats>({ pending: 0, completed: 0, total: 0 });
+  const [completedInterviews, setCompletedInterviews] = useState<
+    InterviewSchedule[]
+  >([]);
+  const [stats, setStats] = useState<Stats>({
+    pending: 0,
+    completed: 0,
+    total: 0,
+  });
   const [companyContactId, setCompanyContactId] = useState<string | null>(null);
 
   // Search & Pagination states
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [pendingPage, setPendingPage] = useState(1);
   const [completedPage, setCompletedPage] = useState(1);
   const [pageSize, setPageSize] = useState(9); // 9 items per page (3x3 grid)
@@ -133,13 +156,15 @@ export default function InterviewerDashboard() {
   // Dialog states
   const [showEvaluationDialog, setShowEvaluationDialog] = useState(false);
   const [showHistoryDialog, setShowHistoryDialog] = useState(false);
-  const [selectedInterview, setSelectedInterview] = useState<InterviewSchedule | null>(null);
+  const [selectedInterview, setSelectedInterview] =
+    useState<InterviewSchedule | null>(null);
   const [resendingEmail, setResendingEmail] = useState<string | null>(null);
 
   // Cancel dialog states
   const [showCancelDialog, setShowCancelDialog] = useState(false);
-  const [cancelReason, setCancelReason] = useState('');
-  const [interviewToCancel, setInterviewToCancel] = useState<InterviewSchedule | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [interviewToCancel, setInterviewToCancel] =
+    useState<InterviewSchedule | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
@@ -151,51 +176,70 @@ export default function InterviewerDashboard() {
   const findCompanyContactAndLoadInterviews = async () => {
     setLoading(true);
     try {
-      console.log('🔍 [InterviewerDashboard] Finding company contact for user:', user?.email);
-      console.log('🔍 [InterviewerDashboard] User profile:', profile);
-      console.log('🔍 [InterviewerDashboard] User role_code:', profile?.role_code);
+      console.log(
+        "🔍 [InterviewerDashboard] Finding company contact for user:",
+        user?.email,
+      );
+      console.log("🔍 [InterviewerDashboard] User profile:", profile);
+      console.log(
+        "🔍 [InterviewerDashboard] User role_code:",
+        profile?.role_code,
+      );
 
       // Check if user is admin - admin sees all interviews
-      const isAdmin = profile?.role_code === 'super_admin' ||
-                      profile?.role_code === 'hr_admin' ||
-                      profile?.role_code === 'hr_staff';
+      const isAdmin =
+        profile?.role_code === "super_admin" ||
+        profile?.role_code === "hr_admin" ||
+        profile?.role_code === "hr_staff";
 
-      console.log('🔍 [InterviewerDashboard] Is admin?', isAdmin);
+      console.log("🔍 [InterviewerDashboard] Is admin?", isAdmin);
 
       if (isAdmin) {
-        console.log('👑 [InterviewerDashboard] User is ADMIN - Loading ALL interviews in system');
+        console.log(
+          "👑 [InterviewerDashboard] User is ADMIN - Loading ALL interviews in system",
+        );
         await loadAllInterviews();
         return;
       }
 
-      console.log('👤 [InterviewerDashboard] User is regular interviewer - Loading only assigned interviews');
+      console.log(
+        "👤 [InterviewerDashboard] User is regular interviewer - Loading only assigned interviews",
+      );
 
       // Method 1: Try to find company contact by email
       let contactId: string | null = null;
 
       const { data: contact, error: contactError } = await supabase
-        .from('company_contacts')
-        .select('id')
-        .eq('email', user?.email)
+        .from("company_contacts")
+        .select("id")
+        .eq("email", user?.email)
         .maybeSingle();
 
       if (contact && !contactError) {
         contactId = contact.id;
-        console.log('✅ [InterviewerDashboard] Found company contact by email:', contactId);
+        console.log(
+          "✅ [InterviewerDashboard] Found company contact by email:",
+          contactId,
+        );
       } else {
-        console.log('⚠️ [InterviewerDashboard] No company contact found by email');
+        console.log(
+          "⚠️ [InterviewerDashboard] No company contact found by email",
+        );
 
         // Method 2: Check if user has any interviews assigned (by interviewer_email)
         const { data: interviewCheck } = await supabase
-          .from('interview_schedules')
-          .select('interviewer_id')
-          .eq('interviewer_email', user?.email)
+          .from("interview_schedules")
+          .select("interviewer_id")
+          .eq("interviewer_email", user?.email)
           .limit(1)
           .maybeSingle();
 
         if (interviewCheck?.interviewer_id) {
           contactId = interviewCheck.interviewer_id;
-          console.log('✅ [InterviewerDashboard] Found interviewer_id from schedules:', contactId);
+          console.log(
+            "✅ [InterviewerDashboard] Found interviewer_id from schedules:",
+            contactId,
+          );
         }
       }
 
@@ -205,14 +249,14 @@ export default function InterviewerDashboard() {
         await loadInterviews(contactId);
       } else {
         // Try loading by email directly from interview_schedules
-        await loadInterviewsByEmail(user?.email || '');
+        await loadInterviewsByEmail(user?.email || "");
       }
     } catch (error) {
-      console.error('❌ [InterviewerDashboard] Error:', error);
+      console.error("❌ [InterviewerDashboard] Error:", error);
       toast({
-        title: t('interviewer.loadError'),
-        description: t('interviewer.loadErrorDesc'),
-        variant: "destructive"
+        title: t("interviewer.loadError"),
+        description: t("interviewer.loadErrorDesc"),
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -222,82 +266,90 @@ export default function InterviewerDashboard() {
   // Load all interviews for admin users
   const loadAllInterviews = async () => {
     try {
-      console.log('📋 [InterviewerDashboard] Loading ALL interviews (admin mode)');
+      console.log(
+        "📋 [InterviewerDashboard] Loading ALL interviews (admin mode)",
+      );
 
       // Get all pending interviews
       const { data: pendingData, error: pendingError } = await supabase
-        .from('interview_schedules')
-        .select('*')
-        .in('status', ['scheduled', 'confirmed'])
-        .gte('scheduled_date', new Date().toISOString().split('T')[0])
-        .order('scheduled_date', { ascending: true });
+        .from("interview_schedules")
+        .select("*")
+        .in("status", ["scheduled", "confirmed"])
+        .gte("scheduled_date", new Date().toISOString().split("T")[0])
+        .order("scheduled_date", { ascending: true });
 
       if (pendingError) {
-        console.error('❌ Pending query error:', pendingError);
+        console.error("❌ Pending query error:", pendingError);
         throw pendingError;
       }
 
-      console.log('✅ [InterviewerDashboard] All pending interviews:', pendingData?.length);
+      console.log(
+        "✅ [InterviewerDashboard] All pending interviews:",
+        pendingData?.length,
+      );
 
       // Fetch candidate details for each interview
       const pendingWithCandidates = await Promise.all(
         (pendingData || []).map(async (interview) => {
           const { data: candidate } = await supabase
-            .from('candidates')
-            .select('id, full_name, email, phone, position')
-            .eq('id', interview.candidate_id)
+            .from("candidates")
+            .select("id, full_name, email, phone, position")
+            .eq("id", interview.candidate_id)
             .maybeSingle();
 
           return {
             ...interview,
             candidates: candidate || {
               id: interview.candidate_id,
-              full_name: 'Không tìm thấy',
-              email: '',
-              phone: '',
-              position: ''
-            }
+              full_name: "Không tìm thấy",
+              email: "",
+              phone: "",
+              position: "",
+            },
           };
-        })
+        }),
       );
 
       setInterviews(pendingWithCandidates);
 
       // Get all completed interviews
       const { data: completedData, error: completedError } = await supabase
-        .from('interview_schedules')
-        .select('*')
-        .eq('status', 'completed')
-        .order('completed_at', { ascending: false })
+        .from("interview_schedules")
+        .select("*")
+        .eq("status", "completed")
+        .order("completed_at", { ascending: false })
         .limit(50);
 
       if (completedError) {
-        console.error('❌ Completed query error:', completedError);
+        console.error("❌ Completed query error:", completedError);
         throw completedError;
       }
 
-      console.log('✅ [InterviewerDashboard] All completed interviews:', completedData?.length);
+      console.log(
+        "✅ [InterviewerDashboard] All completed interviews:",
+        completedData?.length,
+      );
 
       // Fetch candidate details for completed interviews
       const completedWithCandidates = await Promise.all(
         (completedData || []).map(async (interview) => {
           const { data: candidate } = await supabase
-            .from('candidates')
-            .select('id, full_name, email, phone, position')
-            .eq('id', interview.candidate_id)
+            .from("candidates")
+            .select("id, full_name, email, phone, position")
+            .eq("id", interview.candidate_id)
             .maybeSingle();
 
           return {
             ...interview,
             candidates: candidate || {
               id: interview.candidate_id,
-              full_name: 'Không tìm thấy',
-              email: '',
-              phone: '',
-              position: ''
-            }
+              full_name: "Không tìm thấy",
+              email: "",
+              phone: "",
+              position: "",
+            },
           };
-        })
+        }),
       );
 
       setCompletedInterviews(completedWithCandidates);
@@ -306,95 +358,106 @@ export default function InterviewerDashboard() {
       setStats({
         pending: pendingWithCandidates.length,
         completed: completedWithCandidates.length,
-        total: pendingWithCandidates.length + completedWithCandidates.length
+        total: pendingWithCandidates.length + completedWithCandidates.length,
       });
-
     } catch (error) {
-      console.error('❌ [InterviewerDashboard] Error loading all interviews:', error);
+      console.error(
+        "❌ [InterviewerDashboard] Error loading all interviews:",
+        error,
+      );
       throw error;
     }
   };
 
   const loadInterviews = async (contactId: string) => {
     try {
-      console.log('📋 [InterviewerDashboard] Loading interviews for contact:', contactId);
+      console.log(
+        "📋 [InterviewerDashboard] Loading interviews for contact:",
+        contactId,
+      );
 
       // Get pending interviews - simplified query without nested select
       const { data: pendingData, error: pendingError } = await supabase
-        .from('interview_schedules')
-        .select('*')
-        .eq('interviewer_id', contactId)
-        .in('status', ['scheduled', 'confirmed'])
-        .gte('scheduled_date', new Date().toISOString().split('T')[0])
-        .order('scheduled_date', { ascending: true });
+        .from("interview_schedules")
+        .select("*")
+        .eq("interviewer_id", contactId)
+        .in("status", ["scheduled", "confirmed"])
+        .gte("scheduled_date", new Date().toISOString().split("T")[0])
+        .order("scheduled_date", { ascending: true });
 
       if (pendingError) {
-        console.error('❌ Pending query error:', pendingError);
+        console.error("❌ Pending query error:", pendingError);
         throw pendingError;
       }
 
-      console.log('✅ [InterviewerDashboard] Pending interviews:', pendingData?.length);
+      console.log(
+        "✅ [InterviewerDashboard] Pending interviews:",
+        pendingData?.length,
+      );
 
       // Fetch candidate details for each interview
       const pendingWithCandidates = await Promise.all(
         (pendingData || []).map(async (interview) => {
           const { data: candidate } = await supabase
-            .from('candidates')
-            .select('id, full_name, email, phone, position')
-            .eq('id', interview.candidate_id)
+            .from("candidates")
+            .select("id, full_name, email, phone, position")
+            .eq("id", interview.candidate_id)
             .maybeSingle();
 
           return {
             ...interview,
             candidates: candidate || {
               id: interview.candidate_id,
-              full_name: 'Không tìm thấy',
-              email: '',
-              phone: '',
-              position: ''
-            }
+              full_name: "Không tìm thấy",
+              email: "",
+              phone: "",
+              position: "",
+            },
           };
-        })
+        }),
       );
 
       setInterviews(pendingWithCandidates);
 
       // Get completed interviews
       const { data: completedData, error: completedError } = await supabase
-        .from('interview_schedules')
-        .select('*')
-        .eq('interviewer_id', contactId)
-        .eq('status', 'completed')
-        .order('completed_at', { ascending: false })
+        .from("interview_schedules")
+        .select("*")
+        .eq("interviewer_id", contactId)
+        .eq("status", "completed")
+        .order("completed_at", { ascending: false })
         .limit(20);
 
       if (completedError) {
-        console.error('❌ Completed query error:', completedError);
+        console.error("❌ Completed query error:", completedError);
         throw completedError;
       }
 
-      console.log('✅ [InterviewerDashboard] Completed interviews:', completedData?.length);
+      console.log(
+        "✅ [InterviewerDashboard] Completed interviews:",
+        completedData?.length,
+      );
 
       // Fetch candidate details for completed interviews
       const completedWithCandidates = await Promise.all(
         (completedData || []).map(async (interview) => {
           const { data: candidate } = await supabase
-            .from('candidates')
-            .select('id, full_name, email, phone, position')
-            .eq('id', interview.candidate_id)
+            .from("candidates")
+            .select("id, full_name, email, phone, position")
+            .eq("id", interview.candidate_id)
             .maybeSingle();
 
           return {
             ...interview,
             candidates: candidate || {
               id: interview.candidate_id,
-              full_name: 'Không tìm thấy',
-              email: '',
-              phone: '',
-              position: ''
-            }
+              full_name: "Không tìm thấy",
+              email: "",
+              phone: "",
+              position: "",
+            },
           };
-        })
+        }),
       );
 
       setCompletedInterviews(completedWithCandidates);
@@ -403,66 +466,74 @@ export default function InterviewerDashboard() {
       setStats({
         pending: pendingWithCandidates.length,
         completed: completedWithCandidates.length,
-        total: pendingWithCandidates.length + completedWithCandidates.length
+        total: pendingWithCandidates.length + completedWithCandidates.length,
       });
-
     } catch (error) {
-      console.error('❌ [InterviewerDashboard] Error loading interviews:', error);
+      console.error(
+        "❌ [InterviewerDashboard] Error loading interviews:",
+        error,
+      );
       throw error;
     }
   };
 
   const loadInterviewsByEmail = async (email: string) => {
     try {
-      console.log('📋 [InterviewerDashboard] Loading interviews by email:', email);
+      console.log(
+        "📋 [InterviewerDashboard] Loading interviews by email:",
+        email,
+      );
 
       // Get pending interviews by interviewer_email - simplified query
       const { data: pendingData, error: pendingError } = await supabase
-        .from('interview_schedules')
-        .select('*')
-        .eq('interviewer_email', email)
-        .in('status', ['scheduled', 'confirmed'])
-        .gte('scheduled_date', new Date().toISOString().split('T')[0])
-        .order('scheduled_date', { ascending: true });
+        .from("interview_schedules")
+        .select("*")
+        .eq("interviewer_email", email)
+        .in("status", ["scheduled", "confirmed"])
+        .gte("scheduled_date", new Date().toISOString().split("T")[0])
+        .order("scheduled_date", { ascending: true });
 
       if (pendingError) {
-        console.error('❌ Pending query error:', pendingError);
+        console.error("❌ Pending query error:", pendingError);
         throw pendingError;
       }
 
-      console.log('✅ [InterviewerDashboard] Pending interviews by email:', pendingData?.length);
+      console.log(
+        "✅ [InterviewerDashboard] Pending interviews by email:",
+        pendingData?.length,
+      );
 
       // Fetch candidate details for each interview
       const pendingWithCandidates = await Promise.all(
         (pendingData || []).map(async (interview) => {
           const { data: candidate } = await supabase
-            .from('candidates')
-            .select('id, full_name, email, phone, position')
-            .eq('id', interview.candidate_id)
+            .from("candidates")
+            .select("id, full_name, email, phone, position")
+            .eq("id", interview.candidate_id)
             .maybeSingle();
 
           return {
             ...interview,
             candidates: candidate || {
               id: interview.candidate_id,
-              full_name: 'Không tìm thấy',
-              email: '',
-              phone: '',
-              position: ''
-            }
+              full_name: "Không tìm thấy",
+              email: "",
+              phone: "",
+              position: "",
+            },
           };
-        })
+        }),
       );
 
       setInterviews(pendingWithCandidates);
 
       // Get completed interviews
       const { data: completedData, error: completedError } = await supabase
-        .from('interview_schedules')
-        .select('*')
-        .eq('interviewer_email', email)
-        .eq('status', 'completed')
-        .order('completed_at', { ascending: false })
+        .from("interview_schedules")
+        .select("*")
+        .eq("interviewer_email", email)
+        .eq("status", "completed")
+        .order("completed_at", { ascending: false })
         .limit(20);
 
       if (completedError) throw completedError;
@@ -471,22 +542,22 @@ export default function InterviewerDashboard() {
       const completedWithCandidates = await Promise.all(
         (completedData || []).map(async (interview) => {
           const { data: candidate } = await supabase
-            .from('candidates')
-            .select('id, full_name, email, phone, position')
-            .eq('id', interview.candidate_id)
+            .from("candidates")
+            .select("id, full_name, email, phone, position")
+            .eq("id", interview.candidate_id)
             .maybeSingle();
 
           return {
             ...interview,
             candidates: candidate || {
               id: interview.candidate_id,
-              full_name: 'Không tìm thấy',
-              email: '',
-              phone: '',
-              position: ''
-            }
+              full_name: "Không tìm thấy",
+              email: "",
+              phone: "",
+              position: "",
+            },
           };
-        })
+        }),
       );
 
       setCompletedInterviews(completedWithCandidates);
@@ -494,11 +565,13 @@ export default function InterviewerDashboard() {
       setStats({
         pending: pendingWithCandidates.length,
         completed: completedWithCandidates.length,
-        total: pendingWithCandidates.length + completedWithCandidates.length
+        total: pendingWithCandidates.length + completedWithCandidates.length,
       });
-
     } catch (error) {
-      console.error('❌ [InterviewerDashboard] Error loading interviews by email:', error);
+      console.error(
+        "❌ [InterviewerDashboard] Error loading interviews by email:",
+        error,
+      );
       throw error;
     }
   };
@@ -507,9 +580,10 @@ export default function InterviewerDashboard() {
     setRefreshing(true);
     try {
       // Check if user is admin
-      const isAdmin = profile?.role_code === 'super_admin' ||
-                      profile?.role_code === 'hr_admin' ||
-                      profile?.role_code === 'hr_staff';
+      const isAdmin =
+        profile?.role_code === "super_admin" ||
+        profile?.role_code === "hr_admin" ||
+        profile?.role_code === "hr_staff";
 
       if (isAdmin) {
         await loadAllInterviews();
@@ -519,14 +593,14 @@ export default function InterviewerDashboard() {
         await loadInterviewsByEmail(user.email);
       }
       toast({
-        title: t('interviewer.refreshSuccess'),
-        description: t('interviewer.refreshSuccessDesc')
+        title: t("interviewer.refreshSuccess"),
+        description: t("interviewer.refreshSuccessDesc"),
       });
     } catch (error) {
       toast({
         title: "Lỗi làm mới",
         description: "Không thể cập nhật danh sách",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setRefreshing(false);
@@ -551,16 +625,16 @@ export default function InterviewerDashboard() {
 
   const handleCancelInterview = (interview: InterviewSchedule) => {
     setInterviewToCancel(interview);
-    setCancelReason('');
+    setCancelReason("");
     setShowCancelDialog(true);
   };
 
   const confirmCancelInterview = async () => {
     if (!interviewToCancel || !cancelReason.trim()) {
       toast({
-        title: t('common.error'),
-        description: t('interviewer.cancelReasonRequired'),
-        variant: "destructive"
+        title: t("common.error"),
+        description: t("interviewer.cancelReasonRequired"),
+        variant: "destructive",
       });
       return;
     }
@@ -569,27 +643,30 @@ export default function InterviewerDashboard() {
     try {
       const result = await InterviewSchedulingService.cancelInterview(
         interviewToCancel.id,
-        cancelReason
+        cancelReason,
       );
 
       if (result.success) {
         toast({
-          title: t('interviewer.cancelSuccess'),
-          description: t('interviewer.cancelSuccessDesc', { name: interviewToCancel.candidates?.full_name })
+          title: t("interviewer.cancelSuccess"),
+          description: t("interviewer.cancelSuccessDesc", {
+            name: interviewToCancel.candidates?.full_name,
+          }),
         });
         setShowCancelDialog(false);
         setInterviewToCancel(null);
-        setCancelReason('');
+        setCancelReason("");
         await handleRefresh();
       } else {
-        throw new Error(result.error || 'Failed to cancel interview');
+        throw new Error(result.error || "Failed to cancel interview");
       }
     } catch (error) {
-      console.error('Error canceling interview:', error);
+      console.error("Error canceling interview:", error);
       toast({
-        title: t('interviewer.cancelError'),
-        description: error instanceof Error ? error.message : t('interviewer.cancelError'),
-        variant: "destructive"
+        title: t("interviewer.cancelError"),
+        description:
+          error instanceof Error ? error.message : t("interviewer.cancelError"),
+        variant: "destructive",
       });
     } finally {
       setCancelling(false);
@@ -599,27 +676,31 @@ export default function InterviewerDashboard() {
   const handleResendEmail = async (interview: InterviewSchedule) => {
     setResendingEmail(interview.id);
     try {
-      console.log('🔄 Resending email for interview:', interview.id);
+      console.log("🔄 Resending email for interview:", interview.id);
 
-      const result = await InterviewSchedulingService.resendInterviewNotifications(
-        interview.id,
-        {
-          sendToInterviewer: true, // Gửi cho người phỏng vấn
-          sendToCandidate: false   // Không gửi cho ứng viên
-        }
-      );
+      const result =
+        await InterviewSchedulingService.resendInterviewNotifications(
+          interview.id,
+          {
+            sendToInterviewer: true, // Gửi cho người phỏng vấn
+            sendToCandidate: false, // Không gửi cho ứng viên
+          },
+        );
 
       if (result.success) {
-        sonnerToast.success(t('interviewer.resendEmailSuccess'), {
-          description: result.message
+        sonnerToast.success(t("interviewer.resendEmailSuccess"), {
+          description: result.message,
         });
       } else {
-        throw new Error(result.error || 'Không thể gửi email');
+        throw new Error(result.error || "Không thể gửi email");
       }
     } catch (error) {
-      console.error('❌ Error resending email:', error);
-      sonnerToast.error(t('interviewer.resendEmailError'), {
-        description: error instanceof Error ? error.message : t('interviewer.unknownError')
+      console.error("❌ Error resending email:", error);
+      sonnerToast.error(t("interviewer.resendEmailError"), {
+        description:
+          error instanceof Error
+            ? error.message
+            : t("interviewer.unknownError"),
       });
     } finally {
       setResendingEmail(null);
@@ -628,9 +709,15 @@ export default function InterviewerDashboard() {
 
   const formatInterviewTime = (date: string, time: string) => {
     const dateObj = new Date(`${date}T${time}`);
-    return format(dateObj, i18n.language === 'vi' ? "EEEE, dd/MM/yyyy 'lúc' HH:mm" : "EEEE, dd/MM/yyyy 'at' HH:mm", {
-      locale: i18n.language === 'vi' ? viLocale : enUS
-    });
+    return format(
+      dateObj,
+      i18n.language === "vi"
+        ? "EEEE, dd/MM/yyyy 'lúc' HH:mm"
+        : "EEEE, dd/MM/yyyy 'at' HH:mm",
+      {
+        locale: i18n.language === "vi" ? viLocale : enUS,
+      },
+    );
   };
 
   // Filter interviews by search term
@@ -638,7 +725,7 @@ export default function InterviewerDashboard() {
     if (!searchTerm.trim()) return interviewList;
 
     const term = searchTerm.toLowerCase();
-    return interviewList.filter(interview => {
+    return interviewList.filter((interview) => {
       const candidate = interview.candidates;
       if (!candidate) return false;
 
@@ -667,8 +754,14 @@ export default function InterviewerDashboard() {
   const filteredPendingInterviews = filterInterviews(interviews);
   const filteredCompletedInterviews = filterInterviews(completedInterviews);
 
-  const paginatedPendingInterviews = paginateData(filteredPendingInterviews, pendingPage);
-  const paginatedCompletedInterviews = paginateData(filteredCompletedInterviews, completedPage);
+  const paginatedPendingInterviews = paginateData(
+    filteredPendingInterviews,
+    pendingPage,
+  );
+  const paginatedCompletedInterviews = paginateData(
+    filteredCompletedInterviews,
+    completedPage,
+  );
 
   const pendingTotalPages = getTotalPages(filteredPendingInterviews.length);
   const completedTotalPages = getTotalPages(filteredCompletedInterviews.length);
@@ -679,43 +772,70 @@ export default function InterviewerDashboard() {
     setCompletedPage(1);
   }, [searchTerm]);
 
-  const renderInterviewCard = (interview: InterviewSchedule, isPending: boolean = true) => {
+  const renderInterviewCard = (
+    interview: InterviewSchedule,
+    isPending: boolean = true,
+  ) => {
     const candidate = interview.candidates;
     if (!candidate) return null;
 
-    const statusConfig = STATUS_CONFIG[interview.status] || STATUS_CONFIG.scheduled;
-    const roundLabel = ROUND_LABELS[interview.interview_round] || interview.interview_round;
+    const statusConfig =
+      STATUS_CONFIG[interview.status] || STATUS_CONFIG.scheduled;
+    const roundLabel =
+      ROUND_LABELS[interview.interview_round] || interview.interview_round;
 
     // Check if user is admin
-    const isAdmin = profile?.role_code === 'super_admin' ||
-                    profile?.role_code === 'hr_admin' ||
-                    profile?.role_code === 'hr_staff';
+    const isAdmin =
+      profile?.role_code === "super_admin" ||
+      profile?.role_code === "hr_admin" ||
+      profile?.role_code === "hr_staff";
 
     return (
-      <Card key={interview.id} className="hover:shadow-lg transition-all duration-200">
+      <Card
+        key={interview.id}
+        className="hover:shadow-lg transition-all duration-200"
+      >
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
                 <span className="text-white font-medium text-base">
-                  {(candidate.full_name === 'Không tìm thấy' ? t('interviewer.notFound') : candidate.full_name).charAt(0).toUpperCase()}
+                  {(candidate.full_name === "Không tìm thấy"
+                    ? t("interviewer.notFound")
+                    : candidate.full_name
+                  )
+                    .charAt(0)
+                    .toUpperCase()}
                 </span>
               </div>
               <div className="min-w-0">
                 <CardTitle className="text-base font-medium truncate">
-                  {candidate.full_name === 'Không tìm thấy' ? t('interviewer.notFound') : candidate.full_name}
+                  {candidate.full_name === "Không tìm thấy"
+                    ? t("interviewer.notFound")
+                    : candidate.full_name}
                 </CardTitle>
                 <CardDescription className="truncate">
-                  {candidate.position || (i18n.language === 'vi' ? 'Chưa xác định vị trí' : 'Position not specified')}
+                  {candidate.position ||
+                    (i18n.language === "vi"
+                      ? "Chưa xác định vị trí"
+                      : "Position not specified")}
                 </CardDescription>
               </div>
             </div>
             <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-              <Badge variant={interview.status === 'completed' ? 'secondary' : 'default'}>
-                {t(`interviewer.statuses.${interview.status}`, { defaultValue: statusConfig.label })}
+              <Badge
+                variant={
+                  interview.status === "completed" ? "secondary" : "default"
+                }
+              >
+                {t(`interviewer.statuses.${interview.status}`, {
+                  defaultValue: statusConfig.label,
+                })}
               </Badge>
               <span className="text-xs text-muted-foreground">
-                {t(`interviewer.rounds.${interview.interview_round}`, { defaultValue: roundLabel })}
+                {t(`interviewer.rounds.${interview.interview_round}`, {
+                  defaultValue: roundLabel,
+                })}
               </span>
             </div>
           </div>
@@ -727,18 +847,26 @@ export default function InterviewerDashboard() {
             <div className="flex items-center gap-2 text-sm bg-blue-50 border border-blue-200 rounded px-3 py-2">
               <Award className="h-4 w-4 text-blue-600" />
               <span className="text-blue-900">
-                <span className="font-medium">{t('masterData.tabs.interviewers')}:</span> {interview.interviewer_name}
+                <span className="font-medium">
+                  {t("masterData.tabs.interviewers")}:
+                </span>{" "}
+                {interview.interviewer_name}
               </span>
             </div>
           )}
 
           {/* Contact Information */}
           <div>
-            <p className="text-sm font-medium mb-2">{t('interviewer.candidateInfo')}</p>
+            <p className="text-sm font-medium mb-2">
+              {t("interviewer.candidateInfo")}
+            </p>
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-sm">
                 <Mail className="h-4 w-4 text-muted-foreground" />
-                <span className="truncate">{candidate.email || (i18n.language === 'vi' ? 'Không có email' : 'No email')}</span>
+                <span className="truncate">
+                  {candidate.email ||
+                    (i18n.language === "vi" ? "Không có email" : "No email")}
+                </span>
               </div>
               {candidate.phone && (
                 <div className="flex items-center gap-2 text-sm">
@@ -751,18 +879,24 @@ export default function InterviewerDashboard() {
 
           {/* Schedule Information */}
           <div>
-            <p className="text-sm font-medium mb-2">{t('interviewer.time')}</p>
+            <p className="text-sm font-medium mb-2">{t("interviewer.time")}</p>
             <div className="bg-muted/50 rounded p-3 space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Calendar className="h-4 w-4 text-muted-foreground" />
-                {formatInterviewTime(interview.scheduled_date, interview.scheduled_time)}
+                {formatInterviewTime(
+                  interview.scheduled_date,
+                  interview.scheduled_time,
+                )}
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Clock className="h-4 w-4" />
-                {interview.duration_minutes} {i18n.language === 'vi' ? 'phút' : 'mins'}
+                {interview.duration_minutes}{" "}
+                {i18n.language === "vi" ? "phút" : "mins"}
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                {interview.location_type === 'google_meet' || interview.location_type === 'zoom' || interview.location_type === 'microsoft_teams' ? (
+                {interview.location_type === "google_meet" ||
+                interview.location_type === "zoom" ||
+                interview.location_type === "microsoft_teams" ? (
                   <Video className="h-4 w-4" />
                 ) : (
                   <MapPin className="h-4 w-4" />
@@ -776,7 +910,7 @@ export default function InterviewerDashboard() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
                 >
-                  {t('interviewer.meetingLink')}
+                  {t("interviewer.meetingLink")}
                 </a>
               )}
             </div>
@@ -799,17 +933,17 @@ export default function InterviewerDashboard() {
                   className="flex-1 min-h-[40px]"
                 >
                   <Star className="h-4 w-4 mr-2" />
-                  {t('interviewer.evaluateBtn')}
+                  {t("interviewer.evaluateBtn")}
                 </Button>
               )}
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => handleViewHistory(interview)}
-                className={`${isPending ? 'flex-1' : 'w-full'} min-h-[40px]`}
+                className={`${isPending ? "flex-1" : "w-full"} min-h-[40px]`}
               >
                 <History className="h-4 w-4 mr-2" />
-                {t('common.history')}
+                {t("common.history")}
               </Button>
             </div>
             {isPending && (
@@ -820,14 +954,18 @@ export default function InterviewerDashboard() {
                   onClick={() => handleResendEmail(interview)}
                   disabled={resendingEmail === interview.id}
                   className="flex-1 min-h-[40px]"
-                  title={i18n.language === 'vi' ? "Gửi lại email thông báo phỏng vấn" : "Resend interview notification email"}
+                  title={
+                    i18n.language === "vi"
+                      ? "Gửi lại email thông báo phỏng vấn"
+                      : "Resend interview notification email"
+                  }
                 >
                   {resendingEmail === interview.id ? (
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   ) : (
                     <Send className="h-4 w-4 mr-2" />
                   )}
-                  {t('interviewer.resendEmailBtn')}
+                  {t("interviewer.resendEmailBtn")}
                 </Button>
                 <Button
                   size="sm"
@@ -836,7 +974,7 @@ export default function InterviewerDashboard() {
                   className="flex-1 min-h-[40px]"
                 >
                   <XCircle className="h-4 w-4 mr-2" />
-                  {t('interviewer.cancelBtn')}
+                  {t("interviewer.cancelBtn")}
                 </Button>
               </div>
             )}
@@ -851,7 +989,7 @@ export default function InterviewerDashboard() {
     currentPage,
     totalPages,
     onPageChange,
-    itemCount
+    itemCount,
   }: {
     currentPage: number;
     totalPages: number;
@@ -869,15 +1007,17 @@ export default function InterviewerDashboard() {
         (i >= currentPage - 1 && i <= currentPage + 1)
       ) {
         pages.push(i);
-      } else if (pages[pages.length - 1] !== '...') {
-        pages.push('...');
+      } else if (pages[pages.length - 1] !== "...") {
+        pages.push("...");
       }
     }
 
     return (
       <div className="flex items-center justify-between pt-4 border-t">
         <p className="text-sm text-muted-foreground">
-          {i18n.language === 'vi' ? `Hiển thị ${itemCount} kết quả` : `Showing ${itemCount} results`}
+          {i18n.language === "vi"
+            ? `Hiển thị ${itemCount} kết quả`
+            : `Showing ${itemCount} results`}
         </p>
         <div className="flex items-center gap-2">
           <Button
@@ -890,7 +1030,7 @@ export default function InterviewerDashboard() {
           </Button>
 
           {pages.map((page, idx) =>
-            page === '...' ? (
+            page === "..." ? (
               <span key={`ellipsis-${idx}`} className="px-2">
                 ...
               </span>
@@ -898,12 +1038,12 @@ export default function InterviewerDashboard() {
               <Button
                 key={page}
                 size="sm"
-                variant={currentPage === page ? 'default' : 'outline'}
+                variant={currentPage === page ? "default" : "outline"}
                 onClick={() => onPageChange(page as number)}
               >
                 {page}
               </Button>
-            )
+            ),
           )}
 
           <Button
@@ -924,7 +1064,7 @@ export default function InterviewerDashboard() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center space-y-4">
           <Loader2 className="h-12 w-12 animate-spin text-blue-600 mx-auto" />
-          <p className="text-muted-foreground">{t('common.loading')}</p>
+          <p className="text-muted-foreground">{t("common.loading")}</p>
         </div>
       </div>
     );
@@ -934,8 +1074,10 @@ export default function InterviewerDashboard() {
     <div className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden bg-slate-50/50">
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
-          title={t('interviewer.title')}
-          description={t('dashboard.welcome', { name: profile?.full_name || user?.email })}
+          title={t("interviewer.title")}
+          description={t("dashboard.welcome", {
+            name: profile?.full_name || user?.email,
+          })}
           actions={
             <Button
               variant="outline"
@@ -949,7 +1091,7 @@ export default function InterviewerDashboard() {
               ) : (
                 <RefreshCw className="h-4 w-4 mr-2" />
               )}
-              {t('interviewer.refreshBtn')}
+              {t("interviewer.refreshBtn")}
             </Button>
           }
         />
@@ -962,7 +1104,7 @@ export default function InterviewerDashboard() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder={t('interviewer.searchPlaceholder')}
+                placeholder={t("interviewer.searchPlaceholder")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
@@ -978,14 +1120,24 @@ export default function InterviewerDashboard() {
               }}
             >
               <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder={t('interviewer.itemsPerPage')} />
+                <SelectValue placeholder={t("interviewer.itemsPerPage")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="6">6 / {t('interviewer.pageText')}</SelectItem>
-                <SelectItem value="9">9 / {t('interviewer.pageText')}</SelectItem>
-                <SelectItem value="12">12 / {t('interviewer.pageText')}</SelectItem>
-                <SelectItem value="18">18 / {t('interviewer.pageText')}</SelectItem>
-                <SelectItem value="24">24 / {t('interviewer.pageText')}</SelectItem>
+                <SelectItem value="6">
+                  6 / {t("interviewer.pageText")}
+                </SelectItem>
+                <SelectItem value="9">
+                  9 / {t("interviewer.pageText")}
+                </SelectItem>
+                <SelectItem value="12">
+                  12 / {t("interviewer.pageText")}
+                </SelectItem>
+                <SelectItem value="18">
+                  18 / {t("interviewer.pageText")}
+                </SelectItem>
+                <SelectItem value="24">
+                  24 / {t("interviewer.pageText")}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -993,22 +1145,22 @@ export default function InterviewerDashboard() {
           {/* Stats Cards - Using StatsCard component */}
           <ResponsiveGrid cols={{ base: 1, sm: 2, lg: 3 }} className="mb-6">
             <StatsCard
-              title={t('interviewer.statsPending')}
+              title={t("interviewer.statsPending")}
               value={stats.pending}
               icon={<AlertCircle className="h-5 w-5" />}
-              description={t('interviewer.pendingInterviewsDesc')}
+              description={t("interviewer.pendingInterviewsDesc")}
             />
             <StatsCard
-              title={t('interviewer.statsCompleted')}
+              title={t("interviewer.statsCompleted")}
               value={stats.completed}
               icon={<CheckCircle2 className="h-5 w-5" />}
-              description={t('interviewer.completedInterviewsDesc')}
+              description={t("interviewer.completedInterviewsDesc")}
             />
             <StatsCard
-              title={t('interviewer.statsTotal')}
+              title={t("interviewer.statsTotal")}
               value={stats.total}
               icon={<Star className="h-5 w-5" />}
-              description={t('interviewer.totalInterviewsDesc')}
+              description={t("interviewer.totalInterviewsDesc")}
             />
           </ResponsiveGrid>
 
@@ -1016,7 +1168,7 @@ export default function InterviewerDashboard() {
           <Tabs defaultValue="pending" className="space-y-6">
             <TabsList>
               <TabsTrigger value="pending">
-                {t('interviewer.statsPending')}
+                {t("interviewer.statsPending")}
                 {stats.pending > 0 && (
                   <Badge variant="default" className="ml-2">
                     {stats.pending}
@@ -1024,7 +1176,7 @@ export default function InterviewerDashboard() {
                 )}
               </TabsTrigger>
               <TabsTrigger value="completed">
-                {t('interviewer.statsCompleted')}
+                {t("interviewer.statsCompleted")}
               </TabsTrigger>
             </TabsList>
 
@@ -1035,18 +1187,22 @@ export default function InterviewerDashboard() {
                     <CheckCircle2 className="h-6 w-6 text-muted-foreground" />
                   </div>
                   <h3 className="text-base font-medium mb-1">
-                    {searchTerm ? t('interviewer.resultsNotFound') : t('interviewer.emptyInterviews')}
+                    {searchTerm
+                      ? t("interviewer.resultsNotFound")
+                      : t("interviewer.emptyInterviews")}
                   </h3>
                   <p className="text-sm text-muted-foreground">
                     {searchTerm
-                      ? t('dashboard.tryDifferentKeyword')
-                      : t('interviewer.noUpcomingInterviews')}
+                      ? t("dashboard.tryDifferentKeyword")
+                      : t("interviewer.noUpcomingInterviews")}
                   </p>
                 </Card>
               ) : (
                 <div className="space-y-4">
                   <ResponsiveGrid cols={{ base: 1, md: 2, xl: 3 }}>
-                    {paginatedPendingInterviews.map((interview) => renderInterviewCard(interview, true))}
+                    {paginatedPendingInterviews.map((interview) =>
+                      renderInterviewCard(interview, true),
+                    )}
                   </ResponsiveGrid>
                   <PaginationControls
                     currentPage={pendingPage}
@@ -1065,18 +1221,22 @@ export default function InterviewerDashboard() {
                     <History className="h-6 w-6 text-muted-foreground" />
                   </div>
                   <h3 className="text-base font-medium mb-1">
-                    {searchTerm ? t('interviewer.resultsNotFound') : t('interviewer.noHistoryYet')}
+                    {searchTerm
+                      ? t("interviewer.resultsNotFound")
+                      : t("interviewer.noHistoryYet")}
                   </h3>
                   <p className="text-sm text-muted-foreground">
                     {searchTerm
-                      ? t('dashboard.tryDifferentKeyword')
-                      : t('interviewer.noCompletedInterviews')}
+                      ? t("dashboard.tryDifferentKeyword")
+                      : t("interviewer.noCompletedInterviews")}
                   </p>
                 </Card>
               ) : (
                 <div className="space-y-4">
                   <ResponsiveGrid cols={{ base: 1, md: 2, xl: 3 }}>
-                    {paginatedCompletedInterviews.map((interview) => renderInterviewCard(interview, false))}
+                    {paginatedCompletedInterviews.map((interview) =>
+                      renderInterviewCard(interview, false),
+                    )}
                   </ResponsiveGrid>
                   <PaginationControls
                     currentPage={completedPage}
@@ -1100,7 +1260,7 @@ export default function InterviewerDashboard() {
             }}
             candidateId={selectedInterview.candidate_id}
             candidateName={selectedInterview.candidates.full_name}
-            position={selectedInterview.candidates.position || ''}
+            position={selectedInterview.candidates.position || ""}
             defaultStage={selectedInterview.interview_round}
             onEvaluationSaved={handleEvaluationSaved}
           />
@@ -1112,7 +1272,9 @@ export default function InterviewerDashboard() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <History className="h-5 w-5" />
-                {i18n.language === 'vi' ? 'Lịch sử đánh giá' : 'Evaluation History'}
+                {i18n.language === "vi"
+                  ? "Lịch sử đánh giá"
+                  : "Evaluation History"}
               </DialogTitle>
             </DialogHeader>
             {selectedInterview && selectedInterview.candidates && (
@@ -1130,19 +1292,22 @@ export default function InterviewerDashboard() {
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2">
                 <XCircle className="h-5 w-5 text-destructive" />
-                {t('interviewer.cancelConfirmTitle')}
+                {t("interviewer.cancelConfirmTitle")}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {t('interviewer.cancelConfirmDesc', { name: interviewToCancel?.candidates?.full_name })}
+                {t("interviewer.cancelConfirmDesc", {
+                  name: interviewToCancel?.candidates?.full_name,
+                })}
               </AlertDialogDescription>
             </AlertDialogHeader>
 
             <div className="py-4">
               <label className="text-sm font-medium mb-2 block">
-                {t('interviewer.cancelReasonLabel')} <span className="text-destructive">*</span>
+                {t("interviewer.cancelReasonLabel")}{" "}
+                <span className="text-destructive">*</span>
               </label>
               <Input
-                placeholder={t('interviewer.cancelReasonPlaceholder')}
+                placeholder={t("interviewer.cancelReasonPlaceholder")}
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
                 className="w-full"
@@ -1151,7 +1316,7 @@ export default function InterviewerDashboard() {
 
             <AlertDialogFooter>
               <AlertDialogCancel disabled={cancelling}>
-                {t('interviewer.no')}
+                {t("interviewer.no")}
               </AlertDialogCancel>
               <Button
                 variant="destructive"
@@ -1161,12 +1326,12 @@ export default function InterviewerDashboard() {
                 {cancelling ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    {t('interviewer.cancelling')}
+                    {t("interviewer.cancelling")}
                   </>
                 ) : (
                   <>
                     <XCircle className="h-4 w-4 mr-2" />
-                    {t('interviewer.cancelBtn')}
+                    {t("interviewer.cancelBtn")}
                   </>
                 )}
               </Button>

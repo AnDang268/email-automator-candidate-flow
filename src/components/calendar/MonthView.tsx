@@ -4,17 +4,17 @@
  * Display calendar events in a month grid view
  */
 
-import { useState } from 'react';
-import { CalendarEvent } from '@/services/calendarEventService';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { useState } from "react";
+import { CalendarEvent } from "@/services/calendarEventService";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/popover';
-import { Clock } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+} from "@/components/ui/popover";
+import { Clock } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 interface MonthViewProps {
   currentDate: Date;
@@ -72,8 +72,8 @@ export default function MonthView({
   // Helper function to format date as YYYY-MM-DD without timezone issues
   const formatDateLocal = (date: Date): string => {
     const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
   };
 
@@ -102,9 +102,10 @@ export default function MonthView({
     return date.getMonth() === month;
   };
 
-  const weekDays = i18n.language === 'en'
-    ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-    : ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  const weekDays =
+    i18n.language === "en"
+      ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+      : ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
   return (
     <Card className="p-4">
@@ -131,8 +132,8 @@ export default function MonthView({
               className={`
                 min-h-[100px] p-2 border rounded-lg cursor-pointer transition-colors
                 hover:bg-muted/50
-                ${!isCurrentMonthDate ? 'bg-muted/20 text-muted-foreground' : ''}
-                ${isTodayDate ? 'border-blue-500 border-2 bg-blue-50' : ''}
+                ${!isCurrentMonthDate ? "bg-muted/20 text-muted-foreground" : ""}
+                ${isTodayDate ? "border-blue-500 border-2 bg-blue-50" : ""}
               `}
               onClick={() => onDateClick(date)}
             >
@@ -140,8 +141,8 @@ export default function MonthView({
               <div
                 className={`
                   text-sm font-semibold mb-1
-                  ${isTodayDate ? 'text-blue-600' : ''}
-                  ${!isCurrentMonthDate ? 'text-muted-foreground' : ''}
+                  ${isTodayDate ? "text-blue-600" : ""}
+                  ${!isCurrentMonthDate ? "text-muted-foreground" : ""}
                 `}
               >
                 {date.getDate()}
@@ -159,33 +160,45 @@ export default function MonthView({
                     }}
                     title={event.title}
                   >
-                    <span className="font-medium">{event.start_time}</span> {event.title}
+                    <span className="font-medium">{event.start_time}</span>{" "}
+                    {event.title}
                   </div>
                 ))}
                 {dayEvents.length > 2 && (
                   <Popover
                     open={openPopoverId === `${index}-${formatDateLocal(date)}`}
-                    onOpenChange={(open) => setOpenPopoverId(open ? `${index}-${formatDateLocal(date)}` : null)}
+                    onOpenChange={(open) =>
+                      setOpenPopoverId(
+                        open ? `${index}-${formatDateLocal(date)}` : null,
+                      )
+                    }
                   >
                     <PopoverTrigger asChild>
                       <div
                         className="text-xs text-blue-600 hover:text-blue-800 font-medium cursor-pointer hover:underline"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {t('calendar.moreEvents', { count: dayEvents.length - 2 })}
+                        {t("calendar.moreEvents", {
+                          count: dayEvents.length - 2,
+                        })}
                       </div>
                     </PopoverTrigger>
                     <PopoverContent className="w-80 p-0" align="start">
                       <div className="p-3 border-b bg-muted/50">
                         <h4 className="font-semibold text-sm">
-                          {date.toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN', {
-                            weekday: 'long',
-                            day: 'numeric',
-                            month: 'long'
-                          })}
+                          {date.toLocaleDateString(
+                            i18n.language === "en" ? "en-US" : "vi-VN",
+                            {
+                              weekday: "long",
+                              day: "numeric",
+                              month: "long",
+                            },
+                          )}
                         </h4>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          {t('calendar.eventsCount', { count: dayEvents.length })}
+                          {t("calendar.eventsCount", {
+                            count: dayEvents.length,
+                          })}
                         </p>
                       </div>
                       <div className="max-h-[400px] overflow-y-auto">
@@ -211,14 +224,15 @@ export default function MonthView({
                                 )}
                                 <div className="flex items-center gap-1 mt-1.5 text-xs text-muted-foreground">
                                   <Clock className="w-3 h-3" />
-                                  {event.all_day ? (
-                                    t('calendar.allDay')
-                                  ) : (
-                                    `${event.start_time} - ${event.end_time}`
-                                  )}
+                                  {event.all_day
+                                    ? t("calendar.allDay")
+                                    : `${event.start_time} - ${event.end_time}`}
                                 </div>
                               </div>
-                              <Badge variant="outline" className="text-xs shrink-0">
+                              <Badge
+                                variant="outline"
+                                className="text-xs shrink-0"
+                              >
                                 {event.event_type}
                               </Badge>
                             </div>

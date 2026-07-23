@@ -1,11 +1,11 @@
 /**
  * 🏗️ SERVICE CONTAINER - DEPENDENCY INJECTION
- * 
+ *
  * Enterprise-grade service container for managing dependencies
  * and implementing inversion of control pattern
  */
 
-import { logger } from '@/utils/logger';
+import { logger } from "@/utils/logger";
 
 export type ServiceFactory<T> = () => T;
 export type ServiceInstance<T> = T;
@@ -33,17 +33,17 @@ export class ServiceContainer {
    * Register a service with factory function
    */
   register<T>(
-    token: string, 
-    factory: ServiceFactory<T>, 
-    options: { singleton?: boolean } = { singleton: true }
+    token: string,
+    factory: ServiceFactory<T>,
+    options: { singleton?: boolean } = { singleton: true },
   ): void {
     this.services.set(token, {
       factory,
-      singleton: options.singleton
+      singleton: options.singleton,
     });
-    
-    logger.debug(`Service registered: ${token}`, 'ServiceContainer', {
-      singleton: options.singleton
+
+    logger.debug(`Service registered: ${token}`, "ServiceContainer", {
+      singleton: options.singleton,
     });
   }
 
@@ -53,10 +53,10 @@ export class ServiceContainer {
   registerInstance<T>(token: string, instance: T): void {
     this.services.set(token, {
       instance,
-      singleton: true
+      singleton: true,
     });
-    
-    logger.debug(`Service instance registered: ${token}`, 'ServiceContainer');
+
+    logger.debug(`Service instance registered: ${token}`, "ServiceContainer");
   }
 
   /**
@@ -64,10 +64,10 @@ export class ServiceContainer {
    */
   get<T>(token: string): T {
     const registration = this.services.get(token) as ServiceRegistration<T>;
-    
+
     if (!registration) {
       const error = `Service not found: ${token}`;
-      logger.error(error, 'ServiceContainer');
+      logger.error(error, "ServiceContainer");
       throw new Error(error);
     }
 
@@ -79,13 +79,13 @@ export class ServiceContainer {
     // Create new instance
     if (registration.factory) {
       const instance = registration.factory();
-      
+
       // Store instance for singletons
       if (registration.singleton) {
         registration.instance = instance;
       }
-      
-      logger.debug(`Service instance created: ${token}`, 'ServiceContainer');
+
+      logger.debug(`Service instance created: ${token}`, "ServiceContainer");
       return instance;
     }
 
@@ -95,7 +95,7 @@ export class ServiceContainer {
     }
 
     const error = `Service configuration invalid: ${token}`;
-    logger.error(error, 'ServiceContainer');
+    logger.error(error, "ServiceContainer");
     throw new Error(error);
   }
 
@@ -111,7 +111,7 @@ export class ServiceContainer {
    */
   unregister(token: string): void {
     this.services.delete(token);
-    logger.debug(`Service unregistered: ${token}`, 'ServiceContainer');
+    logger.debug(`Service unregistered: ${token}`, "ServiceContainer");
   }
 
   /**
@@ -119,7 +119,7 @@ export class ServiceContainer {
    */
   clear(): void {
     this.services.clear();
-    logger.debug('All services cleared', 'ServiceContainer');
+    logger.debug("All services cleared", "ServiceContainer");
   }
 
   /**
@@ -136,20 +136,20 @@ export const serviceContainer = ServiceContainer.getInstance();
 // Service tokens (constants to avoid typos)
 export const SERVICE_TOKENS = {
   // Core services
-  CANDIDATE_SERVICE: 'CandidateService',
-  AUTH_SERVICE: 'AuthService',
-  EMAIL_SERVICE: 'EmailService',
-  
+  CANDIDATE_SERVICE: "CandidateService",
+  AUTH_SERVICE: "AuthService",
+  EMAIL_SERVICE: "EmailService",
+
   // Data services
-  IMPORT_SERVICE: 'ImportService',
-  EXPORT_SERVICE: 'ExportService',
-  PDF_SERVICE: 'PDFService',
-  
+  IMPORT_SERVICE: "ImportService",
+  EXPORT_SERVICE: "ExportService",
+  PDF_SERVICE: "PDFService",
+
   // External services
-  SUPABASE_CLIENT: 'SupabaseClient',
-  AI_SERVICE: 'AIService',
-  
+  SUPABASE_CLIENT: "SupabaseClient",
+  AI_SERVICE: "AIService",
+
   // Voting services
-  VOTE_SERVICE: 'VoteService',
-  VOTE_SCORING_SERVICE: 'VoteScoringService',
+  VOTE_SERVICE: "VoteService",
+  VOTE_SCORING_SERVICE: "VoteScoringService",
 } as const;

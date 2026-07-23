@@ -4,8 +4,8 @@
  * Manage Google Calendar connection and sync settings
  */
 
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -13,13 +13,26 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { GoogleCalendarService } from '@/services/googleCalendarService';
-import { useToast } from '@/hooks/use-toast';
-import { CheckCircle2, XCircle, ExternalLink, Loader2, AlertTriangle, Settings } from 'lucide-react';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { GoogleCalendarService } from "@/services/googleCalendarService";
+import { useToast } from "@/hooks/use-toast";
+import {
+  CheckCircle2,
+  XCircle,
+  ExternalLink,
+  Loader2,
+  AlertTriangle,
+  Settings,
+} from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,8 +43,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { ConnectedGoogleAccounts } from './ConnectedGoogleAccounts';
+} from "@/components/ui/alert-dialog";
+import { ConnectedGoogleAccounts } from "./ConnectedGoogleAccounts";
 
 interface GoogleCalendarSettingsProps {
   open: boolean;
@@ -47,7 +60,7 @@ export default function GoogleCalendarSettings({
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
-  const [authUrl, setAuthUrl] = useState('');
+  const [authUrl, setAuthUrl] = useState("");
   const [configStatus, setConfigStatus] = useState<{
     configured: boolean;
     enabled: boolean;
@@ -89,9 +102,9 @@ export default function GoogleCalendarSettings({
   const handleConnect = async () => {
     if (!authUrl) {
       toast({
-        title: 'Lỗi',
-        description: 'Không thể tạo link xác thực. Vui lòng thử lại.',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Không thể tạo link xác thực. Vui lòng thử lại.",
+        variant: "destructive",
       });
       return;
     }
@@ -99,8 +112,8 @@ export default function GoogleCalendarSettings({
     try {
       setLoading(true);
       toast({
-        title: 'Đang kết nối',
-        description: 'Đang mở cửa sổ xác thức Google...',
+        title: "Đang kết nối",
+        description: "Đang mở cửa sổ xác thức Google...",
       });
 
       // Open Google OAuth in new window
@@ -111,12 +124,14 @@ export default function GoogleCalendarSettings({
 
       const authWindow = window.open(
         authUrl,
-        'Google Calendar Authorization',
-        `width=${width},height=${height},left=${left},top=${top}`
+        "Google Calendar Authorization",
+        `width=${width},height=${height},left=${left},top=${top}`,
       );
 
       if (!authWindow) {
-        throw new Error('Không thể mở cửa sổ xác thực. Vui lòng cho phép popup.');
+        throw new Error(
+          "Không thể mở cửa sổ xác thực. Vui lòng cho phép popup.",
+        );
       }
 
       // Poll for OAuth callback
@@ -125,7 +140,7 @@ export default function GoogleCalendarSettings({
           if (authWindow.closed) {
             clearInterval(pollTimer);
             setLoading(false);
-            
+
             // Recheck connection after auth window closes
             setTimeout(async () => {
               const wasConnected = await GoogleCalendarService.isConnected();
@@ -133,21 +148,21 @@ export default function GoogleCalendarSettings({
                 setIsConnected(true);
                 onConnectionChanged();
                 toast({
-                  title: 'Thành công!',
-                  description: 'Đã kết nối Google Calendar thành công',
+                  title: "Thành công!",
+                  description: "Đã kết nối Google Calendar thành công",
                 });
               } else {
                 toast({
-                  title: 'Thông báo',
-                  description: 'Quá trình xác thực đã bị hủy hoặc thất bại',
-                  variant: 'destructive',
+                  title: "Thông báo",
+                  description: "Quá trình xác thực đã bị hủy hoặc thất bại",
+                  variant: "destructive",
                 });
               }
             }, 1500);
           }
         } catch (error) {
           // Cross-origin errors are expected during OAuth flow
-          console.log('Polling error (expected):', error);
+          console.log("Polling error (expected):", error);
         }
       }, 1000);
 
@@ -158,20 +173,22 @@ export default function GoogleCalendarSettings({
           clearInterval(pollTimer);
           setLoading(false);
           toast({
-            title: 'Timeout',
-            description: 'Quá trình xác thực đã hết thời gian chờ',
-            variant: 'destructive',
+            title: "Timeout",
+            description: "Quá trình xác thực đã hết thời gian chờ",
+            variant: "destructive",
           });
         }
       }, 300000); // 5 minutes
-      
     } catch (error) {
       setLoading(false);
-      console.error('Connect error:', error);
+      console.error("Connect error:", error);
       toast({
-        title: 'Lỗi kết nối',
-        description: error instanceof Error ? error.message : 'Không thể kết nối Google Calendar',
-        variant: 'destructive',
+        title: "Lỗi kết nối",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Không thể kết nối Google Calendar",
+        variant: "destructive",
       });
     }
   };
@@ -184,22 +201,22 @@ export default function GoogleCalendarSettings({
         setIsConnected(false);
         onConnectionChanged();
         toast({
-          title: 'Thành công',
-          description: 'Đã ngắt kết nối Google Calendar',
+          title: "Thành công",
+          description: "Đã ngắt kết nối Google Calendar",
         });
       } else {
         toast({
-          title: 'Lỗi',
-          description: 'Không thể ngắt kết nối',
-          variant: 'destructive',
+          title: "Lỗi",
+          description: "Không thể ngắt kết nối",
+          variant: "destructive",
         });
       }
     } catch (error) {
-      console.error('Error disconnecting:', error);
+      console.error("Error disconnecting:", error);
       toast({
-        title: 'Lỗi',
-        description: 'Đã xảy ra lỗi khi ngắt kết nối',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Đã xảy ra lỗi khi ngắt kết nối",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -243,8 +260,8 @@ export default function GoogleCalendarSettings({
               <CardContent className="space-y-4">
                 <div className="text-sm text-amber-800">
                   <p className="mb-2">
-                    Google Calendar chưa được cấu hình trong hệ thống. Vui lòng liên hệ Admin để
-                    thiết lập:
+                    Google Calendar chưa được cấu hình trong hệ thống. Vui lòng
+                    liên hệ Admin để thiết lập:
                   </p>
                   <ul className="list-disc list-inside space-y-1">
                     {configStatus.missingFields.map((field) => (
@@ -268,31 +285,34 @@ export default function GoogleCalendarSettings({
                 </div>
 
                 <div className="text-xs text-amber-700 bg-amber-100 p-3 rounded">
-                  <strong>Lưu ý:</strong> Chỉ Admin hệ thống mới có quyền cấu hình Google Calendar
-                  API credentials.
+                  <strong>Lưu ý:</strong> Chỉ Admin hệ thống mới có quyền cấu
+                  hình Google Calendar API credentials.
                 </div>
               </CardContent>
             </Card>
           )}
 
           {/* Disabled Warning */}
-          {!checkingConfig && configStatus.configured && !configStatus.enabled && (
-            <Card className="border-orange-300 bg-orange-50">
-              <CardContent className="py-4">
-                <div className="flex items-center gap-3">
-                  <AlertTriangle className="w-5 h-5 text-orange-600" />
-                  <div>
-                    <div className="font-medium text-orange-800">
-                      Google Calendar đang bị tắt
-                    </div>
-                    <div className="text-sm text-orange-700">
-                      Tính năng đã được cấu hình nhưng đang bị vô hiệu hóa. Liên hệ Admin để bật.
+          {!checkingConfig &&
+            configStatus.configured &&
+            !configStatus.enabled && (
+              <Card className="border-orange-300 bg-orange-50">
+                <CardContent className="py-4">
+                  <div className="flex items-center gap-3">
+                    <AlertTriangle className="w-5 h-5 text-orange-600" />
+                    <div>
+                      <div className="font-medium text-orange-800">
+                        Google Calendar đang bị tắt
+                      </div>
+                      <div className="text-sm text-orange-700">
+                        Tính năng đã được cấu hình nhưng đang bị vô hiệu hóa.
+                        Liên hệ Admin để bật.
+                      </div>
                     </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                </CardContent>
+              </Card>
+            )}
 
           {/* Connected Accounts - Multi-account support */}
           {!checkingConfig && configStatus.configured && (

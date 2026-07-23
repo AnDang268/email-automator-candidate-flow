@@ -3,7 +3,7 @@ name: Cleanup Old Workflow Runs
 on:
   schedule:
     # Chạy mỗi Chủ nhật lúc 00:00 UTC (7:00 sáng giờ Việt Nam)
-    - cron: '0 0 * * 0'
+    - cron: "0 0 * * 0"
   workflow_dispatch: # Cho phép trigger thủ công
 
 jobs:
@@ -14,7 +14,7 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     permissions:
-      actions: write  # Cần quyền để xóa workflow runs
+      actions: write # Cần quyền để xóa workflow runs
       contents: read
 
     steps:
@@ -26,8 +26,8 @@ jobs:
         with:
           token: ${{ github.token }}
           repository: ${{ github.repository }}
-          retain_days: 7  # Giữ runs trong 7 ngày gần nhất
-          keep_minimum_runs: 5  # Luôn giữ ít nhất 5 runs gần nhất
+          retain_days: 7 # Giữ runs trong 7 ngày gần nhất
+          keep_minimum_runs: 5 # Luôn giữ ít nhất 5 runs gần nhất
 
       - name: Report cleanup status
         run: |

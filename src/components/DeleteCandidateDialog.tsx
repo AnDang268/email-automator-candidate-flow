@@ -44,13 +44,16 @@ export function DeleteCandidateDialog({
             </div>
           </div>
         </AlertDialogHeader>
-        
+
         <div className="py-4">
           <p className="text-sm">
             Bạn có chắc chắn muốn xóa ứng viên{" "}
-            <span className="font-semibold text-foreground">{candidate.full_name}</span> không?
+            <span className="font-semibold text-foreground">
+              {candidate.full_name}
+            </span>{" "}
+            không?
           </p>
-          
+
           <div className="mt-4 p-3 bg-muted/50 rounded-lg border">
             <p className="text-xs font-medium text-muted-foreground mb-2">
               Dữ liệu sẽ bị xóa bao gồm:
@@ -58,16 +61,19 @@ export function DeleteCandidateDialog({
             <ul className="text-xs text-muted-foreground space-y-1">
               <li>• Thông tin cá nhân và hồ sơ</li>
               <li>• Tất cả đơn ứng tuyển</li>
-              <li>• <span className="font-medium text-orange-600">CV files và tài liệu đã tải lên</span></li>
+              <li>
+                •{" "}
+                <span className="font-medium text-orange-600">
+                  CV files và tài liệu đã tải lên
+                </span>
+              </li>
               <li>• Lịch sử email và ghi chú</li>
               <li>• Dữ liệu đánh giá và phản hồi</li>
             </ul>
           </div>
         </div>
         <AlertDialogFooter className="gap-2 sm:gap-2">
-          <AlertDialogCancel className="mt-0 sm:mt-0">
-            Hủy bỏ
-          </AlertDialogCancel>
+          <AlertDialogCancel className="mt-0 sm:mt-0">Hủy bỏ</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90 mt-0 sm:mt-0"

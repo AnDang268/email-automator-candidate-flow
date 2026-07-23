@@ -1,14 +1,14 @@
 /**
  * 🛡️ ShareLink Error Boundary
- * 
+ *
  * Catches errors trong ShareLink components để không break toàn bộ page
  */
 
-import React, { Component, ReactNode } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertCircle, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import React, { Component, ReactNode } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface Props {
   children: ReactNode;
@@ -31,7 +31,7 @@ export class ShareLinkErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('ShareLink Error Boundary caught error:', error, errorInfo);
+    console.error("ShareLink Error Boundary caught error:", error, errorInfo);
   }
 
   handleRetry = () => {
@@ -56,7 +56,7 @@ export class ShareLinkErrorBoundary extends Component<Props, State> {
             <Alert className="border-yellow-200 bg-yellow-50">
               <AlertCircle className="h-4 w-4 text-yellow-600" />
               <AlertDescription>
-                A component failed to load, likely due to database connectivity. 
+                A component failed to load, likely due to database connectivity.
                 Core ShareLink processing still works.
               </AlertDescription>
             </Alert>
@@ -69,9 +69,9 @@ export class ShareLinkErrorBoundary extends Component<Props, State> {
               </div>
             )}
 
-            <Button 
-              onClick={this.handleRetry} 
-              variant="outline" 
+            <Button
+              onClick={this.handleRetry}
+              variant="outline"
               size="sm"
               className="w-full"
             >

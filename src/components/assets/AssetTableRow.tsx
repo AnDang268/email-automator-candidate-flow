@@ -3,7 +3,16 @@ import { TableRow, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { User, Calendar, Edit, Wrench, Trash2, Printer, History, FileText } from "lucide-react";
+import {
+  User,
+  Calendar,
+  Edit,
+  Wrench,
+  Trash2,
+  Printer,
+  History,
+  FileText,
+} from "lucide-react";
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -13,7 +22,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogCancel,
-  AlertDialogAction
+  AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 
 interface AssetTableRowProps {
@@ -57,7 +66,7 @@ export const AssetTableRow = ({
   onDisposalReport,
   getStatusInfo,
   getConditionInfo,
-  getCategoryInfo
+  getCategoryInfo,
 }: AssetTableRowProps) => {
   const statusInfo = getStatusInfo(asset.status);
   const conditionInfo = getConditionInfo(asset.condition);
@@ -78,7 +87,10 @@ export const AssetTableRow = ({
       </TableCell>
       <TableCell style={{ width: `${columnWidths.label_asset_code}px` }}>
         {asset.label_asset_code ? (
-          <Badge variant="outline" className="font-mono text-[11px] bg-amber-50 text-amber-700 border-amber-200">
+          <Badge
+            variant="outline"
+            className="font-mono text-[11px] bg-amber-50 text-amber-700 border-amber-200"
+          >
             {asset.label_asset_code}
           </Badge>
         ) : (
@@ -92,7 +104,9 @@ export const AssetTableRow = ({
           max="50"
           className="h-8 w-14 text-center px-1"
           value={printQuantities[asset.id] || 1}
-          onChange={(e) => onPrintQuantityChange(asset.id, parseInt(e.target.value) || 1)}
+          onChange={(e) =>
+            onPrintQuantityChange(asset.id, parseInt(e.target.value) || 1)
+          }
         />
       </TableCell>
       <TableCell style={{ width: `${columnWidths.asset_name}px` }}>
@@ -101,7 +115,8 @@ export const AssetTableRow = ({
           {asset.employee_id && (
             <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
               <User className="h-3 w-3 flex-shrink-0" />
-              {employees.find(e => e.id === asset.employee_id)?.full_name || 'N/A'}
+              {employees.find((e) => e.id === asset.employee_id)?.full_name ||
+                "N/A"}
             </div>
           )}
         </div>
@@ -113,7 +128,9 @@ export const AssetTableRow = ({
         </Badge>
       </TableCell>
       <TableCell style={{ width: `${columnWidths.department}px` }}>
-        <Badge variant="secondary" className="truncate">{asset.department}</Badge>
+        <Badge variant="secondary" className="truncate">
+          {asset.department}
+        </Badge>
       </TableCell>
       <TableCell style={{ width: `${columnWidths.status}px` }}>
         <Badge className={`${statusInfo.color} truncate`}>
@@ -137,14 +154,13 @@ export const AssetTableRow = ({
       </TableCell>
       <TableCell style={{ width: `${columnWidths.price}px` }}>
         <div className="text-sm truncate">
-          {asset.purchase_price ?
-            `${(asset.purchase_price / 1000000).toFixed(1)}M` :
-            '-'
-          }
+          {asset.purchase_price
+            ? `${(asset.purchase_price / 1000000).toFixed(1)}M`
+            : "-"}
           {asset.purchase_date && (
             <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
               <Calendar className="h-3 w-3 flex-shrink-0" />
-              {new Date(asset.purchase_date).toLocaleDateString('vi-VN')}
+              {new Date(asset.purchase_date).toLocaleDateString("vi-VN")}
             </div>
           )}
         </div>
@@ -187,7 +203,8 @@ export const AssetTableRow = ({
                 <AlertDialogHeader>
                   <AlertDialogTitle>Xác nhận xóa tài sản?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Hành động này không thể hoàn tác. Tài sản "{asset.asset_name}" sẽ bị xóa khỏi hệ thống.
+                    Hành động này không thể hoàn tác. Tài sản "
+                    {asset.asset_name}" sẽ bị xóa khỏi hệ thống.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -213,7 +230,7 @@ export const AssetTableRow = ({
             <span className="whitespace-nowrap">In tem</span>
           </Button>
 
-          {asset.status === 'DISPOSED' && (
+          {asset.status === "DISPOSED" && (
             <Button
               size="sm"
               variant="outline"

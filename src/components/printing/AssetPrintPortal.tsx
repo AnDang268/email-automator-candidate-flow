@@ -1,11 +1,10 @@
-
-import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { LabelPreview } from './LabelPreview';
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { LabelPreview } from "./LabelPreview";
 
 interface AssetPrintPortalProps {
-    assets: any[];
-    config: any;
+  assets: any[];
+  config: any;
 }
 
 /**
@@ -14,41 +13,52 @@ interface AssetPrintPortalProps {
  * This bypasses Dialog/Overlay CSS constraints (fixed, overflow-hidden)
  * ensuring reliable multi-page / roll-mode printing.
  */
-export const AssetPrintPortal: React.FC<AssetPrintPortalProps> = ({ assets, config }) => {
-    const [mounted, setMounted] = useState(false);
+export const AssetPrintPortal: React.FC<AssetPrintPortalProps> = ({
+  assets,
+  config,
+}) => {
+  const [mounted, setMounted] = useState(false);
 
-    useEffect(() => {
-        setMounted(true);
-        return () => setMounted(false);
-    }, []);
+  useEffect(() => {
+    setMounted(true);
+    return () => setMounted(false);
+  }, []);
 
-    if (!mounted || assets.length === 0) return null;
+  if (!mounted || assets.length === 0) return null;
 
-    // Helper to group assets into rows for multi-column layout
-    const groupAssetsIntoRows = (items: any[], itemsPerRow: number) => {
-        const rows = [];
-        const itemsPerRowVal = Math.max(1, Number(itemsPerRow) || 1);
-        for (let i = 0; i < items.length; i += itemsPerRowVal) {
-            rows.push(items.slice(i, i + itemsPerRowVal));
-        }
-        return rows;
-    };
+  // Helper to group assets into rows for multi-column layout
+  const groupAssetsIntoRows = (items: any[], itemsPerRow: number) => {
+    const rows = [];
+    const itemsPerRowVal = Math.max(1, Number(itemsPerRow) || 1);
+    for (let i = 0; i < items.length; i += itemsPerRowVal) {
+      rows.push(items.slice(i, i + itemsPerRowVal));
+    }
+    return rows;
+  };
 
-    const itemsPerRow = config.printMode === 'roll' ? (Number(config.labelsPerRow) || 1) : 1;
-    const assetRows = config.printMode === 'roll' ? groupAssetsIntoRows(assets, itemsPerRow) : [assets];
-    
-    // Calculate page dimensions to prevent overflow-induced breaks
-    const pageW = Number(config.paperWidth) || Number(config.width) || 50;
-    const labelH = Number(config.height) || 50;
-    const gapY = Number(config.verticalGap) || 0;
-    const rowH = labelH + gapY;
+  const itemsPerRow =
+    config.printMode === "roll" ? Number(config.labelsPerRow) || 1 : 1;
+  const assetRows =
+    config.printMode === "roll"
+      ? groupAssetsIntoRows(assets, itemsPerRow)
+      : [assets];
 
-    const content = (
-        <div id="asset-print-portal" className="hidden print:block bg-white" style={{ width: '100%' }}>
-            <style>{`
+  // Calculate page dimensions to prevent overflow-induced breaks
+  const pageW = Number(config.paperWidth) || Number(config.width) || 50;
+  const labelH = Number(config.height) || 50;
+  const gapY = Number(config.verticalGap) || 0;
+  const rowH = labelH + gapY;
+
+  const content = (
+    <div
+      id="asset-print-portal"
+      className="hidden print:block bg-white"
+      style={{ width: "100%" }}
+    >
+      <style>{`
                 @media print {
                     @page {
-                        size: ${config.printMode === 'roll' ? `${pageW}mm ${rowH}mm` : config.pageType};
+                        size: ${config.printMode === "roll" ? `${pageW}mm ${rowH}mm` : config.pageType};
                         margin: 0;
                     }
                     
@@ -98,7 +108,9 @@ export const AssetPrintPortal: React.FC<AssetPrintPortalProps> = ({ assets, conf
                     }
 
                     /* Sheet grid mode support */
-                    ${config.printMode === 'sheet' ? `
+                    ${
+                      config.printMode === "sheet"
+                        ? `
                         #asset-print-portal-grid {
                             display: grid !important;
                             grid-template-columns: repeat(${config.labelsPerRow}, ${config.width}mm) !important;
@@ -117,47 +129,55 @@ export const AssetPrintPortal: React.FC<AssetPrintPortalProps> = ({ assets, conf
                             break-after: auto !important;
                             display: contents !important;
                         }
-                    ` : ''}
+                    `
+                        : ""
+                    }
                 }
             `}</style>
 
-            <div id="asset-print-portal-grid" className={config.printMode === 'roll' ? 'flex flex-col' : ''}>
-                {config.printMode === 'roll' ? (
-                    assetRows.map((row, rowIdx) => (
-                        <div key={`row-${rowIdx}`} className="print-row">
-                            {row.map((asset, idx) => (
-                                <div key={`${asset.id}-${idx}`} className="print-item-wrapper">
-                                    <LabelPreview 
-                                        width={config.width}
-                                        height={config.height}
-                                        data={{
-                                            ...asset,
-                                            employee_name: asset.employees?.full_name || asset.employee_name
-                                        }}
-                                        config={config}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    ))
-                ) : (
-                    assets.map((asset, idx) => (
-                        <div key={`${asset.id}-${idx}`} className="print-item-wrapper">
-                            <LabelPreview 
-                                width={config.width}
-                                height={config.height}
-                                data={{
-                                    ...asset,
-                                    employee_name: asset.employees?.full_name || asset.employee_name
-                                }}
-                                config={config}
-                            />
-                        </div>
-                    ))
-                )}
-            </div>
-        </div>
-    );
+      <div
+        id="asset-print-portal-grid"
+        className={config.printMode === "roll" ? "flex flex-col" : ""}
+      >
+        {config.printMode === "roll"
+          ? assetRows.map((row, rowIdx) => (
+              <div key={`row-${rowIdx}`} className="print-row">
+                {row.map((asset, idx) => (
+                  <div
+                    key={`${asset.id}-${idx}`}
+                    className="print-item-wrapper"
+                  >
+                    <LabelPreview
+                      width={config.width}
+                      height={config.height}
+                      data={{
+                        ...asset,
+                        employee_name:
+                          asset.employees?.full_name || asset.employee_name,
+                      }}
+                      config={config}
+                    />
+                  </div>
+                ))}
+              </div>
+            ))
+          : assets.map((asset, idx) => (
+              <div key={`${asset.id}-${idx}`} className="print-item-wrapper">
+                <LabelPreview
+                  width={config.width}
+                  height={config.height}
+                  data={{
+                    ...asset,
+                    employee_name:
+                      asset.employees?.full_name || asset.employee_name,
+                  }}
+                  config={config}
+                />
+              </div>
+            ))}
+      </div>
+    </div>
+  );
 
-    return createPortal(content, document.body);
+  return createPortal(content, document.body);
 };

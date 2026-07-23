@@ -4,12 +4,23 @@
  * Service này lấy dữ liệu từ các nguồn khác nhau và format thành variables cho email templates
  */
 
-import { BaseService } from './core/BaseService';
-import { supabase } from '@/integrations/supabase/client';
-import type { ServiceResult } from './core/interfaces';
-import { interviewersService, type InterviewerEmailData } from './interviewersService';
-import { companyContactsService, type ContactWithDepartment } from './companyContactsService';
-import { COMPANY_INFO, generateCompanySignatureHtml, generateCompanySignatureText, getDefaultCompanySignature } from '@/constants/companyInfo';
+import { BaseService } from "./core/BaseService";
+import { supabase } from "@/integrations/supabase/client";
+import type { ServiceResult } from "./core/interfaces";
+import {
+  interviewersService,
+  type InterviewerEmailData,
+} from "./interviewersService";
+import {
+  companyContactsService,
+  type ContactWithDepartment,
+} from "./companyContactsService";
+import {
+  COMPANY_INFO,
+  generateCompanySignatureHtml,
+  generateCompanySignatureText,
+  getDefaultCompanySignature,
+} from "@/constants/companyInfo";
 
 export interface EmailVariables {
   // Candidate info
@@ -75,21 +86,24 @@ export interface EmailVariables {
  */
 export class EmailVariablesService extends BaseService {
   constructor() {
-    super('EmailVariablesService');
+    super("EmailVariablesService");
   }
 
   /**
    * Lấy tất cả variables cho application email
    */
-  async getApplicationEmailVariables(applicationId: string): Promise<ServiceResult<EmailVariables>> {
-    this.validateRequired({ applicationId }, ['applicationId']);
+  async getApplicationEmailVariables(
+    applicationId: string,
+  ): Promise<ServiceResult<EmailVariables>> {
+    this.validateRequired({ applicationId }, ["applicationId"]);
 
     return this.execute(
       async () => {
         // Lấy application data
         const { data: application, error: appError } = await supabase
-          .from('applications')
-          .select(`
+          .from("applications")
+          .select(
+            `
             *,
             candidates (
               full_name,
@@ -98,17 +112,18 @@ export class EmailVariablesService extends BaseService {
               gender,
               position
             )
-          `)
-          .eq('id', applicationId)
+          `,
+          )
+          .eq("id", applicationId)
           .single();
 
         if (appError) throw appError;
 
         // Map gender to Vietnamese title
         const getCandidateTitle = (gender?: string | null): string => {
-          if (gender === 'male') return 'Anh';
-          if (gender === 'female') return 'Chị';
-          return 'Anh/Chị'; // Default for 'other' or null
+          if (gender === "male") return "Anh";
+          if (gender === "female") return "Chị";
+          return "Anh/Chị"; // Default for 'other' or null
         };
 
         const variables: EmailVariables = {
@@ -123,16 +138,18 @@ export class EmailVariablesService extends BaseService {
           department: application.department,
 
           // Default contact info (will be overridden by HR contact if available)
-          contactPerson: 'Trần Thúy Ngọc',
-          contactPhone: '0919 534 349',
+          contactPerson: "Trần Thúy Ngọc",
+          contactPhone: "0919 534 349",
 
           // Interview info defaults
-          interviewLocation: '66 An Dương Vương, P. An Lạc, TP. HCM',
+          interviewLocation: "66 An Dương Vương, P. An Lạc, TP. HCM",
         };
 
         // Lấy HR contact data nếu có
         if (application.hr_handler) {
-          const hrResult = await companyContactsService.getContactByCode(application.hr_handler);
+          const hrResult = await companyContactsService.getContactByCode(
+            application.hr_handler,
+          );
           if (hrResult.success && hrResult.data) {
             const hr = hrResult.data;
             variables.hrManagerName = hr.full_name;
@@ -163,7 +180,10 @@ export class EmailVariablesService extends BaseService {
 
         // Lấy interviewer data nếu có
         if (application.interviewer) {
-          const interviewerResult = await interviewersService.getInterviewerEmailData(application.interviewer);
+          const interviewerResult =
+            await interviewersService.getInterviewerEmailData(
+              application.interviewer,
+            );
           if (interviewerResult.success && interviewerResult.data) {
             const interviewer = interviewerResult.data;
             variables.interviewer = interviewer.full_name;
@@ -180,7 +200,10 @@ export class EmailVariablesService extends BaseService {
             }
 
             // Nếu interviewer có thể gửi email, dùng signature của họ
-            if (interviewer.can_send_emails && interviewer.signature_html_template) {
+            if (
+              interviewer.can_send_emails &&
+              interviewer.signature_html_template
+            ) {
               variables.signatureHtml = interviewer.signature_html_template;
               variables.signatureText = interviewer.signature_text_template;
               variables.senderName = interviewer.full_name;
@@ -193,43 +216,49 @@ export class EmailVariablesService extends BaseService {
         // Interview info
         if (application.interview_date) {
           const interviewDate = new Date(application.interview_date);
-          variables.interviewDate = interviewDate.toLocaleDateString('vi-VN');
-          variables.interviewTime = interviewDate.toLocaleTimeString('vi-VN', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false
+          variables.interviewDate = interviewDate.toLocaleDateString("vi-VN");
+          variables.interviewTime = interviewDate.toLocaleTimeString("vi-VN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
           });
         }
-        variables.interviewLocation = application.interview_location || variables.interviewLocation;
+        variables.interviewLocation =
+          application.interview_location || variables.interviewLocation;
         variables.interviewType = application.interview_type;
 
         return variables;
       },
-      'getApplicationEmailVariables',
-      { applicationId }
+      "getApplicationEmailVariables",
+      { applicationId },
     );
   }
 
   /**
    * Lấy variables cho position-based email
    */
-  async getPositionEmailVariables(positionCode: string, candidateId?: string): Promise<ServiceResult<EmailVariables>> {
-    this.validateRequired({ positionCode }, ['positionCode']);
+  async getPositionEmailVariables(
+    positionCode: string,
+    candidateId?: string,
+  ): Promise<ServiceResult<EmailVariables>> {
+    this.validateRequired({ positionCode }, ["positionCode"]);
 
     return this.execute(
       async () => {
         // Lấy position data
         const { data: position, error: posError } = await supabase
-          .from('positions')
-          .select(`
+          .from("positions")
+          .select(
+            `
             *,
             departments (
               id,
               code,
               name
             )
-          `)
-          .eq('position_code', positionCode)
+          `,
+          )
+          .eq("position_code", positionCode)
           .single();
 
         if (posError) throw posError;
@@ -239,8 +268,8 @@ export class EmailVariablesService extends BaseService {
           position: position.position_name,
           positionCode: position.position_code,
           department: position.departments?.name,
-          salaryRangeMin: position.salary_range_min?.toLocaleString('vi-VN'),
-          salaryRangeMax: position.salary_range_max?.toLocaleString('vi-VN'),
+          salaryRangeMin: position.salary_range_min?.toLocaleString("vi-VN"),
+          salaryRangeMax: position.salary_range_max?.toLocaleString("vi-VN"),
 
           // Company info from position defaults
           companyName: position.company_name,
@@ -267,17 +296,17 @@ export class EmailVariablesService extends BaseService {
 
         // Map gender to Vietnamese title
         const getCandidateTitle = (gender?: string | null): string => {
-          if (gender === 'male') return 'Anh';
-          if (gender === 'female') return 'Chị';
-          return 'Anh/Chị'; // Default for 'other' or null
+          if (gender === "male") return "Anh";
+          if (gender === "female") return "Chị";
+          return "Anh/Chị"; // Default for 'other' or null
         };
 
         // Lấy candidate data nếu có
         if (candidateId) {
           const { data: candidate, error: candError } = await supabase
-            .from('candidates')
-            .select('full_name, email, phone, gender')
-            .eq('id', candidateId)
+            .from("candidates")
+            .select("full_name, email, phone, gender")
+            .eq("id", candidateId)
             .single();
 
           if (!candError && candidate) {
@@ -290,7 +319,9 @@ export class EmailVariablesService extends BaseService {
 
         // Lấy HR contact từ company_contacts nếu có
         if (position.hr_contact_id) {
-          const hrResult = await companyContactsService.getContactById(position.hr_contact_id);
+          const hrResult = await companyContactsService.getContactById(
+            position.hr_contact_id,
+          );
           if (hrResult.success && hrResult.data) {
             const hr = hrResult.data;
             variables.hrManagerName = hr.full_name;
@@ -321,7 +352,9 @@ export class EmailVariablesService extends BaseService {
 
         // Lấy interviewer từ company_contacts nếu có
         if (position.interviewer_id) {
-          const interviewerResult = await companyContactsService.getContactById(position.interviewer_id);
+          const interviewerResult = await companyContactsService.getContactById(
+            position.interviewer_id,
+          );
           if (interviewerResult.success && interviewerResult.data) {
             const interviewer = interviewerResult.data;
             variables.interviewer = interviewer.full_name;
@@ -335,8 +368,8 @@ export class EmailVariablesService extends BaseService {
 
         return variables;
       },
-      'getPositionEmailVariables',
-      { positionCode, candidateId }
+      "getPositionEmailVariables",
+      { positionCode, candidateId },
     );
   }
 
@@ -345,7 +378,7 @@ export class EmailVariablesService extends BaseService {
    */
   async replaceEmailVariables(
     template: string,
-    variables: EmailVariables
+    variables: EmailVariables,
   ): Promise<ServiceResult<string>> {
     return this.execute(
       async () => {
@@ -354,68 +387,86 @@ export class EmailVariablesService extends BaseService {
         // Replace tất cả variables
         Object.entries(variables).forEach(([key, value]) => {
           if (value !== undefined && value !== null) {
-            const regex = new RegExp(`{{${key}}}`, 'g');
+            const regex = new RegExp(`{{${key}}}`, "g");
             result = result.replace(regex, String(value));
           }
         });
 
         // Replace một số variables với tên khác nhau (backward compatibility)
         const aliasMap: Record<string, string> = {
-          '{{position}}': variables.position || '',
-          '{{candidateName}}': variables.candidateName || '',
-          '{{hrManagerName}}': variables.hrManagerName || '',
-          '{{interviewer}}': variables.interviewer || '',
-          '{{companyName}}': variables.companyName || '',
-          '{{companyLogoUrl}}': variables.companyLogoUrl || '',
+          "{{position}}": variables.position || "",
+          "{{candidateName}}": variables.candidateName || "",
+          "{{hrManagerName}}": variables.hrManagerName || "",
+          "{{interviewer}}": variables.interviewer || "",
+          "{{companyName}}": variables.companyName || "",
+          "{{companyLogoUrl}}": variables.companyLogoUrl || "",
         };
 
         Object.entries(aliasMap).forEach(([placeholder, value]) => {
-          result = result.replace(new RegExp(placeholder.replace(/[{}]/g, '\\$&'), 'g'), value);
+          result = result.replace(
+            new RegExp(placeholder.replace(/[{}]/g, "\\$&"), "g"),
+            value,
+          );
         });
 
         return result;
       },
-      'replaceEmailVariables',
-      { templateLength: template.length, variablesCount: Object.keys(variables).length }
+      "replaceEmailVariables",
+      {
+        templateLength: template.length,
+        variablesCount: Object.keys(variables).length,
+      },
     );
   }
 
   /**
    * Lấy default signature cho người gửi
    */
-  async getDefaultSignature(senderIdentifier: string): Promise<ServiceResult<{ html: string; text: string }>> {
-    this.validateRequired({ senderIdentifier }, ['senderIdentifier']);
+  async getDefaultSignature(
+    senderIdentifier: string,
+  ): Promise<ServiceResult<{ html: string; text: string }>> {
+    this.validateRequired({ senderIdentifier }, ["senderIdentifier"]);
 
     return this.execute(
       async () => {
         // Thử tìm trong company_contacts trước
-        const contactResult = await companyContactsService.getContactByCode(senderIdentifier);
+        const contactResult =
+          await companyContactsService.getContactByCode(senderIdentifier);
         if (contactResult.success && contactResult.data) {
           const contact = contactResult.data;
           return {
-            html: contact.signature_html_template || this.generateDefaultSignatureHtml(contact),
-            text: contact.signature_text_template || this.generateDefaultSignatureText(contact)
+            html:
+              contact.signature_html_template ||
+              this.generateDefaultSignatureHtml(contact),
+            text:
+              contact.signature_text_template ||
+              this.generateDefaultSignatureText(contact),
           };
         }
 
         // Thử tìm trong interviewers
-        const interviewerResult = await interviewersService.getInterviewerEmailData(senderIdentifier);
+        const interviewerResult =
+          await interviewersService.getInterviewerEmailData(senderIdentifier);
         if (interviewerResult.success && interviewerResult.data) {
           const interviewer = interviewerResult.data;
           return {
-            html: interviewer.signature_html_template || this.generateDefaultSignatureHtml(interviewer),
-            text: interviewer.signature_text_template || this.generateDefaultSignatureText(interviewer)
+            html:
+              interviewer.signature_html_template ||
+              this.generateDefaultSignatureHtml(interviewer),
+            text:
+              interviewer.signature_text_template ||
+              this.generateDefaultSignatureText(interviewer),
           };
         }
 
         // Default signature
         return {
           html: this.generateDefaultCompanySignature(),
-          text: this.generateDefaultCompanySignatureText()
+          text: this.generateDefaultCompanySignatureText(),
         };
       },
-      'getDefaultSignature',
-      { senderIdentifier }
+      "getDefaultSignature",
+      { senderIdentifier },
     );
   }
 
@@ -427,7 +478,7 @@ export class EmailVariablesService extends BaseService {
       senderName: person.full_name,
       senderTitle: person.position_title,
       senderEmail: person.email,
-      extension: person.extension
+      extension: person.extension,
     });
   }
 
@@ -439,7 +490,7 @@ export class EmailVariablesService extends BaseService {
       senderName: person.full_name,
       senderTitle: person.position_title,
       senderEmail: person.email,
-      extension: person.extension
+      extension: person.extension,
     });
   }
 

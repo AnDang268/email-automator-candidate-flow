@@ -9,18 +9,21 @@
 ## 📐 Core Principles
 
 ### 1. **Structure First, Code Second**
+
 - ✅ ALWAYS check project structure before creating new files
 - ✅ Follow existing organizational patterns
 - ❌ NEVER create files in root directory unless absolutely necessary
 - ❌ NEVER create duplicate files in different locations
 
 ### 2. **Clean As You Go**
+
 - ✅ Delete temporary/debug files after use
 - ✅ Move scripts to appropriate directories
 - ✅ Update documentation when structure changes
 - ❌ NEVER leave orphaned test files
 
 ### 3. **Documentation Over Comments**
+
 - ✅ Create/update README files for new directories
 - ✅ Document why files exist, not just what they do
 - ✅ Maintain architecture decision records (ADRs)
@@ -31,6 +34,7 @@
 ## 🗂️ File Organization Rules
 
 ### Rule 1: Root Directory is Sacred
+
 **Only these file types allowed in root:**
 
 ```
@@ -75,6 +79,7 @@ scripts/
 ```
 
 **Naming Convention:**
+
 ```
 setup-[feature].js      # scripts/database/setup/
 check-[feature].js      # scripts/database/check/
@@ -106,6 +111,7 @@ supabase/
 ```
 
 **Naming Convention:**
+
 ```
 Migrations:
   20250130000000_initial_schema.sql
@@ -138,6 +144,7 @@ backups/
 ```
 
 **Archiving Rules:**
+
 - ✅ Add README explaining why archived
 - ✅ Include date in directory name
 - ✅ Keep organized by type
@@ -150,6 +157,7 @@ backups/
 ### Rule 5: Before Creating ANY File
 
 **Checklist:**
+
 ```
 ☑️ 1. Check if similar file already exists
      → Use: find . -name "*keyword*" -not -path "*/node_modules/*"
@@ -173,6 +181,7 @@ backups/
 ### Rule 6: File Lifecycle Management
 
 #### New File Creation
+
 ```javascript
 // ✅ GOOD: Create in appropriate directory with clear purpose
 // File: scripts/database/check/check-ai-providers.js
@@ -190,10 +199,11 @@ backups/
 ```
 
 #### Temporary Files
+
 ```javascript
 // If creating temporary debug file:
 // 1. Prefix with "temp-" or "debug-"
-const fileName = 'temp-debug-ai-config.js'; // ✅
+const fileName = "temp-debug-ai-config.js"; // ✅
 
 // 2. Add to .gitignore immediately
 // .gitignore:
@@ -204,6 +214,7 @@ const fileName = 'temp-debug-ai-config.js'; // ✅
 ```
 
 #### File Evolution
+
 ```
 New script (temp-check-feature.js in root)
    ↓ (works, keep it)
@@ -226,24 +237,31 @@ Backup (backups/scripts/2025-10/check-feature.js)
 # [Directory Name]
 
 ## Purpose
+
 Brief description of what this directory contains.
 
 ## File Naming Convention
+
 - `pattern-*.js` - Description of this pattern
 - `other-*.sql` - Description of this pattern
 
 ## Usage
+
 \`\`\`bash
+
 # How to run scripts in this directory
+
 node scripts/database/check/[script-name].js
 \`\`\`
 
 ## Important Notes
+
 - Any special considerations
 - Dependencies
 - When to use these scripts
 
 ## Last Updated
+
 2025-10-30
 ```
 
@@ -252,6 +270,7 @@ node scripts/database/check/[script-name].js
 ## 🚨 Common Anti-Patterns to AVOID
 
 ### ❌ Anti-Pattern 1: Root Directory Dumping
+
 ```
 # BAD - Don't do this:
 project-root/
@@ -269,6 +288,7 @@ project-root/
 ---
 
 ### ❌ Anti-Pattern 2: Multiple Backup Locations
+
 ```
 # BAD - Don't do this:
 supabase/
@@ -283,6 +303,7 @@ supabase/
 ---
 
 ### ❌ Anti-Pattern 3: Unclear File Names
+
 ```
 # BAD - Don't do this:
 check.js           # Check what?
@@ -292,6 +313,7 @@ util.ts            # Too generic
 ```
 
 **Solution:** Use descriptive names:
+
 ```
 check-ai-provider-config.js
 fix-duplicate-email-triggers.sql
@@ -302,6 +324,7 @@ format-candidate-data-util.ts
 ---
 
 ### ❌ Anti-Pattern 4: Abandoned Debug Files
+
 ```
 # BAD - Leftover after debugging:
 debug-1.js
@@ -312,6 +335,7 @@ test-api-temp.js
 ```
 
 **Solution:**
+
 1. Use proper naming: `temp-debug-api-[date].js`
 2. Add to .gitignore
 3. **DELETE after debugging session**
@@ -319,6 +343,7 @@ test-api-temp.js
 ---
 
 ### ❌ Anti-Pattern 5: Duplicate Functionality
+
 ```
 # BAD - Same functionality in multiple files:
 check-ai-config.js
@@ -328,6 +353,7 @@ debug-ai-system.js
 ```
 
 **Solution:**
+
 1. Search for existing scripts before creating new ones
 2. Consolidate similar functionality
 3. Use single source of truth
@@ -370,6 +396,7 @@ Before committing ANY changes:
 ## 🎯 Quick Reference Commands
 
 ### Find Files
+
 ```bash
 # Find all JS files in root (should be minimal)
 find . -maxdepth 1 -name "*.js" -o -name "*.cjs"
@@ -382,6 +409,7 @@ find . -name "temp-*" -o -name "debug-*" -o -name "test-*" | grep -v node_module
 ```
 
 ### Cleanup Commands
+
 ```bash
 # Move script to correct location
 mv check-something.js scripts/database/check/
@@ -394,6 +422,7 @@ mv old-script.js scripts/archive/$(date +%Y-%m)/
 ```
 
 ### Verification Commands
+
 ```bash
 # Check root directory cleanliness
 ls *.{js,cjs,sql} 2>/dev/null | wc -l  # Should be < 5
@@ -410,6 +439,7 @@ find scripts/ -type d -exec test ! -e "{}/README.md" \; -print
 ## 🤝 Working with Other AI Agents
 
 ### Inter-Agent Communication
+
 When one AI agent creates files, leave breadcrumbs for others:
 
 ```javascript
@@ -440,21 +470,25 @@ When one AI agent creates files, leave breadcrumbs for others:
 ## 📋 Rule Violation Severity
 
 ### 🔴 CRITICAL (Must Fix Immediately)
+
 - Files with credentials in root
 - Duplicate database migration files
 - Uncommitted temporary files with sensitive data
 
 ### 🟡 HIGH (Fix Before Commit)
+
 - Scripts in wrong directory
 - Missing README documentation
 - Unclear file naming
 
 ### 🟢 MEDIUM (Fix When Convenient)
+
 - Missing file header comments
 - Non-standard naming convention
 - Unorganized archive directory
 
 ### ⚪ LOW (Nice to Have)
+
 - Extra documentation
 - Better code comments
 - Additional examples
@@ -464,11 +498,13 @@ When one AI agent creates files, leave breadcrumbs for others:
 ## 🎓 Learning Resources
 
 ### For AI Agents
+
 - Read: [docs/SERVICE_ARCHITECTURE.md](../../docs/SERVICE_ARCHITECTURE.md)
 - Read: [CLEANUP_ANALYSIS.md](../../CLEANUP_ANALYSIS.md)
 - Follow: [.claude/CLAUDE.md](./CLAUDE.md)
 
 ### For Developers
+
 - Project Structure: `tree -L 3 -I node_modules`
 - Script Inventory: `find scripts/ -name "*.js"`
 - Documentation Status: `find . -name README.md`
@@ -486,6 +522,7 @@ When one AI agent creates files, leave breadcrumbs for others:
 ## ✅ Compliance Statement
 
 **I, as an AI Agent, commit to:**
+
 1. ✅ Always check project structure before creating files
 2. ✅ Follow the directory organization rules
 3. ✅ Clean up temporary files immediately

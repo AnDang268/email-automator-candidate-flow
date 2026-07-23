@@ -5,16 +5,19 @@
 This PR fixes **3 critical permission issues** affecting the entire permission management system:
 
 ### 🔴 Issue #1: Permission Management Shows Only 2/17 Modules
+
 **Impact:** Cannot configure permissions for 15 modules  
 **Root Cause:** Database missing module-level permissions (level 0)  
 **Fix:** Migration creates all 17 modules
 
 ### 🔴 Issue #2: Personal Permissions Dialog Not Loading
+
 **Impact:** Cannot grant/revoke individual user permissions  
 **Root Cause:** Missing `get_all_permissions_list()` RPC function  
 **Fix:** Migration creates the required RPC function
 
 ### 🔴 Issue #3: "Email đã đặt lịch" Tab Not Visible
+
 **Impact:** Cannot access scheduled email management  
 **Root Cause:** `email_automation.scheduled.view` permission not granted  
 **Fix:** Migration creates and grants email_automation permissions
@@ -24,23 +27,28 @@ This PR fixes **3 critical permission issues** affecting the entire permission m
 ## ✅ Solutions
 
 ### Migration 1: Create All 17 Modules (CRITICAL!)
+
 **File:** `supabase/migrations/20251125000006_fix_all_module_permissions.sql`
 
 Creates **17 modules** with basic permissions:
+
 - **Basic modules:** users, email_logs, email_automation, reports, talent_pool, system, migrations, system_debug
 - **Feature modules:** candidates, applications, email_templates, assets, contracts, analytics, calendar, network, user_resources, evaluation, routing_templates, master_data
 
 Each module gets 4 permissions: view, add, edit, delete (68 total permissions)
 
 ### Migration 2: Personal Permissions RPC Function
+
 **File:** `supabase/migrations/20251125000001_fix_get_all_permissions_list.sql`
 
 Creates `get_all_permissions_list()` RPC function that returns all active permissions in flat format for the personal permissions dialog.
 
 ### Migration 3: Email Automation Permissions
+
 **File:** `supabase/migrations/20251126000000_ensure_email_automation_permissions.sql`
 
 Creates email_automation module with 6 sub-permissions:
+
 - `email_automation.scheduled.view/add/edit/delete` (scheduled emails)
 - `email_automation.worker.view/edit` (worker settings)
 
@@ -51,12 +59,14 @@ Grants all to: super_admin, hr_admin, admin roles
 ## 🧪 Test Plan
 
 ### 1. Run Migrations
+
 ```bash
 export DATABASE_URL='your_url'
 bash run-permissions-migration.sh
 ```
 
 Expected output:
+
 ```
 ✅ Migration 1 completed! (17 modules created)
 ✅ Migration 2 completed! (RPC function created)
@@ -65,16 +75,19 @@ Expected output:
 ```
 
 ### 2. Verify Database
+
 ```bash
 bash check-permissions-status.sh
 ```
 
 Expected results:
+
 - Module count: 17+ ✅
 - Permission count: 100+ ✅
 - Email automation: 7+ ✅
 
 ### 3. Test Permission Management UI
+
 - [ ] Go to Permission Management (Quản lý phân quyền)
 - [ ] Edit any role (e.g., super_admin)
 - [ ] Tab "Chi tiết" (Detailed permissions)
@@ -85,6 +98,7 @@ Expected results:
 - [ ] Reload and verify permissions persist
 
 ### 4. Test Personal Permissions Dialog
+
 - [ ] Go to User Management
 - [ ] Click any user's permission icon (UserCog)
 - [ ] Go to "Thêm quyền mới" tab
@@ -94,6 +108,7 @@ Expected results:
 - [ ] Revoke permission and verify it's removed
 
 ### 5. Test "Email đã đặt lịch" Tab
+
 - [ ] Refresh browser (Ctrl + F5)
 - [ ] Log out and log back in
 - [ ] Go to Dashboard
@@ -102,6 +117,7 @@ Expected results:
 - [ ] ScheduledEmailManagement component should load
 
 ### 6. Test with Different Roles
+
 - [ ] super_admin: All features work
 - [ ] hr_admin: Email tab visible
 - [ ] admin: Email tab visible
@@ -113,20 +129,24 @@ Expected results:
 ## 📦 Files Changed
 
 ### New Migrations (3 files):
+
 - ✅ `supabase/migrations/20251125000006_fix_all_module_permissions.sql` **(CRITICAL!)**
 - ✅ `supabase/migrations/20251126000000_ensure_email_automation_permissions.sql`
 - ✅ `supabase/migrations/20251125000001_fix_get_all_permissions_list.sql` (already existed)
 
 ### Helper Scripts (2 files):
+
 - ✅ `run-permissions-migration.sh` - Runs all 3 migrations + verification
 - ✅ `check-permissions-status.sh` - Diagnostic tool to check database state
 
 ### Documentation (3 files):
+
 - ✅ `FIXES_SUMMARY.md` - Complete fix documentation
 - ✅ `PERMISSION_ISSUES_CHECKLIST.md` - Comprehensive checklist (7 issues)
 - ✅ `.github/PULL_REQUEST_TEMPLATE.md` - PR template
 
 ### Reverted Files (3 files):
+
 - ✅ `src/types/database.ts` (reverted to commit 416be73)
 - ✅ `src/services/candidateService.ts` (reverted to commit 416be73)
 - ✅ `src/components/CandidatesManager.tsx` (reverted to commit 416be73)
@@ -138,6 +158,7 @@ Expected results:
 ## 🔍 Technical Details
 
 ### Database Structure
+
 ```
 permissions table:
 ├─ level 0: Modules (17 modules)
@@ -160,18 +181,20 @@ RPC Functions:
 ### Code Locations
 
 **Permission Management UI:**
+
 ```typescript
 // src/components/EnhancedPermissionManagement.tsx:224
-const { data, error } = await supabase.rpc('get_permission_structure');
+const { data, error } = await supabase.rpc("get_permission_structure");
 // Returns: { candidates: {...}, applications: {...}, ... }
 
 // Line 258: Filter granular categories
-const granularCategories = permissionCategories.filter(cat => 
-  granularPermissionStructure[cat.key]
+const granularCategories = permissionCategories.filter(
+  (cat) => granularPermissionStructure[cat.key],
 );
 ```
 
 **Personal Permissions Dialog:**
+
 ```typescript
 // src/components/UserPermissionOverrideDialog.tsx:122
 const { data, error } = await supabase.rpc("get_all_permissions_list");
@@ -179,6 +202,7 @@ const { data, error } = await supabase.rpc("get_all_permissions_list");
 ```
 
 **Email Tab:**
+
 ```typescript
 // src/pages/Dashboard.tsx:619-621
 {can.viewEmailAutomation() && (
@@ -194,6 +218,7 @@ viewEmailAutomation: () => permissions?.email_automation?.scheduled?.view || fal
 ## 🚨 Breaking Changes
 
 **None.** This PR only:
+
 - ✅ Adds missing permissions to database
 - ✅ Creates missing RPC functions
 - ✅ Grants permissions to existing admin roles
@@ -207,6 +232,7 @@ viewEmailAutomation: () => permissions?.email_automation?.scheduled?.view || fal
 ### Permission Management UI
 
 **Before:**
+
 ```
 Chi tiết tab:
   Master Data          ☑
@@ -215,6 +241,7 @@ Chi tiết tab:
 ```
 
 **After:**
+
 ```
 Chi tiết tab:
   Master Data                ☑
@@ -231,11 +258,13 @@ Chi tiết tab:
 ### Dashboard
 
 **Before:**
+
 ```
 [Ứng viên] [Talent Pool]
 ```
 
 **After:**
+
 ```
 [Ứng viên] [Talent Pool] [Email đã đặt lịch] ✅
 ```
@@ -243,11 +272,13 @@ Chi tiết tab:
 ### Personal Permissions
 
 **Before:**
+
 ```
 Dropdown: [Empty] ❌
 ```
 
 **After:**
+
 ```
 Dropdown: [100+ permissions] ✅
   - users.view
@@ -262,22 +293,26 @@ Dropdown: [100+ permissions] ✅
 ## 🛠️ Deployment Instructions
 
 ### 1. Backup Database (IMPORTANT!)
+
 ```bash
 pg_dump "$DATABASE_URL" > backup_before_permissions_$(date +%Y%m%d_%H%M%S).sql
 ```
 
 ### 2. Run Migrations
+
 ```bash
 export DATABASE_URL='your_production_url'
 bash run-permissions-migration.sh
 ```
 
 ### 3. Verify Success
+
 ```bash
 bash check-permissions-status.sh
 ```
 
 Expected output:
+
 ```
 ✅ Active modules: 17+ (Expected: 17+)
 ✅ Total permissions: 100+ (Expected: 100+)
@@ -286,11 +321,13 @@ Expected output:
 ```
 
 ### 4. Notify Users
+
 - Users must **refresh browser** (Ctrl + F5)
 - Users may need to **log out and log in** to refresh permissions
 - Clear message: "Permissions have been updated. Please refresh your browser."
 
 ### 5. Monitor
+
 - Check application logs for errors
 - Monitor Supabase dashboard for RPC function calls
 - Verify permission checks are working correctly
@@ -338,6 +375,7 @@ DELETE FROM permissions WHERE level = 0;
 ## 👥 Reviewers
 
 Please verify:
+
 - [ ] Migration SQL syntax is correct
 - [ ] Permissions are correctly structured (module → page → action)
 - [ ] RPC functions return expected format
@@ -368,6 +406,7 @@ Please verify:
 ---
 
 **Closes:** Issues related to:
+
 - Permission management missing modules
 - Personal permissions dialog not loading
 - Email scheduled tab not visible

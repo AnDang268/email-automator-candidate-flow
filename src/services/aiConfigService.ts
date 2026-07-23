@@ -3,12 +3,12 @@
  * Reads AI provider list from app_config table (managed via UI)
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from "@/integrations/supabase/client";
 
 export interface AIProvider {
   id: string;
   name: string;
-  provider: 'google' | 'openai' | 'anthropic';
+  provider: "google" | "openai" | "anthropic";
   model: string;
   apiKey?: string;
   enabled: boolean;
@@ -45,22 +45,22 @@ export interface AIConfigValidation {
 }
 
 export class AIConfigService {
-  private static CONFIG_KEY = 'ai_providers_list';
-  private static ACTIVE_PROVIDER_KEY = 'ai.active_provider'; // Fixed: use dot notation to match database key
-  
+  private static CONFIG_KEY = "ai_providers_list";
+  private static ACTIVE_PROVIDER_KEY = "ai.active_provider"; // Fixed: use dot notation to match database key
+
   // Try multiple possible key formats since database might use different naming
   private static POSSIBLE_CONFIG_KEYS = [
-    'ai_providers_list',
-    'ai.providers_list', 
-    'ai.provider.list',
-    'aiProvidersList'
+    "ai_providers_list",
+    "ai.providers_list",
+    "ai.provider.list",
+    "aiProvidersList",
   ];
-  
+
   private static POSSIBLE_ACTIVE_KEYS = [
-    'ai.active_provider',
-    'ai_active_provider',
-    'ai.provider.active',
-    'activeProvider'
+    "ai.active_provider",
+    "ai_active_provider",
+    "ai.provider.active",
+    "activeProvider",
   ];
 
   /**
@@ -69,20 +69,27 @@ export class AIConfigService {
    */
   static async getProvidersList(): Promise<AIProvider[]> {
     try {
-      console.log('📋 Fetching AI providers from ai_providers table...');
+      console.log("📋 Fetching AI providers from ai_providers table...");
 
       // Use new adapter service
-      const { AIProviderAdapter } = await import('./aiProviderAdapter');
+      const { AIProviderAdapter } = await import("./aiProviderAdapter");
       const providers = await AIProviderAdapter.getProvidersList();
 
-      console.log('✅ Loaded', providers.length, 'providers from ai_providers table');
+      console.log(
+        "✅ Loaded",
+        providers.length,
+        "providers from ai_providers table",
+      );
       if (providers.length > 0) {
-        console.log('📋 Providers:', providers.map((p: AIProvider) => `${p.name} (${p.id})`).join(', '));
+        console.log(
+          "📋 Providers:",
+          providers.map((p: AIProvider) => `${p.name} (${p.id})`).join(", "),
+        );
       }
 
       return providers;
     } catch (err) {
-      console.error('❌ Critical error loading AI providers:', err);
+      console.error("❌ Critical error loading AI providers:", err);
       return [];
     }
   }
@@ -93,26 +100,26 @@ export class AIConfigService {
    */
   static async getActiveProvider(): Promise<AIProvider | null> {
     try {
-      console.log('🎯 Getting active AI provider from ai_providers table...');
+      console.log("🎯 Getting active AI provider from ai_providers table...");
 
       // Use new adapter service
-      const { AIProviderAdapter } = await import('./aiProviderAdapter');
+      const { AIProviderAdapter } = await import("./aiProviderAdapter");
       const activeProvider = await AIProviderAdapter.getActiveProvider();
 
       if (activeProvider) {
-        console.log('✅ Active provider selected:', {
+        console.log("✅ Active provider selected:", {
           name: activeProvider.name,
           model: activeProvider.model,
           enabled: activeProvider.enabled,
-          hasApiKey: !!activeProvider.apiKey
+          hasApiKey: !!activeProvider.apiKey,
         });
       } else {
-        console.warn('❌ No active AI provider found');
+        console.warn("❌ No active AI provider found");
       }
 
       return activeProvider;
     } catch (err) {
-      console.error('❌ Failed to get active AI provider:', err);
+      console.error("❌ Failed to get active AI provider:", err);
       return null;
     }
   }
@@ -122,9 +129,13 @@ export class AIConfigService {
    * Database should contain ai_providers_list with all provider configurations
    */
   private static async getDefaultProviders(): Promise<AIProvider[]> {
-    console.warn('⚠️ getDefaultProviders called - this should not happen if database is properly configured');
-    console.warn('⚠️ All AI providers should be in app_config.ai_providers_list');
-    
+    console.warn(
+      "⚠️ getDefaultProviders called - this should not happen if database is properly configured",
+    );
+    console.warn(
+      "⚠️ All AI providers should be in app_config.ai_providers_list",
+    );
+
     // Return empty array to force database-only access
     // This will make it clear when database is not configured properly
     return [];
@@ -135,7 +146,7 @@ export class AIConfigService {
    */
   static async initializeProvidersList(): Promise<void> {
     try {
-      console.log('🔄 Initializing AI providers list with 9 providers...');
+      console.log("🔄 Initializing AI providers list with 9 providers...");
       const fullProvidersList = [
         {
           id: "gemini-2.5-flash",
@@ -145,10 +156,11 @@ export class AIConfigService {
           apiKey: "",
           enabled: false,
           description: "Google Gemini 2.5 Flash - Fast and cost-effective",
-          endpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+          endpoint:
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
           maxTokens: 8192,
           temperature: 0.7,
-          pricing: { input: 0.075, output: 0.3, per: 1000000 }
+          pricing: { input: 0.075, output: 0.3, per: 1000000 },
         },
         {
           id: "gemini-1.5-pro",
@@ -157,11 +169,13 @@ export class AIConfigService {
           model: "gemini-1.5-pro",
           apiKey: "",
           enabled: false,
-          description: "Google Gemini 1.5 Pro - Advanced reasoning and analysis",
-          endpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent",
+          description:
+            "Google Gemini 1.5 Pro - Advanced reasoning and analysis",
+          endpoint:
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent",
           maxTokens: 8192,
           temperature: 0.7,
-          pricing: { input: 1.25, output: 5.0, per: 1000000 }
+          pricing: { input: 1.25, output: 5.0, per: 1000000 },
         },
         {
           id: "gemini-1.5-flash",
@@ -170,11 +184,13 @@ export class AIConfigService {
           model: "gemini-1.5-flash",
           apiKey: "",
           enabled: false,
-          description: "Google Gemini 1.5 Flash - Balanced speed and capability",
-          endpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent",
+          description:
+            "Google Gemini 1.5 Flash - Balanced speed and capability",
+          endpoint:
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent",
           maxTokens: 8192,
           temperature: 0.7,
-          pricing: { input: 0.075, output: 0.3, per: 1000000 }
+          pricing: { input: 0.075, output: 0.3, per: 1000000 },
         },
         {
           id: "gpt-4o",
@@ -187,7 +203,7 @@ export class AIConfigService {
           endpoint: "https://api.openai.com/v1/chat/completions",
           maxTokens: 4096,
           temperature: 0.7,
-          pricing: { input: 2.5, output: 10.0, per: 1000000 }
+          pricing: { input: 2.5, output: 10.0, per: 1000000 },
         },
         {
           id: "gpt-4o-mini",
@@ -200,7 +216,7 @@ export class AIConfigService {
           endpoint: "https://api.openai.com/v1/chat/completions",
           maxTokens: 16384,
           temperature: 0.7,
-          pricing: { input: 0.15, output: 0.6, per: 1000000 }
+          pricing: { input: 0.15, output: 0.6, per: 1000000 },
         },
         {
           id: "gpt-3.5-turbo",
@@ -213,7 +229,7 @@ export class AIConfigService {
           endpoint: "https://api.openai.com/v1/chat/completions",
           maxTokens: 4096,
           temperature: 0.7,
-          pricing: { input: 0.5, output: 1.5, per: 1000000 }
+          pricing: { input: 0.5, output: 1.5, per: 1000000 },
         },
         {
           id: "claude-3-5-sonnet",
@@ -222,11 +238,12 @@ export class AIConfigService {
           model: "claude-3-5-sonnet-20241022",
           apiKey: "",
           enabled: false,
-          description: "Anthropic Claude 3.5 Sonnet - Best for analysis and coding",
+          description:
+            "Anthropic Claude 3.5 Sonnet - Best for analysis and coding",
           endpoint: "https://api.anthropic.com/v1/messages",
           maxTokens: 8192,
           temperature: 0.7,
-          pricing: { input: 3.0, output: 15.0, per: 1000000 }
+          pricing: { input: 3.0, output: 15.0, per: 1000000 },
         },
         {
           id: "claude-3-5-haiku",
@@ -239,7 +256,7 @@ export class AIConfigService {
           endpoint: "https://api.anthropic.com/v1/messages",
           maxTokens: 8192,
           temperature: 0.7,
-          pricing: { input: 0.8, output: 4.0, per: 1000000 }
+          pricing: { input: 0.8, output: 4.0, per: 1000000 },
         },
         {
           id: "claude-3-opus",
@@ -252,38 +269,42 @@ export class AIConfigService {
           endpoint: "https://api.anthropic.com/v1/messages",
           maxTokens: 4096,
           temperature: 0.7,
-          pricing: { input: 15.0, output: 75.0, per: 1000000 }
-        }
+          pricing: { input: 15.0, output: 75.0, per: 1000000 },
+        },
       ];
 
-      console.log('📝 Upserting providers list to database...');
-      console.log('📊 Provider count:', fullProvidersList.length);
-      console.log('🔑 Key:', this.CONFIG_KEY);
+      console.log("📝 Upserting providers list to database...");
+      console.log("📊 Provider count:", fullProvidersList.length);
+      console.log("🔑 Key:", this.CONFIG_KEY);
 
       const { data, error } = await supabase
-        .from('app_config')
-        .upsert({
-          key: this.CONFIG_KEY,
-          value: fullProvidersList as any,
-          category: 'ai',
-          data_type: 'json',
-          description: 'AI Providers List - Multiple providers ready to use. Just add API key and enable.',
-          is_public: false,
-          is_encrypted: false,
-          is_active: true
-        }, { onConflict: 'key' })
+        .from("app_config")
+        .upsert(
+          {
+            key: this.CONFIG_KEY,
+            value: fullProvidersList as any,
+            category: "ai",
+            data_type: "json",
+            description:
+              "AI Providers List - Multiple providers ready to use. Just add API key and enable.",
+            is_public: false,
+            is_encrypted: false,
+            is_active: true,
+          },
+          { onConflict: "key" },
+        )
         .select();
 
       if (error) {
-        console.error('❌ Failed to initialize providers list:', error);
-        console.error('❌ Error details:', JSON.stringify(error, null, 2));
+        console.error("❌ Failed to initialize providers list:", error);
+        console.error("❌ Error details:", JSON.stringify(error, null, 2));
         throw error;
       }
 
-      console.log('✅ AI providers list initialized with 9 providers');
-      console.log('📋 Upsert result:', data);
+      console.log("✅ AI providers list initialized with 9 providers");
+      console.log("📋 Upsert result:", data);
     } catch (err) {
-      console.error('Failed to initialize providers list:', err);
+      console.error("Failed to initialize providers list:", err);
       throw err;
     }
   }
@@ -294,18 +315,20 @@ export class AIConfigService {
   static async isEnabled(): Promise<boolean> {
     try {
       // Use new adapter service
-      const { AIProviderAdapter } = await import('./aiProviderAdapter');
+      const { AIProviderAdapter } = await import("./aiProviderAdapter");
       const isEnabled = await AIProviderAdapter.isEnabled();
 
       if (isEnabled) {
-        console.log('✅ AI enabled (active provider with API key found)');
+        console.log("✅ AI enabled (active provider with API key found)");
       } else {
-        console.log('❌ AI not enabled (no active provider or missing API key)');
+        console.log(
+          "❌ AI not enabled (no active provider or missing API key)",
+        );
       }
 
       return isEnabled;
     } catch (error) {
-      console.warn('Failed to check AI enabled status:', error);
+      console.warn("Failed to check AI enabled status:", error);
       return false;
     }
   }
@@ -315,19 +338,15 @@ export class AIConfigService {
    */
   static async getProvider() {
     // Use new adapter service
-    const { AIProviderAdapter } = await import('./aiProviderAdapter');
+    const { AIProviderAdapter } = await import("./aiProviderAdapter");
     return await AIProviderAdapter.getProvider();
   }
-
-
-
-
 
   /**
    * @deprecated Use provider management instead
    */
   static async resetConfig(): Promise<LegacyAIConfig> {
-    throw new Error('❌ resetConfig removed. Use provider management instead.');
+    throw new Error("❌ resetConfig removed. Use provider management instead.");
   }
 
   /**
@@ -337,34 +356,34 @@ export class AIConfigService {
     const errors: string[] = [];
 
     if (config.enabled) {
-      if (!config.apiKey || config.apiKey.trim() === '') {
-        errors.push('API Key is required when AI is enabled');
+      if (!config.apiKey || config.apiKey.trim() === "") {
+        errors.push("API Key is required when AI is enabled");
       }
 
-      if (!config.endpoint || config.endpoint.trim() === '') {
-        errors.push('API Endpoint is required');
+      if (!config.endpoint || config.endpoint.trim() === "") {
+        errors.push("API Endpoint is required");
       }
 
-      if (!config.model || config.model.trim() === '') {
-        errors.push('Model name is required');
+      if (!config.model || config.model.trim() === "") {
+        errors.push("Model name is required");
       }
 
       if (config.temperature < 0 || config.temperature > 2) {
-        errors.push('Temperature must be between 0 and 2');
+        errors.push("Temperature must be between 0 and 2");
       }
 
       if (config.maxTokens < 100 || config.maxTokens > 10000) {
-        errors.push('Max tokens must be between 100 and 10000');
+        errors.push("Max tokens must be between 100 and 10000");
       }
 
       if (config.timeout < 5000 || config.timeout > 60000) {
-        errors.push('Timeout must be between 5 and 60 seconds');
+        errors.push("Timeout must be between 5 and 60 seconds");
       }
     }
 
     return {
       isValid: errors.length === 0,
-      errors
+      errors,
     };
   }
 
@@ -372,7 +391,7 @@ export class AIConfigService {
    * @deprecated Use provider.apiKey masking instead
    */
   static async getMaskedConfig(): Promise<Partial<LegacyAIConfig>> {
-    throw new Error('❌ getMaskedConfig removed. Use provider system instead.');
+    throw new Error("❌ getMaskedConfig removed. Use provider system instead.");
   }
 
   /**
@@ -380,26 +399,27 @@ export class AIConfigService {
    */
   static async saveProvidersList(providers: AIProvider[]): Promise<void> {
     try {
-      const { error } = await supabase
-        .from('app_config')
-        .upsert({
+      const { error } = await supabase.from("app_config").upsert(
+        {
           key: this.CONFIG_KEY,
           value: providers as any, // Save as JSONB object, not string
-          category: 'ai',
-          data_type: 'json',
+          category: "ai",
+          data_type: "json",
           is_public: false,
           is_encrypted: false,
-          is_active: true // CRITICAL: Add is_active field
-        }, { onConflict: 'key' });
+          is_active: true, // CRITICAL: Add is_active field
+        },
+        { onConflict: "key" },
+      );
 
       if (error) {
-        console.error('Failed to save providers list:', error);
+        console.error("Failed to save providers list:", error);
         throw error;
       }
 
-      console.log('✅ Providers list saved successfully');
+      console.log("✅ Providers list saved successfully");
     } catch (err) {
-      console.error('Failed to save providers list:', err);
+      console.error("Failed to save providers list:", err);
       throw err;
     }
   }
@@ -409,26 +429,27 @@ export class AIConfigService {
    */
   static async setActiveProvider(providerId: string): Promise<void> {
     try {
-      const { error } = await supabase
-        .from('app_config')
-        .upsert({
+      const { error } = await supabase.from("app_config").upsert(
+        {
           key: this.ACTIVE_PROVIDER_KEY,
           value: providerId,
-          category: 'ai',
-          data_type: 'string',
+          category: "ai",
+          data_type: "string",
           is_public: false,
           is_encrypted: false,
-          is_active: true // CRITICAL: Add is_active field
-        }, { onConflict: 'key' });
+          is_active: true, // CRITICAL: Add is_active field
+        },
+        { onConflict: "key" },
+      );
 
       if (error) {
-        console.error('Failed to set active provider:', error);
+        console.error("Failed to set active provider:", error);
         throw error;
       }
 
-      console.log('✅ Active provider set to:', providerId);
+      console.log("✅ Active provider set to:", providerId);
     } catch (err) {
-      console.error('Failed to set active provider:', err);
+      console.error("Failed to set active provider:", err);
       throw err;
     }
   }
@@ -439,18 +460,18 @@ export class AIConfigService {
   static async addProvider(provider: AIProvider): Promise<void> {
     try {
       const providers = await this.getProvidersList();
-      
+
       // Check if provider ID already exists
-      if (providers.some(p => p.id === provider.id)) {
+      if (providers.some((p) => p.id === provider.id)) {
         throw new Error(`Provider with ID ${provider.id} already exists`);
       }
 
       providers.push(provider);
       await this.saveProvidersList(providers);
-      
-      console.log('✅ Provider added successfully:', provider.id);
+
+      console.log("✅ Provider added successfully:", provider.id);
     } catch (err) {
-      console.error('Failed to add provider:', err);
+      console.error("Failed to add provider:", err);
       throw err;
     }
   }
@@ -458,21 +479,24 @@ export class AIConfigService {
   /**
    * Update an existing AI provider
    */
-  static async updateProvider(providerId: string, updates: Partial<AIProvider>): Promise<void> {
+  static async updateProvider(
+    providerId: string,
+    updates: Partial<AIProvider>,
+  ): Promise<void> {
     try {
       const providers = await this.getProvidersList();
-      const index = providers.findIndex(p => p.id === providerId);
-      
+      const index = providers.findIndex((p) => p.id === providerId);
+
       if (index === -1) {
         throw new Error(`Provider with ID ${providerId} not found`);
       }
 
       providers[index] = { ...providers[index], ...updates, id: providerId };
       await this.saveProvidersList(providers);
-      
-      console.log('✅ Provider updated successfully:', providerId);
+
+      console.log("✅ Provider updated successfully:", providerId);
     } catch (err) {
-      console.error('Failed to update provider:', err);
+      console.error("Failed to update provider:", err);
       throw err;
     }
   }
@@ -483,30 +507,30 @@ export class AIConfigService {
   static async deleteProvider(providerId: string): Promise<void> {
     try {
       const providers = await this.getProvidersList();
-      const filteredProviders = providers.filter(p => p.id !== providerId);
-      
+      const filteredProviders = providers.filter((p) => p.id !== providerId);
+
       if (filteredProviders.length === providers.length) {
         throw new Error(`Provider with ID ${providerId} not found`);
       }
 
       await this.saveProvidersList(filteredProviders);
-      
+
       // If deleted provider was active, clear active provider
       const activeProvider = await this.getActiveProvider();
       if (activeProvider?.id === providerId) {
         const { error } = await supabase
-          .from('app_config')
+          .from("app_config")
           .delete()
-          .eq('key', this.ACTIVE_PROVIDER_KEY);
+          .eq("key", this.ACTIVE_PROVIDER_KEY);
 
         if (error) {
-          console.warn('Failed to clear active provider:', error);
+          console.warn("Failed to clear active provider:", error);
         }
       }
-      
-      console.log('✅ Provider deleted successfully:', providerId);
+
+      console.log("✅ Provider deleted successfully:", providerId);
     } catch (err) {
-      console.error('Failed to delete provider:', err);
+      console.error("Failed to delete provider:", err);
       throw err;
     }
   }
@@ -517,8 +541,9 @@ export class AIConfigService {
    * Use System Admin → AI/ML tab to configure providers
    */
   static async getEnvironmentFallbackProviders(): Promise<AIProvider[]> {
-    console.error('❌ getEnvironmentFallbackProviders() is deprecated. Please configure AI providers via System Admin → AI/ML tab.');
+    console.error(
+      "❌ getEnvironmentFallbackProviders() is deprecated. Please configure AI providers via System Admin → AI/ML tab.",
+    );
     return [];
   }
-
 }

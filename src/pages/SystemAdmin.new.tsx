@@ -6,13 +6,13 @@
  * No debug/test components
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useToast } from '@/hooks/use-toast';
+import { useState, useEffect, useCallback } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
 
 import {
   Settings,
@@ -27,29 +27,35 @@ import {
   Activity,
   Database,
   Server,
-} from 'lucide-react';
+} from "lucide-react";
 
 // Services
-import { EmailConfigService } from '@/services/emailConfigService';
-import { systemAdminService, type SystemStatus } from '@/services/systemAdminService';
-import type { EmailConfig } from '@/types/emailConfig';
+import { EmailConfigService } from "@/services/emailConfigService";
+import {
+  systemAdminService,
+  type SystemStatus,
+} from "@/services/systemAdminService";
+import type { EmailConfig } from "@/types/emailConfig";
 
 // Components
-import { EmailConfigForm } from '@/components/email-config/EmailConfigForm';
-import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
-import { AIConfigPanel } from '@/components/system-admin/AIConfigPanel';
-import { OCRConfigPanel } from '@/components/system-admin/OCRConfigPanel';
-import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
+import { EmailConfigForm } from "@/components/email-config/EmailConfigForm";
+import EmailMethodSwitcher from "@/components/EmailMethodSwitcher";
+import { AIConfigPanel } from "@/components/system-admin/AIConfigPanel";
+import { OCRConfigPanel } from "@/components/system-admin/OCRConfigPanel";
+import { ErrorBoundaryWrapper } from "@/components/ErrorBoundaryWrapper";
 
 const SystemAdministration = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
   // States
-  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'ocr'>(() => {
-    const tabParam = searchParams.get('tab');
-    return (tabParam === 'email' || tabParam === 'ai' || tabParam === 'ocr')
-      ? tabParam : 'overview';
+  const [activeTab, setActiveTab] = useState<
+    "overview" | "email" | "ai" | "ocr"
+  >(() => {
+    const tabParam = searchParams.get("tab");
+    return tabParam === "email" || tabParam === "ai" || tabParam === "ocr"
+      ? tabParam
+      : "overview";
   });
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -57,8 +63,10 @@ const SystemAdministration = () => {
 
   // Email states
   const [emailConfigs, setEmailConfigs] = useState<EmailConfig[]>([]);
-  const [activeEmailConfig, setActiveEmailConfig] = useState<EmailConfig | null>(null);
-  const [editingEmailConfig, setEditingEmailConfig] = useState<EmailConfig | null>(null);
+  const [activeEmailConfig, setActiveEmailConfig] =
+    useState<EmailConfig | null>(null);
+  const [editingEmailConfig, setEditingEmailConfig] =
+    useState<EmailConfig | null>(null);
 
   const { toast } = useToast();
 
@@ -67,25 +75,33 @@ const SystemAdministration = () => {
     setRefreshing(true);
     try {
       const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Timeout')), 10000)
+        setTimeout(() => reject(new Error("Timeout")), 10000),
       );
 
       const statusPromise = systemAdminService.getSystemStatus();
-      const statusResult = await Promise.race([statusPromise, timeoutPromise]) as any;
+      const statusResult = (await Promise.race([
+        statusPromise,
+        timeoutPromise,
+      ])) as any;
 
       if (statusResult.success && statusResult.data) {
         setSystemStatus(statusResult.data);
       } else {
-        throw new Error(statusResult.error || 'Failed to load status');
+        throw new Error(statusResult.error || "Failed to load status");
       }
     } catch (error) {
-      console.error('System status error:', error);
+      console.error("System status error:", error);
       // Fallback status
       const fallbackStatus: SystemStatus = {
-        email: { configured: false, active: null, totalConfigs: 0, status: 'error' },
-        ai: { configured: false, provider: 'Not configured', status: 'error' },
-        database: { connected: false, tables: 0, status: 'error' },
-        system: { version: '2.1.0', uptime: 'Unknown', status: 'error' }
+        email: {
+          configured: false,
+          active: null,
+          totalConfigs: 0,
+          status: "error",
+        },
+        ai: { configured: false, provider: "Not configured", status: "error" },
+        database: { connected: false, tables: 0, status: "error" },
+        system: { version: "2.1.0", uptime: "Unknown", status: "error" },
       };
       setSystemStatus(fallbackStatus);
     }
@@ -100,13 +116,13 @@ const SystemAdministration = () => {
       const configs = await EmailConfigService.getAllConfigs();
       setEmailConfigs(configs);
 
-      const active = configs.find(c => c.is_active);
+      const active = configs.find((c) => c.is_active);
       setActiveEmailConfig(active || null);
     } catch (error) {
       toast({
         title: "Lỗi tải cấu hình email",
         description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   }, [toast]);
@@ -119,19 +135,19 @@ const SystemAdministration = () => {
       await loadSystemStatus();
       toast({
         title: "Đã chuyển cấu hình",
-        description: "Cấu hình email active đã được cập nhật"
+        description: "Cấu hình email active đã được cập nhật",
       });
     } catch (error) {
       toast({
         title: "Lỗi",
         description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
 
   const handleDeleteEmailConfig = async (configId: string) => {
-    if (!confirm('Bạn có chắc muốn xóa cấu hình này?')) return;
+    if (!confirm("Bạn có chắc muốn xóa cấu hình này?")) return;
 
     try {
       await EmailConfigService.deleteConfig(configId);
@@ -139,13 +155,13 @@ const SystemAdministration = () => {
       await loadSystemStatus();
       toast({
         title: "Đã xóa",
-        description: "Cấu hình email đã được xóa"
+        description: "Cấu hình email đã được xóa",
       });
     } catch (error) {
       toast({
         title: "Lỗi",
         description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -156,7 +172,7 @@ const SystemAdministration = () => {
     loadSystemStatus();
     toast({
       title: "Đã lưu",
-      description: "Cấu hình email đã được lưu"
+      description: "Cấu hình email đã được lưu",
     });
   };
 
@@ -167,24 +183,40 @@ const SystemAdministration = () => {
 
   // Load email configs when switching to email tab
   useEffect(() => {
-    if (activeTab === 'email') {
+    if (activeTab === "email") {
       loadEmailConfigs();
     }
   }, [activeTab, loadEmailConfigs]);
 
   // Status badge helper
-  const getStatusBadge = (status: 'healthy' | 'warning' | 'error') => {
+  const getStatusBadge = (status: "healthy" | "warning" | "error") => {
     const configs = {
-      healthy: { variant: 'default' as const, icon: CheckCircle, color: 'text-green-600' },
-      warning: { variant: 'secondary' as const, icon: AlertCircle, color: 'text-yellow-600' },
-      error: { variant: 'destructive' as const, icon: XCircle, color: 'text-red-600' }
+      healthy: {
+        variant: "default" as const,
+        icon: CheckCircle,
+        color: "text-green-600",
+      },
+      warning: {
+        variant: "secondary" as const,
+        icon: AlertCircle,
+        color: "text-yellow-600",
+      },
+      error: {
+        variant: "destructive" as const,
+        icon: XCircle,
+        color: "text-red-600",
+      },
     };
 
     const { variant, icon: Icon, color } = configs[status];
     return (
       <Badge variant={variant} className="flex items-center gap-1">
         <Icon className={`h-3 w-3 ${color}`} />
-        {status === 'healthy' ? 'Khỏe mạnh' : status === 'warning' ? 'Cảnh báo' : 'Lỗi'}
+        {status === "healthy"
+          ? "Khỏe mạnh"
+          : status === "warning"
+            ? "Cảnh báo"
+            : "Lỗi"}
       </Badge>
     );
   };
@@ -205,7 +237,9 @@ const SystemAdministration = () => {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center max-w-md">
           <AlertCircle className="h-8 w-8 mx-auto mb-4 text-red-600" />
-          <h2 className="text-xl font-semibold mb-2">Không thể tải trạng thái hệ thống</h2>
+          <h2 className="text-xl font-semibold mb-2">
+            Không thể tải trạng thái hệ thống
+          </h2>
           <Button onClick={loadSystemStatus} variant="outline" className="mt-4">
             <RefreshCw className="h-4 w-4 mr-2" />
             Thử lại
@@ -224,7 +258,7 @@ const SystemAdministration = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate('/')}
+              onClick={() => navigate("/")}
               className="flex items-center gap-2"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -246,7 +280,9 @@ const SystemAdministration = () => {
             variant="outline"
             size="sm"
           >
-            <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-4 w-4 mr-2 ${refreshing ? "animate-spin" : ""}`}
+            />
             Làm mới
           </Button>
         </div>
@@ -255,12 +291,14 @@ const SystemAdministration = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Email System</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                Email System
+              </CardTitle>
               <Mail className="h-4 w-4 text-blue-600" />
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between">
-                {getStatusBadge(systemStatus.email?.status || 'error')}
+                {getStatusBadge(systemStatus.email?.status || "error")}
                 <span className="text-sm text-muted-foreground">
                   {systemStatus.email?.totalConfigs || 0} config
                 </span>
@@ -275,9 +313,9 @@ const SystemAdministration = () => {
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between">
-                {getStatusBadge(systemStatus.ai?.status || 'error')}
+                {getStatusBadge(systemStatus.ai?.status || "error")}
                 <span className="text-xs text-muted-foreground">
-                  {systemStatus.ai?.provider || 'None'}
+                  {systemStatus.ai?.provider || "None"}
                 </span>
               </div>
             </CardContent>
@@ -290,7 +328,7 @@ const SystemAdministration = () => {
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between">
-                {getStatusBadge('healthy')}
+                {getStatusBadge("healthy")}
                 <span className="text-xs text-muted-foreground">Ready</span>
               </div>
             </CardContent>
@@ -303,7 +341,7 @@ const SystemAdministration = () => {
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between">
-                {getStatusBadge(systemStatus.database?.status || 'error')}
+                {getStatusBadge(systemStatus.database?.status || "error")}
                 <span className="text-xs text-muted-foreground">
                   {systemStatus.database?.tables || 0} tables
                 </span>
@@ -318,7 +356,7 @@ const SystemAdministration = () => {
           onValueChange={(value) => {
             const newTab = value as typeof activeTab;
             setActiveTab(newTab);
-            setSearchParams(newTab === 'overview' ? {} : { tab: newTab });
+            setSearchParams(newTab === "overview" ? {} : { tab: newTab });
           }}
           className="space-y-6"
         >
@@ -351,19 +389,27 @@ const SystemAdministration = () => {
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
                     <div className="text-muted-foreground">Version</div>
-                    <div className="font-medium">{systemStatus.system?.version}</div>
+                    <div className="font-medium">
+                      {systemStatus.system?.version}
+                    </div>
                   </div>
                   <div>
                     <div className="text-muted-foreground">Status</div>
-                    <div>{getStatusBadge(systemStatus.system?.status || 'error')}</div>
+                    <div>
+                      {getStatusBadge(systemStatus.system?.status || "error")}
+                    </div>
                   </div>
                   <div>
                     <div className="text-muted-foreground">Email Configs</div>
-                    <div className="font-medium">{systemStatus.email?.totalConfigs || 0}</div>
+                    <div className="font-medium">
+                      {systemStatus.email?.totalConfigs || 0}
+                    </div>
                   </div>
                   <div>
                     <div className="text-muted-foreground">Database Tables</div>
-                    <div className="font-medium">{systemStatus.database?.tables || 0}</div>
+                    <div className="font-medium">
+                      {systemStatus.database?.tables || 0}
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -380,7 +426,7 @@ const SystemAdministration = () => {
                 <Button
                   variant="outline"
                   className="w-full justify-start"
-                  onClick={() => setActiveTab('email')}
+                  onClick={() => setActiveTab("email")}
                 >
                   <Mail className="h-4 w-4 mr-2" />
                   Cấu hình Email
@@ -388,7 +434,7 @@ const SystemAdministration = () => {
                 <Button
                   variant="outline"
                   className="w-full justify-start"
-                  onClick={() => setActiveTab('ai')}
+                  onClick={() => setActiveTab("ai")}
                 >
                   <Brain className="h-4 w-4 mr-2" />
                   Cấu hình AI Providers
@@ -396,7 +442,7 @@ const SystemAdministration = () => {
                 <Button
                   variant="outline"
                   className="w-full justify-start"
-                  onClick={() => setActiveTab('ocr')}
+                  onClick={() => setActiveTab("ocr")}
                 >
                   <ScanText className="h-4 w-4 mr-2" />
                   Cấu hình OCR Providers
@@ -427,14 +473,20 @@ const SystemAdministration = () => {
                           <div className="flex items-center justify-between">
                             <div className="space-y-1">
                               <div className="flex items-center gap-2">
-                                <h4 className="font-medium">{config.config_name}</h4>
+                                <h4 className="font-medium">
+                                  {config.config_name}
+                                </h4>
                                 {config.is_active && (
                                   <Badge variant="default">Active</Badge>
                                 )}
-                                <Badge variant="outline">{config.email_method}</Badge>
+                                <Badge variant="outline">
+                                  {config.email_method}
+                                </Badge>
                               </div>
                               <p className="text-sm text-muted-foreground">
-                                {config.email_method === 'SMTP' ? config.smtp_host : config.n8n_webhook_url}
+                                {config.email_method === "SMTP"
+                                  ? config.smtp_host
+                                  : config.n8n_webhook_url}
                               </p>
                             </div>
                             <div className="flex gap-2">
@@ -442,7 +494,9 @@ const SystemAdministration = () => {
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  onClick={() => handleSwitchEmailConfig(config.id)}
+                                  onClick={() =>
+                                    handleSwitchEmailConfig(config.id)
+                                  }
                                 >
                                   Kích hoạt
                                 </Button>
@@ -457,7 +511,9 @@ const SystemAdministration = () => {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => handleDeleteEmailConfig(config.id)}
+                                onClick={() =>
+                                  handleDeleteEmailConfig(config.id)
+                                }
                                 className="text-red-600"
                               >
                                 Xóa

@@ -59,14 +59,25 @@ export function BatchImportDialog({
       // ⭐ ENHANCED: Support for more file types
       const allowedExtensions = [
         // Structured data
-        "csv", "xls", "xlsx", "json",
-        // Documents  
-        "pdf", "docx", "doc",
+        "csv",
+        "xls",
+        "xlsx",
+        "json",
+        // Documents
+        "pdf",
+        "docx",
+        "doc",
         // Images for OCR
-        "jpg", "jpeg", "png", "tiff", "tif", "bmp", "webp"
+        "jpg",
+        "jpeg",
+        "png",
+        "tiff",
+        "tif",
+        "bmp",
+        "webp",
       ];
 
-      const validFiles = droppedFiles.filter(file => {
+      const validFiles = droppedFiles.filter((file) => {
         const extension = getFileExtension(file);
         return allowedExtensions.includes(extension);
       });
@@ -212,8 +223,8 @@ export function BatchImportDialog({
                     : "Kéo thả files hoặc click để chọn"}
                 </p>
                 <p className="text-sm text-muted-foreground mb-3">
-                  Hỗ trợ: CSV, Excel, JSON, PDF, Word, Images • Tối đa 10 files • Mỗi file ≤
-                  10MB
+                  Hỗ trợ: CSV, Excel, JSON, PDF, Word, Images • Tối đa 10 files
+                  • Mỗi file ≤ 10MB
                 </p>
                 <Button variant="outline" type="button">
                   <Plus className="mr-2 h-4 w-4" />

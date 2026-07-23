@@ -14,6 +14,7 @@ Frontend (React/TS) → Service Layer (BaseService pattern) → Supabase (Postgr
 ```
 
 **Critical architectural decisions:**
+
 - **BaseService Pattern**: ALL services extend `src/services/core/BaseService.ts` for standardized error handling, logging, and result wrapping
 - **Multi-Provider AI**: System supports switching between AI providers (Gemini, OpenAI, Claude) via `app_config` table
 - **Config-Driven**: Nearly everything is configuration-driven through `app_config` table - never hardcode settings
@@ -22,8 +23,9 @@ Frontend (React/TS) → Service Layer (BaseService pattern) → Supabase (Postgr
 ### Core Data Model (Post-Migration)
 
 **3 Main Tables:**
+
 1. `basic_assets` - Physical assets (laptops, servers, network devices) - 8 categories, ~57 records
-2. `user_resources` - User-assigned resources (emails, SIMs, software licenses) - 3 types, ~84 records  
+2. `user_resources` - User-assigned resources (emails, SIMs, software licenses) - 3 types, ~84 records
 3. `contracts` - Service contracts (software subscriptions, domains) - 2 types, ~16 records
 
 **Important**: `network_devices` and `assets` tables were **consolidated into `basic_assets`** - never reference old tables.
@@ -31,6 +33,7 @@ Frontend (React/TS) → Service Layer (BaseService pattern) → Supabase (Postgr
 ## 🚨 Critical Rules - Read FIRST
 
 ### 1. Research Before Action (NON-NEGOTIABLE)
+
 ```
 ❌ NEVER assume code/database/features don't exist
 ✅ ALWAYS read docs/, check migrations/, grep codebase FIRST
@@ -40,6 +43,7 @@ Frontend (React/TS) → Service Layer (BaseService pattern) → Supabase (Postgr
 **Why**: This project has extensive documentation and existing implementations. Assuming something doesn't exist leads to duplicate code and broken features.
 
 ### 2. Backward Compatibility (CRITICAL)
+
 ```
 ❌ NEVER break existing system functionality
 ❌ NEVER change working features without user consent
@@ -48,23 +52,24 @@ Frontend (React/TS) → Service Layer (BaseService pattern) → Supabase (Postgr
 ```
 
 ### 3. Service Layer Pattern
+
 ```typescript
 // ALL new services MUST extend BaseService
 export class MyNewService extends BaseService {
   constructor() {
-    super('MyNewService');
+    super("MyNewService");
   }
-  
+
   async myOperation(params: MyParams): Promise<ServiceResult<MyData>> {
     return this.execute(
       async () => {
         // Your logic here
-        const { data, error } = await supabase.from('table').select();
+        const { data, error } = await supabase.from("table").select();
         if (error) throw error;
         return data;
       },
-      'myOperation',
-      { params }
+      "myOperation",
+      { params },
     );
   }
 }
@@ -73,22 +78,25 @@ export class MyNewService extends BaseService {
 **Why**: Provides consistent error handling, logging, and result format across all services.
 
 ### 4. Configuration Management
+
 ```typescript
 // ✅ ALWAYS use configService for unified config access
-import { configService } from '@/services/configService';
-const emailConfig = await configService.getConfig('email.smtp.host');
+import { configService } from "@/services/configService";
+const emailConfig = await configService.getConfig("email.smtp.host");
 
 // ❌ NEVER hardcode or duplicate config patterns
-const emailHost = 'smtp.gmail.com'; // WRONG
+const emailHost = "smtp.gmail.com"; // WRONG
 ```
 
 **Critical config keys:**
+
 - `ai.active_provider` - Current AI provider (gemini/openai/claude)
 - `email.use_n8n_flow` - Enable n8n email workflow
 - `email.use_supabase` - Enable direct Supabase email
 - `ocr.active_provider` - OCR service selection
 
 ### 5. Security & RLS
+
 ```
 ❌ NEVER use service_role key in frontend
 ❌ NEVER bypass RLS policies in application code
@@ -98,6 +106,7 @@ const emailHost = 'smtp.gmail.com'; // WRONG
 ```
 
 ### 6. UI Standards - Vercel Design Compliance (MANDATORY)
+
 ```
 ❌ NEVER create list views without filter & bulk operations
 ❌ NEVER skip protection rules (active/default items cannot be deleted)
@@ -109,6 +118,7 @@ const emailHost = 'smtp.gmail.com'; // WRONG
 **Required UI Components for ALL List Views:**
 
 1. **Filter Buttons** (Top of list):
+
    ```tsx
    // 3-state filter: All / Active / Inactive
    <Button variant={filterType === 'all' ? 'default' : 'outline'}>
@@ -123,6 +133,7 @@ const emailHost = 'smtp.gmail.com'; // WRONG
    ```
 
 2. **Bulk Selection Toolbar**:
+
    ```tsx
    // Select all checkbox with status
    <input
@@ -139,47 +150,52 @@ const emailHost = 'smtp.gmail.com'; // WRONG
    ```
 
 3. **Bulk Action Buttons** (Only show when items selected):
+
    ```tsx
-   {selectedIds.size > 0 && (
-     <>
-       <Button onClick={() => handleBulkEnable(true)}>
-         <CheckCircle className="h-4 w-4 mr-2" />
-         Bật {selectedIds.size} mục
-       </Button>
-       <Button onClick={() => handleBulkEnable(false)}>
-         <XCircle className="h-4 w-4 mr-2" />
-         Tắt {selectedIds.size} mục
-       </Button>
-       <Button onClick={handleBulkDelete} variant="destructive">
-         <Trash2 className="h-4 w-4 mr-2" />
-         Xóa {selectedIds.size} mục
-       </Button>
-     </>
-   )}
+   {
+     selectedIds.size > 0 && (
+       <>
+         <Button onClick={() => handleBulkEnable(true)}>
+           <CheckCircle className="h-4 w-4 mr-2" />
+           Bật {selectedIds.size} mục
+         </Button>
+         <Button onClick={() => handleBulkEnable(false)}>
+           <XCircle className="h-4 w-4 mr-2" />
+           Tắt {selectedIds.size} mục
+         </Button>
+         <Button onClick={handleBulkDelete} variant="destructive">
+           <Trash2 className="h-4 w-4 mr-2" />
+           Xóa {selectedIds.size} mục
+         </Button>
+       </>
+     );
+   }
    ```
 
 4. **Individual Item Checkboxes** (Each list item):
+
    ```tsx
    <input
      type="checkbox"
      checked={selectedIds.has(item.id)}
      onChange={() => handleSelectToggle(item.id)}
      disabled={isProtected(item)} // Active/default items
-     className={isProtected(item) ? 'opacity-50 cursor-not-allowed' : ''}
+     className={isProtected(item) ? "opacity-50 cursor-not-allowed" : ""}
      aria-label={`Select ${item.name}`}
    />
    ```
 
 5. **Protection Logic** (MANDATORY):
+
    ```typescript
    // Disable checkbox for protected items
    const isProtected = (item) => item.isActive || item.isDefault;
-   
+
    // Block deletion of protected items
    const handleBulkDelete = async () => {
-     const hasProtected = Array.from(selectedIds).some(id => isProtected(id));
+     const hasProtected = Array.from(selectedIds).some((id) => isProtected(id));
      if (hasProtected) {
-       toast.error('Không thể xóa items được bảo vệ');
+       toast.error("Không thể xóa items được bảo vệ");
        return;
      }
      // ... proceed with deletion
@@ -187,10 +203,11 @@ const emailHost = 'smtp.gmail.com'; // WRONG
    ```
 
 6. **Batch Error Handling** (REQUIRED):
+
    ```typescript
    let successCount = 0;
    let errorCount = 0;
-   
+
    for (const id of selectedIds) {
      try {
        await deleteItem(id);
@@ -200,7 +217,7 @@ const emailHost = 'smtp.gmail.com'; // WRONG
        console.error(`Failed to delete ${id}:`, error);
      }
    }
-   
+
    if (successCount > 0) toast.success(`Đã xóa ${successCount} item(s)`);
    if (errorCount > 0) toast.error(`Lỗi khi xóa ${errorCount} item(s)`);
    ```
@@ -208,16 +225,18 @@ const emailHost = 'smtp.gmail.com'; // WRONG
 7. **Touch-Friendly Sizing**:
    ```tsx
    // Minimum touch target: 44px mobile / 40px desktop
-   className="min-h-[44px] md:min-h-[40px]"
+   className = "min-h-[44px] md:min-h-[40px]";
    ```
 
 **Examples to Reference:**
+
 - ✅ `src/components/ai-config/AIProviderStatusInline.tsx` - Full implementation
-- ✅ `src/components/ocr-config/OCRProviderStatusInline.tsx` - Full implementation  
+- ✅ `src/components/ocr-config/OCRProviderStatusInline.tsx` - Full implementation
 - ✅ `src/components/OCRProviderList.tsx` - Bulk operations reference
 - 📖 `docs/design/UI_DESIGN_SYSTEM_VERCEL_STANDARD.md` - Complete pattern spec
 
 **Checklist for New List Views:**
+
 - [ ] Filter buttons (All/Active/Inactive) with counts
 - [ ] Select All checkbox + status text
 - [ ] Individual checkboxes per item
@@ -232,6 +251,7 @@ const emailHost = 'smtp.gmail.com'; // WRONG
 ## 🛠️ Developer Workflows
 
 ### Essential Commands (PowerShell)
+
 ```powershell
 # Frontend development
 npm run dev                    # Start dev server (localhost:8080 per vite.config.ts)
@@ -258,6 +278,7 @@ vercel rm <deployment-id> --yes             # Delete Vercel deployment
 ```
 
 ### Database Migration Pattern
+
 ```powershell
 # Create new migration
 npx supabase migration new descriptive_name
@@ -278,12 +299,14 @@ CREATE INDEX IF NOT EXISTS ...
 ```
 
 **Migration conventions:**
+
 - Always use `IF NOT EXISTS` / `IF EXISTS` for idempotency
 - Include rollback comments at bottom
 - Test migrations on dev before pushing to prod
 - Migrations are in `supabase/migrations/` with timestamp prefix
 
 ### Testing Real Email System
+
 ```powershell
 # 1. Setup Gmail App Password (https://myaccount.google.com/apppasswords)
 # 2. Update .env in root with GMAIL_APP_PASSWORD
@@ -298,26 +321,28 @@ CREATE INDEX IF NOT EXISTS ...
 ## 📁 Project-Specific Patterns
 
 ### Import Order Convention
+
 ```typescript
 // 1. External libraries
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 
 // 2. Internal aliases (@/*)
-import { Button } from '@/components/ui/button';
-import { candidateService } from '@/services/candidateService';
+import { Button } from "@/components/ui/button";
+import { candidateService } from "@/services/candidateService";
 
 // 3. Relative imports
-import './styles.css';
+import "./styles.css";
 ```
 
 ### Component Structure Pattern
+
 ```tsx
 export default function MyComponent({ prop1, prop2 }: MyProps) {
   // 1. Hooks at top (useState, useQuery, custom hooks)
   const [state, setState] = useState();
   const { data } = useQuery(...);
-  
+
   // 2. Event handlers (with error handling)
   const handleAction = async () => {
     try {
@@ -331,32 +356,33 @@ export default function MyComponent({ prop1, prop2 }: MyProps) {
       logger.error('Operation failed', { error });
     }
   };
-  
+
   // 3. Early returns for loading/error states
   if (isLoading) return <LoadingSpinner />;
-  
+
   // 4. Main render
   return <div>...</div>;
 }
 ```
 
 ### Error Handling Pattern
+
 ```typescript
 // Services return ServiceResult<T>
 interface ServiceResult<T> {
   success: boolean;
   data?: T;
   error?: string;
-  metadata?: { duration: number; timestamp: string; };
+  metadata?: { duration: number; timestamp: string };
 }
 
 // ALWAYS check success before using data
 const result = await myService.operation();
 if (!result.success) {
-  toast({ 
-    title: "Operation Failed", 
+  toast({
+    title: "Operation Failed",
     description: result.error || "Unknown error",
-    variant: "destructive"
+    variant: "destructive",
   });
   return;
 }
@@ -364,6 +390,7 @@ if (!result.success) {
 ```
 
 ### Email Template Safety (HR CRITICAL)
+
 ```
 ❌ NEVER change default interview/accept/reject plaintext templates
 ❌ NEVER alter HR email wording without explicit permission
@@ -376,50 +403,57 @@ if (!result.success) {
 ## 🔌 Integration Points
 
 ### AI Provider System
+
 - **Service**: `src/services/aiProviderService.ts`
 - **Config UI**: `/system-admin` → AI/ML tab
 - **Usage**: Services auto-use active provider from `app_config.ai.active_provider`
 - **Fallback**: System degrades gracefully if AI unavailable
 
 ### Email Automation Flow
+
 ```
-Status Change → Check auto-send config → Load template from DB → 
-Merge variables → (Optional: AI enhance) → Send via configured method (n8n/Supabase) → 
+Status Change → Check auto-send config → Load template from DB →
+Merge variables → (Optional: AI enhance) → Send via configured method (n8n/Supabase) →
 Log to email_logs
 ```
 
 **Key files:**
+
 - `src/services/emailFlowConfigService.ts` - Email routing config
 - `src/services/enhancedEmailTemplateService.ts` - Template processing
 - `src/services/aiEmailContentGenerator.ts` - AI content generation
 
 ### Import/Export System
+
 - **Generic Engine**: `src/services/genericImportEngine.ts`
 - **16 CSV Templates**: Map to 3 tables via `category`/`resource_type`/`contract_type` fields
 - **UI Components**: `src/components/ImportExport/`
 - **Pattern**: Always validate → preview → confirm → batch insert (100 records/chunk)
 
 ### CV Import System (Critical for Bug Fixes)
+
 **File**: `src/components/ImportCandidatesDialog.tsx` (1653 lines)
 **Extraction Chain** (lines 500-800):
+
 ```typescript
 if (aiMode && isAIAvailable) {
   // 1. AI Prompt-Based Extractor (NEW - uses database prompts)
   const extractor = getAIPromptExtractor();
   await extractor.initialize(); // Loads prompts from app_config
   aiExtractedData = await extractor.extractCandidateDataCompat(rawText);
-  
+
   // FALLBACK 1: Old AIDocumentService
   // FALLBACK 2: Smart regex (name detection logic)
 } else {
   // 2. LanguageSpecificCVExtractor (Basic OCR, no AI)
   const result = await LanguageSpecificCVExtractor.extractCV(rawText, fileName);
-  
+
   // FALLBACK: Smart regex with name detection (2-5 capitalized words)
 }
 ```
 
 **Key Services:**
+
 - `aiPromptBasedExtractor.ts` - Database-driven AI extraction
 - `aiDocumentService.ts` - Legacy AI extraction (Gemini)
 - `languageSpecificCVExtractor.ts` - Non-AI OCR parsing
@@ -427,6 +461,7 @@ if (aiMode && isAIAvailable) {
 - `pdfImportFix.ts` - PDF validation and sanitization
 
 **Common Issues:**
+
 - **Wrong data extracted**: Check extraction priority (AI > OCR > Regex)
 - **Missing fields**: AI prompts may be outdated in `app_config` table
 - **Name detection fails**: Smart regex looks for 2-5 capitalized words < 50 chars
@@ -435,6 +470,7 @@ if (aiMode && isAIAvailable) {
 ## 📚 Documentation Structure
 
 **Must-read for specific tasks:**
+
 - `docs/CLAUDE_CODE_RULES.md` - Comprehensive development rules (read first!)
 - `docs/CODE_CONVENTIONS.md` - Naming, TypeScript, React patterns
 - `docs/ARCHITECTURE.md` - System architecture deep-dive
@@ -446,6 +482,7 @@ if (aiMode && isAIAvailable) {
 ## 🔍 Quick Discovery Patterns
 
 ### Finding Existing Implementations
+
 ```typescript
 // Before creating new service/component:
 // 1. Semantic search
@@ -459,18 +496,21 @@ read docs/CODEBASE_REVIEW.md
 ```
 
 ### Project File Organization
+
 - **50+ services** in `src/services/` - check before creating new ones
 - **100+ migrations** in `supabase/migrations/` - timestamped, chronological order
 - **Component groups**: `ui/` (shadcn base), `dashboard/`, `candidates/`, `ImportExport/`, `email/`, `voting/`
 - **Multiple service categories**: `core/`, `voting/`, `refactored/` subdirectories + 40+ root-level services
 
 ### Understanding Data Flow
+
 ```
-UI Component → Service (extends BaseService) → 
+UI Component → Service (extends BaseService) →
 Supabase Client (RLS enforced) → PostgreSQL
 ```
 
 **Example**: Candidate creation
+
 1. `CandidateManagement.tsx` calls `candidateService.create()`
 2. `candidateService.ts` extends BaseService, wraps operation
 3. Service uses `supabase.from('candidates').insert()`
@@ -481,11 +521,13 @@ Supabase Client (RLS enforced) → PostgreSQL
 ## ⚡ Performance Guidelines
 
 ### React Optimization
+
 - Use `memo()` for expensive list components
 - Use `useCallback()` for event handlers passed to children
 - Avoid inline object/array creation in render
 
-### Database Optimization  
+### Database Optimization
+
 - Use selective queries (only needed columns)
 - Paginate large result sets (`.limit(50)`)
 - Existing indexes on frequently queried fields (email, status, created_at)
@@ -513,6 +555,7 @@ Supabase Client (RLS enforced) → PostgreSQL
 ## 🎓 Learning Resources
 
 ### Code Examples to Study
+
 - **BaseService implementation**: `src/services/core/BaseService.ts` - error handling, logging, validation patterns
 - **Multi-provider AI**: `src/services/aiProviderService.ts` - provider switching, fallback logic
 - **Config-driven import**: `src/services/genericImportEngine.ts` + `importConfigService.ts` - zero hardcoding pattern
@@ -520,6 +563,7 @@ Supabase Client (RLS enforced) → PostgreSQL
 - **Service with BaseService**: `src/services/appConfigService.ts` - full CRUD with execute() pattern
 
 ### Architecture Patterns
+
 - **Service Layer**: Every database operation goes through a service (no direct supabase calls in components)
 - **Config Table**: `app_config` stores: AI settings, email configs, import mappings, OCR settings (hierarchical keys)
 - **Result Pattern**: All service methods return `ServiceResult<T>` with `success`, `data`, `error`, `metadata`

@@ -16,10 +16,7 @@
  */
 
 import { CVDataExtractorUtils } from "@/utils/cvDataExtractorUtils";
-import type {
-  AICandidateData,
-  AIProfileData,
-} from "./aiService";
+import type { AICandidateData, AIProfileData } from "./aiService";
 
 /**
  * Generic extracted data interface - works with all extraction methods
@@ -80,7 +77,7 @@ export class CVMappingService {
    */
   static async mapExtractedData(
     extracted: ExtractedCVData,
-    defaultSource?: string
+    defaultSource?: string,
   ): Promise<MappedCVData> {
     console.log("🗺️ CVMappingService: Starting data mapping...");
 
@@ -99,7 +96,8 @@ export class CVMappingService {
     const skills = this.extractSkills(extracted);
 
     // Calculate career level
-    const careerLevel = CVDataExtractorUtils.calculateCareerLevel(experienceYears);
+    const careerLevel =
+      CVDataExtractorUtils.calculateCareerLevel(experienceYears);
 
     // Extract education level
     const educationLevel =
@@ -196,7 +194,7 @@ export class CVMappingService {
     // Priority 3: Extract from experience text
     if (extracted.experience && typeof extracted.experience === "string") {
       const years = CVDataExtractorUtils.extractExperienceYears(
-        extracted.experience
+        extracted.experience,
       );
       if (years > 0) return years;
     }
@@ -204,7 +202,7 @@ export class CVMappingService {
     // Priority 4: Extract from full extractedText
     if (extracted.extractedText) {
       const years = CVDataExtractorUtils.extractExperienceYears(
-        extracted.extractedText
+        extracted.extractedText,
       );
       if (years > 0) return years;
     }
@@ -239,7 +237,7 @@ export class CVMappingService {
     // Priority 3: Extract from salary_expectation text
     if (extracted.salary_expectation) {
       return CVDataExtractorUtils.extractSalaryRange(
-        extracted.salary_expectation
+        extracted.salary_expectation,
       );
     }
 

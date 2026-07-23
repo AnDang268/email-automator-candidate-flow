@@ -4,10 +4,10 @@
  * Display calendar events in a week timeline view
  */
 
-import { CalendarEvent } from '@/services/calendarEventService';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { useTranslation } from 'react-i18next';
+import { CalendarEvent } from "@/services/calendarEventService";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { useTranslation } from "react-i18next";
 
 interface WeekViewProps {
   currentDate: Date;
@@ -44,8 +44,8 @@ export default function WeekView({
   // Helper function to format date as YYYY-MM-DD without timezone issues
   const formatDateLocal = (date: Date): string => {
     const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
   };
 
@@ -79,20 +79,23 @@ export default function WeekView({
               key={date.toISOString()}
               className={`
                 p-3 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors
-                ${isTodayDate ? 'border-blue-500 border-2 bg-blue-50' : ''}
+                ${isTodayDate ? "border-blue-500 border-2 bg-blue-50" : ""}
               `}
               onClick={() => onDateClick?.(date)}
-              title={t('calendar.clickToCreate')}
+              title={t("calendar.clickToCreate")}
             >
               {/* Date header */}
               <div className="text-center mb-3">
                 <div className="text-xs text-muted-foreground">
-                  {date.toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN', { weekday: 'short' })}
+                  {date.toLocaleDateString(
+                    i18n.language === "en" ? "en-US" : "vi-VN",
+                    { weekday: "short" },
+                  )}
                 </div>
                 <div
                   className={`
                     text-lg font-semibold
-                    ${isTodayDate ? 'text-blue-600' : ''}
+                    ${isTodayDate ? "text-blue-600" : ""}
                   `}
                 >
                   {date.getDate()}
@@ -116,7 +119,7 @@ export default function WeekView({
                 ))}
                 {dayEvents.length === 0 && (
                   <div className="text-xs text-muted-foreground text-center py-4">
-                    {t('calendar.noEvents')}
+                    {t("calendar.noEvents")}
                   </div>
                 )}
               </div>

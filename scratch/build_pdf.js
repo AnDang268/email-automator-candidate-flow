@@ -1,7 +1,7 @@
-import fs from 'fs';
-import { spawn } from 'child_process';
-import path from 'path';
-import os from 'os';
+import fs from "fs";
+import { spawn } from "child_process";
+import path from "path";
+import os from "os";
 
 const htmlContent = `
 <!DOCTYPE html>
@@ -717,18 +717,40 @@ const htmlContent = `
 </html>
 `;
 
-const htmlPath = path.join('D:', 'Document', 'SOURCE', 'email-automator-candidate-flow', 'docs', 'Bao_cao_phan_tich_khao_sat_KamiMind.html');
-const pdfPath = path.join('D:', 'Document', 'SOURCE', 'email-automator-candidate-flow', 'docs', 'Bao_cao_phan_tich_khao_sat_KamiMind.pdf');
+const htmlPath = path.join(
+  "D:",
+  "Document",
+  "SOURCE",
+  "email-automator-candidate-flow",
+  "docs",
+  "Bao_cao_phan_tich_khao_sat_KamiMind.html",
+);
+const pdfPath = path.join(
+  "D:",
+  "Document",
+  "SOURCE",
+  "email-automator-candidate-flow",
+  "docs",
+  "Bao_cao_phan_tich_khao_sat_KamiMind.pdf",
+);
 
 // Write the HTML report file
-fs.writeFileSync(htmlPath, htmlContent, 'utf-8');
-console.log('✅ HTML Report written to:', htmlPath);
+fs.writeFileSync(htmlPath, htmlContent, "utf-8");
+console.log("✅ HTML Report written to:", htmlPath);
 
 // Standard Windows paths for Google Chrome
 const chromePaths = [
-  'C:\\\\Program Files\\\\Google\\\\Chrome\\\\Application\\\\chrome.exe',
-  'C:\\\\Program Files (x86)\\\\Google\\\\Chrome\\\\Application\\\\chrome.exe',
-  path.join(os.homedir(), 'AppData', 'Local', 'Google', 'Chrome', 'Application', 'chrome.exe')
+  "C:\\\\Program Files\\\\Google\\\\Chrome\\\\Application\\\\chrome.exe",
+  "C:\\\\Program Files (x86)\\\\Google\\\\Chrome\\\\Application\\\\chrome.exe",
+  path.join(
+    os.homedir(),
+    "AppData",
+    "Local",
+    "Google",
+    "Chrome",
+    "Application",
+    "chrome.exe",
+  ),
 ];
 
 let chromeExecutable = null;
@@ -740,29 +762,34 @@ for (const p of chromePaths) {
 }
 
 if (!chromeExecutable) {
-  console.error('❌ Could not locate Google Chrome. Please export the HTML manually using Print -> Save as PDF.');
+  console.error(
+    "❌ Could not locate Google Chrome. Please export the HTML manually using Print -> Save as PDF.",
+  );
   process.exit(1);
 }
 
-console.log('🔍 Located Google Chrome at:', chromeExecutable);
-console.log('🔄 Spawning headless Chrome to print PDF...');
+console.log("🔍 Located Google Chrome at:", chromeExecutable);
+console.log("🔄 Spawning headless Chrome to print PDF...");
 
 const chromeArgs = [
-  '--headless',
-  '--disable-gpu',
-  '--no-sandbox',
+  "--headless",
+  "--disable-gpu",
+  "--no-sandbox",
   `--print-to-pdf=${pdfPath}`,
-  '--no-margins',
-  htmlPath
+  "--no-margins",
+  htmlPath,
 ];
 
 const chromeProcess = spawn(chromeExecutable, chromeArgs);
 
-chromeProcess.on('close', (code) => {
+chromeProcess.on("close", (code) => {
   if (code === 0 && fs.existsSync(pdfPath)) {
-    console.log('🎉 PDF Report generated successfully!');
-    console.log('   Path:', pdfPath);
+    console.log("🎉 PDF Report generated successfully!");
+    console.log("   Path:", pdfPath);
   } else {
-    console.error('❌ Headless Chrome print process failed with exit code:', code);
+    console.error(
+      "❌ Headless Chrome print process failed with exit code:",
+      code,
+    );
   }
 });

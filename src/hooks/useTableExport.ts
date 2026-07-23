@@ -4,15 +4,15 @@
  * Custom hook for easy table export integration
  */
 
-import { useCallback } from 'react';
+import { useCallback } from "react";
 import {
   exportToCSV,
   exportToExcel,
   exportToJSON,
   ExportColumn,
   ExportOptions,
-} from '@/utils/tableExport';
-import { useToast } from '@/hooks/use-toast';
+} from "@/utils/tableExport";
+import { useToast } from "@/hooks/use-toast";
 
 export interface UseTableExportOptions {
   filename?: string;
@@ -28,9 +28,9 @@ export const useTableExport = (options: UseTableExportOptions = {}) => {
       try {
         if (!data || data.length === 0) {
           toast({
-            title: 'Không có dữ liệu',
-            description: 'Không có dữ liệu để export',
-            variant: 'destructive',
+            title: "Không có dữ liệu",
+            description: "Không có dữ liệu để export",
+            variant: "destructive",
           });
           return;
         }
@@ -38,19 +38,19 @@ export const useTableExport = (options: UseTableExportOptions = {}) => {
         exportToCSV(data, { ...options, ...customOptions });
 
         toast({
-          title: 'Export thành công',
+          title: "Export thành công",
           description: `Đã export ${data.length} dòng dữ liệu sang CSV`,
         });
       } catch (error) {
-        console.error('Export CSV error:', error);
+        console.error("Export CSV error:", error);
         toast({
-          title: 'Lỗi export',
-          description: 'Không thể export dữ liệu',
-          variant: 'destructive',
+          title: "Lỗi export",
+          description: "Không thể export dữ liệu",
+          variant: "destructive",
         });
       }
     },
-    [options, toast]
+    [options, toast],
   );
 
   const exportExcel = useCallback(
@@ -58,9 +58,9 @@ export const useTableExport = (options: UseTableExportOptions = {}) => {
       try {
         if (!data || data.length === 0) {
           toast({
-            title: 'Không có dữ liệu',
-            description: 'Không có dữ liệu để export',
-            variant: 'destructive',
+            title: "Không có dữ liệu",
+            description: "Không có dữ liệu để export",
+            variant: "destructive",
           });
           return;
         }
@@ -68,19 +68,19 @@ export const useTableExport = (options: UseTableExportOptions = {}) => {
         exportToExcel(data, { ...options, ...customOptions });
 
         toast({
-          title: 'Export thành công',
+          title: "Export thành công",
           description: `Đã export ${data.length} dòng dữ liệu sang Excel`,
         });
       } catch (error) {
-        console.error('Export Excel error:', error);
+        console.error("Export Excel error:", error);
         toast({
-          title: 'Lỗi export',
-          description: 'Không thể export dữ liệu',
-          variant: 'destructive',
+          title: "Lỗi export",
+          description: "Không thể export dữ liệu",
+          variant: "destructive",
         });
       }
     },
-    [options, toast]
+    [options, toast],
   );
 
   const exportJSON = useCallback(
@@ -88,9 +88,9 @@ export const useTableExport = (options: UseTableExportOptions = {}) => {
       try {
         if (!data || data.length === 0) {
           toast({
-            title: 'Không có dữ liệu',
-            description: 'Không có dữ liệu để export',
-            variant: 'destructive',
+            title: "Không có dữ liệu",
+            description: "Không có dữ liệu để export",
+            variant: "destructive",
           });
           return;
         }
@@ -98,19 +98,19 @@ export const useTableExport = (options: UseTableExportOptions = {}) => {
         exportToJSON(data, { ...options, ...customOptions });
 
         toast({
-          title: 'Export thành công',
+          title: "Export thành công",
           description: `Đã export ${data.length} dòng dữ liệu sang JSON`,
         });
       } catch (error) {
-        console.error('Export JSON error:', error);
+        console.error("Export JSON error:", error);
         toast({
-          title: 'Lỗi export',
-          description: 'Không thể export dữ liệu',
-          variant: 'destructive',
+          title: "Lỗi export",
+          description: "Không thể export dữ liệu",
+          variant: "destructive",
         });
       }
     },
-    [options, toast]
+    [options, toast],
   );
 
   return {

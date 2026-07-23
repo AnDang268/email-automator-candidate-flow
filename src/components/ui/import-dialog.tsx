@@ -5,7 +5,7 @@
  * Supports CSV, Excel, and JSON formats
  */
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -13,9 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -23,9 +23,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Progress } from '@/components/ui/progress';
+} from "@/components/ui/table";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
 import {
   Upload,
   FileText,
@@ -34,14 +34,14 @@ import {
   AlertCircle,
   CheckCircle,
   X,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   importFromCSV,
   importFromExcel,
   importFromJSON,
   ImportOptions,
   ImportResult,
-} from '@/utils/tableImport';
+} from "@/utils/tableImport";
 
 interface ImportDialogProps {
   open: boolean;
@@ -58,9 +58,9 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
   onOpenChange,
   onImport,
   importOptions = {},
-  title = 'Import dữ liệu',
-  description = 'Chọn file để import dữ liệu',
-  acceptedFormats = ['.csv', '.xlsx', '.xls', '.json'],
+  title = "Import dữ liệu",
+  description = "Chọn file để import dữ liệu",
+  acceptedFormats = [".csv", ".xlsx", ".xls", ".json"],
 }) => {
   const [file, setFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
@@ -96,16 +96,16 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
     try {
       let result: ImportResult;
 
-      const extension = file.name.toLowerCase().split('.').pop();
+      const extension = file.name.toLowerCase().split(".").pop();
 
-      if (extension === 'csv') {
+      if (extension === "csv") {
         result = await importFromCSV(file, importOptions);
-      } else if (extension === 'xlsx' || extension === 'xls') {
+      } else if (extension === "xlsx" || extension === "xls") {
         result = await importFromExcel(file, importOptions);
-      } else if (extension === 'json') {
+      } else if (extension === "json") {
         result = await importFromJSON(file, importOptions);
       } else {
-        throw new Error('Unsupported file format');
+        throw new Error("Unsupported file format");
       }
 
       setUploadProgress(100);
@@ -114,12 +114,14 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
       setImportResult({
         success: false,
         data: [],
-        errors: [{
-          row: 0,
-          column: '',
-          message: error instanceof Error ? error.message : 'Unknown error'
-        }],
-        warnings: []
+        errors: [
+          {
+            row: 0,
+            column: "",
+            message: error instanceof Error ? error.message : "Unknown error",
+          },
+        ],
+        warnings: [],
       });
     } finally {
       setImporting(false);
@@ -138,7 +140,7 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
       setImportResult(null);
       setUploadProgress(0);
     } catch (error) {
-      console.error('Import error:', error);
+      console.error("Import error:", error);
     } finally {
       setImporting(false);
     }
@@ -152,10 +154,11 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
   };
 
   const getFileIcon = (filename: string) => {
-    const ext = filename.toLowerCase().split('.').pop();
-    if (ext === 'csv') return <FileText className="h-8 w-8 text-blue-500" />;
-    if (ext === 'xlsx' || ext === 'xls') return <FileSpreadsheet className="h-8 w-8 text-green-500" />;
-    if (ext === 'json') return <FileJson className="h-8 w-8 text-yellow-500" />;
+    const ext = filename.toLowerCase().split(".").pop();
+    if (ext === "csv") return <FileText className="h-8 w-8 text-blue-500" />;
+    if (ext === "xlsx" || ext === "xls")
+      return <FileSpreadsheet className="h-8 w-8 text-green-500" />;
+    if (ext === "json") return <FileJson className="h-8 w-8 text-yellow-500" />;
     return <FileText className="h-8 w-8 text-gray-500" />;
   };
 
@@ -181,12 +184,12 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
                 Kéo thả file hoặc click để chọn
               </p>
               <p className="text-sm text-muted-foreground mb-4">
-                Hỗ trợ: {acceptedFormats.join(', ')}
+                Hỗ trợ: {acceptedFormats.join(", ")}
               </p>
               <input
                 ref={fileInputRef}
                 type="file"
-                accept={acceptedFormats.join(',')}
+                accept={acceptedFormats.join(",")}
                 onChange={handleFileSelect}
                 className="hidden"
               />
@@ -206,11 +209,7 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
                     </p>
                   </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setFile(null)}
-                >
+                <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
                   <X className="h-4 w-4" />
                 </Button>
               </div>
@@ -261,7 +260,9 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
                         {error.column && (
                           <span className="font-medium">{error.column}: </span>
                         )}
-                        <span className="text-muted-foreground">{error.message}</span>
+                        <span className="text-muted-foreground">
+                          {error.message}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -319,9 +320,7 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
             </Button>
           )}
           {file && importResult && !importResult.success && (
-            <Button onClick={() => setFile(null)}>
-              Chọn file khác
-            </Button>
+            <Button onClick={() => setFile(null)}>Chọn file khác</Button>
           )}
         </DialogFooter>
       </DialogContent>

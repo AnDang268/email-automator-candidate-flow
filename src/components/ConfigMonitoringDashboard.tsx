@@ -3,25 +3,35 @@
  * Real-time monitoring and tracking of system configurations
  */
 
-import React, { useState, useEffect } from 'react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { AlertCircle, CheckCircle, Clock, Download, RefreshCw } from 'lucide-react';
-import { configAuditService, ConfigHealthCheck, ConfigAuditLog } from '@/services/configAuditService';
-import { configService } from '@/services/configService';
-import { toast } from 'sonner';
+import React, { useState, useEffect } from "react";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AlertCircle,
+  CheckCircle,
+  Clock,
+  Download,
+  RefreshCw,
+} from "lucide-react";
+import {
+  configAuditService,
+  ConfigHealthCheck,
+  ConfigAuditLog,
+} from "@/services/configAuditService";
+import { configService } from "@/services/configService";
+import { toast } from "sonner";
 
 export const ConfigMonitoringDashboard: React.FC = () => {
   const [healthChecks, setHealthChecks] = useState<ConfigHealthCheck[]>([]);
   const [auditLogs, setAuditLogs] = useState<ConfigAuditLog[]>([]);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState('health');
+  const [activeTab, setActiveTab] = useState("health");
 
   useEffect(() => {
     loadDashboardData();
-    
+
     // Auto-refresh every 5 minutes
     const interval = setInterval(loadDashboardData, 5 * 60 * 1000);
     return () => clearInterval(interval);
@@ -32,14 +42,14 @@ export const ConfigMonitoringDashboard: React.FC = () => {
     try {
       const [health, logs] = await Promise.all([
         configAuditService.performHealthCheck(),
-        configAuditService.getConfigHistory(undefined, 20)
+        configAuditService.getConfigHistory(undefined, 20),
       ]);
-      
+
       setHealthChecks(health);
       setAuditLogs(logs);
     } catch (error) {
-      console.error('Failed to load dashboard data:', error);
-      toast.error('Failed to load monitoring data');
+      console.error("Failed to load dashboard data:", error);
+      toast.error("Failed to load monitoring data");
     } finally {
       setLoading(false);
     }
@@ -49,39 +59,47 @@ export const ConfigMonitoringDashboard: React.FC = () => {
     try {
       const exportData = await configAuditService.exportConfiguration();
       const blob = new Blob([JSON.stringify(exportData, null, 2)], {
-        type: 'application/json'
+        type: "application/json",
       });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      const a = document.createElement("a");
       a.href = url;
-      a.download = `config-export-${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `config-export-${new Date().toISOString().split("T")[0]}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      
-      toast.success('Configuration exported successfully');
+
+      toast.success("Configuration exported successfully");
     } catch (error) {
-      console.error('Export failed:', error);
-      toast.error('Failed to export configuration');
+      console.error("Export failed:", error);
+      toast.error("Failed to export configuration");
     }
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'healthy': return 'bg-green-500';
-      case 'warning': return 'bg-yellow-500';
-      case 'error': return 'bg-red-500';
-      default: return 'bg-gray-500';
+      case "healthy":
+        return "bg-green-500";
+      case "warning":
+        return "bg-yellow-500";
+      case "error":
+        return "bg-red-500";
+      default:
+        return "bg-gray-500";
     }
   };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'healthy': return <CheckCircle className="w-4 h-4 text-green-500" />;
-      case 'warning': return <AlertCircle className="w-4 h-4 text-yellow-500" />;
-      case 'error': return <AlertCircle className="w-4 h-4 text-red-500" />;
-      default: return <Clock className="w-4 h-4 text-gray-500" />;
+      case "healthy":
+        return <CheckCircle className="w-4 h-4 text-green-500" />;
+      case "warning":
+        return <AlertCircle className="w-4 h-4 text-yellow-500" />;
+      case "error":
+        return <AlertCircle className="w-4 h-4 text-red-500" />;
+      default:
+        return <Clock className="w-4 h-4 text-gray-500" />;
     }
   };
 
@@ -91,10 +109,14 @@ export const ConfigMonitoringDashboard: React.FC = () => {
 
   const getChangeTypeColor = (type: string) => {
     switch (type) {
-      case 'create': return 'bg-blue-100 text-blue-800';
-      case 'update': return 'bg-yellow-100 text-yellow-800';
-      case 'delete': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case "create":
+        return "bg-blue-100 text-blue-800";
+      case "update":
+        return "bg-yellow-100 text-yellow-800";
+      case "delete":
+        return "bg-red-100 text-red-800";
+      default:
+        return "bg-gray-100 text-gray-800";
     }
   };
 
@@ -104,7 +126,9 @@ export const ConfigMonitoringDashboard: React.FC = () => {
         <h1 className="text-3xl font-bold">Configuration Monitoring</h1>
         <div className="flex gap-2">
           <Button onClick={loadDashboardData} disabled={loading}>
-            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`}
+            />
             Refresh
           </Button>
           <Button onClick={exportConfiguration} variant="outline">
@@ -177,7 +201,9 @@ export const ConfigMonitoringDashboard: React.FC = () => {
                       <div className="text-sm text-gray-600 mt-1">
                         <span>Changed by: {log.changed_by}</span>
                         {log.change_reason && (
-                          <span className="ml-4">Reason: {log.change_reason}</span>
+                          <span className="ml-4">
+                            Reason: {log.change_reason}
+                          </span>
                         )}
                       </div>
                     </div>
@@ -205,7 +231,7 @@ export const ConfigMonitoringDashboard: React.FC = () => {
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-bold text-green-600">
-                  {healthChecks.filter(h => h.status === 'healthy').length}
+                  {healthChecks.filter((h) => h.status === "healthy").length}
                 </div>
               </CardContent>
             </Card>
@@ -219,7 +245,7 @@ export const ConfigMonitoringDashboard: React.FC = () => {
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-bold text-yellow-600">
-                  {healthChecks.filter(h => h.status === 'warning').length}
+                  {healthChecks.filter((h) => h.status === "warning").length}
                 </div>
               </CardContent>
             </Card>
@@ -233,7 +259,7 @@ export const ConfigMonitoringDashboard: React.FC = () => {
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-bold text-red-600">
-                  {healthChecks.filter(h => h.status === 'error').length}
+                  {healthChecks.filter((h) => h.status === "error").length}
                 </div>
               </CardContent>
             </Card>
@@ -248,15 +274,21 @@ export const ConfigMonitoringDashboard: React.FC = () => {
                 <div className="flex justify-between">
                   <span>Total Changes (Last 24h):</span>
                   <span className="font-medium">
-                    {auditLogs.filter(log => 
-                      Date.now() - new Date(log.timestamp).getTime() < 24 * 60 * 60 * 1000
-                    ).length}
+                    {
+                      auditLogs.filter(
+                        (log) =>
+                          Date.now() - new Date(log.timestamp).getTime() <
+                          24 * 60 * 60 * 1000,
+                      ).length
+                    }
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span>Last Configuration Update:</span>
                   <span className="font-medium">
-                    {auditLogs[0] ? formatTimestamp(auditLogs[0].timestamp) : 'Never'}
+                    {auditLogs[0]
+                      ? formatTimestamp(auditLogs[0].timestamp)
+                      : "Never"}
                   </span>
                 </div>
               </div>

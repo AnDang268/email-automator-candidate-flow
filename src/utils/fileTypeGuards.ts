@@ -24,4 +24,3 @@ export function getFileExtension(file: File | null | undefined): string {
   const idx = file.name.lastIndexOf(".");
   return idx >= 0 ? file.name.substring(idx).toLowerCase() : "";
 }
-

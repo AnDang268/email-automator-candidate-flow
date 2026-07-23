@@ -58,7 +58,8 @@ export class IntelligentUpdateService {
       companyEmail: "nhansu@kienthanhtin.com",
       companyWebsite: "www.kienthanhtin.com",
       interviewLocation: "66 An Dương Vương, P. An Lạc, TP. HCM",
-      workLocation: "Văn phòng Kiên Thành Tín, 66 An Dương Vương, P. An Lạc, TP. HCM"
+      workLocation:
+        "Văn phòng Kiên Thành Tín, 66 An Dương Vương, P. An Lạc, TP. HCM",
     };
   }
   /**
@@ -67,7 +68,7 @@ export class IntelligentUpdateService {
   static async sendEmailWithTemplate(
     candidateId: string,
     templateCode: string,
-    applicationData?: ApplicationFormData
+    applicationData?: ApplicationFormData,
   ): Promise<UpdateResult> {
     try {
       // Get candidate info for email
@@ -80,7 +81,7 @@ export class IntelligentUpdateService {
       if (candidateError || !candidateData) {
         return {
           success: false,
-          message: "Không tìm thấy thông tin ứng viên"
+          message: "Không tìm thấy thông tin ứng viên",
         };
       }
 
@@ -94,7 +95,7 @@ export class IntelligentUpdateService {
       if (templateError || !templateData) {
         return {
           success: false,
-          message: `Không tìm thấy template ${templateCode}`
+          message: `Không tìm thấy template ${templateCode}`,
         };
       }
 
@@ -109,9 +110,16 @@ export class IntelligentUpdateService {
       let candidateTitle = "Anh/Chị";
 
       if (candidateGender) {
-        if (candidateGender.toLowerCase() === 'nam' || candidateGender.toLowerCase() === 'male') {
+        if (
+          candidateGender.toLowerCase() === "nam" ||
+          candidateGender.toLowerCase() === "male"
+        ) {
           candidateTitle = "Anh";
-        } else if (candidateGender.toLowerCase() === 'nữ' || candidateGender.toLowerCase() === 'nu' || candidateGender.toLowerCase() === 'female') {
+        } else if (
+          candidateGender.toLowerCase() === "nữ" ||
+          candidateGender.toLowerCase() === "nu" ||
+          candidateGender.toLowerCase() === "female"
+        ) {
           candidateTitle = "Chị";
         }
       }
@@ -126,12 +134,13 @@ export class IntelligentUpdateService {
         position: applicationData?.position || "Ứng viên",
         // Use dynamic company info from companyInfoService
         ...companyVars,
-        interviewDate: applicationData?.interview_date ?
-          new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
-          new Date().toLocaleDateString('vi-VN'),
+        interviewDate: applicationData?.interview_date
+          ? new Date(applicationData.interview_date).toLocaleDateString("vi-VN")
+          : new Date().toLocaleDateString("vi-VN"),
         interviewTime: "14:00",
-        interviewLocation: applicationData?.interview_location || companyVars.interviewLocation,
-        interviewer: applicationData?.interviewer || "Bộ phận Nhân sự"
+        interviewLocation:
+          applicationData?.interview_location || companyVars.interviewLocation,
+        interviewer: applicationData?.interviewer || "Bộ phận Nhân sự",
       };
 
       // 3. Send email using UnifiedEmailService (handles formatting, variable replacement, and logging)
@@ -147,14 +156,13 @@ export class IntelligentUpdateService {
         success: emailResult.success,
         message: emailResult.success
           ? `Email đã được gửi tới ${candidateData.email}`
-          : `Email gửi thất bại: ${emailResult.message}`
+          : `Email gửi thất bại: ${emailResult.message}`,
       };
-
     } catch (error) {
       console.error("Error sending email with template:", error);
       return {
         success: false,
-        message: error instanceof Error ? error.message : "Lỗi không xác định"
+        message: error instanceof Error ? error.message : "Lỗi không xác định",
       };
     }
   }
@@ -166,7 +174,9 @@ export class IntelligentUpdateService {
     try {
       const { data, error } = await supabase
         .from("email_templates")
-        .select("template_code, name, subject_template, body_template, category")
+        .select(
+          "template_code, name, subject_template, body_template, category",
+        )
         .eq("is_active", true)
         .order("name");
 
@@ -174,7 +184,11 @@ export class IntelligentUpdateService {
       return { success: true, data: data || [] };
     } catch (error) {
       console.error("Error fetching templates:", error);
-      return { success: false, data: [], error: error instanceof Error ? error.message : "Unknown error" };
+      return {
+        success: false,
+        data: [],
+        error: error instanceof Error ? error.message : "Unknown error",
+      };
     }
   }
 
@@ -184,7 +198,7 @@ export class IntelligentUpdateService {
   static async sendStatusEmail(
     candidateId: string,
     status: string,
-    applicationData: ApplicationFormData
+    applicationData: ApplicationFormData,
   ): Promise<UpdateResult> {
     try {
       // Get candidate info for email
@@ -197,22 +211,22 @@ export class IntelligentUpdateService {
       if (candidateError || !candidateData) {
         return {
           success: false,
-          message: "Không tìm thấy thông tin ứng viên"
+          message: "Không tìm thấy thông tin ứng viên",
         };
       }
 
       // Get email template based on status
       const statusTemplateMap: Record<string, string> = {
-        'INTERVIEW': 'TEMPLATE_INTERVIEW_INVITATION',
-        'ACCEPT': 'TEMPLATE_JOB_OFFER',
-        'REJECT': 'TEMPLATE_POLITE_REJECTION'
+        INTERVIEW: "TEMPLATE_INTERVIEW_INVITATION",
+        ACCEPT: "TEMPLATE_JOB_OFFER",
+        REJECT: "TEMPLATE_POLITE_REJECTION",
       };
 
       const templateCode = statusTemplateMap[status];
       if (!templateCode) {
         return {
           success: false,
-          message: `Không có template email cho trạng thái ${status}`
+          message: `Không có template email cho trạng thái ${status}`,
         };
       }
 
@@ -226,7 +240,7 @@ export class IntelligentUpdateService {
       if (templateError || !templateData) {
         return {
           success: false,
-          message: `Không tìm thấy template ${templateCode}`
+          message: `Không tìm thấy template ${templateCode}`,
         };
       }
 
@@ -241,9 +255,16 @@ export class IntelligentUpdateService {
       let candidateTitle = "Anh/Chị";
 
       if (candidateGender) {
-        if (candidateGender.toLowerCase() === 'nam' || candidateGender.toLowerCase() === 'male') {
+        if (
+          candidateGender.toLowerCase() === "nam" ||
+          candidateGender.toLowerCase() === "male"
+        ) {
           candidateTitle = "Anh";
-        } else if (candidateGender.toLowerCase() === 'nữ' || candidateGender.toLowerCase() === 'nu' || candidateGender.toLowerCase() === 'female') {
+        } else if (
+          candidateGender.toLowerCase() === "nữ" ||
+          candidateGender.toLowerCase() === "nu" ||
+          candidateGender.toLowerCase() === "female"
+        ) {
           candidateTitle = "Chị";
         }
       }
@@ -258,12 +279,13 @@ export class IntelligentUpdateService {
         position: applicationData.position || "N/A",
         // Use dynamic company info from companyInfoService
         ...companyVars,
-        interviewDate: applicationData.interview_date ?
-          new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
-          new Date().toLocaleDateString('vi-VN'),
+        interviewDate: applicationData.interview_date
+          ? new Date(applicationData.interview_date).toLocaleDateString("vi-VN")
+          : new Date().toLocaleDateString("vi-VN"),
         interviewTime: "14:00",
-        interviewLocation: applicationData.interview_location || companyVars.interviewLocation,
-        interviewer: applicationData.interviewer || "Bộ phận Nhân sự"
+        interviewLocation:
+          applicationData.interview_location || companyVars.interviewLocation,
+        interviewer: applicationData.interviewer || "Bộ phận Nhân sự",
       };
 
       // Send email using UnifiedEmailService
@@ -272,21 +294,20 @@ export class IntelligentUpdateService {
         candidateName: candidateData.full_name,
         templateCode: templateCode,
         variables: variables,
-        customSubject: templateData.subject_template || undefined
+        customSubject: templateData.subject_template || undefined,
       });
 
       return {
         success: emailResult.success,
         message: emailResult.success
           ? `Email ${status} đã được gửi tới ${candidateData.email}`
-          : `Email gửi thất bại: ${emailResult.message}`
+          : `Email gửi thất bại: ${emailResult.message}`,
       };
-
     } catch (error) {
       console.error("Error sending status email:", error);
       return {
         success: false,
-        message: error instanceof Error ? error.message : "Lỗi không xác định"
+        message: error instanceof Error ? error.message : "Lỗi không xác định",
       };
     }
   }
@@ -303,7 +324,7 @@ export class IntelligentUpdateService {
         .from("applications")
         .select("*")
         .eq("candidate_id", candidateId)
-        .order('created_at', { ascending: false }) // Always get the latest one
+        .order("created_at", { ascending: false }) // Always get the latest one
         .limit(1)
         .maybeSingle();
 
@@ -525,7 +546,8 @@ export class IntelligentUpdateService {
 
         // Email sending is now handled by the status change trigger below or manual action
         // Legacy auto-email code removed
-        const emailMessage = "Email đã được thêm vào hàng đợi (nếu có template).";
+        const emailMessage =
+          "Email đã được thêm vào hàng đợi (nếu có template).";
         return {
           success: true,
           message: `Tạo mới application thành công. ${emailMessage}`,
@@ -540,18 +562,34 @@ export class IntelligentUpdateService {
 
       if (changes.length === 0) {
         // ALLOW updating info fields even if status unchanged
-        const departmentChanged = existing.department !== applicationData.department;
+        const departmentChanged =
+          existing.department !== applicationData.department;
         const positionChanged = existing.position !== applicationData.position;
         const notesChanged = existing.notes !== applicationData.notes;
-        const hrHandlerChanged = existing.hr_handler !== applicationData.hr_handler;
+        const hrHandlerChanged =
+          existing.hr_handler !== applicationData.hr_handler;
 
-        if (departmentChanged || positionChanged || notesChanged || hrHandlerChanged) {
-          console.log('🔄 Allowing info update without status change');
+        if (
+          departmentChanged ||
+          positionChanged ||
+          notesChanged ||
+          hrHandlerChanged
+        ) {
+          console.log("🔄 Allowing info update without status change");
           // Force update for info changes by adding to changes array
-          if (departmentChanged) changes.push(`department: ${existing.department || 'null'} → ${applicationData.department || 'null'}`);
-          if (positionChanged) changes.push(`position: ${existing.position || 'null'} → ${applicationData.position || 'null'}`);
-          if (notesChanged) changes.push('notes: updated');
-          if (hrHandlerChanged) changes.push(`hr_handler: ${existing.hr_handler || 'null'} → ${applicationData.hr_handler || 'null'}`);
+          if (departmentChanged)
+            changes.push(
+              `department: ${existing.department || "null"} → ${applicationData.department || "null"}`,
+            );
+          if (positionChanged)
+            changes.push(
+              `position: ${existing.position || "null"} → ${applicationData.position || "null"}`,
+            );
+          if (notesChanged) changes.push("notes: updated");
+          if (hrHandlerChanged)
+            changes.push(
+              `hr_handler: ${existing.hr_handler || "null"} → ${applicationData.hr_handler || "null"}`,
+            );
         } else {
           return {
             success: true,
@@ -696,31 +734,35 @@ export class IntelligentUpdateService {
             .single();
 
           if (candidateError) {
-            console.error("Error fetching candidate for email:", candidateError);
+            console.error(
+              "Error fetching candidate for email:",
+              candidateError,
+            );
             emailMessage = "Email không gửi được - lỗi lấy thông tin ứng viên.";
           } else if (candidateData) {
             // Use template-based approach like new applications
             const statusTemplateMap: Record<string, string> = {
-              'PENDING': 'TEMPLATE_APPLICATION_RECEIVED',
-              'INTERVIEW': 'TEMPLATE_INTERVIEW_INVITATION',
-              'ACCEPT': 'TEMPLATE_JOB_OFFER',
-              'REJECT': 'TEMPLATE_POLITE_REJECTION'
+              PENDING: "TEMPLATE_APPLICATION_RECEIVED",
+              INTERVIEW: "TEMPLATE_INTERVIEW_INVITATION",
+              ACCEPT: "TEMPLATE_JOB_OFFER",
+              REJECT: "TEMPLATE_POLITE_REJECTION",
             };
 
             const templateCode = statusTemplateMap[applicationData.status];
 
             // Declare variables in outer scope for logging access
-            let subject = 'Email thông báo';
-            let emailContent = 'Nội dung email';
+            let subject = "Email thông báo";
+            let emailContent = "Nội dung email";
 
             if (templateCode) {
               // Get email template from database
-              const { data: templateData, error: templateError } = await supabase
-                .from("email_templates")
-                .select("*")
-                .eq("template_code", templateCode)
-                .eq("is_active", true)
-                .single();
+              const { data: templateData, error: templateError } =
+                await supabase
+                  .from("email_templates")
+                  .select("*")
+                  .eq("template_code", templateCode)
+                  .eq("is_active", true)
+                  .single();
 
               if (!templateError && templateData) {
                 // Get dynamic company variables from database
@@ -733,48 +775,60 @@ export class IntelligentUpdateService {
                   position: applicationData.position || "N/A",
                   // Use dynamic company info from companyInfoService
                   ...companyVars,
-                  interviewDate: applicationData.interview_date ?
-                    new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
-                    new Date().toLocaleDateString('vi-VN'),
+                  interviewDate: applicationData.interview_date
+                    ? new Date(
+                        applicationData.interview_date,
+                      ).toLocaleDateString("vi-VN")
+                    : new Date().toLocaleDateString("vi-VN"),
                   interviewTime: "14:00",
-                  interviewLocation: applicationData.interview_location || companyVars.interviewLocation,
+                  interviewLocation:
+                    applicationData.interview_location ||
+                    companyVars.interviewLocation,
                   interviewer: applicationData.interviewer || "Bộ phận Nhân sự",
-                  startDate: applicationData.start_date ?
-                    new Date(applicationData.start_date).toLocaleDateString('vi-VN') :
-                    new Date().toLocaleDateString('vi-VN'),
+                  startDate: applicationData.start_date
+                    ? new Date(applicationData.start_date).toLocaleDateString(
+                        "vi-VN",
+                      )
+                    : new Date().toLocaleDateString("vi-VN"),
                   workLocation: companyVars.workLocation,
-                  salary: applicationData.salary_offer ?
-                    `${applicationData.salary_offer.toLocaleString('vi-VN')} VNĐ` :
-                    "Thỏa thuận"
+                  salary: applicationData.salary_offer
+                    ? `${applicationData.salary_offer.toLocaleString("vi-VN")} VNĐ`
+                    : "Thỏa thuận",
                 };
 
                 // Replace variables in subject and body_template
-                subject = templateData.subject_template || 'Email thông báo';
-                emailContent = templateData.body_template || 'Nội dung email';
+                subject = templateData.subject_template || "Email thông báo";
+                emailContent = templateData.body_template || "Nội dung email";
 
                 Object.entries(variables).forEach(([key, value]) => {
                   const placeholder = `{{${key}}}`;
-                  const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                  const regex = new RegExp(escapedPlaceholder, 'g');
-                  subject = subject.replace(regex, value || '');
-                  emailContent = emailContent.replace(regex, value || '');
+                  const escapedPlaceholder = placeholder.replace(
+                    /[.*+?^${}()|[\]\\]/g,
+                    "\\$&",
+                  );
+                  const regex = new RegExp(escapedPlaceholder, "g");
+                  subject = subject.replace(regex, value || "");
+                  emailContent = emailContent.replace(regex, value || "");
                 });
 
                 // Send the actual email using RealEmailService for consistency
-                emailResult = await RealEmailService.sendCandidateNotificationEmail(
-                  (candidateData as any).email,
-                  (candidateData as any).full_name,
-                  subject,
-                  emailContent,
-                  templateCode
-                );
+                emailResult =
+                  await RealEmailService.sendCandidateNotificationEmail(
+                    (candidateData as any).email,
+                    (candidateData as any).full_name,
+                    subject,
+                    emailContent,
+                    templateCode,
+                  );
               } else {
                 console.warn(`Template not found for ${templateCode}`);
                 emailMessage = `Template không tìm thấy cho status ${applicationData.status}`;
                 emailResult = { success: false, message: emailMessage };
               }
             } else {
-              console.warn(`No template mapping for status: ${applicationData.status}`);
+              console.warn(
+                `No template mapping for status: ${applicationData.status}`,
+              );
               emailMessage = `Không có template cho status ${applicationData.status}`;
               emailResult = { success: false, message: emailMessage };
             }
@@ -783,28 +837,28 @@ export class IntelligentUpdateService {
               emailMessage = `Email đã được gửi thành công tới ${(candidateData as any).email}`;
 
               // Log successful email
-              await supabase.from('email_logs').insert({
+              await supabase.from("email_logs").insert({
                 recipient_email: (candidateData as any).email,
                 subject: subject,
                 email_body: emailContent,
-                status: 'SENT_REAL',
+                status: "SENT_REAL",
                 sent_at: new Date().toISOString(),
                 template_used: templateCode,
-                template_variables_complete: true
+                template_variables_complete: true,
               });
             } else {
               emailMessage = `Email gửi thất bại: ${emailResult.message}`;
 
               // Log failed email
-              await supabase.from('email_logs').insert({
+              await supabase.from("email_logs").insert({
                 recipient_email: (candidateData as any).email,
-                subject: subject || 'Email thông báo',
-                email_body: emailContent || 'Nội dung email',
-                status: 'FAILED',
+                subject: subject || "Email thông báo",
+                email_body: emailContent || "Nội dung email",
+                status: "FAILED",
                 sent_at: new Date().toISOString(),
                 template_used: templateCode,
                 template_variables_complete: true,
-                error_message: emailResult.message
+                error_message: emailResult.message,
               });
             }
           }

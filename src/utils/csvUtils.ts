@@ -3,7 +3,7 @@
  * Purpose: Simple wrapper around csv-parse for employee/generic CSV imports
  */
 
-import { parse } from 'csv-parse/sync';
+import { parse } from "csv-parse/sync";
 
 export interface ParseCSVResult {
   records: any[];
@@ -32,21 +32,23 @@ export function parseCSV(csvText: string): ParseCSVResult {
       trim: true, // Trim whitespace
       on_record: (record, context) => {
         // Validate each record has at least one non-empty value
-        const hasData = Object.values(record).some(val => val && String(val).trim() !== '');
+        const hasData = Object.values(record).some(
+          (val) => val && String(val).trim() !== "",
+        );
         if (!hasData) {
           errors.push({
             row: context.lines,
-            message: 'Empty row - all fields blank'
+            message: "Empty row - all fields blank",
           });
           return null; // Skip empty rows
         }
         return record;
-      }
+      },
     });
   } catch (error: any) {
     errors.push({
       row: 0,
-      message: `CSV parse failed: ${error.message}`
+      message: `CSV parse failed: ${error.message}`,
     });
   }
 
@@ -72,7 +74,7 @@ export async function parseCSVFile(file: File): Promise<ParseCSVResult> {
       }
     };
 
-    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.onerror = () => reject(new Error("Failed to read file"));
     reader.readAsText(file);
   });
 }

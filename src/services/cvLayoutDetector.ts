@@ -6,14 +6,14 @@
  */
 
 export type CVLayoutType =
-  | 'simple_single_column'    // Simple 1-column CV
-  | 'two_column'              // 2-column CV (sidebar + main)
-  | 'table_based'             // CV using tables extensively
-  | 'infographic'             // Creative CV with graphics
-  | 'image_based'             // Scanned/photo CV
-  | 'multi_column'            // 3+ columns
-  | 'mixed'                   // Mixed layout
-  | 'unknown';                // Cannot determine
+  | "simple_single_column" // Simple 1-column CV
+  | "two_column" // 2-column CV (sidebar + main)
+  | "table_based" // CV using tables extensively
+  | "infographic" // Creative CV with graphics
+  | "image_based" // Scanned/photo CV
+  | "multi_column" // 3+ columns
+  | "mixed" // Mixed layout
+  | "unknown"; // Cannot determine
 
 export interface CVLayoutDetectionResult {
   layoutType: CVLayoutType;
@@ -29,10 +29,10 @@ export class CVLayoutDetector {
   static detectLayout(text: string): CVLayoutDetectionResult {
     if (!text || text.length < 100) {
       return {
-        layoutType: 'unknown',
+        layoutType: "unknown",
         confidence: 0,
-        indicators: ['Text too short'],
-        recommendations: ['Try OCR or check PDF extraction']
+        indicators: ["Text too short"],
+        recommendations: ["Try OCR or check PDF extraction"],
       };
     }
 
@@ -42,7 +42,7 @@ export class CVLayoutDetector {
       this.detectTwoColumn(text),
       this.detectImageBased(text),
       this.detectInfographic(text),
-      this.detectSimpleSingleColumn(text)
+      this.detectSimpleSingleColumn(text),
     ];
 
     // Sort by confidence (highest first)
@@ -71,15 +71,25 @@ export class CVLayoutDetector {
     }
 
     // Pattern 2: Label-value pairs with colons
-    const labelValuePairs = text.match(/^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ\s]+\s*:\s*.+$/gm);
+    const labelValuePairs = text.match(
+      /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ\s]+\s*:\s*.+$/gm,
+    );
     if (labelValuePairs && labelValuePairs.length > 5) {
       indicators.push(`Found ${labelValuePairs.length} label:value patterns`);
       score += 0.2;
     }
 
     // Pattern 3: Table-like structure (repeated label words)
-    const tableLabels = ['HỌ TÊN', 'EMAIL', 'ĐIỆN THOẠI', 'ĐỊA CHỈ', 'NGÀY SINH'];
-    const foundLabels = tableLabels.filter(label => text.toUpperCase().includes(label));
+    const tableLabels = [
+      "HỌ TÊN",
+      "EMAIL",
+      "ĐIỆN THOẠI",
+      "ĐỊA CHỈ",
+      "NGÀY SINH",
+    ];
+    const foundLabels = tableLabels.filter((label) =>
+      text.toUpperCase().includes(label),
+    );
     if (foundLabels.length >= 3) {
       indicators.push(`Found ${foundLabels.length} table-like labels`);
       score += 0.2;
@@ -93,24 +103,29 @@ export class CVLayoutDetector {
     }
 
     // Pattern 5: Cell-like text (short lines with consistent spacing)
-    const lines = text.split('\n');
-    const shortLines = lines.filter(line => line.trim().length > 0 && line.trim().length < 50);
+    const lines = text.split("\n");
+    const shortLines = lines.filter(
+      (line) => line.trim().length > 0 && line.trim().length < 50,
+    );
     if (shortLines.length > lines.length * 0.6) {
-      indicators.push('High ratio of short lines (cell-like structure)');
+      indicators.push("High ratio of short lines (cell-like structure)");
       score += 0.15;
     }
 
     const confidence = Math.min(score, 1.0);
 
     return {
-      layoutType: 'table_based',
+      layoutType: "table_based",
       confidence,
       indicators,
-      recommendations: confidence > 0.5 ? [
-        'Parse table structure to extract label-value pairs',
-        'Reformat to key-value format before AI extraction',
-        'Use table-aware AI prompts'
-      ] : []
+      recommendations:
+        confidence > 0.5
+          ? [
+              "Parse table structure to extract label-value pairs",
+              "Reformat to key-value format before AI extraction",
+              "Use table-aware AI prompts",
+            ]
+          : [],
     };
   }
 
@@ -124,12 +139,22 @@ export class CVLayoutDetector {
     let score = 0;
 
     // Check for common patterns in 2-column CVs
-    const hasContactInfo = /\b(email|phone|điện thoại|số điện thoại)\b/i.test(text);
-    const hasSkillSection = /\b(kỹ năng|skills|chứng chỉ|certificates)\b/i.test(text);
-    const hasWorkExp = /\b(kinh nghiệm|công ty|experience|work history)\b/i.test(text);
+    const hasContactInfo = /\b(email|phone|điện thoại|số điện thoại)\b/i.test(
+      text,
+    );
+    const hasSkillSection = /\b(kỹ năng|skills|chứng chỉ|certificates)\b/i.test(
+      text,
+    );
+    const hasWorkExp =
+      /\b(kinh nghiệm|công ty|experience|work history)\b/i.test(text);
 
     if (!hasContactInfo || !hasSkillSection || !hasWorkExp) {
-      return { layoutType: 'two_column', confidence: 0, indicators: ['Missing key sections'], recommendations: [] };
+      return {
+        layoutType: "two_column",
+        confidence: 0,
+        indicators: ["Missing key sections"],
+        recommendations: [],
+      };
     }
 
     // Find positions of major sections
@@ -151,7 +176,9 @@ export class CVLayoutDetector {
     if (educationIndex > 0 && workIndex > 0 && educationIndex < workIndex) {
       const distance = workIndex - educationIndex;
       if (distance < 800) {
-        indicators.push(`Education appears before Work (distance: ${distance})`);
+        indicators.push(
+          `Education appears before Work (distance: ${distance})`,
+        );
         score += 0.3;
       }
     }
@@ -159,21 +186,24 @@ export class CVLayoutDetector {
     // Pattern 3: Contact info in middle
     const textLength = text.length;
     if (contactIndex > textLength * 0.2 && contactIndex < textLength * 0.8) {
-      indicators.push('Contact info appears in middle of text');
+      indicators.push("Contact info appears in middle of text");
       score += 0.3;
     }
 
     const confidence = Math.min(score, 1.0);
 
     return {
-      layoutType: 'two_column',
+      layoutType: "two_column",
       confidence,
       indicators,
-      recommendations: confidence > 0.5 ? [
-        'Apply multi-column text reordering',
-        'Add line breaks before sections',
-        'Use anti-confusion AI prompts'
-      ] : []
+      recommendations:
+        confidence > 0.5
+          ? [
+              "Apply multi-column text reordering",
+              "Add line breaks before sections",
+              "Use anti-confusion AI prompts",
+            ]
+          : [],
     };
   }
 
@@ -195,18 +225,27 @@ export class CVLayoutDetector {
     }
 
     // Pattern 2: High ratio of garbled/random characters
-    const garbledChars = text.match(/[^\w\sàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ.,!?@#$%&*()[\]{}<>:;'"\/\\-]/g);
+    const garbledChars = text.match(
+      /[^\w\sàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ.,!?@#$%&*()[\]{}<>:;'"\/\\-]/g,
+    );
     if (garbledChars && garbledChars.length > text.length * 0.1) {
-      indicators.push(`High ratio of garbled characters (${garbledChars.length}/${text.length})`);
+      indicators.push(
+        `High ratio of garbled characters (${garbledChars.length}/${text.length})`,
+      );
       score += 0.3;
     }
 
     // Pattern 3: Missing essential sections
     const hasEmail = /@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(text);
     const hasPhone = /0\d{9,10}/.test(text);
-    const hasName = /[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]{2,}/.test(text);
+    const hasName =
+      /[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]{2,}/.test(
+        text,
+      );
 
-    const missingSections = [!hasEmail, !hasPhone, !hasName].filter(Boolean).length;
+    const missingSections = [!hasEmail, !hasPhone, !hasName].filter(
+      Boolean,
+    ).length;
     if (missingSections >= 2) {
       indicators.push(`Missing ${missingSections}/3 essential sections`);
       score += 0.2 * missingSections;
@@ -215,14 +254,17 @@ export class CVLayoutDetector {
     const confidence = Math.min(score, 1.0);
 
     return {
-      layoutType: 'image_based',
+      layoutType: "image_based",
       confidence,
       indicators,
-      recommendations: confidence > 0.5 ? [
-        'Use OCR processing instead of text extraction',
-        'Apply image preprocessing for better OCR results',
-        'Consider asking user to provide text-based CV'
-      ] : []
+      recommendations:
+        confidence > 0.5
+          ? [
+              "Use OCR processing instead of text extraction",
+              "Apply image preprocessing for better OCR results",
+              "Consider asking user to provide text-based CV",
+            ]
+          : [],
     };
   }
 
@@ -261,22 +303,25 @@ export class CVLayoutDetector {
     // Pattern 4: Timeline indicators (──, │)
     const timelineChars = text.match(/[─│┌┐└┘├┤┬┴┼]/g);
     if (timelineChars && timelineChars.length > 10) {
-      indicators.push('Timeline graphic characters detected');
+      indicators.push("Timeline graphic characters detected");
       score += 0.2;
     }
 
     const confidence = Math.min(score, 1.0);
 
     return {
-      layoutType: 'infographic',
+      layoutType: "infographic",
       confidence,
       indicators,
-      recommendations: confidence > 0.5 ? [
-        'Use OCR for better graphics capture',
-        'Extract data from icon patterns',
-        'Use flexible AI prompts (handle missing labels)',
-        'Consider requesting simpler CV version'
-      ] : []
+      recommendations:
+        confidence > 0.5
+          ? [
+              "Use OCR for better graphics capture",
+              "Extract data from icon patterns",
+              "Use flexible AI prompts (handle missing labels)",
+              "Consider requesting simpler CV version",
+            ]
+          : [],
     };
   }
 
@@ -284,7 +329,9 @@ export class CVLayoutDetector {
    * Detect simple single-column CV
    * This is the default/fallback
    */
-  private static detectSimpleSingleColumn(text: string): CVLayoutDetectionResult {
+  private static detectSimpleSingleColumn(
+    text: string,
+  ): CVLayoutDetectionResult {
     // Simple CV if no other patterns match strongly
     // Just check if it has basic structure
 
@@ -295,21 +342,21 @@ export class CVLayoutDetector {
 
     if (!hasBasicStructure) {
       return {
-        layoutType: 'unknown',
+        layoutType: "unknown",
         confidence: 0,
-        indicators: ['Does not match any known pattern'],
-        recommendations: ['Manual review recommended']
+        indicators: ["Does not match any known pattern"],
+        recommendations: ["Manual review recommended"],
       };
     }
 
     return {
-      layoutType: 'simple_single_column',
+      layoutType: "simple_single_column",
       confidence: 0.6, // Moderate confidence as fallback
-      indicators: ['Has basic CV structure', 'No special layout detected'],
+      indicators: ["Has basic CV structure", "No special layout detected"],
       recommendations: [
-        'Use standard text extraction',
-        'Apply basic AI prompts'
-      ]
+        "Use standard text extraction",
+        "Apply basic AI prompts",
+      ],
     };
   }
 
@@ -321,52 +368,52 @@ export class CVLayoutDetector {
     useTableParser: boolean;
     useMultiColumnReorder: boolean;
     useEnhancedPrompts: boolean;
-    priority: 'high' | 'medium' | 'low';
+    priority: "high" | "medium" | "low";
   } {
     switch (layoutType) {
-      case 'table_based':
+      case "table_based":
         return {
           useOCR: false,
           useTableParser: true,
           useMultiColumnReorder: false,
           useEnhancedPrompts: true,
-          priority: 'high'
+          priority: "high",
         };
 
-      case 'two_column':
+      case "two_column":
         return {
           useOCR: false,
           useTableParser: false,
           useMultiColumnReorder: true,
           useEnhancedPrompts: true,
-          priority: 'high'
+          priority: "high",
         };
 
-      case 'image_based':
+      case "image_based":
         return {
           useOCR: true,
           useTableParser: false,
           useMultiColumnReorder: false,
           useEnhancedPrompts: true,
-          priority: 'high'
+          priority: "high",
         };
 
-      case 'infographic':
+      case "infographic":
         return {
           useOCR: true,
           useTableParser: false,
           useMultiColumnReorder: false,
           useEnhancedPrompts: true,
-          priority: 'medium'
+          priority: "medium",
         };
 
-      case 'simple_single_column':
+      case "simple_single_column":
         return {
           useOCR: false,
           useTableParser: false,
           useMultiColumnReorder: false,
           useEnhancedPrompts: false,
-          priority: 'low'
+          priority: "low",
         };
 
       default:
@@ -375,7 +422,7 @@ export class CVLayoutDetector {
           useTableParser: false,
           useMultiColumnReorder: false,
           useEnhancedPrompts: false,
-          priority: 'low'
+          priority: "low",
         };
     }
   }

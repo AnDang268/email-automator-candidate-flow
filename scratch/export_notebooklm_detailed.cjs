@@ -1,44 +1,158 @@
-const { createClient } = require('@supabase/supabase-js');
-const fs = require('fs');
-const path = require('path');
-require('dotenv').config();
+const { createClient } = require("@supabase/supabase-js");
+const fs = require("fs");
+const path = require("path");
+require("dotenv").config();
 
 const supabase = createClient(
-  process.env.VITE_SUPABASE_URL || '', 
-  process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+  process.env.VITE_SUPABASE_URL || "",
+  process.env.SUPABASE_SERVICE_ROLE_KEY || "",
 );
 
 // Fallback KPI definitions
 const FALLBACK_KPI_DEFINITIONS = {
   IT: [
-    { id: "it-kpi-1", code: "IT-1", perspective: "FINANCIAL", objective: "Kiểm soát hiệu quả chi phí IT", name: "Chi phí ngoài ngân sách IT ≤ 5%", weight: 0.05, targetText: "Ngân sách ≤ 105%" },
-    { id: "it-kpi-2", code: "IT-2", perspective: "CUSTOMER", objective: "Cải tiến hệ thống CRM", name: "Tính năng CRM thực tế / yêu cầu 2026", weight: 0.20, targetText: "100% tính năng yêu cầu" },
-    { id: "it-kpi-3", code: "IT-3", perspective: "PROCESS", objective: "Nâng cao hiệu quả quản lý & vận hành Kho", name: "Launching APP Kho đúng thời hạn", weight: 0.20, targetText: "Launching Q2-Q3/2026" },
-    { id: "it-kpi-4", code: "IT-4", perspective: "PROCESS", objective: "Nâng cao hiệu quả hoạt động mua hàng", name: "Hoàn thành & đưa vào sử dụng APP dự báo mua hàng", weight: 0.25, targetText: "1 ứng dụng hoạt động" },
-    { id: "it-kpi-5", code: "IT-5", perspective: "LEARNING", objective: "Nâng cao kỹ năng phân tích với Machine Learning", name: "Số lượng khóa học đã hoàn thành", weight: 0.05, targetText: ">=1 khóa học" },
-    { id: "it-kpi-6", code: "IT-6", perspective: "LEARNING", objective: "Nâng cao năng lực ứng dụng Automation cho đội ngũ", name: "Số lượng quy trình tự động hóa", weight: 0.25, targetText: ">=3 sessions / 6 flows" }
-  ]
+    {
+      id: "it-kpi-1",
+      code: "IT-1",
+      perspective: "FINANCIAL",
+      objective: "Kiểm soát hiệu quả chi phí IT",
+      name: "Chi phí ngoài ngân sách IT ≤ 5%",
+      weight: 0.05,
+      targetText: "Ngân sách ≤ 105%",
+    },
+    {
+      id: "it-kpi-2",
+      code: "IT-2",
+      perspective: "CUSTOMER",
+      objective: "Cải tiến hệ thống CRM",
+      name: "Tính năng CRM thực tế / yêu cầu 2026",
+      weight: 0.2,
+      targetText: "100% tính năng yêu cầu",
+    },
+    {
+      id: "it-kpi-3",
+      code: "IT-3",
+      perspective: "PROCESS",
+      objective: "Nâng cao hiệu quả quản lý & vận hành Kho",
+      name: "Launching APP Kho đúng thời hạn",
+      weight: 0.2,
+      targetText: "Launching Q2-Q3/2026",
+    },
+    {
+      id: "it-kpi-4",
+      code: "IT-4",
+      perspective: "PROCESS",
+      objective: "Nâng cao hiệu quả hoạt động mua hàng",
+      name: "Hoàn thành & đưa vào sử dụng APP dự báo mua hàng",
+      weight: 0.25,
+      targetText: "1 ứng dụng hoạt động",
+    },
+    {
+      id: "it-kpi-5",
+      code: "IT-5",
+      perspective: "LEARNING",
+      objective: "Nâng cao kỹ năng phân tích với Machine Learning",
+      name: "Số lượng khóa học đã hoàn thành",
+      weight: 0.05,
+      targetText: ">=1 khóa học",
+    },
+    {
+      id: "it-kpi-6",
+      code: "IT-6",
+      perspective: "LEARNING",
+      objective: "Nâng cao năng lực ứng dụng Automation cho đội ngũ",
+      name: "Số lượng quy trình tự động hóa",
+      weight: 0.25,
+      targetText: ">=3 sessions / 6 flows",
+    },
+  ],
 };
 
 // Fallback Mock tasks
 const MOCK_TASKS = {
   IT: {
     Q1: [
-      { id: "t1", kpiId: "it-kpi-4", title: "1.1 Thu thập dữ liệu lịch sử", progress: 100, quarter: 1 },
-      { id: "t2", kpiId: "it-kpi-4", title: "1.2 Thiết kế cấu trúc dữ liệu dự báo", progress: 100, quarter: 1 },
-      { id: "t3", kpiId: "it-kpi-3", title: "2.1 Giải pháp dán tem LotNo + Mã hàng", progress: 100, quarter: 1 },
-      { id: "t4", kpiId: "it-kpi-3", title: "2.2 Xây dựng thủ tục lưu trữ lô hàng", progress: 100, quarter: 1 },
-      { id: "t5", kpiId: "it-kpi-2", title: "3.1 Kiểm tra hiện trạng CRM online", progress: 100, quarter: 1 },
-      { id: "t6", kpiId: "it-kpi-6", title: "4.1 Xác định 5 cơ hội tự động hóa", progress: 100, quarter: 1 }
+      {
+        id: "t1",
+        kpiId: "it-kpi-4",
+        title: "1.1 Thu thập dữ liệu lịch sử",
+        progress: 100,
+        quarter: 1,
+      },
+      {
+        id: "t2",
+        kpiId: "it-kpi-4",
+        title: "1.2 Thiết kế cấu trúc dữ liệu dự báo",
+        progress: 100,
+        quarter: 1,
+      },
+      {
+        id: "t3",
+        kpiId: "it-kpi-3",
+        title: "2.1 Giải pháp dán tem LotNo + Mã hàng",
+        progress: 100,
+        quarter: 1,
+      },
+      {
+        id: "t4",
+        kpiId: "it-kpi-3",
+        title: "2.2 Xây dựng thủ tục lưu trữ lô hàng",
+        progress: 100,
+        quarter: 1,
+      },
+      {
+        id: "t5",
+        kpiId: "it-kpi-2",
+        title: "3.1 Kiểm tra hiện trạng CRM online",
+        progress: 100,
+        quarter: 1,
+      },
+      {
+        id: "t6",
+        kpiId: "it-kpi-6",
+        title: "4.1 Xác định 5 cơ hội tự động hóa",
+        progress: 100,
+        quarter: 1,
+      },
     ],
     Q2: [
-      { id: "t7", kpiId: "it-kpi-4", title: "1.3 Phát triển mô hình dự báo ML", progress: 60, quarter: 2 },
-      { id: "t8", kpiId: "it-kpi-3", title: "2.3 Đào tạo nhân viên kho sử dụng App", progress: 70, quarter: 2 },
-      { id: "t9", kpiId: "it-kpi-2", title: "3.2 Tùy chỉnh giao diện CRM mã lý do", progress: 80, quarter: 2 },
-      { id: "t10", kpiId: "it-kpi-6", title: "4.2 Phát triển quy trình tự động hóa #3-5", progress: 20, quarter: 2 },
-      { id: "t11", kpiId: "it-kpi-5", title: "5.1 Tạo chương trình đào tạo N8N", progress: 40, quarter: 2 }
-    ]
-  }
+      {
+        id: "t7",
+        kpiId: "it-kpi-4",
+        title: "1.3 Phát triển mô hình dự báo ML",
+        progress: 60,
+        quarter: 2,
+      },
+      {
+        id: "t8",
+        kpiId: "it-kpi-3",
+        title: "2.3 Đào tạo nhân viên kho sử dụng App",
+        progress: 70,
+        quarter: 2,
+      },
+      {
+        id: "t9",
+        kpiId: "it-kpi-2",
+        title: "3.2 Tùy chỉnh giao diện CRM mã lý do",
+        progress: 80,
+        quarter: 2,
+      },
+      {
+        id: "t10",
+        kpiId: "it-kpi-6",
+        title: "4.2 Phát triển quy trình tự động hóa #3-5",
+        progress: 20,
+        quarter: 2,
+      },
+      {
+        id: "t11",
+        kpiId: "it-kpi-5",
+        title: "5.1 Tạo chương trình đào tạo N8N",
+        progress: 40,
+        quarter: 2,
+      },
+    ],
+  },
 };
 
 async function main() {
@@ -47,15 +161,17 @@ async function main() {
   let selectedYear = "2026";
   let selectedPeriod = "Q2";
 
-  args.forEach(arg => {
-    if (arg.startsWith('--year=')) {
-      selectedYear = arg.split('=')[1];
-    } else if (arg.startsWith('--quarter=')) {
-      selectedPeriod = arg.split('=')[1];
+  args.forEach((arg) => {
+    if (arg.startsWith("--year=")) {
+      selectedYear = arg.split("=")[1];
+    } else if (arg.startsWith("--quarter=")) {
+      selectedPeriod = arg.split("=")[1];
     }
   });
-  
-  console.log(`⏳ Đang trích xuất dữ liệu chi tiết cho NotebookLM (${selectedPeriod}/${selectedYear})...`);
+
+  console.log(
+    `⏳ Đang trích xuất dữ liệu chi tiết cho NotebookLM (${selectedPeriod}/${selectedYear})...`,
+  );
 
   // 1. Fetch KPI definitions
   const { data: configKpis } = await supabase
@@ -63,9 +179,11 @@ async function main() {
     .select("value")
     .eq("key", "bsc.kpis.definitions")
     .maybeSingle();
-  
-  const kpisDef = configKpis?.value 
-    ? (typeof configKpis.value === "string" ? JSON.parse(configKpis.value) : configKpis.value)
+
+  const kpisDef = configKpis?.value
+    ? typeof configKpis.value === "string"
+      ? JSON.parse(configKpis.value)
+      : configKpis.value
     : null;
   const resolvedKpis = kpisDef?.IT || FALLBACK_KPI_DEFINITIONS.IT || [];
 
@@ -75,11 +193,14 @@ async function main() {
     .select("value")
     .eq("key", "bsc.action_plan.notes")
     .maybeSingle();
-  
+
   const actionNotesVal = actionPlanConfig?.value
-    ? (typeof actionPlanConfig.value === "string" ? JSON.parse(actionPlanConfig.value) : actionPlanConfig.value)
+    ? typeof actionPlanConfig.value === "string"
+      ? JSON.parse(actionPlanConfig.value)
+      : actionPlanConfig.value
     : null;
-  const periodActionData = actionNotesVal?.[selectedYear]?.[selectedPeriod] || {};
+  const periodActionData =
+    actionNotesVal?.[selectedYear]?.[selectedPeriod] || {};
 
   // 3. Fetch budget data
   const { data: budgetItems } = await supabase
@@ -89,50 +210,70 @@ async function main() {
 
   // 4. Fetch budget override config
   const { data: budgetOverrideConfig } = await supabase
-    .from('app_config')
-    .select('value')
-    .eq('key', 'bsc.budget.override')
+    .from("app_config")
+    .select("value")
+    .eq("key", "bsc.budget.override")
     .maybeSingle();
-  
+
   const budgetOverride = budgetOverrideConfig?.value
-    ? (typeof budgetOverrideConfig.value === 'string' ? JSON.parse(budgetOverrideConfig.value) : budgetOverrideConfig.value)
+    ? typeof budgetOverrideConfig.value === "string"
+      ? JSON.parse(budgetOverrideConfig.value)
+      : budgetOverrideConfig.value
     : {};
 
   // 5. Fetch quarterly reports and tasks
   const { data: reports } = await supabase
     .from("bod_quarterly_reports")
-    .select(`
+    .select(
+      `
       *,
       tasks:bod_quarterly_tasks(*)
-    `)
+    `,
+    )
     .eq("department_id", "IT")
     .eq("year", parseInt(selectedYear));
 
   // Calculate quarters based on period
-  let start = 2, end = 2; // Default for Q2
-  if (selectedPeriod === "Q1") { start = 1; end = 1; }
-  else if (selectedPeriod === "Q3") { start = 3; end = 3; }
-  else if (selectedPeriod === "Q4") { start = 4; end = 4; }
-  else if (selectedPeriod === "H1") { start = 1; end = 2; }
-  else if (selectedPeriod === "H2") { start = 3; end = 4; }
-  else if (selectedPeriod === "YEAR" || selectedPeriod === "ALL") { start = 1; end = 4; }
+  let start = 2,
+    end = 2; // Default for Q2
+  if (selectedPeriod === "Q1") {
+    start = 1;
+    end = 1;
+  } else if (selectedPeriod === "Q3") {
+    start = 3;
+    end = 3;
+  } else if (selectedPeriod === "Q4") {
+    start = 4;
+    end = 4;
+  } else if (selectedPeriod === "H1") {
+    start = 1;
+    end = 2;
+  } else if (selectedPeriod === "H2") {
+    start = 3;
+    end = 4;
+  } else if (selectedPeriod === "YEAR" || selectedPeriod === "ALL") {
+    start = 1;
+    end = 4;
+  }
 
   // Budget calculations
   const quarterBudgets = {
     1: { planned: 150000000, spent: 95500000 },
     2: { planned: 150000000, spent: 115800000 },
     3: { planned: 183600000, spent: 0 },
-    4: { planned: 200000000, spent: 0 }
+    4: { planned: 200000000, spent: 0 },
   };
-  
+
   let totalPlanned = 0;
   let actualSpent = 0;
   for (let q = start; q <= end; q++) {
     totalPlanned += quarterBudgets[q].planned;
     actualSpent += quarterBudgets[q].spent;
   }
-  
-  const dbPlanned = budgetItems ? budgetItems.reduce((acc, i) => acc + (i.planned_amount || 0), 0) : 0;
+
+  const dbPlanned = budgetItems
+    ? budgetItems.reduce((acc, i) => acc + (i.planned_amount || 0), 0)
+    : 0;
   if (start === 1 && end === 4 && dbPlanned > 0) {
     totalPlanned = dbPlanned;
   }
@@ -144,17 +285,17 @@ async function main() {
       actualSpent = yearVal[selectedPeriod].spent ?? actualSpent;
     }
   }
-  
+
   const overspent = Math.max(0, actualSpent - totalPlanned);
-  const overspentRate = totalPlanned > 0 ? (overspent / totalPlanned) : 0;
+  const overspentRate = totalPlanned > 0 ? overspent / totalPlanned : 0;
   const isBudgetOk = overspentRate <= 0.05;
 
   // Process tasks
   const dbTasks = [];
   if (reports) {
-    reports.forEach(r => {
+    reports.forEach((r) => {
       if (r.quarter >= start && r.quarter <= end && r.tasks) {
-        r.tasks.forEach(t => {
+        r.tasks.forEach((t) => {
           dbTasks.push({ ...t, quarter: r.quarter });
         });
       }
@@ -167,16 +308,28 @@ async function main() {
     fallbackTasksList.push(...qTasks);
   }
 
-  const mappedDbTasks = dbTasks.map(t => {
+  const mappedDbTasks = dbTasks.map((t) => {
     const match = t.title.match(/^(\d+\.\d+)/);
     const code = match ? match[1] : "";
     let kpiId = t.kpi_id || t.kpiId || "";
     if (!kpiId) {
       const desc = (t.description || t.deliverable || "").toLowerCase();
       const title = (t.title || "").toLowerCase();
-      if (desc.includes("[kpi 6") || title.includes("n8n") || title.includes("automation") || desc.includes("n8n") || desc.includes("automation")) {
+      if (
+        desc.includes("[kpi 6") ||
+        title.includes("n8n") ||
+        title.includes("automation") ||
+        desc.includes("n8n") ||
+        desc.includes("automation")
+      ) {
         kpiId = "it-kpi-6";
-      } else if (desc.includes("[kpi 5") || title.includes("machine learning") || title.includes("ml") || desc.includes("machine learning") || desc.includes("ml")) {
+      } else if (
+        desc.includes("[kpi 5") ||
+        title.includes("machine learning") ||
+        title.includes("ml") ||
+        desc.includes("machine learning") ||
+        desc.includes("ml")
+      ) {
         kpiId = "it-kpi-5";
       } else if (desc.includes("[kpi 4")) {
         kpiId = "it-kpi-4";
@@ -198,19 +351,21 @@ async function main() {
   });
 
   const activeTasks = [...mappedDbTasks];
-  fallbackTasksList.forEach(ft => {
-    const kpiHasDbTasks = mappedDbTasks.some(dt => dt.kpiId === ft.kpiId || dt.kpiId === ft.id);
+  fallbackTasksList.forEach((ft) => {
+    const kpiHasDbTasks = mappedDbTasks.some(
+      (dt) => dt.kpiId === ft.kpiId || dt.kpiId === ft.id,
+    );
     if (!kpiHasDbTasks) {
       activeTasks.push({ ...ft, progress: ft.progress || 0 });
     }
   });
 
   // Calculate KPI progress
-  const kpisChartData = resolvedKpis.map(kpi => {
-    const relatedTasks = activeTasks.filter(t => t.kpiId === kpi.id);
+  const kpisChartData = resolvedKpis.map((kpi) => {
+    const relatedTasks = activeTasks.filter((t) => t.kpiId === kpi.id);
     let progress = 0;
     const isBudgetKpi = kpi.id === "it-kpi-1";
-    
+
     if (isBudgetKpi) {
       let calculatedPct = 50;
       if (end === 1) calculatedPct = 25;
@@ -219,11 +374,15 @@ async function main() {
       else if (end === 4) calculatedPct = 100;
       progress = isBudgetOk ? calculatedPct : 0;
     } else if (kpi.id === "it-kpi-5") {
-      progress = relatedTasks.length > 0
-        ? relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) / relatedTasks.length
-        : 0;
+      progress =
+        relatedTasks.length > 0
+          ? relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) /
+            relatedTasks.length
+          : 0;
     } else if (relatedTasks.length > 0) {
-      progress = relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) / relatedTasks.length;
+      progress =
+        relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) /
+        relatedTasks.length;
     } else {
       const defaultPcts = {
         "it-kpi-1": 50,
@@ -231,49 +390,90 @@ async function main() {
         "it-kpi-3": 70,
         "it-kpi-4": 60,
         "it-kpi-5": 20,
-        "it-kpi-6": 20
+        "it-kpi-6": 20,
       };
       progress = defaultPcts[kpi.id] || 0;
     }
-    
+
     let status = "danger";
     if (progress >= 85) status = "achieved";
     else if (progress >= 70) status = "warning";
-    
+
     const kpiCode = kpi.code || kpi.id.replace("it-kpi-", "IT-").toUpperCase();
     return {
       ...kpi,
       code: kpiCode,
       progress,
-      status
+      status,
     };
   });
 
-  const totalBscScore = kpisChartData.reduce((acc, k) => acc + (k.progress * k.weight), 0);
+  const totalBscScore = kpisChartData.reduce(
+    (acc, k) => acc + k.progress * k.weight,
+    0,
+  );
   let totalBscStatus = "danger";
   if (totalBscScore >= 85) totalBscStatus = "achieved";
   else if (totalBscScore >= 70) totalBscStatus = "warning";
 
   // Pre-calculate KPI objects for easy access
-  const kpi1 = kpisChartData.find(k => k.id === 'it-kpi-1') || { progress: 50, weight: 0.05, status: 'danger', name: 'Chi phí ngoài ngân sách IT ≤ 5%' };
-  const kpi2 = kpisChartData.find(k => k.id === 'it-kpi-2') || { progress: 70, weight: 0.20, status: 'warning', name: 'Tính năng CRM thực tế / yêu cầu 2026' };
-  const kpi3 = kpisChartData.find(k => k.id === 'it-kpi-3') || { progress: 70, weight: 0.20, status: 'warning', name: 'Launching APP Kho đúng thời hạn' };
-  const kpi4 = kpisChartData.find(k => k.id === 'it-kpi-4') || { progress: 70, weight: 0.25, status: 'warning', name: 'Hoàn thành & đưa vào sử dụng APP dự báo mua hàng' };
-  const kpi5 = kpisChartData.find(k => k.id === 'it-kpi-5') || { progress: 45, weight: 0.05, status: 'danger', name: 'Số lượng khóa học đã hoàn thành' };
-  const kpi6 = kpisChartData.find(k => k.id === 'it-kpi-6') || { progress: 20, weight: 0.25, status: 'danger', name: 'Số lượng quy trình tự động hóa' };
-
-  const kpiDescriptions = {
-    "it-kpi-1": "Thực chi 115.8 triệu / ngân sách 150 triệu (≈77% ngân sách đã dùng) — chi tiêu đang tiết kiệm hơn kế hoạch, đạt mục tiêu kiểm soát chi phí.",
-    "it-kpi-2": "Đã bật tính năng đặt hàng online cho NPP; ZNS còn thiếu trường số bao/số thùng do luồng đồng bộ Kho→CRM chưa hỗ trợ, đang chờ Misa phát triển.",
-    "it-kpi-3": "Đã triển khai APP Kho hàng phiên bản Web và đang hướng dẫn team test kiểm thử, đúng tiến độ so với hạn Q3.",
-    "it-kpi-4": "App độc lập đã hoàn thành phần lõi, đang chạy thử nghiệm. BOD chuyển hướng sang dự án AI riêng — IT dừng phát triển thêm, cần chốt lại phạm vi KPI.",
-    "it-kpi-5": "Công ty đổi hướng tiếp cận — chuyển từ khóa học chính thức sang tự tìm hiểu cá nhân theo định hướng phân tích dữ liệu, chưa tính vào kết quả khóa học hoàn thành.",
-    "it-kpi-6": "Đang review danh sách các workflow và lên kế hoạch tổ chức đào tạo và automation trong các quý tới."
+  const kpi1 = kpisChartData.find((k) => k.id === "it-kpi-1") || {
+    progress: 50,
+    weight: 0.05,
+    status: "danger",
+    name: "Chi phí ngoài ngân sách IT ≤ 5%",
+  };
+  const kpi2 = kpisChartData.find((k) => k.id === "it-kpi-2") || {
+    progress: 70,
+    weight: 0.2,
+    status: "warning",
+    name: "Tính năng CRM thực tế / yêu cầu 2026",
+  };
+  const kpi3 = kpisChartData.find((k) => k.id === "it-kpi-3") || {
+    progress: 70,
+    weight: 0.2,
+    status: "warning",
+    name: "Launching APP Kho đúng thời hạn",
+  };
+  const kpi4 = kpisChartData.find((k) => k.id === "it-kpi-4") || {
+    progress: 70,
+    weight: 0.25,
+    status: "warning",
+    name: "Hoàn thành & đưa vào sử dụng APP dự báo mua hàng",
+  };
+  const kpi5 = kpisChartData.find((k) => k.id === "it-kpi-5") || {
+    progress: 45,
+    weight: 0.05,
+    status: "danger",
+    name: "Số lượng khóa học đã hoàn thành",
+  };
+  const kpi6 = kpisChartData.find((k) => k.id === "it-kpi-6") || {
+    progress: 20,
+    weight: 0.25,
+    status: "danger",
+    name: "Số lượng quy trình tự động hóa",
   };
 
-  const achievedCount = kpisChartData.filter(k => k.progress >= 85).length;
-  const warningCount = kpisChartData.filter(k => k.progress >= 70 && k.progress < 85).length;
-  const dangerCount = kpisChartData.filter(k => k.progress < 70).length;
+  const kpiDescriptions = {
+    "it-kpi-1":
+      "Thực chi 115.8 triệu / ngân sách 150 triệu (≈77% ngân sách đã dùng) — chi tiêu đang tiết kiệm hơn kế hoạch, đạt mục tiêu kiểm soát chi phí.",
+    "it-kpi-2":
+      "Đã bật tính năng đặt hàng online cho NPP; ZNS còn thiếu trường số bao/số thùng do luồng đồng bộ Kho→CRM chưa hỗ trợ, đang chờ Misa phát triển.",
+    "it-kpi-3":
+      "Đã triển khai APP Kho hàng phiên bản Web và đang hướng dẫn team test kiểm thử, đúng tiến độ so với hạn Q3.",
+    "it-kpi-4":
+      "App độc lập đã hoàn thành phần lõi, đang chạy thử nghiệm. BOD chuyển hướng sang dự án AI riêng — IT dừng phát triển thêm, cần chốt lại phạm vi KPI.",
+    "it-kpi-5":
+      "Công ty đổi hướng tiếp cận — chuyển từ khóa học chính thức sang tự tìm hiểu cá nhân theo định hướng phân tích dữ liệu, chưa tính vào kết quả khóa học hoàn thành.",
+    "it-kpi-6":
+      "Đang review danh sách các workflow và lên kế hoạch tổ chức đào tạo và automation trong các quý tới.",
+  };
+
+  const achievedCount = kpisChartData.filter((k) => k.progress >= 85).length;
+  const warningCount = kpisChartData.filter(
+    (k) => k.progress >= 70 && k.progress < 85,
+  ).length;
+  const dangerCount = kpisChartData.filter((k) => k.progress < 70).length;
 
   // Build Markdown Content
   let mdContent = `# BÁO CÁO TIẾN ĐỘ TOÀN DIỆN BAN ĐIỀU HÀNH (BOD REPORT PRESENTATION)
@@ -296,7 +496,7 @@ async function main() {
 ### 1.2 Tình hình sử dụng ngân sách & Chi phí IT
 * **Ngân sách Kế hoạch**: **${(totalPlanned / 1000000).toFixed(1)}M VNĐ**
 * **Thực chi**: **${(actualSpent / 1000000).toFixed(1)}M VNĐ**
-* **Hiệu quả chi phí**: ${isBudgetOk ? `Tiết kiệm ${((totalPlanned - actualSpent) / totalPlanned * 100).toFixed(1)}% ngân sách` : `Vượt chi ${((actualSpent - totalPlanned) / totalPlanned * 100).toFixed(1)}% ngân sách`}
+* **Hiệu quả chi phí**: ${isBudgetOk ? `Tiết kiệm ${(((totalPlanned - actualSpent) / totalPlanned) * 100).toFixed(1)}% ngân sách` : `Vượt chi ${(((actualSpent - totalPlanned) / totalPlanned) * 100).toFixed(1)}% ngân sách`}
 * **Đánh giá sức khỏe tài chính**: **${isBudgetOk ? "AN TOÀN (Nằm trong hạn mức cho phép)" : "RỦI RO (Vượt hạn mức cho phép)"}**
 
 ### 1.3 Tóm tắt kết luận của Quản lý IT (Executive Summary)
@@ -346,11 +546,19 @@ async function main() {
 
 ### 3.1 Phân tích Nguyên nhân (Root Cause) & Kế hoạch khôi phục (Recovery Plan) của các Lagging KPIs (< 70%)
 
-${kpisChartData.filter(k => k.progress < 70).map(k => {
-  const rootCause = periodActionData.kpi_details?.[k.id]?.root_cause || "Chưa ghi nhận nguyên nhân chính.";
-  const recoveryPlan = periodActionData.kpi_details?.[k.id]?.recovery_plan || "Chưa ghi nhận kế hoạch cứu vãn.";
-  const actionNote = periodActionData.kpi_notes?.[k.id] || "Chưa có ý kiến chỉ đạo hành động cụ thể từ BOD.";
-  return `#### 🔴 Chỉ số ${k.code}: ${k.objective} (Hiệu suất hiện tại: ${k.progress.toFixed(0)}%)
+${kpisChartData
+  .filter((k) => k.progress < 70)
+  .map((k) => {
+    const rootCause =
+      periodActionData.kpi_details?.[k.id]?.root_cause ||
+      "Chưa ghi nhận nguyên nhân chính.";
+    const recoveryPlan =
+      periodActionData.kpi_details?.[k.id]?.recovery_plan ||
+      "Chưa ghi nhận kế hoạch cứu vãn.";
+    const actionNote =
+      periodActionData.kpi_notes?.[k.id] ||
+      "Chưa có ý kiến chỉ đạo hành động cụ thể từ BOD.";
+    return `#### 🔴 Chỉ số ${k.code}: ${k.objective} (Hiệu suất hiện tại: ${k.progress.toFixed(0)}%)
 * **Mức độ hụt điểm BSC**: **${(k.weight * (100 - k.progress)).toFixed(1)} điểm**
 * **Nguyên nhân chính (Root Cause)**:
   ${rootCause}
@@ -359,15 +567,18 @@ ${kpisChartData.filter(k => k.progress < 70).map(k => {
 * **Ý kiến chỉ đạo từ Ban điều hành (BOD Action Note)**:
   ${actionNote}
 `;
-}).join("\n")}
+  })
+  .join("\n")}
 
 ### 3.2 Lộ trình thực hiện chi tiết & Tiến độ WBS (WBS Roadmaps)
 Danh sách các công việc chi tiết được triển khai trong quý:
-${activeTasks.map(t => {
-  let mappedKpiId = t.kpiId || "";
-  const kpiCode = mappedKpiId.replace("it-kpi-", "IT-").toUpperCase();
-  return `- **[${kpiCode}] Quý ${t.quarter} - ${t.title}** (Người phụ trách: ${t.owner || "IT"}, Đầu ra bàn giao: ${t.description || t.deliverable || "N/A"}, Tiến độ thực tế: **${t.progress || 0}%**, Trạng thái: \`${t.status}\`)`;
-}).join("\n")}
+${activeTasks
+  .map((t) => {
+    let mappedKpiId = t.kpiId || "";
+    const kpiCode = mappedKpiId.replace("it-kpi-", "IT-").toUpperCase();
+    return `- **[${kpiCode}] Quý ${t.quarter} - ${t.title}** (Người phụ trách: ${t.owner || "IT"}, Đầu ra bàn giao: ${t.description || t.deliverable || "N/A"}, Tiến độ thực tế: **${t.progress || 0}%**, Trạng thái: \`${t.status}\`)`;
+  })
+  .join("\n")}
 
 ---
 
@@ -409,7 +620,10 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
 \`\`\`
 `;
 
-  const outputPath = path.join(__dirname, "../docs/BOD_KPI_Export_For_NotebookLM.md");
+  const outputPath = path.join(
+    __dirname,
+    "../docs/BOD_KPI_Export_For_NotebookLM.md",
+  );
   fs.writeFileSync(outputPath, mdContent, "utf-8");
   console.log(`✅ Xuất file báo cáo chi tiết thành công ra: ${outputPath}`);
 }

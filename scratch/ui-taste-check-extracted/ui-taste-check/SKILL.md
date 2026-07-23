@@ -38,7 +38,9 @@ This applies regardless of platform: web, desktop (WinForms/WPF/Blazor), mobile,
 Score each 1-10. Be stingy — a 7 means genuinely good and a 9-10 should be rare and earned. A generic-but-functional UI is a 4-5, not a 6-7.
 
 ### 1. Usability
+
 Can a real user accomplish their task with minimal friction and confusion?
+
 - Is the primary action obvious within 2 seconds of looking at the screen?
 - Are destructive actions (delete, cancel without saving) protected from misclicks?
 - Does the layout match how the user actually scans (top-to-bottom priority, left-to-right reading for LTR languages)?
@@ -47,7 +49,9 @@ Can a real user accomplish their task with minimal friction and confusion?
 - Error and empty states: do they tell the user what happened and what to do next, or just say "Error" / show a blank screen?
 
 ### 2. Accessibility
+
 Would this hold up for users who aren't a 20/20-vision mouse user on a fast connection?
+
 - Color contrast: body text vs background, button text vs button fill — would it pass roughly WCAG AA (4.5:1 for normal text)?
 - Is there a visible focus state for keyboard navigation, or does tabbing through the page go invisible?
 - Do interactive elements have adequate hit-target size (roughly 40x40px minimum, more on mobile)?
@@ -56,7 +60,9 @@ Would this hold up for users who aren't a 20/20-vision mouse user on a fast conn
 - Does the page remain usable if text is enlarged or the window is narrowed?
 
 ### 3. Visual
+
 Does it look intentional, not just "default Bootstrap" or "first thing the framework gives you"?
+
 - Is there a clear visual hierarchy (size, weight, color used to show what matters most)?
 - Is spacing consistent and breathing room deliberate, not cramped or randomly inconsistent?
 - Do colors look chosen for this product, or copy-pasted defaults (default blue links, default gray panels, pure black on pure white everywhere)?
@@ -64,13 +70,17 @@ Does it look intentional, not just "default Bootstrap" or "first thing the frame
 - Are icons/imagery consistent in style with each other (not mixing 3 icon families)?
 
 ### 4. Originality
+
 Does this feel like it was made for this specific product, or could it be swapped onto any other SaaS product unchanged?
+
 - Watch for the three most common AI-generated defaults: (a) warm cream background + serif display + terracotta accent, (b) near-black background with one neon/acid accent color, (c) generic card-grid-with-shadow dashboard that every admin template uses.
 - Is there at least one element — a layout choice, a data visualization, a piece of copy, an interaction — that's specific to this product's actual content/domain, not interchangeable boilerplate?
 - For internal/enterprise tools: originality matters less than clarity, but "completely undifferentiated default theme" is still worth flagging if it actively hurts scanability.
 
 ### 5. Consistency
+
 Does the UI behave like one coherent system, or like several screens built by different people on different days?
+
 - Same component used the same way everywhere (a primary button always looks like a primary button)?
 - Consistent spacing units, corner radius, shadow depth across the whole screen/app — not 3 different border-radius values used arbitrarily?
 - Naming and terminology consistent (the action called "Save" on one screen isn't called "Submit" or "Update" elsewhere for the same operation)?

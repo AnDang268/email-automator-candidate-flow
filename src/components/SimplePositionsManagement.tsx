@@ -50,11 +50,15 @@ const SimplePositionsManagement = () => {
   // State
   const [positions, setPositions] = useState<PositionOption[]>([]);
   const [loading, setLoading] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [selectedPositions, setSelectedPositions] = useState<Set<string>>(new Set());
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedPositions, setSelectedPositions] = useState<Set<string>>(
+    new Set(),
+  );
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingPosition, setEditingPosition] = useState<PositionOption | null>(null);
+  const [editingPosition, setEditingPosition] = useState<PositionOption | null>(
+    null,
+  );
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 15;
 
@@ -67,10 +71,10 @@ const SimplePositionsManagement = () => {
   }
 
   const [formData, setFormData] = useState<PositionFormData>({
-    position_code: '',
-    position_name: '',
+    position_code: "",
+    position_name: "",
     department_id: null,
-    status: 'active',
+    status: "active",
   });
 
   // Departments state
@@ -80,31 +84,42 @@ const SimplePositionsManagement = () => {
   const fetchPositions = async () => {
     try {
       setLoading(true);
-      
+
       // Load departments
       const { supabase } = await import("@/integrations/supabase/client");
       const { data: departmentsData, error: departmentsError } = await supabase
-        .from('departments')
-        .select('id, code, name, is_active')
-        .eq('is_active', true)
-        .order('name');
+        .from("departments")
+        .select("id, code, name, is_active")
+        .eq("is_active", true)
+        .order("name");
 
       if (!departmentsError && departmentsData) {
         setDepartments(departmentsData);
       } else {
         // Fallback departments
         setDepartments([
-          { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
-          { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
-          { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
-          { id: 4, code: 'MARKETING', name: 'Phòng Marketing', is_active: true },
+          {
+            id: 1,
+            code: "IT",
+            name: "Phòng Công nghệ thông tin",
+            is_active: true,
+          },
+          { id: 2, code: "HR", name: "Phòng Nhân sự", is_active: true },
+          { id: 3, code: "SALES", name: "Phòng Kinh doanh", is_active: true },
+          {
+            id: 4,
+            code: "MARKETING",
+            name: "Phòng Marketing",
+            is_active: true,
+          },
         ]);
       }
-      
+
       // Load positions with department info directly
       const { data: positionsData, error: positionsError } = await supabase
-        .from('positions')
-        .select(`
+        .from("positions")
+        .select(
+          `
           id,
           position_code,
           position_name,
@@ -115,20 +130,22 @@ const SimplePositionsManagement = () => {
             id,
             name
           )
-        `)
-        .eq('status', 'active')
-        .order('position_name');
+        `,
+        )
+        .eq("status", "active")
+        .order("position_name");
 
       if (!positionsError && positionsData) {
         // Map positions with department names
-        const mappedPositions = positionsData.map(pos => ({
+        const mappedPositions = positionsData.map((pos) => ({
           ...pos,
-          department_name: (pos.departments as any)?.name || 'Chưa có phòng ban'
+          department_name:
+            (pos.departments as any)?.name || "Chưa có phòng ban",
         }));
-        console.log('🔍 Loaded positions with departments:', mappedPositions);
+        console.log("🔍 Loaded positions with departments:", mappedPositions);
         setPositions(mappedPositions);
       } else {
-        console.error('❌ Failed to load positions:', positionsError);
+        console.error("❌ Failed to load positions:", positionsError);
         // Fallback to service
         const result = await positionsService.getActivePositions();
         if (result.success) {
@@ -142,7 +159,7 @@ const SimplePositionsManagement = () => {
         }
       }
     } catch (error) {
-      console.error('Error fetching positions:', error);
+      console.error("Error fetching positions:", error);
       toast({
         title: "Lỗi",
         description: "Không thể tải danh sách vị trí",
@@ -161,13 +178,15 @@ const SimplePositionsManagement = () => {
 
   // Filter positions
   const filteredPositions = positions.filter((position) => {
-    const matchesSearch = searchTerm === '' ||
+    const matchesSearch =
+      searchTerm === "" ||
       position.position_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       position.position_code.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesStatus = statusFilter === 'all' || 
-      (statusFilter === 'active' && position.status === 'active') ||
-      (statusFilter === 'inactive' && position.status !== 'active');
+    const matchesStatus =
+      statusFilter === "all" ||
+      (statusFilter === "active" && position.status === "active") ||
+      (statusFilter === "inactive" && position.status !== "active");
 
     return matchesSearch && matchesStatus;
   });
@@ -180,7 +199,7 @@ const SimplePositionsManagement = () => {
   const totalPages = Math.ceil(filteredPositions.length / itemsPerPage);
   const paginatedPositions = filteredPositions.slice(
     (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    currentPage * itemsPerPage,
   );
 
   // Handle form submission
@@ -190,7 +209,8 @@ const SimplePositionsManagement = () => {
       const missingFields = [];
       if (!formData.position_code?.trim()) missingFields.push("Mã vị trí");
       if (!formData.position_name?.trim()) missingFields.push("Tên vị trí");
-      if (!formData.department_id || isNaN(formData.department_id)) missingFields.push("Phòng ban");
+      if (!formData.department_id || isNaN(formData.department_id))
+        missingFields.push("Phòng ban");
 
       if (missingFields.length > 0) {
         toast({
@@ -208,9 +228,12 @@ const SimplePositionsManagement = () => {
         status: formData.status,
       };
 
-      console.log('🔍 SimplePositions - Form data:', formData);
-      console.log('🔍 SimplePositions - Cleaned data:', cleanedData);
-      console.log('🔍 SimplePositions - Department ID type:', typeof cleanedData.department_id);
+      console.log("🔍 SimplePositions - Form data:", formData);
+      console.log("🔍 SimplePositions - Cleaned data:", cleanedData);
+      console.log(
+        "🔍 SimplePositions - Department ID type:",
+        typeof cleanedData.department_id,
+      );
 
       const result = editingPosition
         ? await positionsService.updatePosition(editingPosition.id, cleanedData)
@@ -219,19 +242,21 @@ const SimplePositionsManagement = () => {
       if (result.success) {
         toast({
           title: "Thành công",
-          description: editingPosition ? "Cập nhật vị trí thành công" : "Tạo vị trí thành công",
+          description: editingPosition
+            ? "Cập nhật vị trí thành công"
+            : "Tạo vị trí thành công",
         });
         setIsDialogOpen(false);
         resetForm();
         fetchPositions();
       } else {
-        throw new Error(result.error || 'Unknown error');
+        throw new Error(result.error || "Unknown error");
       }
     } catch (error) {
-      console.error('Error saving position:', error);
+      console.error("Error saving position:", error);
       toast({
         title: "Lỗi",
-        description: `Không thể lưu vị trí: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        description: `Không thể lưu vị trí: ${error instanceof Error ? error.message : "Unknown error"}`,
         variant: "destructive",
       });
     }
@@ -239,10 +264,10 @@ const SimplePositionsManagement = () => {
 
   const resetForm = () => {
     setFormData({
-      position_code: '',
-      position_name: '',
+      position_code: "",
+      position_name: "",
       department_id: null,
-      status: 'active',
+      status: "active",
     });
     setEditingPosition(null);
   };
@@ -266,11 +291,11 @@ const SimplePositionsManagement = () => {
   // Selection handlers
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      const allIds = paginatedPositions.map(p => p.id);
+      const allIds = paginatedPositions.map((p) => p.id);
       setSelectedPositions(new Set([...selectedPositions, ...allIds]));
     } else {
       const newSelection = new Set(selectedPositions);
-      paginatedPositions.forEach(p => newSelection.delete(p.id));
+      paginatedPositions.forEach((p) => newSelection.delete(p.id));
       setSelectedPositions(newSelection);
     }
   };
@@ -293,8 +318,8 @@ const SimplePositionsManagement = () => {
 
       for (const positionId of selectedPositions) {
         try {
-          const result = await positionsService.updatePosition(positionId, { 
-            status: enabled ? 'active' : 'inactive' 
+          const result = await positionsService.updatePosition(positionId, {
+            status: enabled ? "active" : "inactive",
           });
           if (result.success) {
             successCount++;
@@ -309,13 +334,13 @@ const SimplePositionsManagement = () => {
       if (successCount > 0) {
         toast({
           title: "Thành công",
-          description: `Đã ${enabled ? 'bật' : 'tắt'} ${successCount} vị trí`,
+          description: `Đã ${enabled ? "bật" : "tắt"} ${successCount} vị trí`,
         });
       }
       if (errorCount > 0) {
         toast({
           title: "Lỗi",
-          description: `Lỗi khi ${enabled ? 'bật' : 'tắt'} ${errorCount} vị trí`,
+          description: `Lỗi khi ${enabled ? "bật" : "tắt"} ${errorCount} vị trí`,
           variant: "destructive",
         });
       }
@@ -325,7 +350,7 @@ const SimplePositionsManagement = () => {
     } catch (error) {
       toast({
         title: "Lỗi hệ thống",
-        description: `Không thể ${enabled ? 'bật' : 'tắt'} vị trí`,
+        description: `Không thể ${enabled ? "bật" : "tắt"} vị trí`,
         variant: "destructive",
       });
     }
@@ -333,7 +358,9 @@ const SimplePositionsManagement = () => {
 
   const handleBulkDelete = async () => {
     try {
-      const result = await positionsService.bulkDeletePositions(Array.from(selectedPositions));
+      const result = await positionsService.bulkDeletePositions(
+        Array.from(selectedPositions),
+      );
       if (result.success) {
         toast({
           title: "Xóa thành công",
@@ -347,7 +374,7 @@ const SimplePositionsManagement = () => {
     } catch (error) {
       toast({
         title: "Lỗi",
-        description: `Không thể xóa vị trí: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        description: `Không thể xóa vị trí: ${error instanceof Error ? error.message : "Unknown error"}`,
         variant: "destructive",
       });
     }
@@ -355,13 +382,18 @@ const SimplePositionsManagement = () => {
 
   const getStatusBadge = (status: string) => {
     const statusMap = {
-      active: { variant: "default" as const, icon: CheckCircle, label: "Hoạt động" },
+      active: {
+        variant: "default" as const,
+        icon: CheckCircle,
+        label: "Hoạt động",
+      },
       paused: { variant: "secondary" as const, icon: Star, label: "Tạm dừng" },
       closed: { variant: "destructive" as const, icon: XCircle, label: "Đóng" },
       draft: { variant: "outline" as const, icon: Edit, label: "Nháp" },
     };
 
-    const config = statusMap[status as keyof typeof statusMap] || statusMap.active;
+    const config =
+      statusMap[status as keyof typeof statusMap] || statusMap.active;
     const Icon = config.icon;
 
     return (
@@ -392,7 +424,9 @@ const SimplePositionsManagement = () => {
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-lg font-semibold">Quản lý vị trí tuyển dụng</h3>
-          <p className="text-sm text-muted-foreground">Quản lý các vị trí tuyển dụng cho email templates</p>
+          <p className="text-sm text-muted-foreground">
+            Quản lý các vị trí tuyển dụng cho email templates
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -401,11 +435,11 @@ const SimplePositionsManagement = () => {
             onClick={fetchPositions}
             disabled={loading}
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Làm mới
           </Button>
           <Button onClick={handleAdd} className="min-h-[40px]">
-            <Plus className="h-4 w-4 mr-2"/>
+            <Plus className="h-4 w-4 mr-2" />
             Thêm
           </Button>
         </div>
@@ -427,9 +461,17 @@ const SimplePositionsManagement = () => {
             <SelectValue placeholder="Trạng thái" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Tất cả ({filteredPositions.length})</SelectItem>
-            <SelectItem value="active">Hoạt động ({filteredPositions.filter(p => p.status === 'active').length})</SelectItem>
-            <SelectItem value="inactive">Không hoạt động ({filteredPositions.filter(p => p.status !== 'active').length})</SelectItem>
+            <SelectItem value="all">
+              Tất cả ({filteredPositions.length})
+            </SelectItem>
+            <SelectItem value="active">
+              Hoạt động (
+              {filteredPositions.filter((p) => p.status === "active").length})
+            </SelectItem>
+            <SelectItem value="inactive">
+              Không hoạt động (
+              {filteredPositions.filter((p) => p.status !== "active").length})
+            </SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -479,7 +521,10 @@ const SimplePositionsManagement = () => {
             <TableRow>
               <TableHead className="w-[50px]">
                 <Checkbox
-                  checked={paginatedPositions.length > 0 && paginatedPositions.every(p => selectedPositions.has(p.id))}
+                  checked={
+                    paginatedPositions.length > 0 &&
+                    paginatedPositions.every((p) => selectedPositions.has(p.id))
+                  }
                   onCheckedChange={handleSelectAll}
                   aria-label="Chọn tất cả vị trí trang này"
                 />
@@ -501,7 +546,10 @@ const SimplePositionsManagement = () => {
               </TableRow>
             ) : filteredPositions.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
+                <TableCell
+                  colSpan={6}
+                  className="text-center py-6 text-muted-foreground"
+                >
                   Không có vị trí nào
                 </TableCell>
               </TableRow>
@@ -522,11 +570,9 @@ const SimplePositionsManagement = () => {
                     {position.position_name}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
-                    {position.department_name || 'Chưa có phòng ban'}
+                    {position.department_name || "Chưa có phòng ban"}
                   </TableCell>
-                  <TableCell>
-                    {getStatusBadge(position.status)}
-                  </TableCell>
+                  <TableCell>{getStatusBadge(position.status)}</TableCell>
                   <TableCell className="text-right">
                     <Button
                       variant="outline"
@@ -558,7 +604,7 @@ const SimplePositionsManagement = () => {
         <DialogContent className="w-[95vw] sm:max-w-[800px]">
           <DialogHeader>
             <DialogTitle>
-              {editingPosition ? 'Chỉnh sửa vị trí' : 'Thêm vị trí mới'}
+              {editingPosition ? "Chỉnh sửa vị trí" : "Thêm vị trí mới"}
             </DialogTitle>
             <DialogDescription>
               Thông tin vị trí tuyển dụng sẽ được sử dụng trong email templates
@@ -571,7 +617,9 @@ const SimplePositionsManagement = () => {
               <Input
                 id="position_code"
                 value={formData.position_code}
-                onChange={(e) => setFormData({...formData, position_code: e.target.value})}
+                onChange={(e) =>
+                  setFormData({ ...formData, position_code: e.target.value })
+                }
                 placeholder="VD: MKT001"
                 className="min-h-[44px] md:min-h-[40px]"
               />
@@ -582,7 +630,9 @@ const SimplePositionsManagement = () => {
               <Input
                 id="position_name"
                 value={formData.position_name}
-                onChange={(e) => setFormData({...formData, position_name: e.target.value})}
+                onChange={(e) =>
+                  setFormData({ ...formData, position_name: e.target.value })
+                }
                 placeholder="VD: Content Marketing"
                 className="min-h-[44px] md:min-h-[40px]"
               />
@@ -591,15 +641,18 @@ const SimplePositionsManagement = () => {
             <div>
               <Label htmlFor="department">Phòng ban *</Label>
               <Select
-                value={formData.department_id?.toString() || ''}
+                value={formData.department_id?.toString() || ""}
                 onValueChange={(value) => {
                   const parsedId = parseInt(value);
                   if (!isNaN(parsedId)) {
-                    setFormData({...formData, department_id: parsedId});
+                    setFormData({ ...formData, department_id: parsedId });
                   }
                 }}
               >
-                <SelectTrigger id="department" className="min-h-[44px] md:min-h-[40px]">
+                <SelectTrigger
+                  id="department"
+                  className="min-h-[44px] md:min-h-[40px]"
+                >
                   <SelectValue placeholder="Chọn phòng ban" />
                 </SelectTrigger>
                 <SelectContent>
@@ -616,7 +669,9 @@ const SimplePositionsManagement = () => {
               <Label htmlFor="status">Trạng thái</Label>
               <Select
                 value={formData.status}
-                onValueChange={(value) => setFormData({...formData, status: value})}
+                onValueChange={(value) =>
+                  setFormData({ ...formData, status: value })
+                }
               >
                 <SelectTrigger className="min-h-[44px] md:min-h-[40px]">
                   <SelectValue />
@@ -632,11 +687,18 @@ const SimplePositionsManagement = () => {
           </div>
 
           <DialogFooter className="flex-col-reverse sm:flex-row">
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="min-h-[44px] md:min-h-[40px]">
+            <Button
+              variant="outline"
+              onClick={() => setIsDialogOpen(false)}
+              className="min-h-[44px] md:min-h-[40px]"
+            >
               Hủy
             </Button>
-            <Button onClick={handleSave} className="min-h-[44px] md:min-h-[40px]">
-              {editingPosition ? 'Cập nhật' : 'Tạo mới'}
+            <Button
+              onClick={handleSave}
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              {editingPosition ? "Cập nhật" : "Tạo mới"}
             </Button>
           </DialogFooter>
         </DialogContent>

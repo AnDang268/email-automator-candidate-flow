@@ -7,7 +7,7 @@
  * - Provides resize handlers
  */
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from "react";
 
 export interface ColumnConfig {
   key: string;
@@ -22,27 +22,32 @@ interface UseResizableColumnsProps {
 
 export const useResizableColumns = ({
   columns,
-  storageKey = 'table-column-widths'
+  storageKey = "table-column-widths",
 }: UseResizableColumnsProps) => {
-  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => {
-    // Try to load from localStorage
-    if (storageKey) {
-      try {
-        const saved = localStorage.getItem(storageKey);
-        if (saved) {
-          return JSON.parse(saved);
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(
+    () => {
+      // Try to load from localStorage
+      if (storageKey) {
+        try {
+          const saved = localStorage.getItem(storageKey);
+          if (saved) {
+            return JSON.parse(saved);
+          }
+        } catch (error) {
+          console.warn("Failed to load column widths from localStorage", error);
         }
-      } catch (error) {
-        console.warn('Failed to load column widths from localStorage', error);
       }
-    }
 
-    // Initialize with default widths
-    return columns.reduce((acc, col) => {
-      acc[col.key] = col.defaultWidth || 150;
-      return acc;
-    }, {} as Record<string, number>);
-  });
+      // Initialize with default widths
+      return columns.reduce(
+        (acc, col) => {
+          acc[col.key] = col.defaultWidth || 150;
+          return acc;
+        },
+        {} as Record<string, number>,
+      );
+    },
+  );
 
   const [resizingColumn, setResizingColumn] = useState<string | null>(null);
   const startXRef = useRef<number>(0);
@@ -54,30 +59,36 @@ export const useResizableColumns = ({
       try {
         localStorage.setItem(storageKey, JSON.stringify(columnWidths));
       } catch (error) {
-        console.warn('Failed to save column widths to localStorage', error);
+        console.warn("Failed to save column widths to localStorage", error);
       }
     }
   }, [columnWidths, storageKey]);
 
-  const handleResizeStart = useCallback((columnKey: string, startX: number) => {
-    setResizingColumn(columnKey);
-    startXRef.current = startX;
-    startWidthRef.current = columnWidths[columnKey] || 150;
-  }, [columnWidths]);
+  const handleResizeStart = useCallback(
+    (columnKey: string, startX: number) => {
+      setResizingColumn(columnKey);
+      startXRef.current = startX;
+      startWidthRef.current = columnWidths[columnKey] || 150;
+    },
+    [columnWidths],
+  );
 
-  const handleResizeMove = useCallback((currentX: number) => {
-    if (!resizingColumn) return;
+  const handleResizeMove = useCallback(
+    (currentX: number) => {
+      if (!resizingColumn) return;
 
-    const diff = currentX - startXRef.current;
-    const column = columns.find(col => col.key === resizingColumn);
-    const minWidth = column?.minWidth || 80;
-    const newWidth = Math.max(minWidth, startWidthRef.current + diff);
+      const diff = currentX - startXRef.current;
+      const column = columns.find((col) => col.key === resizingColumn);
+      const minWidth = column?.minWidth || 80;
+      const newWidth = Math.max(minWidth, startWidthRef.current + diff);
 
-    setColumnWidths(prev => ({
-      ...prev,
-      [resizingColumn]: newWidth
-    }));
-  }, [resizingColumn, columns]);
+      setColumnWidths((prev) => ({
+        ...prev,
+        [resizingColumn]: newWidth,
+      }));
+    },
+    [resizingColumn, columns],
+  );
 
   const handleResizeEnd = useCallback(() => {
     setResizingColumn(null);
@@ -95,20 +106,23 @@ export const useResizableColumns = ({
       handleResizeEnd();
     };
 
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
 
     return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
     };
   }, [resizingColumn, handleResizeMove, handleResizeEnd]);
 
   const resetColumnWidths = useCallback(() => {
-    const defaultWidths = columns.reduce((acc, col) => {
-      acc[col.key] = col.defaultWidth || 150;
-      return acc;
-    }, {} as Record<string, number>);
+    const defaultWidths = columns.reduce(
+      (acc, col) => {
+        acc[col.key] = col.defaultWidth || 150;
+        return acc;
+      },
+      {} as Record<string, number>,
+    );
 
     setColumnWidths(defaultWidths);
 

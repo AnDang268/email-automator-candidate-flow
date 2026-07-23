@@ -3,7 +3,7 @@ name: Cleanup Old Git Commits and Branches
 on:
   schedule:
     # Chạy mỗi Chủ nhật lúc 01:00 UTC (8:00 sáng giờ Việt Nam)
-    - cron: '0 1 * * 0'
+    - cron: "0 1 * * 0"
   workflow_dispatch: # Cho phép trigger thủ công
 
 jobs:
@@ -14,13 +14,13 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     permissions:
-      contents: write  # Cần quyền để xóa branches
+      contents: write # Cần quyền để xóa branches
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # Fetch tất cả branches
+          fetch-depth: 0 # Fetch tất cả branches
 
       - name: Delete branches older than 1/10/2025
         run: |

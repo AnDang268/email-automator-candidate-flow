@@ -4,7 +4,7 @@
  * Dialog for viewing and quick editing calendar events
  */
 
-import { useState } from 'react';
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -12,10 +12,20 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, MapPin, Video, Edit, Trash2, User, Mail, Loader2 } from 'lucide-react';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Calendar,
+  Clock,
+  MapPin,
+  Video,
+  Edit,
+  Trash2,
+  User,
+  Mail,
+  Loader2,
+} from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,12 +36,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { CalendarEvent, CalendarEventService } from '@/services/calendarEventService';
-import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
-import { useToast } from '@/hooks/use-toast';
+} from "@/components/ui/alert-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import {
+  CalendarEvent,
+  CalendarEventService,
+} from "@/services/calendarEventService";
+import { InterviewSchedulingService } from "@/services/interviewSchedulingService";
+import { useToast } from "@/hooks/use-toast";
 
 interface EventDetailDialogProps {
   open: boolean;
@@ -58,32 +71,34 @@ export default function EventDetailDialog({
   if (!event) return null;
 
   // Check if this is an interview event with interview_schedule_id
-  const isInterviewEvent = event.event_type === 'interview' &&
-    (event.interview_schedule_id || event.related_entity_type === 'interview_schedule');
+  const isInterviewEvent =
+    event.event_type === "interview" &&
+    (event.interview_schedule_id ||
+      event.related_entity_type === "interview_schedule");
 
   const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('vi-VN', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
+    return new Date(date).toLocaleDateString("vi-VN", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
     });
   };
 
   const formatTime = (time?: string) => {
-    if (!time) return '';
+    if (!time) return "";
     return time;
   };
 
   const getEventTypeColor = (type: string) => {
     const colors: Record<string, string> = {
-      interview: 'bg-blue-100 text-blue-800',
-      meeting: 'bg-purple-100 text-purple-800',
-      holiday: 'bg-red-100 text-red-800',
-      training: 'bg-green-100 text-green-800',
-      company_event: 'bg-yellow-100 text-yellow-800',
-      deadline: 'bg-orange-100 text-orange-800',
-      other: 'bg-gray-100 text-gray-800',
+      interview: "bg-blue-100 text-blue-800",
+      meeting: "bg-purple-100 text-purple-800",
+      holiday: "bg-red-100 text-red-800",
+      training: "bg-green-100 text-green-800",
+      company_event: "bg-yellow-100 text-yellow-800",
+      deadline: "bg-orange-100 text-orange-800",
+      other: "bg-gray-100 text-gray-800",
     };
     return colors[type] || colors.other;
   };
@@ -96,22 +111,22 @@ export default function EventDetailDialog({
         onEventDeleted(event.id!);
         onOpenChange(false);
         toast({
-          title: 'Thành công',
-          description: 'Đã xóa sự kiện',
+          title: "Thành công",
+          description: "Đã xóa sự kiện",
         });
       } else {
         toast({
-          title: 'Lỗi',
-          description: result.error || 'Không thể xóa sự kiện',
-          variant: 'destructive',
+          title: "Lỗi",
+          description: result.error || "Không thể xóa sự kiện",
+          variant: "destructive",
         });
       }
     } catch (error) {
-      console.error('Error deleting event:', error);
+      console.error("Error deleting event:", error);
       toast({
-        title: 'Lỗi',
-        description: 'Đã xảy ra lỗi khi xóa sự kiện',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Đã xảy ra lỗi khi xóa sự kiện",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -126,9 +141,9 @@ export default function EventDetailDialog({
   const handleResendEmail = async () => {
     if (!sendToInterviewer && !sendToCandidate) {
       toast({
-        title: 'Lỗi',
-        description: 'Vui lòng chọn ít nhất một người nhận email',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Vui lòng chọn ít nhất một người nhận email",
+        variant: "destructive",
       });
       return;
     }
@@ -136,42 +151,43 @@ export default function EventDetailDialog({
     const scheduleId = event.interview_schedule_id || event.related_entity_id;
     if (!scheduleId) {
       toast({
-        title: 'Lỗi',
-        description: 'Không tìm thấy mã lịch phỏng vấn',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Không tìm thấy mã lịch phỏng vấn",
+        variant: "destructive",
       });
       return;
     }
 
     setResendLoading(true);
     try {
-      const result = await InterviewSchedulingService.resendInterviewNotifications(
-        scheduleId,
-        {
-          sendToInterviewer,
-          sendToCandidate,
-        }
-      );
+      const result =
+        await InterviewSchedulingService.resendInterviewNotifications(
+          scheduleId,
+          {
+            sendToInterviewer,
+            sendToCandidate,
+          },
+        );
 
       if (result.success) {
         toast({
-          title: '✅ Gửi email thành công',
-          description: `Đã gửi email đến: ${result.data?.sentTo.join(', ')}`,
+          title: "✅ Gửi email thành công",
+          description: `Đã gửi email đến: ${result.data?.sentTo.join(", ")}`,
         });
         setResendDialogOpen(false);
       } else {
         toast({
-          title: 'Lỗi gửi email',
-          description: result.error || 'Không thể gửi email',
-          variant: 'destructive',
+          title: "Lỗi gửi email",
+          description: result.error || "Không thể gửi email",
+          variant: "destructive",
         });
       }
     } catch (error) {
-      console.error('Error resending email:', error);
+      console.error("Error resending email:", error);
       toast({
-        title: 'Lỗi',
-        description: 'Đã xảy ra lỗi khi gửi email',
-        variant: 'destructive',
+        title: "Lỗi",
+        description: "Đã xảy ra lỗi khi gửi email",
+        variant: "destructive",
       });
     } finally {
       setResendLoading(false);
@@ -191,9 +207,7 @@ export default function EventDetailDialog({
                 <Badge className={getEventTypeColor(event.event_type)}>
                   {event.event_type}
                 </Badge>
-                {event.all_day && (
-                  <Badge variant="outline">Cả ngày</Badge>
-                )}
+                {event.all_day && <Badge variant="outline">Cả ngày</Badge>}
               </div>
             </div>
           </div>
@@ -230,7 +244,9 @@ export default function EventDetailDialog({
                 </div>
                 <div>
                   <span className="text-muted-foreground">Kết thúc: </span>
-                  {event.end_date === event.start_date ? 'Cùng ngày' : formatDate(event.end_date)}
+                  {event.end_date === event.start_date
+                    ? "Cùng ngày"
+                    : formatDate(event.end_date)}
                   {!event.all_day && event.end_time && (
                     <span className="ml-2 font-mono">
                       {formatTime(event.end_time)}
@@ -278,12 +294,14 @@ export default function EventDetailDialog({
               <div className="text-xs text-muted-foreground space-y-1">
                 {event.created_at && (
                   <div>
-                    Tạo lúc: {new Date(event.created_at).toLocaleString('vi-VN')}
+                    Tạo lúc:{" "}
+                    {new Date(event.created_at).toLocaleString("vi-VN")}
                   </div>
                 )}
                 {event.updated_at && event.updated_at !== event.created_at && (
                   <div>
-                    Cập nhật: {new Date(event.updated_at).toLocaleString('vi-VN')}
+                    Cập nhật:{" "}
+                    {new Date(event.updated_at).toLocaleString("vi-VN")}
                   </div>
                 )}
               </div>
@@ -293,26 +311,31 @@ export default function EventDetailDialog({
 
         <DialogFooter className="flex justify-between">
           <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={handleEdit}
-            >
+            <Button variant="outline" onClick={handleEdit}>
               <Edit className="w-4 h-4 mr-2" />
               Sửa
             </Button>
 
             {/* Resend Email Button - Only for interview events */}
             {isInterviewEvent && (
-              <AlertDialog open={resendDialogOpen} onOpenChange={setResendDialogOpen}>
+              <AlertDialog
+                open={resendDialogOpen}
+                onOpenChange={setResendDialogOpen}
+              >
                 <AlertDialogTrigger asChild>
-                  <Button variant="outline" className="text-blue-600 border-blue-300 hover:bg-blue-50">
+                  <Button
+                    variant="outline"
+                    className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                  >
                     <Mail className="w-4 h-4 mr-2" />
                     Gửi lại email
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Gửi lại email thông báo phỏng vấn</AlertDialogTitle>
+                    <AlertDialogTitle>
+                      Gửi lại email thông báo phỏng vấn
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
                       Chọn người nhận email thông báo về buổi phỏng vấn này.
                     </AlertDialogDescription>
@@ -323,9 +346,14 @@ export default function EventDetailDialog({
                       <Checkbox
                         id="resend-interviewer"
                         checked={sendToInterviewer}
-                        onCheckedChange={(checked) => setSendToInterviewer(checked === true)}
+                        onCheckedChange={(checked) =>
+                          setSendToInterviewer(checked === true)
+                        }
                       />
-                      <Label htmlFor="resend-interviewer" className="cursor-pointer">
+                      <Label
+                        htmlFor="resend-interviewer"
+                        className="cursor-pointer"
+                      >
                         <strong>Người phỏng vấn</strong>
                         <span className="text-xs text-muted-foreground ml-1">
                           (email phân công)
@@ -337,9 +365,14 @@ export default function EventDetailDialog({
                       <Checkbox
                         id="resend-candidate"
                         checked={sendToCandidate}
-                        onCheckedChange={(checked) => setSendToCandidate(checked === true)}
+                        onCheckedChange={(checked) =>
+                          setSendToCandidate(checked === true)
+                        }
                       />
-                      <Label htmlFor="resend-candidate" className="cursor-pointer">
+                      <Label
+                        htmlFor="resend-candidate"
+                        className="cursor-pointer"
+                      >
                         <strong>Ứng viên</strong>
                         <span className="text-xs text-muted-foreground ml-1">
                           (email mời phỏng vấn)
@@ -355,13 +388,20 @@ export default function EventDetailDialog({
                   </div>
 
                   <AlertDialogFooter>
-                    <AlertDialogCancel disabled={resendLoading}>Hủy</AlertDialogCancel>
+                    <AlertDialogCancel disabled={resendLoading}>
+                      Hủy
+                    </AlertDialogCancel>
                     <Button
                       onClick={handleResendEmail}
-                      disabled={resendLoading || (!sendToInterviewer && !sendToCandidate)}
+                      disabled={
+                        resendLoading ||
+                        (!sendToInterviewer && !sendToCandidate)
+                      }
                       className="bg-blue-600 hover:bg-blue-700"
                     >
-                      {resendLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                      {resendLoading && (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      )}
                       Gửi email
                     </Button>
                   </AlertDialogFooter>
@@ -380,8 +420,8 @@ export default function EventDetailDialog({
                 <AlertDialogHeader>
                   <AlertDialogTitle>Xóa sự kiện</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Bạn có chắc muốn xóa sự kiện "{event.title}"?
-                    Hành động này không thể hoàn tác.
+                    Bạn có chắc muốn xóa sự kiện "{event.title}"? Hành động này
+                    không thể hoàn tác.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

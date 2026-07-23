@@ -96,7 +96,9 @@ const handler = async (req: Request): Promise<Response> => {
 
     // CRITICAL: Additional validation to reject garbage candidates
     if (isGarbageName(candidate.full_name)) {
-      console.warn(`❌ Rejecting candidate with garbage name: "${candidate.full_name}"`);
+      console.warn(
+        `❌ Rejecting candidate with garbage name: "${candidate.full_name}"`,
+      );
       return new Response(
         JSON.stringify({
           error: `Extracted name appears to be PDF metadata: "${candidate.full_name}". Please use enhanced extraction mode for better results.`,
@@ -156,9 +158,9 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
       const decoder = new TextDecoder("utf-8", { fatal: false });
       const pdfString = decoder.decode(pdfData);
       console.log(`📄 UTF-8 PDF String length: ${pdfString.length} characters`);
-      
+
       extractedText = await extractTextFromPDFString(pdfString);
-      
+
       if (extractedText.length > 50) {
         console.log("✅ UTF-8 extraction successful");
       }
@@ -200,7 +202,9 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
 
     // Reject if text is primarily PDF metadata/garbled content
     if (textQuality.isPrimarylyGarbled) {
-      console.warn("❌ Text appears to be primarily PDF metadata or garbled content");
+      console.warn(
+        "❌ Text appears to be primarily PDF metadata or garbled content",
+      );
       const metadataNotice = `[PDF METADATA DETECTED]
 
 The extracted text appears to contain primarily PDF technical metadata rather than readable content.
@@ -215,7 +219,7 @@ For better results, please:
 3. Try a different PDF if this persists
 
 Raw extraction sample: ${extractedText.substring(0, 100)}...`;
-      
+
       return metadataNotice;
     }
 
@@ -223,18 +227,20 @@ Raw extraction sample: ${extractedText.substring(0, 100)}...`;
     if (extractedText.length > 0) {
       // Normalize Unicode characters to prevent serialization issues
       try {
-        extractedText = extractedText.normalize('NFC');
+        extractedText = extractedText.normalize("NFC");
       } catch (normError) {
         console.warn("Unicode normalization failed:", normError);
       }
     }
 
-    console.log(`📄 PDF text extraction result: ${extractedText.length} characters`);
+    console.log(
+      `📄 PDF text extraction result: ${extractedText.length} characters`,
+    );
     console.log(`📝 First 200 chars: ${extractedText.substring(0, 200)}`);
 
     // Check if this might be an image-based PDF with more sophisticated detection
     const isImageBased = isImageBasedPDF(extractedText);
-    
+
     if (isImageBased) {
       console.warn("🖼️ Image-based PDF detected - OCR processing recommended");
       const imageBasedNotice = `[IMAGE-BASED PDF DETECTED]
@@ -247,7 +253,7 @@ For best results with image-based CVs:
 3. Manual data entry may be required for some fields
 
 Extracted content: ${extractedText}`;
-      
+
       return imageBasedNotice;
     }
 
@@ -256,7 +262,7 @@ Extracted content: ${extractedText}`;
       console.warn(
         "❌ Very little text extracted, PDF might be image-based, corrupted, or use unsupported encoding",
       );
-      
+
       // Don't fail completely - return what we have with a notice
       const warningText = `[LOW TEXT EXTRACTION]
 
@@ -269,7 +275,7 @@ Only ${extractedText.length} characters extracted. This may indicate:
 Extracted content: ${extractedText}
 
 Consider using OCR processing for better results.`;
-      
+
       return warningText;
     }
 
@@ -379,9 +385,9 @@ function extractViaTjOperators(pdfString: string): string {
  */
 function extractViaBTOperators(pdfString: string): string {
   const btMatches = pdfString.match(/BT\s+([^E]*?)\s+ET/gs) || [];
-  
+
   let extractedText = "";
-  
+
   for (const match of btMatches) {
     const textContent = match;
 
@@ -496,7 +502,7 @@ function decodeVietnamesePDFText(encodedText: string): string {
 
     // Normalize Unicode to prevent JSON serialization issues
     try {
-      decoded = decoded.normalize('NFC');
+      decoded = decoded.normalize("NFC");
     } catch (normError) {
       console.warn("Unicode normalization failed:", normError);
     }
@@ -535,7 +541,7 @@ function cleanPDFArtifacts(text: string): string {
       .replace(/\s+/g, " ")
       // Remove control characters but keep Vietnamese characters (using character codes)
       // eslint-disable-next-line no-control-regex
-      .replace(new RegExp('[\\u0000-\\u001f\\u007f-\\u009f]', 'gu'), " ")
+      .replace(new RegExp("[\\u0000-\\u001f\\u007f-\\u009f]", "gu"), " ")
       .trim();
 
     console.log(`🧹 Cleaned text: ${text.length} → ${cleaned.length} chars`);
@@ -558,11 +564,13 @@ async function parseTextForCandidateInfo(
     console.log(`🧹 After cleaning: ${cleanedText.length} chars`);
 
     // Enhanced email extraction with strict validation
-    const emailRegex = /\b[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})\b/gi;
+    const emailRegex =
+      /\b[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})\b/gi;
     const emails = cleanedText.match(emailRegex) || [];
 
     // Enhanced phone regex for both Vietnamese and international formats
-    const phoneRegex = /(?:\+?84[\s\-.]?)?0?[1-9]\d[\s\-.]{0,2}\d{2}[\s\-.]{0,2}\d{3}[\s\-.]{0,2}\d{3}|(?:\+?1[\s\-.]?)?[2-9]\d{2}[\s\-.]{0,2}\d{3}[\s\-.]{0,2}\d{4}/g;
+    const phoneRegex =
+      /(?:\+?84[\s\-.]?)?0?[1-9]\d[\s\-.]{0,2}\d{2}[\s\-.]{0,2}\d{3}[\s\-.]{0,2}\d{3}|(?:\+?1[\s\-.]?)?[2-9]\d{2}[\s\-.]{0,2}\d{3}[\s\-.]{0,2}\d{4}/g;
     const phones = cleanedText.match(phoneRegex) || [];
 
     // LinkedIn URL regex
@@ -621,7 +629,9 @@ async function parseTextForCandidateInfo(
 
     // If still no good name, try to extract from filename as LAST RESORT
     if (!fullName || fullName === "Unknown Name") {
-      console.warn("⚠️ No name found in PDF content, trying filename extraction as fallback");
+      console.warn(
+        "⚠️ No name found in PDF content, trying filename extraction as fallback",
+      );
       const filenameExtracted = extractNameFromFilename(filePath);
       if (filenameExtracted !== "Unknown Name") {
         fullName = filenameExtracted;
@@ -637,15 +647,23 @@ async function parseTextForCandidateInfo(
         const emailBasedName = emailUsername
           .replace(/[._-]/g, " ")
           .split(" ")
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+          .map(
+            (word) =>
+              word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
+          )
           .join(" ");
-          
-        if (emailBasedName.length > 2 && emailBasedName.split(" ").length >= 2) {
+
+        if (
+          emailBasedName.length > 2 &&
+          emailBasedName.split(" ").length >= 2
+        ) {
           fullName = emailBasedName;
           console.log(`📧 Using email-based name: ${fullName}`);
         } else {
           fullName = "Unknown Name";
-          console.warn("⚠️ Could not extract valid name from any source, using fallback");
+          console.warn(
+            "⚠️ Could not extract valid name from any source, using fallback",
+          );
         }
       } else {
         fullName = "Unknown Name";
@@ -657,7 +675,8 @@ async function parseTextForCandidateInfo(
       full_name: fullName,
       email: email,
       phone: phone,
-      linkedin_url: linkedinUrls.length > 0 ? linkedinUrls[0] || undefined : undefined,
+      linkedin_url:
+        linkedinUrls.length > 0 ? linkedinUrls[0] || undefined : undefined,
       cv_url: filePath,
       source: "cv_upload", // Using known valid source for Supabase function
     };
@@ -690,9 +709,12 @@ function extractVietnameseNameStrict(text: string): string {
     if (matches) {
       for (const match of matches) {
         const cleanMatch = match
-          .replace(/^(Họ\s+tên|Tên|Full\s+name|Name|Candidate|CANDIDATE|Họ\s+và\s+tên)[:\s]*/i, "")
+          .replace(
+            /^(Họ\s+tên|Tên|Full\s+name|Name|Candidate|CANDIDATE|Họ\s+và\s+tên)[:\s]*/i,
+            "",
+          )
           .trim();
-        
+
         if (isStrictVietnameseName(cleanMatch)) {
           console.log(`✅ Found labeled name: ${cleanMatch}`);
           return formatVietnameseName(cleanMatch);
@@ -709,7 +731,7 @@ function extractVietnameseNameStrict(text: string): string {
 
     // Enhanced pattern for both Vietnamese and English names
     const nameMatch = trimmed.match(
-      /^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-Za-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{5,40})$/
+      /^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-Za-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{5,40})$/,
     );
     if (nameMatch && isStrictName(nameMatch[1])) {
       console.log(`✅ Found name at line start: ${nameMatch[1]}`);
@@ -726,13 +748,13 @@ function extractVietnameseNameStrict(text: string): string {
  */
 function isStrictName(name: string): boolean {
   const trimmed = name.trim();
-  
+
   if (!trimmed || trimmed.length < 4 || trimmed.length > 50) {
     return false;
   }
 
   const words = trimmed.split(/\s+/);
-  
+
   // Must have at least 2 words (names typically have family + given names)
   if (words.length < 2 || words.length > 6) {
     return false;
@@ -744,10 +766,16 @@ function isStrictName(name: string): boolean {
   }
 
   // Enhanced validation for both Vietnamese and English names
-  const vietnameseTest = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(trimmed);
+  const vietnameseTest =
+    /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
+      trimmed,
+    );
   const englishTest = /^[A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)+$/.test(trimmed);
-  const mixedTest = /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-Za-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]+$/.test(trimmed);
-  
+  const mixedTest =
+    /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-Za-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]+$/.test(
+      trimmed,
+    );
+
   return vietnameseTest || englishTest || mixedTest;
 }
 
@@ -763,27 +791,27 @@ function isStrictVietnameseName(name: string): boolean {
  */
 function isGarbageName(name: string): boolean {
   if (!name || name.length < 2) return true;
-  
+
   const trimmed = name.trim();
-  
+
   // Check for obvious PDF metadata patterns
   const garbagePatterns = [
-    /^[a-zA-Z0-9]{2,6}$/,  // Short alphanumeric like "miMGy", "xAqD"
-    /^(Arial|Times|Calibri|Helvetica|bold|italic|MT|SCBO|flags?).*$/i,  // Font names
-    /^(PDF|stream|obj|Type|Font|Encoding).*$/i,  // PDF technical terms
-    /^\d+$/,  // Pure numbers
+    /^[a-zA-Z0-9]{2,6}$/, // Short alphanumeric like "miMGy", "xAqD"
+    /^(Arial|Times|Calibri|Helvetica|bold|italic|MT|SCBO|flags?).*$/i, // Font names
+    /^(PDF|stream|obj|Type|Font|Encoding).*$/i, // PDF technical terms
+    /^\d+$/, // Pure numbers
     /^[^a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]*$/, // No letters
-    /^.{1,2}$/,  // Too short
-    /^.{50,}$/,  // Too long
+    /^.{1,2}$/, // Too short
+    /^.{50,}$/, // Too long
   ];
-  
+
   for (const pattern of garbagePatterns) {
     if (pattern.test(trimmed)) {
       console.warn(`⚠️ Detected garbage name pattern: "${trimmed}"`);
       return true;
     }
   }
-  
+
   // Check for mixed-case alphanumeric garbage like "TINj4"
   const words = trimmed.split(/\s+/);
   if (words.length === 1) {
@@ -791,13 +819,13 @@ function isGarbageName(name: string): boolean {
     const hasUpperCase = /[A-Z]/.test(word);
     const hasLowerCase = /[a-z]/.test(word);
     const hasNumbers = /\d/.test(word);
-    
+
     if (hasUpperCase && hasLowerCase && hasNumbers && word.length <= 8) {
       console.warn(`⚠️ Detected alphanumeric garbage name: "${trimmed}"`);
       return true;
     }
   }
-  
+
   return false;
 }
 
@@ -831,10 +859,7 @@ function extractNameFromFilename(filePath: string): string {
   if (nameParts.length >= 2) {
     const candidateName = nameParts
       .slice(0, 3) // Take first 3 parts max
-      .map(
-        (part) =>
-          part.charAt(0).toUpperCase() + part.slice(1).toLowerCase(),
-      )
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
       .join(" ");
 
     if (isStrictVietnameseName(candidateName)) {
@@ -850,7 +875,7 @@ function extractNameFromFilename(filePath: string): string {
  */
 function isValidEmail(email: string): boolean {
   const trimmed = email.trim().toLowerCase();
-  
+
   if (!trimmed || trimmed.length < 5 || trimmed.length > 100) {
     return false;
   }
@@ -866,7 +891,8 @@ function isValidEmail(email: string): boolean {
   }
 
   // Basic format validation
-  const emailPattern = /^[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})$/;
+  const emailPattern =
+    /^[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})$/;
   return emailPattern.test(trimmed);
 }
 
@@ -875,24 +901,24 @@ function isValidEmail(email: string): boolean {
  */
 function isValidPhone(phone: string): boolean {
   const cleaned = phone.replace(/[^\d+]/g, "");
-  
+
   if (!cleaned || cleaned.length < 8 || cleaned.length > 15) {
     return false;
   }
 
   // Vietnamese phone patterns
   const vietnamesePatterns = [
-    /^0[1-9]\d{8,9}$/,           // 0xxxxxxxxx format
-    /^\+84[1-9]\d{8,9}$/,        // +84xxxxxxxxx format  
-    /^84[1-9]\d{8,9}$/           // 84xxxxxxxxx format
+    /^0[1-9]\d{8,9}$/, // 0xxxxxxxxx format
+    /^\+84[1-9]\d{8,9}$/, // +84xxxxxxxxx format
+    /^84[1-9]\d{8,9}$/, // 84xxxxxxxxx format
   ];
 
   // International phone patterns
   const internationalPatterns = [
-    /^\+1[0-9]{10}$/,            // US/Canada: +1xxxxxxxxxx
-    /^1[0-9]{10}$/,              // US/Canada: 1xxxxxxxxxx
-    /^\+[1-9]\d{7,14}$/,         // General international: +countrycode + 7-14 digits
-    /^[1-9]\d{7,12}$/            // General format: 8-13 digits
+    /^\+1[0-9]{10}$/, // US/Canada: +1xxxxxxxxxx
+    /^1[0-9]{10}$/, // US/Canada: 1xxxxxxxxxx
+    /^\+[1-9]\d{7,14}$/, // General international: +countrycode + 7-14 digits
+    /^[1-9]\d{7,12}$/, // General format: 8-13 digits
   ];
 
   // Test Vietnamese patterns first
@@ -924,7 +950,7 @@ function isValidVietnamesePhone(phone: string): boolean {
  */
 function isImageBasedPDF(extractedText: string): boolean {
   const cleanText = extractedText.trim();
-  
+
   if (cleanText.length < 50) {
     return true;
   }
@@ -932,16 +958,21 @@ function isImageBasedPDF(extractedText: string): boolean {
   // Check for high ratio of non-text characters
   const nonTextChars = cleanText.match(/[^\w\s@._-]/g) || [];
   const textChars = cleanText.match(/[\w\s]/g) || [];
-  const nonTextRatio = nonTextChars.length / (textChars.length + nonTextChars.length);
+  const nonTextRatio =
+    nonTextChars.length / (textChars.length + nonTextChars.length);
 
   if (nonTextRatio > 0.3) {
     return true;
   }
 
   // Check for meaningful words
-  const words = cleanText.split(/\s+/).filter(word => word.length > 2);
-  const meaningfulWords = words.filter(word => /^[a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+$/.test(word));
-  
+  const words = cleanText.split(/\s+/).filter((word) => word.length > 2);
+  const meaningfulWords = words.filter((word) =>
+    /^[a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+$/.test(
+      word,
+    ),
+  );
+
   return meaningfulWords.length < 5;
 }
 
@@ -959,7 +990,7 @@ function assessTextQuality(text: string): {
       isPrimarylyGarbled: true,
       confidence: 0,
       garbageRatio: 1,
-      hasValidWords: false
+      hasValidWords: false,
     };
   }
 
@@ -969,28 +1000,27 @@ function assessTextQuality(text: string): {
 
   for (const word of words) {
     if (word.length < 1) continue;
-    
+
     // Check for garbled patterns like "miMGy", "xAqD", "TINj4"
-    const isGarbage = (
+    const isGarbage =
       // Mixed case alphanumeric garbage
-      /^[a-zA-Z0-9]{2,}$/.test(word) && 
-      /[A-Z]/.test(word) && 
-      /[a-z]/.test(word) &&
-      word.length >= 3 &&
-      word.length <= 10
-    ) || (
+      (/^[a-zA-Z0-9]{2,}$/.test(word) &&
+        /[A-Z]/.test(word) &&
+        /[a-z]/.test(word) &&
+        word.length >= 3 &&
+        word.length <= 10) ||
       // Font metadata patterns
-      /^(Arial|Times|Calibri|Helvetica|bold|italic|MT|SCBO|flags?)\w*$/i.test(word)
-    ) || (
+      /^(Arial|Times|Calibri|Helvetica|bold|italic|MT|SCBO|flags?)\w*$/i.test(
+        word,
+      ) ||
       // PDF technical terms
-      /^(PDF|stream|endstream|obj|endobj|Type|Catalog|Pages|Font|Encoding|%%EOF)$/i.test(word)
-    ) || (
+      /^(PDF|stream|endstream|obj|endobj|Type|Catalog|Pages|Font|Encoding|%%EOF)$/i.test(
+        word,
+      ) ||
       // Excessive numbers or symbols
-      /^\d+$/.test(word) && word.length > 6
-    ) || (
+      (/^\d+$/.test(word) && word.length > 6) ||
       // Pure symbol sequences
-      /^[^\w\s]+$/.test(word) && word.length > 2
-    );
+      (/^[^\w\s]+$/.test(word) && word.length > 2);
 
     if (isGarbage) {
       garbageWordCount++;
@@ -1008,20 +1038,23 @@ function assessTextQuality(text: string): {
 
   const garbageRatio = words.length > 0 ? garbageWordCount / words.length : 1;
   const hasValidWords = validWordCount > 0;
-  
+
   // Consider text garbled if >40% garbage words or no valid words
-  const isPrimarylyGarbled = garbageRatio > 0.4 || (!hasValidWords && words.length > 5);
-  
+  const isPrimarylyGarbled =
+    garbageRatio > 0.4 || (!hasValidWords && words.length > 5);
+
   // Calculate confidence (inverse of garbage ratio)
   const confidence = Math.max(0, 1 - garbageRatio);
 
-  console.log(`📊 Text quality: ${words.length} words, ${garbageWordCount} garbage, ${validWordCount} valid`);
-  
+  console.log(
+    `📊 Text quality: ${words.length} words, ${garbageWordCount} garbage, ${validWordCount} valid`,
+  );
+
   return {
     isPrimarylyGarbled,
     confidence,
     garbageRatio,
-    hasValidWords
+    hasValidWords,
   };
 }
 

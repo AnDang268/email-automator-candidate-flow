@@ -62,7 +62,7 @@
 /* Dialog Title - Responsive typography */
 [data-radix-dialog-title],
 .dialog-title {
-  font-size: 1.25rem !important;        /* 20px mobile */
+  font-size: 1.25rem !important; /* 20px mobile */
   line-height: 1.4 !important;
   font-weight: 600 !important;
   letter-spacing: -0.01em !important;
@@ -72,14 +72,14 @@
 @media (min-width: 768px) {
   [data-radix-dialog-title],
   .dialog-title {
-    font-size: 1.5rem !important;       /* 24px desktop */
+    font-size: 1.5rem !important; /* 24px desktop */
   }
 }
 
 /* Dialog Description */
 [data-radix-dialog-description],
 .dialog-description {
-  font-size: 0.875rem !important;       /* 14px */
+  font-size: 0.875rem !important; /* 14px */
   line-height: 1.5 !important;
   color: hsl(var(--muted-foreground)) !important;
   margin-bottom: 16px !important;
@@ -88,7 +88,7 @@
 @media (min-width: 768px) {
   [data-radix-dialog-description],
   .dialog-description {
-    font-size: 1rem !important;         /* 16px desktop */
+    font-size: 1rem !important; /* 16px desktop */
   }
 }
 
@@ -144,8 +144,8 @@
 [data-radix-dialog-footer] button,
 .dialog-footer button {
   width: 100%;
-  min-height: 44px;                     /* Touch target */
-  font-size: 16px;                      /* Prevent iOS zoom */
+  min-height: 44px; /* Touch target */
+  font-size: 16px; /* Prevent iOS zoom */
 }
 
 /* Desktop: Inline buttons */
@@ -161,7 +161,7 @@
   .dialog-footer button {
     width: auto;
     min-width: 100px;
-    min-height: 40px;                   /* Desktop touch target */
+    min-height: 40px; /* Desktop touch target */
     font-size: 14px;
   }
 }
@@ -174,8 +174,8 @@
 [role="dialog"] input,
 [role="dialog"] select,
 [role="dialog"] textarea {
-  min-height: 48px;                     /* Mobile minimum */
-  font-size: 16px;                      /* Prevent iOS zoom */
+  min-height: 48px; /* Mobile minimum */
+  font-size: 16px; /* Prevent iOS zoom */
   padding: 12px 16px;
 }
 
@@ -183,7 +183,7 @@
   [role="dialog"] input,
   [role="dialog"] select,
   [role="dialog"] textarea {
-    min-height: 40px;                   /* Desktop */
+    min-height: 40px; /* Desktop */
     font-size: 14px;
     padding: 8px 12px;
   }
@@ -207,13 +207,13 @@
 /* Select content - Responsive max-height */
 [role="dialog"] [data-radix-select-content],
 [role="dialog"] .select-content {
-  max-height: 300px;                    /* Mobile */
+  max-height: 300px; /* Mobile */
 }
 
 @media (min-width: 768px) {
   [role="dialog"] [data-radix-select-content],
   [role="dialog"] .select-content {
-    max-height: 400px;                  /* Desktop */
+    max-height: 400px; /* Desktop */
   }
 }
 
@@ -252,7 +252,7 @@
 @media (min-width: 768px) {
   [role="dialog"] label,
   [role="dialog"] .label {
-    font-size: 14px;                    /* Same on desktop */
+    font-size: 14px; /* Same on desktop */
   }
 }
 
@@ -276,7 +276,7 @@
 
 @media (min-width: 768px) {
   [role="dialog"] .badge {
-    font-size: 12px;                    /* Same */
+    font-size: 12px; /* Same */
   }
 }
 

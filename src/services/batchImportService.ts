@@ -52,24 +52,24 @@ export class BatchImportService {
       // Structured data files
       ".csv": "CSV",
       ".xlsx": "Excel",
-      ".xls": "Excel Legacy", 
+      ".xls": "Excel Legacy",
       ".json": "JSON",
-      
+
       // Document files (CV/Resume)
       ".pdf": "PDF Document",
       ".docx": "Word Document",
       ".doc": "Word Legacy",
-      
+
       // Image files (for OCR processing)
       ".jpg": "JPEG Image",
-      ".jpeg": "JPEG Image", 
+      ".jpeg": "JPEG Image",
       ".png": "PNG Image",
       ".tiff": "TIFF Image",
       ".tif": "TIFF Image",
       ".bmp": "Bitmap Image",
-      ".webp": "WebP Image"
+      ".webp": "WebP Image",
     };
-    
+
     const fileExtension = file.name
       .toLowerCase()
       .substring(file.name.lastIndexOf("."));
@@ -91,8 +91,12 @@ export class BatchImportService {
     }
 
     // Check for potentially harmful file names
-    const dangerousPatterns = ['<script', '../', '.bat', '.exe', '.cmd'];
-    if (dangerousPatterns.some(pattern => file.name.toLowerCase().includes(pattern))) {
+    const dangerousPatterns = ["<script", "../", ".bat", ".exe", ".cmd"];
+    if (
+      dangerousPatterns.some((pattern) =>
+        file.name.toLowerCase().includes(pattern),
+      )
+    ) {
       return {
         valid: false,
         error: `Tên file "${file.name}" chứa ký tự không an toàn`,
@@ -181,76 +185,107 @@ export class BatchImportService {
             success: 0,
             failed: 1,
             duplicates: 0,
-            errors: [fileValidation.error || 'File validation failed']
+            errors: [fileValidation.error || "File validation failed"],
           };
-          console.log(`❌ File validation failed for ${file.name}: ${fileValidation.error}`);
+          console.log(
+            `❌ File validation failed for ${file.name}: ${fileValidation.error}`,
+          );
         } else {
           // ⭐ ENHANCED: Smart file type detection and processing
-          const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf("."));
+          const fileExtension = file.name
+            .toLowerCase()
+            .substring(file.name.lastIndexOf("."));
           const fileCategory = this.categorizeFileType(fileExtension);
-          
+
           console.log(`📄 Processing ${fileCategory} file: ${file.name}`);
-          
+
           switch (fileCategory) {
-            case 'pdf':
-              console.log(`📄 PDF detected: Using enhanced extraction for ${file.name}`);
+            case "pdf":
+              console.log(
+                `📄 PDF detected: Using enhanced extraction for ${file.name}`,
+              );
               try {
                 // Use enhanced PDF extraction
-                const candidateProfile = await PDFImportFixService.createCandidateProfileSafely(file);
-                
+                const candidateProfile =
+                  await PDFImportFixService.createCandidateProfileSafely(file);
+
                 if (candidateProfile.success) {
                   importResult = {
                     success: 1,
                     failed: 0,
                     duplicates: 0,
-                    errors: []
+                    errors: [],
                   };
-                  console.log(`✅ Enhanced PDF extraction successful for ${file.name}`);
+                  console.log(
+                    `✅ Enhanced PDF extraction successful for ${file.name}`,
+                  );
                 } else {
                   importResult = {
                     success: 0,
                     failed: 1,
                     duplicates: 0,
-                    errors: (candidateProfile.errors as string[]) || ['Enhanced PDF extraction failed']
+                    errors: (candidateProfile.errors as string[]) || [
+                      "Enhanced PDF extraction failed",
+                    ],
                   };
-                  console.log(`❌ Enhanced PDF extraction failed for ${file.name}:`, candidateProfile.errors);
+                  console.log(
+                    `❌ Enhanced PDF extraction failed for ${file.name}:`,
+                    candidateProfile.errors,
+                  );
                 }
               } catch (enhancedError) {
-                console.log(`⚠️ Enhanced extraction failed for ${file.name}, falling back to standard import:`, enhancedError);
+                console.log(
+                  `⚠️ Enhanced extraction failed for ${file.name}, falling back to standard import:`,
+                  enhancedError,
+                );
                 // Fallback to standard import if enhanced extraction fails
                 importResult = await ImportExportService.importCandidates(file);
               }
               break;
-              
-            case 'word':
-              console.log(`📄 Word document detected: Using document processing for ${file.name}`);
+
+            case "word":
+              console.log(
+                `📄 Word document detected: Using document processing for ${file.name}`,
+              );
               try {
                 importResult = await this.processWordDocument(file);
               } catch (wordError) {
-                console.log(`⚠️ Word processing failed for ${file.name}, trying standard import:`, wordError);
+                console.log(
+                  `⚠️ Word processing failed for ${file.name}, trying standard import:`,
+                  wordError,
+                );
                 importResult = await ImportExportService.importCandidates(file);
               }
               break;
-              
-            case 'image':
-              console.log(`🖼️ Image detected: Using OCR processing for ${file.name}`);
+
+            case "image":
+              console.log(
+                `🖼️ Image detected: Using OCR processing for ${file.name}`,
+              );
               try {
                 importResult = await this.processImageFile(file);
               } catch (imageError) {
-                console.log(`⚠️ Image processing failed for ${file.name}:`, imageError);
+                console.log(
+                  `⚠️ Image processing failed for ${file.name}:`,
+                  imageError,
+                );
                 importResult = {
                   success: 0,
                   failed: 1,
                   duplicates: 0,
-                  errors: [`Image processing failed: ${imageError instanceof Error ? imageError.message : String(imageError)}`]
+                  errors: [
+                    `Image processing failed: ${imageError instanceof Error ? imageError.message : String(imageError)}`,
+                  ],
                 };
               }
               break;
-              
-            case 'data':
+
+            case "data":
             default:
               // Use standard import for structured data files (CSV, Excel, JSON)
-              console.log(`� Structured data file: Using standard import for ${file.name}`);
+              console.log(
+                `� Structured data file: Using standard import for ${file.name}`,
+              );
               importResult = await ImportExportService.importCandidates(file);
               break;
           }
@@ -296,7 +331,9 @@ export class BatchImportService {
         console.error(`❌ Error processing file "${file.name}":`, error);
 
         batchResult.failedFiles++;
-        batchResult.errors.push(`File "${file.name}": ${error instanceof Error ? error.message : String(error)}`);
+        batchResult.errors.push(
+          `File "${file.name}": ${error instanceof Error ? error.message : String(error)}`,
+        );
         batchResult.details.push({
           fileName: file.name,
           result: {
@@ -485,21 +522,23 @@ export class BatchImportService {
   /**
    * ⭐ NEW: Categorize file type for processing
    */
-  private static categorizeFileType(fileExtension: string): 'pdf' | 'word' | 'image' | 'data' {
+  private static categorizeFileType(
+    fileExtension: string,
+  ): "pdf" | "word" | "image" | "data" {
     const categories = {
-      pdf: ['.pdf'],
-      word: ['.docx', '.doc'],
-      image: ['.jpg', '.jpeg', '.png', '.tiff', '.tif', '.bmp', '.webp'],
-      data: ['.csv', '.xlsx', '.xls', '.json']
+      pdf: [".pdf"],
+      word: [".docx", ".doc"],
+      image: [".jpg", ".jpeg", ".png", ".tiff", ".tif", ".bmp", ".webp"],
+      data: [".csv", ".xlsx", ".xls", ".json"],
     };
-    
+
     for (const [category, extensions] of Object.entries(categories)) {
       if (extensions.includes(fileExtension)) {
-        return category as 'pdf' | 'word' | 'image' | 'data';
+        return category as "pdf" | "word" | "image" | "data";
       }
     }
-    
-    return 'data'; // Default fallback
+
+    return "data"; // Default fallback
   }
 
   /**
@@ -507,13 +546,13 @@ export class BatchImportService {
    */
   private static async processWordDocument(file: File): Promise<ImportResult> {
     console.log(`📄 Processing Word document: ${file.name}`);
-    
+
     try {
       // For now, we'll try to use the standard import service
       // This might work if the file can be parsed as text
       // TODO: Implement proper Word document parsing with mammoth.js or similar
       const result = await ImportExportService.importCandidates(file);
-      
+
       if (result.success === 0 && result.failed > 0) {
         // If standard import fails, provide helpful error message
         return {
@@ -522,19 +561,24 @@ export class BatchImportService {
           duplicates: 0,
           errors: [
             `Word document processing not fully implemented yet for ${file.name}. ` +
-            `Please convert to PDF or use a supported format (CSV, Excel, JSON, PDF).`
-          ]
+              `Please convert to PDF or use a supported format (CSV, Excel, JSON, PDF).`,
+          ],
         };
       }
-      
+
       return result;
     } catch (error) {
-      console.error(`❌ Word document processing failed for ${file.name}:`, error);
+      console.error(
+        `❌ Word document processing failed for ${file.name}:`,
+        error,
+      );
       return {
         success: 0,
         failed: 1,
         duplicates: 0,
-        errors: [`Word document processing failed: ${error instanceof Error ? error.message : String(error)}`]
+        errors: [
+          `Word document processing failed: ${error instanceof Error ? error.message : String(error)}`,
+        ],
       };
     }
   }
@@ -544,59 +588,71 @@ export class BatchImportService {
    */
   private static async processImageFile(file: File): Promise<ImportResult> {
     console.log(`🖼️ Processing image file: ${file.name}`);
-    
+
     try {
       // Import OCR service dynamically to avoid circular dependencies
-      const { OCRService } = await import('./ocrService');
-      
+      const { OCRService } = await import("./ocrService");
+
       // Convert image to text using OCR (use the existing PDF OCR method for images)
-      const ocrResult = await OCRService.getInstance().processImageBasedPDF(file);
-      
+      const ocrResult =
+        await OCRService.getInstance().processImageBasedPDF(file);
+
       if (!ocrResult || !ocrResult.text || ocrResult.text.trim().length < 10) {
         return {
           success: 0,
           failed: 1,
           duplicates: 0,
-          errors: [`OCR processing failed or produced insufficient text for ${file.name}. Please ensure the image contains clear, readable text.`]
+          errors: [
+            `OCR processing failed or produced insufficient text for ${file.name}. Please ensure the image contains clear, readable text.`,
+          ],
         };
       }
-      
-      console.log(`✅ OCR extracted ${ocrResult.text.length} characters from ${file.name}`);
-      
+
+      console.log(
+        `✅ OCR extracted ${ocrResult.text.length} characters from ${file.name}`,
+      );
+
       // Try to extract candidate data from OCR text
-      const { getAIPromptExtractor } = await import('./aiPromptBasedExtractor');
+      const { getAIPromptExtractor } = await import("./aiPromptBasedExtractor");
       const extractor = getAIPromptExtractor();
       await extractor.initialize();
-      
-      const extractedData = await extractor.extractCandidateDataCompat(ocrResult.text);
-      
+
+      const extractedData = await extractor.extractCandidateDataCompat(
+        ocrResult.text,
+      );
+
       if (extractedData && extractedData.email) {
         // Create candidate from extracted data
         // TODO: Implement candidate creation from OCR data
-        console.log(`✅ Successfully extracted candidate data from image: ${extractedData.email}`);
-        
+        console.log(
+          `✅ Successfully extracted candidate data from image: ${extractedData.email}`,
+        );
+
         return {
           success: 1,
           failed: 0,
           duplicates: 0,
-          errors: []
+          errors: [],
         };
       } else {
         return {
           success: 0,
           failed: 1,
           duplicates: 0,
-          errors: [`Could not extract valid candidate information from image ${file.name}. OCR text: "${ocrResult.text.substring(0, 100)}..."`]
+          errors: [
+            `Could not extract valid candidate information from image ${file.name}. OCR text: "${ocrResult.text.substring(0, 100)}..."`,
+          ],
         };
       }
-      
     } catch (error) {
       console.error(`❌ Image processing failed for ${file.name}:`, error);
       return {
         success: 0,
         failed: 1,
         duplicates: 0,
-        errors: [`Image processing failed: ${error instanceof Error ? error.message : String(error)}`]
+        errors: [
+          `Image processing failed: ${error instanceof Error ? error.message : String(error)}`,
+        ],
       };
     }
   }

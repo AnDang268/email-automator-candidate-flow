@@ -37,7 +37,7 @@ import {
   Users,
   CheckCircle2,
   XCircle,
-  Clock
+  Clock,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { CandidateWithApplication } from "@/types/database";
@@ -95,7 +95,9 @@ export function BulkEmailDialog({
     try {
       const { data, error } = await supabase
         .from("email_templates")
-        .select("template_code, template_name, subject_template, body_template, is_active")
+        .select(
+          "template_code, template_name, subject_template, body_template, is_active",
+        )
         .eq("is_active", true)
         .order("template_name");
 
@@ -116,7 +118,7 @@ export function BulkEmailDialog({
 
   // Handle template selection
   const handleTemplateSelect = (templateCode: string) => {
-    const template = templates.find(t => t.template_code === templateCode);
+    const template = templates.find((t) => t.template_code === templateCode);
     if (template) {
       setSelectedTemplate(templateCode);
       setSubject(template.subject_template);
@@ -125,13 +127,23 @@ export function BulkEmailDialog({
   };
 
   // Process template variables for each candidate
-  const processEmailContent = async (content: string, candidate: CandidateWithApplication): Promise<string> => {
+  const processEmailContent = async (
+    content: string,
+    candidate: CandidateWithApplication,
+  ): Promise<string> => {
     // Determine candidate title based on gender
     let candidateTitle = "Anh/Chị";
     if (candidate.gender) {
-      if (candidate.gender.toLowerCase() === 'nam' || candidate.gender.toLowerCase() === 'male') {
+      if (
+        candidate.gender.toLowerCase() === "nam" ||
+        candidate.gender.toLowerCase() === "male"
+      ) {
         candidateTitle = "Anh";
-      } else if (candidate.gender.toLowerCase() === 'nữ' || candidate.gender.toLowerCase() === 'nu' || candidate.gender.toLowerCase() === 'female') {
+      } else if (
+        candidate.gender.toLowerCase() === "nữ" ||
+        candidate.gender.toLowerCase() === "nu" ||
+        candidate.gender.toLowerCase() === "female"
+      ) {
         candidateTitle = "Chị";
       }
     }
@@ -158,26 +170,30 @@ export function BulkEmailDialog({
       jobBenefits: "Lương cạnh tranh, bảo hiểm xã hội đầy đủ",
       interviewTime: "10:00 AM",
       interviewLocation: "Văn phòng công ty",
-      interviewer: "Ban phỏng vấn"
+      interviewer: "Ban phỏng vấn",
     };
 
-    const companyVariables = companyResult.success && companyResult.data
-      ? companyResult.data
-      : defaultVariables;
+    const companyVariables =
+      companyResult.success && companyResult.data
+        ? companyResult.data
+        : defaultVariables;
 
     const variables: Record<string, string> = {
       candidateName: candidate.full_name,
       candidateTitle: candidateTitle,
       position: candidate.application?.position || "Ứng viên",
       // Use dynamic company data from company_contacts table
-      ...companyVariables
+      ...companyVariables,
     };
 
     let processedContent = content;
     Object.entries(variables).forEach(([key, value]) => {
       const placeholder = `{{${key}}}`;
       // Use replace with global flag and escape special regex characters
-      processedContent = processedContent.replace(new RegExp(placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), value);
+      processedContent = processedContent.replace(
+        new RegExp(placeholder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"),
+        value,
+      );
     });
 
     return processedContent;
@@ -199,7 +215,9 @@ export function BulkEmailDialog({
     setSendResults([]);
     setShowResults(false);
 
-    console.log('🎯 BulkEmailDialog: Using UnifiedEmailService for consistent formatting');
+    console.log(
+      "🎯 BulkEmailDialog: Using UnifiedEmailService for consistent formatting",
+    );
 
     try {
       // 🎯 Use UnifiedEmailService.sendBulkEmails for consistent formatting
@@ -207,20 +225,22 @@ export function BulkEmailDialog({
       const bulkResult = await UnifiedEmailService.sendBulkEmails(
         candidates,
         selectedTemplate,
-        emailContent,  // Pass email body as customContent
-        subject        // Pass subject as customSubject
+        emailContent, // Pass email body as customContent
+        subject, // Pass subject as customSubject
       );
 
       if (bulkResult.success) {
         // Convert results to SendResult format
-        const results: SendResult[] = bulkResult.results.map(result => ({
+        const results: SendResult[] = bulkResult.results.map((result) => ({
           candidate: {
             email: result.candidate.email,
             full_name: result.candidate.full_name,
-            application: candidates.find(c => c.email === result.candidate.email)?.application
+            application: candidates.find(
+              (c) => c.email === result.candidate.email,
+            )?.application,
           } as CandidateWithApplication,
           success: result.success,
-          message: result.message
+          message: result.message,
         }));
 
         setSendResults(results);
@@ -237,14 +257,16 @@ export function BulkEmailDialog({
         setSendProgress(100);
         onComplete();
       } else {
-        throw new Error('Bulk email sending failed');
+        throw new Error("Bulk email sending failed");
       }
-
     } catch (error) {
-      console.error('❌ BulkEmailDialog error:', error);
+      console.error("❌ BulkEmailDialog error:", error);
       toast({
         title: "Lỗi gửi email hàng loạt",
-        description: error instanceof Error ? error.message : "Không thể gửi email hàng loạt",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Không thể gửi email hàng loạt",
         variant: "destructive",
       });
     } finally {
@@ -252,8 +274,8 @@ export function BulkEmailDialog({
     }
   };
 
-  const successCount = sendResults.filter(r => r.success).length;
-  const failCount = sendResults.filter(r => !r.success).length;
+  const successCount = sendResults.filter((r) => r.success).length;
+  const failCount = sendResults.filter((r) => !r.success).length;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -276,7 +298,10 @@ export function BulkEmailDialog({
               {candidates.length} ứng viên được chọn
             </span>
             <Badge variant="outline">
-              {candidates.map(c => c.full_name).join(", ").slice(0, 50)}
+              {candidates
+                .map((c) => c.full_name)
+                .join(", ")
+                .slice(0, 50)}
               {candidates.length > 3 ? "..." : ""}
             </Badge>
           </div>
@@ -284,13 +309,19 @@ export function BulkEmailDialog({
           {/* Template Selection */}
           <div className="space-y-2">
             <Label htmlFor="template">Template Email *</Label>
-            <Select value={selectedTemplate} onValueChange={handleTemplateSelect}>
+            <Select
+              value={selectedTemplate}
+              onValueChange={handleTemplateSelect}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Chọn template email" />
               </SelectTrigger>
               <SelectContent>
                 {templates.map((template) => (
-                  <SelectItem key={template.template_code} value={template.template_code}>
+                  <SelectItem
+                    key={template.template_code}
+                    value={template.template_code}
+                  >
                     {template.template_name}
                   </SelectItem>
                 ))}
@@ -320,7 +351,8 @@ export function BulkEmailDialog({
               className="min-h-[120px]"
             />
             <div className="text-xs text-muted-foreground">
-              Variables có sẵn: {"{candidateName}"}, {"{position}"}, {"{companyName}"}, {"{contactPerson}"}
+              Variables có sẵn: {"{candidateName}"}, {"{position}"},{" "}
+              {"{companyName}"}, {"{contactPerson}"}
             </div>
           </div>
 
@@ -342,18 +374,22 @@ export function BulkEmailDialog({
               <div className="flex items-center justify-between">
                 <h4 className="font-medium">Kết quả gửi email</h4>
                 <div className="flex space-x-2">
-                  <Badge variant="default" className="bg-green-100 text-green-800">
+                  <Badge
+                    variant="default"
+                    className="bg-green-100 text-green-800"
+                  >
                     ✅ {successCount}
                   </Badge>
-                  <Badge variant="destructive">
-                    ❌ {failCount}
-                  </Badge>
+                  <Badge variant="destructive">❌ {failCount}</Badge>
                 </div>
               </div>
 
               <ScrollArea className="h-32 w-full border rounded-md p-2">
                 {sendResults.map((result, index) => (
-                  <div key={index} className="flex items-center justify-between py-1 text-sm">
+                  <div
+                    key={index}
+                    className="flex items-center justify-between py-1 text-sm"
+                  >
                     <span>{result.candidate.full_name}</span>
                     <div className="flex items-center space-x-1">
                       {result.success ? (
@@ -361,7 +397,11 @@ export function BulkEmailDialog({
                       ) : (
                         <XCircle className="h-4 w-4 text-red-500" />
                       )}
-                      <span className={result.success ? "text-green-600" : "text-red-600"}>
+                      <span
+                        className={
+                          result.success ? "text-green-600" : "text-red-600"
+                        }
+                      >
                         {result.message}
                       </span>
                     </div>
@@ -380,7 +420,12 @@ export function BulkEmailDialog({
           {!showResults && (
             <Button
               onClick={handleSendBulkEmails}
-              disabled={!selectedTemplate || !subject.trim() || !emailContent.trim() || isSending}
+              disabled={
+                !selectedTemplate ||
+                !subject.trim() ||
+                !emailContent.trim() ||
+                isSending
+              }
             >
               {isSending ? (
                 <>

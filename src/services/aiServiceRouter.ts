@@ -6,14 +6,14 @@
  * - API proxy (production/Vercel)
  */
 
-import { AIConfigService } from './aiConfigService';
+import { AIConfigService } from "./aiConfigService";
 
 const IS_PRODUCTION = import.meta.env.PROD;
-const USE_PROXY = import.meta.env.VITE_USE_AI_PROXY === 'true';
+const USE_PROXY = import.meta.env.VITE_USE_AI_PROXY === "true";
 
 export interface AIRequest {
   content: string;
-  format?: 'json' | 'text';
+  format?: "json" | "text";
   maxTokens?: number;
 }
 
@@ -41,24 +41,30 @@ export class AIServiceRouter {
   /**
    * Direct AI service call (no proxy)
    */
-  private static async makeDirectRequest(request: AIRequest): Promise<AIResponse> {
-    console.log('🎯 Using direct AI service (development mode)');
+  private static async makeDirectRequest(
+    request: AIRequest,
+  ): Promise<AIResponse> {
+    console.log("🎯 Using direct AI service (development mode)");
 
     // Get AI provider instance
     const provider = await AIConfigService.getProvider();
 
     if (!provider) {
-      throw new Error('No AI provider configured. Please configure in System Admin.');
+      throw new Error(
+        "No AI provider configured. Please configure in System Admin.",
+      );
     }
 
     // Get active provider info
     const activeProvider = await AIConfigService.getActiveProvider();
 
     if (!activeProvider) {
-      throw new Error('No active AI provider found');
+      throw new Error("No active AI provider found");
     }
 
-    console.log(`✅ Using provider: ${activeProvider.name} (${activeProvider.model})`);
+    console.log(
+      `✅ Using provider: ${activeProvider.name} (${activeProvider.model})`,
+    );
 
     // Call Google AI directly
     const result = await provider.generateContent(request.content);
@@ -66,59 +72,63 @@ export class AIServiceRouter {
     let text = response.text();
 
     // Parse JSON if requested
-    if (request.format === 'json') {
+    if (request.format === "json") {
       try {
         const jsonMatch = text.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
           text = JSON.parse(jsonMatch[0]);
         }
       } catch (e) {
-        console.warn('Failed to parse JSON response, keeping as text');
+        console.warn("Failed to parse JSON response, keeping as text");
       }
     }
 
     return {
-      text: typeof text === 'string' ? text : JSON.stringify(text),
+      text: typeof text === "string" ? text : JSON.stringify(text),
       model: activeProvider.model,
       provider: activeProvider.provider,
-      usage: { tokens: response.text().length }
+      usage: { tokens: response.text().length },
     };
   }
 
   /**
    * Proxy AI service call (via API endpoint)
    */
-  private static async makeProxyRequest(request: AIRequest): Promise<AIResponse> {
-    console.log('🌐 Using AI proxy (production mode)');
+  private static async makeProxyRequest(
+    request: AIRequest,
+  ): Promise<AIResponse> {
+    console.log("🌐 Using AI proxy (production mode)");
 
-    const response = await fetch('/api/ai/universal', {
-      method: 'POST',
+    const response = await fetch("/api/ai/universal", {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({
         content: request.content,
-        format: request.format || 'text',
-        maxTokens: request.maxTokens || 4096
+        format: request.format || "text",
+        maxTokens: request.maxTokens || 4096,
       }),
     });
 
     if (!response.ok) {
       const errorData = await response.json();
-      throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+      throw new Error(
+        errorData.error || `HTTP ${response.status}: ${response.statusText}`,
+      );
     }
 
     const data = await response.json();
 
     if (!data.success) {
-      throw new Error(data.error || 'AI request failed');
+      throw new Error(data.error || "AI request failed");
     }
 
     return {
       text: data.data.text,
       usage: data.data.usage,
       model: data.data.model,
-      provider: data.data.provider
+      provider: data.data.provider,
     };
   }
 

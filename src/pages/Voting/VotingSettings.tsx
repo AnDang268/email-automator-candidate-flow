@@ -1,6 +1,12 @@
 import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,17 +16,17 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
-import { 
-  Settings, 
-  Save, 
-  RotateCcw, 
-  Clock, 
-  Mail, 
-  Shield, 
-  Database, 
+import {
+  Settings,
+  Save,
+  RotateCcw,
+  Clock,
+  Mail,
+  Shield,
+  Database,
   ArrowLeft,
   AlertTriangle,
-  CheckCircle
+  CheckCircle,
 } from "lucide-react";
 // Removed unused useAuth import
 import { usePermissions } from "@/hooks/usePermissions";
@@ -57,22 +63,24 @@ const VotingSettings: React.FC = () => {
 
   // Local state for form
   const [isDirty, setIsDirty] = React.useState(false);
-  const [settings, setSettings] = React.useState<Partial<VotingSystemSettings>>({
-    contest_name: "Cuộc thi tài năng",
-    contest_description: "",
-    contest_start_date: "",
-    contest_end_date: "",
-    scoring_deadline: "",
-    allow_judge_comments: true,
-    show_partial_results: false,
-    require_all_criteria: true,
-    auto_send_reminders: true,
-    reminder_frequency_hours: 24,
-    max_score_per_criteria: 20,
-    email_notifications_enabled: true,
-    public_results_enabled: true,
-    judge_can_edit_scores: true,
-  });
+  const [settings, setSettings] = React.useState<Partial<VotingSystemSettings>>(
+    {
+      contest_name: "Cuộc thi tài năng",
+      contest_description: "",
+      contest_start_date: "",
+      contest_end_date: "",
+      scoring_deadline: "",
+      allow_judge_comments: true,
+      show_partial_results: false,
+      require_all_criteria: true,
+      auto_send_reminders: true,
+      reminder_frequency_hours: 24,
+      max_score_per_criteria: 20,
+      email_notifications_enabled: true,
+      public_results_enabled: true,
+      judge_can_edit_scores: true,
+    },
+  );
 
   // Fetch current settings
   const { data: currentSettings, isLoading } = useQuery({
@@ -82,13 +90,14 @@ const VotingSettings: React.FC = () => {
         .from("vote_system_settings")
         .select("*")
         .single();
-      
-      if (error && error.code !== 'PGRST116') { // Not found error
+
+      if (error && error.code !== "PGRST116") {
+        // Not found error
         throw error;
       }
-      
+
       return data;
-    }
+    },
   });
 
   // Initialize form with current settings
@@ -101,16 +110,19 @@ const VotingSettings: React.FC = () => {
   // Save settings mutation
   const saveSettingsMutation = useMutation({
     mutationFn: async (newSettings: Partial<VotingSystemSettings>) => {
-      const { error } = await supabase
-        .from("vote_system_settings")
-        .upsert([{
-          id: currentSettings?.id || "default",
-          ...newSettings,
-          updated_at: new Date().toISOString()
-        }], {
-          onConflict: 'id'
-        });
-      
+      const { error } = await supabase.from("vote_system_settings").upsert(
+        [
+          {
+            id: currentSettings?.id || "default",
+            ...newSettings,
+            updated_at: new Date().toISOString(),
+          },
+        ],
+        {
+          onConflict: "id",
+        },
+      );
+
       if (error) throw error;
     },
     onSuccess: () => {
@@ -119,13 +131,18 @@ const VotingSettings: React.FC = () => {
       setIsDirty(false);
     },
     onError: (error) => {
-      toast.error(`Lỗi lưu cài đặt: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
+      toast.error(
+        `Lỗi lưu cài đặt: ${error instanceof Error ? error.message : "Unknown error"}`,
+      );
+    },
   });
 
   // Handle input changes
-  const updateSetting = (key: keyof VotingSystemSettings, value: string | boolean | number) => {
-    setSettings(prev => ({ ...prev, [key]: value }));
+  const updateSetting = (
+    key: keyof VotingSystemSettings,
+    value: string | boolean | number,
+  ) => {
+    setSettings((prev) => ({ ...prev, [key]: value }));
     setIsDirty(true);
   };
 
@@ -182,20 +199,32 @@ const VotingSettings: React.FC = () => {
         <div className="container mx-auto px-4 py-6 max-w-6xl">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" asChild className="text-gray-700 hover:bg-gray-100">
+              <Button
+                variant="ghost"
+                size="sm"
+                asChild
+                className="text-gray-700 hover:bg-gray-100"
+              >
                 <Link to="/voting/admin">
                   <ArrowLeft className="w-4 h-4 mr-2" />
                   Quay lại
                 </Link>
               </Button>
               <div>
-                <h1 className="text-2xl font-bold" style={{color: '#970707'}}>Cài đặt hệ thống Voting</h1>
-                <p className="text-gray-600">Cấu hình tổng thể cho hệ thống chấm điểm</p>
+                <h1 className="text-2xl font-bold" style={{ color: "#970707" }}>
+                  Cài đặt hệ thống Voting
+                </h1>
+                <p className="text-gray-600">
+                  Cấu hình tổng thể cho hệ thống chấm điểm
+                </p>
               </div>
             </div>
             <div className="flex gap-2">
               {isDirty && (
-                <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
+                <Badge
+                  variant="secondary"
+                  className="bg-yellow-100 text-yellow-800"
+                >
                   Chưa lưu
                 </Badge>
               )}
@@ -235,7 +264,9 @@ const VotingSettings: React.FC = () => {
                 <Input
                   id="contest-name"
                   value={settings.contest_name || ""}
-                  onChange={(e) => updateSetting('contest_name', e.target.value)}
+                  onChange={(e) =>
+                    updateSetting("contest_name", e.target.value)
+                  }
                   disabled={!canEdit}
                   placeholder="VD: Cuộc thi tài năng 2024"
                 />
@@ -248,18 +279,25 @@ const VotingSettings: React.FC = () => {
                   min="1"
                   max="100"
                   value={settings.max_score_per_criteria || 20}
-                  onChange={(e) => updateSetting('max_score_per_criteria', parseInt(e.target.value))}
+                  onChange={(e) =>
+                    updateSetting(
+                      "max_score_per_criteria",
+                      parseInt(e.target.value),
+                    )
+                  }
                   disabled={!canEdit}
                 />
               </div>
             </div>
-            
+
             <div>
               <Label htmlFor="contest-description">Mô tả cuộc thi</Label>
               <Textarea
                 id="contest-description"
                 value={settings.contest_description || ""}
-                onChange={(e) => updateSetting('contest_description', e.target.value)}
+                onChange={(e) =>
+                  updateSetting("contest_description", e.target.value)
+                }
                 disabled={!canEdit}
                 placeholder="Mô tả chi tiết về cuộc thi, quy tắc, giải thưởng..."
                 rows={3}
@@ -287,7 +325,9 @@ const VotingSettings: React.FC = () => {
                   id="start-date"
                   type="datetime-local"
                   value={settings.contest_start_date || ""}
-                  onChange={(e) => updateSetting('contest_start_date', e.target.value)}
+                  onChange={(e) =>
+                    updateSetting("contest_start_date", e.target.value)
+                  }
                   disabled={!canEdit}
                 />
               </div>
@@ -297,7 +337,9 @@ const VotingSettings: React.FC = () => {
                   id="end-date"
                   type="datetime-local"
                   value={settings.contest_end_date || ""}
-                  onChange={(e) => updateSetting('contest_end_date', e.target.value)}
+                  onChange={(e) =>
+                    updateSetting("contest_end_date", e.target.value)
+                  }
                   disabled={!canEdit}
                 />
               </div>
@@ -307,7 +349,9 @@ const VotingSettings: React.FC = () => {
                   id="scoring-deadline"
                   type="datetime-local"
                   value={settings.scoring_deadline || ""}
-                  onChange={(e) => updateSetting('scoring_deadline', e.target.value)}
+                  onChange={(e) =>
+                    updateSetting("scoring_deadline", e.target.value)
+                  }
                   disabled={!canEdit}
                 />
               </div>
@@ -337,7 +381,9 @@ const VotingSettings: React.FC = () => {
                 </div>
                 <Switch
                   checked={settings.require_all_criteria}
-                  onCheckedChange={(checked) => updateSetting('require_all_criteria', checked)}
+                  onCheckedChange={(checked) =>
+                    updateSetting("require_all_criteria", checked)
+                  }
                   disabled={!canEdit}
                 />
               </div>
@@ -351,7 +397,9 @@ const VotingSettings: React.FC = () => {
                 </div>
                 <Switch
                   checked={settings.allow_judge_comments}
-                  onCheckedChange={(checked) => updateSetting('allow_judge_comments', checked)}
+                  onCheckedChange={(checked) =>
+                    updateSetting("allow_judge_comments", checked)
+                  }
                   disabled={!canEdit}
                 />
               </div>
@@ -365,7 +413,9 @@ const VotingSettings: React.FC = () => {
                 </div>
                 <Switch
                   checked={settings.judge_can_edit_scores}
-                  onCheckedChange={(checked) => updateSetting('judge_can_edit_scores', checked)}
+                  onCheckedChange={(checked) =>
+                    updateSetting("judge_can_edit_scores", checked)
+                  }
                   disabled={!canEdit}
                 />
               </div>
@@ -379,7 +429,9 @@ const VotingSettings: React.FC = () => {
                 </div>
                 <Switch
                   checked={settings.show_partial_results}
-                  onCheckedChange={(checked) => updateSetting('show_partial_results', checked)}
+                  onCheckedChange={(checked) =>
+                    updateSetting("show_partial_results", checked)
+                  }
                   disabled={!canEdit}
                 />
               </div>
@@ -409,7 +461,9 @@ const VotingSettings: React.FC = () => {
                 </div>
                 <Switch
                   checked={settings.email_notifications_enabled}
-                  onCheckedChange={(checked) => updateSetting('email_notifications_enabled', checked)}
+                  onCheckedChange={(checked) =>
+                    updateSetting("email_notifications_enabled", checked)
+                  }
                   disabled={!canEdit}
                 />
               </div>
@@ -423,7 +477,9 @@ const VotingSettings: React.FC = () => {
                 </div>
                 <Switch
                   checked={settings.auto_send_reminders}
-                  onCheckedChange={(checked) => updateSetting('auto_send_reminders', checked)}
+                  onCheckedChange={(checked) =>
+                    updateSetting("auto_send_reminders", checked)
+                  }
                   disabled={!canEdit}
                 />
               </div>
@@ -431,19 +487,27 @@ const VotingSettings: React.FC = () => {
 
             {settings.auto_send_reminders && (
               <div>
-                <Label htmlFor="reminder-frequency">Tần suất nhắc nhở (giờ)</Label>
+                <Label htmlFor="reminder-frequency">
+                  Tần suất nhắc nhở (giờ)
+                </Label>
                 <Input
                   id="reminder-frequency"
                   type="number"
                   min="1"
                   max="168"
                   value={settings.reminder_frequency_hours || 24}
-                  onChange={(e) => updateSetting('reminder_frequency_hours', parseInt(e.target.value))}
+                  onChange={(e) =>
+                    updateSetting(
+                      "reminder_frequency_hours",
+                      parseInt(e.target.value),
+                    )
+                  }
                   disabled={!canEdit}
                   className="w-32"
                 />
                 <p className="text-sm text-muted-foreground mt-1">
-                  Gửi email nhắc nhở mỗi {settings.reminder_frequency_hours || 24} giờ
+                  Gửi email nhắc nhở mỗi{" "}
+                  {settings.reminder_frequency_hours || 24} giờ
                 </p>
               </div>
             )}
@@ -471,7 +535,9 @@ const VotingSettings: React.FC = () => {
               </div>
               <Switch
                 checked={settings.public_results_enabled}
-                onCheckedChange={(checked) => updateSetting('public_results_enabled', checked)}
+                onCheckedChange={(checked) =>
+                  updateSetting("public_results_enabled", checked)
+                }
                 disabled={!canEdit}
               />
             </div>
@@ -488,7 +554,9 @@ const VotingSettings: React.FC = () => {
                     <CheckCircle className="w-4 h-4" />
                     <span className="text-sm">Cài đặt đã được lưu</span>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(currentSettings.updated_at).toLocaleString('vi-VN')}
+                      {new Date(currentSettings.updated_at).toLocaleString(
+                        "vi-VN",
+                      )}
                     </span>
                   </div>
                 ) : (
@@ -497,7 +565,7 @@ const VotingSettings: React.FC = () => {
                   </span>
                 )}
               </div>
-              
+
               <div className="flex gap-2">
                 <Button
                   variant="outline"
@@ -509,7 +577,9 @@ const VotingSettings: React.FC = () => {
                 </Button>
                 <Button
                   onClick={handleSave}
-                  disabled={!canEdit || !isDirty || saveSettingsMutation.isPending}
+                  disabled={
+                    !canEdit || !isDirty || saveSettingsMutation.isPending
+                  }
                 >
                   {saveSettingsMutation.isPending ? (
                     <>

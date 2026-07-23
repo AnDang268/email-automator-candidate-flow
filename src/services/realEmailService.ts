@@ -34,13 +34,13 @@ export class RealEmailService {
     }
 
     try {
-      const { data, error } = await supabase.rpc('get_email_config');
+      const { data, error } = await supabase.rpc("get_email_config");
 
       if (error || !data || data.length === 0) {
         console.warn("⚠️ Using fallback email config");
         this.emailConfig = {
           smtp_from_email: "nhansu@kienthanhtin.com",
-          smtp_from_name: APP_INFO.DEFAULT_FROM_NAME
+          smtp_from_name: APP_INFO.DEFAULT_FROM_NAME,
         };
       } else {
         this.emailConfig = data[0];
@@ -52,7 +52,7 @@ export class RealEmailService {
       console.error("❌ Error loading email config:", error);
       return {
         smtp_from_email: "nhansu@kienthanhtin.com",
-        smtp_from_name: APP_INFO.DEFAULT_FROM_NAME
+        smtp_from_name: APP_INFO.DEFAULT_FROM_NAME,
       };
     }
   }
@@ -69,23 +69,24 @@ export class RealEmailService {
         subject: payload.subject,
         hasHtml: !!payload.htmlContent,
         hasText: !!payload.textContent,
-        fromConfig: config.smtp_from_email
+        fromConfig: config.smtp_from_email,
       });
 
       // Use configured email backend API (Vercel /api in production, localhost:3001 in dev)
-      const backendUrl = import.meta.env.VITE_EMAIL_API_URL || 'http://localhost:3001';
+      const backendUrl =
+        import.meta.env.VITE_EMAIL_API_URL || "http://localhost:3001";
 
       const response = await fetch(`${backendUrl}/email`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           to: payload.to,
           subject: payload.subject,
           htmlContent: payload.htmlContent,
-          textContent: payload.textContent
-        })
+          textContent: payload.textContent,
+        }),
       });
 
       const data = await response.json();
@@ -95,7 +96,7 @@ export class RealEmailService {
         console.warn("❌ Nodemailer API error:", data?.message);
         return {
           success: false,
-          message: `Email failed: ${data?.message || 'Nodemailer API failed'}`
+          message: `Email failed: ${data?.message || "Nodemailer API failed"}`,
         };
       }
 
@@ -104,15 +105,14 @@ export class RealEmailService {
       return {
         success: true,
         message: data.message || "Email sent successfully",
-        messageId: data.messageId
+        messageId: data.messageId,
       };
-
     } catch (error) {
       console.error("❌ Error in RealEmailService:", error);
 
       return {
         success: false,
-        message: `Failed to send email: ${error instanceof Error ? error.message : 'Unknown error'}`
+        message: `Failed to send email: ${error instanceof Error ? error.message : "Unknown error"}`,
       };
     }
   }
@@ -125,7 +125,7 @@ export class RealEmailService {
     candidateName: string,
     subject: string,
     content: string,
-    templateCode?: string
+    templateCode?: string,
   ): Promise<RealEmailResult> {
     const config = await this.getEmailConfig();
 
@@ -138,16 +138,20 @@ export class RealEmailService {
     let htmlContent = content;
 
     // If content looks like plain text, convert to HTML with proper formatting
-    if (!content.includes('<html>') && !content.includes('<div') && !content.includes('<p>')) {
+    if (
+      !content.includes("<html>") &&
+      !content.includes("<div") &&
+      !content.includes("<p>")
+    ) {
       htmlContent = content
-        .replace(/\n{2,}/g, '</p><p>')  // Double newlines become paragraph breaks
-        .replace(/\n/g, '<br>')         // Single newlines become line breaks
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')  // Bold text
-        .replace(/_(.*?)_/g, '<em>$1</em>')  // Italic text
-        .replace(/^(.+)$/gm, '<p>$1</p>')  // Wrap in paragraphs
-        .replace(/<p><\/p>/g, '')  // Remove empty paragraphs
-        .replace(/<p>(<br>)+/g, '<p>')  // Clean up paragraph starts
-        .replace(/(<br>)+<\/p>/g, '</p>');  // Clean up paragraph ends
+        .replace(/\n{2,}/g, "</p><p>") // Double newlines become paragraph breaks
+        .replace(/\n/g, "<br>") // Single newlines become line breaks
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>") // Bold text
+        .replace(/_(.*?)_/g, "<em>$1</em>") // Italic text
+        .replace(/^(.+)$/gm, "<p>$1</p>") // Wrap in paragraphs
+        .replace(/<p><\/p>/g, "") // Remove empty paragraphs
+        .replace(/<p>(<br>)+/g, "<p>") // Clean up paragraph starts
+        .replace(/(<br>)+<\/p>/g, "</p>"); // Clean up paragraph ends
 
       // Wrap in basic HTML structure
       htmlContent = `
@@ -176,7 +180,7 @@ export class RealEmailService {
       subject,
       htmlLength: htmlContent.length,
       textLength: content.length,
-      templateCode
+      templateCode,
     });
 
     return this.sendEmail({
@@ -186,8 +190,8 @@ export class RealEmailService {
       textContent: content,
       from: {
         name: config.smtp_from_name || APP_INFO.DEFAULT_FROM_NAME,
-        email: config.smtp_from_email || "nhansu@kienthanhtin.com"
-      }
+        email: config.smtp_from_email || "nhansu@kienthanhtin.com",
+      },
     });
   }
 }

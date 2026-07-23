@@ -1,19 +1,19 @@
 /**
  * Wiki Post Views Tracking Service
- * 
+ *
  * Track which posts users have viewed to show "New" badges
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { BaseService } from './core/BaseService';
-import type { ServiceResult } from './core/interfaces';
+import { supabase } from "@/integrations/supabase/client";
+import { BaseService } from "./core/BaseService";
+import type { ServiceResult } from "./core/interfaces";
 
 export class WikiViewTrackingService extends BaseService {
   private static instance: WikiViewTrackingService;
-  private readonly SESSION_KEY = 'wiki_session_id';
+  private readonly SESSION_KEY = "wiki_session_id";
 
   constructor() {
-    super('WikiViewTrackingService');
+    super("WikiViewTrackingService");
   }
 
   static getInstance(): WikiViewTrackingService {
@@ -41,25 +41,28 @@ export class WikiViewTrackingService extends BaseService {
   async markAsViewed(postId: string): Promise<ServiceResult<void>> {
     return this.execute(
       async () => {
-        const { data: { user } } = await supabase.auth.getUser();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
         const sessionId = this.getSessionId();
 
-        const { error } = await supabase
-          .from('wiki_post_views')
-          .upsert({
+        const { error } = await supabase.from("wiki_post_views").upsert(
+          {
             post_id: postId,
             user_id: user?.id || null,
             session_id: !user ? sessionId : null,
-            viewed_at: new Date().toISOString()
-          }, {
-            onConflict: user ? 'post_id,user_id' : 'post_id,session_id',
-            ignoreDuplicates: true
-          });
+            viewed_at: new Date().toISOString(),
+          },
+          {
+            onConflict: user ? "post_id,user_id" : "post_id,session_id",
+            ignoreDuplicates: true,
+          },
+        );
 
         if (error) throw error;
       },
-      'markAsViewed',
-      { postId }
+      "markAsViewed",
+      { postId },
     );
   }
 
@@ -67,28 +70,25 @@ export class WikiViewTrackingService extends BaseService {
    * Get list of viewed post IDs for current user/session
    */
   async getViewedPostIds(): Promise<ServiceResult<string[]>> {
-    return this.execute(
-      async () => {
-        const { data: { user } } = await supabase.auth.getUser();
-        const sessionId = this.getSessionId();
+    return this.execute(async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const sessionId = this.getSessionId();
 
-        let query = supabase
-          .from('wiki_post_views')
-          .select('post_id');
+      let query = supabase.from("wiki_post_views").select("post_id");
 
-        if (user) {
-          query = query.eq('user_id', user.id);
-        } else {
-          query = query.eq('session_id', sessionId);
-        }
+      if (user) {
+        query = query.eq("user_id", user.id);
+      } else {
+        query = query.eq("session_id", sessionId);
+      }
 
-        const { data, error } = await query;
-        if (error) throw error;
+      const { data, error } = await query;
+      if (error) throw error;
 
-        return data?.map(v => v.post_id) || [];
-      },
-      'getViewedPostIds'
-    );
+      return data?.map((v) => v.post_id) || [];
+    }, "getViewedPostIds");
   }
 
   /**
@@ -97,19 +97,21 @@ export class WikiViewTrackingService extends BaseService {
   async hasViewed(postId: string): Promise<ServiceResult<boolean>> {
     return this.execute(
       async () => {
-        const { data: { user } } = await supabase.auth.getUser();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
         const sessionId = this.getSessionId();
 
         let query = supabase
-          .from('wiki_post_views')
-          .select('id')
-          .eq('post_id', postId)
+          .from("wiki_post_views")
+          .select("id")
+          .eq("post_id", postId)
           .limit(1);
 
         if (user) {
-          query = query.eq('user_id', user.id);
+          query = query.eq("user_id", user.id);
         } else {
-          query = query.eq('session_id', sessionId);
+          query = query.eq("session_id", sessionId);
         }
 
         const { data, error } = await query;
@@ -117,8 +119,8 @@ export class WikiViewTrackingService extends BaseService {
 
         return (data?.length || 0) > 0;
       },
-      'hasViewed',
-      { postId }
+      "hasViewed",
+      { postId },
     );
   }
 
@@ -126,28 +128,25 @@ export class WikiViewTrackingService extends BaseService {
    * Clear all view history for current user/session
    */
   async clearViewHistory(): Promise<ServiceResult<number>> {
-    return this.execute(
-      async () => {
-        const { data: { user } } = await supabase.auth.getUser();
-        const sessionId = this.getSessionId();
+    return this.execute(async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const sessionId = this.getSessionId();
 
-        let query = supabase
-          .from('wiki_post_views')
-          .delete();
+      let query = supabase.from("wiki_post_views").delete();
 
-        if (user) {
-          query = query.eq('user_id', user.id);
-        } else {
-          query = query.eq('session_id', sessionId);
-        }
+      if (user) {
+        query = query.eq("user_id", user.id);
+      } else {
+        query = query.eq("session_id", sessionId);
+      }
 
-        const { data, error } = await query;
-        if (error) throw error;
+      const { data, error } = await query;
+      if (error) throw error;
 
-        return data?.length || 0;
-      },
-      'clearViewHistory'
-    );
+      return data?.length || 0;
+    }, "clearViewHistory");
   }
 
   /**
@@ -157,16 +156,16 @@ export class WikiViewTrackingService extends BaseService {
     return this.execute(
       async () => {
         const { count, error } = await supabase
-          .from('wiki_post_views')
-          .select('id', { count: 'exact', head: true })
-          .eq('post_id', postId);
+          .from("wiki_post_views")
+          .select("id", { count: "exact", head: true })
+          .eq("post_id", postId);
 
         if (error) throw error;
 
         return count || 0;
       },
-      'getPostViewCount',
-      { postId }
+      "getPostViewCount",
+      { postId },
     );
   }
 }

@@ -72,24 +72,24 @@ interface UserPermissionOverrideDialogProps {
   onPermissionsChanged?: () => void;
 }
 
-export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialogProps> = ({
-  userId,
-  userEmail,
-  open,
-  onOpenChange,
-  onPermissionsChanged,
-}) => {
+export const UserPermissionOverrideDialog: React.FC<
+  UserPermissionOverrideDialogProps
+> = ({ userId, userEmail, open, onOpenChange, onPermissionsChanged }) => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [overrides, setOverrides] = useState<UserPermissionOverride[]>([]);
   const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
-  const [filteredPermissions, setFilteredPermissions] = useState<Permission[]>([]);
+  const [filteredPermissions, setFilteredPermissions] = useState<Permission[]>(
+    [],
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedModule, setSelectedModule] = useState<string>("all");
 
   // Form state for adding new permissions
   const [showAddForm, setShowAddForm] = useState(false);
-  const [selectedPermissions, setSelectedPermissions] = useState<Set<string>>(new Set());
+  const [selectedPermissions, setSelectedPermissions] = useState<Set<string>>(
+    new Set(),
+  );
   const [grantPermission, setGrantPermission] = useState(true);
   const [reason, setReason] = useState("");
   const [expiryDays, setExpiryDays] = useState<string>("");
@@ -107,7 +107,7 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
 
   const selectAllFiltered = () => {
     const newSet = new Set(selectedPermissions); // Keep existing
-    filteredPermissions.forEach(p => newSet.add(p.code));
+    filteredPermissions.forEach((p) => newSet.add(p.code));
     setSelectedPermissions(newSet);
   };
 
@@ -115,7 +115,7 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
     const newSet = new Set(selectedPermissions); // Keep existing other than filtered? Or just clear?
     // User expects to clear selection from current view usually, or clear all?
     // Let's clear filtered items.
-    filteredPermissions.forEach(p => newSet.delete(p.code));
+    filteredPermissions.forEach((p) => newSet.delete(p.code));
     setSelectedPermissions(newSet);
   };
 
@@ -125,9 +125,12 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
       setLoading(true);
       console.log("🔍 Loading overrides for user:", userId);
 
-      const { data, error } = await supabase.rpc("get_user_permission_overrides", {
-        p_user_id: userId,
-      });
+      const { data, error } = await supabase.rpc(
+        "get_user_permission_overrides",
+        {
+          p_user_id: userId,
+        },
+      );
 
       if (error) {
         console.error("❌ RPC Error:", error);
@@ -140,7 +143,10 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
       console.error("Error loading permission overrides:", error);
       toast({
         title: "Lỗi",
-        description: error.message || error.details || "Không thể tải danh sách quyền cá nhân",
+        description:
+          error.message ||
+          error.details ||
+          "Không thể tải danh sách quyền cá nhân",
         variant: "destructive",
       });
     } finally {
@@ -159,8 +165,10 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
         (data || []).map((p: any) => ({
           ...p,
           // Fix for permissions with missing module (like mobile_scanner if not updated in DB)
-          module: p.module || (p.code === 'mobile_scanner' ? 'mobile_scanner' : 'system')
-        }))
+          module:
+            p.module ||
+            (p.code === "mobile_scanner" ? "mobile_scanner" : "system"),
+        })),
       );
       setFilteredPermissions(data || []);
     } catch (error) {
@@ -188,7 +196,7 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
         (p) =>
           p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           p.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          p.path.toLowerCase().includes(searchQuery.toLowerCase())
+          p.path.toLowerCase().includes(searchQuery.toLowerCase()),
       );
     }
 
@@ -196,7 +204,9 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
   }, [searchQuery, selectedModule, allPermissions]);
 
   // Get unique modules
-  const modules = Array.from(new Set(allPermissions.map((p) => p.module))).sort();
+  const modules = Array.from(
+    new Set(allPermissions.map((p) => p.module)),
+  ).sort();
 
   useEffect(() => {
     if (open) {
@@ -254,7 +264,7 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
       if (successCount > 0) {
         toast({
           title: "Thành công",
-          description: `Đã cập nhật ${successCount} quyền. ${failCount > 0 ? `(${failCount} thất bại)` : ''}`,
+          description: `Đã cập nhật ${successCount} quyền. ${failCount > 0 ? `(${failCount} thất bại)` : ""}`,
         });
 
         // Reset form
@@ -277,7 +287,10 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
       console.error("Error granting permission:", error);
 
       // Check if it's a network/connection error
-      if (error?.message?.includes("Failed to fetch") || error?.message?.includes("NetworkError")) {
+      if (
+        error?.message?.includes("Failed to fetch") ||
+        error?.message?.includes("NetworkError")
+      ) {
         toast({
           title: "Lỗi kết nối",
           description: "Lỗi kết nối database. Vui lòng thử lại sau.",
@@ -300,10 +313,13 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
     try {
       setLoading(true);
 
-      const { data, error } = await supabase.rpc("remove_user_permission_override", {
-        p_user_id: userId,
-        p_permission_code: permissionCode,
-      });
+      const { data, error } = await supabase.rpc(
+        "remove_user_permission_override",
+        {
+          p_user_id: userId,
+          p_permission_code: permissionCode,
+        },
+      );
 
       if (error) throw error;
 
@@ -420,7 +436,9 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
                       <TableRow key={override.permission_code}>
                         <TableCell>
                           <div>
-                            <div className="font-medium">{override.permission_name}</div>
+                            <div className="font-medium">
+                              {override.permission_name}
+                            </div>
                             <div className="text-xs text-muted-foreground">
                               {override.permission_code}
                             </div>
@@ -430,29 +448,42 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
                           <Badge variant="outline">
                             {(() => {
                               // Try to find in allPermissions which has patched module logic
-                              const perm = allPermissions.find(p => p.code === override.permission_code);
+                              const perm = allPermissions.find(
+                                (p) => p.code === override.permission_code,
+                              );
                               if (perm && perm.module) return perm.module;
 
                               // Fallback to path
-                              if (override.permission_path) return override.permission_path.split(".")[0];
+                              if (override.permission_path)
+                                return override.permission_path.split(".")[0];
 
                               // Special case for root items usually
-                              return override.permission_code === 'mobile_scanner' ? 'mobile_scanner' : 'N/A';
+                              return override.permission_code ===
+                                "mobile_scanner"
+                                ? "mobile_scanner"
+                                : "N/A";
                             })()}
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          {getPermissionBadge(override.granted, override.is_expired)}
+                          {getPermissionBadge(
+                            override.granted,
+                            override.is_expired,
+                          )}
                         </TableCell>
                         <TableCell className="text-sm">
                           {override.granted_by_email || "N/A"}
                         </TableCell>
                         <TableCell className="text-sm">
-                          {new Date(override.granted_at).toLocaleDateString("vi-VN")}
+                          {new Date(override.granted_at).toLocaleDateString(
+                            "vi-VN",
+                          )}
                         </TableCell>
                         <TableCell className="text-sm">
                           {override.expires_at
-                            ? new Date(override.expires_at).toLocaleDateString("vi-VN")
+                            ? new Date(override.expires_at).toLocaleDateString(
+                                "vi-VN",
+                              )
                             : "Vĩnh viễn"}
                         </TableCell>
                         <TableCell className="text-sm max-w-xs truncate">
@@ -462,7 +493,9 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleRemoveOverride(override.permission_code)}
+                            onClick={() =>
+                              handleRemoveOverride(override.permission_code)
+                            }
                             disabled={loading}
                           >
                             <Trash2 className="h-4 w-4 text-red-500" />
@@ -479,7 +512,9 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
           <TabsContent value="add" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Cấp quyền mới cho user</CardTitle>
+                <CardTitle className="text-base">
+                  Cấp quyền mới cho user
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 flex flex-col h-[600px]">
                 {/* Search and filter */}
@@ -494,7 +529,10 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
                   </div>
                   <div className="space-y-2">
                     <Label>Lọc theo module</Label>
-                    <Select value={selectedModule} onValueChange={setSelectedModule}>
+                    <Select
+                      value={selectedModule}
+                      onValueChange={setSelectedModule}
+                    >
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
@@ -513,34 +551,71 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
                 {/* Permission Selection List */}
                 <div className="flex-1 flex flex-col min-h-0 border rounded-md">
                   <div className="p-2 border-b bg-muted/50 flex justify-between items-center">
-                    <span className="text-sm font-medium">{filteredPermissions.length} permissions</span>
+                    <span className="text-sm font-medium">
+                      {filteredPermissions.length} permissions
+                    </span>
                     <div className="space-x-2">
-                      <Button variant="ghost" size="sm" onClick={selectAllFiltered} className="h-7 text-xs">Chọn tất cả</Button>
-                      <Button variant="ghost" size="sm" onClick={deselectAllFiltered} className="h-7 text-xs">Bỏ chọn</Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={selectAllFiltered}
+                        className="h-7 text-xs"
+                      >
+                        Chọn tất cả
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={deselectAllFiltered}
+                        className="h-7 text-xs"
+                      >
+                        Bỏ chọn
+                      </Button>
                     </div>
                   </div>
                   <div className="flex-1 overflow-y-auto p-2 space-y-1">
                     {filteredPermissions.map((perm) => {
                       const isSelected = selectedPermissions.has(perm.code);
                       // Check if already granted in current overrides to possibly disable or mark
-                      const isAlreadyGranted = overrides.some(o => o.permission_code === perm.code && o.granted && !o.is_expired);
+                      const isAlreadyGranted = overrides.some(
+                        (o) =>
+                          o.permission_code === perm.code &&
+                          o.granted &&
+                          !o.is_expired,
+                      );
 
                       return (
                         <div
                           key={perm.code}
-                          className={`flex items-center space-x-3 p-2 rounded hover:bg-slate-100 cursor-pointer ${isSelected ? 'bg-blue-50' : ''}`}
+                          className={`flex items-center space-x-3 p-2 rounded hover:bg-slate-100 cursor-pointer ${isSelected ? "bg-blue-50" : ""}`}
                           onClick={() => togglePermissionSelection(perm.code)}
                         >
-                          <div className={`w-4 h-4 border rounded flex items-center justify-center ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'}`}>
+                          <div
+                            className={`w-4 h-4 border rounded flex items-center justify-center ${isSelected ? "bg-blue-600 border-blue-600 text-white" : "border-gray-300"}`}
+                          >
                             {isSelected && <CheckCircle2 className="w-3 h-3" />}
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
-                              <span className="font-medium text-sm">{perm.name}</span>
-                              {isAlreadyGranted && <Badge variant="outline" className="text-[10px] bg-green-50 text-green-700">Đã có</Badge>}
+                              <span className="font-medium text-sm">
+                                {perm.name}
+                              </span>
+                              {isAlreadyGranted && (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] bg-green-50 text-green-700"
+                                >
+                                  Đã có
+                                </Badge>
+                              )}
                             </div>
                             <div className="text-xs text-muted-foreground flex gap-2">
-                              <Badge variant="secondary" className="text-[10px] h-4 px-1">{perm.module}</Badge>
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] h-4 px-1"
+                              >
+                                {perm.module}
+                              </Badge>
                               <span>{perm.code}</span>
                             </div>
                           </div>
@@ -562,9 +637,13 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
                   />
                   <Label htmlFor="grant-mode">
                     {grantPermission ? (
-                      <span className="text-green-600 font-medium">✓ Cấp quyền</span>
+                      <span className="text-green-600 font-medium">
+                        ✓ Cấp quyền
+                      </span>
                     ) : (
-                      <span className="text-red-600 font-medium">✗ Thu hồi quyền</span>
+                      <span className="text-red-600 font-medium">
+                        ✗ Thu hồi quyền
+                      </span>
                     )}
                   </Label>
                 </div>
@@ -602,7 +681,10 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
                   >
                     Xóa form
                   </Button>
-                  <Button onClick={handleGrantPermission} disabled={loading || selectedPermissions.size === 0}>
+                  <Button
+                    onClick={handleGrantPermission}
+                    disabled={loading || selectedPermissions.size === 0}
+                  >
                     <Plus className="h-4 w-4 mr-2" />
                     Thực hiện ({selectedPermissions.size})
                   </Button>

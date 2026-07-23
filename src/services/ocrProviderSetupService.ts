@@ -1,14 +1,13 @@
 /**
  * 🔧 OCR Provider Setup Service
- * 
+ *
  * Creates default OCR provider configs and instances in the database
  * Runs programmatically without needing database migrations
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from "@/integrations/supabase/client";
 
 export class OCRProviderSetupService {
-  
   /**
    * Setup default OCR provider configurations
    */
@@ -19,192 +18,264 @@ export class OCRProviderSetupService {
     error?: string;
   }> {
     try {
-      console.log('🔧 Setting up default OCR providers...');
-      
+      console.log("🔧 Setting up default OCR providers...");
+
       let createdCount = 0;
-      
+
       // Default provider configurations
       const defaultProviders = [
         {
-          provider_id: 'tesseract',
-          provider_name: 'Tesseract.js',
-          display_name: 'Tesseract OCR (Free)',
-          description: 'Client-side OCR using Tesseract.js engine. Completely free with no API limits.',
-          handler_class: 'TesseractHandler',
-          handler_method: 'execute',
+          provider_id: "tesseract",
+          provider_name: "Tesseract.js",
+          display_name: "Tesseract OCR (Free)",
+          description:
+            "Client-side OCR using Tesseract.js engine. Completely free with no API limits.",
+          handler_class: "TesseractHandler",
+          handler_method: "execute",
           required_fields: [],
           config_schema: {
-            language: { type: 'string', enum: ['eng', 'vie', 'auto'], default: 'eng' },
-            psm: { type: 'number', default: 3 },
-            oem: { type: 'number', default: 3 }
+            language: {
+              type: "string",
+              enum: ["eng", "vie", "auto"],
+              default: "eng",
+            },
+            psm: { type: "number", default: 3 },
+            oem: { type: "number", default: 3 },
           },
-          default_config: { language: 'eng', psm: 3, oem: 3 },
+          default_config: { language: "eng", psm: 3, oem: 3 },
           enabled: true,
           is_default: true,
           priority: 1,
-          supported_formats: ['image/jpeg', 'image/png', 'image/webp', 'image/bmp', 'application/pdf'],
+          supported_formats: [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/bmp",
+            "application/pdf",
+          ],
           max_file_size_mb: 10,
-          pricing_model: 'free',
+          pricing_model: "free",
           supports_ai_analysis: true,
           ai_confidence_threshold: 0.7,
-          version: '5.0.0',
-          documentation_url: 'https://tesseract.projectnaptha.com/'
+          version: "5.0.0",
+          documentation_url: "https://tesseract.projectnaptha.com/",
         },
         {
-          provider_id: 'compdf',
-          provider_name: 'CompDF API',
-          display_name: 'CompDF OCR (High Quality)',
-          description: 'Professional OCR service with high accuracy for documents and images.',
-          handler_class: 'CompDFHandler',
-          handler_method: 'execute',
-          required_fields: ['public_key', 'secret_key'],
+          provider_id: "compdf",
+          provider_name: "CompDF API",
+          display_name: "CompDF OCR (High Quality)",
+          description:
+            "Professional OCR service with high accuracy for documents and images.",
+          handler_class: "CompDFHandler",
+          handler_method: "execute",
+          required_fields: ["public_key", "secret_key"],
           config_schema: {
-            public_key: { type: 'string', required: true },
-            secret_key: { type: 'string', required: true },
-            language: { type: 'string', enum: ['eng', 'vie', 'auto'], default: 'auto' },
-            output_format: { type: 'string', enum: ['text', 'pdf', 'docx'], default: 'text' }
+            public_key: { type: "string", required: true },
+            secret_key: { type: "string", required: true },
+            language: {
+              type: "string",
+              enum: ["eng", "vie", "auto"],
+              default: "auto",
+            },
+            output_format: {
+              type: "string",
+              enum: ["text", "pdf", "docx"],
+              default: "text",
+            },
           },
-          default_config: { language: 'auto', output_format: 'text', dpi: 300 },
+          default_config: { language: "auto", output_format: "text", dpi: 300 },
           enabled: true,
           is_default: false,
           priority: 2,
-          supported_formats: ['image/jpeg', 'image/png', 'image/webp', 'image/bmp', 'application/pdf'],
+          supported_formats: [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/bmp",
+            "application/pdf",
+          ],
           max_file_size_mb: 50,
-          pricing_model: 'paid',
+          pricing_model: "paid",
           supports_ai_analysis: true,
           ai_confidence_threshold: 0.8,
-          version: '1.0.0',
-          documentation_url: 'https://developer.compdf.com/ocr'
+          version: "1.0.0",
+          documentation_url: "https://developer.compdf.com/ocr",
         },
         {
-          provider_id: 'ocr_space',
-          provider_name: 'OCR.space API',
-          display_name: 'OCR.space (Freemium)',
-          description: 'OCR.space API with free tier and paid plans for higher limits.',
-          handler_class: 'OCRSpaceHandler',
-          handler_method: 'execute',
-          required_fields: ['api_key'],
+          provider_id: "ocr_space",
+          provider_name: "OCR.space API",
+          display_name: "OCR.space (Freemium)",
+          description:
+            "OCR.space API with free tier and paid plans for higher limits.",
+          handler_class: "OCRSpaceHandler",
+          handler_method: "execute",
+          required_fields: ["api_key"],
           config_schema: {
-            api_key: { type: 'string', required: true },
-            language: { type: 'string', enum: ['eng', 'vie'], default: 'eng' },
-            scale: { type: 'boolean', default: true },
-            isTable: { type: 'boolean', default: false }
+            api_key: { type: "string", required: true },
+            language: { type: "string", enum: ["eng", "vie"], default: "eng" },
+            scale: { type: "boolean", default: true },
+            isTable: { type: "boolean", default: false },
           },
-          default_config: { language: 'eng', scale: true, isTable: false, OCREngine: 2 },
+          default_config: {
+            language: "eng",
+            scale: true,
+            isTable: false,
+            OCREngine: 2,
+          },
           enabled: true,
           is_default: false,
           priority: 3,
-          supported_formats: ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp', 'application/pdf'],
+          supported_formats: [
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "image/bmp",
+            "application/pdf",
+          ],
           max_file_size_mb: 1,
-          pricing_model: 'freemium',
+          pricing_model: "freemium",
           supports_ai_analysis: true,
           ai_confidence_threshold: 0.75,
-          version: '3.50',
-          documentation_url: 'https://ocr.space/ocrapi'
+          version: "3.50",
+          documentation_url: "https://ocr.space/ocrapi",
         },
         {
-          provider_id: 'google_vision',
-          provider_name: 'Google Cloud Vision',
-          display_name: 'Google Vision API (Premium)',
-          description: 'Google Cloud Vision API with highest accuracy and advanced features.',
-          handler_class: 'GoogleVisionHandler',
-          handler_method: 'execute',
-          required_fields: ['api_key'],
+          provider_id: "google_vision",
+          provider_name: "Google Cloud Vision",
+          display_name: "Google Vision API (Premium)",
+          description:
+            "Google Cloud Vision API with highest accuracy and advanced features.",
+          handler_class: "GoogleVisionHandler",
+          handler_method: "execute",
+          required_fields: ["api_key"],
           config_schema: {
-            api_key: { type: 'string', required: true },
-            language_hints: { type: 'array', items: { type: 'string' }, default: ['en', 'vi'] },
-            model_type: { type: 'string', enum: ['builtin/stable', 'builtin/latest'], default: 'builtin/stable' }
+            api_key: { type: "string", required: true },
+            language_hints: {
+              type: "array",
+              items: { type: "string" },
+              default: ["en", "vi"],
+            },
+            model_type: {
+              type: "string",
+              enum: ["builtin/stable", "builtin/latest"],
+              default: "builtin/stable",
+            },
           },
-          default_config: { language_hints: ['en', 'vi'], model_type: 'builtin/stable' },
+          default_config: {
+            language_hints: ["en", "vi"],
+            model_type: "builtin/stable",
+          },
           enabled: true,
           is_default: false,
           priority: 4,
-          supported_formats: ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp', 'application/pdf'],
+          supported_formats: [
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "image/bmp",
+            "application/pdf",
+          ],
           max_file_size_mb: 20,
-          pricing_model: 'paid',
+          pricing_model: "paid",
           supports_ai_analysis: true,
           ai_confidence_threshold: 0.9,
-          version: '1.0.0',
-          documentation_url: 'https://cloud.google.com/vision/docs/ocr'
-        }
+          version: "1.0.0",
+          documentation_url: "https://cloud.google.com/vision/docs/ocr",
+        },
       ];
-      
+
       // Insert provider configs
       for (const providerData of defaultProviders) {
         try {
           const { data: existing } = await supabase
-            .from('ocr_provider_configs')
-            .select('id')
-            .eq('provider_id', providerData.provider_id)
+            .from("ocr_provider_configs")
+            .select("id")
+            .eq("provider_id", providerData.provider_id)
             .maybeSingle();
-          
+
           if (existing) {
-            console.log(`✅ Provider ${providerData.provider_id} already exists, skipping`);
+            console.log(
+              `✅ Provider ${providerData.provider_id} already exists, skipping`,
+            );
             continue;
           }
-          
+
           const { data, error } = await supabase
-            .from('ocr_provider_configs')
+            .from("ocr_provider_configs")
             .insert([providerData])
-            .select('id')
+            .select("id")
             .single();
-          
+
           if (error) {
-            console.error(`❌ Failed to create provider ${providerData.provider_id}:`, error);
+            console.error(
+              `❌ Failed to create provider ${providerData.provider_id}:`,
+              error,
+            );
             continue;
           }
-          
-          console.log(`✅ Created provider config: ${providerData.display_name}`);
+
+          console.log(
+            `✅ Created provider config: ${providerData.display_name}`,
+          );
           createdCount++;
-          
+
           // Create default instances for specific providers
-          if (providerData.provider_id === 'tesseract') {
-            await this.createDefaultInstance(data.id, 'tesseract', {
-              instance_name: 'Tesseract Free OCR',
-              instance_description: 'Default free OCR using Tesseract.js engine',
-              config_data: { language: 'eng', psm: 3, oem: 3 },
+          if (providerData.provider_id === "tesseract") {
+            await this.createDefaultInstance(data.id, "tesseract", {
+              instance_name: "Tesseract Free OCR",
+              instance_description:
+                "Default free OCR using Tesseract.js engine",
+              config_data: { language: "eng", psm: 3, oem: 3 },
               credentials: {},
               enabled: true,
-              is_default: true
+              is_default: true,
             });
           }
-          
-          if (providerData.provider_id === 'compdf') {
-            await this.createDefaultInstance(data.id, 'compdf', {
-              instance_name: 'CompDF Production',
-              instance_description: 'Default CompDF instance with provided API credentials',
-              config_data: { language: 'auto', output_format: 'text', dpi: 300 },
+
+          if (providerData.provider_id === "compdf") {
+            await this.createDefaultInstance(data.id, "compdf", {
+              instance_name: "CompDF Production",
+              instance_description:
+                "Default CompDF instance with provided API credentials",
+              config_data: {
+                language: "auto",
+                output_format: "text",
+                dpi: 300,
+              },
               credentials: {
-                public_key: 'public_key_7fd99d98a54df65927b703cdbd8dbd33',
-                secret_key: 'secret_key_235318f80cbc0e79fc8a3eb605806c8a'
+                public_key: "public_key_7fd99d98a54df65927b703cdbd8dbd33",
+                secret_key: "secret_key_235318f80cbc0e79fc8a3eb605806c8a",
               },
               enabled: true,
-              is_default: false
+              is_default: false,
             });
           }
-          
         } catch (error) {
-          console.error(`❌ Error setting up provider ${providerData.provider_id}:`, error);
+          console.error(
+            `❌ Error setting up provider ${providerData.provider_id}:`,
+            error,
+          );
         }
       }
-      
+
       return {
         success: true,
         message: `Successfully setup ${createdCount} OCR providers`,
-        created: createdCount
+        created: createdCount,
       };
-      
     } catch (error: any) {
-      console.error('❌ Failed to setup default providers:', error);
+      console.error("❌ Failed to setup default providers:", error);
       return {
         success: false,
-        message: 'Failed to setup OCR providers',
+        message: "Failed to setup OCR providers",
         created: 0,
-        error: error?.message || 'Unknown error'
+        error: error?.message || "Unknown error",
       };
     }
   }
-  
+
   /**
    * Create default instance for a provider
    */
@@ -218,12 +289,11 @@ export class OCRProviderSetupService {
       credentials: Record<string, any>;
       enabled: boolean;
       is_default: boolean;
-    }
+    },
   ) {
     try {
-      const { error } = await supabase
-        .from('ocr_instance_configs')
-        .insert([{
+      const { error } = await supabase.from("ocr_instance_configs").insert([
+        {
           provider_config_id: providerConfigId,
           instance_name: instanceData.instance_name,
           instance_description: instanceData.instance_description,
@@ -236,22 +306,24 @@ export class OCRProviderSetupService {
           successful_requests: 0,
           failed_requests: 0,
           use_ai_analysis: true,
-          ai_provider: 'gemini',
-          ai_model: 'gemini-1.5-flash',
-          ai_confidence_threshold: 0.8
-        }]);
-      
+          ai_provider: "gemini",
+          ai_model: "gemini-1.5-flash",
+          ai_confidence_threshold: 0.8,
+        },
+      ]);
+
       if (error) {
         console.error(`❌ Failed to create instance for ${providerId}:`, error);
       } else {
-        console.log(`✅ Created default instance: ${instanceData.instance_name}`);
+        console.log(
+          `✅ Created default instance: ${instanceData.instance_name}`,
+        );
       }
-      
     } catch (error) {
       console.error(`❌ Error creating instance for ${providerId}:`, error);
     }
   }
-  
+
   /**
    * Create database tables if they don't exist
    */
@@ -261,10 +333,10 @@ export class OCRProviderSetupService {
     error?: string;
   }> {
     try {
-      console.log('🔧 Checking OCR database tables...');
-      
+      console.log("🔧 Checking OCR database tables...");
+
       // Create ocr_provider_configs table
-      await supabase.rpc('exec_sql', {
+      await supabase.rpc("exec_sql", {
         sql: `
           CREATE TABLE IF NOT EXISTS ocr_provider_configs (
             id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -295,11 +367,11 @@ export class OCRProviderSetupService {
             created_at timestamptz DEFAULT now(),
             updated_at timestamptz DEFAULT now()
           );
-        `
+        `,
       });
-      
+
       // Create ocr_instance_configs table
-      await supabase.rpc('exec_sql', {
+      await supabase.rpc("exec_sql", {
         sql: `
           CREATE TABLE IF NOT EXISTS ocr_instance_configs (
             id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -325,11 +397,11 @@ export class OCRProviderSetupService {
             updated_at timestamptz DEFAULT now(),
             created_by uuid REFERENCES auth.users(id)
           );
-        `
+        `,
       });
-      
+
       // Create indexes
-      await supabase.rpc('exec_sql', {
+      await supabase.rpc("exec_sql", {
         sql: `
           CREATE INDEX IF NOT EXISTS idx_ocr_provider_configs_provider_id ON ocr_provider_configs(provider_id);
           CREATE INDEX IF NOT EXISTS idx_ocr_provider_configs_enabled ON ocr_provider_configs(enabled);
@@ -337,26 +409,25 @@ export class OCRProviderSetupService {
           CREATE INDEX IF NOT EXISTS idx_ocr_instance_configs_provider_id ON ocr_instance_configs(provider_config_id);
           CREATE INDEX IF NOT EXISTS idx_ocr_instance_configs_enabled ON ocr_instance_configs(enabled);
           CREATE INDEX IF NOT EXISTS idx_ocr_instance_configs_default ON ocr_instance_configs(is_default);
-        `
+        `,
       });
-      
-      console.log('✅ OCR database tables verified/created');
-      
+
+      console.log("✅ OCR database tables verified/created");
+
       return {
         success: true,
-        message: 'OCR database tables ready'
+        message: "OCR database tables ready",
       };
-      
     } catch (error: any) {
-      console.error('❌ Failed to create OCR tables:', error);
+      console.error("❌ Failed to create OCR tables:", error);
       return {
         success: false,
-        message: 'Failed to create database tables',
-        error: error?.message || 'Unknown error'
+        message: "Failed to create database tables",
+        error: error?.message || "Unknown error",
       };
     }
   }
-  
+
   /**
    * Complete OCR system initialization
    */
@@ -371,51 +442,53 @@ export class OCRProviderSetupService {
     error?: string;
   }> {
     try {
-      console.log('🚀 Initializing complete OCR system...');
-      
+      console.log("🚀 Initializing complete OCR system...");
+
       // Step 1: Create tables
       const tablesResult = await this.createTablesIfNeeded();
       if (!tablesResult.success) {
         return {
           success: false,
-          message: 'Failed to create database tables',
+          message: "Failed to create database tables",
           details: {
             tablesCreated: false,
             providersSetup: false,
-            migrationCompleted: false
+            migrationCompleted: false,
           },
-          error: tablesResult.error
+          error: tablesResult.error,
         };
       }
-      
+
       // Step 2: Setup providers
       const providersResult = await this.setupDefaultProviders();
-      
+
       // Step 3: Auto-migrate if needed
-      const { AutoOCRMigrationService } = await import('./autoOCRMigrationService');
+      const { AutoOCRMigrationService } = await import(
+        "./autoOCRMigrationService"
+      );
       const migrationResult = await AutoOCRMigrationService.autoMigrate();
-      
+
       return {
         success: true,
-        message: 'OCR system initialized successfully',
+        message: "OCR system initialized successfully",
         details: {
           tablesCreated: tablesResult.success,
           providersSetup: providersResult.success,
-          migrationCompleted: migrationResult.success && migrationResult.migrated
-        }
+          migrationCompleted:
+            migrationResult.success && migrationResult.migrated,
+        },
       };
-      
     } catch (error: any) {
-      console.error('❌ Failed to initialize OCR system:', error);
+      console.error("❌ Failed to initialize OCR system:", error);
       return {
         success: false,
-        message: 'OCR system initialization failed',
+        message: "OCR system initialization failed",
         details: {
           tablesCreated: false,
           providersSetup: false,
-          migrationCompleted: false
+          migrationCompleted: false,
         },
-        error: error?.message || 'Unknown error'
+        error: error?.message || "Unknown error",
       };
     }
   }

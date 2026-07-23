@@ -30,7 +30,7 @@ export interface WorkerStats {
 
 export interface WorkerLog {
   timestamp: string;
-  level: 'info' | 'success' | 'error' | 'warning';
+  level: "info" | "success" | "error" | "warning";
   message: string;
   details?: any;
 }
@@ -74,13 +74,13 @@ class ScheduledEmailWorkerService {
    */
   private loadConfig(): void {
     try {
-      const savedConfig = localStorage.getItem('scheduledEmailWorkerConfig');
+      const savedConfig = localStorage.getItem("scheduledEmailWorkerConfig");
       if (savedConfig) {
         this.config = { ...this.config, ...JSON.parse(savedConfig) };
-        this.log('info', 'Worker config loaded', this.config);
+        this.log("info", "Worker config loaded", this.config);
       }
     } catch (error) {
-      this.log('error', 'Failed to load worker config', error);
+      this.log("error", "Failed to load worker config", error);
     }
   }
 
@@ -89,10 +89,13 @@ class ScheduledEmailWorkerService {
    */
   private saveConfig(): void {
     try {
-      localStorage.setItem('scheduledEmailWorkerConfig', JSON.stringify(this.config));
-      this.log('info', 'Worker config saved', this.config);
+      localStorage.setItem(
+        "scheduledEmailWorkerConfig",
+        JSON.stringify(this.config),
+      );
+      this.log("info", "Worker config saved", this.config);
     } catch (error) {
-      this.log('error', 'Failed to save worker config', error);
+      this.log("error", "Failed to save worker config", error);
     }
   }
 
@@ -101,12 +104,12 @@ class ScheduledEmailWorkerService {
    */
   private loadStats(): void {
     try {
-      const savedStats = localStorage.getItem('scheduledEmailWorkerStats');
+      const savedStats = localStorage.getItem("scheduledEmailWorkerStats");
       if (savedStats) {
         this.stats = { ...this.stats, ...JSON.parse(savedStats) };
       }
     } catch (error) {
-      this.log('error', 'Failed to load worker stats', error);
+      this.log("error", "Failed to load worker stats", error);
     }
   }
 
@@ -115,16 +118,23 @@ class ScheduledEmailWorkerService {
    */
   private saveStats(): void {
     try {
-      localStorage.setItem('scheduledEmailWorkerStats', JSON.stringify(this.stats));
+      localStorage.setItem(
+        "scheduledEmailWorkerStats",
+        JSON.stringify(this.stats),
+      );
     } catch (error) {
-      this.log('error', 'Failed to save worker stats', error);
+      this.log("error", "Failed to save worker stats", error);
     }
   }
 
   /**
    * Add log entry
    */
-  private log(level: 'info' | 'success' | 'error' | 'warning', message: string, details?: any): void {
+  private log(
+    level: "info" | "success" | "error" | "warning",
+    message: string,
+    details?: any,
+  ): void {
     const logEntry: WorkerLog = {
       timestamp: new Date().toISOString(),
       level,
@@ -139,8 +149,13 @@ class ScheduledEmailWorkerService {
     }
 
     // Console log for debugging
-    const logMethod = level === 'error' ? console.error : level === 'warning' ? console.warn : console.log;
-    logMethod(`[ScheduledEmailWorker] ${message}`, details || '');
+    const logMethod =
+      level === "error"
+        ? console.error
+        : level === "warning"
+          ? console.warn
+          : console.log;
+    logMethod(`[ScheduledEmailWorker] ${message}`, details || "");
   }
 
   /**
@@ -156,7 +171,7 @@ class ScheduledEmailWorkerService {
   updateConfig(newConfig: Partial<WorkerConfig>): void {
     this.config = { ...this.config, ...newConfig };
     this.saveConfig();
-    this.log('info', 'Worker config updated', newConfig);
+    this.log("info", "Worker config updated", newConfig);
 
     // Restart worker if enabled status changed
     if (newConfig.enabled !== undefined) {
@@ -165,7 +180,10 @@ class ScheduledEmailWorkerService {
       } else {
         this.stop();
       }
-    } else if (this.config.enabled && newConfig.checkIntervalMinutes !== undefined) {
+    } else if (
+      this.config.enabled &&
+      newConfig.checkIntervalMinutes !== undefined
+    ) {
       // Restart with new interval if running
       this.stop();
       this.start();
@@ -188,24 +206,26 @@ class ScheduledEmailWorkerService {
     try {
       const [totalResult, pendingResult] = await Promise.allSettled([
         supabase
-          .from('notification_queue')
-          .select('*', { count: 'exact', head: true })
-          .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL'),
+          .from("notification_queue")
+          .select("*", { count: "exact", head: true })
+          .eq("notification_type", "SCHEDULED_CANDIDATE_EMAIL"),
         supabase
-          .from('notification_queue')
-          .select('*', { count: 'exact', head: true })
-          .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
-          .eq('status', 'PENDING')
+          .from("notification_queue")
+          .select("*", { count: "exact", head: true })
+          .eq("notification_type", "SCHEDULED_CANDIDATE_EMAIL")
+          .eq("status", "PENDING"),
       ]);
 
-      const total = totalResult.status === 'fulfilled' ? totalResult.value.count : 0;
-      const pending = pendingResult.status === 'fulfilled' ? pendingResult.value.count : 0;
+      const total =
+        totalResult.status === "fulfilled" ? totalResult.value.count : 0;
+      const pending =
+        pendingResult.status === "fulfilled" ? pendingResult.value.count : 0;
 
       this.stats.totalEmailsInQueue = total || 0;
       this.stats.pendingEmails = pending || 0;
       this.saveStats();
     } catch (error) {
-      this.log('error', 'Failed to update queue stats', error);
+      this.log("error", "Failed to update queue stats", error);
     }
   }
 
@@ -221,7 +241,7 @@ class ScheduledEmailWorkerService {
    */
   clearLogs(): void {
     this.logs = [];
-    this.log('info', 'Logs cleared');
+    this.log("info", "Logs cleared");
   }
 
   /**
@@ -229,17 +249,20 @@ class ScheduledEmailWorkerService {
    */
   start(): void {
     if (this.intervalId) {
-      this.log('warning', 'Worker already running');
+      this.log("warning", "Worker already running");
       return;
     }
 
     if (!this.config.enabled) {
-      this.log('warning', 'Worker is disabled in config');
+      this.log("warning", "Worker is disabled in config");
       return;
     }
 
     this.stats.isRunning = true;
-    this.log('info', '🚀 Starting hybrid worker: Event-driven + Backup polling');
+    this.log(
+      "info",
+      "🚀 Starting hybrid worker: Event-driven + Backup polling",
+    );
 
     // 1. Subscribe to realtime changes for instant scheduling
     this.subscribeToRealtimeChanges();
@@ -251,10 +274,13 @@ class ScheduledEmailWorkerService {
     this.processScheduledEmails();
 
     // 4. Backup polling (every 5 min) - only catches missed emails
-    this.intervalId = setInterval(() => {
-      this.log('info', 'Running backup polling check...');
-      this.processScheduledEmails();
-    }, this.config.checkIntervalMinutes * 60 * 1000);
+    this.intervalId = setInterval(
+      () => {
+        this.log("info", "Running backup polling check...");
+        this.processScheduledEmails();
+      },
+      this.config.checkIntervalMinutes * 60 * 1000,
+    );
 
     this.updateNextRunTime();
     this.saveStats();
@@ -265,38 +291,56 @@ class ScheduledEmailWorkerService {
    */
   private subscribeToRealtimeChanges(): void {
     try {
-      this.log('info', '📡 Subscribing to realtime email notifications...');
+      this.log("info", "📡 Subscribing to realtime email notifications...");
 
       // Subscribe to INSERT events on notification_queue
       this.realtimeChannel = supabase
-        .channel('scheduled-emails')
+        .channel("scheduled-emails")
         .on(
-          'postgres_changes',
+          "postgres_changes",
           {
-            event: 'INSERT',
-            schema: 'public',
-            table: 'notification_queue',
-            filter: 'notification_type=eq.SCHEDULED_CANDIDATE_EMAIL'
+            event: "INSERT",
+            schema: "public",
+            table: "notification_queue",
+            filter: "notification_type=eq.SCHEDULED_CANDIDATE_EMAIL",
           },
           (payload) => {
-            this.log('success', '📨 New email detected via realtime!', payload.new);
+            this.log(
+              "success",
+              "📨 New email detected via realtime!",
+              payload.new,
+            );
             this.scheduleEmailWithTimeout(payload.new as any);
-          }
+          },
         )
         .subscribe((status, err) => {
-          if (status === 'SUBSCRIBED') {
-            this.log('success', '✅ Realtime subscription active');
-          } else if (status === 'CHANNEL_ERROR') {
-            this.log('warning', '❌ Realtime subscription failed - using polling fallback', err);
-            this.log('info', '💡 To enable Realtime: Check Supabase Dashboard > Database > Replication');
-          } else if (status === 'TIMED_OUT') {
-            this.log('warning', '⏱️ Realtime subscription timed out - using polling fallback');
-          } else if (status === 'CLOSED') {
-            this.log('info', 'Realtime channel closed');
+          if (status === "SUBSCRIBED") {
+            this.log("success", "✅ Realtime subscription active");
+          } else if (status === "CHANNEL_ERROR") {
+            this.log(
+              "warning",
+              "❌ Realtime subscription failed - using polling fallback",
+              err,
+            );
+            this.log(
+              "info",
+              "💡 To enable Realtime: Check Supabase Dashboard > Database > Replication",
+            );
+          } else if (status === "TIMED_OUT") {
+            this.log(
+              "warning",
+              "⏱️ Realtime subscription timed out - using polling fallback",
+            );
+          } else if (status === "CLOSED") {
+            this.log("info", "Realtime channel closed");
           }
         });
     } catch (error) {
-      this.log('warning', 'Failed to subscribe to realtime - using polling fallback', error);
+      this.log(
+        "warning",
+        "Failed to subscribe to realtime - using polling fallback",
+        error,
+      );
     }
   }
 
@@ -306,21 +350,24 @@ class ScheduledEmailWorkerService {
   private async scheduleExistingEmails(): Promise<void> {
     try {
       const { data: pendingEmails } = await supabase
-        .from('notification_queue')
-        .select('*')
-        .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
-        .eq('status', 'PENDING')
-        .order('scheduled_send_time', { ascending: true });
+        .from("notification_queue")
+        .select("*")
+        .eq("notification_type", "SCHEDULED_CANDIDATE_EMAIL")
+        .eq("status", "PENDING")
+        .order("scheduled_send_time", { ascending: true });
 
       if (pendingEmails && pendingEmails.length > 0) {
-        this.log('info', `📋 Scheduling ${pendingEmails.length} existing emails with precise timing`);
+        this.log(
+          "info",
+          `📋 Scheduling ${pendingEmails.length} existing emails with precise timing`,
+        );
 
         for (const email of pendingEmails) {
           this.scheduleEmailWithTimeout(email as any);
         }
       }
     } catch (error) {
-      this.log('error', 'Failed to schedule existing emails', error);
+      this.log("error", "Failed to schedule existing emails", error);
     }
   }
 
@@ -340,17 +387,26 @@ class ScheduledEmailWorkerService {
 
       if (delay <= 0) {
         // Email is overdue, send immediately
-        this.log('info', `⚡ Email ${email.id} is overdue, sending immediately`);
+        this.log(
+          "info",
+          `⚡ Email ${email.id} is overdue, sending immediately`,
+        );
         this.sendScheduledEmail(email);
       } else if (delay > 2147483647) {
         // setTimeout max is ~24.8 days, skip if too far in future
-        this.log('warning', `⏰ Email ${email.id} scheduled too far in future, will be caught by polling`);
+        this.log(
+          "warning",
+          `⏰ Email ${email.id} scheduled too far in future, will be caught by polling`,
+        );
       } else {
         // Schedule with precise setTimeout
-        this.log('success', `⏰ Email ${email.id} scheduled to send in ${Math.round(delay / 1000)}s at ${email.scheduled_send_time}`);
+        this.log(
+          "success",
+          `⏰ Email ${email.id} scheduled to send in ${Math.round(delay / 1000)}s at ${email.scheduled_send_time}`,
+        );
 
         const timeoutId = setTimeout(() => {
-          this.log('info', `📧 Sending email ${email.id} at scheduled time!`);
+          this.log("info", `📧 Sending email ${email.id} at scheduled time!`);
           this.sendScheduledEmail(email);
           this.scheduledTimeouts.delete(email.id);
         }, delay);
@@ -358,7 +414,11 @@ class ScheduledEmailWorkerService {
         this.scheduledTimeouts.set(email.id, timeoutId);
       }
     } catch (error) {
-      this.log('error', `Failed to schedule timeout for email ${email.id}`, error);
+      this.log(
+        "error",
+        `Failed to schedule timeout for email ${email.id}`,
+        error,
+      );
     }
   }
 
@@ -375,19 +435,22 @@ class ScheduledEmailWorkerService {
     if (this.realtimeChannel) {
       supabase.removeChannel(this.realtimeChannel);
       this.realtimeChannel = null;
-      this.log('info', '📡 Realtime subscription removed');
+      this.log("info", "📡 Realtime subscription removed");
     }
 
     // Clear all scheduled timeouts
     for (const [emailId, timeoutId] of this.scheduledTimeouts.entries()) {
       clearTimeout(timeoutId);
-      this.log('info', `⏰ Cleared timeout for email ${emailId}`);
+      this.log("info", `⏰ Cleared timeout for email ${emailId}`);
     }
     this.scheduledTimeouts.clear();
 
     this.stats.isRunning = false;
     this.stats.nextRunTime = null;
-    this.log('info', '⏹️ Worker stopped (polling + realtime + timeouts cleared)');
+    this.log(
+      "info",
+      "⏹️ Worker stopped (polling + realtime + timeouts cleared)",
+    );
     this.saveStats();
   }
 
@@ -397,7 +460,9 @@ class ScheduledEmailWorkerService {
   private updateNextRunTime(): void {
     if (this.intervalId) {
       const nextRun = new Date();
-      nextRun.setMinutes(nextRun.getMinutes() + this.config.checkIntervalMinutes);
+      nextRun.setMinutes(
+        nextRun.getMinutes() + this.config.checkIntervalMinutes,
+      );
       this.stats.nextRunTime = nextRun.toISOString();
     }
   }
@@ -407,42 +472,47 @@ class ScheduledEmailWorkerService {
    */
   async processScheduledEmails(): Promise<void> {
     if (this.isProcessing) {
-      this.log('warning', 'Previous processing still running, skipping this cycle');
+      this.log(
+        "warning",
+        "Previous processing still running, skipping this cycle",
+      );
       return;
     }
 
     this.isProcessing = true;
     this.stats.lastRunTime = new Date().toISOString();
     this.updateNextRunTime();
-    this.log('info', 'Starting scheduled email processing...');
+    this.log("info", "Starting scheduled email processing...");
 
     try {
       // Get emails that are due to be sent with error handling
       const result = await supabase
-        .from('notification_queue')
-        .select('*')
-        .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
-        .eq('status', 'PENDING')
-        .lte('scheduled_send_time', new Date().toISOString())
-        .or(`retry_count.is.null,retry_count.lt.${this.config.maxRetriesPerEmail}`)
-        .order('priority', { ascending: true })
-        .order('scheduled_send_time', { ascending: true })
+        .from("notification_queue")
+        .select("*")
+        .eq("notification_type", "SCHEDULED_CANDIDATE_EMAIL")
+        .eq("status", "PENDING")
+        .lte("scheduled_send_time", new Date().toISOString())
+        .or(
+          `retry_count.is.null,retry_count.lt.${this.config.maxRetriesPerEmail}`,
+        )
+        .order("priority", { ascending: true })
+        .order("scheduled_send_time", { ascending: true })
         .limit(this.config.batchSize);
 
       if (result.error) {
-        this.log('error', 'Failed to query due emails', result.error);
+        this.log("error", "Failed to query due emails", result.error);
         throw result.error;
       }
 
       const dueEmails = result.data || [];
 
       if (dueEmails.length === 0) {
-        this.log('info', 'No emails due to be sent');
+        this.log("info", "No emails due to be sent");
         this.isProcessing = false;
         return;
       }
 
-      this.log('info', `Found ${dueEmails.length} emails to process`);
+      this.log("info", `Found ${dueEmails.length} emails to process`);
 
       // Process each email
       let successCount = 0;
@@ -456,15 +526,22 @@ class ScheduledEmailWorkerService {
         } catch (error) {
           failureCount++;
           this.stats.emailsFailedToday++;
-          this.log('error', `Failed to send email to ${email.recipient_email}`, error);
+          this.log(
+            "error",
+            `Failed to send email to ${email.recipient_email}`,
+            error,
+          );
         }
         this.stats.emailsProcessedToday++;
       }
 
-      this.log('success', `Processed ${dueEmails.length} emails: ${successCount} sent, ${failureCount} failed`);
+      this.log(
+        "success",
+        `Processed ${dueEmails.length} emails: ${successCount} sent, ${failureCount} failed`,
+      );
       this.saveStats();
     } catch (error) {
-      this.log('error', 'Error processing scheduled emails', error);
+      this.log("error", "Error processing scheduled emails", error);
     } finally {
       this.isProcessing = false;
       await this.updateQueueStats();
@@ -474,9 +551,11 @@ class ScheduledEmailWorkerService {
   /**
    * Send a single scheduled email
    */
-  private async sendScheduledEmail(scheduledEmail: ScheduledEmail): Promise<void> {
+  private async sendScheduledEmail(
+    scheduledEmail: ScheduledEmail,
+  ): Promise<void> {
     try {
-      this.log('info', `Sending email to ${scheduledEmail.recipient_email}`, {
+      this.log("info", `Sending email to ${scheduledEmail.recipient_email}`, {
         template: scheduledEmail.template_code,
         scheduled_time: scheduledEmail.scheduled_send_time,
       });
@@ -492,19 +571,23 @@ class ScheduledEmailWorkerService {
       if (result.success) {
         // Mark as sent
         await supabase
-          .from('notification_queue')
+          .from("notification_queue")
           .update({
-            status: 'SENT',
+            status: "SENT",
             sent_at: new Date().toISOString(),
           })
-          .eq('id', scheduledEmail.id);
+          .eq("id", scheduledEmail.id);
 
-        this.log('success', `Email sent successfully to ${scheduledEmail.recipient_email}`);
+        this.log(
+          "success",
+          `Email sent successfully to ${scheduledEmail.recipient_email}`,
+        );
       } else {
-        throw new Error(result.message || 'Unknown error sending email');
+        throw new Error(result.message || "Unknown error sending email");
       }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
 
       // Increment retry count
       const newRetryCount = (scheduledEmail.retry_count || 0) + 1;
@@ -515,20 +598,28 @@ class ScheduledEmailWorkerService {
 
       // If max retries reached, mark as failed
       if (newRetryCount >= this.config.maxRetriesPerEmail) {
-        updateData.status = 'FAILED';
-        this.log('error', `Email failed after ${newRetryCount} retries: ${scheduledEmail.recipient_email}`);
+        updateData.status = "FAILED";
+        this.log(
+          "error",
+          `Email failed after ${newRetryCount} retries: ${scheduledEmail.recipient_email}`,
+        );
       } else {
         // Schedule retry
         const retryTime = new Date();
-        retryTime.setMinutes(retryTime.getMinutes() + this.config.retryDelayMinutes);
+        retryTime.setMinutes(
+          retryTime.getMinutes() + this.config.retryDelayMinutes,
+        );
         updateData.scheduled_send_time = retryTime.toISOString();
-        this.log('warning', `Email retry scheduled for ${scheduledEmail.recipient_email} (attempt ${newRetryCount + 1})`);
+        this.log(
+          "warning",
+          `Email retry scheduled for ${scheduledEmail.recipient_email} (attempt ${newRetryCount + 1})`,
+        );
       }
 
       await supabase
-        .from('notification_queue')
+        .from("notification_queue")
         .update(updateData)
-        .eq('id', scheduledEmail.id);
+        .eq("id", scheduledEmail.id);
 
       throw error;
     }
@@ -538,7 +629,7 @@ class ScheduledEmailWorkerService {
    * Manually trigger processing (for testing)
    */
   async runManually(): Promise<void> {
-    this.log('info', 'Manual processing triggered');
+    this.log("info", "Manual processing triggered");
     await this.processScheduledEmails();
   }
 
@@ -550,7 +641,7 @@ class ScheduledEmailWorkerService {
     this.stats.emailsSentToday = 0;
     this.stats.emailsFailedToday = 0;
     this.saveStats();
-    this.log('info', 'Daily stats reset');
+    this.log("info", "Daily stats reset");
   }
 }
 
