@@ -179,25 +179,25 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 font-sans">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-12 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="max-w-3xl mx-auto">
         <div className="mb-6 flex items-center justify-between">
           <Button
             variant="ghost"
-            className="text-slate-500 hover:text-slate-900 -ml-4 cursor-pointer"
+            className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 -ml-4 cursor-pointer"
             onClick={() => navigate("/")}
           >
             <ArrowLeft className="w-5 h-5 mr-2" />
             {t("common.backToDashboard")}
           </Button>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             {t("common.settings")}
           </h1>
         </div>
 
         <div className="space-y-6">
           {/* Language Settings */}
-          <Card className="shadow-sm border-slate-200">
+          <Card className="shadow-sm border-slate-200 dark:border-slate-800 dark:bg-slate-900">
             <CardHeader>
               <CardTitle className="text-lg font-semibold flex items-center gap-2">
                 <span className="text-xl">🌐</span>
@@ -211,7 +211,7 @@ export default function SettingsPage() {
                   <Label className="text-base font-medium">
                     {currentLanguage === "vi" ? "Tiếng Việt" : "English"}
                   </Label>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
                     {currentLanguage === "vi"
                       ? "Chọn ngôn ngữ hiển thị giao diện hệ thống"
                       : "Select the interface language for the system"}
@@ -238,7 +238,7 @@ export default function SettingsPage() {
           </Card>
 
           {/* Appearance Settings */}
-          <Card className="shadow-sm border-slate-200">
+          <Card className="shadow-sm border-slate-200 dark:border-slate-800 dark:bg-slate-900">
             <CardHeader>
               <CardTitle className="text-lg font-semibold flex items-center gap-2">
                 <Moon className="w-5 h-5 text-purple-500" />
@@ -252,7 +252,7 @@ export default function SettingsPage() {
                   <Label htmlFor="dark-mode" className="text-base font-medium">
                     {t("common.darkMode")}
                   </Label>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
                     {t("common.darkModeDesc")}
                   </p>
                 </div>
@@ -271,7 +271,7 @@ export default function SettingsPage() {
           </Card>
 
           {/* Button and General Interface Customization Card */}
-          <Card className="shadow-sm border-slate-200">
+          <Card className="shadow-sm border-slate-200 dark:border-slate-800 dark:bg-slate-900">
             <CardHeader>
               <CardTitle className="text-lg font-semibold flex items-center gap-2">
                 <Palette className="w-5 h-5 text-indigo-500" />
@@ -284,9 +284,9 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent className="space-y-6">
               {/* Màu chủ đạo & Độ đậm tiêu đề */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50/50 dark:bg-slate-900 p-4 rounded-xl border border-slate-200/60 shadow-sm">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50/50 dark:bg-slate-900/50 p-4 rounded-xl border border-slate-200/60 dark:border-slate-800 shadow-sm">
                 <div className="space-y-2">
-                  <Label className="text-sm font-bold flex items-center gap-1.5 text-slate-700">
+                  <Label className="text-sm font-bold flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
                     <span>🎨 Màu chủ đạo Hệ thống</span>
                   </Label>
                   <select
@@ -298,7 +298,7 @@ export default function SettingsPage() {
                         primaryColor: newColor,
                       }));
                     }}
-                    className="w-full h-10 border rounded px-3 text-sm bg-white text-slate-800"
+                    className="w-full h-10 border rounded px-3 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700"
                   >
                     <option value="Đỏ Kiên Thành Tín">
                       Đỏ Kiên Thành Tín (Mặc định)
@@ -309,14 +309,14 @@ export default function SettingsPage() {
                     <option value="Cam">Cam (Orange)</option>
                     <option value="Hồng">Hồng (Pink)</option>
                   </select>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
                     Màu sắc chủ đạo cho thanh menu, nút nhấn chính và các điểm
                     nhấn thương hiệu.
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm font-bold flex items-center gap-1.5 text-slate-700">
+                  <Label className="text-sm font-bold flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
                     <span>✍️ Độ đậm của Tiêu đề (Title Boldness)</span>
                   </Label>
                   <select
@@ -339,7 +339,7 @@ export default function SettingsPage() {
                         h3Weight: weight,
                       }));
                     }}
-                    className="w-full h-10 border rounded px-3 text-sm bg-white text-slate-800"
+                    className="w-full h-10 border rounded px-3 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700"
                   >
                     <option value="Mặc định">Mặc định (Semi-bold - 600)</option>
                     <option value="Tô đậm">Tô đậm (Bold - 700)</option>
@@ -347,7 +347,7 @@ export default function SettingsPage() {
                       Siêu đậm (Extra Bold - 900)
                     </option>
                   </select>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
                     Cấu hình độ dày nét chữ cho các thẻ tiêu đề (H1, H2, H3, H4)
                     trên toàn hệ thống.
                   </p>
@@ -404,7 +404,7 @@ export default function SettingsPage() {
                           buttonBgColor: e.target.value,
                         }))
                       }
-                      className="flex-1 h-10 border rounded px-3 text-sm bg-white text-slate-800"
+                      className="flex-1 h-10 border rounded px-3 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700"
                     />
                   </div>
                 </div>
@@ -450,16 +450,16 @@ export default function SettingsPage() {
                             buttonTextColor: e.target.value,
                           }))
                         }
-                        className="w-full h-10 border rounded px-3 text-sm bg-white text-slate-800"
+                        className="w-full h-10 border rounded px-3 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700"
                       />
                     </div>
                   </div>
                   {tempConfig.buttonBgColor && (
-                    <div className="text-xs text-slate-500 flex gap-1 items-center mt-1">
+                    <div className="text-xs text-slate-500 dark:text-slate-400 flex gap-1 items-center mt-1">
                       <span>Màu chữ khuyên dùng:</span>
                       <button
                         type="button"
-                        className="font-bold underline text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                        className="font-bold underline text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 cursor-pointer"
                         onClick={() => {
                           const rec = getContrastColor(
                             tempConfig.buttonBgColor,
@@ -496,7 +496,7 @@ export default function SettingsPage() {
                         buttonSize: e.target.value as any,
                       }))
                     }
-                    className="w-full h-10 border rounded px-3 text-sm bg-white text-slate-800"
+                    className="w-full h-10 border rounded px-3 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700"
                   >
                     <option value="Nhỏ (Compact)">Nhỏ gọn (Compact)</option>
                     <option value="Mặc định (Standard)">
@@ -518,7 +518,7 @@ export default function SettingsPage() {
                         buttonRadius: e.target.value as any,
                       }))
                     }
-                    className="w-full h-10 border rounded px-3 text-sm bg-white text-slate-800"
+                    className="w-full h-10 border rounded px-3 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700"
                   >
                     <option value="Sắc cạnh">Sắc cạnh (Square)</option>
                     <option value="Hơi bo">Hơi bo (Slightly rounded)</option>
@@ -542,7 +542,7 @@ export default function SettingsPage() {
                         buttonShadow: e.target.value as any,
                       }))
                     }
-                    className="w-full h-10 border rounded px-3 text-sm bg-white text-slate-800"
+                    className="w-full h-10 border rounded px-3 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700"
                   >
                     <option value="Không shadow">Không shadow</option>
                     <option value="Shadow nhẹ">Shadow nhẹ</option>
@@ -557,11 +557,11 @@ export default function SettingsPage() {
               <Separator />
 
               {/* Scope settings */}
-              <div className="space-y-3 bg-slate-50 dark:bg-slate-900 p-4 rounded-xl border border-slate-100">
+              <div className="space-y-3 bg-slate-50 dark:bg-slate-900 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
                 <Label className="text-sm font-bold block">
                   Phạm vi áp dụng thiết kế nút bấm
                 </Label>
-                <p className="text-xs text-slate-500 mb-2">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
                   Chọn "Toàn hệ thống" để đồng bộ màu sắc, kích cỡ, bo góc và
                   bóng của nút bấm lên mọi trang web. Chọn "Chỉ Báo cáo BOD" để
                   giới hạn thiết kế này trong trang Dashboard báo cáo.
@@ -583,7 +583,7 @@ export default function SettingsPage() {
                       className={`flex-1 font-semibold h-10 text-xs rounded-lg border cursor-pointer transition-all ${
                         tempConfig.scopeButtonStyles === scope.key
                           ? "border-primary bg-primary/5 text-primary shadow-sm"
-                          : "border-slate-200 hover:border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
                       }`}
                     >
                       {scope.label}
@@ -599,7 +599,7 @@ export default function SettingsPage() {
                     variant="outline"
                     size="sm"
                     onClick={handleResetToDefault}
-                    className="text-slate-500 border-slate-200 cursor-pointer"
+                    className="text-slate-500 border-slate-200 dark:text-slate-400 dark:border-slate-800 cursor-pointer"
                   >
                     <RotateCcw className="w-4 h-4 mr-2" />
                     Đặt lại mặc định
@@ -610,7 +610,7 @@ export default function SettingsPage() {
                       variant="outline"
                       size="sm"
                       onClick={handleRevertBackup}
-                      className="text-slate-500 border-slate-200 cursor-pointer"
+                      className="text-slate-500 border-slate-200 dark:text-slate-400 dark:border-slate-800 cursor-pointer"
                     >
                       <Undo2 className="w-4 h-4 mr-2" />
                       Khôi phục bản lưu trước
@@ -625,7 +625,7 @@ export default function SettingsPage() {
                       variant="ghost"
                       size="sm"
                       onClick={handleCancelChanges}
-                      className="text-slate-500 cursor-pointer"
+                      className="text-slate-500 dark:text-slate-400 cursor-pointer"
                     >
                       Hủy thay đổi
                     </Button>
@@ -644,7 +644,7 @@ export default function SettingsPage() {
           </Card>
 
           {/* Notification Settings */}
-          <Card className="shadow-sm border-slate-200">
+          <Card className="shadow-sm border-slate-200 dark:border-slate-800 dark:bg-slate-900">
             <CardHeader>
               <CardTitle className="text-lg font-semibold flex items-center gap-2">
                 <Bell className="w-5 h-5 text-blue-500" />
@@ -661,19 +661,19 @@ export default function SettingsPage() {
                   >
                     {t("common.emailNotif")}
                   </Label>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
                     {t("common.emailNotifDesc")}
                   </p>
                 </div>
                 <Switch id="email-notif" defaultChecked />
               </div>
-              <Separator />
+              <Separator className="dark:bg-slate-800" />
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <Label htmlFor="push-notif" className="text-base font-medium">
                     {t("common.pushNotif")}
                   </Label>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
                     {t("common.pushNotifDesc")}
                   </p>
                 </div>
@@ -683,7 +683,7 @@ export default function SettingsPage() {
           </Card>
 
           {/* Security Settings */}
-          <Card className="shadow-sm border-slate-200">
+          <Card className="shadow-sm border-slate-200 dark:border-slate-800 dark:bg-slate-900">
             <CardHeader>
               <CardTitle className="text-lg font-semibold flex items-center gap-2">
                 <Shield className="w-5 h-5 text-green-500" />
@@ -697,7 +697,7 @@ export default function SettingsPage() {
                   <Label className="text-base font-medium">
                     {t("common.changePassword")}
                   </Label>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
                     {t("common.changePasswordDesc")}
                   </p>
                 </div>
@@ -706,19 +706,19 @@ export default function SettingsPage() {
                   userEmail={user?.email || ""}
                   userName={profile?.full_name || ""}
                   trigger={
-                    <Button variant="outline" className="cursor-pointer">
+                    <Button variant="outline" className="cursor-pointer dark:border-slate-800 dark:text-slate-300">
                       {t("common.changePassword")}
                     </Button>
                   }
                 />
               </div>
-              <Separator />
+              <Separator className="dark:bg-slate-800" />
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <Label className="text-base font-medium">
                     {t("common.twoFactor")}
                   </Label>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
                     {t("common.twoFactorDesc")}
                   </p>
                 </div>
@@ -729,7 +729,7 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          <div className="text-center text-sm text-slate-400 pt-6 pb-12">
+          <div className="text-center text-sm text-slate-400 dark:text-slate-500 pt-6 pb-12">
             {t("common.systemVersion")} <br />
             &copy; 2026 Email Automator System
           </div>

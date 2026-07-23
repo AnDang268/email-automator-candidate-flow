@@ -58,39 +58,39 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 font-sans">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-12 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="max-w-3xl mx-auto">
         <div className="mb-6 flex items-center justify-between">
           <Button
             variant="ghost"
-            className="text-slate-500 hover:text-slate-900 -ml-4"
+            className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 -ml-4"
             onClick={() => navigate("/")}
           >
             <ArrowLeft className="w-5 h-5 mr-2" />
             {t("profile.backToDashboard")}
           </Button>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             {t("profile.title")}
           </h1>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Main Profile Card */}
-          <Card className="md:col-span-2 shadow-sm border-slate-200">
+          <Card className="md:col-span-2 shadow-sm border-slate-200 dark:border-slate-800 dark:bg-slate-900">
             <CardHeader className="pb-4">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-4">
-                  <Avatar className="h-20 w-20 border-2 border-white shadow-md ring-2 ring-blue-50">
+                  <Avatar className="h-20 w-20 border-2 border-white dark:border-slate-800 shadow-md ring-2 ring-blue-50 dark:ring-blue-950/30">
                     <AvatarImage src="" />
                     <AvatarFallback className="bg-blue-600 text-white text-xl font-bold">
                       {getInitials(profile?.full_name)}
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <CardTitle className="text-xl font-bold text-slate-900">
+                    <CardTitle className="text-xl font-bold text-slate-900 dark:text-slate-100">
                       {profile?.full_name || t("profile.defaultUser")}
                     </CardTitle>
-                    <CardDescription className="flex items-center mt-1 text-slate-500">
+                    <CardDescription className="flex items-center mt-1 text-slate-500 dark:text-slate-400">
                       <Mail className="w-3.5 h-3.5 mr-1.5" />
                       {user?.email}
                     </CardDescription>
@@ -114,40 +114,40 @@ export default function ProfilePage() {
                 </div>
               </div>
             </CardHeader>
-            <Separator />
+            <Separator className="dark:bg-slate-800" />
             <CardContent className="pt-6 space-y-4">
-              <h3 className="font-semibold text-slate-900 flex items-center gap-2">
+              <h3 className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <User className="w-4 h-4 text-blue-500" />
                 {t("profile.detailedInfo")}
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
-                  <p className="text-slate-500 text-xs mb-1">
+                <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-100 dark:border-slate-800">
+                  <p className="text-slate-500 dark:text-slate-400 text-xs mb-1">
                     {t("profile.employeeCode")}
                   </p>
-                  <p className="font-medium text-slate-900 flex items-center gap-2">
-                    <Briefcase className="w-3.5 h-3.5 text-slate-400" />
+                  <p className="font-medium text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <Briefcase className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     {profile?.employee_id || t("profile.notUpdated")}
                   </p>
                 </div>
 
-                <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
-                  <p className="text-slate-500 text-xs mb-1">
+                <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-100 dark:border-slate-800">
+                  <p className="text-slate-500 dark:text-slate-400 text-xs mb-1">
                     {t("profile.joinDate")}
                   </p>
-                  <p className="font-medium text-slate-900 flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                  <p className="font-medium text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     {formatDate(profile?.created_at)}
                   </p>
                 </div>
 
-                <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
-                  <p className="text-slate-500 text-xs mb-1">
+                <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-100 dark:border-slate-800">
+                  <p className="text-slate-500 dark:text-slate-400 text-xs mb-1">
                     {t("profile.role")}
                   </p>
-                  <p className="font-medium text-slate-900 flex items-center gap-2">
-                    <Shield className="w-3.5 h-3.5 text-slate-400" />
+                  <p className="font-medium text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <Shield className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     {profile?.role_code || "user"}
                   </p>
                 </div>
@@ -156,9 +156,9 @@ export default function ProfilePage() {
           </Card>
 
           {/* Actions Card */}
-          <Card className="shadow-sm border-slate-200 h-fit">
+          <Card className="shadow-sm border-slate-200 dark:border-slate-800 dark:bg-slate-900 h-fit">
             <CardHeader>
-              <CardTitle className="text-lg font-semibold text-slate-900">
+              <CardTitle className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                 {t("profile.actions")}
               </CardTitle>
             </CardHeader>
@@ -172,7 +172,7 @@ export default function ProfilePage() {
                 trigger={
                   <Button
                     variant="outline"
-                    className="w-full justify-start text-slate-700 hover:text-slate-900 hover:bg-slate-50 border-slate-200"
+                    className="w-full justify-start text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-850 border-slate-200 dark:border-slate-800"
                     onClick={() => setIsPasswordDialogOpen(true)}
                   >
                     <Key className="w-4 h-4 mr-2" />
@@ -182,7 +182,7 @@ export default function ProfilePage() {
               />
               <Button
                 variant="outline"
-                className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20 border-red-200 dark:border-red-900/30"
                 onClick={() => signOut()}
               >
                 <LogOut className="w-4 h-4 mr-2" />
