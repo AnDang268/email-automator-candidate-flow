@@ -511,378 +511,393 @@ export function getHeroBgStyle(config: ThemeConfig): {
 // Global DOM applicator for theme config, exported for App.tsx mount sync
 export const applyThemeConfigToDOM = (config: ThemeConfig) => {
   if (typeof window === "undefined") return;
-  const root = window.document.documentElement;
 
-  // 1. Theme Mode (Light / Dark / System)
-  root.classList.remove("light", "dark");
-  if (config.themeMode === "Tối") {
-    root.classList.add("dark");
-  } else if (config.themeMode === "Sáng") {
-    root.classList.add("light");
-  } else {
-    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
-      .matches
-      ? "dark"
-      : "light";
-    root.classList.add(systemTheme);
-  }
+  // Defer DOM styling updates to the next tick to prevent blocking the main thread during render (fixes INP)
+  setTimeout(() => {
+    const root = window.document.documentElement;
 
-  // 2. Map config values to CSS Custom Properties
-  const fonts: Record<string, string> = {
-    "Plus Jakarta Sans": "'Plus Jakarta Sans', sans-serif",
-    Inter: "'Inter', sans-serif",
-    Outfit: "'Outfit', sans-serif",
-    Roboto: "'Roboto', sans-serif",
-    Montserrat: "'Montserrat', sans-serif",
-    "System UI":
-      "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-  };
+    // 1. Theme Mode (Light / Dark / System)
+    root.classList.remove("light", "dark");
+    if (config.themeMode === "Tối") {
+      root.classList.add("dark");
+    } else if (config.themeMode === "Sáng") {
+      root.classList.add("light");
+    } else {
+      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
+        .matches
+        ? "dark"
+        : "light";
+      root.classList.add(systemTheme);
+    }
 
-  const sizes: Record<string, string> = {
-    "11px": "11px",
-    "12px": "12px",
-    "13px": "13px",
-    "14px": "14px",
-    "15px": "15px",
-  };
-  const sizeVal = parseInt(sizes[config.baseFontSize] || "13px");
-  const scale = sizeVal / 13;
+    // 2. Map config values to CSS Custom Properties
+    const fonts: Record<string, string> = {
+      "Plus Jakarta Sans": "'Plus Jakarta Sans', sans-serif",
+      Inter: "'Inter', sans-serif",
+      Outfit: "'Outfit', sans-serif",
+      Roboto: "'Roboto', sans-serif",
+      Montserrat: "'Montserrat', sans-serif",
+      "System UI":
+        "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    };
 
-  const radii: Record<string, string> = {
-    "Sắc cạnh": "0px",
-    "Hơi bo": "4px",
-    "Mặc định": "8px",
-    "Bo nhiều": "16px",
-  };
+    const sizes: Record<string, string> = {
+      "11px": "11px",
+      "12px": "12px",
+      "13px": "13px",
+      "14px": "14px",
+      "15px": "15px",
+    };
+    const sizeVal = parseInt(sizes[config.baseFontSize] || "13px");
+    const scale = sizeVal / 13;
 
-  const densities: Record<string, string> = {
-    "Siêu nén": "4px 8px",
-    "Cân bằng": "8px 12px",
-    "Rộng rãi": "12px 18px",
-  };
+    const radii: Record<string, string> = {
+      "Sắc cạnh": "0px",
+      "Hơi bo": "4px",
+      "Mặc định": "8px",
+      "Bo nhiều": "16px",
+    };
 
-  const colors: Record<string, string> = {
-    "Đỏ Kiên Thành Tín": "0 100% 31%",
-    "Xám tối giản": "215 25% 27%",
-    "Xanh lam": "220 79% 15%",
-    "Xanh lục bảo": "161 94% 20%",
-    "Xanh chàm": "243 75% 30%",
-  };
+    const densities: Record<string, string> = {
+      "Siêu nén": "4px 8px",
+      "Cân bằng": "8px 12px",
+      "Rộng rãi": "12px 18px",
+    };
 
-  const accentColors: Record<string, string> = {
-    "Đỏ Kiên Thành Tín": "0 100% 96%",
-    "Xám tối giản": "215 25% 94%",
-    "Xanh lam": "210 100% 96%",
-    "Xanh lục bảo": "161 94% 95%",
-    "Xanh chàm": "243 75% 96%",
-  };
+    const colors: Record<string, string> = {
+      "Đỏ Kiên Thành Tín": "0 100% 31%",
+      "Xám tối giản": "215 25% 27%",
+      "Xanh lam": "220 79% 15%",
+      "Xanh lục bảo": "161 94% 20%",
+      "Xanh chàm": "243 75% 30%",
+    };
 
-  const accentForegroundColors: Record<string, string> = {
-    "Đỏ Kiên Thành Tín": "0 100% 31%",
-    "Xám tối giản": "215 25% 27%",
-    "Xanh lam": "220 79% 15%",
-    "Xanh lục bảo": "161 94% 20%",
-    "Xanh chàm": "243 75% 30%",
-  };
+    const accentColors: Record<string, string> = {
+      "Đỏ Kiên Thành Tín": "0 100% 96%",
+      "Xám tối giản": "215 25% 94%",
+      "Xanh lam": "210 100% 96%",
+      "Xanh lục bảo": "161 94% 95%",
+      "Xanh chàm": "243 75% 96%",
+    };
 
-  const fontVal = fonts[config.fontFamily] || fonts["Montserrat"];
-  const radiusVal = radii[config.borderRadius] || radii["Mặc định"];
-  const densityVal = densities[config.tableDensity] || densities["Cân bằng"];
-  const primaryVal = colors[config.primaryColor] || colors["Xanh lam"];
-  const accentVal =
-    accentColors[config.primaryColor] || accentColors["Xanh lam"];
-  const accentForegroundVal =
-    accentForegroundColors[config.primaryColor] ||
-    accentForegroundColors["Xanh lam"];
+    const accentForegroundColors: Record<string, string> = {
+      "Đỏ Kiên Thành Tín": "0 100% 31%",
+      "Xám tối giản": "215 25% 27%",
+      "Xanh lam": "220 79% 15%",
+      "Xanh lục bảo": "161 94% 20%",
+      "Xanh chàm": "243 75% 30%",
+    };
 
-  const cardSizes: Record<
-    string,
-    { padding: string; valueSize: string; titleSize: string; tracking: string }
-  > = {
-    "Nhỏ gọn": {
-      padding: "12px 16px",
-      valueSize: "1.25rem",
-      titleSize: "9px",
-      tracking: "0.06em",
-    },
-    "Cân bằng": {
-      padding: "16px 20px",
-      valueSize: "1.5rem",
-      titleSize: "10px",
-      tracking: "0.1em",
-    },
-    "Rộng rãi": {
-      padding: "20px 24px",
-      valueSize: "1.875rem",
-      titleSize: "11px",
-      tracking: "0.12em",
-    },
-  };
+    const fontVal = fonts[config.fontFamily] || fonts["Montserrat"];
+    const radiusVal = radii[config.borderRadius] || radii["Mặc định"];
+    const densityVal = densities[config.tableDensity] || densities["Cân bằng"];
+    const primaryVal = colors[config.primaryColor] || colors["Xanh lam"];
+    const accentVal =
+      accentColors[config.primaryColor] || accentColors["Xanh lam"];
+    const accentForegroundVal =
+      accentForegroundColors[config.primaryColor] ||
+      accentForegroundColors["Xanh lam"];
 
-  const cardSizeVal =
-    cardSizes[config.dashboardCardSize] || cardSizes["Cân bằng"];
+    const cardSizes: Record<
+      string,
+      {
+        padding: string;
+        valueSize: string;
+        titleSize: string;
+        tracking: string;
+      }
+    > = {
+      "Nhỏ gọn": {
+        padding: "12px 16px",
+        valueSize: "1.25rem",
+        titleSize: "9px",
+        tracking: "0.06em",
+      },
+      "Cân bằng": {
+        padding: "16px 20px",
+        valueSize: "1.5rem",
+        titleSize: "10px",
+        tracking: "0.1em",
+      },
+      "Rộng rãi": {
+        padding: "20px 24px",
+        valueSize: "1.875rem",
+        titleSize: "11px",
+        tracking: "0.12em",
+      },
+    };
 
-  root.style.setProperty("--theme-font-family", fontVal);
-  root.style.setProperty("--theme-font-scale", scale.toString());
-  root.style.setProperty("--theme-border-radius", radiusVal);
-  root.style.setProperty("--theme-table-padding", densityVal);
-  root.style.setProperty("--global-theme-primary", primaryVal);
-  root.style.setProperty("--global-theme-accent", accentVal);
-  root.style.setProperty(
-    "--global-theme-accent-foreground",
-    accentForegroundVal,
-  );
-  root.style.setProperty("--theme-card-padding", cardSizeVal.padding);
-  root.style.setProperty("--theme-card-value-size", cardSizeVal.valueSize);
-  root.style.setProperty("--theme-card-title-size", cardSizeVal.titleSize);
-  root.style.setProperty("--theme-card-title-tracking", cardSizeVal.tracking);
+    const cardSizeVal =
+      cardSizes[config.dashboardCardSize] || cardSizes["Cân bằng"];
 
-  // Apply Granular Typography Scale
-  root.style.setProperty("--theme-h1-size", config.h1Size || "32px");
-  root.style.setProperty("--theme-h1-weight", config.h1Weight || "700");
-  root.style.setProperty("--theme-h1-lh", config.h1LineHeight || "1.2");
-  root.style.setProperty("--theme-h1-ls", config.h1LetterSpacing || "normal");
+    root.style.setProperty("--theme-font-family", fontVal);
+    root.style.setProperty("--theme-font-scale", scale.toString());
+    root.style.setProperty("--theme-border-radius", radiusVal);
+    root.style.setProperty("--theme-table-padding", densityVal);
+    root.style.setProperty("--global-theme-primary", primaryVal);
+    root.style.setProperty("--global-theme-accent", accentVal);
+    root.style.setProperty(
+      "--global-theme-accent-foreground",
+      accentForegroundVal,
+    );
+    root.style.setProperty("--theme-card-padding", cardSizeVal.padding);
+    root.style.setProperty("--theme-card-value-size", cardSizeVal.valueSize);
+    root.style.setProperty("--theme-card-title-size", cardSizeVal.titleSize);
+    root.style.setProperty("--theme-card-title-tracking", cardSizeVal.tracking);
 
-  root.style.setProperty("--theme-h2-size", config.h2Size || "24px");
-  root.style.setProperty("--theme-h2-weight", config.h2Weight || "600");
-  root.style.setProperty("--theme-h2-lh", config.h2LineHeight || "1.3");
-  root.style.setProperty("--theme-h2-ls", config.h2LetterSpacing || "normal");
+    // Apply Granular Typography Scale
+    root.style.setProperty("--theme-h1-size", config.h1Size || "32px");
+    root.style.setProperty("--theme-h1-weight", config.h1Weight || "700");
+    root.style.setProperty("--theme-h1-lh", config.h1LineHeight || "1.2");
+    root.style.setProperty("--theme-h1-ls", config.h1LetterSpacing || "normal");
 
-  root.style.setProperty("--theme-h3-size", config.h3Size || "20px");
-  root.style.setProperty("--theme-h3-weight", config.h3Weight || "600");
-  root.style.setProperty("--theme-h3-lh", config.h3LineHeight || "1.35");
-  root.style.setProperty("--theme-h3-ls", config.h3LetterSpacing || "normal");
+    root.style.setProperty("--theme-h2-size", config.h2Size || "24px");
+    root.style.setProperty("--theme-h2-weight", config.h2Weight || "600");
+    root.style.setProperty("--theme-h2-lh", config.h2LineHeight || "1.3");
+    root.style.setProperty("--theme-h2-ls", config.h2LetterSpacing || "normal");
 
-  root.style.setProperty("--theme-body-size", config.bodySize || "13px");
-  root.style.setProperty("--theme-body-weight", config.bodyWeight || "400");
-  root.style.setProperty("--theme-body-lh", config.bodyLineHeight || "1.5");
-  root.style.setProperty(
-    "--theme-body-ls",
-    config.bodyLetterSpacing || "normal",
-  );
+    root.style.setProperty("--theme-h3-size", config.h3Size || "20px");
+    root.style.setProperty("--theme-h3-weight", config.h3Weight || "600");
+    root.style.setProperty("--theme-h3-lh", config.h3LineHeight || "1.35");
+    root.style.setProperty("--theme-h3-ls", config.h3LetterSpacing || "normal");
 
-  root.style.setProperty("--theme-caption-size", config.captionSize || "11px");
-  root.style.setProperty(
-    "--theme-caption-weight",
-    config.captionWeight || "400",
-  );
-  root.style.setProperty(
-    "--theme-caption-lh",
-    config.captionLineHeight || "1.4",
-  );
-  root.style.setProperty(
-    "--theme-caption-ls",
-    config.captionLetterSpacing || "normal",
-  );
+    root.style.setProperty("--theme-body-size", config.bodySize || "13px");
+    root.style.setProperty("--theme-body-weight", config.bodyWeight || "400");
+    root.style.setProperty("--theme-body-lh", config.bodyLineHeight || "1.5");
+    root.style.setProperty(
+      "--theme-body-ls",
+      config.bodyLetterSpacing || "normal",
+    );
 
-  root.style.setProperty("--theme-label-size", config.labelSize || "11px");
-  root.style.setProperty("--theme-label-weight", config.labelWeight || "700");
-  root.style.setProperty("--theme-label-lh", config.labelLineHeight || "1.2");
-  root.style.setProperty(
-    "--theme-label-ls",
-    config.labelLetterSpacing || "0.1em",
-  );
+    root.style.setProperty(
+      "--theme-caption-size",
+      config.captionSize || "11px",
+    );
+    root.style.setProperty(
+      "--theme-caption-weight",
+      config.captionWeight || "400",
+    );
+    root.style.setProperty(
+      "--theme-caption-lh",
+      config.captionLineHeight || "1.4",
+    );
+    root.style.setProperty(
+      "--theme-caption-ls",
+      config.captionLetterSpacing || "normal",
+    );
 
-  // Apply Spacing & Layout
-  root.style.setProperty(
-    "--theme-spacing-multiplier",
-    (config.spacingMultiplier || 1.0).toString(),
-  );
-  root.style.setProperty(
-    "--theme-container-max-width",
-    config.containerMaxWidth || "1440px",
-  );
+    root.style.setProperty("--theme-label-size", config.labelSize || "11px");
+    root.style.setProperty("--theme-label-weight", config.labelWeight || "700");
+    root.style.setProperty("--theme-label-lh", config.labelLineHeight || "1.2");
+    root.style.setProperty(
+      "--theme-label-ls",
+      config.labelLetterSpacing || "0.1em",
+    );
 
-  // Apply Dashboard Hero Background variables
-  const { background: heroBg, isLight: isHeroLight } = getHeroBgStyle(config);
-  root.style.setProperty("--theme-hero-bg", heroBg);
-  root.style.setProperty(
-    "--theme-hero-border",
-    isHeroLight ? "rgba(15, 23, 42, 0.12)" : "rgba(245, 158, 11, 0.25)",
-  );
-  root.style.setProperty(
-    "--theme-hero-divider",
-    isHeroLight ? "rgba(15, 23, 42, 0.1)" : "rgba(51, 65, 85, 0.5)",
-  );
-  root.style.setProperty(
-    "--theme-hero-progress-bg",
-    isHeroLight ? "rgba(15, 23, 42, 0.08)" : "rgba(15, 23, 42, 0.6)",
-  );
-  root.style.setProperty(
-    "--insights-text-white",
-    isHeroLight ? "#0f172a" : "#ffffff",
-  );
-  root.style.setProperty(
-    "--insights-text-light",
-    isHeroLight ? "#334155" : "#f8fafc",
-  );
-  root.style.setProperty(
-    "--insights-text-muted",
-    isHeroLight ? "#64748b" : "#cbd5e1",
-  );
-  root.style.setProperty(
-    "--insights-text-dimmed",
-    isHeroLight ? "#94a3b8" : "#94a3b8",
-  );
+    // Apply Spacing & Layout
+    root.style.setProperty(
+      "--theme-spacing-multiplier",
+      (config.spacingMultiplier || 1.0).toString(),
+    );
+    root.style.setProperty(
+      "--theme-container-max-width",
+      config.containerMaxWidth || "1440px",
+    );
 
-  // Apply Semantic & Surface Colors in HSL
-  root.style.setProperty(
-    "--success-custom",
-    hexToHslStr(config.colorSuccess || "#10b981"),
-  );
-  root.style.setProperty(
-    "--warning-custom",
-    hexToHslStr(config.colorWarning || "#f59e0b"),
-  );
-  root.style.setProperty(
-    "--danger-custom",
-    hexToHslStr(config.colorDanger || "#ef4444"),
-  );
-  root.style.setProperty(
-    "--info-custom",
-    hexToHslStr(config.colorInfo || "#3b82f6"),
-  );
+    // Apply Dashboard Hero Background variables
+    const { background: heroBg, isLight: isHeroLight } = getHeroBgStyle(config);
+    root.style.setProperty("--theme-hero-bg", heroBg);
+    root.style.setProperty(
+      "--theme-hero-border",
+      isHeroLight ? "rgba(15, 23, 42, 0.12)" : "rgba(245, 158, 11, 0.25)",
+    );
+    root.style.setProperty(
+      "--theme-hero-divider",
+      isHeroLight ? "rgba(15, 23, 42, 0.1)" : "rgba(51, 65, 85, 0.5)",
+    );
+    root.style.setProperty(
+      "--theme-hero-progress-bg",
+      isHeroLight ? "rgba(15, 23, 42, 0.08)" : "rgba(15, 23, 42, 0.6)",
+    );
+    root.style.setProperty(
+      "--insights-text-white",
+      isHeroLight ? "#0f172a" : "#ffffff",
+    );
+    root.style.setProperty(
+      "--insights-text-light",
+      isHeroLight ? "#334155" : "#f8fafc",
+    );
+    root.style.setProperty(
+      "--insights-text-muted",
+      isHeroLight ? "#64748b" : "#cbd5e1",
+    );
+    root.style.setProperty(
+      "--insights-text-dimmed",
+      isHeroLight ? "#94a3b8" : "#94a3b8",
+    );
 
-  root.style.setProperty(
-    "--bg-page-custom-hsl",
-    hexToHslStr(config.colorBgPage || "#f8fafc"),
-  );
-  root.style.setProperty(
-    "--bg-card-custom-hsl",
-    hexToHslStr(config.colorBgCard || "#ffffff"),
-  );
-  root.style.setProperty(
-    "--bg-hover-custom-hsl",
-    hexToHslStr(config.colorBgHover || "#f1f5f9"),
-  );
-  root.style.setProperty(
-    "--bg-disabled-custom-hsl",
-    hexToHslStr(config.colorBgDisabled || "#e2e8f0"),
-  );
+    // Apply Semantic & Surface Colors in HSL
+    root.style.setProperty(
+      "--success-custom",
+      hexToHslStr(config.colorSuccess || "#10b981"),
+    );
+    root.style.setProperty(
+      "--warning-custom",
+      hexToHslStr(config.colorWarning || "#f59e0b"),
+    );
+    root.style.setProperty(
+      "--danger-custom",
+      hexToHslStr(config.colorDanger || "#ef4444"),
+    );
+    root.style.setProperty(
+      "--info-custom",
+      hexToHslStr(config.colorInfo || "#3b82f6"),
+    );
 
-  root.style.setProperty(
-    "--text-primary-custom-hsl",
-    hexToHslStr(config.colorTextPrimary || "#0f172a"),
-  );
-  root.style.setProperty(
-    "--text-secondary-custom-hsl",
-    hexToHslStr(config.colorTextSecondary || "#475569"),
-  );
-  root.style.setProperty(
-    "--text-disabled-custom-hsl",
-    hexToHslStr(config.colorTextDisabled || "#94a3b8"),
-  );
+    root.style.setProperty(
+      "--bg-page-custom-hsl",
+      hexToHslStr(config.colorBgPage || "#f8fafc"),
+    );
+    root.style.setProperty(
+      "--bg-card-custom-hsl",
+      hexToHslStr(config.colorBgCard || "#ffffff"),
+    );
+    root.style.setProperty(
+      "--bg-hover-custom-hsl",
+      hexToHslStr(config.colorBgHover || "#f1f5f9"),
+    );
+    root.style.setProperty(
+      "--bg-disabled-custom-hsl",
+      hexToHslStr(config.colorBgDisabled || "#e2e8f0"),
+    );
 
-  // Apply Button specs
-  const btnRadii: Record<string, string> = {
-    "Sắc cạnh": "0px",
-    "Hơi bo": "4px",
-    "Mặc định": radiusVal,
-    "Bo nhiều": "16px",
-    "Tròn (Pill)": "9999px",
-  };
-  const btnShadows: Record<string, string> = {
-    "Không shadow": "none",
-    "Shadow nhẹ": "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-    "Shadow nổi":
-      "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
-    "Shadow phát quang (glow)": `0 0 15px hsla(${primaryVal}, 0.35)`,
-  };
-  root.style.setProperty(
-    "--theme-btn-radius",
-    btnRadii[config.buttonRadius] || btnRadii["Mặc định"],
-  );
-  root.style.setProperty(
-    "--theme-btn-shadow",
-    btnShadows[config.buttonShadow] || btnShadows["Shadow nhẹ"],
-  );
+    root.style.setProperty(
+      "--text-primary-custom-hsl",
+      hexToHslStr(config.colorTextPrimary || "#0f172a"),
+    );
+    root.style.setProperty(
+      "--text-secondary-custom-hsl",
+      hexToHslStr(config.colorTextSecondary || "#475569"),
+    );
+    root.style.setProperty(
+      "--text-disabled-custom-hsl",
+      hexToHslStr(config.colorTextDisabled || "#94a3b8"),
+    );
 
-  // Apply custom button colors
-  if (config.buttonBgColor) {
-    root.style.setProperty("--theme-btn-bg-custom", config.buttonBgColor);
-  } else {
-    root.style.removeProperty("--theme-btn-bg-custom");
-  }
+    // Apply Button specs
+    const btnRadii: Record<string, string> = {
+      "Sắc cạnh": "0px",
+      "Hơi bo": "4px",
+      "Mặc định": radiusVal,
+      "Bo nhiều": "16px",
+      "Tròn (Pill)": "9999px",
+    };
+    const btnShadows: Record<string, string> = {
+      "Không shadow": "none",
+      "Shadow nhẹ": "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+      "Shadow nổi":
+        "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+      "Shadow phát quang (glow)": `0 0 15px hsla(${primaryVal}, 0.35)`,
+    };
+    root.style.setProperty(
+      "--theme-btn-radius",
+      btnRadii[config.buttonRadius] || btnRadii["Mặc định"],
+    );
+    root.style.setProperty(
+      "--theme-btn-shadow",
+      btnShadows[config.buttonShadow] || btnShadows["Shadow nhẹ"],
+    );
 
-  if (config.buttonTextColor) {
-    root.style.setProperty("--theme-btn-text-custom", config.buttonTextColor);
-  } else {
-    root.style.removeProperty("--theme-btn-text-custom");
-  }
+    // Apply custom button colors
+    if (config.buttonBgColor) {
+      root.style.setProperty("--theme-btn-bg-custom", config.buttonBgColor);
+    } else {
+      root.style.removeProperty("--theme-btn-bg-custom");
+    }
 
-  // Apply button size scale multiplier
-  const btnScaleMultipliers: Record<string, string> = {
-    "Nhỏ (Compact)": "0.85",
-    "Mặc định (Standard)": "1.0",
-    "Lớn (Spacious)": "1.15",
-  };
-  root.style.setProperty(
-    "--theme-btn-scale-multiplier",
-    btnScaleMultipliers[config.buttonSize] || "1.0",
-  );
+    if (config.buttonTextColor) {
+      root.style.setProperty("--theme-btn-text-custom", config.buttonTextColor);
+    } else {
+      root.style.removeProperty("--theme-btn-text-custom");
+    }
 
-  // Apply Icons
-  const iconSizes: Record<string, string> = {
-    "Nhỏ (14px)": "14px",
-    "Vừa (16px)": "16px",
-    "Lớn (18px)": "18px",
-  };
-  root.style.setProperty(
-    "--theme-icon-size",
-    iconSizes[config.iconSize] || "16px",
-  );
-  root.style.setProperty(
-    "--theme-icon-fill",
-    config.iconStyle === "Filled" ? "currentColor" : "none",
-  );
-  root.style.setProperty(
-    "--theme-icon-fill-opacity",
-    config.iconStyle === "Filled" ? "0.15" : "0",
-  );
+    // Apply button size scale multiplier
+    const btnScaleMultipliers: Record<string, string> = {
+      "Nhỏ (Compact)": "0.85",
+      "Mặc định (Standard)": "1.0",
+      "Lớn (Spacious)": "1.15",
+    };
+    root.style.setProperty(
+      "--theme-btn-scale-multiplier",
+      btnScaleMultipliers[config.buttonSize] || "1.0",
+    );
 
-  // 3. Toggle Global Scope Overrides Classes dynamically on HTML root
-  const toggleClass = (className: string, condition: boolean) => {
-    if (condition) root.classList.add(className);
-    else root.classList.remove(className);
-  };
+    // Apply Icons
+    const iconSizes: Record<string, string> = {
+      "Nhỏ (14px)": "14px",
+      "Vừa (16px)": "16px",
+      "Lớn (18px)": "18px",
+    };
+    root.style.setProperty(
+      "--theme-icon-size",
+      iconSizes[config.iconSize] || "16px",
+    );
+    root.style.setProperty(
+      "--theme-icon-fill",
+      config.iconStyle === "Filled" ? "currentColor" : "none",
+    );
+    root.style.setProperty(
+      "--theme-icon-fill-opacity",
+      config.iconStyle === "Filled" ? "0.15" : "0",
+    );
 
-  toggleClass("global-theme-font", config.scopeFontFamily === "Toàn hệ thống");
-  toggleClass("global-theme-scale", config.scopeFontSize === "Toàn hệ thống");
-  toggleClass(
-    "global-theme-color",
-    config.scopePrimaryColor === "Toàn hệ thống",
-  );
-  toggleClass(
-    "global-theme-density",
-    config.scopeTableDensity === "Toàn hệ thống",
-  );
-  toggleClass(
-    "global-theme-radius",
-    config.scopeBorderRadius === "Toàn hệ thống",
-  );
-  toggleClass(
-    "global-theme-buttons",
-    config.scopeButtonStyles === "Toàn hệ thống",
-  );
-  toggleClass("reduced-motion", config.animations === "Tối giản");
+    // 3. Toggle Global Scope Overrides Classes dynamically on HTML root
+    const toggleClass = (className: string, condition: boolean) => {
+      if (condition) root.classList.add(className);
+      else root.classList.remove(className);
+    };
 
-  // Table styling modifiers
-  toggleClass("table-borderless", config.tableBorders === "Không viền");
-  toggleClass("table-zebra", config.tableZebra === "Zebra (Dòng xen kẽ)");
+    toggleClass(
+      "global-theme-font",
+      config.scopeFontFamily === "Toàn hệ thống",
+    );
+    toggleClass("global-theme-scale", config.scopeFontSize === "Toàn hệ thống");
+    toggleClass(
+      "global-theme-color",
+      config.scopePrimaryColor === "Toàn hệ thống",
+    );
+    toggleClass(
+      "global-theme-density",
+      config.scopeTableDensity === "Toàn hệ thống",
+    );
+    toggleClass(
+      "global-theme-radius",
+      config.scopeBorderRadius === "Toàn hệ thống",
+    );
+    toggleClass(
+      "global-theme-buttons",
+      config.scopeButtonStyles === "Toàn hệ thống",
+    );
+    toggleClass("reduced-motion", config.animations === "Tối giản");
 
-  // Accessibility classes
-  toggleClass("high-contrast", !!config.highContrast);
+    // Table styling modifiers
+    toggleClass("table-borderless", config.tableBorders === "Không viền");
+    toggleClass("table-zebra", config.tableZebra === "Zebra (Dòng xen kẽ)");
 
-  const speeds: Record<string, string> = {
-    Tắt: "9999s",
-    "0.5x": "2",
-    "1x": "1",
-    "1.5x": "0.67",
-  };
-  root.style.setProperty(
-    "--theme-animation-duration-factor",
-    speeds[config.animationSpeed] || "1",
-  );
+    // Accessibility classes
+    toggleClass("high-contrast", !!config.highContrast);
+
+    const speeds: Record<string, string> = {
+      Tắt: "9999s",
+      "0.5x": "2",
+      "1x": "1",
+      "1.5x": "0.67",
+    };
+    root.style.setProperty(
+      "--theme-animation-duration-factor",
+      speeds[config.animationSpeed] || "1",
+    );
+  }, 0);
 };
 
 interface ThemeSettingsProps {

@@ -80,7 +80,10 @@ export default function SettingsPage() {
   ) => {
     setTempConfig((prev) => {
       const next = updater(prev);
-      applyThemeConfigToDOM(next);
+      // Run the DOM application outside the render tick to prevent React warnings and INP block
+      setTimeout(() => {
+        applyThemeConfigToDOM(next);
+      }, 0);
       return next;
     });
   };
@@ -706,7 +709,10 @@ export default function SettingsPage() {
                   userEmail={user?.email || ""}
                   userName={profile?.full_name || ""}
                   trigger={
-                    <Button variant="outline" className="cursor-pointer dark:border-slate-800 dark:text-slate-300">
+                    <Button
+                      variant="outline"
+                      className="cursor-pointer dark:border-slate-800 dark:text-slate-300"
+                    >
                       {t("common.changePassword")}
                     </Button>
                   }
