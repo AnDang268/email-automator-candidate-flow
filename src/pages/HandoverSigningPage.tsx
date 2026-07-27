@@ -1101,17 +1101,30 @@ export default function HandoverSigningPage() {
                               height: "100%",
                             }}
                           >
-                            <div
-                              style={{
-                                fontSize: "9pt",
-                                color: "#666",
-                                fontStyle: "italic",
-                                marginBottom: "auto",
-                                paddingTop: 10,
-                              }}
-                            >
-                              (Xác nhận bởi hệ thống)
-                            </div>
+                            {handoverData.deliverer_signature_url ? (
+                              <img
+                                src={handoverData.deliverer_signature_url}
+                                alt="Deliverer Signature"
+                                style={{
+                                  height: 80,
+                                  maxWidth: "90%",
+                                  objectFit: "contain",
+                                  marginBottom: 5,
+                                }}
+                              />
+                            ) : (
+                              <div
+                                style={{
+                                  fontSize: "9pt",
+                                  color: "#666",
+                                  fontStyle: "italic",
+                                  marginBottom: "auto",
+                                  paddingTop: 10,
+                                }}
+                              >
+                                (Xác nhận bởi hệ thống)
+                              </div>
+                            )}
                             <div
                               style={{
                                 fontSize: "11pt",
@@ -1119,7 +1132,10 @@ export default function HandoverSigningPage() {
                                 marginTop: 10,
                               }}
                             >
-                              {handoverData.resources?.itName || ""}
+                              {handoverData.resources?.senderName ||
+                                handoverData.deliverer_name ||
+                                handoverData.resources?.itName ||
+                                ""}
                             </div>
                           </div>
                         </td>

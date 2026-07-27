@@ -1801,7 +1801,7 @@ export const BasicAssetsManager = () => {
                       </div>
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      onClick={() => navigate("/reports/maintenance")}
+                      onClick={() => navigate("/reports/asset-maintenance")}
                       className="rounded-lg gap-2 cursor-pointer py-2.5"
                     >
                       <History className="h-4 w-4 text-orange-500" />
@@ -1815,7 +1815,7 @@ export const BasicAssetsManager = () => {
                       </div>
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      onClick={() => navigate("/reports")}
+                      onClick={() => navigate("/budget?tab=report")}
                       className="rounded-lg gap-2 cursor-pointer py-2.5"
                     >
                       <FileText className="h-4 w-4 text-green-500" />

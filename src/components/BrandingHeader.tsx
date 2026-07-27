@@ -38,8 +38,7 @@ export const BrandingHeader: React.FC<BrandingHeaderProps> = ({
       // Final fallback if no database record exists
       return {
         company_name: "KIÊN THÀNH TÍN",
-        company_logo_url:
-          "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png",
+        company_logo_url: "/logo-ktt-do.png",
       };
     },
   });
@@ -58,8 +57,12 @@ export const BrandingHeader: React.FC<BrandingHeaderProps> = ({
             alt="Logo"
             className="h-11 w-auto object-contain max-w-[180px] transition-all duration-300 drop-shadow-sm"
             onError={(e) => {
-              (e.target as HTMLImageElement).src =
-                "https://kienthanhtin.com/wp-content/uploads/2026/06/cropped-Asset-6logo-avatar.png";
+              const target = e.target as HTMLImageElement;
+              if (target.src && target.src.includes("http") && !target.src.startsWith(window.location.origin)) {
+                target.src = "/logo-ktt-do.png";
+              } else {
+                target.style.display = "none";
+              }
             }}
           />
         )}
