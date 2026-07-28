@@ -315,8 +315,9 @@ export const ContractsManager = () => {
 
       // Apply search filter
       if (searchTerm) {
+        const safeSearch = searchTerm.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
         query = query.or(
-          `contract_title.ilike.%${searchTerm}%,contract_number.ilike.%${searchTerm}%,vendor.ilike.%${searchTerm}%`,
+          `contract_title.ilike."%${safeSearch}%",contract_number.ilike."%${safeSearch}%",vendor.ilike."%${safeSearch}%"`,
         );
       }
 

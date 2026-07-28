@@ -585,8 +585,9 @@ export const BasicAssetsManager = () => {
       }
 
       if (searchTerm) {
+        const safeSearch = searchTerm.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
         query = query.or(
-          `asset_name.ilike.%${searchTerm}%,asset_code.ilike.%${searchTerm}%,label_asset_code.ilike.%${searchTerm}%,department.ilike.%${searchTerm}%`,
+          `asset_name.ilike."%${safeSearch}%",asset_code.ilike."%${safeSearch}%",label_asset_code.ilike."%${safeSearch}%",department.ilike."%${safeSearch}%"`,
         );
       }
 

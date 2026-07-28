@@ -730,8 +730,9 @@ export const UserResourcesManager = () => {
 
       // Apply search filter (simple fields only, no JOINs)
       if (debouncedSearchTerm) {
+        const safeSearch = debouncedSearchTerm.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
         query = query.or(
-          `resource_name.ilike.%${debouncedSearchTerm}%,username.ilike.%${debouncedSearchTerm}%,resource_description.ilike.%${debouncedSearchTerm}%`,
+          `resource_name.ilike."%${safeSearch}%",username.ilike."%${safeSearch}%",resource_description.ilike."%${safeSearch}%"`,
         );
       }
 
@@ -759,10 +760,12 @@ export const UserResourcesManager = () => {
         statsQuery = statsQuery.eq("status", statusFilter);
       if (typeFilter && typeFilter !== "all")
         statsQuery = statsQuery.eq("resource_type", typeFilter);
-      if (debouncedSearchTerm)
+      if (debouncedSearchTerm) {
+        const safeSearch = debouncedSearchTerm.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
         statsQuery = statsQuery.or(
-          `resource_name.ilike.%${debouncedSearchTerm}%,username.ilike.%${debouncedSearchTerm}%,resource_description.ilike.%${debouncedSearchTerm}%`,
+          `resource_name.ilike."%${safeSearch}%",username.ilike."%${safeSearch}%",resource_description.ilike."%${safeSearch}%"`,
         );
+      }
       if (allocationYearFilter && allocationYearFilter !== "all") {
         const start = `${allocationYearFilter}-01-01`;
         const end = `${allocationYearFilter}-12-31`;

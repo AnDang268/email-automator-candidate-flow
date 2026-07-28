@@ -298,8 +298,9 @@ export const NetworkDevicesManager = () => {
 
       // Apply search filter
       if (searchTerm) {
+        const safeSearch = searchTerm.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
         query = query.or(
-          `location.ilike.%${searchTerm}%,ip_address.ilike.%${searchTerm}%,wifi_name.ilike.%${searchTerm}%`,
+          `location.ilike."%${safeSearch}%",ip_address.ilike."%${safeSearch}%",wifi_name.ilike."%${safeSearch}%"`,
         );
       }
 
