@@ -45,7 +45,7 @@ export default function HandoverSigningPage() {
   const [metadata, setMetadata] = useState<any>(null);
   const sigCanvas = useRef<SignatureCanvas>(null);
   const printRef = useRef<HTMLDivElement>(null);
-  const theme = getPrintTheme();
+  const printTheme = getPrintTheme();
 
   useEffect(() => {
     fetchSystemSettings();
@@ -415,7 +415,7 @@ export default function HandoverSigningPage() {
         <div ref={printRef}>
           <CardContent
             className="p-6 md:p-10 bg-white relative"
-            style={{ fontFamily: theme.fontFamily, fontSize: theme.sizes.body }}
+            style={{ fontFamily: printTheme.fontFamily, fontSize: printTheme.sizes.body }}
           >
             {/* ═══ HEADER TABLE (Matching Print Template) ═══ */}
             {(() => {
