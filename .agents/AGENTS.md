@@ -20,7 +20,11 @@ Always apply the following layout, space optimization, and design standards when
 - **Never** stack search inputs and filters in multiple vertical rows with large empty spaces on the right.
 - Build a single, responsive layout toolbar using a container styled with a light gray background (`bg-slate-50/50 border border-slate-200/60 rounded-xl p-4`).
 - Group the search input (with a defined `max-w-md` width to prevent over-stretching), segmented filters, and filter selectors on the left side of the row.
-- Group addition, import, and export buttons on the right side of the row.
+- Group addition, import, export, print, and refresh buttons on the right side of the row:
+  - **Unified Height & Style**: All buttons must share the exact same height (typically `h-8` for compact layouts) and border-radius.
+  - **No Double Borders**: Do not wrap a subset of buttons (like Import/Export) in nested containers with borders (`border rounded`) that create ugly double-border boxes. Place all buttons inline with a consistent `gap-2`.
+  - **Typography & Icon Cohesion**: Use identical font sizes (e.g., `text-[11px]` or `text-xs`) and icon dimensions (e.g., `w-3.5 h-3.5`) across all text-carrying action buttons.
+  - **Component Customization**: Always design shared action components (like `ImportButton`, `ExportButton`) to accept and apply a `className` prop so their trigger button styles can match adjacent standard Shadcn buttons.
 
 ## 4. Theme & Layout Consistency
 
