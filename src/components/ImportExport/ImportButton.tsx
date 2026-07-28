@@ -24,12 +24,14 @@ interface ImportButtonProps {
   config: ImportConfig;
   onImportComplete?: (result: ImportResult) => void;
   disabled?: boolean;
+  className?: string;
 }
 
 export function ImportButton({
   config,
   onImportComplete,
   disabled,
+  className,
 }: ImportButtonProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -194,8 +196,9 @@ export function ImportButton({
         onClick={() => setIsDialogOpen(true)}
         disabled={disabled}
         variant="outline"
+        className={className}
       >
-        <Upload className="mr-2 h-4 w-4" />
+        <Upload className="w-3.5 h-3.5" />
         Import CSV
       </Button>
 

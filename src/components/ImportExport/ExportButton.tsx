@@ -23,12 +23,14 @@ interface ExportButtonProps {
   exportConfig: ExportConfig;
   importConfig?: ImportConfig; // For template export
   disabled?: boolean;
+  className?: string;
 }
 
 export function ExportButton({
   exportConfig,
   importConfig,
   disabled,
+  className,
 }: ExportButtonProps) {
   const [isExporting, setIsExporting] = useState(false);
   const { toast } = useToast();
@@ -138,8 +140,8 @@ export function ExportButton({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button disabled={disabled || isExporting} variant="outline">
-          <Download className="mr-2 h-4 w-4" />
+        <Button disabled={disabled || isExporting} variant="outline" className={className}>
+          <Download className="w-3.5 h-3.5" />
           {isExporting ? "Exporting..." : "Export"}
         </Button>
       </DropdownMenuTrigger>

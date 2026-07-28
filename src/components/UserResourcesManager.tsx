@@ -3871,20 +3871,20 @@ export const UserResourcesManager = () => {
                   {t("userResources.allocateBtn")}
                 </Button>
               )}
-              <div className="flex items-center gap-1 bg-white p-0.5 rounded border border-slate-200/60 shadow-sm h-8">
-                <ImportButton
-                  config={userResourcesImportConfig}
-                  onImportComplete={() => loadResources()}
-                />
-                <ExportButton
-                  exportConfig={userResourcesExportConfig}
-                  importConfig={userResourcesImportConfig}
-                />
-              </div>
+              <ImportButton
+                config={userResourcesImportConfig}
+                onImportComplete={() => loadResources()}
+                className="h-8 text-[11px] gap-1 px-3 border-slate-200 bg-white shadow-sm"
+              />
+              <ExportButton
+                exportConfig={userResourcesExportConfig}
+                importConfig={userResourcesImportConfig}
+                className="h-8 text-[11px] gap-1 px-3 border-slate-200 bg-white shadow-sm"
+              />
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 text-[11px] gap-1 border-slate-200 bg-white shadow-sm"
+                className="h-8 text-[11px] gap-1 border-slate-200 bg-white shadow-sm px-3"
                 onClick={handlePrintList}
               >
                 <Printer className="w-3.5 h-3.5" />{" "}
