@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Printer, CheckCircle2, FileText, Download } from "lucide-react";
 import { supabase } from "../integrations/supabase/client";
 import { toast } from "sonner";
+import { getPrintTheme } from "@/utils/printTheme";
 
 export interface ResourceHandoverData {
   id: string;
@@ -106,6 +107,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
   recallDate,
 }) => {
   const componentRef = useRef<HTMLDivElement>(null);
+  const theme = getPrintTheme();
   const [selectedTemplate, setSelectedTemplate] = useState<"KTT" | "TFLEX">(
     "KTT",
   );
@@ -184,6 +186,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
   const dateStr = `${String(dateObj.getDate()).padStart(2, "0")}/${String(dateObj.getMonth() + 1).padStart(2, "0")}/${dateObj.getFullYear()}`;
 
   const handleDownloadWord = () => {
+    const theme = getPrintTheme();
     if (!data) return;
 
     try {
