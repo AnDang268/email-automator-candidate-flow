@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import { CheckCircle2 } from "lucide-react";
+import { getPrintTheme } from "@/utils/printTheme";
 
 const formatCondition = (condition?: string): string => {
   if (!condition) return "Tốt";
@@ -44,6 +45,7 @@ export default function HandoverSigningPage() {
   const [metadata, setMetadata] = useState<any>(null);
   const sigCanvas = useRef<SignatureCanvas>(null);
   const printRef = useRef<HTMLDivElement>(null);
+  const theme = getPrintTheme();
 
   useEffect(() => {
     fetchSystemSettings();
@@ -413,7 +415,7 @@ export default function HandoverSigningPage() {
         <div ref={printRef}>
           <CardContent
             className="p-6 md:p-10 bg-white relative"
-            style={{ fontFamily: '"Times New Roman", Times, serif' }}
+            style={{ fontFamily: theme.fontFamily, fontSize: theme.sizes.body }}
           >
             {/* ═══ HEADER TABLE (Matching Print Template) ═══ */}
             {(() => {
@@ -475,7 +477,7 @@ export default function HandoverSigningPage() {
                             width: "40%",
                             textAlign: "center",
                             fontWeight: "bold",
-                            fontSize: "10.5pt",
+                            fontSize: printTheme.sizes.subtitle,
                             verticalAlign: "middle",
                             color: companyInfo?.color_theme || "inherit",
                           })}
@@ -489,7 +491,7 @@ export default function HandoverSigningPage() {
                         <td
                           style={cell({
                             width: "19.76%",
-                            fontSize: "9pt",
+                            fontSize: printTheme.sizes.small,
                             color: "#1a1a1a",
                             padding: "2px 4px",
                           })}
@@ -500,7 +502,7 @@ export default function HandoverSigningPage() {
                           style={cell({
                             width: "18.24%",
                             fontWeight: "bold",
-                            fontSize: "9pt",
+                            fontSize: printTheme.sizes.small,
                             padding: "2px 4px",
                           })}
                         >
@@ -514,7 +516,7 @@ export default function HandoverSigningPage() {
                       <tr style={{ height: "35px" }}>
                         <td
                           style={cell({
-                            fontSize: "9pt",
+                            fontSize: printTheme.sizes.small,
                             color: "#1a1a1a",
                             padding: "2px 4px",
                           })}
@@ -524,7 +526,7 @@ export default function HandoverSigningPage() {
                         <td
                           style={cell({
                             fontWeight: "bold",
-                            fontSize: "9pt",
+                            fontSize: printTheme.sizes.small,
                             padding: "2px 4px",
                           })}
                         >
@@ -537,7 +539,7 @@ export default function HandoverSigningPage() {
                           style={cell({
                             textAlign: "center",
                             fontWeight: "bold",
-                            fontSize: "13pt",
+                            fontSize: printTheme.sizes.title,
                             verticalAlign: "middle",
                           })}
                         >
@@ -547,7 +549,7 @@ export default function HandoverSigningPage() {
                         </td>
                         <td
                           style={cell({
-                            fontSize: "9pt",
+                            fontSize: printTheme.sizes.small,
                             color: "#1a1a1a",
                             padding: "2px 4px",
                           })}
@@ -557,7 +559,7 @@ export default function HandoverSigningPage() {
                         <td
                           style={cell({
                             fontWeight: "bold",
-                            fontSize: "9pt",
+                            fontSize: printTheme.sizes.small,
                             padding: "2px 4px",
                           })}
                         >
@@ -567,7 +569,7 @@ export default function HandoverSigningPage() {
                       <tr style={{ height: "35px" }}>
                         <td
                           style={cell({
-                            fontSize: "9pt",
+                            fontSize: printTheme.sizes.small,
                             color: "#1a1a1a",
                             padding: "2px 4px",
                           })}
@@ -577,7 +579,7 @@ export default function HandoverSigningPage() {
                         <td
                           style={cell({
                             fontWeight: "bold",
-                            fontSize: "9pt",
+                            fontSize: printTheme.sizes.small,
                             padding: "2px 4px",
                           })}
                         >
@@ -592,7 +594,7 @@ export default function HandoverSigningPage() {
                     style={{
                       fontWeight: "bold",
                       margin: "12px 0 6px",
-                      fontSize: "12pt",
+                      fontSize: printTheme.sizes.subtitle,
                       borderBottom: "1px solid #eee",
                       paddingBottom: 2,
                     }}
@@ -603,7 +605,7 @@ export default function HandoverSigningPage() {
                     style={{
                       marginLeft: 15,
                       lineHeight: 1.8,
-                      fontSize: "12pt",
+                      fontSize: printTheme.sizes.body,
                     }}
                   >
                     {/* Bên A - Grouped */}
@@ -703,13 +705,13 @@ export default function HandoverSigningPage() {
                     style={{
                       fontWeight: "bold",
                       margin: "16px 0 8px",
-                      fontSize: "12pt",
+                      fontSize: printTheme.sizes.subtitle,
                     }}
                   >
                     II/ NỘI DUNG{" "}
                     {handoverData.is_recall ? "THU HỒI" : "BÀN GIAO"}:
                   </div>
-                  <div style={{ marginBottom: 10, fontSize: "12pt" }}>
+                  <div style={{ marginBottom: 10, fontSize: printTheme.sizes.body }}>
                     Bên A tiến hành{" "}
                     {handoverData.is_recall ? "thu hồi" : "bàn giao"} tài sản{" "}
                     {handoverData.is_recall ? "từ" : "cho"} Bên B như sau:
@@ -719,7 +721,7 @@ export default function HandoverSigningPage() {
                     style={{
                       width: "100%",
                       borderCollapse: "collapse",
-                      fontSize: "11pt",
+                      fontSize: printTheme.sizes.tableHeader,
                       tableLayout: "fixed",
                     }}
                   >
@@ -1023,7 +1025,7 @@ export default function HandoverSigningPage() {
                   </table>
 
                   {/* Terms & Footer */}
-                  <div style={{ margin: "14px 0", fontSize: "12pt" }}>
+                  <div style={{ margin: "14px 0", fontSize: printTheme.sizes.body }}>
                     {handoverData.is_recall
                       ? "Bên A đã nhận lại đầy đủ tài sản từ Bên B. Bên B cam kết đã hoàn tất việc bàn giao lại tài sản cho công ty."
                       : "Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc."}
@@ -1032,7 +1034,7 @@ export default function HandoverSigningPage() {
                     style={{
                       fontStyle: "italic",
                       fontWeight: "bold",
-                      fontSize: "12pt",
+                      fontSize: printTheme.sizes.body,
                       margin: "8px 0 20px",
                     }}
                   >
@@ -1057,7 +1059,7 @@ export default function HandoverSigningPage() {
                             padding: 8,
                             textAlign: "center",
                             fontWeight: "bold",
-                            fontSize: "12pt",
+                            fontSize: printTheme.sizes.subtitle,
                             width: "50%",
                             background: "#f9f9f9",
                           }}
@@ -1072,7 +1074,7 @@ export default function HandoverSigningPage() {
                             padding: 8,
                             textAlign: "center",
                             fontWeight: "bold",
-                            fontSize: "12pt",
+                            fontSize: printTheme.sizes.subtitle,
                             background: "#f9f9f9",
                           }}
                         >
@@ -1115,7 +1117,7 @@ export default function HandoverSigningPage() {
                             ) : (
                               <div
                                 style={{
-                                  fontSize: "9pt",
+                                  fontSize: printTheme.sizes.small,
                                   color: "#666",
                                   fontStyle: "italic",
                                   marginBottom: "auto",
@@ -1127,7 +1129,7 @@ export default function HandoverSigningPage() {
                             )}
                             <div
                               style={{
-                                fontSize: "11pt",
+                                fontSize: printTheme.sizes.subtitle,
                                 fontWeight: "bold",
                                 marginTop: 10,
                               }}
@@ -1204,7 +1206,7 @@ export default function HandoverSigningPage() {
                               )}
                               <div
                                 style={{
-                                  fontSize: "11pt",
+                                  fontSize: printTheme.sizes.subtitle,
                                   fontWeight: "bold",
                                   marginTop: "auto",
                                 }}
@@ -1291,7 +1293,7 @@ export default function HandoverSigningPage() {
                               </div>
                               <div
                                 style={{
-                                  fontSize: "11pt",
+                                  fontSize: printTheme.sizes.subtitle,
                                   fontWeight: "bold",
                                   marginTop: "auto",
                                 }}

@@ -653,8 +653,8 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
               boxSizing: "border-box",
               width: "210mm",
               minHeight: "297mm",
-              fontFamily: '"Times New Roman", Times, serif',
-              fontSize: "12pt",
+              fontFamily: theme.fontFamily,
+              fontSize: theme.sizes.body,
               lineHeight: 1.3,
               color: "#1a1a1a",
             }}
@@ -678,7 +678,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                 <CheckCircle2
                   style={{ width: 20, height: 20, color: "#16a34a" }}
                 />
-                <span style={{ fontSize: "10pt", fontWeight: "bold" }}>
+                <span style={{ fontSize: theme.sizes.subtitle, fontWeight: "bold" }}>
                   Biên bản đã có chữ ký digital
                 </span>
               </div>
@@ -740,7 +740,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                       textAlign: "center",
                       fontWeight: "bold",
                       verticalAlign: "middle",
-                      fontSize: "12pt",
+                      fontSize: theme.sizes.subtitle,
                     })}
                   >
                     {templateConfig.companyName}
@@ -748,7 +748,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                   <td
                     style={cell({
                       width: "19.76%",
-                      fontSize: "9pt",
+                      fontSize: theme.sizes.small,
                       color: "#1a1a1a",
                       padding: "2px 4px",
                     })}
@@ -759,7 +759,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                     style={cell({
                       width: "18.24%",
                       fontWeight: "bold",
-                      fontSize: "9pt",
+                      fontSize: theme.sizes.small,
                       padding: "2px 4px",
                     })}
                   >
@@ -769,7 +769,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                 <tr style={{ height: "35px" }}>
                   <td
                     style={cell({
-                      fontSize: "9pt",
+                      fontSize: theme.sizes.small,
                       color: "#1a1a1a",
                       padding: "2px 4px",
                     })}
@@ -779,7 +779,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                   <td
                     style={cell({
                       fontWeight: "bold",
-                      fontSize: "9pt",
+                      fontSize: theme.sizes.small,
                       padding: "2px 4px",
                     })}
                   >
@@ -793,7 +793,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                       textAlign: "center",
                       fontWeight: "bold",
                       verticalAlign: "middle",
-                      fontSize: "13pt",
+                      fontSize: theme.sizes.title,
                     })}
                   >
                     {isRecall
@@ -802,7 +802,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                   </td>
                   <td
                     style={cell({
-                      fontSize: "9pt",
+                      fontSize: theme.sizes.small,
                       color: "#1a1a1a",
                       padding: "2px 4px",
                     })}
@@ -812,7 +812,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                   <td
                     style={cell({
                       fontWeight: "bold",
-                      fontSize: "9pt",
+                      fontSize: theme.sizes.small,
                       padding: "2px 4px",
                     })}
                   >
@@ -822,7 +822,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                 <tr style={{ height: "35px" }}>
                   <td
                     style={cell({
-                      fontSize: "9pt",
+                      fontSize: theme.sizes.small,
                       color: "#1a1a1a",
                       padding: "2px 4px",
                     })}
@@ -832,7 +832,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                   <td
                     style={cell({
                       fontWeight: "bold",
-                      fontSize: "9pt",
+                      fontSize: theme.sizes.small,
                       padding: "2px 4px",
                     })}
                   >
@@ -842,19 +842,18 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
               </tbody>
             </table>
 
-            {/* ═══ SECTION I: THÀNH PHẦN THAM DỰ ═══ */}
             <div
               style={{
                 fontWeight: "bold",
                 margin: "12px 0 6px",
-                fontSize: "12pt",
+                fontSize: theme.sizes.subtitle,
                 borderBottom: "1px solid #eee",
                 paddingBottom: 2,
               }}
             >
               I/ THÀNH PHẦN THAM DỰ:
             </div>
-            <div style={{ marginLeft: 15, lineHeight: 1.8, fontSize: "12pt" }}>
+            <div style={{ marginLeft: 15, lineHeight: 1.8, fontSize: theme.sizes.body }}>
               {/* Bên A - Grouped */}
               <div
                 style={{
@@ -931,12 +930,12 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
               style={{
                 fontWeight: "bold",
                 margin: "12px 0 6px",
-                fontSize: "12pt",
+                fontSize: theme.sizes.subtitle,
               }}
             >
               II/ NỘI DUNG {isRecall ? "THU HỒI" : "BÀN GIAO"}:
             </div>
-            <div style={{ marginBottom: 8, fontSize: "12pt" }}>
+            <div style={{ marginBottom: 8, fontSize: theme.sizes.body }}>
               {isRecall
                 ? recallReason
                   ? `Lý do thu hồi: ${recallReason}`
@@ -948,7 +947,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
               style={{
                 width: "100%",
                 borderCollapse: "collapse",
-                fontSize: "11pt",
+                fontSize: theme.sizes.tableHeader,
                 tableLayout: "fixed",
               }}
             >
@@ -1286,7 +1285,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
             </table>
 
             {/* ═══ TERMS ═══ */}
-            <div style={{ margin: "8px 0", fontSize: "12pt" }}>
+            <div style={{ margin: "8px 0", fontSize: theme.sizes.body }}>
               {isRecall
                 ? "Bên A xác nhận đã nhận lại tài sản với hiện trạng như trên. Mọi trách nhiệm quản lý tài sản của Bên B đối với các mục trên chính thức chấm dứt."
                 : "Bên B sau khi nhận bàn giao có trách nhiệm kiểm tra hiện trạng, bảo quản, sử dụng tài sản hợp lý phục vụ cho công việc."}
@@ -1295,7 +1294,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
               style={{
                 fontStyle: "italic",
                 fontWeight: "bold",
-                fontSize: "12pt",
+                fontSize: theme.sizes.body,
                 margin: "5px 0 14px",
               }}
             >
@@ -1321,7 +1320,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                       padding: 8,
                       textAlign: "center",
                       fontWeight: "bold",
-                      fontSize: "12pt",
+                      fontSize: theme.sizes.subtitle,
                       width: "50%",
                       background: "#f9f9f9",
                     }}
@@ -1334,7 +1333,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                       padding: 8,
                       textAlign: "center",
                       fontWeight: "bold",
-                      fontSize: "12pt",
+                      fontSize: theme.sizes.subtitle,
                       background: "#f9f9f9",
                     }}
                   >
@@ -1390,7 +1389,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                         </div>
                       )}
                     </div>
-                    <div style={{ fontSize: "11pt", fontWeight: "bold" }}>
+                    <div style={{ fontSize: theme.sizes.subtitle, fontWeight: "bold" }}>
                       {itName}
                     </div>
                   </td>
@@ -1445,7 +1444,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                         </div>
                       )}
                     </div>
-                    <div style={{ fontSize: "11pt", fontWeight: "bold" }}>
+                    <div style={{ fontSize: theme.sizes.subtitle, fontWeight: "bold" }}>
                       {data.employee_name}
                     </div>
                   </td>

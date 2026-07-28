@@ -4,6 +4,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { fetchHandoverData, generateBatchId } from "./resources/resourceUtils";
 import { UserResourceDialog } from "./resources/UserResourceDialog";
 import { UserResourceTableRow } from "./resources/UserResourceTableRow";
+import { getPrintTheme } from "@/utils/printTheme";
 const NEW_UI_CSS = `
 .ur-page-container { 
   --bg: #FAFAFA; --bg2: #F4F4F5; --bg3: #FFFFFF;
@@ -2811,6 +2812,7 @@ export const UserResourcesManager = () => {
 
   // Print functionality (uses current page resources)
   const handlePrintList = () => {
+    const theme = getPrintTheme();
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
@@ -2913,17 +2915,18 @@ export const UserResourcesManager = () => {
         <head>
           <meta charset="utf-8">
           <title>Danh sách Tài nguyên Người dùng</title>
+          ${theme.fontLink}
           <style>
             @page {
               size: landscape;
               margin: 10mm 15mm 15mm 15mm;
             }
             body { 
-              font-family: 'Times New Roman', Times, serif; 
+              font-family: ${theme.fontFamily}; 
               color: #0f172a; 
               margin: 0; 
               padding: 0; 
-              font-size: 11pt;
+              font-size: ${theme.sizes.body};
               line-height: 1.3;
             }
             /* Header */
@@ -2937,20 +2940,20 @@ export const UserResourcesManager = () => {
             }
             .header-company {
               font-weight: bold;
-              font-size: 12pt;
+              font-size: ${theme.sizes.subtitle};
               text-transform: uppercase;
               letter-spacing: 0.5px;
             }
             .header-doc {
               text-align: right;
-              font-size: 9pt;
+              font-size: ${theme.sizes.small};
               color: #475569;
               font-style: italic;
             }
             
             h1 { 
               text-align: center; 
-              font-size: 16pt; 
+              font-size: ${theme.sizes.title}; 
               margin: 15px 0 10px 0;
               text-transform: uppercase;
               font-weight: bold;
@@ -2961,7 +2964,7 @@ export const UserResourcesManager = () => {
               display: flex;
               justify-content: space-between;
               margin-bottom: 12px;
-              font-size: 10pt;
+              font-size: ${theme.sizes.subtitle};
               font-style: italic;
               color: #334155;
             }
@@ -2984,10 +2987,10 @@ export const UserResourcesManager = () => {
               background-color: #f1f5f9; 
               font-weight: bold; 
               text-align: center;
-              font-size: 10.5pt;
+              font-size: ${theme.sizes.tableHeader};
             }
             td {
-              font-size: 9.5pt;
+              font-size: ${theme.sizes.tableCell};
             }
             
             /* Status Badges */
@@ -3004,7 +3007,7 @@ export const UserResourcesManager = () => {
             .footer {
               margin-top: 25px;
               text-align: center;
-              font-size: 9pt;
+              font-size: ${theme.sizes.footer};
               font-style: italic;
               color: #475569;
               border-top: 1px dashed #cbd5e1;

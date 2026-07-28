@@ -28,3 +28,15 @@ Always apply the following layout, space optimization, and design standards when
   - Typography: Use the global font settings (e.g., `var(--theme-font-family, inherit)`) for text and tabular figures for numbers.
   - Colors: Use semantic CSS color tokens (`primary`, `success`, `destructive`, etc.) rather than hardcoded Tailwind color overrides or hex values.
   - Layouts: Adhere to the dense, clean visual style specified in `executive-bsc-design`.
+
+## 5. Dynamic Print & Export Font Scaling (Quy định In ấn & Xuất Word động)
+
+- **Do not** use static font families (e.g., `'Times New Roman'`) or static font sizes in print templates, Word export HTML templates, or A4 preview overlays.
+- **Always** use the helper `getPrintTheme()` from `@/utils/printTheme` to retrieve the active print typography configuration (font-family, Google Font link, and co-scaled sizes).
+- Apply sizes dynamically from `theme.sizes`:
+  - Main/Title elements: `theme.sizes.title` (e.g., 10.5-11pt Montserrat vs 13pt Times New Roman)
+  - Subtitle/Section Headers: `theme.sizes.subtitle` (e.g., 9.5-10pt Montserrat vs 12pt Times New Roman)
+  - Body text: `theme.sizes.body`
+  - Tables: `theme.sizes.tableHeader` and `theme.sizes.tableCell`
+  - Footnotes & Meta information: `theme.sizes.footer` and `theme.sizes.small`
+- For MS Word export via HTML blob, always embed the Google Fonts link tag (`theme.fontLink`) into the HTML `<head>` block so the document correctly renders Montserrat on client systems without the font pre-installed.

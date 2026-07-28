@@ -1,5 +1,6 @@
 import { UserResource } from "@/types/user-resource";
 import { ResourceHandoverData } from "../ResourceHandoverPrintTemplate";
+import { getPrintTheme } from "@/utils/printTheme";
 
 export const formatResourceNotes = (resource: any): string => {
   const notesParts: string[] = [];
@@ -276,6 +277,7 @@ export const generateBatchId = async (supabase: any): Promise<string> => {
 export const handleOpenHandoverWindow = (
   handoverData: ResourceHandoverData,
 ) => {
+  const theme = getPrintTheme();
   const printWindow = window.open("", "_blank");
   if (!printWindow) return;
 
@@ -283,13 +285,14 @@ export const handleOpenHandoverWindow = (
     <html>
       <head>
         <title>BIÊN BẢN BÀN GIAO TÀI SẢN & TÀI NGUYÊN</title>
+        ${theme.fontLink}
         <style>
-          body { font-family: 'Times New Roman', serif; padding: 40px; color: #1a1a1a; line-height: 1.5; }
+          body { font-family: ${theme.fontFamily}; padding: 40px; color: #1a1a1a; line-height: 1.5; }
           .header { text-align: center; margin-bottom: 30px; }
-          .document-title { font-weight: bold; font-size: 18pt; margin: 20px 0; text-decoration: underline; }
+          .document-title { font-weight: bold; font-size: ${theme.sizes.title}; margin: 20px 0; text-decoration: underline; }
           table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-          th, td { border: 1px solid #000; padding: 8px; text-align: left; font-size: 11pt; }
-          th { background-color: #f2f2f2; font-weight: bold; text-align: center; }
+          th, td { border: 1px solid #000; padding: 8px; text-align: left; font-size: ${theme.sizes.tableCell}; }
+          th { background-color: #f2f2f2; font-weight: bold; text-align: center; font-size: ${theme.sizes.tableHeader}; }
           .signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 50px; text-align: center; }
           .signature-box { height: 120px; border-bottom: 1px dashed #ccc; margin-top: 10px; }
           @media print { .no-print { display: none; } }
@@ -300,7 +303,7 @@ export const handleOpenHandoverWindow = (
           <button onclick="window.print()" style="padding: 10px 20px; cursor: pointer;">🖨️ IN PHIẾU</button>
         </div>
         <div class="header">
-          <div style="font-weight: bold; font-size: 16pt;">CÔNG TY CỔ PHẦN KIẾN THÀNH TÍN</div>
+          <div style="font-weight: bold; font-size: ${theme.sizes.subtitle};">CÔNG TY CỔ PHẦN KIẾN THÀNH TÍN</div>
           <div class="document-title">BIÊN BẢN BÀN GIAO TÀI SẢN & TÀI NGUYÊN</div>
           <div>Số BB: ${handoverData.id || "N/A"}</div>
         </div>

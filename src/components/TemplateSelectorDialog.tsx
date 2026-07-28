@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { getPrintTheme } from "@/utils/printTheme";
 import { docSignService, DocSignTemplate } from "@/services/docSignService";
 import {
   FileText,
@@ -260,8 +261,8 @@ export default function TemplateSelectorDialog({
                 <div className="max-w-[210mm] mx-auto bg-white shadow-lg border border-slate-200 min-h-[297mm] p-12 text-justify">
                   <style>{`
                     .template-preview-content {
-                      font-family: "Times New Roman", Times, serif;
-                      font-size: 12pt;
+                      font-family: ${getPrintTheme().fontFamily};
+                      font-size: ${getPrintTheme().sizes.body};
                       line-height: 1.6;
                     }
                     .template-preview-content p { margin-bottom: 12pt; }

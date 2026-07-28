@@ -3,6 +3,7 @@ import { useReactToPrint } from "react-to-print";
 import { Button } from "@/components/ui/button";
 import { Printer, CheckCircle2, Download } from "lucide-react";
 import { toast } from "sonner";
+import { getPrintTheme } from "@/utils/printTheme";
 
 interface HandoverResource {
   resource_name: string;
@@ -45,6 +46,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
   AssetHandoverPrintTemplateTFlexProps
 > = ({ data, open, onOpenChange }) => {
   const componentRef = useRef<HTMLDivElement>(null);
+  const theme = getPrintTheme();
 
   const handlePrint = useReactToPrint({
     // @ts-ignore
@@ -76,6 +78,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
     : data.receiver_department;
 
   const handleDownloadWord = () => {
+    const theme = getPrintTheme();
     if (!data) return;
 
     try {
@@ -137,10 +140,11 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
 <head>
     <meta charset='utf-8'>
     <title>${title}</title>
+    ${theme.fontLink}
     <style>
         body {
-            font-family: 'Times New Roman', Times, serif;
-            font-size: 11.5pt;
+            font-family: ${theme.fontFamily};
+            font-size: ${theme.sizes.body};
             line-height: 1.3;
             color: #000000;
         }
@@ -163,43 +167,43 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
                 <!-- Column 1: Logo & Company Name -->
                 <td rowspan="4" width="150" style="width: 150px; border: 1px solid #000000; border-right: 1px solid #000000; text-align: center; padding: 8px; vertical-align: middle;">
                     <img src="${formattedLogoUrl}" width="120" height="55" style="width: 90pt; height: 40pt; object-fit: contain; display: block; margin: 0 auto;" />
-                    <div style="font-size: 8.5pt; font-weight: bold; color: #1e40af; margin-top: 4px; text-align: center;">
+                    <div style="font-size: ${theme.sizes.small}; font-weight: bold; color: #1e40af; margin-top: 4px; text-align: center;">
                         ${data.company_info?.company_full_name || "T-FLEX ENGINEERING CO. LTD"}
                     </div>
                 </td>
                 <!-- Column 2: Company Full Name -->
-                <td rowspan="2" width="320" style="width: 320px; border: 1px solid #000000; border-bottom: 1px solid #000000; border-right: 1px solid #000000; font-weight: bold; text-align: center; text-transform: uppercase; font-size: 11pt; padding: 8px; vertical-align: middle;">
+                <td rowspan="2" width="320" style="width: 320px; border: 1px solid #000000; border-bottom: 1px solid #000000; border-right: 1px solid #000000; font-weight: bold; text-align: center; text-transform: uppercase; font-size: ${theme.sizes.subtitle}; padding: 8px; vertical-align: middle;">
                     ${data.company_info?.company_full_name || "T-FLEX ENGINEERING CO. LTD"}
                 </td>
                 <!-- Column 3 & 4: Metadata Row 1 -->
-                <td width="110" style="width: 110px; font-size: 8.5pt; border: 1px solid #000000; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px; vertical-align: middle;">Mã số Tài liệu:</td>
-                <td width="120" style="width: 120px; font-size: 8.5pt; border: 1px solid #000000; border-bottom: 1px solid #000000; font-weight: bold; padding: 4px; vertical-align: middle;">${data.company_info?.doc_prefix || "TFX-P.NSHC-QT01-F06"}</td>
+                <td width="110" style="width: 110px; font-size: ${theme.sizes.small}; border: 1px solid #000000; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px; vertical-align: middle;">Mã số Tài liệu:</td>
+                <td width="120" style="width: 120px; font-size: ${theme.sizes.small}; border: 1px solid #000000; border-bottom: 1px solid #000000; font-weight: bold; padding: 4px; vertical-align: middle;">${data.company_info?.doc_prefix || "TFX-P.NSHC-QT01-F06"}</td>
             </tr>
             <tr>
                 <!-- Column 3 & 4: Metadata Row 2 -->
-                <td style="font-size: 8.5pt; border: 1px solid #000000; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px; vertical-align: middle;">Phiên bản:</td>
-                <td style="font-size: 8.5pt; border: 1px solid #000000; border-bottom: 1px solid #000000; padding: 4px; vertical-align: middle;">01</td>
+                <td style="font-size: ${theme.sizes.small}; border: 1px solid #000000; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px; vertical-align: middle;">Phiên bản:</td>
+                <td style="font-size: ${theme.sizes.small}; border: 1px solid #000000; border-bottom: 1px solid #000000; padding: 4px; vertical-align: middle;">01</td>
             </tr>
             <tr>
                 <!-- Column 2: Document Title -->
-                <td rowspan="2" style="border: 1px solid #000000; border-right: 1px solid #000000; font-weight: bold; text-align: center; text-transform: uppercase; font-size: 12pt; padding: 8px; vertical-align: middle;">
+                <td rowspan="2" style="border: 1px solid #000000; border-right: 1px solid #000000; font-weight: bold; text-align: center; text-transform: uppercase; font-size: ${theme.sizes.title}; padding: 8px; vertical-align: middle;">
                     ${title}
                 </td>
                 <!-- Column 3 & 4: Metadata Row 3 -->
-                <td style="font-size: 8.5pt; border: 1px solid #000000; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px; vertical-align: middle;">Ngày hiệu lực:</td>
-                <td style="font-size: 8.5pt; border: 1px solid #000000; border-bottom: 1px solid #000000; font-weight: bold; padding: 4px; vertical-align: middle;">26/12/2025</td>
+                <td style="font-size: ${theme.sizes.small}; border: 1px solid #000000; border-bottom: 1px solid #000000; border-right: 1px solid #000000; padding: 4px; vertical-align: middle;">Ngày hiệu lực:</td>
+                <td style="font-size: ${theme.sizes.small}; border: 1px solid #000000; border-bottom: 1px solid #000000; font-weight: bold; padding: 4px; vertical-align: middle;">26/12/2025</td>
             </tr>
             <tr>
                 <!-- Column 3 & 4: Metadata Row 4 -->
-                <td style="font-size: 8.5pt; border: 1px solid #000000; border-right: 1px solid #000000; padding: 4px; vertical-align: middle;">Số trang:</td>
-                <td style="font-size: 8.5pt; border: 1px solid #000000; font-weight: bold; padding: 4px; vertical-align: middle;">01/01</td>
+                <td style="font-size: ${theme.sizes.small}; border: 1px solid #000000; border-right: 1px solid #000000; padding: 4px; vertical-align: middle;">Số trang:</td>
+                <td style="font-size: ${theme.sizes.small}; border: 1px solid #000000; font-weight: bold; padding: 4px; vertical-align: middle;">01/01</td>
             </tr>
         </tbody>
     </table>
 
     <!-- I/ PARTICIPANTS -->
     <div style="margin-top: 15px; margin-bottom: 5px;">
-        <div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-bottom: 8px;">I/ THÀNH PHẦN THAM DỰ:</div>
+        <div style="font-weight: bold; text-transform: uppercase; font-size: ${theme.sizes.subtitle}; margin-bottom: 8px;">I/ THÀNH PHẦN THAM DỰ:</div>
         <table style="width: 100%; border: none;" border="0" cellspacing="0" cellpadding="3">
             <tr>
                 <td style="border: none; width: 25px; font-weight: bold; vertical-align: top;">1/</td>
@@ -225,10 +229,10 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
 
     <!-- II/ CONTENT -->
     <div style="margin-top: 20px; margin-bottom: 15px;">
-        <div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-bottom: 5px;">II/ NỘI DUNG BÀN GIAO:</div>
-        <div style="font-size: 9.5pt; font-style: italic; margin-bottom: 8px;">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</div>
+        <div style="font-weight: bold; text-transform: uppercase; font-size: ${theme.sizes.subtitle}; margin-bottom: 5px;">II/ NỘI DUNG BÀN GIAO:</div>
+        <div style="font-size: ${theme.sizes.tableCell}; font-style: italic; margin-bottom: 8px;">Bên A tiến hành bàn giao tài sản cho Bên B như sau:</div>
         
-        <table style="width: 700px; border-collapse: collapse; border: 1px solid #000000; font-size: 9.5pt;" width="700">
+        <table style="width: 700px; border-collapse: collapse; border: 1px solid #000000; font-size: ${theme.sizes.tableCell};" width="700">
             <thead>
                 <tr style="background-color: #f3f4f6; font-weight: bold;">
                     <th style="border: 1px solid #000000; padding: 6px; width: 40px; text-align: center;">STT</th>
@@ -245,7 +249,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
     </div>
 
     <!-- Footer Notes -->
-    <div style="margin-top: 15px; margin-bottom: 25px; font-size: 10pt; text-align: justify; line-height: 1.4;">
+    <div style="margin-top: 15px; margin-bottom: 25px; font-size: ${theme.sizes.footer}; text-align: justify; line-height: 1.4;">
         <p style="margin: 0 0 4px 0;">
             ${
               isReturn
@@ -262,18 +266,18 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
     <table style="width: 700px; border-collapse: collapse; border: none; margin-top: 25px;" border="0" cellspacing="0" cellpadding="0" width="700">
         <tr>
             <td width="350" style="width: 350px; text-align: center; border: none; vertical-align: top; padding: 10px;">
-                <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: 11pt; margin-bottom: 10px; text-align: center;">BÊN GIAO (Bên A)</div>
+                <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: ${theme.sizes.subtitle}; margin-bottom: 10px; text-align: center;">BÊN GIAO (Bên A)</div>
                 <div style="min-height: 70px; display: block; margin: 0 auto 5px auto; text-align: center;">
                     ${delivererSig}
                 </div>
-                <div style="font-weight: bold; font-size: 11pt; margin-top: 10px; text-align: center;">${partyAName}</div>
+                <div style="font-weight: bold; font-size: ${theme.sizes.subtitle}; margin-top: 10px; text-align: center;">${partyAName}</div>
             </td>
             <td width="350" style="width: 350px; text-align: center; border: none; vertical-align: top; padding: 10px;">
-                <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: 11pt; margin-bottom: 10px; text-align: center;">BÊN NHẬN (Bên B)</div>
+                <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: ${theme.sizes.subtitle}; margin-bottom: 10px; text-align: center;">BÊN NHẬN (Bên B)</div>
                 <div style="min-height: 70px; display: block; margin: 0 auto 5px auto; text-align: center;">
                     ${receiverSig}
                 </div>
-                <div style="font-weight: bold; font-size: 11pt; margin-top: 10px; text-align: center;">${partyBName}</div>
+                <div style="font-weight: bold; font-size: ${theme.sizes.subtitle}; margin-top: 10px; text-align: center;">${partyBName}</div>
                 ${digitalSignInfo}
             </td>
         </tr>
@@ -337,8 +341,8 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
             style={{
               width: "210mm",
               minHeight: "297mm",
-              fontFamily: "Times New Roman, serif",
-              fontSize: "12pt",
+              fontFamily: theme.fontFamily,
+              fontSize: theme.sizes.body,
               padding: "8mm",
             }}
           >
@@ -388,7 +392,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
                   <td
                     className="border-b border-r border-black p-2 text-center font-bold uppercase align-middle"
                     rowSpan={2}
-                    style={{ fontSize: "12pt" }}
+                    style={{ fontSize: theme.sizes.subtitle }}
                   >
                     {data.company_info?.company_full_name ||
                       "T-FLEX ENGINEERING CO. LTD"}
@@ -411,7 +415,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
                   <td
                     className="border-b border-r border-black p-2 text-center font-bold uppercase align-middle"
                     rowSpan={2}
-                    style={{ fontSize: "13pt" }}
+                    style={{ fontSize: theme.sizes.title }}
                   >
                     {title}
                   </td>
@@ -440,7 +444,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
                   display: "grid",
                   gridTemplateColumns: "min-content 1fr 250px",
                   gap: "2px 12px",
-                  fontSize: "11pt",
+                  fontSize: theme.sizes.subtitle,
                 }}
               >
                 {/* Party A */}
@@ -578,12 +582,12 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
                 display: "grid",
                 gridTemplateColumns: "1fr 1fr",
                 gap: "0 20px",
-                fontSize: "11pt",
+                fontSize: theme.sizes.subtitle,
               }}
             >
               <div className="text-center flex flex-col items-center">
                 <div className="mb-2 font-bold uppercase underline">
-                  BÊN GIAO (Bên A)
+                  CHỮ KÝ BÊN GIAO
                 </div>
                 <div className="h-20 flex items-center justify-center mb-1">
                   {data.deliverer_signature_url ? (
@@ -603,7 +607,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
               </div>
               <div className="text-center flex flex-col items-center">
                 <div className="mb-2 font-bold uppercase underline">
-                  BÊN NHẬN (Bên B)
+                  CHỮ KÝ BÊN NHẬN
                 </div>
                 <div className="h-20 flex items-center justify-center mb-1">
                   {data.status === "SIGNED" && data.signature_url ? (
@@ -653,8 +657,8 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
                                         left: 0;
                                         right: 0;
                                         text-align: center;
-                                        font-size: 10pt;
-                                        font-family: "Times New Roman", serif;
+                                        font-size: ${theme.sizes.footer};
+                                        font-family: ${theme.fontFamily};
                                         padding-top: 5mm;
                                         border-top: 0.5px solid #eee;
                                     }
