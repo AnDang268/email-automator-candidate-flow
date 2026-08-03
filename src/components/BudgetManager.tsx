@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, Fragment } from "react";
+import { daysUntilExp } from "./ResourceHelpers";
 import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -212,6 +213,37 @@ export function BudgetManager() {
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
 
+  // Expiry notifications popup state
+  const [userResources, setUserResources] = useState<any[]>([]);
+  const [warningDays, setWarningDays] = useState(30);
+  const [isExpiryDialogOpen, setIsExpiryDialogOpen] = useState(false);
+  const [hasShownExpiryDialog, setHasShownExpiryDialog] = useState(false);
+
+  const expiringResources = useMemo(() => {
+    const today = new Date();
+    return userResources
+      .filter((r) => r.expiry_date)
+      .map((r) => {
+        const expDate = new Date(r.expiry_date);
+        const days = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        return {
+          ...r,
+          days,
+          isExpired: days < 0,
+          isExpiringSoon: days >= 0 && days <= warningDays,
+        };
+      })
+      .filter((r) => r.isExpired || r.isExpiringSoon)
+      .sort((a, b) => a.days - b.days);
+  }, [userResources, warningDays]);
+
+  useEffect(() => {
+    if (expiringResources.length > 0 && !hasShownExpiryDialog) {
+      setIsExpiryDialogOpen(true);
+      setHasShownExpiryDialog(true);
+    }
+  }, [expiringResources, hasShownExpiryDialog]);
+
   // Expand/Collapse and Full-screen state
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
   const [fullScreenPlan, setFullScreenPlan] = useState(false);
@@ -248,6 +280,21 @@ export function BudgetManager() {
   const loadBudgetData = async () => {
     try {
       setLoading(true);
+
+      // Load warning days config
+      try {
+        const { data: configData } = await supabase
+          .from("app_config")
+          .select("value")
+          .eq("key", "it_budget.alert_days")
+          .maybeSingle();
+        if (configData && configData.value) {
+          setWarningDays(parseInt(configData.value) || 30);
+        }
+      } catch (configErr) {
+        console.warn("Failed to load warning days config in BudgetManager:", configErr);
+      }
+
       let query = supabase
         .from("budget_items")
         .select("*, departments(name, code)")
@@ -290,7 +337,7 @@ export function BudgetManager() {
           supabase
             .from("user_resources")
             .select(
-              "id, resource_name, purchase_price, quantity, created_at, allocated_date, budget_item_id",
+              "id, resource_name, purchase_price, quantity, created_at, allocated_date, budget_item_id, expiry_date",
             )
             .in("budget_item_id", itemIds),
           supabase
@@ -300,6 +347,8 @@ export function BudgetManager() {
             )
             .in("budget_item_id", itemIds),
         ]);
+
+        setUserResources(resRes.data || []);
 
         const allTrans: BudgetTransaction[] = [
           ...(prRes.data || []).map((pr) => ({
@@ -347,6 +396,9 @@ export function BudgetManager() {
         );
 
         setTransactions(allTrans);
+      } else {
+        setTransactions([]);
+        setUserResources([]);
       }
     } catch (err: any) {
       toast({
@@ -2782,6 +2834,73 @@ export function BudgetManager() {
           <DialogFooter>
             <Button onClick={() => handleSave()} className="bg-[#1A6B3C]">
               Lưu dữ liệu
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isExpiryDialogOpen} onOpenChange={setIsExpiryDialogOpen}>
+        <DialogContent className="sm:max-w-[700px] font-['Be_Vietnam_Pro'] px-6 py-6 border-none shadow-2xl rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold flex items-center gap-2 text-amber-600">
+              <AlertTriangle className="w-6 h-6 text-amber-500" />
+              Cảnh báo tài nguyên hết hạn & cần gia hạn
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="border border-slate-100 rounded-xl overflow-hidden shadow-sm">
+              <Table>
+                <TableHeader className="bg-slate-50/70">
+                  <TableRow>
+                    <TableHead className="w-[60px] text-center font-bold text-slate-800">STT</TableHead>
+                    <TableHead className="font-bold text-slate-800">Tài nguyên</TableHead>
+                    <TableHead className="font-bold text-slate-800 text-center">Ngày hết hạn</TableHead>
+                    <TableHead className="font-bold text-slate-800 text-center">Thời gian còn lại</TableHead>
+                    <TableHead className="font-bold text-slate-800 text-center">Trạng thái</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {expiringResources.map((resource, idx) => (
+                    <TableRow key={resource.id} className="hover:bg-slate-50/50">
+                      <TableCell className="text-center font-medium text-slate-500">{idx + 1}</TableCell>
+                      <TableCell className="font-semibold text-slate-700">{resource.resource_name}</TableCell>
+                      <TableCell className="text-center text-slate-600 font-medium">
+                        {new Date(resource.expiry_date).toLocaleDateString("vi-VN")}
+                      </TableCell>
+                      <TableCell className={cn("text-center font-bold", resource.isExpired ? "text-red-600" : "text-amber-600")}>
+                        {resource.isExpired
+                          ? `Quá hạn ${Math.abs(resource.days)} ngày`
+                          : `Còn ${resource.days} ngày`}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {resource.isExpired ? (
+                          <Badge variant="destructive" className="font-bold uppercase text-[9px] px-2 py-0.5 shadow-none">
+                            Hết hạn
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-amber-500 hover:bg-amber-600 text-white font-bold uppercase text-[9px] px-2 py-0.5 shadow-none border-none">
+                            Sắp hết hạn
+                          </Badge>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setIsExpiryDialogOpen(false)}>
+              Bỏ qua
+            </Button>
+            <Button
+              className="bg-amber-600 hover:bg-amber-700 text-white font-semibold"
+              onClick={() => {
+                setIsExpiryDialogOpen(false);
+                window.location.href = "/user-resources";
+              }}
+            >
+              Quản lý tài nguyên
             </Button>
           </DialogFooter>
         </DialogContent>

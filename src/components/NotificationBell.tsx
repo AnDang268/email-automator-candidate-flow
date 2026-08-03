@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 
 interface ContractNotification {
   id: string;
-  contract_id: string;
+  contract_id?: string;
   notification_type: "EXPIRY_WARNING" | "RENEWAL_DUE" | "PAYMENT_DUE";
   alert_date: string;
   days_before_expiry: number;
@@ -39,11 +39,13 @@ interface ContractNotification {
   notification_message: string;
   created_at: string;
   // Contract details
-  contract_number: string;
-  contract_title: string;
-  counterparty_name: string;
-  end_date: string;
-  department: string;
+  contract_number?: string;
+  contract_title?: string;
+  counterparty_name?: string;
+  end_date?: string;
+  department?: string;
+  // Resource details
+  is_resource?: boolean;
 }
 
 export const NotificationBell = () => {
@@ -59,59 +61,128 @@ export const NotificationBell = () => {
     try {
       setLoading(true);
 
-      // Get current pending notifications with contract details
-      const { data, error } = await supabase
-        .from("contract_notifications")
-        .select(
-          `
-          *,
-          contracts!inner (
-            contract_number,
-            contract_title,
-            counterparty_name,
-            end_date,
-            department
-          )
-        `,
-        )
-        .eq("status", "PENDING")
-        .lte("alert_date", new Date().toISOString().split("T")[0])
-        .order("created_at", { ascending: false })
-        .limit(20);
-
-      if (error) {
-        // Silently fail if table doesn't exist or no access
-        if (
-          error.code === "42P01" ||
-          error.code === "PGRST301" ||
-          error.message?.includes("does not exist") ||
-          error.message?.includes("permission denied") ||
-          error.message?.includes("row-level security")
-        ) {
-          // Feature in development - silently skip
-          setNotifications([]);
-          return;
+      // Get warning days configuration
+      let alertDays = 30; // default
+      try {
+        const { data: configData } = await supabase
+          .from("app_config")
+          .select("value")
+          .eq("key", "it_budget.alert_days")
+          .maybeSingle();
+        
+        if (configData && configData.value) {
+          alertDays = parseInt(configData.value) || 30;
+        } else {
+          // If the config doesn't exist, let's try to seed it!
+          await supabase
+            .from("app_config")
+            .insert({
+              key: "it_budget.alert_days",
+              value: "30",
+              description: "Số ngày trước khi tài nguyên hết hạn để cảnh báo trong phần Ngân sách IT",
+              category: "it_budget",
+              data_type: "number",
+              is_active: true,
+              is_public: true
+            })
+            .select();
         }
-        // Only log unexpected errors
-        console.warn("Notifications unavailable:", error.message);
-        setNotifications([]);
-        return;
+      } catch (configError) {
+        console.warn("Failed to load/seed alert_days config:", configError);
       }
 
-      // Transform data to flat structure
-      const transformedData =
-        data?.map((notification) => ({
-          ...notification,
-          contract_number: notification.contracts.contract_number,
-          contract_title: notification.contracts.contract_title,
-          counterparty_name: notification.contracts.counterparty_name,
-          end_date: notification.contracts.end_date,
-          department: notification.contracts.department,
-        })) || [];
+      // 1. Get contract notifications
+      let transformedContracts: ContractNotification[] = [];
+      try {
+        const { data, error } = await supabase
+          .from("contract_notifications")
+          .select(
+            `
+            *,
+            contracts!inner (
+              contract_number,
+              contract_title,
+              counterparty_name,
+              end_date,
+              department
+            )
+          `,
+          )
+          .eq("status", "PENDING")
+          .lte("alert_date", new Date().toISOString().split("T")[0])
+          .order("created_at", { ascending: false })
+          .limit(20);
 
-      setNotifications(transformedData);
+        if (!error && data) {
+          transformedContracts = data.map((notification) => ({
+            ...notification,
+            contract_number: notification.contracts.contract_number,
+            contract_title: notification.contracts.contract_title,
+            counterparty_name: notification.contracts.counterparty_name,
+            end_date: notification.contracts.end_date,
+            department: notification.contracts.department,
+          }));
+        }
+      } catch (err) {
+        console.warn("Contract notifications fetch failed:", err);
+      }
+
+      // 2. Get expiring user resources
+      let resourceNotifications: ContractNotification[] = [];
+      try {
+        const { data: resources, error: resError } = await supabase
+          .from("user_resources")
+          .select("id, resource_name, expiry_date, status")
+          .eq("status", "ACTIVE")
+          .not("expiry_date", "is", null);
+
+        if (!resError && resources) {
+          const today = new Date();
+          const readResources = JSON.parse(localStorage.getItem("read_resource_notifications") || "[]");
+
+          const expiringResources = resources
+            .map((r) => {
+              const expDate = new Date(r.expiry_date);
+              const days = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+              return {
+                ...r,
+                days,
+                isExpired: days < 0,
+                isExpiringSoon: days >= 0 && days <= alertDays,
+              };
+            })
+            .filter((r) => (r.isExpired || r.isExpiringSoon) && !readResources.includes(`resource-${r.id}`));
+
+          resourceNotifications = expiringResources.map((r) => ({
+            id: `resource-${r.id}`,
+            notification_type: r.isExpired ? "EXPIRY_WARNING" : "RENEWAL_DUE",
+            alert_date: r.expiry_date,
+            days_before_expiry: r.days,
+            status: "PENDING",
+            notification_title: r.isExpired
+              ? `Tài nguyên quá hạn: ${r.resource_name}`
+              : `Tài nguyên sắp hết hạn: ${r.resource_name}`,
+            notification_message: r.isExpired
+              ? `Tài nguyên "${r.resource_name}" đã hết hạn vào ngày ${new Date(r.expiry_date).toLocaleDateString("vi-VN")}. Cần gia hạn ngay.`
+              : `Tài nguyên "${r.resource_name}" sẽ hết hạn sau ${r.days} ngày (vào ngày ${new Date(r.expiry_date).toLocaleDateString("vi-VN")}). Cần liên hệ quản trị viên để gia hạn.`,
+            created_at: new Date().toISOString(), // Warning is currently active
+            is_resource: true,
+            contract_number: "Tài nguyên",
+            department: "IT",
+          }));
+        }
+      } catch (resError) {
+        console.warn("Failed to load user resource warnings:", resError);
+      }
+
+      // Combined and sorted
+      const combinedNotifications = [...transformedContracts, ...resourceNotifications];
+      combinedNotifications.sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+
+      setNotifications(combinedNotifications);
     } catch (error) {
-      // Silently handle errors - feature in development
       setNotifications([]);
     } finally {
       setLoading(false);
@@ -225,17 +296,32 @@ export const NotificationBell = () => {
   // Mark notification as read
   const markAsRead = async (notificationId: string) => {
     try {
-      await supabase
-        .from("contract_notifications")
-        .update({ status: "SENT" })
-        .eq("id", notificationId);
+      if (notificationId.startsWith("resource-")) {
+        const readResources = JSON.parse(
+          localStorage.getItem("read_resource_notifications") || "[]"
+        );
+        readResources.push(notificationId);
+        localStorage.setItem(
+          "read_resource_notifications",
+          JSON.stringify(readResources)
+        );
+        setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
+        toast({
+          title: "Đã đánh dấu",
+          description: "Thông báo tài nguyên đã được tắt",
+        });
+      } else {
+        await supabase
+          .from("contract_notifications")
+          .update({ status: "SENT" })
+          .eq("id", notificationId);
 
-      setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
-
-      toast({
-        title: "Đã đánh dấu",
-        description: "Thông báo đã được đánh dấu đã đọc",
-      });
+        setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
+        toast({
+          title: "Đã đánh dấu",
+          description: "Thông báo đã được đánh dấu đã đọc",
+        });
+      }
     } catch (error) {
       // Silently handle errors - feature in development
     }
@@ -370,6 +456,14 @@ export const NotificationBell = () => {
                           "p-4 hover:bg-muted/50 transition-colors cursor-pointer group",
                           style.bgColor,
                         )}
+                        onClick={() => {
+                          setIsOpen(false);
+                          if (notification.is_resource) {
+                            window.location.href = "/user-resources";
+                          } else {
+                            window.location.href = `/contracts?search=${notification.contract_number}`;
+                          }
+                        }}
                       >
                         <div className="flex gap-3">
                           <div

@@ -3849,7 +3849,7 @@ export const UserResourcesManager = () => {
 
             <div className="flex items-center gap-2">
               <ImportButton
-                importConfig={userResourcesImportConfig}
+                config={userResourcesImportConfig}
                 onImportComplete={() => loadResources()}
                 className="h-8 text-[11px] gap-1 px-3 border-slate-200 bg-white shadow-sm"
               />
