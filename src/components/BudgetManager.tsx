@@ -414,26 +414,26 @@ export function BudgetManager() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [dbGroups]);
 
-  const getRootGroupName = (groupName: string | null): string | null => {
-    if (!groupName) return null;
-    let currentGroup = dbGroups.find((g) => g.name === groupName);
-    if (!currentGroup) return null;
-    while (currentGroup.parent_id) {
+  const isDescendantOrSelfOfSelected = (itemCategory: string | null, targetGroupName: string): boolean => {
+    if (!itemCategory) return false;
+    let currentName: string | null = itemCategory;
+    while (currentName) {
+      if (currentName === targetGroupName) return true;
+      const currentGroup = dbGroups.find((g) => g.name === currentName);
+      if (!currentGroup || !currentGroup.parent_id) break;
       const parent = dbGroups.find((g) => g.id === currentGroup.parent_id);
-      if (!parent) break;
-      currentGroup = parent;
+      currentName = parent ? parent.name : null;
     }
-    return currentGroup.name;
+    return false;
   };
 
   const filteredCostGroupItems = useMemo(() => {
     if (!selectedCostGroup || selectedCostGroup === "all") {
       return items;
     }
-    return items.filter((item) => {
-      const rootName = getRootGroupName(item.parent_category);
-      return rootName === selectedCostGroup;
-    });
+    return items.filter((item) =>
+      isDescendantOrSelfOfSelected(item.parent_category, selectedCostGroup)
+    );
   }, [items, selectedCostGroup, dbGroups]);
 
   const filteredTransactions = useMemo(() => {
@@ -534,10 +534,12 @@ export function BudgetManager() {
     dbGroups.forEach((g) => {
       const node = nodeMap.get(g.id);
       if (node) {
-        if (!g.parent_id) {
-          if (!selectedCostGroup || selectedCostGroup === "all" || g.name === selectedCostGroup) {
-            roots.push(node);
-          }
+        const isRoot = (!selectedCostGroup || selectedCostGroup === "all")
+          ? !g.parent_id
+          : g.name === selectedCostGroup;
+
+        if (isRoot) {
+          roots.push(node);
         } else {
           const parent = nodeMap.get(g.parent_id);
           if (parent && !parent.children.includes(node))
@@ -1784,16 +1786,28 @@ export function BudgetManager() {
                 value={selectedCostGroup}
                 onValueChange={setSelectedCostGroup}
               >
-                <SelectTrigger className="h-8 w-[180px] text-xs font-bold bg-white">
+                <SelectTrigger className="h-8 w-[260px] text-xs font-bold bg-white">
                   <SelectValue placeholder="Tất cả" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tất cả nhóm chi phí</SelectItem>
-                  {rootGroups.map((g) => (
-                    <SelectItem key={g.id} value={g.name}>
-                      {g.name}
-                    </SelectItem>
-                  ))}
+                  {groupTree.map((g: any) => {
+                    const indent = "\u00A0".repeat(g.depth * 3);
+                    const prefix = g.depth > 0 ? "↳ " : "";
+                    return (
+                      <SelectItem
+                        key={g.id}
+                        value={g.name}
+                        className={cn(
+                          "text-xs",
+                          g.depth === 0 ? "font-bold text-[#1A6B3C]" : "font-normal text-zinc-600"
+                        )}
+                        style={{ paddingLeft: `${8 + g.depth * 10}px` }}
+                      >
+                        {indent}{prefix}{g.name}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>
