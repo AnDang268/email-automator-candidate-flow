@@ -51,9 +51,43 @@ const NEW_UI_CSS = `
 .filter-card { background: var(--bg3); border: 1px solid var(--b1); border-radius: var(--r2); padding: 8px 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; box-shadow: var(--shadow); }
 
 /* Segment Control */
-.seg-styled { display: flex; background: var(--bg2); border: 1px solid var(--b1); border-radius: var(--r); padding: 1.5px; gap: 1.5px; }
-.seg-btn-styled { padding: 4px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; cursor: pointer; border: none; background: transparent; color: var(--tx3); transition: all 0.1s; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.3px; }
-.seg-btn-styled.on { background: var(--bg3); color: var(--tx1); box-shadow: var(--shadow); }
+.seg-styled { 
+  display: flex; 
+  background: #f1f5f9; 
+  border: 1px solid #e2e8f0; 
+  border-radius: 6px; 
+  padding: 2px; 
+  gap: 2px; 
+  align-items: center; 
+  height: 32px; 
+  box-sizing: border-box;
+}
+.seg-btn-styled { 
+  padding: 4px 10px; 
+  height: 26px;
+  border-radius: 4px; 
+  font-size: 10px; 
+  font-weight: 600; 
+  cursor: pointer; 
+  border: none; 
+  background: transparent !important; 
+  color: #64748b !important; 
+  transition: all 0.1s; 
+  white-space: nowrap; 
+  text-transform: uppercase; 
+  letter-spacing: 0.3px; 
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.seg-btn-styled:hover {
+  color: #0f172a !important;
+}
+.seg-btn-styled.on { 
+  background: #ffffff !important; 
+  color: #0f172a !important; 
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); 
+}
 
 /* Row Styling */
 .data-row-styled { display: grid; grid-template-columns: 50px 40px 140px 120px 1fr 110px 120px 100px 100px 120px; gap: 0; padding: 0 12px; min-height: 42px; align-items: center; border-bottom: 1px solid var(--b1); transition: background 0.07s; }
@@ -3636,8 +3670,8 @@ export const UserResourcesManager = () => {
           </div>
 
           {/* Compact & Unified Toolbar Card */}
-          <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            {/* Left: Search & Filter Controls */}
+          <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl p-3 flex flex-col gap-3.5">
+            {/* Row 1: Search & Filter Controls */}
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
               {/* Search input with max-w-xs */}
               <div className="relative w-full max-w-xs min-w-[200px]">
@@ -3726,8 +3760,8 @@ export const UserResourcesManager = () => {
                                 employeeFilter === emp.id
                                   ? "opacity-100"
                                   : "opacity-0",
-                              )}
-                            />
+                            )}
+                          />
                             <div className="flex flex-col">
                               <span className="font-medium text-slate-800">
                                 {emp.full_name}
@@ -3743,52 +3777,6 @@ export const UserResourcesManager = () => {
                   </Command>
                 </PopoverContent>
               </Popover>
-
-              {/* Segmented controls tabs */}
-              <div className="seg-styled">
-                <button
-                  className={cn("seg-btn-styled", activeTab === "all" && "on")}
-                  onClick={() => setActiveTab("all")}
-                >
-                  {t("userResources.tabAll")}
-                </button>
-                <button
-                  className={cn(
-                    "seg-btn-styled",
-                    activeTab === "active" && "on",
-                  )}
-                  onClick={() => setActiveTab("active")}
-                >
-                  {t("userResources.tabActive")}
-                </button>
-                <button
-                  className={cn(
-                    "seg-btn-styled",
-                    activeTab === "expiring" && "on",
-                  )}
-                  onClick={() => setActiveTab("expiring")}
-                >
-                  {t("userResources.tabExpiring")}
-                </button>
-                <button
-                  className={cn(
-                    "seg-btn-styled",
-                    activeTab === "expired" && "on",
-                  )}
-                  onClick={() => setActiveTab("expired")}
-                >
-                  {t("userResources.tabExpired")}
-                </button>
-                <button
-                  className={cn(
-                    "seg-btn-styled",
-                    activeTab === "handover" && "on",
-                  )}
-                  onClick={() => setActiveTab("handover")}
-                >
-                  {t("userResources.tabHandover")}
-                </button>
-              </div>
 
               {/* Dropdown Filters */}
               <select
@@ -3859,20 +3847,9 @@ export const UserResourcesManager = () => {
               </Button>
             </div>
 
-            {/* Right: Actions */}
-            <div className="flex items-center gap-2 self-end md:self-auto shrink-0">
-              {can.addUserResource() && (
-                <Button
-                  onClick={() => handleOpenDialog()}
-                  variant="default"
-                  className="h-8 text-[11px] gap-1 px-3 font-semibold shadow-sm transition-all active:scale-[0.98]"
-                >
-                  <Plus className="w-3.5 h-3.5" />{" "}
-                  {t("userResources.allocateBtn")}
-                </Button>
-              )}
+            <div className="flex items-center gap-2">
               <ImportButton
-                config={userResourcesImportConfig}
+                importConfig={userResourcesImportConfig}
                 onImportComplete={() => loadResources()}
                 className="h-8 text-[11px] gap-1 px-3 border-slate-200 bg-white shadow-sm"
               />

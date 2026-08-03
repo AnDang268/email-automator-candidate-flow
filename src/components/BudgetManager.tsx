@@ -171,6 +171,7 @@ export function BudgetManager() {
   );
   const [isRangeMode, setIsRangeMode] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCostGroup, setSelectedCostGroup] = useState<string>("all");
 
   const [showDialog, setShowDialog] = useState(false);
   const [editingItem, setEditingItem] = useState<BudgetItem | null>(null);
@@ -407,36 +408,72 @@ export function BudgetManager() {
     }
   };
 
+  const rootGroups = useMemo(() => {
+    return dbGroups
+      .filter((g) => !g.parent_id)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [dbGroups]);
+
+  const getRootGroupName = (groupName: string | null): string | null => {
+    if (!groupName) return null;
+    let currentGroup = dbGroups.find((g) => g.name === groupName);
+    if (!currentGroup) return null;
+    while (currentGroup.parent_id) {
+      const parent = dbGroups.find((g) => g.id === currentGroup.parent_id);
+      if (!parent) break;
+      currentGroup = parent;
+    }
+    return currentGroup.name;
+  };
+
+  const filteredCostGroupItems = useMemo(() => {
+    if (!selectedCostGroup || selectedCostGroup === "all") {
+      return items;
+    }
+    return items.filter((item) => {
+      const rootName = getRootGroupName(item.parent_category);
+      return rootName === selectedCostGroup;
+    });
+  }, [items, selectedCostGroup, dbGroups]);
+
+  const filteredTransactions = useMemo(() => {
+    if (!selectedCostGroup || selectedCostGroup === "all") {
+      return transactions;
+    }
+    const allowedItemIds = new Set(filteredCostGroupItems.map((i) => i.id));
+    return transactions.filter((t) => allowedItemIds.has(t.budget_item_id));
+  }, [transactions, filteredCostGroupItems, selectedCostGroup]);
+
   const stats = useMemo(() => {
-    const totalApproved = items
+    const totalApproved = filteredCostGroupItems
       .filter((i) => i.status === "APPROVED")
       .reduce((sum, i) => sum + i.planned_amount, 0);
-    const totalProject = items
+    const totalProject = filteredCostGroupItems
       .filter(
         (i) =>
           i.category === t("budget.categories.INVESTMENT") &&
           i.status !== "APPROVED",
       )
       .reduce((sum, i) => sum + i.planned_amount, 0);
-    const totalSpent = items.reduce((sum, i) => sum + i.actual_spent, 0);
+    const totalSpent = filteredCostGroupItems.reduce((sum, i) => sum + i.actual_spent, 0);
     return {
       totalApproved,
       totalProject,
       totalSpent,
       remaining: totalApproved - totalSpent,
       spentPercent: totalApproved > 0 ? (totalSpent / totalApproved) * 100 : 0,
-      nearLimitItems: items.filter(
+      nearLimitItems: filteredCostGroupItems.filter(
         (i) => i.planned_amount > 0 && i.actual_spent / i.planned_amount >= 0.9,
       ),
-      pendingCount: items.filter((i) => i.status === "PENDING").length,
+      pendingCount: filteredCostGroupItems.filter((i) => i.status === "PENDING").length,
     };
-  }, [items]);
+  }, [filteredCostGroupItems]);
 
   const filteredItems = useMemo(() => {
-    return items
+    return filteredCostGroupItems
       .filter((i) => i.name.toLowerCase().includes(searchTerm.toLowerCase()))
       .sort((a, b) => (a.priority || 0) - (b.priority || 0));
-  }, [items, searchTerm]);
+  }, [filteredCostGroupItems, searchTerm]);
 
   const groupTree = useMemo(() => {
     const roots = dbGroups.filter((g) => !g.parent_id);
@@ -465,7 +502,7 @@ export function BudgetManager() {
       });
     });
 
-    items.forEach((item) => {
+    filteredCostGroupItems.forEach((item) => {
       const group = dbGroups.find((g) => g.name === item.parent_category);
       if (group) {
         const node = nodeMap.get(group.id);
@@ -497,8 +534,11 @@ export function BudgetManager() {
     dbGroups.forEach((g) => {
       const node = nodeMap.get(g.id);
       if (node) {
-        if (!g.parent_id) roots.push(node);
-        else {
+        if (!g.parent_id) {
+          if (!selectedCostGroup || selectedCostGroup === "all" || g.name === selectedCostGroup) {
+            roots.push(node);
+          }
+        } else {
           const parent = nodeMap.get(g.parent_id);
           if (parent && !parent.children.includes(node))
             parent.children.push(node);
@@ -506,7 +546,7 @@ export function BudgetManager() {
       }
     });
     return roots.sort((a, b) => a.name.localeCompare(b.name));
-  }, [items, transactions, dbGroups, groupTree]);
+  }, [filteredCostGroupItems, transactions, dbGroups, groupTree, selectedCostGroup]);
 
   const toggleNodeExpansion = (nodeId: string) => {
     setExpandedNodes((prev) => {
@@ -1668,16 +1708,16 @@ export function BudgetManager() {
         </div>
 
         {/* Global Filter Bar */}
-        <div className="flex items-center justify-between no-print">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 bg-zinc-50 p-1 rounded-lg border">
+        <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 no-print">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-2 bg-white p-1 rounded-lg border">
               <button
                 type="button"
                 onClick={() => setIsRangeMode(false)}
                 className={cn(
                   "px-3 py-1 rounded-md text-[11px] font-bold transition-all",
                   !isRangeMode
-                    ? "bg-white shadow-sm text-[#1A6B3C]"
+                    ? "bg-slate-100 shadow-sm text-[#1A6B3C]"
                     : "text-zinc-500 hover:text-zinc-700",
                 )}
               >
@@ -1689,7 +1729,7 @@ export function BudgetManager() {
                 className={cn(
                   "px-3 py-1 rounded-md text-[11px] font-bold transition-all",
                   isRangeMode
-                    ? "bg-white shadow-sm text-[#1A6B3C]"
+                    ? "bg-slate-100 shadow-sm text-[#1A6B3C]"
                     : "text-zinc-500 hover:text-zinc-700",
                 )}
               >
@@ -1698,7 +1738,7 @@ export function BudgetManager() {
             </div>
             <div className="flex items-center gap-2">
               <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="h-8 w-[80px] text-xs font-bold">
+                <SelectTrigger className="h-8 w-[80px] text-xs font-bold bg-white">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1718,7 +1758,7 @@ export function BudgetManager() {
                     value={selectedYearEnd}
                     onValueChange={setSelectedYearEnd}
                   >
-                    <SelectTrigger className="h-8 w-[80px] text-xs font-bold">
+                    <SelectTrigger className="h-8 w-[80px] text-xs font-bold bg-white">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1733,6 +1773,29 @@ export function BudgetManager() {
                   </Select>
                 </>
               )}
+            </div>
+
+            <div className="h-5 w-px bg-zinc-200/80" />
+
+            {/* Cost Group Filter */}
+            <div className="flex items-center gap-2">
+              <span className="text-zinc-500 text-xs font-semibold">Nhóm chi phí:</span>
+              <Select
+                value={selectedCostGroup}
+                onValueChange={setSelectedCostGroup}
+              >
+                <SelectTrigger className="h-8 w-[180px] text-xs font-bold bg-white">
+                  <SelectValue placeholder="Tất cả" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả nhóm chi phí</SelectItem>
+                  {rootGroups.map((g) => (
+                    <SelectItem key={g.id} value={g.name}>
+                      {g.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </div>
@@ -1966,7 +2029,7 @@ export function BudgetManager() {
                 <div className="bg-[#FAFBF9] border rounded-xl overflow-hidden shadow-sm">
                   <Table className="text-[12.5px]">
                     <TableBody>
-                      {transactions.slice(0, 10).map((t) => (
+                      {filteredTransactions.slice(0, 10).map((t) => (
                         <TableRow key={t.id}>
                           <TableCell className="text-[#BBB] font-mono w-24">
                             {new Date(t.created_at).toLocaleDateString("vi-VN")}
