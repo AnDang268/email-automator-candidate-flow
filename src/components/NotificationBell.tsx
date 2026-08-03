@@ -120,7 +120,9 @@ export const NotificationBell = () => {
             contract_title: notification.contracts.contract_title,
             counterparty_name: notification.contracts.counterparty_name,
             end_date: notification.contracts.end_date,
-            department: notification.contracts.department,
+            department: typeof notification.contracts.department === "object" && notification.contracts.department !== null
+              ? (notification.contracts.department as any).name || (notification.contracts.department as any).code || ""
+              : notification.contracts.department,
           }));
         }
       } catch (err) {
