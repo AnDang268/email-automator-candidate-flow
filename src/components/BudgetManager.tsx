@@ -1753,7 +1753,7 @@ export function BudgetManager() {
               </Select>
               {isRangeMode && (
                 <>
-                  <span className="text-zinc-400 text-xs">
+                  <span className="text-xs font-bold text-muted-foreground font-heading">
                     {t("budget.yearTo")}
                   </span>
                   <Select
@@ -1781,7 +1781,7 @@ export function BudgetManager() {
 
             {/* Cost Group Filter */}
             <div className="flex items-center gap-2">
-              <span className="text-zinc-500 text-xs font-semibold">Nhóm chi phí:</span>
+              <span className="text-xs font-bold text-muted-foreground font-heading">Nhóm chi phí:</span>
               <Select
                 value={selectedCostGroup}
                 onValueChange={setSelectedCostGroup}
