@@ -319,6 +319,18 @@ export function BudgetManager() {
       if (error) throw error;
       setItems(data || []);
 
+      // Load all active expiring resources for popup warning (unrestricted by budget item year)
+      try {
+        const { data: allActiveExpiringResources } = await supabase
+          .from("user_resources")
+          .select("id, resource_name, expiry_date, status")
+          .eq("status", "ACTIVE")
+          .not("expiry_date", "is", null);
+        setUserResources(allActiveExpiringResources || []);
+      } catch (resErr) {
+        console.warn("Failed to load expiring resources for warning popup:", resErr);
+      }
+
       if (data && data.length > 0) {
         const itemIds = data.map((i) => i.id);
         const [prRes, assetRes, resRes, maintRes] = await Promise.all([
@@ -347,8 +359,6 @@ export function BudgetManager() {
             )
             .in("budget_item_id", itemIds),
         ]);
-
-        setUserResources(resRes.data || []);
 
         const allTrans: BudgetTransaction[] = [
           ...(prRes.data || []).map((pr) => ({
@@ -398,7 +408,6 @@ export function BudgetManager() {
         setTransactions(allTrans);
       } else {
         setTransactions([]);
-        setUserResources([]);
       }
     } catch (err: any) {
       toast({
