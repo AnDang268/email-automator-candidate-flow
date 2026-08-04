@@ -213,8 +213,11 @@ const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const handleThemeChange = (e: Event) => {
       const config = (e as CustomEvent).detail;
-      if (config && config.sidebarPin) {
-        setSidebarPin(config.sidebarPin);
+      if (config) {
+        if (config.sidebarPin) {
+          setSidebarPin(config.sidebarPin);
+        }
+        applyThemeConfigToDOM(config);
       }
     };
     window.addEventListener("bod-theme-changed", handleThemeChange);

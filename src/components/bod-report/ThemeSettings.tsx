@@ -41,11 +41,11 @@ export interface ThemeConfig {
   dashboardHeroBgColor2: string;
 
   // Scope settings to allow fine-tuning per page/area
-  scopeFontFamily: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
-  scopeFontSize: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
-  scopePrimaryColor: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
-  scopeTableDensity: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
-  scopeBorderRadius: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
+  scopeFontFamily: "Toàn hệ thống" | "Báo cáo BOD & Wiki" | "Chỉ Báo cáo BOD";
+  scopeFontSize: "Toàn hệ thống" | "Báo cáo BOD & Wiki" | "Chỉ Báo cáo BOD";
+  scopePrimaryColor: "Toàn hệ thống" | "Báo cáo BOD & Wiki" | "Chỉ Báo cáo BOD";
+  scopeTableDensity: "Toàn hệ thống" | "Báo cáo BOD & Wiki" | "Chỉ Báo cáo BOD";
+  scopeBorderRadius: "Toàn hệ thống" | "Báo cáo BOD & Wiki" | "Chỉ Báo cáo BOD";
 
   // Granular Typography
   h1Size: string;
@@ -101,7 +101,7 @@ export interface ThemeConfig {
   buttonBgColor: string;
   buttonTextColor: string;
   buttonSize: "Nhỏ (Compact)" | "Mặc định (Standard)" | "Lớn (Spacious)";
-  scopeButtonStyles: "Toàn hệ thống" | "Chỉ Báo cáo BOD";
+  scopeButtonStyles: "Toàn hệ thống" | "Báo cáo BOD & Wiki" | "Chỉ Báo cáo BOD";
   iconStyle: "Outline" | "Filled";
   iconSize: "Nhỏ (14px)" | "Vừa (16px)" | "Lớn (18px)";
   tableBorders: "Có viền" | "Không viền";
@@ -857,27 +857,46 @@ export const applyThemeConfigToDOM = (config: ThemeConfig) => {
       else root.classList.remove(className);
     };
 
-    toggleClass(
-      "global-theme-font",
-      config.scopeFontFamily === "Toàn hệ thống",
-    );
-    toggleClass("global-theme-scale", config.scopeFontSize === "Toàn hệ thống");
-    toggleClass(
-      "global-theme-color",
-      config.scopePrimaryColor === "Toàn hệ thống",
-    );
-    toggleClass(
-      "global-theme-density",
-      config.scopeTableDensity === "Toàn hệ thống",
-    );
-    toggleClass(
-      "global-theme-radius",
-      config.scopeBorderRadius === "Toàn hệ thống",
-    );
-    toggleClass(
-      "global-theme-buttons",
-      config.scopeButtonStyles === "Toàn hệ thống",
-    );
+    const pathname = window.location.pathname;
+    const isBOD = pathname.includes("/bod-report") || pathname.includes("/settings") || pathname.includes("/hr");
+    const isWiki = pathname.includes("/wiki");
+
+    const shouldApplyFont =
+      config.scopeFontFamily === "Toàn hệ thống" ||
+      (config.scopeFontFamily === "Báo cáo BOD & Wiki" && (isBOD || isWiki)) ||
+      (config.scopeFontFamily === "Chỉ Báo cáo BOD" && isBOD);
+
+    const shouldApplySize =
+      config.scopeFontSize === "Toàn hệ thống" ||
+      (config.scopeFontSize === "Báo cáo BOD & Wiki" && (isBOD || isWiki)) ||
+      (config.scopeFontSize === "Chỉ Báo cáo BOD" && isBOD);
+
+    const shouldApplyColor =
+      config.scopePrimaryColor === "Toàn hệ thống" ||
+      (config.scopePrimaryColor === "Báo cáo BOD & Wiki" && (isBOD || isWiki)) ||
+      (config.scopePrimaryColor === "Chỉ Báo cáo BOD" && isBOD);
+
+    const shouldApplyDensity =
+      config.scopeTableDensity === "Toàn hệ thống" ||
+      (config.scopeTableDensity === "Báo cáo BOD & Wiki" && (isBOD || isWiki)) ||
+      (config.scopeTableDensity === "Chỉ Báo cáo BOD" && isBOD);
+
+    const shouldApplyRadius =
+      config.scopeBorderRadius === "Toàn hệ thống" ||
+      (config.scopeBorderRadius === "Báo cáo BOD & Wiki" && (isBOD || isWiki)) ||
+      (config.scopeBorderRadius === "Chỉ Báo cáo BOD" && isBOD);
+
+    const shouldApplyButtons =
+      config.scopeButtonStyles === "Toàn hệ thống" ||
+      (config.scopeButtonStyles === "Báo cáo BOD & Wiki" && (isBOD || isWiki)) ||
+      (config.scopeButtonStyles === "Chỉ Báo cáo BOD" && isBOD);
+
+    toggleClass("global-theme-font", shouldApplyFont);
+    toggleClass("global-theme-scale", shouldApplySize);
+    toggleClass("global-theme-color", shouldApplyColor);
+    toggleClass("global-theme-density", shouldApplyDensity);
+    toggleClass("global-theme-radius", shouldApplyRadius);
+    toggleClass("global-theme-buttons", shouldApplyButtons);
     toggleClass("reduced-motion", config.animations === "Tối giản");
 
     // Table styling modifiers
@@ -2782,7 +2801,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                     Áp dụng Phông chữ
                   </label>
                   <div className="flex gap-2">
-                    {["Toàn hệ thống", "Chỉ Báo cáo BOD"].map((scope) => (
+                    {["Toàn hệ thống", "Báo cáo BOD & Wiki", "Chỉ Báo cáo BOD"].map((scope) => (
                       <button
                         key={scope}
                         type="button"
@@ -2810,7 +2829,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                     Áp dụng Cỡ chữ (Scale)
                   </label>
                   <div className="flex gap-2">
-                    {["Toàn hệ thống", "Chỉ Báo cáo BOD"].map((scope) => (
+                    {["Toàn hệ thống", "Báo cáo BOD & Wiki", "Chỉ Báo cáo BOD"].map((scope) => (
                       <button
                         key={scope}
                         type="button"
@@ -2838,7 +2857,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                     Áp dụng Màu chủ đạo
                   </label>
                   <div className="flex gap-2">
-                    {["Toàn hệ thống", "Chỉ Báo cáo BOD"].map((scope) => (
+                    {["Toàn hệ thống", "Báo cáo BOD & Wiki", "Chỉ Báo cáo BOD"].map((scope) => (
                       <button
                         key={scope}
                         type="button"
@@ -2866,7 +2885,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                     Áp dụng Mật độ bảng
                   </label>
                   <div className="flex gap-2">
-                    {["Toàn hệ thống", "Chỉ Báo cáo BOD"].map((scope) => (
+                    {["Toàn hệ thống", "Báo cáo BOD & Wiki", "Chỉ Báo cáo BOD"].map((scope) => (
                       <button
                         key={scope}
                         type="button"
@@ -2894,7 +2913,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                     Áp dụng Bo góc
                   </label>
                   <div className="flex gap-2">
-                    {["Toàn hệ thống", "Chỉ Báo cáo BOD"].map((scope) => (
+                    {["Toàn hệ thống", "Báo cáo BOD & Wiki", "Chỉ Báo cáo BOD"].map((scope) => (
                       <button
                         key={scope}
                         type="button"
@@ -2922,7 +2941,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                     Áp dụng Nút bấm (Colors, Radius, Shadows, Size)
                   </label>
                   <div className="flex gap-2">
-                    {["Toàn hệ thống", "Chỉ Báo cáo BOD"].map((scope) => (
+                    {["Toàn hệ thống", "Báo cáo BOD & Wiki", "Chỉ Báo cáo BOD"].map((scope) => (
                       <button
                         key={scope}
                         type="button"

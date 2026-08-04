@@ -672,6 +672,10 @@ export default function WikiAdmin() {
           typeof formData.content === "string"
             ? { html: formData.content }
             : formData.content,
+        content_html:
+          typeof formData.content === "string"
+            ? formData.content
+            : (formData.content as any).html || "",
         category: formData.category,
         icon_emoji: formData.icon_emoji,
         tags: formData.tags.length > 0 ? formData.tags : undefined,

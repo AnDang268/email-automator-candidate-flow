@@ -103,6 +103,18 @@ const CATEGORY_COLORS: Record<
   general: { bg: "bg-gray-50", text: "text-gray-700", icon: "text-gray-600" },
 };
 
+const CATEGORY_BORDER_COLORS: Record<WikiCategory, string> = {
+  policy: "border-l-[4px] border-l-amber-500",
+  regulation: "border-l-[4px] border-l-red-500",
+  announcement: "border-l-[4px] border-l-blue-500",
+  guide: "border-l-[4px] border-l-emerald-500",
+  benefit: "border-l-[4px] border-l-purple-500",
+  handbook: "border-l-[4px] border-l-indigo-500",
+  faq: "border-l-[4px] border-l-pink-500",
+  decision: "border-l-[4px] border-l-orange-500",
+  general: "border-l-[4px] border-l-slate-400",
+};
+
 type SortOption = "latest" | "mostViewed" | "alphabetical";
 
 export default function WikiList() {
@@ -462,16 +474,6 @@ export default function WikiList() {
           description={t("wiki.subtitle")}
           actions={
             <div className="flex items-center gap-2">
-              <div className="hidden md:block relative w-64 lg:w-80">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <Input
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder={t("wiki.searchPlaceholder")}
-                  className="pl-9 bg-slate-50 border-slate-200 focus:bg-white transition-all h-9"
-                />
-              </div>
-
               <DropdownMenu
                 open={showNotifications}
                 onOpenChange={setShowNotifications}
@@ -564,107 +566,113 @@ export default function WikiList() {
 
       <div className="page-body flex-1 overflow-y-auto p-4 md:p-6 pb-24 md:pb-12">
         <div className="max-w-5xl mx-auto">
-          {/* Mobile Search Bar */}
-          <div className="mb-6 md:hidden">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <Input
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder={t("common.search")}
-                className="pl-9 bg-white border-slate-200 w-full"
-              />
-            </div>
-          </div>
-
-          {/* Stats Cards */}
-          <div className="grid grid-cols-2 gap-4 mb-8">
-            <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">
-                  {t("wiki.important")}
-                </p>
-                <p className="text-2xl font-bold text-slate-900">
-                  {importantCount}
-                </p>
-              </div>
-              <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-red-600">
-                <Flame className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">
-                  {t("wiki.unread")}
-                </p>
-                <p className="text-2xl font-bold text-slate-900">
-                  {unreadCount}
-                </p>
-              </div>
-              <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
-                <FileText className="w-5 h-5" />
-              </div>
-            </div>
-          </div>
-
-          {/* View Mode Switcher */}
-          <div className="flex p-1 bg-slate-200/50 rounded-2xl mb-8 w-fit self-center">
-            <button
-              onClick={() => setViewMode("posts")}
-              className={`
-                px-6 py-2 rounded-xl text-xs font-bold transition-all duration-200 uppercase tracking-wider
-                ${
-                  viewMode === "posts"
-                    ? "bg-white text-blue-600 shadow-sm ring-1 ring-slate-100"
-                    : "text-slate-500 hover:text-slate-700"
-                }
-              `}
-            >
-              {t("wiki.wikiDocs")}
-            </button>
-            <button
-              onClick={() => setViewMode("templates")}
-              className={`
-                px-6 py-2 rounded-xl text-xs font-bold transition-all duration-200 uppercase tracking-wider
-                ${
-                  viewMode === "templates"
-                    ? "bg-white text-blue-600 shadow-sm ring-1 ring-slate-100"
-                    : "text-slate-500 hover:text-slate-700"
-                }
-              `}
-            >
-              {t("wiki.templatesGallery")}
-            </button>
-          </div>
-
-          {viewMode === "posts" ? (
-            <>
-              {/* Category Filter */}
-              <div className="mb-8">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm tracking-tight uppercase">
-                    <span className="w-1 h-4 bg-blue-600 rounded-full"></span>
-                    {t("masterData.tabs.configs", "Danh mục")}
-                  </h3>
+          {/* Unified Layout Toolbar */}
+          <div className="bg-slate-50/50 dark:bg-slate-900/30 border border-slate-200/60 dark:border-slate-800/60 rounded-xl p-4 mb-6 shadow-sm">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              {/* Left group: Search, Segmented View Mode, Sort */}
+              <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+                {/* Search Input */}
+                <div className="relative w-full md:w-64 max-w-md">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder={t("wiki.searchPlaceholder")}
+                    className="pl-9 bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 h-8 text-xs focus-visible:ring-1"
+                  />
                 </div>
 
-                <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-hide snap-x">
+                {/* Segmented View Mode */}
+                <div className="flex p-0.5 bg-slate-200/60 dark:bg-slate-800 rounded-lg h-8 items-center">
+                  <button
+                    onClick={() => setViewMode("posts")}
+                    className={`
+                      px-4 h-7 rounded-md text-xs font-bold transition-all uppercase tracking-wider
+                      ${
+                        viewMode === "posts"
+                          ? "bg-white dark:bg-slate-950 text-blue-600 dark:text-blue-400 shadow-sm"
+                          : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                      }
+                    `}
+                  >
+                    {t("wiki.wikiDocs")}
+                  </button>
+                  <button
+                    onClick={() => setViewMode("templates")}
+                    className={`
+                      px-4 h-7 rounded-md text-xs font-bold transition-all uppercase tracking-wider
+                      ${
+                        viewMode === "templates"
+                          ? "bg-white dark:bg-slate-950 text-blue-600 dark:text-blue-400 shadow-sm"
+                          : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                      }
+                    `}
+                  >
+                    {t("wiki.templatesGallery")}
+                  </button>
+                </div>
+
+                {/* Sort Select */}
+                {viewMode === "posts" && (
+                  <Select
+                    value={sortBy}
+                    onValueChange={(v) => setSortBy(v as SortOption)}
+                  >
+                    <SelectTrigger className="w-fit h-8 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 rounded-lg px-3 text-xs font-semibold text-slate-650 dark:text-slate-350 focus:ring-0 uppercase tracking-tight">
+                      <span className="mr-1 opacity-60">{t("wiki.sortBy")}</span>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent
+                      align="end"
+                      className="rounded-xl border-slate-200"
+                    >
+                      <SelectItem value="latest">
+                        {t("wiki.sortOptions.latest")}
+                      </SelectItem>
+                      <SelectItem value="alphabetical">
+                        {t("wiki.sortOptions.alphabetical")}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+
+              {/* Right group: Compact Stats Badges */}
+              <div className="flex items-center gap-2 self-end md:self-auto">
+                {/* Important Count */}
+                <div className="flex items-center gap-1.5 bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-400 border border-red-100/50 dark:border-red-900/30 px-3 py-1.5 rounded-lg text-xs font-semibold">
+                  <Flame className="w-3.5 h-3.5 text-red-500 animate-pulse" />
+                  <span className="opacity-80 uppercase tracking-wider text-[10px]">{t("wiki.important")}:</span>
+                  <span className="font-bold">{importantCount}</span>
+                </div>
+
+                {/* Unread Count */}
+                <div className="flex items-center gap-1.5 bg-blue-50 dark:bg-blue-950/20 text-blue-700 dark:text-blue-400 border border-blue-100/50 dark:border-blue-900/30 px-3 py-1.5 rounded-lg text-xs font-semibold">
+                  <FileText className="w-3.5 h-3.5 text-blue-500" />
+                  <span className="opacity-80 uppercase tracking-wider text-[10px]">{t("wiki.unread")}:</span>
+                  <span className="font-bold">{unreadCount}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Category Filter Tags (Inside the unified toolbar card) */}
+            {viewMode === "posts" && (
+              <div className="border-t border-slate-200/60 dark:border-slate-800/60 pt-3 mt-3">
+                <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide snap-x">
                   <button
                     onClick={() => setSelectedCategory("all")}
                     className={`
-                  snap-start flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 
-                  border shadow-sm active:scale-95 uppercase tracking-wide
-                  ${
-                    selectedCategory === "all"
-                      ? "bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-offset-2 ring-slate-900/10"
-                      : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                  }
-                `}
+                      snap-start flex-shrink-0 px-3 py-1 rounded-lg text-[11px] font-bold transition-all duration-150 
+                      border active:scale-95 uppercase tracking-wider
+                      ${
+                        selectedCategory === "all"
+                          ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100 shadow-sm"
+                          : "bg-white dark:bg-slate-950 text-slate-650 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50"
+                      }
+                    `}
                   >
                     {t("wiki.categories.all")}{" "}
-                    <span
-                      className={`ml-1 text-[10px] ${selectedCategory === "all" ? "text-slate-400" : "text-slate-400"}`}
-                    >
+                    <span className="ml-1 text-[9px] opacity-70">
                       ({posts.length})
                     </span>
                   </button>
@@ -675,17 +683,17 @@ export default function WikiList() {
                           key={cat}
                           onClick={() => setSelectedCategory(cat)}
                           className={`
-                      snap-start flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 
-                      border shadow-sm active:scale-95 whitespace-nowrap uppercase tracking-wide
-                      ${
-                        selectedCategory === cat
-                          ? "bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-offset-2 ring-slate-900/10"
-                          : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                      }
-                    `}
+                            snap-start flex-shrink-0 px-3 py-1 rounded-lg text-[11px] font-bold transition-all duration-150 
+                            border active:scale-95 whitespace-nowrap uppercase tracking-wider
+                            ${
+                              selectedCategory === cat
+                                ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100 shadow-sm"
+                                : "bg-white dark:bg-slate-950 text-slate-650 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50"
+                            }
+                          `}
                         >
                           {t("wiki.categories." + cat)}
-                          <span className={`ml-1 text-[10px] text-slate-400`}>
+                          <span className="ml-1 text-[9px] opacity-70">
                             ({categoryCounts[cat]})
                           </span>
                         </button>
@@ -693,32 +701,16 @@ export default function WikiList() {
                   )}
                 </div>
               </div>
+            )}
+          </div>
 
-              {/* Sort & Count */}
-              <div className="flex items-center justify-between mb-4">
+          {viewMode === "posts" ? (
+            <>
+              {/* Sort & Count / Result Header */}
+              <div className="flex items-center justify-between mb-4 px-1">
                 <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">
                   {t("wiki.documentsFound", { count: filteredPosts.length })}
                 </p>
-                <Select
-                  value={sortBy}
-                  onValueChange={(v) => setSortBy(v as SortOption)}
-                >
-                  <SelectTrigger className="w-auto h-8 gap-2 border-0 bg-transparent hover:bg-slate-100 rounded-lg px-2 text-xs font-bold text-slate-600 focus:ring-0 uppercase tracking-tight">
-                    <span className="mr-1 opacity-60">{t("wiki.sortBy")}</span>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent
-                    align="end"
-                    className="rounded-xl border-slate-200"
-                  >
-                    <SelectItem value="latest">
-                      {t("wiki.sortOptions.latest")}
-                    </SelectItem>
-                    <SelectItem value="alphabetical">
-                      {t("wiki.sortOptions.alphabetical")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
 
               {/* Posts List */}
@@ -758,11 +750,11 @@ export default function WikiList() {
                     >
                       <Card
                         className={`
-                    border shadow-sm h-full flex flex-col justify-between
-                    hover:shadow-md hover:border-blue-200 hover:-translate-y-1
-                    transition-all duration-300 rounded-2xl relative overflow-hidden
-                    ${isUnread ? "bg-blue-50/50 border-blue-100" : "bg-white border-slate-100"}
-                  `}
+                          border shadow-sm h-full flex flex-col justify-between
+                          hover:shadow-md hover:-translate-y-1 transition-all duration-300 rounded-2xl relative overflow-hidden
+                          ${CATEGORY_BORDER_COLORS[post.category]}
+                          ${isUnread ? "bg-blue-50/30 border-blue-200/50" : "bg-white border-slate-100"}
+                        `}
                       >
                         {isUnread && (
                           <div className="absolute top-0 right-0 z-10">

@@ -560,6 +560,7 @@ export function WikiDocComposer({
           summary:
             formData.subject || `Tài liệu trình ký: ${formData.docNumber}`,
           content: { html: formData.content },
+          content_html: formData.content,
           category: formData.category as WikiCategory,
           is_public: false,
           docsign_id: docId,
