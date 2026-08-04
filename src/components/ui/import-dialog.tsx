@@ -6,6 +6,7 @@
  */
 
 import React, { useState, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Dialog,
   DialogContent,
@@ -62,6 +63,7 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
   description = "Chọn file để import dữ liệu",
   acceptedFormats = [".csv", ".xlsx", ".xls", ".json"],
 }) => {
+  const { t } = useTranslation();
   const [file, setFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
@@ -307,20 +309,20 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>
-            Hủy
+            {t("common.cancel")}
           </Button>
           {file && !importResult && (
             <Button onClick={handlePreview} disabled={importing}>
-              Xem trước
+              {t("importDialog.preview")}
             </Button>
           )}
           {importResult && importResult.success && (
             <Button onClick={handleConfirmImport} disabled={importing}>
-              Xác nhận Import
+              {t("importDialog.confirmImport")}
             </Button>
           )}
           {file && importResult && !importResult.success && (
-            <Button onClick={() => setFile(null)}>Chọn file khác</Button>
+            <Button onClick={() => setFile(null)}>{t("importDialog.selectOtherFile")}</Button>
           )}
         </DialogFooter>
       </DialogContent>

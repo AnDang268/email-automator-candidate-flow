@@ -5,6 +5,7 @@
  */
 
 import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Card,
   CardContent,
@@ -71,6 +72,7 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
   onDocumentClassified,
 }) => {
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   // State
   const [isProcessing, setIsProcessing] = useState(false);
@@ -318,12 +320,12 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
               {isProcessing ? (
                 <>
                   <Brain className="h-4 w-4 mr-2 animate-pulse" />
-                  Đang xử lý...
+                  {t("aiProcessor.processing")}
                 </>
               ) : (
                 <>
                   <Wand2 className="h-4 w-4 mr-2" />
-                  Xử Lý Với AI
+                  {t("aiProcessor.processWithAI")}
                 </>
               )}
             </Button>
@@ -381,7 +383,7 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
               <div className="flex gap-2">
                 <Button onClick={() => setShowResultDialog(true)}>
                   <FileText className="h-4 w-4 mr-2" />
-                  Xem Chi Tiết
+                  {t("aiProcessor.viewDetails")}
                 </Button>
                 {result.candidateData && (
                   <Button
@@ -391,7 +393,7 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
                     }
                   >
                     <Users className="h-4 w-4 mr-2" />
-                    Áp Dụng Cho Ứng Viên
+                    {t("aiProcessor.applyToCandidate")}
                   </Button>
                 )}
                 {result.assetData && (
@@ -400,7 +402,7 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
                     onClick={() => onAssetDataExtracted?.(result.assetData!)}
                   >
                     <Package className="h-4 w-4 mr-2" />
-                    Áp Dụng Cho Tài Sản
+                    {t("aiProcessor.applyToAsset")}
                   </Button>
                 )}
               </div>
@@ -544,7 +546,7 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
                         onClick={() => copyToClipboard(result.candidateData)}
                       >
                         <Copy className="h-4 w-4 mr-2" />
-                        Sao chép
+                        {t("aiProcessor.copy")}
                       </Button>
                     </CardContent>
                   </Card>
@@ -579,7 +581,7 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
                         onClick={() => copyToClipboard(result.assetData)}
                       >
                         <Copy className="h-4 w-4 mr-2" />
-                        Sao chép
+                        {t("aiProcessor.copy")}
                       </Button>
                     </CardContent>
                   </Card>
@@ -678,7 +680,7 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
                       className="mt-2"
                     >
                       <Copy className="h-4 w-4 mr-2" />
-                      Sao chép JSON
+                      {t("aiProcessor.copyJson")}
                     </Button>
                   </CardContent>
                 </Card>
@@ -687,7 +689,7 @@ export const AIDocumentProcessor: React.FC<AIDocumentProcessorProps> = ({
           )}
 
           <DialogFooter>
-            <Button onClick={() => setShowResultDialog(false)}>Đóng</Button>
+            <Button onClick={() => setShowResultDialog(false)}>{t("common.close")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

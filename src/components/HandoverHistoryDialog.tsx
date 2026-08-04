@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Dialog,
   DialogContent,
@@ -50,6 +51,7 @@ export function HandoverHistoryDialog({
   onOpenChange,
   employees,
 }: HandoverHistoryDialogProps) {
+  const { t } = useTranslation();
   const [handovers, setHandovers] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -437,7 +439,7 @@ export function HandoverHistoryDialog({
           </div>
 
           <DialogFooter>
-            <Button onClick={() => onOpenChange(false)}>Đóng</Button>
+            <Button onClick={() => onOpenChange(false)}>{t("common.close")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

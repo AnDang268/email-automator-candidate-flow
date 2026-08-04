@@ -73,6 +73,11 @@ const resources = {
         no: "No",
         all: "All",
         none: "None",
+        close: "Close",
+        back: "Back",
+        previous: "Previous",
+        next: "Next",
+        update: "Update",
       },
       sidebar: {
         groups: {
@@ -2296,6 +2301,41 @@ const resources = {
         recallDate: "Recall Date",
         confirmRecallAndPrint: "Confirm Recall & Print",
       },
+      aiProcessor: {
+        processing: "Processing...",
+        processWithAI: "Process with AI",
+        viewDetails: "View Details",
+        applyToCandidate: "Apply to Candidate",
+        applyToAsset: "Apply to Asset",
+        copy: "Copy",
+        copyJson: "Copy JSON",
+      },
+      importCandidates: {
+        startImport: "Start Import",
+        importAnotherFile: "Import another file",
+      },
+      richTextEditor: {
+        insertLink: "Insert Link",
+        insertImage: "Insert Image",
+        uploading: "Uploading...",
+        update: "Update",
+      },
+      comparisonDialog: {
+        rescanOrCancel: "Rescan / Cancel",
+        saveAndPrint: "Save & Print",
+        updateFromScan: "Update from Scan",
+        keepOldData: "Keep Old Data",
+      },
+      importDialog: {
+        preview: "Preview",
+        confirmImport: "Confirm Import",
+        selectOtherFile: "Select another file",
+      },
+      assetAssignment: {
+        printHandoverReceipt: "Print Handover Receipt",
+        completeAndClose: "Complete & Close",
+        confirmAndComplete: "Confirm & Complete",
+      },
     },
   },
   vi: {
@@ -2368,6 +2408,11 @@ const resources = {
         no: "Không",
         all: "Tất cả",
         none: "Không có",
+        close: "Đóng",
+        back: "Quay lại",
+        previous: "Trước",
+        next: "Tiếp theo",
+        update: "Cập nhật",
       },
       sidebar: {
         groups: {
@@ -4572,6 +4617,41 @@ const resources = {
         recallReasonPlaceholder: "VD: Nhân viên nghỉ việc, Đổi thiết bị mới...",
         recallDate: "Ngày thu hồi",
         confirmRecallAndPrint: "Xác nhận thu hồi & In",
+      },
+      aiProcessor: {
+        processing: "Đang xử lý...",
+        processWithAI: "Xử Lý Với AI",
+        viewDetails: "Xem Chi Tiết",
+        applyToCandidate: "Áp Dụng Cho Ứng Viên",
+        applyToAsset: "Áp Dụng Cho Tài Sản",
+        copy: "Sao chép",
+        copyJson: "Sao chép JSON",
+      },
+      importCandidates: {
+        startImport: "Bắt đầu Import",
+        importAnotherFile: "Import file khác",
+      },
+      richTextEditor: {
+        insertLink: "Chèn Link",
+        insertImage: "Chèn Hình",
+        uploading: "Đang upload...",
+        update: "Cập nhật",
+      },
+      comparisonDialog: {
+        rescanOrCancel: "Quét lại / Hủy",
+        saveAndPrint: "Lưu & In",
+        updateFromScan: "Cập nhật từ Scan",
+        keepOldData: "Giữ dữ liệu cũ",
+      },
+      importDialog: {
+        preview: "Xem trước",
+        confirmImport: "Xác nhận Import",
+        selectOtherFile: "Chọn file khác",
+      },
+      assetAssignment: {
+        printHandoverReceipt: "In Phiếu Bàn Giao",
+        completeAndClose: "Hoàn tất & Đóng",
+        confirmAndComplete: "Xác nhận & Hoàn tất",
       },
     },
   },

@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { getDefaultImportSource } from "@/services/candidateSourceUtils";
 import LanguageDetectionService, {
   CVLanguage,
@@ -105,6 +106,7 @@ export function ImportCandidatesDialog({
   onOpenChange,
   onImportComplete,
 }: ImportCandidatesDialogProps) {
+  const { t } = useTranslation();
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
@@ -4186,16 +4188,16 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
 
           <DialogFooter>
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
-              {importResult ? "Đóng" : "Hủy"}
+              {importResult ? t("common.close") : t("common.cancel")}
             </Button>
             {selectedFile && !isUploading && !importResult && (
               <Button onClick={handleImport}>
                 <Upload className="mr-2 h-4 w-4" />
-                Bắt đầu Import
+                {t("importCandidates.startImport")}
               </Button>
             )}
             {importResult && (
-              <Button onClick={resetDialog}>Import file khác</Button>
+              <Button onClick={resetDialog}>{t("importCandidates.importAnotherFile")}</Button>
             )}
           </DialogFooter>
         </DialogContent>

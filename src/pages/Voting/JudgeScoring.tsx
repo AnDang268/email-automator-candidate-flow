@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -27,6 +28,7 @@ import type {
 } from "../../types/voting";
 
 const JudgeScoring: React.FC = () => {
+  const { t } = useTranslation();
   const { token } = useParams<{ token: string }>();
   const qc = useQueryClient();
 
@@ -214,7 +216,7 @@ const JudgeScoring: React.FC = () => {
               Link không hợp lệ hoặc đã hết hạn. Vui lòng liên hệ admin để được
               cấp link mới.
             </p>
-            <Button onClick={() => window.history.back()}>Quay lại</Button>
+            <Button onClick={() => window.history.back()}>{t("common.back")}</Button>
           </CardContent>
         </Card>
       </div>

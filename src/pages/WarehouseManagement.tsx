@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Plus, Edit, Trash2, Search } from "lucide-react";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export default function WarehouseManagement({
 }: {
   isEmbedded?: boolean;
 }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const { can } = usePermissions();
   const [loading, setLoading] = useState(true);
@@ -300,7 +302,7 @@ export default function WarehouseManagement({
                       </div>
                     </div>
                     <DialogFooter>
-                      <Button onClick={handleCreate}>Lưu lại</Button>
+                      <Button onClick={handleCreate}>{t("common.save")}</Button>
                     </DialogFooter>
                   </DialogContent>
                 </Dialog>
@@ -392,7 +394,7 @@ export default function WarehouseManagement({
                       </div>
                     </div>
                     <DialogFooter>
-                      <Button onClick={handleCreate}>Lưu lại</Button>
+                      <Button onClick={handleCreate}>{t("common.save")}</Button>
                     </DialogFooter>
                   </DialogContent>
                 </Dialog>
@@ -562,7 +564,7 @@ export default function WarehouseManagement({
                 </div>
               )}
               <DialogFooter>
-                <Button onClick={handleUpdate}>Cập nhật</Button>
+                <Button onClick={handleUpdate}>{t("common.update")}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>

@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +43,7 @@ import {
 } from "lucide-react";
 
 export function OCRConfigManagerSimple() {
+  const { t } = useTranslation();
   const [providers, setProviders] = useState<OCRProvider[]>([]);
   const [loading, setLoading] = useState(true);
   const [editDialog, setEditDialog] = useState(false);
@@ -433,9 +435,9 @@ export function OCRConfigManagerSimple() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditDialog(false)}>
-              Hủy
+              {t("common.cancel")}
             </Button>
-            <Button onClick={handleSave}>Lưu</Button>
+            <Button onClick={handleSave}>{t("common.save")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

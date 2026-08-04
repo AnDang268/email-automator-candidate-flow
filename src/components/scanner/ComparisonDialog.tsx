@@ -6,6 +6,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   ArrowLeftRight,
@@ -36,6 +37,7 @@ export function ComparisonDialog({
   onConfirm,
   onCancel,
 }: ComparisonDialogProps) {
+  const { t } = useTranslation();
   if (!extractedData) return null;
 
   const hasMismatch = comparisonResults.some((r) => r.status === "mismatch");
@@ -141,11 +143,11 @@ export function ComparisonDialog({
 
         <DialogFooter className="p-4 border-t bg-gray-50 sm:justify-between">
           <Button variant="outline" onClick={onCancel}>
-            Quét lại / Hủy
+            {t("comparisonDialog.rescanOrCancel")}
           </Button>
           <div className="flex gap-2">
             {isNewProduct ? (
-              <Button onClick={() => onConfirm(extractedData)}>Lưu & In</Button>
+              <Button onClick={() => onConfirm(extractedData)}>{t("comparisonDialog.saveAndPrint")}</Button>
             ) : (
               <>
                 {hasMismatch && (
@@ -160,7 +162,7 @@ export function ComparisonDialog({
                       })
                     }
                   >
-                    Cập nhật từ Scan
+                    {t("comparisonDialog.updateFromScan")}
                   </Button>
                 )}
                 <Button
@@ -171,7 +173,7 @@ export function ComparisonDialog({
                   }
                   onClick={() => onConfirm(systemProduct)} // Keep System
                 >
-                  {hasMismatch ? "Giữ dữ liệu cũ" : "Xác nhận"}
+                  {hasMismatch ? t("comparisonDialog.keepOldData") : t("common.confirm")}
                 </Button>
               </>
             )}

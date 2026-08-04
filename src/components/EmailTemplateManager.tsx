@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -209,6 +210,7 @@ const convertHTMLToPlaintext = (html: string): string => {
 };
 
 export function EmailTemplateManager() {
+  const { t } = useTranslation();
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingInline, setEditingInline] = useState<EditingState | null>(null);
@@ -1133,14 +1135,14 @@ export function EmailTemplateManager() {
                   onClick={() => {
                     navigator.clipboard.writeText(previewTemplate);
                     toast({
-                      title: "Đã copy",
-                      description: "HTML đã được copy vào clipboard",
+                      title: t("common.copied", "Đã copy"),
+                      description: t("common.copiedHtmlToClipboard", "HTML đã được copy vào clipboard"),
                     });
                   }}
                 >
-                  Copy HTML
+                  {t("common.copy", "Copy")} HTML
                 </Button>
-                <Button onClick={() => setPreviewTemplate(null)}>Đóng</Button>
+                <Button onClick={() => setPreviewTemplate(null)}>{t("common.close")}</Button>
               </div>
             </div>
           </DialogContent>

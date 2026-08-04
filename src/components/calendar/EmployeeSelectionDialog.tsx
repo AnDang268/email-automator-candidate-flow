@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +38,7 @@ export function EmployeeSelectionDialog({
   onSelect,
   selectedEmails = [],
 }: EmployeeSelectionDialogProps) {
+  const { t } = useTranslation();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(false);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
@@ -226,9 +228,9 @@ export function EmployeeSelectionDialog({
           </div>
           <div className="flex space-x-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Hủy
+              {t("common.cancel")}
             </Button>
-            <Button onClick={handleSubmit}>Xác nhận</Button>
+            <Button onClick={handleSubmit}>{t("common.confirm")}</Button>
           </div>
         </div>
       </DialogContent>

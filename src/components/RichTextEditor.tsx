@@ -13,6 +13,7 @@
  */
 
 import { useEditor, EditorContent, Extension } from "@tiptap/react";
+import { useTranslation } from "react-i18next";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
@@ -137,6 +138,7 @@ export function RichTextEditor({
   onChange,
   minHeight = "400px",
 }: RichTextEditorProps) {
+  const { t } = useTranslation();
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [showImageDialog, setShowImageDialog] = useState(false);
@@ -566,9 +568,9 @@ export function RichTextEditor({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowLinkDialog(false)}>
-              Hủy
+              {t("common.cancel")}
             </Button>
-            <Button onClick={handleAddLink}>Chèn Link</Button>
+            <Button onClick={handleAddLink}>{t("richTextEditor.insertLink")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -634,13 +636,13 @@ export function RichTextEditor({
               }}
               disabled={uploadingImage}
             >
-              Hủy
+              {t("common.cancel")}
             </Button>
             <Button
               onClick={handleUploadAndInsertImage}
               disabled={uploadingImage || (!imageUrl && !imageFile)}
             >
-              {uploadingImage ? "Đang upload..." : "Chèn Hình"}
+              {uploadingImage ? t("richTextEditor.uploading") : t("richTextEditor.insertImage")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -668,9 +670,9 @@ export function RichTextEditor({
           </div>
           <DialogFooter className="flex-shrink-0 mt-4">
             <Button variant="outline" onClick={() => setShowHtmlDialog(false)}>
-              Hủy
+              {t("common.cancel")}
             </Button>
-            <Button onClick={handleUpdateFromHtml}>Cập nhật</Button>
+            <Button onClick={handleUpdateFromHtml}>{t("richTextEditor.update")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

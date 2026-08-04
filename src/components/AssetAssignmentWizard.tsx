@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import {
   Laptop,
@@ -166,6 +167,7 @@ export function AssetAssignmentWizard({
   onSuccess?: () => void;
 }) {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -1412,14 +1414,14 @@ export function AssetAssignmentWizard({
                       className="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl py-6 font-bold shadow-lg shadow-indigo-100 flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                     >
                       <Printer className="w-5 h-5" />
-                      In Phiếu Bàn Giao
+                      {t("assetAssignment.printHandoverReceipt")}
                     </Button>
                     <Button
                       variant="outline"
                       onClick={() => onOpenChange(false)}
                       className="w-full border-zinc-200 text-zinc-600 rounded-xl py-6 font-bold hover:bg-zinc-50"
                     >
-                      Hoàn tất & Đóng
+                      {t("assetAssignment.completeAndClose")}
                     </Button>
                   </div>
                 </div>
@@ -1433,9 +1435,9 @@ export function AssetAssignmentWizard({
             variant="ghost"
             onClick={() => setStep((prev) => Math.max(1, prev - 1))}
             disabled={step === 1 || submitting}
-            className="rounded-xl px-6 h-11 font-semibold text-slate-500"
+            className="text-zinc-500 rounded-xl px-6 hover:bg-zinc-50 font-semibold"
           >
-            Quay lại
+            {t("common.back")}
           </Button>
 
           <div className="flex gap-3">
@@ -1486,9 +1488,9 @@ export function AssetAssignmentWizard({
                 {submitting ? (
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />
                 ) : step === 2 ? (
-                  "Xác nhận & Hoàn tất"
+                  t("assetAssignment.confirmAndComplete")
                 ) : (
-                  "Tiếp theo"
+                  t("common.next")
                 )}
               </Button>
             ) : (
@@ -1496,7 +1498,7 @@ export function AssetAssignmentWizard({
                 onClick={() => onOpenChange(false)}
                 className="bg-red-600 hover:bg-red-700 text-white rounded-xl px-8 h-11 font-semibold shadow-lg shadow-red-200"
               >
-                Hoàn tất & Đóng
+                {t("assetAssignment.completeAndClose")}
               </Button>
             )}
           </div>
