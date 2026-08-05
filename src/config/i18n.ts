@@ -78,6 +78,7 @@ const resources = {
         previous: "Previous",
         next: "Next",
         update: "Update",
+        featured: "Featured",
       },
       sidebar: {
         groups: {
@@ -2413,6 +2414,7 @@ const resources = {
         previous: "Trước",
         next: "Tiếp theo",
         update: "Cập nhật",
+        featured: "Nổi bật",
       },
       sidebar: {
         groups: {
