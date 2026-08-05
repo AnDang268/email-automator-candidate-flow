@@ -75,17 +75,17 @@ export interface WikiPost {
 
 export interface CreateWikiPostInput {
   title: string;
-  summary?: string;
+  summary?: string | null;
   content: Record<string, unknown>;
-  content_html?: string;
+  content_html?: string | null;
   category: WikiCategory;
-  tags?: string[];
+  tags?: string[] | null;
   icon_emoji?: string;
   is_public?: boolean;
   is_featured?: boolean;
   is_important?: boolean;
-  effective_date?: string;
-  expiry_date?: string;
+  effective_date?: string | null;
+  expiry_date?: string | null;
   allow_download?: boolean;
   require_acknowledge?: boolean;
   pdf_url?: string | null;

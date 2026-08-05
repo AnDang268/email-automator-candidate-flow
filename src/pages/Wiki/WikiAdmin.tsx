@@ -665,7 +665,7 @@ export default function WikiAdmin() {
       // Prepare post data
       const postData: CreateWikiPostInput = {
         title: formData.title,
-        summary: formData.summary || undefined,
+        summary: formData.summary.trim() ? formData.summary.trim() : null,
         // Store content as JSONB - handle both string and object formats
         // Accept content even if only contains images (no text)
         content:
@@ -678,13 +678,13 @@ export default function WikiAdmin() {
             : (formData.content as any).html || "",
         category: formData.category,
         icon_emoji: formData.icon_emoji,
-        tags: formData.tags.length > 0 ? formData.tags : undefined,
+        tags: formData.tags.length > 0 ? formData.tags : null,
         is_public: formData.is_public,
         is_featured: formData.is_featured,
         is_important: formData.is_important,
         require_acknowledge: formData.require_acknowledge,
-        effective_date: formData.effective_date || undefined,
-        expiry_date: formData.expiry_date || undefined,
+        effective_date: formData.effective_date || null,
+        expiry_date: formData.expiry_date || null,
         pdf_url: pdfUrl,
         cover_image_url: coverImageUrl,
         // Send empty array to clear attachments if none exist
