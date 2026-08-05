@@ -3848,6 +3848,16 @@ export const UserResourcesManager = () => {
             </div>
 
             <div className="flex items-center gap-2">
+              {can.addUserResource() && (
+                <Button
+                  onClick={() => handleOpenDialog()}
+                  variant="default"
+                  className="h-8 text-[11px] gap-1 px-3.5 font-bold shadow-sm transition-all active:scale-[0.98]"
+                >
+                  <Plus className="w-3.5 h-3.5" />{" "}
+                  {t("userResources.allocateBtn")}
+                </Button>
+              )}
               <ImportButton
                 config={userResourcesImportConfig}
                 onImportComplete={() => loadResources()}
