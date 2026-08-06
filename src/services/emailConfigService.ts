@@ -9,6 +9,92 @@ import { UnifiedEmailService } from "./unifiedEmailService";
 
 export class EmailConfigService {
   /**
+   * Get all SMTP accounts from app_config
+   */
+  static async getSMTPAccounts(): Promise<EmailConfig[]> {
+    try {
+      console.log("📧 Fetching smtp_accounts from app_config...");
+      const { data, error } = await supabase
+        .from("app_config")
+        .select("*")
+        .eq("key", "smtp_accounts")
+        .maybeSingle();
+
+      if (error) {
+        console.error("❌ Error fetching smtp_accounts:", error);
+        throw error;
+      }
+
+      if (data && data.value) {
+        try {
+          const accounts = JSON.parse(data.value);
+          if (Array.isArray(accounts)) {
+            return accounts;
+          }
+        } catch (e) {
+          console.error("❌ Error parsing smtp_accounts JSON:", e);
+        }
+      }
+
+      // If no smtp_accounts exist yet, migrate the existing single SMTP config from app_config
+      console.log("🔄 Migrating existing SMTP config to smtp_accounts list...");
+      const existingConfigs = await this.getAllConfigs();
+      if (existingConfigs && existingConfigs.length > 0) {
+        const mainConfig = existingConfigs[0];
+        if (mainConfig.smtp_username) {
+          const initialAccount: EmailConfig = {
+            ...mainConfig,
+            id: mainConfig.smtp_username.replace(/[^a-zA-Z0-9]/g, "_"),
+            config_name: mainConfig.config_name || "Mặc định",
+            is_active: true,
+          };
+          await this.saveSMTPAccounts([initialAccount]);
+          return [initialAccount];
+        }
+      }
+      return [];
+    } catch (error) {
+      console.error("Error in getSMTPAccounts:", error);
+      return [];
+    }
+  }
+
+  static async saveSMTPAccounts(accounts: EmailConfig[]): Promise<void> {
+    try {
+      const { error } = await supabase.from("app_config").upsert(
+        {
+          key: "smtp_accounts",
+          value: JSON.stringify(accounts),
+          category: "email",
+          data_type: "string",
+          description: "Danh sách cấu hình SMTP tài khoản người gửi",
+          is_public: false,
+          updated_at: new Date().toISOString(),
+        },
+        {
+          onConflict: "key",
+        }
+      );
+
+      if (error) {
+        console.error("❌ Error saving smtp_accounts:", error);
+        throw error;
+      }
+      console.log("✅ Saved smtp_accounts to app_config");
+
+      // Replicate the default account to global keys for backward compatibility
+      const defaultAccount = accounts.find(acc => acc.is_default);
+      if (defaultAccount) {
+        console.log("🔄 Replicating default SMTP to global app_config keys...");
+        await this.createConfig(defaultAccount as any);
+      }
+    } catch (error) {
+      console.error("Error in saveSMTPAccounts:", error);
+      throw error;
+    }
+  }
+
+  /**
    * Get email configuration from app_config table (same format as api/email.js)
    */
   static async getAllConfigs(): Promise<EmailConfig[]> {

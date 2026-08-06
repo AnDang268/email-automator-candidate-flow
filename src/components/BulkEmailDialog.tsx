@@ -43,6 +43,7 @@ import { useToast } from "@/hooks/use-toast";
 import { CandidateWithApplication } from "@/types/database";
 import { UnifiedEmailService } from "@/services/unifiedEmailService";
 import { companyInfoService } from "@/services/companyInfoService";
+import { EmailConfigService } from "@/services/emailConfigService";
 import { supabase } from "@/integrations/supabase/client";
 
 interface BulkEmailDialogProps {
@@ -81,12 +82,30 @@ export function BulkEmailDialog({
   const [sendProgress, setSendProgress] = useState(0);
   const [sendResults, setSendResults] = useState<SendResult[]>([]);
   const [showResults, setShowResults] = useState(false);
+  const [smtpAccounts, setSmtpAccounts] = useState<any[]>([]);
+  const [selectedSenderEmail, setSelectedSenderEmail] = useState<string>("");
   const { toast } = useToast();
+
+  const loadSMTPAccounts = async () => {
+    try {
+      const accounts = await EmailConfigService.getSMTPAccounts();
+      const activeAccounts = accounts.filter(acc => acc.is_active);
+      setSmtpAccounts(activeAccounts);
+      
+      const defaultAcc = activeAccounts.find(acc => acc.is_default) || activeAccounts[0];
+      if (defaultAcc) {
+        setSelectedSenderEmail(defaultAcc.smtp_from_email || defaultAcc.smtp_username || "");
+      }
+    } catch (error) {
+      console.error("Error loading SMTP accounts:", error);
+    }
+  };
 
   // Load email templates
   useEffect(() => {
     if (open) {
       loadTemplates();
+      loadSMTPAccounts();
     }
   }, [open]);
 
@@ -227,6 +246,7 @@ export function BulkEmailDialog({
         selectedTemplate,
         emailContent, // Pass email body as customContent
         subject, // Pass subject as customSubject
+        selectedSenderEmail,
       );
 
       if (bulkResult.success) {
@@ -305,6 +325,31 @@ export function BulkEmailDialog({
               {candidates.length > 3 ? "..." : ""}
             </Badge>
           </div>
+
+          {/* Sender Selection */}
+          {smtpAccounts.length > 0 && (
+            <div className="space-y-2">
+              <Label htmlFor="senderEmail">Gửi từ (Người gửi) *</Label>
+              <Select
+                value={selectedSenderEmail}
+                onValueChange={setSelectedSenderEmail}
+              >
+                <SelectTrigger id="senderEmail">
+                  <SelectValue placeholder="Chọn email người gửi" />
+                </SelectTrigger>
+                <SelectContent className="bg-background border shadow-md z-[60]">
+                  {smtpAccounts.map((account) => (
+                    <SelectItem
+                      key={account.id || account.smtp_username}
+                      value={account.smtp_from_email || account.smtp_username || ""}
+                    >
+                      {account.smtp_from_name || "HR System"} ({account.smtp_from_email || account.smtp_username})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {/* Template Selection */}
           <div className="space-y-2">

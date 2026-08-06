@@ -13,6 +13,56 @@ const supabaseKey =
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 /**
+ * Get email configuration for a specific sender from app_config (smtp_accounts)
+ */
+async function getEmailConfigForSender(senderEmail) {
+  if (!senderEmail) {
+    return await getEmailConfig();
+  }
+
+  try {
+    console.log(`🔍 Fetching email config for sender: ${senderEmail}`);
+    const { data, error } = await supabase
+      .from("app_config")
+      .select("value")
+      .eq("key", "smtp_accounts")
+      .maybeSingle();
+
+    if (error) {
+      console.error("❌ Error fetching smtp_accounts:", error);
+      return await getEmailConfig();
+    }
+
+    if (data && data.value) {
+      const accounts = JSON.parse(data.value);
+      if (Array.isArray(accounts)) {
+        const matchedAccount = accounts.find(
+          (acc) => acc.smtp_from_email === senderEmail || acc.smtp_username === senderEmail
+        );
+        if (matchedAccount && matchedAccount.is_active) {
+          console.log(`✅ Found matched active SMTP account: ${senderEmail}`);
+          return {
+            smtp_host: matchedAccount.smtp_host || "smtp.gmail.com",
+            smtp_port: parseInt(matchedAccount.smtp_port) || 587,
+            smtp_secure: matchedAccount.smtp_use_ssl || matchedAccount.smtp_secure === "true",
+            smtp_username: matchedAccount.smtp_username,
+            smtp_password: matchedAccount.smtp_password,
+            smtp_from_email: matchedAccount.smtp_from_email || matchedAccount.smtp_username,
+            smtp_from_name: matchedAccount.smtp_from_name || "HR System",
+            config_name: `smtp_accounts - ${matchedAccount.config_name || senderEmail}`,
+          };
+        }
+      }
+    }
+  } catch (error) {
+    console.error("💥 Error in getEmailConfigForSender:", error);
+  }
+
+  console.warn(`⚠️ Sender ${senderEmail} not found or inactive in smtp_accounts, falling back to default SMTP`);
+  return await getEmailConfig();
+}
+
+/**
  * Get active email configuration from database
  */
 async function getEmailConfig() {
@@ -554,6 +604,7 @@ export default async function handler(req, res) {
       textContent,
       template,
       templateData,
+      senderEmail,
     } = req.body;
 
     // Validation
@@ -770,7 +821,7 @@ Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.ki
     console.log("✅ Email validation passed");
 
     // Get email configuration from database
-    const emailConfig = await getEmailConfig();
+    const emailConfig = await getEmailConfigForSender(senderEmail);
     console.log("📋 Using email config:", emailConfig.config_name);
 
     // Create transporter with database configuration

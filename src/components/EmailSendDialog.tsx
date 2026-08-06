@@ -27,6 +27,7 @@ import {
 } from "@/services/enhancedEmailTemplateService";
 import { UnifiedEmailService } from "@/services/unifiedEmailService";
 import { companyInfoService } from "@/services/companyInfoService";
+import { EmailConfigService } from "@/services/emailConfigService";
 import { supabase } from "@/integrations/supabase/client";
 
 interface EmailSendDialogProps {
@@ -47,14 +48,32 @@ export function EmailSendDialog({
   const [isLoading, setIsLoading] = useState(false);
   const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>([]);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
+  const [smtpAccounts, setSmtpAccounts] = useState<any[]>([]);
+  const [selectedSenderEmail, setSelectedSenderEmail] = useState<string>("");
 
   const { toast } = useToast();
   const emailTemplateService = new EnhancedEmailTemplateService();
+
+  const loadSMTPAccounts = async () => {
+    try {
+      const accounts = await EmailConfigService.getSMTPAccounts();
+      const activeAccounts = accounts.filter(acc => acc.is_active);
+      setSmtpAccounts(activeAccounts);
+      
+      const defaultAcc = activeAccounts.find(acc => acc.is_default) || activeAccounts[0];
+      if (defaultAcc) {
+        setSelectedSenderEmail(defaultAcc.smtp_from_email || defaultAcc.smtp_username || "");
+      }
+    } catch (error) {
+      console.error("Error loading SMTP accounts:", error);
+    }
+  };
 
   // Load email templates when dialog opens
   useEffect(() => {
     if (open) {
       loadEmailTemplates();
+      loadSMTPAccounts();
     }
   }, [open]);
 
@@ -264,6 +283,15 @@ export function EmailSendDialog({
           candidate.application?.salary_offer?.toString() || "Thỏa thuận",
       };
 
+      // Override signature variables if custom sender is selected
+      const selectedAccount = smtpAccounts.find(acc => (acc.smtp_from_email || acc.smtp_username) === selectedSenderEmail);
+      if (selectedAccount) {
+        variables.hrManagerName = selectedAccount.smtp_from_name || variables.hrManagerName;
+        variables.contactPerson = selectedAccount.smtp_from_name || variables.contactPerson;
+        variables.companyEmail = selectedAccount.smtp_from_email || selectedAccount.smtp_username || variables.companyEmail;
+        variables.supportEmail = selectedAccount.smtp_from_email || selectedAccount.smtp_username || variables.supportEmail;
+      }
+
       console.log(
         "📧 Using dynamic company variables:",
         Object.keys(baseCompanyVariables),
@@ -276,6 +304,7 @@ export function EmailSendDialog({
         templateCode: selectedTemplate.code,
         variables,
         customContent: customMessage.trim() ? customMessage : undefined,
+        senderEmail: selectedSenderEmail,
       });
 
       if (result.success) {
@@ -367,8 +396,32 @@ export function EmailSendDialog({
                   </Badge>
                 </div>
               </div>
-            </div>
           </div>
+
+          {/* Sender Selection */}
+          {smtpAccounts.length > 0 && (
+            <div className="grid gap-2">
+              <Label htmlFor="senderEmail">Gửi từ (Người gửi) *</Label>
+              <Select
+                value={selectedSenderEmail}
+                onValueChange={setSelectedSenderEmail}
+              >
+                <SelectTrigger id="senderEmail">
+                  <SelectValue placeholder="Chọn email người gửi" />
+                </SelectTrigger>
+                <SelectContent className="bg-background border shadow-md z-[60]">
+                  {smtpAccounts.map((account) => (
+                    <SelectItem
+                      key={account.id || account.smtp_username}
+                      value={account.smtp_from_email || account.smtp_username || ""}
+                    >
+                      {account.smtp_from_name || "HR System"} ({account.smtp_from_email || account.smtp_username})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {suggestedTemplate && (
             <div className="grid gap-2">

@@ -153,21 +153,69 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
 
     setLoading(true);
     try {
-      if (config) {
-        await EmailConfigService.updateConfig({
-          id: config.id,
-          ...formData,
-        });
-        toast({
-          title: "Thành công",
-          description: "Đã cập nhật cấu hình email",
-        });
+      if (formData.email_method === "DIRECT") {
+        const accounts = await EmailConfigService.getSMTPAccounts();
+        if (config) {
+          // Editing existing account
+          const updatedAccounts = accounts.map(acc => {
+            if (acc.id === config.id) {
+              return {
+                ...acc,
+                ...formData,
+                updated_at: new Date().toISOString(),
+              } as EmailConfig;
+            }
+            return acc;
+          });
+          await EmailConfigService.saveSMTPAccounts(updatedAccounts);
+          toast({
+            title: "Thành công",
+            description: "Đã cập nhật cấu hình email",
+          });
+        } else {
+          // Creating new account
+          const newAccount = {
+            id: formData.smtp_username?.replace(/[^a-zA-Z0-9]/g, "_") || `smtp_${Date.now()}`,
+            config_name: formData.config_name,
+            email_method: "DIRECT" as const,
+            is_active: true,
+            smtp_host: formData.smtp_host,
+            smtp_port: formData.smtp_port,
+            smtp_username: formData.smtp_username,
+            smtp_password: formData.smtp_password,
+            smtp_from_email: formData.smtp_from_email,
+            smtp_from_name: formData.smtp_from_name,
+            smtp_use_tls: formData.smtp_use_tls,
+            smtp_use_ssl: formData.smtp_use_ssl,
+            is_default: accounts.length === 0, // default if first
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          };
+          const updatedAccounts = [...accounts, newAccount];
+          await EmailConfigService.saveSMTPAccounts(updatedAccounts);
+          toast({
+            title: "Thành công",
+            description: "Đã tạo cấu hình email mới",
+          });
+        }
       } else {
-        await EmailConfigService.createConfig(formData);
-        toast({
-          title: "Thành công",
-          description: "Đã tạo cấu hình email mới",
-        });
+        // N8N flow
+        if (config) {
+          await EmailConfigService.updateConfig({
+            id: config.id,
+            ...formData,
+          });
+          toast({
+            title: "Thành công",
+            description: "Đã cập nhật cấu hình email",
+          });
+        } else {
+          await EmailConfigService.createConfig(formData);
+          toast({
+            title: "Thành công",
+            description: "Đã tạo cấu hình email mới",
+          });
+        }
       }
       onSuccess();
     } catch (error) {

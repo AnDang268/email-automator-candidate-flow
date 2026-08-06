@@ -59,6 +59,7 @@ const emailSchema = Joi.object({
   templateData: Joi.object().optional(),
   aiGenerate: Joi.boolean().optional(),
   aiPrompt: Joi.string().optional(),
+  senderEmail: Joi.string().optional(),
 });
 
 // Load SMTP configuration from database
@@ -116,10 +117,56 @@ const loadSMTPConfig = async () => {
   }
 };
 
+// Load SMTP config for a specific sender
+const loadSMTPConfigForSender = async (senderEmail) => {
+  if (!senderEmail) {
+    return await loadSMTPConfig();
+  }
+
+  try {
+    console.log(`📧 Loading SMTP config for sender: ${senderEmail}...`);
+    const { data, error } = await supabase
+      .from("app_config")
+      .select("value")
+      .eq("key", "smtp_accounts")
+      .maybeSingle();
+
+    if (error) {
+      console.warn("⚠️ Database smtp_accounts query error:", error.message);
+      return await loadSMTPConfig();
+    }
+
+    if (data && data.value) {
+      const accounts = JSON.parse(data.value);
+      if (Array.isArray(accounts)) {
+        const matched = accounts.find(
+          (acc) => acc.smtp_from_email === senderEmail || acc.smtp_username === senderEmail
+        );
+        if (matched && matched.is_active) {
+          console.log(`✅ Found matched active SMTP account: ${senderEmail}`);
+          return {
+            smtp_host: matched.smtp_host || "smtp.gmail.com",
+            smtp_port: matched.smtp_port || 587,
+            smtp_username: matched.smtp_username,
+            smtp_password: matched.smtp_password,
+            smtp_from_name: matched.smtp_from_name || "HR System",
+            smtp_from_email: matched.smtp_from_email || matched.smtp_username,
+          };
+        }
+      }
+    }
+  } catch (error) {
+    console.warn("⚠️ Error loading SMTP config for sender:", error.message);
+  }
+
+  console.warn(`⚠️ Sender ${senderEmail} not found in smtp_accounts, falling back to default SMTP`);
+  return await loadSMTPConfig();
+};
+
 // Create nodemailer transporter with dynamic config
-const createTransporter = async () => {
+const createTransporter = async (senderEmail) => {
   // Try to load from database first
-  const dbConfig = await loadSMTPConfig();
+  const dbConfig = await loadSMTPConfigForSender(senderEmail);
 
   if (
     dbConfig &&
@@ -452,6 +499,7 @@ app.post("/send-email", emailRateLimit, async (req, res) => {
       templateData,
       aiGenerate,
       aiPrompt,
+      senderEmail,
     } = value;
 
     let finalSubject = subject;
@@ -511,10 +559,10 @@ app.post("/send-email", emailRateLimit, async (req, res) => {
     // Try real SMTP first, fallback to mock if it fails
     try {
       // Create transporter
-      const transporter = await createTransporter();
+      const transporter = await createTransporter(senderEmail);
 
       // Get SMTP config for FROM email
-      const dbConfig = await loadSMTPConfig();
+      const dbConfig = await loadSMTPConfigForSender(senderEmail);
       const fromName =
         dbConfig?.smtp_from_name ||
         process.env.SMTP_FROM_NAME ||

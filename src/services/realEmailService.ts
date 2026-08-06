@@ -86,6 +86,7 @@ export class RealEmailService {
           subject: payload.subject,
           htmlContent: payload.htmlContent,
           textContent: payload.textContent,
+          senderEmail: payload.from?.email,
         }),
       });
 

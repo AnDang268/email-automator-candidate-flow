@@ -25,6 +25,7 @@ export interface EmailPayload {
   textContent?: string;
   templateCode?: string;
   templateVariables?: Record<string, string | number | boolean>;
+  senderEmail?: string;
   attachments?: Array<{
     filename: string;
     content: string;
@@ -52,6 +53,7 @@ export interface UnifiedEmailPayload {
   variables: Record<string, string>;
   customContent?: string;
   customSubject?: string; // Allow custom subject override
+  senderEmail?: string;
 }
 
 export interface EmailResult {
@@ -280,6 +282,7 @@ export class UnifiedEmailService {
         textContent,
         templateCode: payload.templateCode,
         templateVariables: payload.variables,
+        senderEmail: payload.senderEmail,
       });
 
       if (result.success) {
@@ -464,7 +467,7 @@ export class UnifiedEmailService {
           textContent: payload.textContent,
           from: {
             name: config.smtp_from_name || "HR System",
-            email: config.smtp_from_email || config.smtp_username || "",
+            email: payload.senderEmail || config.smtp_from_email || config.smtp_username || "",
           },
         },
         config,
@@ -782,6 +785,7 @@ export class UnifiedEmailService {
     templateCode: string,
     customContent?: string,
     customSubject?: string,
+    senderEmail?: string,
   ): Promise<{
     success: boolean;
     results: Array<{
@@ -800,6 +804,19 @@ export class UnifiedEmailService {
       success: boolean;
       message: string;
     }> = [];
+
+    // Load selected SMTP account once for signature override
+    let selectedAccount: any = null;
+    if (senderEmail) {
+      try {
+        const accounts = await EmailConfigService.getSMTPAccounts();
+        selectedAccount = accounts.find(
+          (acc) => (acc.smtp_from_email || acc.smtp_username) === senderEmail
+        );
+      } catch (err) {
+        console.error("Error loading SMTP accounts in bulk sending:", err);
+      }
+    }
 
     for (const candidate of candidates) {
       try {
@@ -832,6 +849,14 @@ export class UnifiedEmailService {
           ...baseCompanyVariables,
         };
 
+        // Override signature variables if custom sender is selected
+        if (selectedAccount) {
+          variables.hrManagerName = selectedAccount.smtp_from_name || variables.hrManagerName;
+          variables.contactPerson = selectedAccount.smtp_from_name || variables.contactPerson;
+          variables.companyEmail = selectedAccount.smtp_from_email || selectedAccount.smtp_username || variables.companyEmail;
+          variables.supportEmail = selectedAccount.smtp_from_email || selectedAccount.smtp_username || variables.supportEmail;
+        }
+
         // 🎯 Send using unified service for consistent formatting
         const result = await this.sendUnifiedEmail({
           to: candidate.email,
@@ -840,6 +865,7 @@ export class UnifiedEmailService {
           variables,
           customContent,
           customSubject,
+          senderEmail,
         });
 
         results.push({

@@ -23,6 +23,20 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/ui/responsive-layout";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Mail,
   TestTube,
   CheckCircle,
@@ -31,6 +45,9 @@ import {
   Settings,
   Zap,
   Info,
+  MoreVertical,
+  Trash2,
+  Check,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -88,7 +105,7 @@ const EmailConfigPage = () => {
       // session check handled by ProtectedRoute
 
       const [allConfigs, activeConf] = await Promise.all([
-        EmailConfigService.getAllConfigs(),
+        EmailConfigService.getSMTPAccounts(),
         EmailConfigService.getActiveConfig(),
       ]);
 
@@ -161,6 +178,67 @@ const EmailConfigPage = () => {
     }
   };
 
+  const handleToggleAccountActive = async (id: string, currentActive: boolean) => {
+    try {
+      const updatedAccounts = configs.map(acc => {
+        if (acc.id === id) {
+          return { ...acc, is_active: !currentActive };
+        }
+        return acc;
+      });
+      await EmailConfigService.saveSMTPAccounts(updatedAccounts);
+      await loadConfigs();
+      toast({
+        title: "Cập nhật thành công",
+        description: `Đã ${!currentActive ? "kích hoạt" : "hủy kích hoạt"} tài khoản SMTP.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Lỗi cập nhật",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSetDefaultAccount = async (id: string) => {
+    try {
+      const updatedAccounts = configs.map(acc => {
+        return { ...acc, is_default: acc.id === id };
+      });
+      await EmailConfigService.saveSMTPAccounts(updatedAccounts);
+      await loadConfigs();
+      toast({
+        title: "Cập nhật thành công",
+        description: "Đã thiết lập tài khoản mặc định mới.",
+      });
+    } catch (error) {
+      toast({
+        title: "Lỗi cập nhật",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteAccount = async (id: string) => {
+    try {
+      const updatedAccounts = configs.filter(acc => acc.id !== id);
+      await EmailConfigService.saveSMTPAccounts(updatedAccounts);
+      await loadConfigs();
+      toast({
+        title: "Đã xóa",
+        description: "Đã xóa tài khoản SMTP thành công.",
+      });
+    } catch (error) {
+      toast({
+        title: "Lỗi xóa",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleCreateConfig = async () => {
     try {
       if (!formData.config_name || !formData.email_method) {
@@ -172,7 +250,30 @@ const EmailConfigPage = () => {
         return;
       }
 
-      await EmailConfigService.createConfig(formData);
+      if (formData.email_method === "DIRECT") {
+        const newAccount = {
+          id: formData.smtp_username?.replace(/[^a-zA-Z0-9]/g, "_") || `smtp_${Date.now()}`,
+          config_name: formData.config_name,
+          email_method: "DIRECT" as const,
+          is_active: true,
+          smtp_host: formData.smtp_host,
+          smtp_port: formData.smtp_port,
+          smtp_username: formData.smtp_username,
+          smtp_password: formData.smtp_password,
+          smtp_from_email: formData.smtp_from_email,
+          smtp_from_name: formData.smtp_from_name,
+          smtp_use_tls: formData.smtp_use_tls,
+          smtp_use_ssl: formData.smtp_use_ssl,
+          is_default: configs.length === 0, // Default if first
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
+
+        const updatedConfigs = [...configs, newAccount];
+        await EmailConfigService.saveSMTPAccounts(updatedConfigs);
+      } else {
+        await EmailConfigService.createConfig(formData);
+      }
       await loadConfigs();
 
       // Reset form
@@ -351,53 +452,95 @@ const EmailConfigPage = () => {
                       {t("emailConfig.noConfigs")}
                     </div>
                   ) : (
-                    <div className="space-y-4">
-                      {configs.map((config) => (
-                        <div
-                          key={config.id}
-                          className="flex items-center justify-between p-4 border rounded-lg"
-                        >
-                          <div className="flex items-center gap-4">
-                            <div className="flex items-center gap-2">
-                              {config.email_method === "N8N" ? (
-                                <Zap className="h-5 w-5 text-orange-600" />
-                              ) : (
-                                <Mail className="h-5 w-5 text-blue-600" />
-                              )}
-                              <div>
-                                <p className="font-medium">
-                                  {config.config_name}
-                                </p>
-                                <p className="text-sm text-gray-500">
-                                  {t("emailConfig.methodLabel", {
-                                    method: config.email_method,
-                                  })}
-                                  {config.description &&
-                                    ` • ${config.description}`}
-                                </p>
-                              </div>
-                            </div>
-                            {config.is_active && (
-                              <Badge
-                                variant="default"
-                                className="bg-green-100 text-green-800"
-                              >
-                                {t("common.active")}
-                              </Badge>
-                            )}
-                          </div>
-
-                          {!config.is_active && (
-                            <Button
-                              onClick={() => handleSwitchConfig(config.id)}
-                              variant="outline"
-                              size="sm"
-                            >
-                              {t("emailConfig.switchToThis")}
-                            </Button>
-                          )}
-                        </div>
-                      ))}
+                    <div className="overflow-x-auto border rounded-md">
+                      <Table>
+                        <TableHeader>
+                          <TableRow className="bg-slate-50/50">
+                            <TableHead className="w-[60px] text-center">STT</TableHead>
+                            <TableHead>Tên cấu hình</TableHead>
+                            <TableHead>Phương thức</TableHead>
+                            <TableHead>Email gửi</TableHead>
+                            <TableHead className="text-center w-[120px]">Trạng thái</TableHead>
+                            <TableHead className="text-center w-[100px]">Mặc định</TableHead>
+                            <TableHead className="text-right w-[80px]">Thao tác</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {configs.map((config, idx) => (
+                            <TableRow key={config.id || idx}>
+                              <TableCell className="text-center font-medium">{idx + 1}</TableCell>
+                              <TableCell className="font-medium">
+                                <div>
+                                  <p className="text-sm font-semibold">{config.config_name}</p>
+                                  {config.description && (
+                                    <p className="text-xs text-muted-foreground font-normal">
+                                      {config.description}
+                                    </p>
+                                  )}
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant="outline" className="font-mono text-xs">
+                                  {config.email_method}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="font-mono text-xs">
+                                {config.smtp_from_email || config.smtp_username || "N/A"}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                <div className="flex justify-center">
+                                  <Switch
+                                    checked={config.is_active}
+                                    onCheckedChange={() =>
+                                      handleToggleAccountActive(config.id, !!config.is_active)
+                                    }
+                                  />
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-center">
+                                <div className="flex justify-center">
+                                  {config.is_default ? (
+                                    <Badge className="bg-green-100 text-green-800 hover:bg-green-100 border-green-200 text-[10px]">
+                                      Mặc định
+                                    </Badge>
+                                  ) : (
+                                    <span className="text-xs text-muted-foreground">-</span>
+                                  )}
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex justify-end items-center">
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
+                                        <MoreVertical className="h-4 w-4" />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="bg-background border shadow-md z-[50]">
+                                      {!config.is_default && (
+                                        <DropdownMenuItem
+                                          onClick={() => handleSetDefaultAccount(config.id)}
+                                          className="cursor-pointer text-xs"
+                                        >
+                                          <Check className="h-3.5 w-3.5 mr-2" />
+                                          Đặt làm mặc định
+                                        </DropdownMenuItem>
+                                      )}
+                                      <DropdownMenuItem
+                                        onClick={() => handleDeleteAccount(config.id)}
+                                        className="text-destructive focus:text-destructive cursor-pointer text-xs"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5 mr-2" />
+                                        Xóa cấu hình
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
                     </div>
                   )}
                 </CardContent>

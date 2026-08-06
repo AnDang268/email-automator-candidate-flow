@@ -55,6 +55,7 @@ export class RealSMTPService {
           subject: payload.subject || "Email từ HR System",
           htmlContent: payload.htmlContent,
           textContent: payload.textContent,
+          senderEmail: payload.from?.email,
         }),
       });
 

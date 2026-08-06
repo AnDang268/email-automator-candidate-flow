@@ -21,13 +21,27 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 // Separator removed - unused
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useTranslation } from "react-i18next";
 
-import {
   Settings,
   Mail,
   Brain,
@@ -42,6 +56,9 @@ import {
   Database,
   Palette,
   FileQuestion,
+  MoreVertical,
+  Trash2,
+  Check,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/ui/responsive-layout";
@@ -153,8 +170,18 @@ const SystemAdministration = () => {
       setSystemStatus(fallbackStatus);
     }
 
-    setEmailConfigs([]);
-    setActiveEmailConfig(null);
+    try {
+      const [allConfigs, activeConf] = await Promise.all([
+        EmailConfigService.getSMTPAccounts(),
+        EmailConfigService.getActiveConfig(),
+      ]);
+      setEmailConfigs(allConfigs);
+      setActiveEmailConfig(activeConf);
+    } catch (err) {
+      console.error("Error loading email configs in SystemAdmin:", err);
+      setEmailConfigs([]);
+      setActiveEmailConfig(null);
+    }
 
     try {
       const aiStatus = await AIProviderService.getSystemStatus().catch(
@@ -188,6 +215,67 @@ const SystemAdministration = () => {
     } catch (error) {
       toast({
         title: t("emailConfig.switchError", "Lỗi chuyển cấu hình email"),
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleToggleAccountActive = async (id: string, currentActive: boolean) => {
+    try {
+      const updatedAccounts = emailConfigs.map(acc => {
+        if (acc.id === id) {
+          return { ...acc, is_active: !currentActive };
+        }
+        return acc;
+      });
+      await EmailConfigService.saveSMTPAccounts(updatedAccounts);
+      await loadSystemStatus();
+      toast({
+        title: "Cập nhật thành công",
+        description: `Đã ${!currentActive ? "kích hoạt" : "hủy kích hoạt"} tài khoản SMTP.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Lỗi cập nhật",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSetDefaultAccount = async (id: string) => {
+    try {
+      const updatedAccounts = emailConfigs.map(acc => {
+        return { ...acc, is_default: acc.id === id };
+      });
+      await EmailConfigService.saveSMTPAccounts(updatedAccounts);
+      await loadSystemStatus();
+      toast({
+        title: "Cập nhật thành công",
+        description: "Đã thiết lập tài khoản mặc định mới.",
+      });
+    } catch (error) {
+      toast({
+        title: "Lỗi cập nhật",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteAccount = async (id: string) => {
+    try {
+      const updatedAccounts = emailConfigs.filter(acc => acc.id !== id);
+      await EmailConfigService.saveSMTPAccounts(updatedAccounts);
+      await loadSystemStatus();
+      toast({
+        title: "Đã xóa",
+        description: "Đã xóa tài khoản SMTP thành công.",
+      });
+    } catch (error) {
+      toast({
+        title: "Lỗi xóa",
         description: error instanceof Error ? error.message : "Unknown error",
         variant: "destructive",
       });
@@ -543,103 +631,105 @@ const SystemAdministration = () => {
                         onMethodChanged={(method) => {
                           toast({
                             title: `Chuyển sang ${method}`,
-                            description: `Email sẽ được gửi qua ${method === "N8N" ? "N8N Webhook" : "SMTP trực tiếp"}`,
-                          });
-                          loadSystemStatus();
-                        }}
-                      />
-                    </div>
-
-                    {/* Email Configurations List */}
-                    <div className="space-y-2">
-                      {emailConfigs.map((config) => (
-                        <Card
-                          key={config.id}
-                          className={
-                            config.is_active ? "ring-2 ring-green-500" : ""
-                          }
-                        >
-                          <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                              <div className="flex-1">
-                                <h4 className="font-semibold">
-                                  {config.config_name}
-                                </h4>
-                                <p className="text-sm text-muted-foreground">
-                                  {config.email_method === "N8N"
-                                    ? `N8N Webhook: ${config.n8n_webhook_url}`
-                                    : `SMTP: ${config.smtp_host}:${config.smtp_port}`}
-                                </p>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                {getMethodBadge(config.email_method)}
-                                {config.is_active && getStatusBadge("healthy")}
-
-                                <div className="flex gap-1">
-                                  {!config.is_active && (
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() =>
-                                        handleSwitchEmailConfig(config.id)
-                                      }
-                                    >
-                                      {t(
-                                        "emailConfig.switchToThis",
-                                        "Kích hoạt",
-                                      )}
-                                    </Button>
-                                  )}
-
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() =>
-                                      setEditingEmailConfig(config)
-                                    }
-                                  >
-                                    {t("common.edit", "Sửa")}
-                                  </Button>
-
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => {
-                                      toast({
-                                        title: "Email Test",
-                                        description:
-                                          "Please use the dedicated email testing features",
-                                      });
-                                    }}
-                                  >
-                                    Test
-                                  </Button>
-
-                                  <Button
-                                    size="sm"
-                                    variant="destructive"
-                                    onClick={() =>
-                                      handleDeleteEmailConfig(config.id)
-                                    }
-                                    disabled={config.is_active}
-                                  >
-                                    {t("common.delete", "Xóa")}
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-
-                    {emailConfigs.length === 0 && (
+                                               {/* Email Configurations List */}
+                    {emailConfigs.length === 0 ? (
                       <Alert>
                         <AlertCircle className="h-4 w-4" />
                         <AlertDescription>
                           {t("emailConfig.noConfigs")}
                         </AlertDescription>
                       </Alert>
+                    ) : (
+                      <div className="overflow-x-auto border rounded-md">
+                        <Table>
+                          <TableHeader>
+                            <TableRow className="bg-slate-50/50">
+                              <TableHead className="w-[60px] text-center">STT</TableHead>
+                              <TableHead>Tên cấu hình</TableHead>
+                              <TableHead>Phương thức</TableHead>
+                              <TableHead>Email gửi</TableHead>
+                              <TableHead className="text-center w-[120px]">Trạng thái</TableHead>
+                              <TableHead className="text-center w-[100px]">Mặc định</TableHead>
+                              <TableHead className="text-right w-[80px]">Thao tác</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {emailConfigs.map((config, idx) => (
+                              <TableRow key={config.id || idx}>
+                                <TableCell className="text-center font-medium">{idx + 1}</TableCell>
+                                <TableCell className="font-medium">
+                                  <div>
+                                    <p className="text-sm font-semibold">{config.config_name}</p>
+                                    {config.description && (
+                                      <p className="text-xs text-muted-foreground font-normal">
+                                        {config.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                </TableCell>
+                                <TableCell>
+                                  <Badge variant="outline" className="font-mono text-xs">
+                                    {config.email_method}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="font-mono text-xs">
+                                  {config.smtp_from_email || config.smtp_username || "N/A"}
+                                </TableCell>
+                                <TableCell className="text-center">
+                                  <div className="flex justify-center">
+                                    <Switch
+                                      checked={config.is_active}
+                                      onCheckedChange={() =>
+                                        handleToggleAccountActive(config.id, !!config.is_active)
+                                      }
+                                    />
+                                  </div>
+                                </TableCell>
+                                <TableCell className="text-center">
+                                  <div className="flex justify-center">
+                                    {config.is_default ? (
+                                      <Badge className="bg-green-100 text-green-800 hover:bg-green-100 border-green-200 text-[10px]">
+                                        Mặc định
+                                      </Badge>
+                                    ) : (
+                                      <span className="text-xs text-muted-foreground">-</span>
+                                    )}
+                                  </div>
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  <div className="flex justify-end items-center">
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
+                                          <MoreVertical className="h-4 w-4" />
+                                        </Button>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent align="end" className="bg-background border shadow-md z-[50]">
+                                        {!config.is_default && (
+                                          <DropdownMenuItem
+                                            onClick={() => handleSetDefaultAccount(config.id)}
+                                            className="cursor-pointer text-xs"
+                                          >
+                                            <Check className="h-3.5 w-3.5 mr-2" />
+                                            Đặt làm mặc định
+                                          </DropdownMenuItem>
+                                        )}
+                                        <DropdownMenuItem
+                                          onClick={() => handleDeleteAccount(config.id)}
+                                          className="text-destructive focus:text-destructive cursor-pointer text-xs"
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5 mr-2" />
+                                          Xóa cấu hình
+                                        </DropdownMenuItem>
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
                     )}
                   </CardContent>
                 </Card>
