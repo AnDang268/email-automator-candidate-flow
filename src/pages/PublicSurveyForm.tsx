@@ -1053,6 +1053,13 @@ const PublicSurveyForm: React.FC = () => {
                                       currentArr.filter((v) => v !== opt),
                                     );
                                   } else {
+                                    // Parse max selection limit from question title or hint (e.g. "chọn tối đa 3")
+                                    const maxLimitMatch = q.title.match(/tối đa\s+(\d+)/i) || (q.hint && q.hint.match(/tối đa\s+(\d+)/i));
+                                    const maxLimit = maxLimitMatch ? parseInt(maxLimitMatch[1], 10) : null;
+                                    if (maxLimit && currentArr.length >= maxLimit) {
+                                      toast.warning(`Chỉ được chọn tối đa ${maxLimit} lựa chọn.`);
+                                      return;
+                                    }
                                     currentArr.push(opt);
                                     handleAnswerChange(q.id || "", currentArr);
                                   }

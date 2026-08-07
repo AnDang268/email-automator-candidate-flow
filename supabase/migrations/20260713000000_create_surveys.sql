@@ -214,3 +214,38 @@ INSERT INTO public.survey_questions (survey_id, title, hint, type, options, requ
 INSERT INTO public.survey_questions (survey_id, title, hint, type, options, required, sort_order, section_title) VALUES
 ('a1ba2fa5-87bd-460d-8523-28956557cb2b', 'Vấn đề anh/chị gặp phải thường xuyên nhất', 'VD: AI đọc sai số lượng khi ảnh chụp mờ, thường phải chụp lại...', 'paragraph', NULL, false, 22, 'Phần F: Góp ý mở'),
 ('a1ba2fa5-87bd-460d-8523-28956557cb2b', 'Đề xuất cải tiến', 'VD: Thêm cảnh báo khi AI không chắc chắn về thông tin đọc được...', 'paragraph', NULL, false, 23, 'Phần F: Góp ý mở');
+
+-- 6. Seed default survey data: "Khảo sát nhu cầu đào tạo Tư duy & Ứng dụng AI trong công việc"
+-- Fixed UUID for this survey: e2ba2fa5-87bd-460d-8523-28956557cb2b
+INSERT INTO public.surveys (id, title, description, settings, is_published)
+VALUES (
+    'e2ba2fa5-87bd-460d-8523-28956557cb2b',
+    'Khảo sát nhu cầu đào tạo "Tư duy & Ứng dụng AI trong công việc"',
+    'IT điều chỉnh chương trình đào tạo automation (N8N → AI) cho sát nhu cầu thực tế phòng ban, gồm 3 buổi. Kết quả khảo sát là căn cứ để IT lên nội dung chi tiết. \nThời gian hoàn thành khảo sát: ~3 phút',
+    '{"duplicate_check": "email", "paging": "section", "questions_per_page": 2, "font_family": "Montserrat", "theme_color": "#0f1b3d", "border_radius": "Mặc định", "base_font_size": "14px"}'::jsonb,
+    true
+)
+ON CONFLICT (id) DO UPDATE 
+SET title = EXCLUDED.title, description = EXCLUDED.description, settings = EXCLUDED.settings;
+
+-- Seed survey questions for "Khảo sát nhu cầu đào tạo Tư duy & Ứng dụng AI trong công việc"
+DELETE FROM public.survey_questions WHERE survey_id = 'e2ba2fa5-87bd-460d-8523-28956557cb2b';
+
+-- Slide 2: Thông tin người trả lời
+INSERT INTO public.survey_questions (survey_id, title, hint, type, options, required, sort_order, section_title) VALUES
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Họ và tên', 'VD: Nguyễn Văn A', 'text', NULL, true, 1, 'Slide 2 — Thông tin người trả lời'),
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Phòng ban', 'VD: Phòng Kế toán, Phòng HR, ...', 'text', NULL, true, 2, 'Slide 2 — Thông tin người trả lời'),
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Mức độ đã dùng AI', NULL, 'radio', '["Chưa từng", "Thỉnh thoảng", "Thường xuyên"]'::jsonb, true, 3, 'Slide 2 — Thông tin người trả lời');
+
+-- Slide 3: Công việc muốn ứng dụng AI
+INSERT INTO public.survey_questions (survey_id, title, hint, type, options, required, sort_order, section_title) VALUES
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Công việc nào trong phòng ban Anh/Chị nghĩ có thể dùng AI để làm nhanh/hiệu quả hơn?', 'Gợi ý: soạn email, tóm tắt tài liệu, xử lý dữ liệu Excel, lên ý tưởng content...', 'paragraph', NULL, true, 4, 'Slide 3 — Công việc muốn ứng dụng AI');
+
+-- Slide 4: Chọn chủ đề ưu tiên (multi-select, chọn tối đa 3)
+INSERT INTO public.survey_questions (survey_id, title, hint, type, options, required, sort_order, section_title) VALUES
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Chọn chủ đề ưu tiên (chọn tối đa 3)', 'Chọn các chủ đề anh/chị muốn được đào tạo nhiều nhất', 'checkbox', '["Viết prompt hiệu quả (prompt engineering cơ bản)", "Dùng AI soạn thảo văn bản, email, báo cáo", "Dùng AI phân tích và xử lý dữ liệu (Excel/báo cáo)", "Dùng AI tổng hợp, tóm tắt thông tin/tài liệu", "Ứng dụng AI trong Marketing (content, ý tưởng chiến dịch)", "Khác (ghi rõ)"]'::jsonb, true, 5, 'Slide 4 — Chọn chủ đề ưu tiên (chọn tối đa 3)');
+
+-- Slide 5: Góp ý thêm
+INSERT INTO public.survey_questions (survey_id, title, hint, type, options, required, sort_order, section_title) VALUES
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Hình thức đào tạo mong muốn', NULL, 'radio', '["Lý thuyết + demo", "Thực hành trực tiếp", "Case study theo phòng ban"]'::jsonb, true, 6, 'Slide 5 — Góp ý thêm'),
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Ý kiến/đề xuất khác (nếu có)', 'Điền ý kiến khác của anh/chị về chương trình đào tạo', 'paragraph', NULL, false, 7, 'Slide 5 — Góp ý thêm');
