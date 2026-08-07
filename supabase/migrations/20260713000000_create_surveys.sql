@@ -221,7 +221,7 @@ INSERT INTO public.surveys (id, title, description, settings, is_published)
 VALUES (
     'e2ba2fa5-87bd-460d-8523-28956557cb2b',
     'Khảo sát nhu cầu đào tạo "Tư duy & Ứng dụng AI trong công việc"',
-    'IT điều chỉnh chương trình đào tạo automation (N8N → AI) cho sát nhu cầu thực tế phòng ban, gồm 3 buổi. Kết quả khảo sát là căn cứ để IT lên nội dung chi tiết. \nThời gian hoàn thành khảo sát: ~3 phút',
+    'IT điều chỉnh chương trình đào tạo automation (N8N → AI) cho sát nhu cầu thực tế phòng ban, gồm 3 buổi:\n• Buổi 1: Tư duy & Viết prompt hiệu quả (nền tảng, ví dụ theo từng phòng ban) - Toàn công ty\n• Buổi 2: Dùng AI soạn thảo, tổng hợp & tóm tắt văn bản (email, báo cáo, tài liệu) - Toàn công ty\n• Buổi 3: Dùng AI xử lý dữ liệu Excel/báo cáo (công thức, tổng hợp số liệu) - Toàn công ty\n\nKết quả khảo sát là căn cứ để IT lên nội dung chi tiết. \nThời gian hoàn thành khảo sát: ~3 phút',
     '{"duplicate_check": "email", "paging": "section", "questions_per_page": 2, "font_family": "Montserrat", "theme_color": "#0f1b3d", "border_radius": "Mặc định", "base_font_size": "14px"}'::jsonb,
     true
 )
@@ -243,7 +243,7 @@ INSERT INTO public.survey_questions (survey_id, title, hint, type, options, requ
 
 -- Slide 4: Chọn chủ đề ưu tiên (multi-select, chọn tối đa 3)
 INSERT INTO public.survey_questions (survey_id, title, hint, type, options, required, sort_order, section_title) VALUES
-('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Chọn chủ đề ưu tiên (chọn tối đa 3)', 'Chọn các chủ đề anh/chị muốn được đào tạo nhiều nhất', 'checkbox', '["Viết prompt hiệu quả (prompt engineering cơ bản)", "Dùng AI soạn thảo văn bản, email, báo cáo", "Dùng AI phân tích và xử lý dữ liệu (Excel/báo cáo)", "Dùng AI tổng hợp, tóm tắt thông tin/tài liệu", "Ứng dụng AI trong Marketing (content, ý tưởng chiến dịch)", "Khác (ghi rõ)"]'::jsonb, true, 5, 'Slide 4 — Chọn chủ đề ưu tiên (chọn tối đa 3)');
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Chọn các buổi học anh/chị muốn ưu tiên tham gia (chọn tối đa 3)', 'Chọn các buổi học anh/chị quan tâm nhất', 'checkbox', '["Buổi 1: Tư duy & Viết prompt hiệu quả (nền tảng, ví dụ theo từng phòng ban)", "Buổi 2: Dùng AI soạn thảo, tổng hợp & tóm tắt văn bản (email, báo cáo, tài liệu)", "Buổi 3: Dùng AI xử lý dữ liệu Excel/báo cáo (công thức, tổng hợp số liệu)", "Khác (ghi rõ)"]'::jsonb, true, 5, 'Slide 4 — Chọn chủ đề ưu tiên (chọn tối đa 3)');
 
 -- Slide 5: Góp ý thêm
 INSERT INTO public.survey_questions (survey_id, title, hint, type, options, required, sort_order, section_title) VALUES
