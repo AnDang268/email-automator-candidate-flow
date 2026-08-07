@@ -82,6 +82,7 @@ const isDuplicateQuestion = (title: string): boolean => {
     t === "họ tên" ||
     t === "họ và tên" ||
     t === "bộ phận" ||
+    t === "phòng ban" ||
     t === "bộ phận/nhóm kinh doanh" ||
     t === "bộ phận / nhóm kinh doanh" ||
     t.includes("nhân viên đánh giá") ||
@@ -605,7 +606,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
         "STT",
         "Thời gian gửi",
         "Họ tên",
-        "Bộ phận",
+        "Phòng ban",
         "Email",
         "Số điện thoại",
         "Tổng điểm Likert",
@@ -2807,17 +2808,17 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                 <div className="bg-white p-4 border border-slate-200 rounded-lg flex flex-wrap justify-between items-center gap-4 shadow-sm">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-slate-500">
-                      Lọc theo Bộ phận:
+                      Lọc theo Phòng ban:
                     </span>
                     <Select
                       value={selectedDept}
                       onValueChange={setSelectedDept}
                     >
                       <SelectTrigger className="w-[180px] bg-slate-50 border-slate-200">
-                        <SelectValue placeholder="Tất cả bộ phận" />
+                        <SelectValue placeholder="Tất cả phòng ban" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">Tất cả bộ phận</SelectItem>
+                        <SelectItem value="all">Tất cả phòng ban</SelectItem>
                         {uniqueDepts.map((d) => (
                           <SelectItem key={d} value={d}>
                             {d}
@@ -3029,7 +3030,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                             <tr className="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 border-b border-slate-200">
                               <th className="py-3 px-4 w-[180px]">Họ và tên</th>
                               <th className="py-3 px-4 w-[130px] border-r">
-                                Bộ phận
+                                Phòng ban
                               </th>
                               {criteriaNames.map((name, idx) => (
                                 <th
@@ -3460,7 +3461,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                               Họ và tên
                             </th>
                             <th className="py-3 px-4 w-[130px] sticky left-[160px] bg-slate-50 z-30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] border-r">
-                              Bộ phận
+                              Phòng ban
                             </th>
                             <th className="py-3 px-4 w-[180px] border-r">
                               Email
@@ -3601,7 +3602,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                         <thead>
                           <tr className="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 tracking-wider border-b border-slate-200">
                             <th className="py-3 px-4">Họ và tên</th>
-                            <th className="py-3 px-4">Bộ phận</th>
+                            <th className="py-3 px-4">Phòng ban</th>
                             <th className="py-3 px-4">Email</th>
                             <th className="py-3 px-4">Số điện thoại</th>
                             <th className="py-3 px-4">Điểm số (Likert)</th>

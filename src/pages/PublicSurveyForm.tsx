@@ -128,9 +128,10 @@ const PublicSurveyForm: React.FC = () => {
             name = val;
           }
           if (
-            titleLower.includes("bộ phận") ||
-            titleLower.includes("phòng ban") ||
-            titleLower.includes("nhóm")
+            (titleLower.includes("bộ phận") ||
+              titleLower.includes("phòng ban") ||
+              titleLower.includes("nhóm")) &&
+            !titleLower.includes("công việc")
           ) {
             department = val;
           }
