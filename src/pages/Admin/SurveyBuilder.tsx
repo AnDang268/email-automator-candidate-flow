@@ -91,6 +91,39 @@ const isDuplicateQuestion = (title: string): boolean => {
   );
 };
 
+// Helper to extract actual respondent department dynamically from raw answers
+const getRespondentDept = (r: any, questions?: any[]): string => {
+  if (questions) {
+    const deptQuestion = questions.find((q) => {
+      const t = q.title.toLowerCase();
+      return (
+        (t.includes("phòng ban") || t.includes("bộ phận") || t.includes("nhóm")) &&
+        !t.includes("công việc")
+      );
+    });
+    if (deptQuestion) {
+      const val = r.answers[deptQuestion.id];
+      if (val) return String(val);
+    }
+  }
+  return r.respondent_info?.department || "";
+};
+
+// Helper to extract actual respondent name dynamically from raw answers
+const getRespondentName = (r: any, questions?: any[]): string => {
+  if (questions) {
+    const nameQuestion = questions.find((q) => {
+      const t = q.title.toLowerCase();
+      return t.includes("họ và tên") || t.includes("họ tên") || t === "tên";
+    });
+    if (nameQuestion) {
+      const val = r.answers[nameQuestion.id];
+      if (val) return String(val);
+    }
+  }
+  return r.respondent_info?.name || r.respondent_info?.employee_name || "Nặc danh";
+};
+
 const SurveyBuilder: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -584,7 +617,6 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
     toast.success("Đã copy đường dẫn khảo sát công khai!");
   };
 
-  // Export responses to formatted Excel (XLSX) using exceljs
   const handleExportData = async () => {
     if (!filteredResps || filteredResps.length === 0 || !dbQuestions) return;
 
@@ -596,23 +628,19 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet("Kết quả khảo sát");
 
-      // Filter questions to exclude duplicates
-      const exportQuestions = dbQuestions.filter(
-        (q) => !isDuplicateQuestion(q.title),
-      );
+      const hasLikert = dbQuestions.some((q) => q.type === "likert");
 
       // Header row
       const headers = [
         "STT",
-        "Thời gian gửi",
-        "Họ tên",
-        "Phòng ban",
+        ...dbQuestions.map((q) => q.title),
         "Email",
         "Số điện thoại",
-        "Tổng điểm Likert",
-        "Điểm trung bình Likert",
-        ...exportQuestions.map((q) => q.title),
       ];
+      if (hasLikert) {
+        headers.push("Tổng điểm Likert", "Điểm trung bình Likert");
+      }
+      headers.push("Thời gian gửi");
 
       // Add and format the header row
       const headerRow = worksheet.addRow(headers);
@@ -644,36 +672,44 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
 
       // Data rows
       filteredResps.forEach((r, idx) => {
-        // Calculate scores
-        const likertQs = dbQuestions.filter((q) => q.type === "likert");
-        let sum = 0;
-        let count = 0;
-        likertQs.forEach((q) => {
-          const ans = r.answers[q.id || ""];
-          const val = parseInt(ans);
-          if (!isNaN(val)) {
-            sum += val;
-            count++;
-          }
-        });
-        const average = count > 0 ? (sum / count).toFixed(2) : "0.00";
-        const totalPossible = count * 5;
-
         const rowData: any[] = [
           idx + 1,
-          new Date(r.submitted_at).toLocaleString("vi-VN"),
-          r.respondent_info.name || r.respondent_info.employee_name || "",
-          r.respondent_info.department || "",
-          r.email || "",
-          r.phone || "",
-          `${sum}/${totalPossible}`,
-          parseFloat(average),
         ];
 
-        exportQuestions.forEach((q) => {
-          const val = r.answers[q.id || ""] || "";
-          rowData.push(Array.isArray(val) ? val.join(", ") : val.toString());
+        dbQuestions.forEach((q) => {
+          const val = r.answers[q.id || ""];
+          if (val === undefined || val === null) {
+            rowData.push("");
+          } else if (Array.isArray(val)) {
+            rowData.push(val.join(", "));
+          } else {
+            rowData.push(val.toString());
+          }
         });
+
+        rowData.push(
+          r.email || "",
+          r.phone || "",
+        );
+
+        if (hasLikert) {
+          const likertQs = dbQuestions.filter((q) => q.type === "likert");
+          let sum = 0;
+          let count = 0;
+          likertQs.forEach((q) => {
+            const ans = r.answers[q.id || ""];
+            const val = parseInt(ans);
+            if (!isNaN(val)) {
+              sum += val;
+              count++;
+            }
+          });
+          const average = count > 0 ? (sum / count).toFixed(2) : "0.00";
+          const totalPossible = count * 5;
+          rowData.push(`${sum}/${totalPossible}`, parseFloat(average));
+        }
+
+        rowData.push(new Date(r.submitted_at).toLocaleString("vi-VN"));
 
         const dataRow = worksheet.addRow(rowData);
         dataRow.height = 24; // breathable row height
@@ -688,15 +724,16 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
             right: { style: "thin", color: { argb: "FFE2E8F0" } },
           };
 
+          const isSttCol = colNumber === 1;
+          const isTimeCol = colNumber === headers.length;
+          const isEmailOrPhoneCol = colNumber === 2 + dbQuestions.length || colNumber === 3 + dbQuestions.length;
+          const isLikertSumCol = hasLikert && colNumber === 4 + dbQuestions.length;
+          const isLikertAvgCol = hasLikert && colNumber === 5 + dbQuestions.length;
+
           // Alignments based on columns
-          if (
-            colNumber === 1 ||
-            colNumber === 2 ||
-            colNumber === 6 ||
-            colNumber === 7
-          ) {
+          if (isSttCol || isTimeCol || isEmailOrPhoneCol || isLikertSumCol) {
             cell.alignment = { vertical: "middle", horizontal: "center" };
-          } else if (colNumber === 8) {
+          } else if (isLikertAvgCol) {
             cell.alignment = { vertical: "middle", horizontal: "right" };
             cell.numFmt = "0.00";
           } else {
@@ -708,8 +745,8 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
           }
 
           // Apply Excel style conditional formatting for Likert and NPS scores
-          if (colNumber >= 9) {
-            const q = exportQuestions[colNumber - 9];
+          if (colNumber >= 2 && colNumber < 2 + dbQuestions.length) {
+            const q = dbQuestions[colNumber - 2];
             if (q.type === "likert" || q.type === "nps") {
               const num = parseInt(cell.value ? cell.value.toString() : "");
               if (!isNaN(num)) {
@@ -1070,7 +1107,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
   const uniqueDepts = Array.from(
     new Set(
       responses
-        ?.map((r) => r.respondent_info?.department)
+        ?.map((r) => getRespondentDept(r, dbQuestions))
         .filter((d): d is string => !!d),
     ),
   ).sort();
@@ -1079,7 +1116,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
     ? responses.filter(
         (r) =>
           selectedDept === "all" ||
-          r.respondent_info?.department === selectedDept,
+          getRespondentDept(r, dbQuestions) === selectedDept,
       )
     : [];
 
@@ -3047,10 +3084,10 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                             {filteredResps.map((r) => (
                               <tr key={r.id} className="hover:bg-slate-50/50">
                                 <td className="py-2.5 px-4 font-semibold text-[var(--global-theme-primary,#0f1b3d)] truncate">
-                                  {r.respondent_info.name || "Nặc danh"}
+                                  {getRespondentName(r, dbQuestions)}
                                 </td>
                                 <td className="py-2.5 px-4 text-slate-600 border-r truncate">
-                                  {r.respondent_info.department || "-"}
+                                  {getRespondentDept(r, dbQuestions) || "-"}
                                 </td>
                                 {criteriaNames.map((critName, idx) => {
                                   const qsInCriteria = likertQs.filter(
@@ -3493,10 +3530,10 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                                 onClick={() => setSelectedResponse(r)}
                                 title="Click để xem chi tiết phiếu câu hỏi"
                               >
-                                {r.respondent_info.name || "Nặc danh"}
+                                {getRespondentName(r, dbQuestions)}
                               </td>
                               <td className="py-2.5 px-4 text-slate-600 sticky left-[160px] bg-white z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] truncate border-r">
-                                {r.respondent_info.department || "-"}
+                                {getRespondentDept(r, dbQuestions) || "-"}
                               </td>
                               <td className="py-2.5 px-4 text-slate-500 font-mono truncate border-r">
                                 {r.email || "-"}
@@ -3597,21 +3634,43 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                         ứng
                       </CardDescription>
                     </CardHeader>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
+                    <div className="overflow-x-auto max-h-[650px] overflow-y-auto">
+                      <table className="w-full text-left border-collapse table-fixed min-w-[1200px]">
                         <thead>
-                          <tr className="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 tracking-wider border-b border-slate-200">
-                            <th className="py-3 px-4">Họ và tên</th>
-                            <th className="py-3 px-4">Phòng ban</th>
-                            <th className="py-3 px-4">Email</th>
-                            <th className="py-3 px-4">Số điện thoại</th>
-                            <th className="py-3 px-4">Điểm số (Likert)</th>
-                            <th className="py-3 px-4">Thời gian gửi</th>
-                            <th className="py-3 px-4 text-right">Thao tác</th>
+                          <tr className="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 border-b border-slate-200 sticky top-0 z-20">
+                            <th className="py-3 px-4 w-[60px] text-center border-r">
+                              STT
+                            </th>
+                            {(dbQuestions || []).map((q, idx) => (
+                              <th
+                                key={q.id}
+                                className="py-3 px-4 w-[200px] border-r text-[10px] font-bold uppercase truncate"
+                                title={`Câu hỏi ${idx + 1}: ${q.title}`}
+                              >
+                                {q.title}
+                              </th>
+                            ))}
+                            <th className="py-3 px-4 w-[160px] border-r">
+                              Email
+                            </th>
+                            <th className="py-3 px-4 w-[125px] border-r">
+                              Số điện thoại
+                            </th>
+                            {dbQuestions?.some((q) => q.type === "likert") && (
+                              <th className="py-3 px-4 w-[150px] border-r">
+                                Điểm số (Likert)
+                              </th>
+                            )}
+                            <th className="py-3 px-4 w-[140px] border-r">
+                              Thời gian gửi
+                            </th>
+                            <th className="py-3 px-4 w-[100px] text-right sticky right-0 bg-slate-50 z-10 shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.1)]">
+                              Thao tác
+                            </th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 text-sm">
-                          {filteredResps.map((r) => {
+                        <tbody className="divide-y divide-slate-100 text-xs">
+                          {filteredResps.map((r, rowIdx) => {
                             // Calculate Likert score
                             const likertQs =
                               dbQuestions?.filter((q) => q.type === "likert") ||
@@ -3634,42 +3693,57 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
 
                             return (
                               <tr key={r.id} className="hover:bg-slate-50/50">
-                                <td className="py-3 px-4 font-medium text-[var(--global-theme-primary,#0f1b3d)]">
-                                  {r.respondent_info.name ||
-                                    r.respondent_info.employee_name ||
-                                    "Nặc danh"}
+                                <td className="py-2.5 px-4 font-mono text-center border-r text-slate-500">
+                                  {rowIdx + 1}
                                 </td>
-                                <td className="py-3 px-4 text-slate-600">
-                                  {r.respondent_info.department || "-"}
-                                </td>
-                                <td className="py-3 px-4 text-slate-600 font-mono text-xs">
+                                {(dbQuestions || []).map((q) => {
+                                  const val = r.answers[q.id || ""];
+                                  let displayVal = "-";
+                                  if (val !== undefined && val !== null) {
+                                    displayVal = Array.isArray(val)
+                                      ? val.join(", ")
+                                      : String(val);
+                                  }
+                                  return (
+                                    <td
+                                      key={q.id}
+                                      className="py-2.5 px-4 border-r truncate text-slate-600"
+                                      title={displayVal}
+                                    >
+                                      {displayVal}
+                                    </td>
+                                  );
+                                })}
+                                <td className="py-2.5 px-4 border-r text-slate-600 font-mono">
                                   {r.email || "-"}
                                 </td>
-                                <td className="py-3 px-4 text-slate-600 font-mono text-xs">
+                                <td className="py-2.5 px-4 border-r text-slate-600 font-mono">
                                   {r.phone || "-"}
                                 </td>
-                                <td className="py-3 px-4 font-mono font-bold text-xs text-slate-700">
-                                  {scoreDisplay}
-                                </td>
-                                <td className="py-3 px-4 text-slate-500 text-xs">
+                                {dbQuestions?.some((q) => q.type === "likert") && (
+                                  <td className="py-2.5 px-4 border-r font-mono font-bold text-slate-700">
+                                    {scoreDisplay}
+                                  </td>
+                                )}
+                                <td className="py-2.5 px-4 border-r text-slate-500 font-mono">
                                   {new Date(r.submitted_at).toLocaleString(
                                     "vi-VN",
                                   )}
                                 </td>
-                                <td className="py-3 px-4 text-right">
+                                <td className="py-2.5 px-4 text-right sticky right-0 bg-white hover:bg-slate-50/50 z-10 shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.1)] flex items-center justify-end gap-1">
                                   <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 mr-1"
+                                    className="h-7 w-7 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                                     onClick={() => setSelectedResponse(r)}
                                     title="Xem chi tiết câu trả lời"
                                   >
-                                    <Eye className="w-4 h-4" />
+                                    <Eye className="w-3.5 h-3.5" />
                                   </Button>
                                   <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                    className="h-7 w-7 text-red-600 hover:text-red-700 hover:bg-red-50"
                                     onClick={() => {
                                       if (
                                         confirm(
@@ -3680,7 +3754,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                                       }
                                     }}
                                   >
-                                    <Trash2 className="w-4 h-4" />
+                                    <Trash2 className="w-3.5 h-3.5" />
                                   </Button>
                                 </td>
                               </tr>
