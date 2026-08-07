@@ -42,6 +42,7 @@ import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useTranslation } from "react-i18next";
 
+import {
   Settings,
   Mail,
   Brain,
@@ -631,7 +632,14 @@ const SystemAdministration = () => {
                         onMethodChanged={(method) => {
                           toast({
                             title: `Chuyển sang ${method}`,
-                                               {/* Email Configurations List */}
+                            description: `Email sẽ được gửi qua ${method === "N8N" ? "N8N Webhook" : "SMTP trực tiếp"}`,
+                          });
+                          loadSystemStatus();
+                        }}
+                      />
+                    </div>
+
+                    {/* Email Configurations List */}
                     {emailConfigs.length === 0 ? (
                       <Alert>
                         <AlertCircle className="h-4 w-4" />

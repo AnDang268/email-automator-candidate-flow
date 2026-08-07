@@ -396,6 +396,7 @@ export function EmailSendDialog({
                   </Badge>
                 </div>
               </div>
+            </div>
           </div>
 
           {/* Sender Selection */}
