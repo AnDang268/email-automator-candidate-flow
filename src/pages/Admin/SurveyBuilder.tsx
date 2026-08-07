@@ -27,6 +27,7 @@ import {
   Trash2,
   ArrowUp,
   ArrowDown,
+  ArrowUpDown,
   Copy,
   ExternalLink,
   Save,
@@ -134,6 +135,8 @@ const SurveyBuilder: React.FC = () => {
   const [viewMode, setViewMode] = useState<"summary" | "pivot">("summary");
   const [selectedResponse, setSelectedResponse] =
     useState<SurveyResponse | null>(null);
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc" | null>(null);
 
   const getSurveyTypeLabel = (type?: string) => {
     const labels: Record<string, string> = {
@@ -618,7 +621,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
   };
 
   const handleExportData = async () => {
-    if (!filteredResps || filteredResps.length === 0 || !dbQuestions) return;
+    if (!sortedResps || sortedResps.length === 0 || !dbQuestions) return;
 
     toast.info("Đang tạo tệp Excel định dạng...");
 
@@ -671,7 +674,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
       });
 
       // Data rows
-      filteredResps.forEach((r, idx) => {
+      sortedResps.forEach((r, idx) => {
         const rowData: any[] = [
           idx + 1,
         ];
@@ -1119,6 +1122,89 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
           getRespondentDept(r, dbQuestions) === selectedDept,
       )
     : [];
+
+  // Compute sorted responses based on sortColumn and sortDirection
+  const sortedResps = [...filteredResps];
+  if (sortColumn && sortDirection) {
+    sortedResps.sort((a, b) => {
+      let valA: any = "";
+      let valB: any = "";
+
+      if (sortColumn === "email") {
+        valA = a.email || "";
+        valB = b.email || "";
+      } else if (sortColumn === "phone") {
+        valA = a.phone || "";
+        valB = b.phone || "";
+      } else if (sortColumn === "submitted_at") {
+        valA = new Date(a.submitted_at).getTime();
+        valB = new Date(b.submitted_at).getTime();
+      } else if (sortColumn === "likert_score") {
+        // Average Likert score
+        const getAvgLikert = (r: any) => {
+          const likertQs = dbQuestions?.filter((q) => q.type === "likert") || [];
+          let sum = 0, count = 0;
+          likertQs.forEach((q) => {
+            const val = parseInt(r.answers[q.id || ""]);
+            if (!isNaN(val)) { sum += val; count++; }
+          });
+          return count > 0 ? sum / count : 0;
+        };
+        valA = getAvgLikert(a);
+        valB = getAvgLikert(b);
+      } else if (sortColumn === "name") {
+        valA = getRespondentName(a, dbQuestions);
+        valB = getRespondentName(b, dbQuestions);
+      } else if (sortColumn === "department") {
+        valA = getRespondentDept(a, dbQuestions);
+        valB = getRespondentDept(b, dbQuestions);
+      } else {
+        // It's a question ID
+        const valA_raw = a.answers[sortColumn];
+        const valB_raw = b.answers[sortColumn];
+        if (Array.isArray(valA_raw)) valA = valA_raw.join(", ");
+        else valA = valA_raw !== undefined && valA_raw !== null ? String(valA_raw) : "";
+        
+        if (Array.isArray(valB_raw)) valB = valB_raw.join(", ");
+        else valB = valB_raw !== undefined && valB_raw !== null ? String(valB_raw) : "";
+      }
+
+      // Perform comparison with Vietnamese localeCompare support
+      if (typeof valA === "string" && typeof valB === "string") {
+        return sortDirection === "asc"
+          ? valA.localeCompare(valB, "vi")
+          : valB.localeCompare(valA, "vi");
+      } else {
+        if (valA < valB) return sortDirection === "asc" ? -1 : 1;
+        if (valA > valB) return sortDirection === "asc" ? 1 : -1;
+        return 0;
+      }
+    });
+  }
+
+  const handleSort = (column: string) => {
+    if (sortColumn === column) {
+      if (sortDirection === "asc") {
+        setSortDirection("desc");
+      } else {
+        setSortColumn(null);
+        setSortDirection(null);
+      }
+    } else {
+      setSortColumn(column);
+      setSortDirection("asc");
+    }
+  };
+
+  const renderSortIndicator = (column: string) => {
+    if (sortColumn !== column) {
+      return <ArrowUpDown className="w-3 ml-1 inline text-slate-300 transition-colors group-hover:text-slate-400" />;
+    }
+    if (sortDirection === "asc") {
+      return <ArrowUp className="w-3 ml-1 inline text-blue-600 font-bold" />;
+    }
+    return <ArrowDown className="w-3 ml-1 inline text-blue-600 font-bold" />;
+  };
 
   // --- RENDERS ---
 
@@ -3065,9 +3151,17 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                         <table className="w-full text-left border-collapse text-xs">
                           <thead>
                             <tr className="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 border-b border-slate-200">
-                              <th className="py-3 px-4 w-[180px]">Họ và tên</th>
-                              <th className="py-3 px-4 w-[130px] border-r">
-                                Phòng ban
+                              <th
+                                className="py-3 px-4 w-[180px] cursor-pointer hover:bg-slate-100 select-none group"
+                                onClick={() => handleSort("name")}
+                              >
+                                Họ và tên {renderSortIndicator("name")}
+                              </th>
+                              <th
+                                className="py-3 px-4 w-[130px] border-r cursor-pointer hover:bg-slate-100 select-none group"
+                                onClick={() => handleSort("department")}
+                              >
+                                Phòng ban {renderSortIndicator("department")}
                               </th>
                               {criteriaNames.map((name, idx) => (
                                 <th
@@ -3081,7 +3175,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
-                            {filteredResps.map((r) => (
+                            {sortedResps.map((r) => (
                               <tr key={r.id} className="hover:bg-slate-50/50">
                                 <td className="py-2.5 px-4 font-semibold text-[var(--global-theme-primary,#0f1b3d)] truncate">
                                   {getRespondentName(r, dbQuestions)}
@@ -3494,17 +3588,29 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                       <table className="w-full text-left border-collapse table-fixed min-w-[1200px]">
                         <thead>
                           <tr className="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 border-b border-slate-200 sticky top-0 z-20">
-                            <th className="py-3 px-4 w-[160px] sticky left-0 bg-slate-50 z-30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] border-r">
-                              Họ và tên
+                            <th
+                              className="py-3 px-4 w-[160px] sticky left-0 bg-slate-50 z-30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] border-r cursor-pointer hover:bg-slate-100 select-none group"
+                              onClick={() => handleSort("name")}
+                            >
+                              Họ và tên {renderSortIndicator("name")}
                             </th>
-                            <th className="py-3 px-4 w-[130px] sticky left-[160px] bg-slate-50 z-30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] border-r">
-                              Phòng ban
+                            <th
+                              className="py-3 px-4 w-[130px] sticky left-[160px] bg-slate-50 z-30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] border-r cursor-pointer hover:bg-slate-100 select-none group"
+                              onClick={() => handleSort("department")}
+                            >
+                              Phòng ban {renderSortIndicator("department")}
                             </th>
-                            <th className="py-3 px-4 w-[180px] border-r">
-                              Email
+                            <th
+                              className="py-3 px-4 w-[180px] border-r cursor-pointer hover:bg-slate-100 select-none group"
+                              onClick={() => handleSort("email")}
+                            >
+                              Email {renderSortIndicator("email")}
                             </th>
-                            <th className="py-3 px-4 w-[120px] border-r">
-                              Số điện thoại
+                            <th
+                              className="py-3 px-4 w-[120px] border-r cursor-pointer hover:bg-slate-100 select-none group"
+                              onClick={() => handleSort("phone")}
+                            >
+                              Số điện thoại {renderSortIndicator("phone")}
                             </th>
                             {(
                               dbQuestions?.filter(
@@ -3513,16 +3619,17 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                             ).map((q, idx) => (
                               <th
                                 key={q.id}
-                                className="py-3 px-3 w-[220px] border-r text-xs font-semibold lowercase first-letter:uppercase truncate"
+                                className="py-3 px-3 w-[220px] border-r text-xs font-semibold lowercase first-letter:uppercase truncate cursor-pointer hover:bg-slate-100 select-none group"
+                                onClick={() => handleSort(q.id || "")}
                                 title={`Câu hỏi ${idx + 1}: ${q.title}`}
                               >
-                                Q{idx + 1}: {q.title}
+                                Q{idx + 1}: {q.title} {renderSortIndicator(q.id || "")}
                               </th>
                             ))}
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-xs">
-                          {filteredResps.map((r) => (
+                          {sortedResps.map((r) => (
                             <tr key={r.id} className="hover:bg-slate-50/50">
                               {/* Sticky frozen pane columns */}
                               <td
@@ -3644,25 +3751,38 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                             {(dbQuestions || []).map((q, idx) => (
                               <th
                                 key={q.id}
-                                className="py-3 px-4 w-[200px] border-r text-[10px] font-bold uppercase truncate"
+                                className="py-3 px-4 w-[200px] border-r text-[10px] font-bold uppercase truncate cursor-pointer hover:bg-slate-100 select-none group"
+                                onClick={() => handleSort(q.id || "")}
                                 title={`Câu hỏi ${idx + 1}: ${q.title}`}
                               >
-                                {q.title}
+                                {q.title} {renderSortIndicator(q.id || "")}
                               </th>
                             ))}
-                            <th className="py-3 px-4 w-[160px] border-r">
-                              Email
+                            <th
+                              className="py-3 px-4 w-[160px] border-r cursor-pointer hover:bg-slate-100 select-none group"
+                              onClick={() => handleSort("email")}
+                            >
+                              Email {renderSortIndicator("email")}
                             </th>
-                            <th className="py-3 px-4 w-[125px] border-r">
-                              Số điện thoại
+                            <th
+                              className="py-3 px-4 w-[125px] border-r cursor-pointer hover:bg-slate-100 select-none group"
+                              onClick={() => handleSort("phone")}
+                            >
+                              Số điện thoại {renderSortIndicator("phone")}
                             </th>
                             {dbQuestions?.some((q) => q.type === "likert") && (
-                              <th className="py-3 px-4 w-[150px] border-r">
-                                Điểm số (Likert)
+                              <th
+                                className="py-3 px-4 w-[150px] border-r cursor-pointer hover:bg-slate-100 select-none group"
+                                onClick={() => handleSort("likert_score")}
+                              >
+                                Điểm số (Likert) {renderSortIndicator("likert_score")}
                               </th>
                             )}
-                            <th className="py-3 px-4 w-[140px] border-r">
-                              Thời gian gửi
+                            <th
+                              className="py-3 px-4 w-[140px] border-r cursor-pointer hover:bg-slate-100 select-none group"
+                              onClick={() => handleSort("submitted_at")}
+                            >
+                              Thời gian gửi {renderSortIndicator("submitted_at")}
                             </th>
                             <th className="py-3 px-4 w-[100px] text-right sticky right-0 bg-slate-50 z-10 shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.1)]">
                               Thao tác
@@ -3670,7 +3790,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-xs">
-                          {filteredResps.map((r, rowIdx) => {
+                          {sortedResps.map((r, rowIdx) => {
                             // Calculate Likert score
                             const likertQs =
                               dbQuestions?.filter((q) => q.type === "likert") ||
