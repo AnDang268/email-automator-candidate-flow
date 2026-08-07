@@ -239,13 +239,14 @@ INSERT INTO public.survey_questions (survey_id, title, hint, type, options, requ
 
 -- Slide 3: Công việc muốn ứng dụng AI
 INSERT INTO public.survey_questions (survey_id, title, hint, type, options, required, sort_order, section_title) VALUES
-('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Công việc nào trong phòng ban có thể dùng AI để làm nhanh/hiệu quả hơn?', 'Gợi ý: soạn email, tóm tắt tài liệu, xử lý Excel, lên ý tưởng content...', 'paragraph', NULL, true, 4, 'Slide 3 — Công việc muốn ứng dụng AI');
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Nhóm công việc chính Anh/Chị nghĩ có thể dùng AI để làm nhanh/hiệu quả hơn?', 'Chọn một nhóm công việc từ danh sách', 'select', '["Soạn thảo văn bản / viết email", "Tóm tắt & tổng hợp tài liệu", "Xử lý dữ liệu Excel & báo cáo", "Lên ý tưởng / Content Marketing", "Khác"]'::jsonb, true, 4, 'Slide 3 — Công việc muốn ứng dụng AI'),
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Chi tiết công việc cụ thể Anh/Chị muốn ứng dụng AI', 'Gợi ý: soạn email mẫu cho khách hàng, tóm tắt báo cáo dự án, lập công thức Excel tính toán doanh thu, lên ý tưởng content quảng cáo...', 'paragraph', NULL, true, 5, 'Slide 3 — Công việc muốn ứng dụng AI');
 
 -- Slide 4: Chọn chủ đề ưu tiên (multi-select, chọn tối đa 3)
 INSERT INTO public.survey_questions (survey_id, title, hint, type, options, required, sort_order, section_title) VALUES
-('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Chọn các chủ đề anh/chị muốn ưu tiên đào tạo (chọn tối đa 3)', 'Chọn các chủ đề anh/chị cần nhất', 'checkbox', '["Viết prompt hiệu quả (prompt engineering cơ bản)", "Dùng AI soạn thảo & tổng hợp văn bản (email, báo cáo, tóm tắt tài liệu)", "Dùng AI xử lý dữ liệu Excel (công thức, tổng hợp, tóm tắt)", "Khác (ghi rõ)"]'::jsonb, true, 5, 'Slide 4 — Chọn chủ đề ưu tiên (chọn tối đa 3)');
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Chọn các chủ đề anh/chị muốn ưu tiên đào tạo (chọn tối đa 3)', 'Chọn các chủ đề anh/chị cần nhất', 'checkbox', '["Viết prompt hiệu quả (prompt engineering cơ bản)", "Dùng AI soạn thảo & tổng hợp văn bản (email, báo cáo, tóm tắt tài liệu)", "Dùng AI xử lý dữ liệu Excel (công thức, tổng hợp, tóm tắt)", "Khác (ghi rõ)"]'::jsonb, true, 6, 'Slide 4 — Chọn chủ đề ưu tiên (chọn tối đa 3)');
 
 -- Slide 5: Góp ý thêm
 INSERT INTO public.survey_questions (survey_id, title, hint, type, options, required, sort_order, section_title) VALUES
-('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Anh/Chị đề xuất ngày/khung giờ nào thuận tiện để tham dự?', 'Lưu ý: Các buổi đào tạo sẽ theo hình thức hướng dẫn cách làm (lý thuyết + demo minh họa).\nVí dụ: Chiều thứ 3 và thứ 5 (14h-16h), hoặc Sáng thứ 7...', 'paragraph', NULL, true, 6, 'Slide 5 — Góp ý thêm'),
-('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Ý kiến/đề xuất khác', 'Ý kiến/đề xuất khác của anh/chị về chương trình đào tạo (không bắt buộc)', 'paragraph', NULL, false, 7, 'Slide 5 — Góp ý thêm');
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Anh/Chị đề xuất ngày/khung giờ nào thuận tiện để tham dự?', 'Lưu ý: Các buổi đào tạo sẽ theo hình thức hướng dẫn cách làm (lý thuyết + demo minh họa).\nVí dụ: Chiều thứ 3 và thứ 5 (14h-16h), hoặc Sáng thứ 7...', 'paragraph', NULL, true, 7, 'Slide 5 — Góp ý thêm'),
+('e2ba2fa5-87bd-460d-8523-28956557cb2b', 'Ý kiến/đề xuất khác', 'Ý kiến/đề xuất khác của anh/chị về chương trình đào tạo (không bắt buộc)', 'paragraph', NULL, false, 8, 'Slide 5 — Góp ý thêm');
