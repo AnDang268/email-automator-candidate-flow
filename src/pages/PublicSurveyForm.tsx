@@ -744,7 +744,8 @@ const PublicSurveyForm: React.FC = () => {
           if (type === "employee_opinion") return "Ý kiến nhân viên";
           if (type === "kpi_eval") return "Hiệu suất (KPI)";
           if (type === "service_quality") return "Chất lượng dịch vụ";
-          return "Ban Giám Đốc";
+          if (type && type !== "other") return type;
+          return "Phiếu khảo sát";
         })()}
       />
 

@@ -222,7 +222,7 @@ VALUES (
     'e2ba2fa5-87bd-460d-8523-28956557cb2b',
     'Khảo sát nhu cầu đào tạo "Tư duy & Ứng dụng AI trong công việc"',
     'IT đề xuất điều chỉnh chương trình đào tạo automation (N8N → AI) để sát nhu cầu thực tế phòng ban, gồm 3 buổi. Kết quả khảo sát là căn cứ để IT lên nội dung chi tiết. \nThời gian hoàn thành khảo sát: ~3 phút.\n\nLưu ý: 3 buổi đào tạo này tập trung vào các kỹ năng AI ứng dụng chung cho nhiều phòng ban. Với các nhu cầu đặc thù riêng của từng phòng (ví dụ: Marketing, Sales...), IT sẽ ghi nhận và trao đổi thêm để sắp xếp phù hợp ở phạm vi riêng.',
-    '{"duplicate_check": "email", "paging": "section", "questions_per_page": 2, "font_family": "Montserrat", "theme_color": "#0f1b3d", "border_radius": "Mặc định", "base_font_size": "14px"}'::jsonb,
+    '{"duplicate_check": "email", "paging": "section", "questions_per_page": 2, "font_family": "Montserrat", "theme_color": "#0f1b3d", "border_radius": "Mặc định", "base_font_size": "14px", "survey_type": "employee_opinion"}'::jsonb,
     true
 )
 ON CONFLICT (id) DO UPDATE 
