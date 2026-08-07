@@ -93,6 +93,45 @@ const isDuplicateQuestion = (title: string): boolean => {
 };
 
 // Helper to extract actual respondent department dynamically from raw answers
+const HISTORICAL_QUESTION_ID_MAP: Record<string, string> = {
+  "4a9addb6-aa4a-4f8a-9865-3976f4d6e32f": "Họ và tên nhân viên đánh giá",
+  "25d3ab83-f25d-47f5-a430-03d1be012fff": "Bộ phận / nhóm kinh doanh",
+  "fd2ddbfe-7fbc-4567-9c4e-5ee086da6ff6": "Anh/chị đã sử dụng AI Agent này bao lâu?",
+  "50f7cd4d-664d-4bdd-8aeb-ed6d18cd3e4d": "Anh/chị đã sử dụng AI Agent này bao lâu?",
+  "8701dfe3-7630-4ae3-baa6-0295f6ef29b5": "Tần suất sử dụng để tạo đơn hàng",
+  "28af64d3-eabe-4feb-90dd-adfd290f93d8": "AI Agent giúp ích cụ thể ở điểm nào? (chọn tất cả đáp ứng đúng)",
+  "e6972d39-6403-4cd9-a4ae-beea6b4262ca": "Ước tính bao nhiêu % khối lượng công việc tạo đơn hàng hiện nay do AI Agent đảm nhiệm",
+  "68b898b5-e3bd-48b7-97f7-e6ea510f5ad1": "Nếu ngày mai AI Agent này bị gỡ bỏ hoàn toàn, anh/chị sẽ...",
+  "750d3e8e-67b1-4064-8e44-4b15d4453b53": "Lý do cho lựa chọn trên",
+  "42d4e307-6146-410c-9797-1e9e97d830a7": "Nếu phải quay lại làm thủ công 100%, thời gian xử lý đơn hàng của anh/chị sẽ",
+  "4fc4a756-860d-4eae-81b5-17710b2d0fea": "Loại lỗi anh/chị từng gặp (chọn tất cả đáp ứng đúng)",
+  "1854c8d6-8ff0-4429-a78e-e5cbd91733f6": "Tần suất gặp lỗi (bất kỳ loại nào ở trên)",
+  "1d41591b-7f81-435a-8a66-7286bfd921bf": "Khi lỗi xảy ra, mức độ ảnh hưởng đến đơn hàng / khách hàng thực tế",
+  "6737a714-91b7-4b99-b824-00c16aa821c4": "Anh/chị có muốn tiếp tục sử dụng AI Agent này không?",
+  "b55f8fa8-a373-4014-92d7-07a1d4e0265e": "Độ chính xác khi AI xử lý đơn hàng từ ảnh/file",
+  "6efbb26d-17ee-44e9-8019-b9b5edd9852c": "Tốc độ xử lý đơn hàng",
+  "bf6c85f2-cea4-4b76-9ad2-f8bf40d50c29": "Độ ổn định / ít lỗi khi sử dụng",
+  "9d6e8bf9-1dbc-45b0-93f9-28bbdbf188e6": "Mức độ dễ sử dụng",
+  "60accc11-1dd7-45f5-a5c7-f730e6df0ca8": "Mức độ hữu ích tổng thể trong công việc hằng ngày",
+  "dd9f0815-d53c-4457-b3c1-394338348e1c": "Vấn đề anh/chị gặp phải thường xuyên nhất",
+  "fb9649a4-feba-4271-911a-b28e2b04bff5": "Đề xuất cải tiến"
+};
+
+const getResponseAnswer = (r: any, qId: string, qTitle: string): any => {
+  if (!r || !r.answers) return undefined;
+  if (r.answers[qId] !== undefined && r.answers[qId] !== null) {
+    return r.answers[qId];
+  }
+  const oldId = Object.keys(r.answers).find((key) => {
+    const mappedTitle = HISTORICAL_QUESTION_ID_MAP[key];
+    return mappedTitle && mappedTitle.toLowerCase() === qTitle.toLowerCase();
+  });
+  if (oldId && r.answers[oldId] !== undefined && r.answers[oldId] !== null) {
+    return r.answers[oldId];
+  }
+  return undefined;
+};
+
 const getRespondentDept = (r: any, questions?: any[]): string => {
   if (questions) {
     const deptQuestion = questions.find((q) => {
@@ -103,7 +142,7 @@ const getRespondentDept = (r: any, questions?: any[]): string => {
       );
     });
     if (deptQuestion) {
-      const val = r.answers[deptQuestion.id];
+      const val = getResponseAnswer(r, deptQuestion.id || "", deptQuestion.title);
       if (val) return String(val);
     }
   }
@@ -118,7 +157,7 @@ const getRespondentName = (r: any, questions?: any[]): string => {
       return t.includes("họ và tên") || t.includes("họ tên") || t === "tên";
     });
     if (nameQuestion) {
-      const val = r.answers[nameQuestion.id];
+      const val = getResponseAnswer(r, nameQuestion.id || "", nameQuestion.title);
       if (val) return String(val);
     }
   }
@@ -412,7 +451,7 @@ const SurveyBuilder: React.FC = () => {
         .map((r, idx) => {
           const answersStr = dbQuestions
             .map((q) => {
-              const ans = r.answers[q.id || ""];
+              const ans = getResponseAnswer(r, q.id || "", q.title);
               const displayVal = Array.isArray(ans)
                 ? ans.join(", ")
                 : String(ans || "Chưa trả lời");
@@ -680,7 +719,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
         ];
 
         dbQuestions.forEach((q) => {
-          const val = r.answers[q.id || ""];
+          const val = getResponseAnswer(r, q.id || "", q.title);
           if (val === undefined || val === null) {
             rowData.push("");
           } else if (Array.isArray(val)) {
@@ -700,7 +739,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
           let sum = 0;
           let count = 0;
           likertQs.forEach((q) => {
-            const ans = r.answers[q.id || ""];
+            const ans = getResponseAnswer(r, q.id || "", q.title);
             const val = parseInt(ans);
             if (!isNaN(val)) {
               sum += val;
@@ -952,7 +991,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
       });
 
       filteredResps.forEach((r) => {
-        const ans = r.answers[q.id || ""];
+        const ans = getResponseAnswer(r, q.id || "", q.title);
         if (ans) {
           const arr = Array.isArray(ans) ? ans : [ans];
           arr.forEach((val) => {
@@ -966,7 +1005,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
 
     if (q.type === "likert") {
       const scores = filteredResps
-        .map((r) => parseInt(r.answers[q.id || ""]))
+        .map((r) => parseInt(getResponseAnswer(r, q.id || "", q.title)))
         .filter((v) => !isNaN(v));
       const avg =
         scores.length > 0
@@ -989,7 +1028,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
 
     if (q.type === "nps") {
       const scores = filteredResps
-        .map((r) => parseInt(r.answers[q.id || ""]))
+        .map((r) => parseInt(getResponseAnswer(r, q.id || "", q.title)))
         .filter((v) => !isNaN(v));
 
       const distribution: Record<number, number> = {};
@@ -1032,7 +1071,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
             r.respondent_info.employee_name ||
             "Nặc danh",
           dept: r.respondent_info.department || "",
-          text: r.answers[q.id || ""],
+          text: getResponseAnswer(r, q.id || "", q.title),
         }))
         .filter((r) => r.text);
     }
@@ -1064,7 +1103,8 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
     filteredResps.forEach((r) => {
       Object.entries(sectionMap).forEach(([sec, data]) => {
         data.qIds.forEach((qId) => {
-          const ans = r.answers[qId];
+          const q = dbQuestions.find(item => item.id === qId);
+          const ans = q ? getResponseAnswer(r, qId, q.title) : r.answers[qId];
           const val = parseInt(ans);
           if (!isNaN(val)) {
             data.sum += val;
@@ -1145,7 +1185,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
           const likertQs = dbQuestions?.filter((q) => q.type === "likert") || [];
           let sum = 0, count = 0;
           likertQs.forEach((q) => {
-            const val = parseInt(r.answers[q.id || ""]);
+            const val = parseInt(getResponseAnswer(r, q.id || "", q.title));
             if (!isNaN(val)) { sum += val; count++; }
           });
           return count > 0 ? sum / count : 0;
@@ -1160,8 +1200,9 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
         valB = getRespondentDept(b, dbQuestions);
       } else {
         // It's a question ID
-        const valA_raw = a.answers[sortColumn];
-        const valB_raw = b.answers[sortColumn];
+        const q = dbQuestions?.find((item) => item.id === sortColumn);
+        const valA_raw = q ? getResponseAnswer(a, q.id, q.title) : a.answers[sortColumn];
+        const valB_raw = q ? getResponseAnswer(b, q.id, q.title) : b.answers[sortColumn];
         if (Array.isArray(valA_raw)) valA = valA_raw.join(", ");
         else valA = valA_raw !== undefined && valA_raw !== null ? String(valA_raw) : "";
         
@@ -3192,7 +3233,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                                   let sum = 0;
                                   let count = 0;
                                   qsInCriteria.forEach((q) => {
-                                    const ans = r.answers[q.id || ""];
+                                    const ans = getResponseAnswer(r, q.id || "", q.title);
                                     const val = parseInt(ans);
                                     if (!isNaN(val)) {
                                       sum += val;
@@ -3655,7 +3696,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                                   (q) => !isDuplicateQuestion(q.title),
                                 ) || []
                               ).map((q) => {
-                                const ans = r.answers[q.id || ""];
+                                const ans = getResponseAnswer(r, q.id || "", q.title);
                                 let displayVal = "-";
                                 let cellBg = "";
 
@@ -3798,7 +3839,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                             let sum = 0;
                             let count = 0;
                             likertQs.forEach((q) => {
-                              const ans = r.answers[q.id || ""];
+                              const ans = getResponseAnswer(r, q.id || "", q.title);
                               const val = parseInt(ans);
                               if (!isNaN(val)) {
                                 sum += val;
@@ -3817,7 +3858,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                                   {rowIdx + 1}
                                 </td>
                                 {(dbQuestions || []).map((q) => {
-                                  const val = r.answers[q.id || ""];
+                                  const val = getResponseAnswer(r, q.id || "", q.title);
                                   let displayVal = "-";
                                   if (val !== undefined && val !== null) {
                                     displayVal = Array.isArray(val)
@@ -4862,7 +4903,7 @@ Hãy viết báo cáo phân tích chuyên sâu, sắc sảo, không dùng từ n
                 </h3>
                 <div className="divide-y divide-slate-100">
                   {dbQuestions?.map((q, idx) => {
-                    const ans = selectedResponse.answers[q.id || ""];
+                    const ans = getResponseAnswer(selectedResponse, q.id || "", q.title);
                     let displayVal = "-";
                     if (ans !== undefined && ans !== null) {
                       displayVal = Array.isArray(ans)
