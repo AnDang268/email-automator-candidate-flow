@@ -9,6 +9,7 @@ import {
   CalendarDays,
   Activity,
   ChevronRight,
+  Check,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -81,6 +82,30 @@ export function ExpiringAssetsPanel() {
   const [expiringAssets, setExpiringAssets] = useState<ExpiringItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
+  const [dismissedIds, setDismissedIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem("dismissed-renewal-warnings");
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("dismissed-renewal-warnings", JSON.stringify(dismissedIds));
+    } catch (e) {
+      console.error("Failed to save dismissed warnings", e);
+    }
+  }, [dismissedIds]);
+
+  const handleDismiss = (id: string) => {
+    setDismissedIds((prev) => [...prev, id]);
+  };
+
+  const handleResetDismissed = () => {
+    setDismissedIds([]);
+  };
 
   const fetchExpiring = async () => {
     setLoading(true);
@@ -210,7 +235,8 @@ export function ExpiringAssetsPanel() {
     }
   }, [isOpen]);
 
-  const alertCount = expiringAssets.length;
+  const visibleAssets = expiringAssets.filter((item) => !dismissedIds.includes(item.id));
+  const alertCount = visibleAssets.length;
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -232,7 +258,7 @@ export function ExpiringAssetsPanel() {
 
       <SheetContent
         side="right"
-        className="w-full sm:max-w-[600px] p-0 flex flex-col bg-white border-l border-slate-200"
+        className="w-full sm:max-w-[700px] p-0 flex flex-col bg-white border-l border-slate-200"
       >
         <div className="p-6 border-b border-slate-100">
           <SheetHeader className="text-left space-y-1.5">
@@ -270,12 +296,23 @@ export function ExpiringAssetsPanel() {
             <ScrollArea className="h-full px-6 py-4">
               <div className="space-y-4">
                 <div className="flex justify-between items-center text-slate-400 text-[11px] eyebrow font-semibold pb-1 border-b border-slate-50">
-                  <span>Danh sách cảnh báo ({alertCount})</span>
+                  <div className="flex items-center gap-2">
+                    <span>Danh sách cảnh báo ({alertCount})</span>
+                    {dismissedIds.length > 0 && (
+                      <button
+                        onClick={handleResetDismissed}
+                        className="text-primary hover:underline font-semibold ml-2 normal-case tracking-normal text-[10px]"
+                        title="Khôi phục các cảnh báo đã tạm ẩn"
+                      >
+                        (Khôi phục {dismissedIds.length} đã ẩn)
+                      </button>
+                    )}
+                  </div>
                   <Activity className="w-3.5 h-3.5" />
                 </div>
                 
                 <div className="space-y-3">
-                  {expiringAssets.map((item) => {
+                  {visibleAssets.map((item) => {
                     const isCritical = item.days_remaining <= 7;
                     const isExpired = item.days_remaining < 0;
 
@@ -318,7 +355,7 @@ export function ExpiringAssetsPanel() {
                               <span className="text-slate-400">
                                 {item.type === "Hợp đồng / Dịch vụ" ? "Đối tác:" : "Loại:"}
                               </span>
-                              <span className="font-medium text-slate-700 text-right max-w-[350px] truncate">
+                              <span className="font-medium text-slate-700 text-right max-w-[420px] truncate">
                                 {item.provider}
                               </span>
                             </div>
@@ -331,7 +368,17 @@ export function ExpiringAssetsPanel() {
                           </div>
                         </div>
 
-                        <div className="mt-4 pt-3 border-t border-slate-50 flex justify-end">
+                        <div className="mt-4 pt-3 border-t border-slate-50 flex justify-between items-center">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-xs text-slate-400 hover:text-slate-600 font-medium h-8 px-2 flex items-center gap-1 hover:bg-slate-50"
+                            onClick={() => handleDismiss(item.id)}
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            Ẩn thông báo
+                          </Button>
+
                           <Button
                             variant="ghost"
                             size="sm"

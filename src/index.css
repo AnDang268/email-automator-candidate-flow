@@ -1023,3 +1023,21 @@ html.global-theme-font textarea,
 [role="option"]:focus * {
   color: hsl(var(--accent-foreground, 220 79% 15%)) !important;
 }
+
+/* Hide Lovable tagger / development float widgets in production */
+lovable-tagger,
+#lovable-tagger,
+.lovable-tagger,
+#lovable-tagger-root,
+.lovable-tagger-root,
+[id*="lovable-tagger"],
+[class*="lovable-tagger"],
+#vercel-live-feedback,
+.vercel-live-feedback,
+[id*="vercel-live-feedback"],
+iframe[src*="vercel"] {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
