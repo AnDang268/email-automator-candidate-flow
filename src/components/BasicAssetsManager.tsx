@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Alert } from "@/components/ui/alert";
@@ -465,7 +466,8 @@ export const BasicAssetsManager = () => {
   const [departments, setDepartments] = useState<any[]>([]); // Array of department objects
   const [categoryOptions] = useState(defaultCategoryOptions);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchParams] = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [purchaseYearFilter, setPurchaseYearFilter] = useState("all"); // Show all years by default

@@ -217,7 +217,54 @@ export function ExpiringAssetsPanel() {
         console.warn("Failed to fetch expiring budget items:", budgetErr);
       }
 
-      const combined = [...expiringContracts, ...expiringResources, ...expiringBudgetItems];
+      // 4. Assets (Tài sản - Thuê bao & Bảo hành)
+      let expiringAssetsList: ExpiringItem[] = [];
+      try {
+        const { data: assets, error: assetErr } = await supabase
+          .from("assets")
+          .select("id, asset_name, asset_code, subscription_renew_date, warranty_end_date, status, category")
+          .eq("status", "ACTIVE");
+
+        if (!assetErr && assets) {
+          expiringAssetsList = assets
+            .map((a) => {
+              const dateToUse = a.subscription_renew_date || a.warranty_end_date;
+              if (!dateToUse) return null;
+
+              const expDate = new Date(dateToUse);
+              const days = Math.ceil(
+                (expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+              );
+
+              const isSubscription = !!a.subscription_renew_date;
+              return {
+                id: a.id,
+                name: a.asset_name,
+                code: a.asset_code || "N/A",
+                type: isSubscription ? "Tài sản (Thuê bao)" : "Tài sản (Hạn bảo hành)",
+                provider: a.category || "IT Asset",
+                end_date: dateToUse,
+                days_remaining: days,
+                is_expired: days < 0,
+                path: `/assets?search=${encodeURIComponent(a.asset_code || "")}`,
+              };
+            })
+            .filter((a): a is ExpiringItem => 
+              a !== null && 
+              a.days_remaining >= -30 && 
+              a.days_remaining <= alertLimit
+            );
+        }
+      } catch (assetErr) {
+        console.warn("Failed to fetch expiring assets:", assetErr);
+      }
+
+      const combined = [
+        ...expiringContracts,
+        ...expiringResources,
+        ...expiringBudgetItems,
+        ...expiringAssetsList,
+      ];
       combined.sort((a, b) => a.days_remaining - b.days_remaining);
       setExpiringAssets(combined);
     } catch (err) {
