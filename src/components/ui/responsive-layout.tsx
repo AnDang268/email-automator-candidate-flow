@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { NotificationBell } from "@/components/NotificationBell";
+import { ExpiringAssetsPanel } from "@/components/ExpiringAssetsPanel";
 import { ArrowLeft } from "lucide-react";
 
 // Responsive Container Component
@@ -166,12 +166,12 @@ export const PageHeader = ({
           {actions && (
             <div className="flex flex-wrap items-center gap-2 lg:gap-3 shrink-0">
               {actions}
-              <NotificationBell />
+              <ExpiringAssetsPanel />
             </div>
           )}
           {!actions && (
             <div className="shrink-0">
-              <NotificationBell />
+              <ExpiringAssetsPanel />
             </div>
           )}
         </div>
