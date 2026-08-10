@@ -12,6 +12,7 @@ import {
   Printer,
   History,
   FileText,
+  MoreVertical,
 } from "lucide-react";
 import {
   AlertDialog,
@@ -24,9 +25,16 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface AssetTableRowProps {
   asset: any;
+  index: number;
   selectedIds: Set<string>;
   onSelectToggle: (asset: any) => void;
   printQuantities: Record<string, number>;
@@ -49,6 +57,7 @@ interface AssetTableRowProps {
 
 export const AssetTableRow = ({
   asset,
+  index,
   selectedIds,
   onSelectToggle,
   printQuantities,
@@ -82,6 +91,9 @@ export const AssetTableRow = ({
           className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
         />
       </TableCell>
+      <TableCell style={{ width: `${columnWidths.stt}px` }} className="font-mono text-center text-xs num">
+        {index}
+      </TableCell>
       <TableCell style={{ width: `${columnWidths.asset_code}px` }}>
         <div className="font-mono text-sm truncate">{asset.asset_code}</div>
       </TableCell>
@@ -97,7 +109,7 @@ export const AssetTableRow = ({
           <span className="text-zinc-300 text-[10px] italic">Chưa gán</span>
         )}
       </TableCell>
-      <TableCell className="w-[80px]">
+      <TableCell style={{ width: `${columnWidths.printQty}px` }}>
         <Input
           type="number"
           min="1"
@@ -166,92 +178,108 @@ export const AssetTableRow = ({
         </div>
       </TableCell>
       <TableCell style={{ width: `${columnWidths.actions}px` }}>
-        <div className="flex gap-2">
+        <div className="flex items-center justify-end gap-1">
           {canEdit && (
             <Button
               size="sm"
-              variant="outline"
+              variant="ghost"
               onClick={() => onEdit(asset)}
-              className="min-h-[40px] min-w-[40px]"
+              className="h-8 w-8 p-0 hover:bg-zinc-100"
               title="Sửa"
             >
-              <Edit className="h-4 w-4" />
+              <Edit className="h-4 w-4 text-zinc-600" />
             </Button>
           )}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => onMaintenance(asset)}
-            className="min-h-[40px] min-w-[40px]"
-            title="Lịch sử bảo trì / Sửa chữa"
-          >
-            <Wrench className="h-4 w-4" />
-          </Button>
-          {canDelete && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+
+          <AlertDialog>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <Button
                   size="sm"
-                  variant="outline"
-                  className="min-h-[40px] min-w-[40px] text-red-500 hover:text-red-700"
-                  title="Xóa"
+                  variant="ghost"
+                  className="h-8 w-8 p-0 hover:bg-zinc-100"
+                  title="Thao tác khác"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <MoreVertical className="h-4 w-4 text-zinc-600" />
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Xác nhận xóa tài sản?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Hành động này không thể hoàn tác. Tài sản "
-                    {asset.asset_name}" sẽ bị xóa khỏi hệ thống.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Hủy</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() => onDelete(asset.id)}
-                    className="bg-red-600 hover:bg-red-700"
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 p-1.5 rounded-xl shadow-xl border-zinc-100">
+                <DropdownMenuItem
+                  onClick={() => onPrint([asset])}
+                  className="rounded-lg gap-2 cursor-pointer py-2"
+                >
+                  <Printer className="h-4 w-4 text-zinc-500" />
+                  <span>In tem nhãn</span>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  onClick={() => onMaintenance(asset)}
+                  className="rounded-lg gap-2 cursor-pointer py-2"
+                >
+                  <Wrench className="h-4 w-4 text-zinc-500" />
+                  <span>Bảo trì / Sửa chữa</span>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  onClick={() => onHistory(asset)}
+                  className="rounded-lg gap-2 cursor-pointer py-2"
+                >
+                  <History className="h-4 w-4 text-zinc-500" />
+                  <span>Lịch sử luân chuyển</span>
+                </DropdownMenuItem>
+
+                {asset.status === "DISPOSED" && (
+                  <DropdownMenuItem
+                    onClick={() => onDisposalReport([asset])}
+                    className="rounded-lg gap-2 cursor-pointer py-2 text-orange-600 hover:text-orange-700"
                   >
-                    Xác nhận xóa
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
-          <Button
-            size="sm"
-            variant="default"
-            onClick={() => onPrint([asset])}
-            className="min-h-[40px] px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold gap-2 ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            title="In tem"
-          >
-            <Printer className="h-4 w-4" />
-            <span className="whitespace-nowrap">In tem</span>
-          </Button>
+                    <FileText className="h-4 w-4 text-orange-500" />
+                    <span>In biên bản thanh lý</span>
+                  </DropdownMenuItem>
+                )}
 
-          {asset.status === "DISPOSED" && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onDisposalReport([asset])}
-              className="min-h-[40px] px-3 border-red-200 text-red-600 hover:bg-red-50 font-bold gap-2 transition-colors"
-              title="In biên bản thanh lý"
-            >
-              <FileText className="h-4 w-4" />
-              <span className="whitespace-nowrap">In thanh lý</span>
-            </Button>
-          )}
+                {canDelete && (
+                  <>
+                    <div className="my-1 border-t border-zinc-100" />
+                    <AlertDialogTrigger asChild>
+                      <DropdownMenuItem
+                        className="rounded-lg gap-2 cursor-pointer py-2 text-red-600 hover:text-red-700 focus:text-red-700 focus:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4 text-red-500" />
+                        <span>Xóa tài sản</span>
+                      </DropdownMenuItem>
+                    </AlertDialogTrigger>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => onHistory(asset)}
-            className="min-h-[40px] min-w-[40px] border-blue-200 text-blue-600 hover:bg-blue-50"
-            title="Lịch sử luân chuyển / Cấp phát"
-          >
-            <History className="h-4 w-4" />
-          </Button>
+            <AlertDialogContent className="rounded-2xl max-w-md border-zinc-100 shadow-2xl">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="text-zinc-900 font-bold text-lg">
+                  Xác nhận xóa tài sản?
+                </AlertDialogTitle>
+                <AlertDialogDescription className="text-zinc-500 text-sm">
+                  Hành động này không thể hoàn tác. Tài sản{" "}
+                  <strong className="text-zinc-800 font-semibold">
+                    "{asset.asset_name}"
+                  </strong>{" "}
+                  sẽ bị xóa vĩnh viễn khỏi hệ thống.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="gap-2">
+                <AlertDialogCancel className="rounded-xl border-zinc-200 text-zinc-600 hover:bg-zinc-50">
+                  Hủy
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => onDelete(asset.id)}
+                  className="rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold transition-all"
+                >
+                  Xác nhận xóa
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </TableCell>
     </TableRow>
