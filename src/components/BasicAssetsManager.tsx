@@ -2259,7 +2259,7 @@ export const BasicAssetsManager = () => {
                   <TableRow>
                     <ResizableTableHead
                       columnKey="checkbox"
-                      width={columnWidths.checkbox}
+                      width={columnWidths.checkbox || 50}
                       minWidth={50}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "checkbox"}
@@ -2267,7 +2267,7 @@ export const BasicAssetsManager = () => {
                     />
                     <ResizableTableHead
                       columnKey="stt"
-                      width={columnWidths.stt}
+                      width={columnWidths.stt || 60}
                       minWidth={60}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "stt"}
@@ -2276,7 +2276,7 @@ export const BasicAssetsManager = () => {
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="asset_code"
-                      width={columnWidths.asset_code}
+                      width={columnWidths.asset_code || 130}
                       minWidth={120}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "asset_code"}
@@ -2285,7 +2285,7 @@ export const BasicAssetsManager = () => {
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="label_asset_code"
-                      width={columnWidths.label_asset_code}
+                      width={columnWidths.label_asset_code || 120}
                       minWidth={120}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "label_asset_code"}
@@ -2294,7 +2294,7 @@ export const BasicAssetsManager = () => {
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="printQty"
-                      width={columnWidths.printQty}
+                      width={columnWidths.printQty || 80}
                       minWidth={80}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "printQty"}
@@ -2304,7 +2304,7 @@ export const BasicAssetsManager = () => {
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="asset_name"
-                      width={columnWidths.asset_name}
+                      width={columnWidths.asset_name || 220}
                       minWidth={150}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "asset_name"}
@@ -2313,7 +2313,7 @@ export const BasicAssetsManager = () => {
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="category"
-                      width={columnWidths.category}
+                      width={columnWidths.category || 120}
                       minWidth={120}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "category"}
@@ -2322,7 +2322,7 @@ export const BasicAssetsManager = () => {
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="department"
-                      width={columnWidths.department}
+                      width={columnWidths.department || 120}
                       minWidth={100}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "department"}
@@ -2331,7 +2331,7 @@ export const BasicAssetsManager = () => {
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="status"
-                      width={columnWidths.status}
+                      width={columnWidths.status || 120}
                       minWidth={120}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "status"}
@@ -2340,7 +2340,7 @@ export const BasicAssetsManager = () => {
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="condition"
-                      width={columnWidths.condition}
+                      width={columnWidths.condition || 110}
                       minWidth={100}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "condition"}
@@ -2349,7 +2349,7 @@ export const BasicAssetsManager = () => {
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="quantity"
-                      width={columnWidths.quantity}
+                      width={columnWidths.quantity || 90}
                       minWidth={100}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "quantity"}
@@ -2358,7 +2358,7 @@ export const BasicAssetsManager = () => {
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="price"
-                      width={columnWidths.price}
+                      width={columnWidths.price || 120}
                       minWidth={120}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "price"}
@@ -2367,7 +2367,7 @@ export const BasicAssetsManager = () => {
                     </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="actions"
-                      width={columnWidths.actions}
+                      width={columnWidths.actions || 100}
                       minWidth={120}
                       onResizeStart={handleResizeStart}
                       isResizing={resizingColumn === "actions"}

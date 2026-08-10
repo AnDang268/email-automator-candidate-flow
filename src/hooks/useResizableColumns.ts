@@ -26,26 +26,33 @@ export const useResizableColumns = ({
 }: UseResizableColumnsProps) => {
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(
     () => {
-      // Try to load from localStorage
-      if (storageKey) {
-        try {
-          const saved = localStorage.getItem(storageKey);
-          if (saved) {
-            return JSON.parse(saved);
-          }
-        } catch (error) {
-          console.warn("Failed to load column widths from localStorage", error);
-        }
-      }
-
-      // Initialize with default widths
-      return columns.reduce(
+      // Default widths to fall back on
+      const defaultWidths = columns.reduce(
         (acc, col) => {
           acc[col.key] = col.defaultWidth || 150;
           return acc;
         },
         {} as Record<string, number>,
       );
+
+      // Try to load from localStorage
+      if (storageKey) {
+        try {
+          const saved = localStorage.getItem(storageKey);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            // Merge defaults with saved to handle any new columns
+            return {
+              ...defaultWidths,
+              ...parsed,
+            };
+          }
+        } catch (error) {
+          console.warn("Failed to load column widths from localStorage", error);
+        }
+      }
+
+      return defaultWidths;
     },
   );
 

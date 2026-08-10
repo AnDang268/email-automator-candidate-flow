@@ -83,7 +83,7 @@ export const AssetTableRow = ({
 
   return (
     <TableRow key={asset.id} className="asset-table-row">
-      <TableCell style={{ width: `${columnWidths.checkbox}px` }}>
+      <TableCell style={{ width: `${columnWidths.checkbox || 50}px` }}>
         <input
           type="checkbox"
           checked={selectedIds.has(asset.id)}
@@ -91,13 +91,13 @@ export const AssetTableRow = ({
           className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
         />
       </TableCell>
-      <TableCell style={{ width: `${columnWidths.stt}px` }} className="font-mono text-center text-xs num">
+      <TableCell style={{ width: `${columnWidths.stt || 60}px` }} className="font-mono text-center text-xs num">
         {index}
       </TableCell>
-      <TableCell style={{ width: `${columnWidths.asset_code}px` }}>
+      <TableCell style={{ width: `${columnWidths.asset_code || 130}px` }}>
         <div className="font-mono text-sm truncate">{asset.asset_code}</div>
       </TableCell>
-      <TableCell style={{ width: `${columnWidths.label_asset_code}px` }}>
+      <TableCell style={{ width: `${columnWidths.label_asset_code || 120}px` }}>
         {asset.label_asset_code ? (
           <Badge
             variant="outline"
@@ -109,7 +109,7 @@ export const AssetTableRow = ({
           <span className="text-zinc-300 text-[10px] italic">Chưa gán</span>
         )}
       </TableCell>
-      <TableCell style={{ width: `${columnWidths.printQty}px` }}>
+      <TableCell style={{ width: `${columnWidths.printQty || 80}px` }}>
         <Input
           type="number"
           min="1"
@@ -121,7 +121,7 @@ export const AssetTableRow = ({
           }
         />
       </TableCell>
-      <TableCell style={{ width: `${columnWidths.asset_name}px` }}>
+      <TableCell style={{ width: `${columnWidths.asset_name || 220}px` }}>
         <div>
           <div className="font-medium truncate">{asset.asset_name}</div>
           {asset.employee_id && (
@@ -133,28 +133,28 @@ export const AssetTableRow = ({
           )}
         </div>
       </TableCell>
-      <TableCell style={{ width: `${columnWidths.category}px` }}>
+      <TableCell style={{ width: `${columnWidths.category || 120}px` }}>
         <Badge variant="outline" className="gap-1 truncate">
           <span>{categoryInfo.icon}</span>
           {categoryInfo.label}
         </Badge>
       </TableCell>
-      <TableCell style={{ width: `${columnWidths.department}px` }}>
+      <TableCell style={{ width: `${columnWidths.department || 120}px` }}>
         <Badge variant="secondary" className="truncate">
           {asset.department}
         </Badge>
       </TableCell>
-      <TableCell style={{ width: `${columnWidths.status}px` }}>
+      <TableCell style={{ width: `${columnWidths.status || 120}px` }}>
         <Badge className={`${statusInfo.color} truncate`}>
           {statusInfo.icon} {statusInfo.label}
         </Badge>
       </TableCell>
-      <TableCell style={{ width: `${columnWidths.condition}px` }}>
+      <TableCell style={{ width: `${columnWidths.condition || 110}px` }}>
         <Badge className={`${conditionInfo.color} truncate`}>
           {conditionInfo.icon} {conditionInfo.label}
         </Badge>
       </TableCell>
-      <TableCell style={{ width: `${columnWidths.quantity}px` }}>
+      <TableCell style={{ width: `${columnWidths.quantity || 90}px` }}>
         <div className="flex flex-col">
           <span className="font-medium">{asset.quantity || 1}</span>
           {asset.quantity_allocated && asset.quantity_allocated > 0 ? (
@@ -164,7 +164,7 @@ export const AssetTableRow = ({
           ) : null}
         </div>
       </TableCell>
-      <TableCell style={{ width: `${columnWidths.price}px` }}>
+      <TableCell style={{ width: `${columnWidths.price || 120}px` }}>
         <div className="text-sm truncate">
           {asset.purchase_price
             ? `${(asset.purchase_price / 1000000).toFixed(1)}M`
@@ -177,7 +177,7 @@ export const AssetTableRow = ({
           )}
         </div>
       </TableCell>
-      <TableCell style={{ width: `${columnWidths.actions}px` }}>
+      <TableCell style={{ width: `${columnWidths.actions || 100}px` }}>
         <div className="flex items-center justify-end gap-1">
           {canEdit && (
             <Button
