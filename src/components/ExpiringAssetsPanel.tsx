@@ -232,7 +232,7 @@ export function ExpiringAssetsPanel() {
 
       <SheetContent
         side="right"
-        className="w-full sm:max-w-md p-0 flex flex-col bg-white border-l border-slate-200"
+        className="w-full sm:max-w-[600px] p-0 flex flex-col bg-white border-l border-slate-200"
       >
         <div className="p-6 border-b border-slate-100">
           <SheetHeader className="text-left space-y-1.5">
@@ -318,7 +318,7 @@ export function ExpiringAssetsPanel() {
                               <span className="text-slate-400">
                                 {item.type === "Hợp đồng / Dịch vụ" ? "Đối tác:" : "Loại:"}
                               </span>
-                              <span className="font-medium text-slate-700 text-right max-w-[200px] truncate">
+                              <span className="font-medium text-slate-700 text-right max-w-[350px] truncate">
                                 {item.provider}
                               </span>
                             </div>
