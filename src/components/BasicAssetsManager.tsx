@@ -274,15 +274,18 @@ const conditionOptions = [
 // Column configurations for resizable table
 const tableColumns = [
   { key: "checkbox", minWidth: 50, defaultWidth: 50 },
-  { key: "asset_code", minWidth: 120, defaultWidth: 150 },
-  { key: "asset_name", minWidth: 150, defaultWidth: 200 },
-  { key: "category", minWidth: 120, defaultWidth: 150 },
-  { key: "department", minWidth: 100, defaultWidth: 130 },
-  { key: "status", minWidth: 120, defaultWidth: 150 },
-  { key: "condition", minWidth: 100, defaultWidth: 130 },
-  { key: "quantity", minWidth: 100, defaultWidth: 120 },
-  { key: "price", minWidth: 120, defaultWidth: 150 },
-  { key: "actions", minWidth: 120, defaultWidth: 150 },
+  { key: "stt", minWidth: 60, defaultWidth: 60 },
+  { key: "asset_code", minWidth: 120, defaultWidth: 130 },
+  { key: "label_asset_code", minWidth: 120, defaultWidth: 120 },
+  { key: "printQty", minWidth: 80, defaultWidth: 80 },
+  { key: "asset_name", minWidth: 150, defaultWidth: 220 },
+  { key: "category", minWidth: 110, defaultWidth: 120 },
+  { key: "department", minWidth: 100, defaultWidth: 120 },
+  { key: "status", minWidth: 110, defaultWidth: 120 },
+  { key: "condition", minWidth: 100, defaultWidth: 110 },
+  { key: "quantity", minWidth: 80, defaultWidth: 90 },
+  { key: "price", minWidth: 110, defaultWidth: 120 },
+  { key: "actions", minWidth: 90, defaultWidth: 100 },
 ];
 
 const ASSET_MANAGER_STYLE = `
@@ -2081,24 +2084,27 @@ export const BasicAssetsManager = () => {
                               />
                               {t("assets.allDepartments")}
                             </CommandItem>
-                            {departments.map((dept) => (
-                              <CommandItem
-                                key={dept}
-                                value={dept}
-                                onSelect={() => setDepartmentFilter(dept)}
-                                className="cursor-pointer"
-                              >
-                                <Check
-                                  className={cn(
-                                    "mr-2 h-4 w-4",
-                                    departmentFilter === dept
-                                      ? "opacity-100"
-                                      : "opacity-0",
-                                  )}
-                                />
-                                {dept}
-                              </CommandItem>
-                            ))}
+                            {departments.map((dept) => {
+                              const deptName = dept.name || (typeof dept === "string" ? dept : "");
+                              return (
+                                <CommandItem
+                                  key={deptName}
+                                  value={deptName}
+                                  onSelect={() => setDepartmentFilter(deptName)}
+                                  className="cursor-pointer"
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      departmentFilter === deptName
+                                        ? "opacity-100"
+                                        : "opacity-0",
+                                    )}
+                                  />
+                                  {deptName}
+                                </CommandItem>
+                              );
+                            })}
                           </CommandGroup>
                         </CommandList>
                       </Command>
@@ -2248,7 +2254,7 @@ export const BasicAssetsManager = () => {
             </div>
 
             <div className="overflow-x-auto">
-              <Table className="table-fixed">
+              <Table className="table-fixed min-w-[1300px]">
                 <TableHeader>
                   <TableRow>
                     <ResizableTableHead
@@ -2259,6 +2265,15 @@ export const BasicAssetsManager = () => {
                       isResizing={resizingColumn === "checkbox"}
                       className="w-[50px]"
                     />
+                    <ResizableTableHead
+                      columnKey="stt"
+                      width={columnWidths.stt}
+                      minWidth={60}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === "stt"}
+                    >
+                      STT
+                    </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="asset_code"
                       width={columnWidths.asset_code}
@@ -2277,9 +2292,16 @@ export const BasicAssetsManager = () => {
                     >
                       {t("assets.columns.labelCode")}
                     </ResizableTableHead>
-                    <TableHead className="w-[80px] font-bold text-blue-600">
+                    <ResizableTableHead
+                      columnKey="printQty"
+                      width={columnWidths.printQty}
+                      minWidth={80}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === "printQty"}
+                      className="font-bold text-blue-600"
+                    >
                       {t("assets.columns.printQty")}
-                    </TableHead>
+                    </ResizableTableHead>
                     <ResizableTableHead
                       columnKey="asset_name"
                       width={columnWidths.asset_name}
@@ -2358,14 +2380,14 @@ export const BasicAssetsManager = () => {
                   {loading ? (
                     Array.from({ length: pageSize }).map((_, i) => (
                       <TableRow key={i}>
-                        <TableCell colSpan={11}>
+                        <TableCell colSpan={13}>
                           <div className="h-12 bg-muted animate-pulse rounded" />
                         </TableCell>
                       </TableRow>
                     ))
                   ) : assets.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={11} className="text-center py-8">
+                      <TableCell colSpan={13} className="text-center py-8">
                         <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                         <p className="text-muted-foreground">
                           {t("assets.noAssetsFound")}
@@ -2373,10 +2395,11 @@ export const BasicAssetsManager = () => {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    assets.map((asset) => (
+                    assets.map((asset, idx) => (
                       <AssetTableRow
                         key={asset.id}
                         asset={asset}
+                        index={((currentPage - 1) * pageSize) + idx + 1}
                         selectedIds={new Set(selectedAssets.keys())}
                         onSelectToggle={handleSelectToggle}
                         printQuantities={printQuantities}

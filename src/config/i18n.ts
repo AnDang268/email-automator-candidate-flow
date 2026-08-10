@@ -79,6 +79,7 @@ const resources = {
         next: "Next",
         update: "Update",
         featured: "Featured",
+        home: "Home",
       },
       sidebar: {
         groups: {
@@ -2415,6 +2416,7 @@ const resources = {
         next: "Tiếp theo",
         update: "Cập nhật",
         featured: "Nổi bật",
+        home: "Trang chủ",
       },
       sidebar: {
         groups: {
