@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, Fragment } from "react";
+import { useSearchParams } from "react-router-dom";
 import { daysUntilExp } from "./ResourceHelpers";
 import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -171,7 +172,8 @@ export function BudgetManager() {
     new Date().getFullYear().toString(),
   );
   const [isRangeMode, setIsRangeMode] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchParams] = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
   const [selectedCostGroup, setSelectedCostGroup] = useState<string>("all");
 
   const [showDialog, setShowDialog] = useState(false);

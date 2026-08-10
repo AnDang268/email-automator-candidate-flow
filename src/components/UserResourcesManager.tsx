@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useDebounce } from "@/hooks/use-debounce";
 import { fetchHandoverData, generateBatchId } from "./resources/resourceUtils";
@@ -437,7 +438,8 @@ export const UserResourcesManager = () => {
   // State management
   const [resources, setResources] = useState<UserResource[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchParams] = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
   const debouncedSearchTerm = useDebounce(searchTerm, 500);
   const [statusFilter, _setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");

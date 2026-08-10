@@ -138,7 +138,7 @@ export function ExpiringAssetsPanel() {
               end_date: c.end_date,
               days_remaining: days,
               is_expired: days < 0,
-              path: "/contracts",
+              path: `/contracts?search=${encodeURIComponent(c.contract_number)}`,
             };
           })
           .filter((c) => c.days_remaining <= alertLimit);
@@ -168,7 +168,7 @@ export function ExpiringAssetsPanel() {
               end_date: r.expiry_date,
               days_remaining: days,
               is_expired: days < 0,
-              path: "/user-resources",
+              path: `/user-resources?search=${encodeURIComponent(r.resource_name)}`,
             };
           })
           .filter((r) => r.days_remaining <= alertLimit);
@@ -204,7 +204,7 @@ export function ExpiringAssetsPanel() {
                 end_date: expiryDate.toISOString().split("T")[0],
                 days_remaining: days,
                 is_expired: days < 0,
-                path: "/budget?tab=plan",
+                path: `/budget?tab=plan&search=${encodeURIComponent(item.name)}`,
               };
             })
             .filter((item): item is ExpiringItem => 
