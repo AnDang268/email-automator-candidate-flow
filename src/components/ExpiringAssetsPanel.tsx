@@ -35,6 +35,47 @@ interface ExpiringItem {
   path: string;
 }
 
+const parseExpiryDate = (name: string, note: string) => {
+  const text = `${name || ""} ${note || ""}`;
+  
+  // Pattern 1: T9/2026, T12/2026, t10/2026, T3/2026
+  const p1 = /[tT](\d{1,2})\/(\d{4})/;
+  let match = text.match(p1);
+  if (match) {
+    return { month: parseInt(match[1]), year: parseInt(match[2]) };
+  }
+  
+  // Pattern 2: --> T9/2026 or similar
+  const p2 = /-->\s*[tT]?(\d{1,2})\/(\d{4})/;
+  match = text.match(p2);
+  if (match) {
+    return { month: parseInt(match[1]), year: parseInt(match[2]) };
+  }
+
+  // Pattern 3: tháng 9/2026 or tháng 12 năm 2026
+  const p3 = /tháng\s*(\d{1,2})(?:\/|\s*năm\s*)(\d{4})/i;
+  match = text.match(p3);
+  if (match) {
+    return { month: parseInt(match[1]), year: parseInt(match[2]) };
+  }
+
+  // Pattern 4: Hạn đến 12/2026 or 10/2026
+  const p4 = /(?:hạn\s*đến|đến|hạn)\s*(\d{1,2})\/(\d{4})/i;
+  match = text.match(p4);
+  if (match) {
+    return { month: parseInt(match[1]), year: parseInt(match[2]) };
+  }
+
+  // Pattern 5: general MM/YYYY (where YYYY is 2025-2030)
+  const p5 = /\b(0?[1-9]|1[0-2])\/(202[5-9]|2030)\b/;
+  match = text.match(p5);
+  if (match) {
+    return { month: parseInt(match[1]), year: parseInt(match[2]) };
+  }
+
+  return null;
+};
+
 export function ExpiringAssetsPanel() {
   const navigate = useNavigate();
   const [expiringAssets, setExpiringAssets] = useState<ExpiringItem[]>([]);
@@ -45,7 +86,8 @@ export function ExpiringAssetsPanel() {
     setLoading(true);
     try {
       const today = new Date();
-      const alertLimit = 30; // 30 days threshold
+      const alertLimit = 30; // default for contracts/resources
+      const budgetAlertLimit = 150; // 150 days limit for budget planning to cover Zoom/M365
 
       // 1. Contracts
       const { data: contracts, error: contractErr } = await supabase
@@ -107,7 +149,50 @@ export function ExpiringAssetsPanel() {
           .filter((r) => r.days_remaining <= alertLimit);
       }
 
-      const combined = [...expiringContracts, ...expiringResources];
+      // 3. Budget Items (IT software/services planned with expiry dates in name/note)
+      let expiringBudgetItems: ExpiringItem[] = [];
+      try {
+        const { data: budgetItems, error: budgetErr } = await supabase
+          .from("budget_items")
+          .select("id, name, note, status, year, category")
+          .eq("status", "APPROVED")
+          .eq("year", today.getFullYear());
+
+        if (!budgetErr && budgetItems) {
+          expiringBudgetItems = budgetItems
+            .map((item) => {
+              const parsed = parseExpiryDate(item.name, item.note);
+              if (!parsed) return null;
+
+              // Construct date on 1st of that month (conservative alerting)
+              const expiryDate = new Date(parsed.year, parsed.month - 1, 1);
+              const days = Math.ceil(
+                (expiryDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+              );
+
+              return {
+                id: item.id,
+                name: item.name,
+                code: `Ngân sách ${item.year}`,
+                type: "Ngân sách (Kế hoạch gia hạn)",
+                provider: item.category || "IT Budget",
+                end_date: expiryDate.toISOString().split("T")[0],
+                days_remaining: days,
+                is_expired: days < 0,
+                path: "/budget?tab=plan",
+              };
+            })
+            .filter((item): item is ExpiringItem => 
+              item !== null && 
+              item.days_remaining >= -30 && // recently expired (last 30 days)
+              item.days_remaining <= budgetAlertLimit // expiring soon
+            );
+        }
+      } catch (budgetErr) {
+        console.warn("Failed to fetch expiring budget items:", budgetErr);
+      }
+
+      const combined = [...expiringContracts, ...expiringResources, ...expiringBudgetItems];
       combined.sort((a, b) => a.days_remaining - b.days_remaining);
       setExpiringAssets(combined);
     } catch (err) {
