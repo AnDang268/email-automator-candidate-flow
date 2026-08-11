@@ -252,7 +252,7 @@ export function ExpiringAssetsPanel() {
             .filter((a): a is ExpiringItem => 
               a !== null && 
               a.days_remaining >= -30 && 
-              a.days_remaining <= alertLimit
+              a.days_remaining <= (a.type === "Tài sản (Thuê bao)" ? budgetAlertLimit : alertLimit)
             );
         }
       } catch (assetErr) {
