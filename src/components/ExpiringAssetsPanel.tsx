@@ -111,8 +111,22 @@ export function ExpiringAssetsPanel() {
     setLoading(true);
     try {
       const today = new Date();
-      const alertLimit = 30; // default for contracts/resources
-      const budgetAlertLimit = 150; // 150 days limit for budget planning to cover Zoom/M365
+      
+      // Get warning days configuration from app_config dynamically
+      let alertLimit = 30; // default fallback
+      try {
+        const { data: configData } = await supabase
+          .from("app_config")
+          .select("value")
+          .eq("key", "it_budget.alert_days")
+          .maybeSingle();
+        
+        if (configData && configData.value) {
+          alertLimit = parseInt(configData.value) || 30;
+        }
+      } catch (configErr) {
+        console.warn("Failed to load warning days config in ExpiringAssetsPanel:", configErr);
+      }
 
       // 1. Contracts
       const { data: contracts, error: contractErr } = await supabase
@@ -210,7 +224,7 @@ export function ExpiringAssetsPanel() {
             .filter((item): item is ExpiringItem => 
               item !== null && 
               item.days_remaining >= -30 && // recently expired (last 30 days)
-              item.days_remaining <= budgetAlertLimit // expiring soon
+              item.days_remaining <= alertLimit // expiring soon (using dynamic alertLimit)
             );
         }
       } catch (budgetErr) {
@@ -252,7 +266,7 @@ export function ExpiringAssetsPanel() {
             .filter((a): a is ExpiringItem => 
               a !== null && 
               a.days_remaining >= -30 && 
-              a.days_remaining <= (a.type === "Tài sản (Thuê bao)" ? budgetAlertLimit : alertLimit)
+              a.days_remaining <= alertLimit // using dynamic alertLimit for all assets
             );
         }
       } catch (assetErr) {
