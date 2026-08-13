@@ -8,6 +8,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { UnifiedEmailService } from "./unifiedEmailService";
 import { ScheduledEmail } from "./scheduledEmailService";
+import { EmailFormatConverter } from "@/utils/emailFormatConverter";
 
 export interface WorkerConfig {
   enabled: boolean;
@@ -571,12 +572,31 @@ class ScheduledEmailWorkerService {
           variables: scheduledEmail.template_variables || {},
         });
       } else {
-        result = await UnifiedEmailService.sendEmail({
-          to: scheduledEmail.recipient_email,
-          subject: scheduledEmail.subject || "Thông báo sự kiện",
-          htmlContent: scheduledEmail.body_html || "",
-          textContent: scheduledEmail.body_text || scheduledEmail.subject || "Thông báo sự kiện",
-        });
+        try {
+          const plaintext = EmailFormatConverter.htmlToPlaintext(scheduledEmail.body_html || "");
+          result = await UnifiedEmailService.sendUnifiedEmail({
+            to: scheduledEmail.recipient_email,
+            candidateName: scheduledEmail.recipient_name || "Nhân viên",
+            templateCode: "TEMPLATE_CUSTOM_NOTIFICATION",
+            variables: {
+              subject: scheduledEmail.subject || "Thông báo sự kiện",
+              content: plaintext || scheduledEmail.subject || "Thông báo sự kiện",
+              ...(scheduledEmail.template_variables || {})
+            }
+          });
+
+          if (!result.success) {
+            console.warn("⚠️ Custom template send failed, falling back to raw email...");
+            throw new Error(result.message || "Template processing failed");
+          }
+        } catch (templateError) {
+          result = await UnifiedEmailService.sendEmail({
+            to: scheduledEmail.recipient_email,
+            subject: scheduledEmail.subject || "Thông báo sự kiện",
+            htmlContent: scheduledEmail.body_html || "",
+            textContent: scheduledEmail.body_text || scheduledEmail.subject || "Thông báo sự kiện",
+          });
+        }
       }
 
       if (result.success) {
