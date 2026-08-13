@@ -466,8 +466,18 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
                           {availableUsers.map((user) => (
                             <CommandItem
                               key={user.id}
-                              value={`${user.full_name} ${user.email} ${user.id}`}
+                              value={`${user.full_name} ${user.email} ${user.id}`.toLowerCase()}
                               onSelect={() => {
+                                setSelectedUser(user.id);
+                                setUserSearchOpen(false);
+                              }}
+                              onPointerDown={(e) => {
+                                // Prevent default to stop event propagation/focus steal
+                                e.preventDefault();
+                                setSelectedUser(user.id);
+                                setUserSearchOpen(false);
+                              }}
+                              onClick={() => {
                                 setSelectedUser(user.id);
                                 setUserSearchOpen(false);
                               }}
