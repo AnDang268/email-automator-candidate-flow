@@ -66,3 +66,8 @@ coverage/
 # Git metadata
 .git/
 .github/workflows/
+
+# Ignore unnecessary serverless functions to stay under Hobby plan limit
+api/hello.js
+api/email-mock.js
+api/email-resilient.js
