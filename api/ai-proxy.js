@@ -827,7 +827,8 @@ app.post("/api/google-calendar-token", async (req, res) => {
       console.error("❌ Google OAuth token exchange failed:", tokenData);
       return res.status(tokenResponse.status).json({
         success: false,
-        error: tokenData.error_description || tokenData.error || "Failed to exchange Google token",
+        error: tokenData.error || "Failed to exchange Google token",
+        error_description: tokenData.error_description || tokenData.error || "Failed to exchange Google token",
       });
     }
 

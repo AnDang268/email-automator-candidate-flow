@@ -202,7 +202,7 @@ export class GoogleCalendarService {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error_description || "Failed to exchange code");
+        throw new Error(data.error_description || data.error || "Failed to exchange code");
       }
 
       // Save OAuth tokens to app_config with user-specific keys
@@ -235,6 +235,53 @@ export class GoogleCalendarService {
         ]);
 
         console.log("✅ Google Calendar OAuth tokens saved to app_config");
+
+        // Fetch calendar profile details to get user email and insert to google_calendar_accounts
+        let email = "Google User";
+        let calendarName = "Google Calendar";
+        let timezone = "Asia/Ho_Chi_Minh";
+
+        try {
+          const profileResponse = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary", {
+            headers: { Authorization: `Bearer ${data.access_token}` }
+          });
+          if (profileResponse.ok) {
+            const profileData = await profileResponse.json();
+            email = profileData.id || "Google User";
+            calendarName = profileData.summary || "Google Calendar";
+            timezone = profileData.timeZone || "Asia/Ho_Chi_Minh";
+            console.log(`📡 Fetched calendar owner: ${email} (${calendarName})`);
+          } else {
+            console.warn("⚠️ Failed to fetch calendar profile info:", profileResponse.statusText);
+          }
+        } catch (profileError) {
+          console.error("❌ Error fetching Google Calendar profile details:", profileError);
+        }
+
+        // Upsert into google_calendar_accounts
+        const { error: dbAccountError } = await supabase
+          .from("google_calendar_accounts")
+          .upsert({
+            user_id: user.id,
+            account_email: email,
+            account_name: calendarName,
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+            token_expiry: tokenExpiry,
+            is_default: true,
+            is_active: true,
+            calendar_id: "primary",
+            calendar_name: calendarName,
+            calendar_timezone: timezone
+          }, {
+            onConflict: "user_id,account_email"
+          });
+
+        if (dbAccountError) {
+          console.error("❌ Failed to save account to google_calendar_accounts:", dbAccountError.message);
+        } else {
+          console.log("🎉 Successfully saved account to google_calendar_accounts");
+        }
       }
 
       return {
