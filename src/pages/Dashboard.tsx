@@ -130,7 +130,16 @@ const Dashboard = () => {
         // 2. User Resources
         const { data: resources, error: resourceErr } = await supabase
           .from("user_resources")
-          .select("id, employee_name, resource_name, expiry_date, status, resource_type")
+          .select(`
+            id, 
+            resource_name, 
+            expiry_date, 
+            status, 
+            resource_type,
+            profiles:employee_id (
+              full_name
+            )
+          `)
           .eq("status", "ACTIVE")
           .not("expiry_date", "is", null);
 
@@ -140,10 +149,11 @@ const Dashboard = () => {
             .map(r => {
               const expDate = new Date(r.expiry_date);
               const days = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+              const employeeName = (r.profiles as any)?.full_name || "N/A";
               return {
                 id: r.id,
                 name: r.resource_name,
-                code: r.employee_name || "N/A",
+                code: employeeName,
                 type: "Tài nguyên cấp phát",
                 provider: r.resource_type,
                 end_date: r.expiry_date,
