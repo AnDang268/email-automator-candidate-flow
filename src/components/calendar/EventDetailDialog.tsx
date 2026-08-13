@@ -374,169 +374,173 @@ export default function EventDetailDialog({
 
         <DialogFooter className="flex justify-between">
           <div className="flex gap-2">
-            <Button variant="outline" onClick={handleEdit}>
-              <Edit className="w-4 h-4 mr-2" />
-              Sửa
-            </Button>
-
-            {/* Resend Email Button - Only for interview events */}
-            {isInterviewEvent && (
-              <AlertDialog
-                open={resendDialogOpen}
-                onOpenChange={setResendDialogOpen}
-              >
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="text-blue-600 border-blue-300 hover:bg-blue-50"
-                  >
-                    <Mail className="w-4 h-4 mr-2" />
-                    Gửi lại email
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      Gửi lại email thông báo phỏng vấn
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Chọn người nhận email thông báo về buổi phỏng vấn này.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-
-                  <div className="space-y-4 py-4">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="resend-interviewer"
-                        checked={sendToInterviewer}
-                        onCheckedChange={(checked) =>
-                          setSendToInterviewer(checked === true)
-                        }
-                      />
-                      <Label
-                        htmlFor="resend-interviewer"
-                        className="cursor-pointer"
-                      >
-                        <strong>Người phỏng vấn</strong>
-                        <span className="text-xs text-muted-foreground ml-1">
-                          (email phân công)
-                        </span>
-                      </Label>
-                    </div>
-
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="resend-candidate"
-                        checked={sendToCandidate}
-                        onCheckedChange={(checked) =>
-                          setSendToCandidate(checked === true)
-                        }
-                      />
-                      <Label
-                        htmlFor="resend-candidate"
-                        className="cursor-pointer"
-                      >
-                        <strong>Ứng viên</strong>
-                        <span className="text-xs text-muted-foreground ml-1">
-                          (email mời phỏng vấn)
-                        </span>
-                      </Label>
-                    </div>
-
-                    {!sendToInterviewer && !sendToCandidate && (
-                      <p className="text-xs text-orange-600">
-                        ⚠️ Vui lòng chọn ít nhất một người nhận
-                      </p>
-                    )}
-                  </div>
-
-                  <AlertDialogFooter>
-                    <AlertDialogCancel disabled={resendLoading}>
-                      Hủy
-                    </AlertDialogCancel>
-                    <Button
-                      onClick={handleResendEmail}
-                      disabled={
-                        resendLoading ||
-                        (!sendToInterviewer && !sendToCandidate)
-                      }
-                      className="bg-blue-600 hover:bg-blue-700"
-                    >
-                      {resendLoading && (
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      )}
-                      Gửi email
-                    </Button>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            )}
-
-            {/* Resend Email Button - For general events with attendees */}
-            {!isInterviewEvent && event.attendees && event.attendees.length > 0 && (
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="text-blue-600 border-blue-300 hover:bg-blue-50"
-                    disabled={resendGeneralLoading}
-                  >
-                    {resendGeneralLoading ? (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    ) : (
-                      <Mail className="w-4 h-4 mr-2" />
-                    )}
-                    Nhắc lịch (Gửi lại email)
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      Gửi lại thông báo nhắc lịch họp
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Bạn có chắc chắn muốn gửi lại email thông báo mời tham gia và nhắc lịch họp cho tất cả {event.attendees.length} người nhận đã được thêm?
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Hủy</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={handleResendGeneralEmail}
-                      className="bg-blue-600 hover:bg-blue-700"
-                    >
-                      Gửi lại
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            )}
-
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive" disabled={loading}>
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Xóa
+            {hasModifyPermission && (
+              <>
+                <Button variant="outline" onClick={handleEdit}>
+                  <Edit className="w-4 h-4 mr-2" />
+                  Sửa
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Xóa sự kiện</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Bạn có chắc muốn xóa sự kiện "{event.title}"? Hành động này
-                    không thể hoàn tác.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Hủy</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleDelete}
-                    className="bg-red-600 hover:bg-red-700"
+
+                {/* Resend Email Button - Only for interview events */}
+                {isInterviewEvent && (
+                  <AlertDialog
+                    open={resendDialogOpen}
+                    onOpenChange={setResendDialogOpen}
                   >
-                    Xóa
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                      >
+                        <Mail className="w-4 h-4 mr-2" />
+                        Gửi lại email
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>
+                          Gửi lại email thông báo phỏng vấn
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Chọn người nhận email thông báo về buổi phỏng vấn này.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+
+                      <div className="space-y-4 py-4">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id="resend-interviewer"
+                            checked={sendToInterviewer}
+                            onCheckedChange={(checked) =>
+                              setSendToInterviewer(checked === true)
+                            }
+                          />
+                          <Label
+                            htmlFor="resend-interviewer"
+                            className="cursor-pointer"
+                          >
+                            <strong>Người phỏng vấn</strong>
+                            <span className="text-xs text-muted-foreground ml-1">
+                              (email phân công)
+                            </span>
+                          </Label>
+                        </div>
+
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id="resend-candidate"
+                            checked={sendToCandidate}
+                            onCheckedChange={(checked) =>
+                              setSendToCandidate(checked === true)
+                            }
+                          />
+                          <Label
+                            htmlFor="resend-candidate"
+                            className="cursor-pointer"
+                          >
+                            <strong>Ứng viên</strong>
+                            <span className="text-xs text-muted-foreground ml-1">
+                              (email mời phỏng vấn)
+                            </span>
+                          </Label>
+                        </div>
+
+                        {!sendToInterviewer && !sendToCandidate && (
+                          <p className="text-xs text-orange-600">
+                            ⚠️ Vui lòng chọn ít nhất một người nhận
+                          </p>
+                        )}
+                      </div>
+
+                      <AlertDialogFooter>
+                        <AlertDialogCancel disabled={resendLoading}>
+                          Hủy
+                        </AlertDialogCancel>
+                        <Button
+                          onClick={handleResendEmail}
+                          disabled={
+                            resendLoading ||
+                            (!sendToInterviewer && !sendToCandidate)
+                          }
+                          className="bg-blue-600 hover:bg-blue-700"
+                        >
+                          {resendLoading && (
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          )}
+                          Gửi email
+                        </Button>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+
+                {/* Resend Email Button - For general events with attendees */}
+                {!isInterviewEvent && event.attendees && event.attendees.length > 0 && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                        disabled={resendGeneralLoading}
+                      >
+                        {resendGeneralLoading ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : (
+                          <Mail className="w-4 h-4 mr-2" />
+                        )}
+                        Nhắc lịch (Gửi lại email)
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>
+                          Gửi lại thông báo nhắc lịch họp
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Bạn có chắc chắn muốn gửi lại email thông báo mời tham gia và nhắc lịch họp cho tất cả {event.attendees.length} người nhận đã được thêm?
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={handleResendGeneralEmail}
+                          className="bg-blue-600 hover:bg-blue-700"
+                        >
+                          Gửi lại
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" disabled={loading}>
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Xóa
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Xóa sự kiện</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Bạn có chắc muốn xóa sự kiện "{event.title}"? Hành động này
+                        không thể hoàn tác.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Hủy</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={handleDelete}
+                        className="bg-red-600 hover:bg-red-700"
+                      >
+                        Xóa
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </>
+            )}
           </div>
 
           <Button variant="outline" onClick={() => onOpenChange(false)}>

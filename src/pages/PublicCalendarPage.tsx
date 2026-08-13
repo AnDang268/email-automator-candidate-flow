@@ -56,6 +56,19 @@ export default function PublicCalendarPage() {
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
 
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingForm, setBookingForm] = useState({
+    guestName: "",
+    guestEmail: "",
+    title: "",
+    date: new Date().toISOString().split("T")[0],
+    startTime: "09:00",
+    endTime: "10:00",
+    location: "Trực tuyến",
+    description: "",
+  });
+
   // Load calendar info and events
   useEffect(() => {
     if (!token) return;
@@ -193,6 +206,125 @@ export default function PublicCalendarPage() {
     setSelectedEvent(event);
   };
 
+  const handleBookingSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bookingForm.guestName || !bookingForm.guestEmail || !bookingForm.title || !bookingForm.date) {
+      toast({
+        title: "Lỗi",
+        description: "Vui lòng điền đầy đủ các thông tin bắt buộc (*)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(bookingForm.guestEmail)) {
+      toast({
+        title: "Lỗi",
+        description: "Email không đúng định dạng",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setBookingLoading(true);
+    try {
+      const formattedStartTime = bookingForm.startTime.includes(":") && bookingForm.startTime.split(":").length === 2 
+        ? `${bookingForm.startTime}:00` 
+        : bookingForm.startTime;
+      const formattedEndTime = bookingForm.endTime.includes(":") && bookingForm.endTime.split(":").length === 2 
+        ? `${bookingForm.endTime}:00` 
+        : bookingForm.endTime;
+
+      const { data, error } = await supabase.rpc("create_public_booking_event", {
+        p_token: token,
+        p_title: bookingForm.title,
+        p_description: bookingForm.description,
+        p_start_date: bookingForm.date,
+        p_start_time: formattedStartTime,
+        p_end_date: bookingForm.date,
+        p_end_time: formattedEndTime,
+        p_attendee_name: bookingForm.guestName,
+        p_attendee_email: bookingForm.guestEmail,
+        p_location: bookingForm.location,
+      });
+
+      if (error) throw error;
+
+      const res = data as any;
+      if (res && res.success) {
+        toast({
+          title: "Thành công 🎉",
+          description: "Đặt lịch hẹn thành công! Sự kiện đã được thêm vào lịch làm việc.",
+        });
+        setBookingOpen(false);
+        setBookingForm({
+          guestName: "",
+          guestEmail: "",
+          title: "",
+          date: new Date().toISOString().split("T")[0],
+          startTime: "09:00",
+          endTime: "10:00",
+          location: "Trực tuyến",
+          description: "",
+        });
+        // Reload events
+        if (token) {
+          const { start_date, end_date } = getDateRangeForView();
+          const { data: refreshedEvents, error: refreshError } = await supabase.rpc("get_public_calendar_events", {
+            p_token: token,
+            p_start_date: start_date,
+            p_end_date: end_date,
+          });
+          if (!refreshError && refreshedEvents) {
+            const mapped = (refreshedEvents || []).map((ev: any) => ({
+              id: ev.id,
+              title: ev.title,
+              description: ev.description,
+              start_date: ev.start_date,
+              start_time: ev.start_time,
+              end_date: ev.end_date,
+              end_time: ev.end_time,
+              all_day: ev.all_day,
+              location: ev.location,
+              meeting_link: ev.meeting_link,
+              organizer_name: ev.organizer_name,
+              organizer_email: ev.organizer_email,
+              attendees: ev.attendees,
+              status: ev.status,
+              event_type: ev.event_type || "meeting",
+            }));
+            setEvents(mapped);
+          }
+        }
+      } else {
+        toast({
+          title: "Lỗi",
+          description: res?.error || "Không thể đặt lịch hẹn",
+          variant: "destructive",
+        });
+      }
+    } catch (err: any) {
+      console.error("Booking error:", err);
+      toast({
+        title: "Lỗi",
+        description: err.message || "Đã xảy ra lỗi kết nối cơ sở dữ liệu.",
+        variant: "destructive",
+      });
+    } finally {
+      setBookingLoading(false);
+    }
+  };
+
+  const sanitizeTime = (timeStr?: string): string => {
+    if (!timeStr) return "09:00";
+    const parts = timeStr.split(":");
+    if (parts.length >= 2) {
+      return `${parts[0]}:${parts[1]}`;
+    }
+    return timeStr;
+  };
+
   const getEventDurationMinutes = (event: CalendarEvent): number => {
     if (!event.start_date || !event.end_date) return 60;
     const startIso = `${event.start_date}T${event.start_time || "00:00:00"}`;
@@ -226,7 +358,7 @@ export default function PublicCalendarPage() {
       title: event.title,
       description: event.description || "",
       startDate: event.start_date,
-      startTime: event.start_time || "09:00",
+      startTime: sanitizeTime(event.start_time),
       durationMinutes: duration,
       location: event.location || "",
       attendees: parsedAttendees
@@ -262,7 +394,7 @@ export default function PublicCalendarPage() {
       title: event.title,
       description: event.description || "",
       startDate: event.start_date,
-      startTime: event.start_time || "09:00",
+      startTime: sanitizeTime(event.start_time),
       durationMinutes: duration,
       location: event.location || "",
       attendeeEmails
@@ -345,7 +477,7 @@ export default function PublicCalendarPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           {info.visibility === "free_busy" ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
               <Info className="w-3.5 h-3.5" />
@@ -357,6 +489,15 @@ export default function PublicCalendarPage() {
               Hiển thị chi tiết
             </span>
           )}
+          
+          <Button
+            onClick={() => setBookingOpen(true)}
+            size="sm"
+            className="h-8 text-xs font-semibold px-3 flex items-center gap-1.5"
+          >
+            <CalendarPlus className="w-4 h-4" />
+            Đặt lịch hẹn
+          </Button>
         </div>
       </header>
 
@@ -674,6 +815,152 @@ export default function PublicCalendarPage() {
             </DialogFooter>
           </DialogContent>
         )}
+      </Dialog>
+
+      {/* Public Booking Dialog */}
+      <Dialog open={bookingOpen} onOpenChange={setBookingOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-slate-900">
+              Đặt lịch hẹn với {info.owner_name}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Vui lòng điền thông tin của bạn và thời gian mong muốn để đăng ký cuộc gặp trực tiếp lên lịch làm việc.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleBookingSubmit} className="space-y-4 py-2">
+            {/* Guest Name & Email */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Họ và tên của bạn *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ví dụ: Nguyễn Văn A"
+                  value={bookingForm.guestName}
+                  onChange={(e) => setBookingForm({ ...bookingForm, guestName: e.target.value })}
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Email của bạn *</label>
+                <input
+                  type="email"
+                  required
+                  placeholder="name@company.com"
+                  value={bookingForm.guestEmail}
+                  onChange={(e) => setBookingForm({ ...bookingForm, guestEmail: e.target.value })}
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                />
+              </div>
+            </div>
+
+            {/* Title */}
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700">Tiêu đề cuộc gặp *</label>
+              <input
+                type="text"
+                required
+                placeholder="Ví dụ: Trao đổi công việc, Phỏng vấn..."
+                value={bookingForm.title}
+                onChange={(e) => setBookingForm({ ...bookingForm, title: e.target.value })}
+                className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+              />
+            </div>
+
+            {/* Date & Location */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Ngày hẹn *</label>
+                <input
+                  type="date"
+                  required
+                  value={bookingForm.date}
+                  onChange={(e) => setBookingForm({ ...bookingForm, date: e.target.value })}
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Địa điểm / Nền tảng</label>
+                <input
+                  type="text"
+                  placeholder="Trực tuyến / Văn phòng..."
+                  value={bookingForm.location}
+                  onChange={(e) => setBookingForm({ ...bookingForm, location: e.target.value })}
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                />
+              </div>
+            </div>
+
+            {/* Start Time & End Time */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Giờ bắt đầu *</label>
+                <select
+                  required
+                  value={bookingForm.startTime}
+                  onChange={(e) => setBookingForm({ ...bookingForm, startTime: e.target.value })}
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                >
+                  {Array.from({ length: 24 }).flatMap((_, h) => {
+                    const hour = h.toString().padStart(2, "0");
+                    return [`${hour}:00`, `${hour}:30`].map((time) => (
+                      <option key={time} value={time}>{time}</option>
+                    ));
+                  })}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Giờ kết thúc *</label>
+                <select
+                  required
+                  value={bookingForm.endTime}
+                  onChange={(e) => setBookingForm({ ...bookingForm, endTime: e.target.value })}
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                >
+                  {Array.from({ length: 24 }).flatMap((_, h) => {
+                    const hour = h.toString().padStart(2, "0");
+                    return [`${hour}:00`, `${hour}:30`].map((time) => (
+                      <option key={time} value={time}>{time}</option>
+                    ));
+                  })}
+                </select>
+              </div>
+            </div>
+
+            {/* Description */}
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700">Nội dung / Ghi chú</label>
+              <textarea
+                placeholder="Nhập nội dung trao đổi hoặc chuẩn bị trước cuộc họp..."
+                rows={3}
+                value={bookingForm.description}
+                onChange={(e) => setBookingForm({ ...bookingForm, description: e.target.value })}
+                className="flex w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary resize-none"
+              />
+            </div>
+
+            <DialogFooter className="pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setBookingOpen(false)}
+                disabled={bookingLoading}
+                className="h-9 text-xs font-semibold"
+              >
+                Hủy
+              </Button>
+              <Button
+                type="submit"
+                disabled={bookingLoading}
+                className="h-9 text-xs font-semibold bg-primary text-primary-foreground"
+              >
+                {bookingLoading ? "Đang xử lý..." : "Xác nhận đặt lịch"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
       </Dialog>
     </div>
   );
