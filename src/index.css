@@ -1012,7 +1012,7 @@ html.global-theme-font textarea,
 .select-item[data-highlighted],
 .select-item:focus {
   background-color: hsl(var(--primary, 240 100% 20%)) !important;
-  color: hsl(var(--primary-foreground, 0 0% 100%)) !important;
+  color: #ffffff !important;
 }
 [data-highlighted] *,
 [data-radix-select-item][data-highlighted] *,
@@ -1021,7 +1021,7 @@ html.global-theme-font textarea,
 [role="menuitem"]:focus *,
 [role="option"][data-highlighted] *,
 [role="option"]:focus * {
-  color: hsl(var(--primary-foreground, 0 0% 100%)) !important;
+  color: #ffffff !important;
 }
 
 /* Hide Lovable tagger / development float widgets in production */
