@@ -821,6 +821,37 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
                         </Button>
                       </div>
                     </div>
+
+                    {/* Public iCal Feed URL */}
+                    <div className="space-y-1.5 pt-2 border-t border-slate-200/40">
+                      <Label className="text-xs font-semibold text-slate-600">Liên kết đăng ký Google/Outlook (iCal Feed)</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          readOnly
+                          value={`${window.location.origin}/api/public-calendar-feed?token=${publicToken}`}
+                          className="h-9 text-xs bg-white border-slate-200 select-all"
+                        />
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-9 w-9 shrink-0"
+                          onClick={() => {
+                            navigator.clipboard.writeText(
+                              `${window.location.origin}/api/public-calendar-feed?token=${publicToken}`
+                            );
+                            toast({
+                              title: "Thành công",
+                              description: "Đã sao chép liên kết iCal Feed vào bộ nhớ tạm",
+                            });
+                          }}
+                        >
+                          <Copy className="h-4 w-4 text-slate-600" />
+                        </Button>
+                      </div>
+                      <p className="text-[10px] text-slate-400">
+                        * Copy link này, mở Google Calendar, bấm nút <strong>+</strong> cạnh &quot;Lịch khác&quot;, chọn <strong>Từ URL</strong> và dán vào.
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
