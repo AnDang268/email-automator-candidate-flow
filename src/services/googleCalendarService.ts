@@ -189,15 +189,13 @@ export class GoogleCalendarService {
         throw new Error("Google Calendar credentials not configured");
       }
 
-      const response = await fetch("https://oauth2.googleapis.com/token", {
+      const baseUrl = import.meta.env.VITE_PRODUCTION_URL || window.location.origin;
+      const response = await fetch(`${baseUrl}/api/google-calendar-token`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           code,
-          client_id: config.clientId,
-          client_secret: config.clientSecret,
           redirect_uri: config.redirectUri,
-          grant_type: "authorization_code",
         }),
       });
 
@@ -332,14 +330,12 @@ export class GoogleCalendarService {
         throw new Error("Google Calendar credentials not configured");
       }
 
-      const response = await fetch("https://oauth2.googleapis.com/token", {
+      const baseUrl = import.meta.env.VITE_PRODUCTION_URL || window.location.origin;
+      const response = await fetch(`${baseUrl}/api/google-calendar-token`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           refresh_token: refreshToken,
-          client_id: config.clientId,
-          client_secret: config.clientSecret,
-          grant_type: "refresh_token",
         }),
       });
 

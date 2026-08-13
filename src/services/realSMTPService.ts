@@ -16,6 +16,11 @@ export interface RealEmailPayload {
   templateData?: Record<string, any>; // Data for template variables
   aiGenerate?: boolean; // Use AI to generate content
   aiPrompt?: string; // Prompt for AI generation
+  attachments?: Array<{
+    filename: string;
+    content: string; // base64
+    contentType: string;
+  }>;
   from?: {
     name: string;
     email: string;
@@ -56,6 +61,7 @@ export class RealSMTPService {
           htmlContent: payload.htmlContent,
           textContent: payload.textContent,
           senderEmail: payload.from?.email,
+          attachments: payload.attachments,
         }),
       });
 

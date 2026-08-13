@@ -9,8 +9,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { EvaluationStage } from "@/types/evaluation";
 import { toast } from "sonner";
 import { CalendarEventService } from "./calendarEventService";
-import { UnifiedEmailService } from "./unifiedEmailService";
 import { companyInfoService } from "./companyInfoService";
+import { UnifiedEmailService } from "./unifiedEmailService";
+import { generateGoogleCalendarUrl, generateIcsContent } from "@/utils/calendarUtils";
 
 // ============================================================================
 // Types & Interfaces
@@ -1053,6 +1054,40 @@ export class InterviewSchedulingService {
           `→ Sending INTERVIEWER_ASSIGNMENT to ${input.interviewerEmail}`,
         );
 
+        // Generate Google Calendar Link and ICS attachment
+        const gcalLink = generateGoogleCalendarUrl({
+          title: `Phỏng vấn Vòng ${interviewRoundLabel}: ${input.candidateName} - ${input.position}`,
+          description: `Phỏng vấn ứng viên: ${input.candidateName}\nVị trí: ${input.position}\nVòng: ${interviewRoundLabel}\nNgười phỏng vấn: ${input.interviewerName}\nHồ sơ ứng viên: ${baseUrl}/candidates/${input.candidateId}\nForm đánh giá: ${baseUrl}/evaluations?candidate=${input.candidateId}\n${input.notes ? `Ghi chú: ${input.notes}` : ""}`,
+          startDate: schedule.scheduled_date,
+          startTime: schedule.scheduled_time.substring(0, 5),
+          durationMinutes: schedule.duration_minutes,
+          location: schedule.location || "Online",
+          attendeeEmails: [input.interviewerEmail, input.candidateEmail].filter(Boolean) as string[],
+        });
+
+        const icsContent = generateIcsContent({
+          title: `Phỏng vấn Vòng ${interviewRoundLabel}: ${input.candidateName} - ${input.position}`,
+          description: `Phỏng vấn ứng viên: ${input.candidateName}\nVị trí: ${input.position}\nVòng: ${interviewRoundLabel}\nNgười phỏng vấn: ${input.interviewerName}\nHồ sơ ứng viên: ${baseUrl}/candidates/${input.candidateId}\nForm đánh giá: ${baseUrl}/evaluations?candidate=${input.candidateId}\n${input.notes ? `Ghi chú: ${input.notes}` : ""}`,
+          startDate: schedule.scheduled_date,
+          startTime: schedule.scheduled_time.substring(0, 5),
+          durationMinutes: schedule.duration_minutes,
+          location: schedule.location || "Online",
+          attendees: [
+            { name: input.interviewerName, email: input.interviewerEmail },
+            { name: input.candidateName, email: input.candidateEmail }
+          ].filter(a => !!a.email)
+        });
+
+        const icsBase64 = typeof window !== "undefined"
+          ? window.btoa(unescape(encodeURIComponent(icsContent)))
+          : Buffer.from(icsContent).toString("base64");
+
+        const icsAttachment = {
+          filename: `invite-${schedule.id}.ics`,
+          content: icsBase64,
+          contentType: "text/calendar; charset=utf-8; method=REQUEST",
+        };
+
         const interviewerVariables: Record<string, string> = {
           // Spread company variables first so they can be overridden if needed (though unlikely here)
           ...baseCompanyVariables,
@@ -1073,6 +1108,7 @@ export class InterviewSchedulingService {
           candidateProfileLink: `${baseUrl}/candidates/${input.candidateId}`,
           evaluationFormLink: `${baseUrl}/evaluations?candidate=${input.candidateId}`,
           notes: input.notes || "",
+          googleCalendarLink: gcalLink,
         };
 
         const interviewerEmailResult =
@@ -1081,6 +1117,7 @@ export class InterviewSchedulingService {
             candidateName: input.candidateName,
             templateCode: "TEMPLATE_INTERVIEWER_ASSIGNMENT",
             variables: interviewerVariables,
+            attachments: [icsAttachment],
           });
 
         if (interviewerEmailResult.success) {

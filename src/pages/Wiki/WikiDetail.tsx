@@ -378,7 +378,7 @@ export default function WikiDetail() {
 
   const handleShare = async () => {
     if (!post) return;
-    const baseUrl = "https://hrflow.kienthanhtin.com";
+    const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://portal.kienthanhtin.com";
     const shareUrl = `${baseUrl}/wiki/${slug || post?.id || ""}`;
 
     if (navigator.share) {

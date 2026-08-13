@@ -57,6 +57,7 @@ app.post("/send-email", async (req, res) => {
       templateData,
       aiGenerate,
       aiPrompt,
+      attachments,
     } = req.body;
 
     console.log("📧 Sending real email:", {
@@ -66,6 +67,7 @@ app.post("/send-email", async (req, res) => {
       hasText: !!textContent,
       template,
       aiGenerate,
+      hasAttachments: !!(attachments && attachments.length),
     });
 
     // Tạo email options
@@ -75,6 +77,7 @@ app.post("/send-email", async (req, res) => {
       subject: subject,
       text: textContent,
       html: htmlContent,
+      attachments: attachments || undefined,
     };
 
     // Gửi email thật

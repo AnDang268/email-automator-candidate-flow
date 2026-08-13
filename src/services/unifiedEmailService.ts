@@ -54,6 +54,11 @@ export interface UnifiedEmailPayload {
   customContent?: string;
   customSubject?: string; // Allow custom subject override
   senderEmail?: string;
+  attachments?: Array<{
+    filename: string;
+    content: string; // Base64
+    contentType: string;
+  }>;
 }
 
 export interface EmailResult {
@@ -283,6 +288,7 @@ export class UnifiedEmailService {
         templateCode: payload.templateCode,
         templateVariables: payload.variables,
         senderEmail: payload.senderEmail,
+        attachments: payload.attachments,
       });
 
       if (result.success) {
@@ -465,6 +471,7 @@ export class UnifiedEmailService {
           subject: payload.subject,
           htmlContent: payload.htmlContent,
           textContent: payload.textContent,
+          attachments: payload.attachments,
           from: {
             name: config.smtp_from_name || "HR System",
             email: payload.senderEmail || config.smtp_from_email || config.smtp_username || "",
@@ -560,6 +567,7 @@ export class UnifiedEmailService {
             webhook_type: "unified_email",
             n8n_webhook_trigger: true,
             config_name: config.config_name,
+            attachments: payload.attachments,
           },
           processed: false,
         })
@@ -650,7 +658,7 @@ export class UnifiedEmailService {
         // Template variables theo format mới
         userName: fullName,
         userEmail: email,
-        activationLink: `${typeof window !== "undefined" ? window.location.origin : "https://hrflow.kienthanhtin.com"}/auth/activate?token=${activationToken || ""}`,
+        activationLink: `${typeof window !== "undefined" ? window.location.origin : "https://portal.kienthanhtin.com"}/auth/activate?token=${activationToken || ""}`,
         expirationTime: "24 giờ",
         companyName: companyName,
         supportEmail: systemAdmin.email,
@@ -675,7 +683,7 @@ export class UnifiedEmailService {
     // Lấy thông tin System Admin từ config
     const systemAdmin = await configService.getSystemAdminInfo();
 
-    const resetUrl = `${typeof window !== "undefined" ? window.location.origin : "https://hrflow.kienthanhtin.com"}/auth/reset-password?token=${resetToken}`;
+    const resetUrl = `${typeof window !== "undefined" ? window.location.origin : "https://portal.kienthanhtin.com"}/auth/reset-password?token=${resetToken}`;
 
     return await this.sendEmail({
       to: email,
@@ -706,7 +714,7 @@ export class UnifiedEmailService {
     // Lấy thông tin System Admin từ config
     const systemAdmin = await configService.getSystemAdminInfo();
 
-    const recoveryUrl = `${typeof window !== "undefined" ? window.location.origin : "https://hrflow.kienthanhtin.com"}/auth/reset-password?token=${recoveryToken}`;
+    const recoveryUrl = `${typeof window !== "undefined" ? window.location.origin : "https://portal.kienthanhtin.com"}/auth/reset-password?token=${recoveryToken}`;
 
     return await this.sendEmail({
       to: email,
@@ -740,7 +748,7 @@ export class UnifiedEmailService {
         full_name: fullName,
         email: email,
         temp_password: tempPassword || "",
-        login_url: `${typeof window !== "undefined" ? window.location.origin : "https://hrflow.kienthanhtin.com"}/auth`,
+        login_url: `${typeof window !== "undefined" ? window.location.origin : "https://portal.kienthanhtin.com"}/auth`,
         company_name: companyName,
       },
     });

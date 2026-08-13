@@ -19,9 +19,9 @@ export const ENVIRONMENT_CONFIGS: Record<string, EnvironmentConfig> = {
   },
   production: {
     name: "Production",
-    baseUrl: "https://hrflow.kienthanhtin.com",
-    logoUrl: "https://hrflow.kienthanhtin.com/logo-ktt-do.png",
-    apiUrl: "https://hrflow.kienthanhtin.com/api",
+    baseUrl: "https://portal.kienthanhtin.com",
+    logoUrl: "https://portal.kienthanhtin.com/logo-ktt-do.png",
+    apiUrl: "https://portal.kienthanhtin.com/api",
   },
   staging: {
     name: "Staging",

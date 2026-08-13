@@ -51,7 +51,7 @@ export class EmailFormatConverter {
 
     // Use absolute URL for logo to ensure it displays in email clients
     const getBaseUrl = () => {
-      const PRODUCTION_URL = "https://hrflow.kienthanhtin.com";
+      const PRODUCTION_URL = "https://portal.kienthanhtin.com";
 
       if (typeof window !== "undefined") {
         const currentOrigin = window.location.origin;

@@ -605,6 +605,7 @@ export default async function handler(req, res) {
       template,
       templateData,
       senderEmail,
+      attachments,
     } = req.body;
 
     // Validation
@@ -875,6 +876,7 @@ Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.ki
           </p>
         </div>
       `,
+      attachments: attachments || undefined,
     };
 
     console.log("📤 Sending email to:", to);

@@ -760,6 +760,90 @@ app.get("/api/ai/status", async (req, res) => {
   }
 });
 
+/**
+ * POST /api/google-calendar-token
+ * Secure server-side proxy for Google Calendar OAuth to bypass CORS and CSP in browser.
+ */
+app.post("/api/google-calendar-token", async (req, res) => {
+  try {
+    const { code, refresh_token, redirect_uri } = req.body;
+
+    if (!code && !refresh_token) {
+      return res.status(400).json({ success: false, error: "Either code or refresh_token is required" });
+    }
+
+    console.log("🔑 [AI Proxy] Fetching Google Calendar credentials from app_config...");
+    const { data: configs, error: dbError } = await supabase
+      .from("app_config")
+      .select("key, value, encrypted_value, is_encrypted")
+      .in("key", ["google_calendar.client_id", "google_calendar.client_secret"]);
+
+    if (dbError) {
+      throw new Error(`Failed to load Google Calendar config: ${dbError.message}`);
+    }
+
+    let clientId = "";
+    let clientSecret = "";
+
+    configs.forEach((config) => {
+      const val = config.is_encrypted && config.encrypted_value ? config.encrypted_value : config.value;
+      if (config.key === "google_calendar.client_id") {
+        clientId = val;
+      } else if (config.key === "google_calendar.client_secret") {
+        clientSecret = val;
+      }
+    });
+
+    if (!clientId || !clientSecret) {
+      throw new Error("Google Calendar client ID or client secret is not configured in database.");
+    }
+
+    const requestBody = code
+      ? {
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri,
+          grant_type: "authorization_code",
+        }
+      : {
+          refresh_token,
+          client_id: clientId,
+          client_secret: clientSecret,
+          grant_type: "refresh_token",
+        };
+
+    console.log(`📡 [AI Proxy] Exchanging Google OAuth token (grant_type: ${requestBody.grant_type})...`);
+
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(requestBody),
+    });
+
+    const tokenData = await tokenResponse.json();
+
+    if (!tokenResponse.ok) {
+      console.error("❌ Google OAuth token exchange failed:", tokenData);
+      return res.status(tokenResponse.status).json({
+        success: false,
+        error: tokenData.error_description || tokenData.error || "Failed to exchange Google token",
+      });
+    }
+
+    console.log("✅ Google OAuth token exchange successful");
+    return res.json({
+      success: true,
+      access_token: tokenData.access_token,
+      refresh_token: tokenData.refresh_token,
+      expires_in: tokenData.expires_in,
+    });
+  } catch (error) {
+    console.error("❌ Google OAuth server error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // Health check endpoint
 app.get("/health", (req, res) => {
   res.json({
