@@ -6,6 +6,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   ChevronLeft,
   ChevronRight,
   Calendar as CalendarIcon,
@@ -16,12 +24,19 @@ import {
   Info,
   AlertTriangle,
   Video,
-  ExternalLink
+  ExternalLink,
+  CalendarPlus,
+  Download,
+  Users
 } from "lucide-react";
 import MonthView from "@/components/calendar/MonthView";
 import WeekView from "@/components/calendar/WeekView";
 import DayView from "@/components/calendar/DayView";
 import { CalendarEvent } from "@/services/calendarEventService";
+import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { getEventTypeStyle } from "@/utils/calendarHelpers";
+import { generateGoogleCalendarUrl, generateIcsContent } from "@/utils/calendarUtils";
 
 interface PublicCalendarInfo {
   owner_name: string;
@@ -100,6 +115,10 @@ export default function PublicCalendarPage() {
           all_day: ev.all_day,
           location: ev.location,
           meeting_link: ev.meeting_link,
+          organizer_name: ev.organizer_name,
+          organizer_email: ev.organizer_email,
+          attendees: ev.attendees,
+          status: ev.status,
           event_type: ev.event_type || "meeting",
         }));
 
@@ -172,6 +191,96 @@ export default function PublicCalendarPage() {
 
   const handleEventClick = (event: CalendarEvent) => {
     setSelectedEvent(event);
+  };
+
+  const getEventDurationMinutes = (event: CalendarEvent): number => {
+    if (!event.start_date || !event.end_date) return 60;
+    const startIso = `${event.start_date}T${event.start_time || "00:00:00"}`;
+    const endIso = `${event.end_date}T${event.end_time || "00:00:00"}`;
+    const start = new Date(startIso);
+    const end = new Date(endIso);
+    const diffMs = end.getTime() - start.getTime();
+    if (isNaN(diffMs) || diffMs <= 0) return 60;
+    return Math.round(diffMs / (60 * 1000));
+  };
+
+  const handleDownloadIcs = (event: CalendarEvent) => {
+    const duration = getEventDurationMinutes(event);
+    let parsedAttendees: Array<{ name?: string; email: string }> = [];
+    if (event.attendees) {
+      try {
+        if (typeof event.attendees === "string") {
+          parsedAttendees = JSON.parse(event.attendees);
+        } else if (Array.isArray(event.attendees)) {
+          parsedAttendees = event.attendees.map((att: any) => ({
+            name: att.name || att.full_name,
+            email: att.email
+          }));
+        }
+      } catch (err) {
+        console.error("Failed to parse attendees for ICS:", err);
+      }
+    }
+
+    const icsContent = generateIcsContent({
+      title: event.title,
+      description: event.description || "",
+      startDate: event.start_date,
+      startTime: event.start_time || "09:00",
+      durationMinutes: duration,
+      location: event.location || "",
+      attendees: parsedAttendees
+    });
+
+    if (!icsContent) return;
+
+    const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = window.URL.createObjectURL(blob);
+    link.setAttribute("download", `${event.title.replace(/\s+/g, "_")}.ics`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const getGoogleCalendarLink = (event: CalendarEvent) => {
+    const duration = getEventDurationMinutes(event);
+    let attendeeEmails: string[] = [];
+    if (event.attendees) {
+      try {
+        if (typeof event.attendees === "string") {
+          attendeeEmails = JSON.parse(event.attendees).map((a: any) => a.email);
+        } else if (Array.isArray(event.attendees)) {
+          attendeeEmails = event.attendees.map((a: any) => a.email);
+        }
+      } catch (err) {
+        console.error("Failed to parse attendees for Google Calendar:", err);
+      }
+    }
+
+    return generateGoogleCalendarUrl({
+      title: event.title,
+      description: event.description || "",
+      startDate: event.start_date,
+      startTime: event.start_time || "09:00",
+      durationMinutes: duration,
+      location: event.location || "",
+      attendeeEmails
+    });
+  };
+
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleDateString("vi-VN", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  };
+
+  const formatTime = (timeStr?: string) => {
+    if (!timeStr) return "";
+    return timeStr;
   };
 
   const formatHeaderDate = () => {
@@ -336,90 +445,175 @@ export default function PublicCalendarPage() {
         </Card>
       </main>
 
-      {/* Read-only Event Details Modal */}
-      {selectedEvent && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-white rounded-xl max-w-md w-full border border-slate-200 shadow-xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-6 border-b border-slate-100">
-              <div className="flex justify-between items-start">
-                <div>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 mb-2">
-                    {info.visibility === "free_busy" ? "Khung giờ bận" : "Chi tiết cuộc họp"}
-                  </span>
-                  <h3 className="text-lg font-bold text-slate-900 leading-tight">
+      {/* Read-only Event Details Dialog */}
+      <Dialog open={!!selectedEvent} onOpenChange={(open) => !open && setSelectedEvent(null)}>
+        {selectedEvent && (
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <DialogTitle className="text-xl font-semibold mb-2">
                     {selectedEvent.title}
-                  </h3>
+                  </DialogTitle>
+                  <div className="flex items-center gap-2">
+                    {(() => {
+                      const typeStyle = getEventTypeStyle(selectedEvent.event_type);
+                      return (
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] shrink-0 font-medium px-2 py-0.5 border flex items-center gap-1 w-fit"
+                          style={{
+                            backgroundColor: `${typeStyle.color}15`,
+                            color: typeStyle.color,
+                            borderColor: `${typeStyle.color}35`,
+                          }}
+                        >
+                          <span>{typeStyle.emoji}</span>
+                          <span>{typeStyle.name}</span>
+                        </Badge>
+                      );
+                    })()}
+                    {selectedEvent.all_day && <Badge variant="outline">Cả ngày</Badge>}
+                  </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 -mt-1 -mr-1"
-                  onClick={() => setSelectedEvent(null)}
-                >
-                  &times;
-                </Button>
               </div>
-            </div>
+            </DialogHeader>
 
-            <div className="p-6 space-y-4">
-              <div className="flex items-start gap-3 text-slate-600 text-sm">
-                <Clock className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+            <div className="space-y-4 my-2">
+              {/* Description */}
+              {info.visibility === "full_details" && selectedEvent.description && (
                 <div>
-                  <span className="font-medium text-slate-800">Thời gian:</span>
-                  <p className="mt-0.5">
-                    {selectedEvent.start_date}{" "}
-                    {selectedEvent.start_time && `từ ${selectedEvent.start_time}`}
-                    {selectedEvent.end_time && ` - ${selectedEvent.end_time}`}
+                  <h4 className="font-medium mb-2 text-sm text-slate-800">Mô tả</h4>
+                  <p className="text-slate-600 text-sm whitespace-pre-wrap leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-100">
+                    {selectedEvent.description}
                   </p>
                 </div>
-              </div>
-
-              {info.visibility === "full_details" && (
-                <>
-                  {selectedEvent.location && (
-                    <div className="flex items-start gap-3 text-slate-600 text-sm">
-                      <MapPin className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                      <div>
-                        <span className="font-medium text-slate-800">Địa điểm / Phòng họp:</span>
-                        <p className="mt-0.5">{selectedEvent.location}</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {selectedEvent.meeting_link && (
-                    <div className="flex items-start gap-3 text-slate-600 text-sm">
-                      <Video className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                      <div>
-                        <span className="font-medium text-slate-800">Liên kết cuộc họp:</span>
-                        <p className="mt-0.5">
-                          <a
-                            href={selectedEvent.meeting_link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-primary hover:underline font-semibold"
-                          >
-                            Tham gia cuộc họp
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {selectedEvent.description && (
-                    <div className="flex items-start gap-3 text-slate-600 text-sm">
-                      <FileText className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                      <div>
-                        <span className="font-medium text-slate-800">Mô tả chi tiết:</span>
-                        <p className="mt-0.5 whitespace-pre-line bg-slate-50 p-2.5 rounded border border-slate-100 text-xs">
-                          {selectedEvent.description}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </>
               )}
 
+              {/* Date & Time Info */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Date */}
+                <div className="space-y-2">
+                  <h4 className="font-medium flex items-center gap-2 text-sm text-slate-800">
+                    <CalendarIcon className="w-4 h-4 text-slate-400" />
+                    Thời gian
+                  </h4>
+                  <div className="text-sm text-slate-600 space-y-1">
+                    <div>
+                      <span className="text-slate-400">Bắt đầu: </span>
+                      {formatDate(selectedEvent.start_date)}
+                      {!selectedEvent.all_day && selectedEvent.start_time && (
+                        <span className="ml-2 font-mono font-medium text-slate-700">
+                          {formatTime(selectedEvent.start_time)}
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="text-slate-400">Kết thúc: </span>
+                      {selectedEvent.end_date === selectedEvent.start_date
+                        ? "Cùng ngày"
+                        : formatDate(selectedEvent.end_date)}
+                      {!selectedEvent.all_day && selectedEvent.end_time && (
+                        <span className="ml-2 font-mono font-medium text-slate-700">
+                          {formatTime(selectedEvent.end_time)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Location & Links */}
+                <div className="space-y-2">
+                  <h4 className="font-medium flex items-center gap-2 text-sm text-slate-800">
+                    <MapPin className="w-4 h-4 text-slate-400" />
+                    Địa điểm & Liên kết
+                  </h4>
+                  <div className="text-sm text-slate-600 space-y-1">
+                    {selectedEvent.location && (
+                      <div>
+                        <span className="text-slate-400">Địa điểm: </span>
+                        <span className="text-slate-700 font-medium">{selectedEvent.location}</span>
+                      </div>
+                    )}
+                    {selectedEvent.meeting_link && (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-slate-400">Trực tuyến: </span>
+                        <a
+                          href={selectedEvent.meeting_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline font-semibold inline-flex items-center gap-1"
+                        >
+                          Link meeting
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    )}
+                    {!selectedEvent.location && !selectedEvent.meeting_link && (
+                      <span className="text-slate-400 italic">Chưa có thông tin địa điểm</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Organizer & Attendees */}
+              {info.visibility === "full_details" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                  {/* Organizer */}
+                  {(selectedEvent.organizer_name || selectedEvent.organizer_email) && (
+                    <div className="space-y-2">
+                      <h4 className="font-medium flex items-center gap-2 text-sm text-slate-800">
+                        <User className="w-4 h-4 text-slate-400" />
+                        Người tổ chức
+                      </h4>
+                      <div className="text-sm text-slate-600">
+                        <div className="font-medium text-slate-700">{selectedEvent.organizer_name || "Chưa có tên"}</div>
+                        <div className="text-xs text-slate-400">{selectedEvent.organizer_email}</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Attendees */}
+                  {(() => {
+                    let parsedAttendees: Array<{ name?: string; email: string }> = [];
+                    if (selectedEvent.attendees) {
+                      try {
+                        if (typeof selectedEvent.attendees === "string") {
+                          parsedAttendees = JSON.parse(selectedEvent.attendees);
+                        } else if (Array.isArray(selectedEvent.attendees)) {
+                          parsedAttendees = selectedEvent.attendees.map((att: any) => ({
+                            name: att.name || att.full_name,
+                            email: att.email
+                          }));
+                        }
+                      } catch (err) {
+                        console.error("Failed to parse attendees:", err);
+                      }
+                    }
+
+                    if (parsedAttendees.length === 0) return null;
+
+                    return (
+                      <div className="space-y-2">
+                        <h4 className="font-medium flex items-center gap-2 text-sm text-slate-800">
+                          <Users className="w-4 h-4 text-slate-400" />
+                          Người tham gia ({parsedAttendees.length})
+                        </h4>
+                        <div className="text-xs text-slate-600 space-y-1 max-h-24 overflow-y-auto pr-1">
+                          {parsedAttendees.map((att, idx) => (
+                            <div key={idx} className="flex items-center justify-between py-0.5 border-b border-slate-100/50 last:border-0">
+                              <span className="font-medium text-slate-700">{att.name || att.email}</span>
+                              {att.name && <span className="text-[10px] text-slate-400 ml-1">{att.email}</span>}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* Free Busy Warning */}
               {info.visibility === "free_busy" && (
                 <div className="bg-slate-50 border border-slate-200/50 p-3 rounded-lg flex items-start gap-2.5 text-xs text-slate-500">
                   <Info className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
@@ -430,19 +624,57 @@ export default function PublicCalendarPage() {
               )}
             </div>
 
-            <div className="bg-slate-50 px-6 py-4 flex justify-end border-t border-slate-100">
+            <DialogFooter className="flex justify-between items-center sm:justify-between w-full border-t border-slate-100 pt-4 bg-slate-50/50 px-6 py-4 -mx-6 -mb-6 rounded-b-xl flex-row gap-2">
+              {info.visibility === "full_details" && (
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-8 text-xs font-semibold px-4 flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700">
+                      <CalendarPlus className="w-4 h-4 text-slate-500" />
+                      Thêm vào lịch của tôi
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-48 p-1.5 z-[1100]" align="start">
+                    <div className="flex flex-col gap-0.5">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 justify-start text-xs font-medium px-2 py-1.5 text-slate-700 hover:bg-slate-50"
+                        asChild
+                      >
+                        <a
+                          href={getGoogleCalendarLink(selectedEvent)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 mr-2 text-slate-400" />
+                          Google Calendar
+                        </a>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 justify-start text-xs font-medium px-2 py-1.5 text-slate-700 hover:bg-slate-50"
+                        onClick={() => handleDownloadIcs(selectedEvent)}
+                      >
+                        <Download className="w-3.5 h-3.5 mr-2 text-slate-400" />
+                        Tải tệp iCal (.ics)
+                      </Button>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              )}
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setSelectedEvent(null)}
-                className="h-8 text-xs font-semibold px-4"
+                className="h-8 text-xs font-semibold px-4 border-slate-200 hover:bg-slate-50 ml-auto"
               >
                 Đóng
               </Button>
-            </div>
-          </div>
-        </div>
-      )}
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }
