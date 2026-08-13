@@ -398,6 +398,9 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
         description: "Không thể xóa lịch chia sẻ",
         variant: "destructive",
       });
+    }
+  };
+
   const loadPublicLink = async () => {
     try {
       const {
@@ -980,6 +983,4 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
       </DialogContent>
     </Dialog>
   );
-}
-}
 }
