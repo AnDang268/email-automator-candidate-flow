@@ -721,7 +721,7 @@ const EmailConfigPage = () => {
                                 smtp_from_name: e.target.value,
                               })
                             }
-                            placeholder="Kiên Thành Tín HR"
+                            placeholder="Kiên Thành Tín"
                           />
                         </div>
                       </div>
