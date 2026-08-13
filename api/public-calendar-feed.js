@@ -130,11 +130,23 @@ export default async function handler(req, res) {
       icsLines.push(`DTEND;${formatICSDate(adjustedEndDate, event.end_time, isAllDay)}`);
       icsLines.push(`SUMMARY:${escapeText(event.title)}`);
       
-      if (event.description) {
-        icsLines.push(`DESCRIPTION:${escapeText(event.description)}`);
+      let descriptionText = event.description || "";
+      if (event.meeting_link) {
+        if (descriptionText) {
+          descriptionText += `\n\nLink meeting: ${event.meeting_link}`;
+        } else {
+          descriptionText = `Link meeting: ${event.meeting_link}`;
+        }
+      }
+
+      if (descriptionText) {
+        icsLines.push(`DESCRIPTION:${escapeText(descriptionText)}`);
       }
       if (event.location) {
         icsLines.push(`LOCATION:${escapeText(event.location)}`);
+      }
+      if (event.meeting_link) {
+        icsLines.push(`URL:${event.meeting_link}`);
       }
       
       icsLines.push("END:VEVENT");

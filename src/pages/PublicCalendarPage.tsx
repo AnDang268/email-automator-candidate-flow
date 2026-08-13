@@ -14,7 +14,9 @@ import {
   FileText,
   User,
   Info,
-  AlertTriangle
+  AlertTriangle,
+  Video,
+  ExternalLink
 } from "lucide-react";
 import MonthView from "@/components/calendar/MonthView";
 import WeekView from "@/components/calendar/WeekView";
@@ -97,6 +99,7 @@ export default function PublicCalendarPage() {
           end_time: ev.end_time,
           all_day: ev.all_day,
           location: ev.location,
+          meeting_link: ev.meeting_link,
           event_type: ev.event_type || "meeting",
         }));
 
@@ -379,6 +382,26 @@ export default function PublicCalendarPage() {
                       <div>
                         <span className="font-medium text-slate-800">Địa điểm / Phòng họp:</span>
                         <p className="mt-0.5">{selectedEvent.location}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedEvent.meeting_link && (
+                    <div className="flex items-start gap-3 text-slate-600 text-sm">
+                      <Video className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+                      <div>
+                        <span className="font-medium text-slate-800">Liên kết cuộc họp:</span>
+                        <p className="mt-0.5">
+                          <a
+                            href={selectedEvent.meeting_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-primary hover:underline font-semibold"
+                          >
+                            Tham gia cuộc họp
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </p>
                       </div>
                     </div>
                   )}
