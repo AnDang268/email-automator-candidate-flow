@@ -46,6 +46,7 @@ import {
 } from "@/services/calendarEventService";
 import { InterviewSchedulingService } from "@/services/interviewSchedulingService";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 interface EventDetailDialogProps {
   open: boolean;
@@ -68,8 +69,66 @@ export default function EventDetailDialog({
   const [resendLoading, setResendLoading] = useState(false);
   const [sendToInterviewer, setSendToInterviewer] = useState(true);
   const [sendToCandidate, setSendToCandidate] = useState(false);
+  const [resendGeneralLoading, setResendGeneralLoading] = useState(false);
 
   if (!event) return null;
+
+  const handleResendGeneralEmail = async () => {
+    if (!event.attendees || event.attendees.length === 0) {
+      toast({
+        title: "Lỗi",
+        description: "Sự kiện này không có người nhận thông báo nào",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setResendGeneralLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const creatorId = user?.id || event.created_by;
+
+      const emails = event.attendees.map((a: any) => a.email).filter(Boolean);
+
+      if (emails.length === 0) {
+        toast({
+          title: "Lỗi",
+          description: "Danh sách người nhận không có email hợp lệ",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      await CalendarEventService.broadcastEvent(
+        event.id!,
+        {
+          title: event.title || "",
+          description: event.description,
+          start_time: event.start_time || "",
+          start_date: event.start_date,
+          creator_id: creatorId,
+        },
+        {
+          type: "CUSTOM",
+          recipients: emails,
+        }
+      );
+
+      toast({
+        title: "✅ Đã gửi lại email thông báo",
+        description: `Hệ thống đang gửi lại email mời họp / nhắc lịch cho ${emails.length} người nhận.`,
+      });
+    } catch (err) {
+      console.error("Error resending general email:", err);
+      toast({
+        title: "Lỗi",
+        description: "Không thể gửi lại email thông báo",
+        variant: "destructive",
+      });
+    } finally {
+      setResendGeneralLoading(false);
+    }
+  };
 
   // Check if this is an interview event with interview_schedule_id
   const isInterviewEvent =
@@ -408,6 +467,45 @@ export default function EventDetailDialog({
                       )}
                       Gửi email
                     </Button>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+
+            {/* Resend Email Button - For general events with attendees */}
+            {!isInterviewEvent && event.attendees && event.attendees.length > 0 && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="text-blue-600 border-blue-300 hover:bg-blue-50"
+                    disabled={resendGeneralLoading}
+                  >
+                    {resendGeneralLoading ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <Mail className="w-4 h-4 mr-2" />
+                    )}
+                    Nhắc lịch (Gửi lại email)
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      Gửi lại thông báo nhắc lịch họp
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Bạn có chắc chắn muốn gửi lại email thông báo mời tham gia và nhắc lịch họp cho tất cả {event.attendees.length} người nhận đã được thêm?
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Hủy</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleResendGeneralEmail}
+                      className="bg-blue-600 hover:bg-blue-700"
+                    >
+                      Gửi lại
+                    </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>

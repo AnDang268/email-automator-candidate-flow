@@ -88,23 +88,18 @@ export function AppSidebar() {
     <Sidebar className={isCollapsed ? "w-14" : "w-60"} collapsible="icon">
       <SidebarContent>
         {/* Logo Section */}
-        <div className="p-4 border-b bg-gradient-to-r from-primary/5 to-accent/5">
+        <div className="p-3.5 border-b bg-gradient-to-r from-primary/5 to-accent/5 flex items-center justify-center h-16">
           {!isCollapsed ? (
-            <div className="flex items-center space-x-3">
-              <img
-                src="/logo-ktt-do.png"
-                alt="Kiên Thành Tín Logo"
-                className="h-8 w-auto"
-              />
-              <span className="font-semibold text-lg text-primary">
-                {APP_INFO.SHORT_NAME}
-              </span>
-            </div>
+            <img
+              src="/logo-ktt-wide.png"
+              alt="Kiên Thành Tín Logo"
+              className="h-10 w-auto object-contain"
+            />
           ) : (
             <img
               src="/logo-ktt-do.png"
               alt="KTT Logo"
-              className="h-8 w-auto mx-auto"
+              className="h-8 w-8 object-contain rounded-md"
             />
           )}
         </div>
