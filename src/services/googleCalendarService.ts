@@ -206,9 +206,20 @@ export class GoogleCalendarService {
       }
 
       // Save OAuth tokens to app_config with user-specific keys
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      let user = null;
+      for (let i = 0; i < 3; i++) {
+        const { data: { user: currentUser } } = await supabase.auth.getUser();
+        if (currentUser) {
+          user = currentUser;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+
+      if (!user) {
+        throw new Error("Không tìm thấy phiên đăng nhập. Vui lòng đăng nhập lại trước khi kết nối lịch.");
+      }
+
       if (user) {
         const tokenExpiry = new Date(
           Date.now() + data.expires_in * 1000,
