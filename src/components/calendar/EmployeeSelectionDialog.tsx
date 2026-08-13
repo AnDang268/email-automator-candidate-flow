@@ -43,18 +43,13 @@ export function EmployeeSelectionDialog({
   const [loading, setLoading] = useState(false);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [searchTerm, setSearchTerm] = useState("");
+  const [showOnlySelected, setShowOnlySelected] = useState(false);
 
   // Load employees when dialog opens
   useEffect(() => {
     if (open) {
       loadEmployees();
-      // Reset or sync selection if needed (for now, we start fresh or sync from props)
-      // If we want to sync checking from passed emails, we need mapping from email -> id
-      // Since we don't have that map immediately, we'll just handle selection logic locally
-      // or we can pre-fetch if selectedEmails are provided.
-      // For simplicity, this dialog acts as a "Add Recipients" picker,
-      // but if the user wants to preserve selection, we would need more logic.
-      // Given the requirement "checkbox to get list", let's start fresh or simple.
+      setShowOnlySelected(selectedEmails.length > 0);
     }
   }, [open]);
 
@@ -86,14 +81,23 @@ export function EmployeeSelectionDialog({
     }
   };
 
-  const filteredEmployees = employees.filter(
-    (emp) =>
+  const filteredEmployees = employees.filter((emp) => {
+    const matchesSearch =
       emp.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (emp.email &&
         emp.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (emp.department &&
-        emp.department.toLowerCase().includes(searchTerm.toLowerCase())),
-  );
+        emp.department.toLowerCase().includes(searchTerm.toLowerCase()));
+
+    if (!matchesSearch) return false;
+
+    // Filter by selection status if toggled
+    if (showOnlySelected) {
+      return emp.email && selectedEmails.includes(emp.email);
+    }
+
+    return true;
+  });
 
   const handleToggle = (id: string) => {
     const newSet = new Set(checkedIds);
@@ -133,7 +137,7 @@ export function EmployeeSelectionDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center space-x-2 py-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 py-4">
           <div className="relative flex-1">
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
@@ -143,6 +147,32 @@ export function EmployeeSelectionDialog({
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
+          {selectedEmails.length > 0 && (
+            <div className="flex items-center space-x-1 bg-slate-100 border border-slate-200/60 p-1 rounded-xl shrink-0 h-9">
+              <Button
+                type="button"
+                variant={showOnlySelected ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setShowOnlySelected(true)}
+                className={`h-7 text-[11px] px-3 font-semibold rounded-lg transition-all ${
+                  showOnlySelected ? "bg-white text-slate-800 shadow-sm border border-slate-200/50 hover:bg-white" : "text-slate-500 hover:text-slate-800 hover:bg-slate-200/50"
+                }`}
+              >
+                Đã chọn ({selectedEmails.length})
+              </Button>
+              <Button
+                type="button"
+                variant={!showOnlySelected ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setShowOnlySelected(false)}
+                className={`h-7 text-[11px] px-3 font-semibold rounded-lg transition-all ${
+                  !showOnlySelected ? "bg-white text-slate-800 shadow-sm border border-slate-200/50 hover:bg-white" : "text-slate-500 hover:text-slate-800 hover:bg-slate-200/50"
+                }`}
+              >
+                Tất cả nhân viên
+              </Button>
+            </div>
+          )}
         </div>
 
         <div className="flex-1 min-h-[300px] border rounded-md overflow-hidden flex flex-col overflow-x-auto">
