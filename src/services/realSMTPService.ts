@@ -47,8 +47,17 @@ export class RealSMTPService {
       });
 
       // Use configured email backend API (Vercel /api in production, localhost:3001 in dev)
-      const backendUrl =
+      let backendUrl =
         import.meta.env.VITE_EMAIL_API_URL || "http://localhost:3001";
+
+      // Fallback for Vercel production hosting to relative path if not configured
+      if (
+        typeof window !== "undefined" &&
+        window.location.hostname !== "localhost" &&
+        (!import.meta.env.VITE_EMAIL_API_URL || import.meta.env.VITE_EMAIL_API_URL.includes("localhost"))
+      ) {
+        backendUrl = window.location.origin + "/api";
+      }
 
       const response = await fetch(`${backendUrl}/email`, {
         method: "POST",

@@ -27,12 +27,15 @@ import {
   ExternalLink,
   CalendarPlus,
   Download,
-  Users
+  Users,
+  Edit,
+  Trash
 } from "lucide-react";
 import MonthView from "@/components/calendar/MonthView";
 import WeekView from "@/components/calendar/WeekView";
 import DayView from "@/components/calendar/DayView";
-import { CalendarEvent } from "@/services/calendarEventService";
+import { CalendarEvent, CalendarEventService } from "@/services/calendarEventService";
+import CreateEventDialog from "@/components/calendar/CreateEventDialog";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getEventTypeStyle } from "@/utils/calendarHelpers";
@@ -67,7 +70,21 @@ export default function PublicCalendarPage() {
     endTime: "10:00",
     location: "Trực tuyến",
     description: "",
+    eventType: "meeting",
+    additionalEmails: "",
   });
+
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setCurrentUser(user);
+    });
+  }, []);
+
+  const isOwner = currentUser && info && currentUser.email === info.owner_email;
 
   // Load calendar info and events
   useEffect(() => {
@@ -102,48 +119,6 @@ export default function PublicCalendarPage() {
     fetchCalendarInfo();
   }, [token, toast]);
 
-  // Load events when date or view changes
-  useEffect(() => {
-    if (!token || !info) return;
-
-    const fetchEvents = async () => {
-      const { start_date, end_date } = getDateRangeForView();
-      try {
-        const { data, error } = await supabase.rpc("get_public_calendar_events", {
-          p_token: token,
-          p_start_date: start_date,
-          p_end_date: end_date,
-        });
-
-        if (error) throw error;
-
-        const mappedEvents: CalendarEvent[] = (data || []).map((ev: any) => ({
-          id: ev.id,
-          title: ev.title,
-          description: ev.description,
-          start_date: ev.start_date,
-          start_time: ev.start_time,
-          end_date: ev.end_date,
-          end_time: ev.end_time,
-          all_day: ev.all_day,
-          location: ev.location,
-          meeting_link: ev.meeting_link,
-          organizer_name: ev.organizer_name,
-          organizer_email: ev.organizer_email,
-          attendees: ev.attendees,
-          status: ev.status,
-          event_type: ev.event_type || "meeting",
-        }));
-
-        setEvents(mappedEvents);
-      } catch (err) {
-        console.error("Error loading public events:", err);
-      }
-    };
-
-    fetchEvents();
-  }, [token, info, view, currentDate]);
-
   const getDateRangeForView = (): { start_date: string; end_date: string } => {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
@@ -174,6 +149,47 @@ export default function PublicCalendarPage() {
     }
   };
 
+  const fetchEvents = async () => {
+    if (!token || !info) return;
+    const { start_date, end_date } = getDateRangeForView();
+    try {
+      const { data, error } = await supabase.rpc("get_public_calendar_events", {
+        p_token: token,
+        p_start_date: start_date,
+        p_end_date: end_date,
+      });
+
+      if (error) throw error;
+
+      const mappedEvents: CalendarEvent[] = (data || []).map((ev: any) => ({
+        id: ev.id,
+        title: ev.title,
+        description: ev.description,
+        start_date: ev.start_date,
+        start_time: ev.start_time,
+        end_date: ev.end_date,
+        end_time: ev.end_time,
+        all_day: ev.all_day,
+        location: ev.location,
+        meeting_link: ev.meeting_link,
+        organizer_name: ev.organizer_name,
+        organizer_email: ev.organizer_email,
+        attendees: ev.attendees,
+        status: ev.status,
+        event_type: ev.event_type || "meeting",
+      }));
+
+      setEvents(mappedEvents);
+    } catch (err) {
+      console.error("Error loading public events:", err);
+    }
+  };
+
+  // Load events when date or view changes
+  useEffect(() => {
+    fetchEvents();
+  }, [token, info, view, currentDate]);
+
   const handlePrev = () => {
     const newDate = new Date(currentDate);
     if (view === "month") {
@@ -202,8 +218,43 @@ export default function PublicCalendarPage() {
     setCurrentDate(new Date());
   };
 
+  const handleBookingClick = () => {
+    if (isOwner) {
+      setEditingEvent(null);
+      setCreateDialogOpen(true);
+    } else {
+      setBookingOpen(true);
+    }
+  };
+
   const handleEventClick = (event: CalendarEvent) => {
     setSelectedEvent(event);
+  };
+
+  const handleEditClick = (event: CalendarEvent) => {
+    setEditingEvent(event);
+    setCreateDialogOpen(true);
+    setSelectedEvent(null);
+  };
+
+  const handleDeleteClick = async (event: CalendarEvent) => {
+    if (confirm("Bạn có chắc chắn muốn xóa sự kiện này?")) {
+      const res = await CalendarEventService.deleteEvent(event.id!);
+      if (res.success) {
+        toast({
+          title: "Thành công",
+          description: "Sự kiện đã được xóa",
+        });
+        setSelectedEvent(null);
+        fetchEvents();
+      } else {
+        toast({
+          title: "Lỗi",
+          description: res.error || "Không thể xóa sự kiện",
+          variant: "destructive",
+        });
+      }
+    }
   };
 
   const handleBookingSubmit = async (e: React.FormEvent) => {
@@ -236,6 +287,19 @@ export default function PublicCalendarPage() {
         ? `${bookingForm.endTime}:00` 
         : bookingForm.endTime;
 
+      const additionalEmailsArray = bookingForm.additionalEmails
+        ? bookingForm.additionalEmails
+            .split(",")
+            .map((email) => email.trim())
+            .filter((email) => emailRegex.test(email))
+            .map((email) => ({
+              email,
+              name: email.split("@")[0],
+              role: "guest",
+              status: "pending",
+            }))
+        : [];
+
       const { data, error } = await supabase.rpc("create_public_booking_event", {
         p_token: token,
         p_title: bookingForm.title,
@@ -247,6 +311,8 @@ export default function PublicCalendarPage() {
         p_attendee_name: bookingForm.guestName,
         p_attendee_email: bookingForm.guestEmail,
         p_location: bookingForm.location,
+        p_event_type: bookingForm.eventType,
+        p_additional_attendees: additionalEmailsArray,
       });
 
       if (error) throw error;
@@ -255,7 +321,7 @@ export default function PublicCalendarPage() {
       if (res && res.success) {
         toast({
           title: "Thành công 🎉",
-          description: "Đặt lịch hẹn thành công! Sự kiện đã được thêm vào lịch làm việc.",
+          description: "Đặt lịch hẹn thành công! Email xác nhận đã được gửi đi.",
         });
         setBookingOpen(false);
         setBookingForm({
@@ -267,36 +333,11 @@ export default function PublicCalendarPage() {
           endTime: "10:00",
           location: "Trực tuyến",
           description: "",
+          eventType: "meeting",
+          additionalEmails: "",
         });
         // Reload events
-        if (token) {
-          const { start_date, end_date } = getDateRangeForView();
-          const { data: refreshedEvents, error: refreshError } = await supabase.rpc("get_public_calendar_events", {
-            p_token: token,
-            p_start_date: start_date,
-            p_end_date: end_date,
-          });
-          if (!refreshError && refreshedEvents) {
-            const mapped = (refreshedEvents || []).map((ev: any) => ({
-              id: ev.id,
-              title: ev.title,
-              description: ev.description,
-              start_date: ev.start_date,
-              start_time: ev.start_time,
-              end_date: ev.end_date,
-              end_time: ev.end_time,
-              all_day: ev.all_day,
-              location: ev.location,
-              meeting_link: ev.meeting_link,
-              organizer_name: ev.organizer_name,
-              organizer_email: ev.organizer_email,
-              attendees: ev.attendees,
-              status: ev.status,
-              event_type: ev.event_type || "meeting",
-            }));
-            setEvents(mapped);
-          }
-        }
+        fetchEvents();
       } else {
         toast({
           title: "Lỗi",
@@ -491,12 +532,12 @@ export default function PublicCalendarPage() {
           )}
           
           <Button
-            onClick={() => setBookingOpen(true)}
+            onClick={handleBookingClick}
             size="sm"
-            className="h-8 text-xs font-semibold px-3 flex items-center gap-1.5"
+            className="h-8 text-xs font-semibold px-3 flex items-center gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs"
           >
             <CalendarPlus className="w-4 h-4" />
-            Đặt lịch hẹn
+            {isOwner ? "Tạo sự kiện" : "Đặt lịch hẹn"}
           </Button>
         </div>
       </header>
@@ -766,44 +807,68 @@ export default function PublicCalendarPage() {
             </div>
 
             <DialogFooter className="flex justify-between items-center sm:justify-between w-full border-t border-slate-100 pt-4 bg-slate-50/50 px-6 py-4 -mx-6 -mb-6 rounded-b-xl flex-row gap-2">
-              {info.visibility === "full_details" && (
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-8 text-xs font-semibold px-4 flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700">
-                      <CalendarPlus className="w-4 h-4 text-slate-500" />
-                      Thêm vào lịch của tôi
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-48 p-1.5 z-[1100]" align="start">
-                    <div className="flex flex-col gap-0.5">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 justify-start text-xs font-medium px-2 py-1.5 text-slate-700 hover:bg-slate-50"
-                        asChild
-                      >
-                        <a
-                          href={getGoogleCalendarLink(selectedEvent)}
-                          target="_blank"
-                          rel="noopener noreferrer"
+              <div className="flex gap-2">
+                {info.visibility === "full_details" && (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" size="sm" className="h-8 text-xs font-semibold px-4 flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700">
+                        <CalendarPlus className="w-4 h-4 text-slate-500" />
+                        Thêm vào lịch của tôi
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-48 p-1.5 z-[1100]" align="start">
+                      <div className="flex flex-col gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 justify-start text-xs font-medium px-2 py-1.5 text-slate-700 hover:bg-slate-50"
+                          asChild
                         >
-                          <ExternalLink className="w-3.5 h-3.5 mr-2 text-slate-400" />
-                          Google Calendar
-                        </a>
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 justify-start text-xs font-medium px-2 py-1.5 text-slate-700 hover:bg-slate-50"
-                        onClick={() => handleDownloadIcs(selectedEvent)}
-                      >
-                        <Download className="w-3.5 h-3.5 mr-2 text-slate-400" />
-                        Tải tệp iCal (.ics)
-                      </Button>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              )}
+                          <a
+                            href={getGoogleCalendarLink(selectedEvent)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5 mr-2 text-slate-400" />
+                            Google Calendar
+                          </a>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 justify-start text-xs font-medium px-2 py-1.5 text-slate-700 hover:bg-slate-50"
+                          onClick={() => handleDownloadIcs(selectedEvent)}
+                        >
+                          <Download className="w-3.5 h-3.5 mr-2 text-slate-400" />
+                          Tải tệp iCal (.ics)
+                        </Button>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                )}
+                {isOwner && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleEditClick(selectedEvent)}
+                      className="h-8 text-xs font-semibold px-3 flex items-center gap-1 border-slate-200 text-slate-700 hover:bg-slate-50"
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                      Sửa
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => handleDeleteClick(selectedEvent)}
+                      className="h-8 text-xs font-semibold px-3 flex items-center gap-1"
+                    >
+                      <Trash className="w-3.5 h-3.5" />
+                      Xóa
+                    </Button>
+                  </>
+                )}
+              </div>
               <Button
                 variant="outline"
                 size="sm"
@@ -819,7 +884,7 @@ export default function PublicCalendarPage() {
 
       {/* Public Booking Dialog */}
       <Dialog open={bookingOpen} onOpenChange={setBookingOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold text-slate-900">
               Đặt lịch hẹn với {info.owner_name}
@@ -830,8 +895,8 @@ export default function PublicCalendarPage() {
           </DialogHeader>
 
           <form onSubmit={handleBookingSubmit} className="space-y-4 py-2">
-            {/* Guest Name & Email */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Guest Name */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Họ và tên của bạn *</label>
                 <input
@@ -843,6 +908,8 @@ export default function PublicCalendarPage() {
                   className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
                 />
               </div>
+
+              {/* Guest Email */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Email của bạn *</label>
                 <input
@@ -854,23 +921,37 @@ export default function PublicCalendarPage() {
                   className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
                 />
               </div>
-            </div>
 
-            {/* Title */}
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Tiêu đề cuộc gặp *</label>
-              <input
-                type="text"
-                required
-                placeholder="Ví dụ: Trao đổi công việc, Phỏng vấn..."
-                value={bookingForm.title}
-                onChange={(e) => setBookingForm({ ...bookingForm, title: e.target.value })}
-                className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
-              />
-            </div>
+              {/* Title */}
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Tiêu đề cuộc gặp *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ví dụ: Trao đổi công việc, Phỏng vấn..."
+                  value={bookingForm.title}
+                  onChange={(e) => setBookingForm({ ...bookingForm, title: e.target.value })}
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                />
+              </div>
 
-            {/* Date & Location */}
-            <div className="grid grid-cols-2 gap-3">
+              {/* Event Type */}
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Loại cuộc họp *</label>
+                <select
+                  required
+                  value={bookingForm.eventType}
+                  onChange={(e) => setBookingForm({ ...bookingForm, eventType: e.target.value })}
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                >
+                  <option value="meeting">Cuộc họp (Meeting)</option>
+                  <option value="interview">Phỏng vấn (Interview)</option>
+                  <option value="training">Đào tạo (Training)</option>
+                  <option value="event">Sự kiện (Event)</option>
+                </select>
+              </div>
+
+              {/* Date */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Ngày hẹn *</label>
                 <input
@@ -881,6 +962,8 @@ export default function PublicCalendarPage() {
                   className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
                 />
               </div>
+
+              {/* Location */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Địa điểm / Nền tảng</label>
                 <input
@@ -891,10 +974,8 @@ export default function PublicCalendarPage() {
                   className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
                 />
               </div>
-            </div>
 
-            {/* Start Time & End Time */}
-            <div className="grid grid-cols-2 gap-3">
+              {/* Start Time */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Giờ bắt đầu *</label>
                 <select
@@ -911,6 +992,8 @@ export default function PublicCalendarPage() {
                   })}
                 </select>
               </div>
+
+              {/* End Time */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Giờ kết thúc *</label>
                 <select
@@ -927,6 +1010,21 @@ export default function PublicCalendarPage() {
                   })}
                 </select>
               </div>
+            </div>
+
+            {/* Additional Invitees */}
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700">Thêm email khách mời tham gia (phân cách bằng dấu phẩy)</label>
+              <input
+                type="text"
+                placeholder="partner@company.com, colleague@company.com"
+                value={bookingForm.additionalEmails}
+                onChange={(e) => setBookingForm({ ...bookingForm, additionalEmails: e.target.value })}
+                className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+              />
+              <p className="text-[10px] text-slate-400">
+                Các email này sẽ được mời tham gia sự kiện và nhận được email thông báo chi tiết cuộc họp.
+              </p>
             </div>
 
             {/* Description */}
@@ -962,6 +1060,23 @@ export default function PublicCalendarPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Create Event Dialog (Owner Only) */}
+      {isOwner && (
+        <CreateEventDialog
+          open={createDialogOpen}
+          onOpenChange={(open) => {
+            setCreateDialogOpen(open);
+            if (!open) {
+              setEditingEvent(null);
+            }
+          }}
+          onEventCreated={() => {
+            fetchEvents();
+          }}
+          initialEvent={editingEvent || undefined}
+        />
+      )}
     </div>
   );
 }
