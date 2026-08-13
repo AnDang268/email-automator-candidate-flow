@@ -131,6 +131,18 @@ export default function CreateEventDialog({
         ...formData,
         ...initialEvent,
       });
+
+      // Restore notificationType and selectedRecipients from attendees
+      if (initialEvent.attendees && initialEvent.attendees.length > 0) {
+        const emails = initialEvent.attendees
+          .map((a: any) => typeof a === "string" ? a : a?.email)
+          .filter(Boolean);
+        setSelectedRecipients(emails);
+        setNotificationType("CUSTOM");
+      } else {
+        setSelectedRecipients([]);
+        setNotificationType("NONE");
+      }
     } else if (!open) {
       // Reset form when dialog closes
       setFormData({
@@ -146,6 +158,8 @@ export default function CreateEventDialog({
         meeting_link: "",
         meeting_room_id: undefined,
       });
+      setSelectedRecipients([]);
+      setNotificationType("NONE");
     }
   }, [initialEvent, open]);
 
@@ -216,18 +230,28 @@ export default function CreateEventDialog({
       // Create or update event
       const isEditing = initialEvent?.id;
 
+      // Save selected custom recipients to event attendees
+      const attendees = notificationType === "CUSTOM"
+        ? selectedRecipients.map((email) => ({ email, status: "pending" }))
+        : [];
+
+      const submissionData = {
+        ...formData,
+        attendees,
+      };
+
       console.log("📝 Submitting event:", {
         isEditing,
         eventId: initialEvent?.id,
-        formData,
+        submissionData,
       });
 
       const result = isEditing
         ? await CalendarEventService.updateEvent(
             initialEvent.id!,
-            formData as CalendarEvent,
+            submissionData as CalendarEvent,
           )
-        : await CalendarEventService.createEvent(formData as CalendarEvent);
+        : await CalendarEventService.createEvent(submissionData as CalendarEvent);
 
       // Handle Broadcast Notification
       if (result.success && result.data && notificationType !== "NONE") {
