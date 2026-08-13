@@ -213,7 +213,9 @@ export function CalendarSharingDialog({
         status: "active",
       }));
 
-      const { error } = await supabase.from("calendar_shares").insert(sharesToInsert);
+      const { error } = await supabase
+        .from("calendar_shares")
+        .upsert(sharesToInsert, { onConflict: "calendar_owner_id,shared_with_user_id" });
 
       if (error) throw error;
 
