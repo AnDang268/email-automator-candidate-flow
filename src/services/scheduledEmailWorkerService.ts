@@ -567,6 +567,74 @@ class ScheduledEmailWorkerService {
         scheduled_time: scheduledEmail.scheduled_send_time,
       });
 
+      // Generate iCalendar invitation if it is a calendar event
+      let attachments = undefined;
+      if (scheduledEmail.entity_type === "calendar_event" && scheduledEmail.entity_id) {
+        try {
+          const { data: event } = await supabase
+            .from("calendar_events")
+            .select("*")
+            .eq("id", scheduledEmail.entity_id)
+            .single();
+
+          if (event) {
+            const formatIcsDate = (dateStr: string, timeStr?: string) => {
+              const cleanDate = dateStr.replace(/-/g, "");
+              if (timeStr) {
+                const cleanTime = timeStr.replace(/:/g, "") + "00";
+                return `${cleanDate}T${cleanTime}`;
+              }
+              return cleanDate;
+            };
+
+            const dtstart = formatIcsDate(event.start_date, event.start_time);
+            const dtend = formatIcsDate(event.end_date || event.start_date, event.end_time || event.start_time);
+            const dtstamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+            
+            const icsLines = [
+              "BEGIN:VCALENDAR",
+              "VERSION:2.0",
+              "PRODID:-//Kien Thanh Tin//Calendar Invites//EN",
+              "CALSCALE:GREGORIAN",
+              "METHOD:REQUEST",
+              "BEGIN:VEVENT",
+              `UID:${event.id}`,
+              `DTSTAMP:${dtstamp}`,
+              `DTSTART:${dtstart}`,
+              `DTEND:${dtend}`,
+              `SUMMARY:${event.title || "Sự kiện"}`,
+              `DESCRIPTION:${(event.description || "").replace(/\n/g, "\\n")}`,
+            ];
+
+            if (event.location) {
+              icsLines.push(`LOCATION:${event.location}`);
+            }
+
+            if (event.meeting_link) {
+              icsLines.push(`URL:${event.meeting_link}`);
+            }
+
+            icsLines.push("END:VEVENT");
+            icsLines.push("END:VCALENDAR");
+
+            const icsContent = icsLines.join("\r\n");
+            const base64Content = btoa(unescape(encodeURIComponent(icsContent)));
+            
+            attachments = [
+              {
+                filename: "invite.ics",
+                content: base64Content,
+                contentType: "text/calendar; method=REQUEST; name=\"invite.ics\"",
+              },
+            ];
+            
+            this.log("info", "Created .ics iCalendar attachment for invite");
+          }
+        } catch (icsError) {
+          console.error("❌ Failed to generate iCalendar invitation:", icsError);
+        }
+      }
+
       // Send email using UnifiedEmailService (templated or raw)
       let result;
       if (scheduledEmail.template_code) {
@@ -574,6 +642,8 @@ class ScheduledEmailWorkerService {
           to: scheduledEmail.recipient_email,
           candidateName: scheduledEmail.recipient_name,
           templateCode: scheduledEmail.template_code,
+          senderEmail: scheduledEmail.sender_email || undefined,
+          attachments,
           variables: scheduledEmail.template_variables || {},
         });
       } else {
@@ -583,6 +653,8 @@ class ScheduledEmailWorkerService {
             to: scheduledEmail.recipient_email,
             candidateName: scheduledEmail.recipient_name || "Nhân viên",
             templateCode: "TEMPLATE_CUSTOM_NOTIFICATION",
+            senderEmail: scheduledEmail.sender_email || undefined,
+            attachments,
             variables: {
               subject: scheduledEmail.subject || "Thông báo sự kiện",
               content: plaintext || scheduledEmail.subject || "Thông báo sự kiện",
@@ -600,6 +672,8 @@ class ScheduledEmailWorkerService {
             subject: scheduledEmail.subject || "Thông báo sự kiện",
             htmlContent: scheduledEmail.body_html || "",
             textContent: scheduledEmail.body_text || scheduledEmail.subject || "Thông báo sự kiện",
+            senderEmail: scheduledEmail.sender_email || undefined,
+            attachments,
           });
         }
       }

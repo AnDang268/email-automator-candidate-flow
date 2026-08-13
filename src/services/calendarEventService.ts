@@ -786,7 +786,11 @@ export class CalendarEventService {
     event: CalendarEvent,
   ): Promise<void> {
     try {
-      if (!event.google_calendar_id) return;
+      if (!event.google_calendar_id) {
+        // Fallback: if not synced to Google Calendar yet, try syncing now
+        await this.syncToGoogleCalendar(event);
+        return;
+      }
 
       console.log("🔄 Syncing update to Google Calendar:", event.title);
 

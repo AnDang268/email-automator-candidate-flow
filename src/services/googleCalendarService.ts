@@ -500,7 +500,7 @@ export class GoogleCalendarService {
       }
 
       const response = await fetch(
-        "https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1",
+        "https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1&sendUpdates=all",
         {
           method: "POST",
           headers: {
@@ -570,7 +570,7 @@ export class GoogleCalendarService {
       }
 
       const response = await fetch(
-        `https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`,
+        `https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}?sendUpdates=all`,
         {
           method: "PATCH",
           headers: {
