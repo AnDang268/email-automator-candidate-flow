@@ -209,12 +209,12 @@ class ScheduledEmailWorkerService {
         supabase
           .from("notification_queue")
           .select("*", { count: "exact", head: true })
-          .eq("notification_type", "SCHEDULED_CANDIDATE_EMAIL"),
+          .or("notification_type.eq.SCHEDULED_CANDIDATE_EMAIL,entity_type.eq.calendar_event"),
         supabase
           .from("notification_queue")
           .select("*", { count: "exact", head: true })
-          .eq("notification_type", "SCHEDULED_CANDIDATE_EMAIL")
-          .eq("status", "PENDING"),
+          .eq("status", "PENDING")
+          .or("notification_type.eq.SCHEDULED_CANDIDATE_EMAIL,entity_type.eq.calendar_event"),
       ]);
 
       const total =
@@ -303,15 +303,20 @@ class ScheduledEmailWorkerService {
             event: "INSERT",
             schema: "public",
             table: "notification_queue",
-            filter: "notification_type=eq.SCHEDULED_CANDIDATE_EMAIL",
           },
           (payload) => {
-            this.log(
-              "success",
-              "📨 New email detected via realtime!",
-              payload.new,
-            );
-            this.scheduleEmailWithTimeout(payload.new as any);
+            const newItem = payload.new as any;
+            if (
+              newItem.notification_type === "SCHEDULED_CANDIDATE_EMAIL" ||
+              newItem.entity_type === "calendar_event"
+            ) {
+              this.log(
+                "success",
+                "📨 New email detected via realtime!",
+                payload.new,
+              );
+              this.scheduleEmailWithTimeout(payload.new as any);
+            }
           },
         )
         .subscribe((status, err) => {
@@ -351,11 +356,11 @@ class ScheduledEmailWorkerService {
   private async scheduleExistingEmails(): Promise<void> {
     try {
       const { data: pendingEmails } = await supabase
-        .from("notification_queue")
-        .select("*")
-        .eq("notification_type", "SCHEDULED_CANDIDATE_EMAIL")
-        .eq("status", "PENDING")
-        .order("scheduled_send_time", { ascending: true });
+          .from("notification_queue")
+          .select("*")
+          .eq("status", "PENDING")
+          .or("notification_type.eq.SCHEDULED_CANDIDATE_EMAIL,entity_type.eq.calendar_event")
+          .order("scheduled_send_time", { ascending: true });
 
       if (pendingEmails && pendingEmails.length > 0) {
         this.log(
@@ -490,9 +495,9 @@ class ScheduledEmailWorkerService {
       const result = await supabase
         .from("notification_queue")
         .select("*")
-        .eq("notification_type", "SCHEDULED_CANDIDATE_EMAIL")
         .eq("status", "PENDING")
         .lte("scheduled_send_time", new Date().toISOString())
+        .or("notification_type.eq.SCHEDULED_CANDIDATE_EMAIL,entity_type.eq.calendar_event")
         .or(
           `retry_count.is.null,retry_count.lt.${this.config.maxRetriesPerEmail}`,
         )
