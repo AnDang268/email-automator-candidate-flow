@@ -498,9 +498,6 @@ class ScheduledEmailWorkerService {
         .eq("status", "PENDING")
         .lte("scheduled_send_time", new Date().toISOString())
         .or("notification_type.eq.SCHEDULED_CANDIDATE_EMAIL,entity_type.eq.calendar_event")
-        .or(
-          `retry_count.is.null,retry_count.lt.${this.config.maxRetriesPerEmail}`,
-        )
         .order("priority", { ascending: true })
         .order("scheduled_send_time", { ascending: true })
         .limit(this.config.batchSize);
@@ -510,7 +507,12 @@ class ScheduledEmailWorkerService {
         throw result.error;
       }
 
-      const dueEmails = result.data || [];
+      // Filter by retry count in-memory to prevent duplicate .or() query syntax error
+      const dueEmails = (result.data || []).filter((email: any) => 
+        email.retry_count === null || 
+        email.retry_count === undefined || 
+        email.retry_count < this.config.maxRetriesPerEmail
+      );
 
       if (dueEmails.length === 0) {
         this.log("info", "No emails due to be sent");
