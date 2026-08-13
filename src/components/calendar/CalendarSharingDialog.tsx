@@ -394,8 +394,8 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="max-w-4xl h-[700px] max-h-[90vh] overflow-hidden flex flex-col p-6">
+        <DialogHeader className="pb-2 border-b flex-shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <Share2 className="h-5 w-5" />
             Chia sẻ lịch
@@ -405,7 +405,8 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="share" className="w-full">
+        <div className="flex-1 overflow-y-auto py-4 pr-2 min-h-0">
+          <Tabs defaultValue="share" className="w-full">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="share">
               <UserPlus className="h-4 w-4 mr-2" />
@@ -643,9 +644,10 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
               </Table>
             )}
           </TabsContent>
-        </Tabs>
+          </Tabs>
+        </div>
 
-        <DialogFooter>
+        <DialogFooter className="pt-4 border-t flex-shrink-0 mt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Đóng
           </Button>

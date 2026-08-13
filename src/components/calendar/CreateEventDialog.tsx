@@ -291,8 +291,8 @@ export default function CreateEventDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-[500px] h-[650px] overflow-hidden flex flex-col">
-          <DialogHeader>
+        <DialogContent className="sm:max-w-[650px] h-[750px] max-h-[90vh] overflow-hidden flex flex-col p-6">
+          <DialogHeader className="pb-2 border-b flex-shrink-0">
             <DialogTitle>
               {initialEvent?.id ? "Sửa sự kiện" : "Tạo sự kiện mới"}
             </DialogTitle>
@@ -301,7 +301,8 @@ export default function CreateEventDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden min-h-0">
+            <div className="flex-1 overflow-y-auto py-4 pr-2 space-y-4">
             {/* Title */}
             <div className="space-y-2">
               <Label htmlFor="title">
@@ -560,7 +561,9 @@ export default function CreateEventDialog({
               )}
             </div>
 
-            <DialogFooter>
+            </div>
+
+            <DialogFooter className="pt-4 border-t flex-shrink-0 mt-2">
               <Button
                 type="button"
                 variant="outline"
