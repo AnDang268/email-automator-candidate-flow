@@ -97,7 +97,7 @@ export function CalendarSharingDialog({
   const [loadingShares, setLoadingShares] = useState(false);
 
   // Share form state
-  const [selectedUser, setSelectedUser] = useState<string>("");
+  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [userSearchOpen, setUserSearchOpen] = useState(false);
   const [canView, setCanView] = useState(true);
   const [canEdit, setCanEdit] = useState(false);
@@ -171,14 +171,11 @@ export function CalendarSharingDialog({
       });
     } finally {
       setLoadingShares(false);
-    }
-  };
-
-  const handleShareCalendar = async () => {
-    if (!selectedUser) {
+    const handleShareCalendar = async () => {
+    if (selectedUsers.length === 0) {
       toast({
         title: "Lỗi",
-        description: "Vui lòng chọn người dùng",
+        description: "Vui lòng chọn ít nhất một người dùng",
         variant: "destructive",
       });
       return;
@@ -191,70 +188,88 @@ export function CalendarSharingDialog({
       } = await supabase.auth.getUser();
       if (!user) throw new Error("User not authenticated");
 
-      const { error } = await supabase.from("calendar_shares").insert({
+      // Filter out users already shared with to prevent unique key violation (23505)
+      const existingSharedUserIds = myShares.map((s) => s.shared_with_user_id);
+      const newUsersToShare = selectedUsers.filter((id) => !existingSharedUserIds.includes(id));
+
+      if (newUsersToShare.length === 0) {
+        toast({
+          title: "Thông báo",
+          description: "Tất cả người dùng được chọn đã được chia sẻ lịch từ trước",
+          variant: "destructive",
+        });
+        setLoading(false);
+        return;
+      }
+
+      const sharesToInsert = newUsersToShare.map((userId) => ({
         calendar_owner_id: user.id,
-        shared_with_user_id: selectedUser,
+        shared_with_user_id: userId,
         can_view: canView,
         can_edit: canEdit,
         can_delete: canDelete,
         notes: shareNotes || null,
         shared_by: user.id,
         status: "active",
-      });
+      }));
+
+      const { error } = await supabase.from("calendar_shares").insert(sharesToInsert);
 
       if (error) throw error;
 
-      // Send email notification if enabled
+      // Send email notifications if enabled
       if (sendEmailNotification) {
-        const selectedUserInfo = availableUsers.find(
-          (u) => u.id === selectedUser,
-        );
-        if (selectedUserInfo) {
-          try {
-            // Get current user info
-            const { data: currentUserProfile } = await supabase
-              .from("profiles")
-              .select("full_name, email")
-              .eq("id", user.id)
-              .single();
+        try {
+          // Get current user info
+          const { data: currentUserProfile } = await supabase
+            .from("profiles")
+            .select("full_name, email")
+            .eq("id", user.id)
+            .single();
 
-            const ownerName = currentUserProfile?.full_name || "Người dùng";
+          const ownerName = currentUserProfile?.full_name || "Người dùng";
 
-            // Build permission text
-            const permissions = [];
-            if (canView) permissions.push("Xem lịch");
-            if (canEdit) permissions.push("Sửa sự kiện");
-            if (canDelete) permissions.push("Xóa sự kiện");
-            const permissionText = permissions.join(", ");
+          // Build permission text
+          const permissions = [];
+          if (canView) permissions.push("Xem lịch");
+          if (canEdit) permissions.push("Sửa sự kiện");
+          if (canDelete) permissions.push("Xóa sự kiện");
+          const permissionText = permissions.join(", ");
 
-            // Send email
-            const emailResult = await UnifiedEmailService.sendEmail({
-              to: selectedUserInfo.email,
-              subject: `${ownerName} đã chia sẻ lịch với bạn`,
-              htmlContent: `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                  <h2>🗓️ Lịch được chia sẻ</h2>
-                  <p>Xin chào <strong>${selectedUserInfo.full_name}</strong>,</p>
-                  <p><strong>${ownerName}</strong> đã chia sẻ lịch với bạn trong hệ thống HR.</p>
+          // Send emails in parallel
+          await Promise.allSettled(
+            newUsersToShare.map(async (userId) => {
+              const selectedUserInfo = availableUsers.find((u) => u.id === userId);
+              if (!selectedUserInfo) return;
 
-                  <div style="background-color: #f5f5f5; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                    <h3 style="margin-top: 0;">📋 Chi tiết quyền truy cập</h3>
-                    <ul style="list-style: none; padding: 0;">
-                      <li>• Quyền: <strong>${permissionText}</strong></li>
-                      ${shareNotes ? `<li>• Ghi chú: ${shareNotes}</li>` : ""}
-                    </ul>
-                  </div>
+              try {
+                await UnifiedEmailService.sendEmail({
+                  to: selectedUserInfo.email,
+                  subject: `${ownerName} đã chia sẻ lịch với bạn`,
+                  htmlContent: `
+                    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                      <h2>🗓️ Lịch được chia sẻ</h2>
+                      <p>Xin chào <strong>${selectedUserInfo.full_name}</strong>,</p>
+                      <p><strong>${ownerName}</strong> đã chia sẻ lịch với bạn trong hệ thống HR.</p>
 
-                  <p>Bạn có thể xem lịch được chia sẻ trong mục <strong>Calendar > Nhận chia sẻ</strong>.</p>
+                      <div style="background-color: #f5f5f5; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                        <h3 style="margin-top: 0;">📋 Chi tiết quyền truy cập</h3>
+                        <ul style="list-style: none; padding: 0;">
+                          <li>• Quyền: <strong>${permissionText}</strong></li>
+                          ${shareNotes ? `<li>• Ghi chú: ${shareNotes}</li>` : ""}
+                        </ul>
+                      </div>
 
-                  <hr style="margin: 30px 0; border: none; border-top: 1px solid #e5e7eb;"/>
-                  <p style="font-size: 12px; color: #6b7280;">
-                    Email này được gửi tự động từ hệ thống HR.<br/>
-                    Nếu bạn không mong đợi email này, vui lòng liên hệ quản trị viên.
-                  </p>
-                </div>
-              `,
-              textContent: `
+                      <p>Bạn có thể xem lịch được chia sẻ trong mục <strong>Calendar > Nhận chia sẻ</strong>.</p>
+
+                      <hr style="margin: 30px 0; border: none; border-top: 1px solid #e5e7eb;"/>
+                      <p style="font-size: 12px; color: #6b7280;">
+                        Email này được gửi tự động từ hệ thống HR.<br/>
+                        Nếu bạn không mong đợi email này, vui lòng liên hệ quản trị viên.
+                      </p>
+                    </div>
+                  `,
+                  textContent: `
 ${ownerName} đã chia sẻ lịch với bạn
 
 Xin chào ${selectedUserInfo.full_name},
@@ -266,39 +281,27 @@ Chi tiết quyền truy cập:
 ${shareNotes ? `- Ghi chú: ${shareNotes}` : ""}
 
 Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia sẻ.
-              `.trim(),
-            });
-
-            if (emailResult.success) {
-              console.log(
-                "✅ Share notification email sent to:",
-                selectedUserInfo.email,
-              );
-            } else {
-              console.warn(
-                "⚠️ Failed to send share notification:",
-                emailResult.message,
-              );
-            }
-          } catch (emailError) {
-            console.error(
-              "Error sending share notification email:",
-              emailError,
-            );
-            // Don't fail the share if email fails
-          }
+                  `.trim(),
+                });
+              } catch (emailError) {
+                console.error(`Error sending email to ${selectedUserInfo.email}:`, emailError);
+              }
+            })
+          );
+        } catch (emailErr) {
+          console.error("Error setting up share notification emails:", emailErr);
         }
       }
 
       toast({
         title: "Thành công",
         description: sendEmailNotification
-          ? "Đã chia sẻ lịch và gửi email thông báo"
-          : "Đã chia sẻ lịch thành công",
+          ? `Đã chia sẻ lịch cho ${newUsersToShare.length} người và gửi email thông báo`
+          : `Đã chia sẻ lịch cho ${newUsersToShare.length} người thành công`,
       });
 
       // Reset form
-      setSelectedUser("");
+      setSelectedUsers([]);
       setCanView(true);
       setCanEdit(false);
       setCanDelete(false);
@@ -448,11 +451,8 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
                       aria-expanded={userSearchOpen}
                       className="w-full justify-between font-normal h-10 border-slate-200"
                     >
-                      {selectedUser
-                        ? (() => {
-                            const u = availableUsers.find((user) => user.id === selectedUser);
-                            return u ? `${u.full_name} (${u.email})` : "Chọn người dùng...";
-                          })()
+                      {selectedUsers.length > 0
+                        ? `Đã chọn ${selectedUsers.length} người dùng`
                         : "Chọn người dùng..."}
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -463,45 +463,72 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
                       <CommandList className="max-h-[300px]">
                         <CommandEmpty>Không tìm thấy người dùng nào</CommandEmpty>
                         <CommandGroup>
-                          {availableUsers.map((user) => (
-                            <CommandItem
-                              key={user.id}
-                              value={`${user.full_name} ${user.email} ${user.id}`.toLowerCase()}
-                              onSelect={() => {
-                                setSelectedUser(user.id);
-                                setUserSearchOpen(false);
-                              }}
-                              onPointerDown={(e) => {
-                                // Prevent default to stop event propagation/focus steal
-                                e.preventDefault();
-                                setSelectedUser(user.id);
-                                setUserSearchOpen(false);
-                              }}
-                              onClick={() => {
-                                setSelectedUser(user.id);
-                                setUserSearchOpen(false);
-                              }}
-                              className="aria-selected:bg-primary aria-selected:text-primary-foreground focus:bg-primary focus:text-primary-foreground cursor-pointer flex items-center px-2 py-2"
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4 shrink-0",
-                                  selectedUser === user.id
-                                    ? "opacity-100"
-                                    : "opacity-0"
-                                )}
-                              />
-                              <div className="flex flex-col">
-                                <span className="font-medium text-slate-800 dark:text-slate-100 group-aria-selected:text-primary-foreground">{user.full_name}</span>
-                                <span className="text-xs text-slate-400 dark:text-slate-500 group-aria-selected:text-primary-foreground/80">{user.email}</span>
-                              </div>
-                            </CommandItem>
-                          ))}
+                          {availableUsers.map((user) => {
+                            const isSelected = selectedUsers.includes(user.id);
+                            return (
+                              <CommandItem
+                                key={user.id}
+                                value={`${user.full_name} ${user.email} ${user.id}`.toLowerCase()}
+                                onSelect={() => {
+                                  if (isSelected) {
+                                    setSelectedUsers(selectedUsers.filter((id) => id !== user.id));
+                                  } else {
+                                    setSelectedUsers([...selectedUsers, user.id]);
+                                  }
+                                }}
+                                onPointerDown={(e) => {
+                                  e.preventDefault();
+                                  if (isSelected) {
+                                    setSelectedUsers(selectedUsers.filter((id) => id !== user.id));
+                                  } else {
+                                    setSelectedUsers([...selectedUsers, user.id]);
+                                  }
+                                }}
+                                className="aria-selected:bg-primary aria-selected:text-primary-foreground focus:bg-primary focus:text-primary-foreground cursor-pointer flex items-center px-2 py-2"
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4 shrink-0",
+                                    isSelected ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                <div className="flex flex-col">
+                                  <span className="font-medium text-slate-800 dark:text-slate-100 group-aria-selected:text-primary-foreground">{user.full_name}</span>
+                                  <span className="text-xs text-slate-400 dark:text-slate-500 group-aria-selected:text-primary-foreground/80">{user.email}</span>
+                                </div>
+                              </CommandItem>
+                            );
+                          })}
                         </CommandGroup>
                       </CommandList>
                     </Command>
                   </PopoverContent>
                 </Popover>
+
+                {/* Display selected users as badges */}
+                {selectedUsers.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-2 max-h-32 overflow-y-auto p-1.5 bg-slate-50 border border-dashed border-slate-200 rounded-lg">
+                    {selectedUsers.map((userId) => {
+                      const u = availableUsers.find((user) => user.id === userId);
+                      if (!u) return null;
+                      return (
+                        <Badge
+                          key={userId}
+                          variant="secondary"
+                          className="flex items-center gap-1 px-2 py-0.5 text-[11px] bg-white shadow-sm border border-slate-200/60 rounded-md font-normal"
+                        >
+                          <span>{u.full_name}</span>
+                          <span
+                            className="text-slate-400 hover:text-red-500 cursor-pointer font-bold ml-1 text-xs"
+                            onClick={() => setSelectedUsers(selectedUsers.filter((id) => id !== userId))}
+                          >
+                            ×
+                          </span>
+                        </Badge>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-3">
@@ -585,13 +612,13 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
 
               <Button
                 onClick={handleShareCalendar}
-                disabled={loading || !selectedUser}
+                disabled={loading || selectedUsers.length === 0}
                 className="w-full"
               >
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {sendEmailNotification
-                  ? "Chia sẻ lịch và gửi email"
-                  : "Chia sẻ lịch"}
+                  ? `Chia sẻ lịch và gửi email (${selectedUsers.length})`
+                  : `Chia sẻ lịch (${selectedUsers.length})`}
               </Button>
             </div>
           </TabsContent>
