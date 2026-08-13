@@ -26,6 +26,7 @@ import {
   Mail,
   Loader2,
 } from "lucide-react";
+import { getEventTypeStyle } from "@/utils/calendarHelpers";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -90,18 +91,7 @@ export default function EventDetailDialog({
     return time;
   };
 
-  const getEventTypeColor = (type: string) => {
-    const colors: Record<string, string> = {
-      interview: "bg-blue-100 text-blue-800",
-      meeting: "bg-purple-100 text-purple-800",
-      holiday: "bg-red-100 text-red-800",
-      training: "bg-green-100 text-green-800",
-      company_event: "bg-yellow-100 text-yellow-800",
-      deadline: "bg-orange-100 text-orange-800",
-      other: "bg-gray-100 text-gray-800",
-    };
-    return colors[type] || colors.other;
-  };
+  // Style and color helpers are now loaded from calendarHelpers
 
   const handleDelete = async () => {
     setLoading(true);
@@ -204,9 +194,23 @@ export default function EventDetailDialog({
                 {event.title}
               </DialogTitle>
               <div className="flex items-center gap-2">
-                <Badge className={getEventTypeColor(event.event_type)}>
-                  {event.event_type}
-                </Badge>
+                {(() => {
+                  const typeStyle = getEventTypeStyle(event.event_type);
+                  return (
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] shrink-0 font-medium px-2 py-0.5 border flex items-center gap-1 w-fit"
+                      style={{
+                        backgroundColor: `${typeStyle.color}15`,
+                        color: typeStyle.color,
+                        borderColor: `${typeStyle.color}35`,
+                      }}
+                    >
+                      <span>{typeStyle.emoji}</span>
+                      <span>{typeStyle.name}</span>
+                    </Badge>
+                  );
+                })()}
                 {event.all_day && <Badge variant="outline">Cả ngày</Badge>}
               </div>
             </div>

@@ -8,6 +8,7 @@ import { CalendarEvent } from "@/services/calendarEventService";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useTranslation } from "react-i18next";
+import { getEventTypeStyle } from "@/utils/calendarHelpers";
 
 interface WeekViewProps {
   currentDate: Date;
@@ -104,19 +105,32 @@ export default function WeekView({
 
               {/* Events */}
               <div className="space-y-2">
-                {dayEvents.map((event) => (
-                  <div
-                    key={event.id}
-                    className="text-xs p-2 rounded bg-blue-100 text-blue-800 cursor-pointer hover:bg-blue-200"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEventClick(event);
-                    }}
-                  >
-                    <div className="font-semibold">{event.start_time}</div>
-                    <div className="truncate">{event.title}</div>
-                  </div>
-                ))}
+                {dayEvents.map((event) => {
+                  const typeStyle = getEventTypeStyle(event.event_type);
+                  return (
+                    <div
+                      key={event.id}
+                      className="text-xs p-2 rounded-lg border cursor-pointer hover:brightness-95 transition-all flex flex-col gap-0.5"
+                      style={{
+                        backgroundColor: `${typeStyle.color}15`,
+                        color: typeStyle.color,
+                        borderColor: `${typeStyle.color}30`,
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onEventClick(event);
+                      }}
+                    >
+                      <div className="flex items-center gap-1 font-bold text-[10px]">
+                        <span className="text-[11px]">{typeStyle.emoji}</span>
+                        {!event.all_day && event.start_time && (
+                          <span className="opacity-80">{event.start_time}</span>
+                        )}
+                      </div>
+                      <div className="font-medium truncate">{event.title}</div>
+                    </div>
+                  );
+                })}
                 {dayEvents.length === 0 && (
                   <div className="text-xs text-muted-foreground text-center py-4">
                     {t("calendar.noEvents")}

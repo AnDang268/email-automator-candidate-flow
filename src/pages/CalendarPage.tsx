@@ -486,6 +486,40 @@ export default function CalendarPage() {
             </CardHeader>
           </Card>
 
+          {/* Chú giải màu sắc sự kiện */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs bg-white border border-slate-100 rounded-2xl p-4 shadow-sm">
+            <span className="font-semibold text-slate-400 uppercase tracking-wider text-[10px]">
+              Chú giải màu sắc:
+            </span>
+            <div className="flex items-center gap-1.5 font-medium text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span> 👥 Phỏng vấn
+            </div>
+            <div className="flex items-center gap-1.5 font-medium text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-violet-500"></span> 📹 Họp
+            </div>
+            <div className="flex items-center gap-1.5 font-medium text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-red-500"></span> 📅 Nghỉ lễ
+            </div>
+            <div className="flex items-center gap-1.5 font-medium text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 📖 Đào tạo
+            </div>
+            <div className="flex items-center gap-1.5 font-medium text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 🕒 Nghỉ phép
+            </div>
+            <div className="flex items-center gap-1.5 font-medium text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-cyan-500"></span> 👤 Onboarding
+            </div>
+            <div className="flex items-center gap-1.5 font-medium text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-pink-500"></span> ⭐ Đánh giá
+            </div>
+            <div className="flex items-center gap-1.5 font-medium text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-teal-500"></span> 💼 Hội chợ việc làm
+            </div>
+            <div className="flex items-center gap-1.5 font-medium text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-purple-500"></span> 🎁 Sự kiện công ty
+            </div>
+          </div>
+
           {/* Calendar Views */}
           <Tabs value={view} onValueChange={(v) => setView(v as any)}>
             <TabsList className="grid w-full max-w-md grid-cols-4">

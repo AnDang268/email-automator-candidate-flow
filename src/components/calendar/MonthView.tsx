@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/popover";
 import { Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { getEventTypeStyle } from "@/utils/calendarHelpers";
 
 interface MonthViewProps {
   currentDate: Date;
@@ -150,20 +151,31 @@ export default function MonthView({
 
               {/* Events */}
               <div className="space-y-1">
-                {dayEvents.slice(0, 2).map((event) => (
-                  <div
-                    key={event.id}
-                    className="text-xs px-1 py-0.5 rounded bg-blue-100 text-blue-800 truncate hover:bg-blue-200 transition-colors"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEventClick(event);
-                    }}
-                    title={`${event.title}${event.all_day ? `\n(${t("calendar.allDay")})` : `\n${event.start_time} - ${event.end_time}`}${event.location ? `\n📍 ${event.location}` : ""}${event.description ? `\n📝 ${event.description}` : ""}`}
-                  >
-                    <span className="font-medium">{event.start_time}</span>{" "}
-                    {event.title}
-                  </div>
-                ))}
+                {dayEvents.slice(0, 2).map((event) => {
+                  const typeStyle = getEventTypeStyle(event.event_type);
+                  return (
+                    <div
+                      key={event.id}
+                      className="text-[11px] px-1.5 py-0.5 rounded-md border truncate hover:brightness-95 transition-all cursor-pointer flex items-center gap-1 font-medium"
+                      style={{
+                        backgroundColor: `${typeStyle.color}15`,
+                        color: typeStyle.color,
+                        borderColor: `${typeStyle.color}30`,
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onEventClick(event);
+                      }}
+                      title={`${event.title}${event.all_day ? `\n(${t("calendar.allDay")})` : `\n${event.start_time} - ${event.end_time}`}${event.location ? `\n📍 ${event.location}` : ""}${event.description ? `\n📝 ${event.description}` : ""}`}
+                    >
+                      <span className="text-[10px] flex-shrink-0">{typeStyle.emoji}</span>
+                      {!event.all_day && event.start_time && (
+                        <span className="font-semibold text-[10px] opacity-80 flex-shrink-0">{event.start_time}</span>
+                      )}
+                      <span className="truncate">{event.title}</span>
+                    </div>
+                  );
+                })}
                 {dayEvents.length > 2 && (
                   <Popover
                     open={openPopoverId === `${index}-${formatDateLocal(date)}`}
@@ -202,42 +214,50 @@ export default function MonthView({
                         </p>
                       </div>
                       <div className="max-h-[400px] overflow-y-auto">
-                        {dayEvents.map((event) => (
-                          <div
-                            key={event.id}
-                            className="p-3 hover:bg-muted/50 cursor-pointer border-b last:border-b-0 transition-colors"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onEventClick(event);
-                              setOpenPopoverId(null);
-                            }}
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex-1 min-w-0">
-                                <div className="font-medium text-sm truncate">
-                                  {event.title}
-                                </div>
-                                {event.description && (
-                                  <div className="text-xs text-muted-foreground line-clamp-2 mt-1">
-                                    {event.description}
+                        {dayEvents.map((event) => {
+                          const typeStyle = getEventTypeStyle(event.event_type);
+                          return (
+                            <div
+                              key={event.id}
+                              className="p-3 hover:bg-muted/50 cursor-pointer border-b last:border-b-0 transition-colors"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onEventClick(event);
+                                setOpenPopoverId(null);
+                              }}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex-1 min-w-0">
+                                  <div className="font-semibold text-sm truncate">
+                                    {event.title}
                                   </div>
-                                )}
-                                <div className="flex items-center gap-1 mt-1.5 text-xs text-muted-foreground">
-                                  <Clock className="w-3 h-3" />
-                                  {event.all_day
-                                    ? t("calendar.allDay")
-                                    : `${event.start_time} - ${event.end_time}`}
+                                  {event.description && (
+                                    <div className="text-xs text-muted-foreground line-clamp-2 mt-1">
+                                      {event.description}
+                                    </div>
+                                  )}
+                                  <div className="flex items-center gap-1 mt-1.5 text-xs text-muted-foreground">
+                                    <Clock className="w-3 h-3" />
+                                    {event.all_day
+                                      ? t("calendar.allDay")
+                                      : `${event.start_time} - ${event.end_time}`}
+                                  </div>
                                 </div>
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] shrink-0 font-medium px-2 py-0.5 border"
+                                  style={{
+                                    backgroundColor: `${typeStyle.color}15`,
+                                    color: typeStyle.color,
+                                    borderColor: `${typeStyle.color}35`,
+                                  }}
+                                >
+                                  {typeStyle.emoji} {typeStyle.name}
+                                </Badge>
                               </div>
-                              <Badge
-                                variant="outline"
-                                className="text-xs shrink-0"
-                              >
-                                {event.event_type}
-                              </Badge>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </PopoverContent>
                   </Popover>

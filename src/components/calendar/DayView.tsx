@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Clock, MapPin, Video } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { getEventTypeStyle } from "@/utils/calendarHelpers";
 
 interface DayViewProps {
   currentDate: Date;
@@ -133,24 +134,32 @@ export default function DayView({
                           : "1fr",
                     }}
                   >
-                    {slotEvents.map((event, idx) => (
-                      <div
-                        key={event.id}
-                        className="p-3 border rounded-lg bg-blue-50 border-blue-200 cursor-pointer hover:bg-blue-100 hover:shadow-md transition-all"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEventClick(event);
-                        }}
-                        style={{
-                          gridColumn:
-                            slotEvents.length > 3 && idx >= 3
-                              ? "span 1"
-                              : undefined,
-                        }}
-                      >
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <div className="font-semibold">{event.title}</div>
+                    {slotEvents.map((event, idx) => {
+                      const typeStyle = getEventTypeStyle(event.event_type);
+                      return (
+                        <div
+                          key={event.id}
+                          className="p-3 border rounded-lg cursor-pointer hover:shadow-md hover:brightness-95 transition-all flex flex-col gap-1"
+                          style={{
+                            backgroundColor: `${typeStyle.color}15`,
+                            borderColor: `${typeStyle.color}35`,
+                            color: typeStyle.color,
+                            gridColumn:
+                              slotEvents.length > 3 && idx >= 3
+                                ? "span 1"
+                                : undefined,
+                          }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEventClick(event);
+                          }}
+                        >
+                          <div className="flex items-start justify-between w-full">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-1.5 font-semibold text-sm">
+                                <span className="text-base flex-shrink-0">{typeStyle.emoji}</span>
+                                <span className="truncate">{event.title}</span>
+                              </div>
                             {event.description && (
                               <div className="text-sm text-muted-foreground line-clamp-2 mt-1">
                                 {event.description}
@@ -183,15 +192,24 @@ export default function DayView({
                                   </a>
                                 </div>
                               )}
+                              </div>
                             </div>
-                          </div>
 
-                          <Badge className="ml-2 shrink-0">
-                            {event.event_type}
-                          </Badge>
+                            <Badge
+                              variant="outline"
+                              className="ml-2 shrink-0 font-medium px-2 py-0.5 border"
+                              style={{
+                                backgroundColor: `${typeStyle.color}15`,
+                                color: typeStyle.color,
+                                borderColor: `${typeStyle.color}35`,
+                              }}
+                            >
+                              {typeStyle.name}
+                            </Badge>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="h-12 border-t border-dashed border-muted-foreground/20" />
