@@ -121,7 +121,7 @@ async function verifyTable() {
     console.log("");
     console.log("🎯 Next steps:");
     console.log("1. Refresh your browser");
-    console.log("2. Open: https://hrflow.kienthanhtin.com/assets");
+    console.log("2. Open: https://portal.kienthanhtin.com/assets");
     console.log("3. Check browser console - 404 error should be gone");
     console.log("4. NotificationBell icon should work without errors");
     console.log("");

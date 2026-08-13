@@ -1,4 +1,4 @@
-name: Deploy to hrflow.kienthanhtin.com
+name: Deploy to portal.kienthanhtin.com
 
 on:
   push:
@@ -29,7 +29,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_PRODUCTION_URL: https://hrflow.kienthanhtin.com
+          VITE_PRODUCTION_URL: https://portal.kienthanhtin.com
         run: npm run build
 
       - name: Verify build
@@ -54,7 +54,7 @@ jobs:
           echo "deploy_vercel=$DEPLOY_VERCEL" >> $GITHUB_OUTPUT
           echo "deploy_server=$DEPLOY_SERVER" >> $GITHUB_OUTPUT
 
-      - name: Deploy to Vercel (if configured for hrflow.kienthanhtin.com)
+      - name: Deploy to Vercel (if configured for portal.kienthanhtin.com)
         if: ${{ steps.flags.outputs.deploy_vercel == 'true' }}
         uses: amondnet/vercel-action@v25
         with:
@@ -70,9 +70,9 @@ jobs:
       #      - name: Deploy to Custom Server (if configured)
       #        if: ${{ steps.flags.outputs.deploy_server == 'true' }}
       #        run: |
-      #          echo "🚀 Deploying to hrflow.kienthanhtin.com..."
+      #          echo "🚀 Deploying to portal.kienthanhtin.com..."
       #          # Add your custom deployment script here
-      #          # rsync -avz dist/ user@hrflow.kienthanhtin.com:/var/www/html/
+      #          # rsync -avz dist/ user@portal.kienthanhtin.com:/var/www/html/
       #        env:
       #          SERVER_HOST: ${{ secrets.SERVER_HOST }}
       #          SERVER_USER: ${{ secrets.SERVER_USER }}
@@ -88,7 +88,7 @@ jobs:
       - name: Notify deployment success
         run: |
           echo "🎉 Deployment completed successfully!"
-          echo "🌐 Production URL: https://hrflow.kienthanhtin.com"
+          echo "🌐 Production URL: https://portal.kienthanhtin.com"
           echo "📦 Build artifacts available for download"
           echo "⏰ Deployment time: $(date)"
 

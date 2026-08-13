@@ -60,7 +60,7 @@ Description: Your Vercel project ID
 
 ```
 Name: SERVER_HOST
-Value: hrflow.kienthanhtin.com (or your server IP)
+Value: portal.kienthanhtin.com (or your server IP)
 Description: Your production server hostname
 ```
 
@@ -130,7 +130,7 @@ Once secrets are added:
 
 Based on your screenshot, these workflows need secrets:
 
-1. ❌ **Deploy to hrflow.kienthanhtin.com** - Needs Vercel secrets
+1. ❌ **Deploy to portal.kienthanhtin.com** - Needs Vercel secrets
 2. ❌ **fix: Improve CV name extraction** - Needs Supabase secrets
 3. ❌ **fix: Add critical validation** - Needs Supabase secrets
 4. ❌ **docs: Consolidate 170+ files** - Should pass after re-run
