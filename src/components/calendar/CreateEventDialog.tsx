@@ -315,7 +315,7 @@ export default function CreateEventDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-[650px] w-full h-[750px] max-h-[90vh] !overflow-hidden !flex !flex-col p-6">
+        <DialogContent className="max-w-[850px] w-full h-[680px] max-h-[90vh] !overflow-hidden !flex !flex-col p-6">
           <DialogHeader className="pb-2 border-b flex-shrink-0">
             <DialogTitle>
               {initialEvent?.id ? "Sửa sự kiện" : "Tạo sự kiện mới"}
@@ -327,186 +327,199 @@ export default function CreateEventDialog({
 
           <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden min-h-0">
             <div className="flex-1 overflow-y-auto py-4 pr-2 space-y-4">
-            {/* Title */}
-            <div className="space-y-2">
-              <Label htmlFor="title">
-                Tiêu đề <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="title"
-                value={formData.title}
-                onChange={(e) =>
-                  setFormData({ ...formData, title: e.target.value })
-                }
-                placeholder="Ví dụ: Họp team, Phỏng vấn ứng viên..."
-                required
-              />
-            </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 items-start">
+                {/* Cột 1: Thông tin cơ bản & Thời gian */}
+                <div className="space-y-4">
+                  {/* Title */}
+                  <div className="space-y-2">
+                    <Label htmlFor="title">
+                      Tiêu đề <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="title"
+                      value={formData.title}
+                      onChange={(e) =>
+                        setFormData({ ...formData, title: e.target.value })
+                      }
+                      placeholder="Ví dụ: Họp team, Phỏng vấn ứng viên..."
+                      required
+                    />
+                  </div>
 
-            {/* Event Type */}
-            <div className="space-y-2">
-              <Label htmlFor="event_type">
-                Loại sự kiện <span className="text-red-500">*</span>
-              </Label>
-              <Select
-                value={formData.event_type}
-                onValueChange={(value) =>
-                  setFormData({ ...formData, event_type: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Chọn loại sự kiện" />
-                </SelectTrigger>
-                <SelectContent>
-                  {eventTypes.map((type) => (
-                    <SelectItem key={type.id} value={type.code}>
-                      {type.icon} {type.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                  {/* Event Type */}
+                  <div className="space-y-2">
+                    <Label htmlFor="event_type">
+                      Loại sự kiện <span className="text-red-500">*</span>
+                    </Label>
+                    <Select
+                      value={formData.event_type}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, event_type: value })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Chọn loại sự kiện" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {eventTypes.map((type) => (
+                          <SelectItem key={type.id} value={type.code}>
+                            {type.icon} {type.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-            {/* Date and Time */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="start_date">Ngày bắt đầu</Label>
-                <Input
-                  id="start_date"
-                  type="date"
-                  value={formData.start_date}
-                  onChange={(e) =>
-                    setFormData({ ...formData, start_date: e.target.value })
-                  }
-                  min={new Date().toISOString().split("T")[0]}
-                  required
-                />
+                  {/* Date and Time */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="start_date" className="text-xs">Ngày bắt đầu</Label>
+                      <Input
+                        id="start_date"
+                        type="date"
+                        value={formData.start_date}
+                        onChange={(e) =>
+                          setFormData({ ...formData, start_date: e.target.value })
+                        }
+                        min={new Date().toISOString().split("T")[0]}
+                        required
+                        className="text-xs h-9"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="start_time" className="text-xs">Giờ bắt đầu</Label>
+                      <Input
+                        id="start_time"
+                        type="time"
+                        value={formData.start_time}
+                        onChange={(e) =>
+                          setFormData({ ...formData, start_time: e.target.value })
+                        }
+                        disabled={formData.all_day}
+                        className="text-xs h-9"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="end_date" className="text-xs">Ngày kết thúc</Label>
+                      <Input
+                        id="end_date"
+                        type="date"
+                        value={formData.end_date}
+                        onChange={(e) =>
+                          setFormData({ ...formData, end_date: e.target.value })
+                        }
+                        min={
+                          formData.start_date ||
+                          new Date().toISOString().split("T")[0]
+                        }
+                        required
+                        className="text-xs h-9"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="end_time" className="text-xs">Giờ kết thúc</Label>
+                      <Input
+                        id="end_time"
+                        type="time"
+                        value={formData.end_time}
+                        onChange={(e) =>
+                          setFormData({ ...formData, end_time: e.target.value })
+                        }
+                        disabled={formData.all_day}
+                        className="text-xs h-9"
+                      />
+                    </div>
+                  </div>
+
+                  {/* All Day */}
+                  <div className="flex items-center space-x-2 pt-2">
+                    <Switch
+                      id="all_day"
+                      checked={formData.all_day}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, all_day: checked })
+                      }
+                    />
+                    <Label htmlFor="all_day" className="cursor-pointer">Cả ngày</Label>
+                  </div>
+                </div>
+
+                {/* Cột 2: Địa điểm, Phòng họp & Mô tả */}
+                <div className="space-y-4">
+                  {/* Location */}
+                  <div className="space-y-2">
+                    <Label htmlFor="location">Địa điểm</Label>
+                    <Input
+                      id="location"
+                      value={formData.location}
+                      onChange={(e) =>
+                        setFormData({ ...formData, location: e.target.value })
+                      }
+                      placeholder="Ví dụ: Phòng họp A, Zoom, v.v..."
+                    />
+                  </div>
+
+                  {/* Meeting Room */}
+                  <div className="space-y-2">
+                    <Label htmlFor="meeting_room">Phòng họp</Label>
+                    <Select
+                      value={formData.meeting_room_id || "none"}
+                      onValueChange={(value) =>
+                        setFormData({
+                          ...formData,
+                          meeting_room_id: value === "none" ? undefined : value,
+                        })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Không sử dụng phòng họp" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Không sử dụng phòng họp</SelectItem>
+                        {meetingRooms.map((room) => (
+                          <SelectItem key={room.id} value={room.id}>
+                            {room.name} (Sức chứa: {room.capacity})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Meeting Link */}
+                  <div className="space-y-2">
+                    <Label htmlFor="meeting_link">
+                      Link meeting (Zoom, Meet, etc.)
+                    </Label>
+                    <Input
+                      id="meeting_link"
+                      value={formData.meeting_link}
+                      onChange={(e) =>
+                        setFormData({ ...formData, meeting_link: e.target.value })
+                      }
+                      placeholder="https://zoom.us/j/..."
+                      type="url"
+                    />
+                  </div>
+
+                  {/* Description */}
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Mô tả</Label>
+                    <Textarea
+                      id="description"
+                      value={formData.description}
+                      onChange={(e) =>
+                        setFormData({ ...formData, description: e.target.value })
+                      }
+                      placeholder="Nội dung chi tiết của sự kiện..."
+                      className="min-h-[96px] text-sm"
+                      rows={3}
+                    />
+                  </div>
+                </div>
               </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="start_time">Giờ bắt đầu</Label>
-                <Input
-                  id="start_time"
-                  type="time"
-                  value={formData.start_time}
-                  onChange={(e) =>
-                    setFormData({ ...formData, start_time: e.target.value })
-                  }
-                  disabled={formData.all_day}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="end_date">Ngày kết thúc</Label>
-                <Input
-                  id="end_date"
-                  type="date"
-                  value={formData.end_date}
-                  onChange={(e) =>
-                    setFormData({ ...formData, end_date: e.target.value })
-                  }
-                  min={
-                    formData.start_date ||
-                    new Date().toISOString().split("T")[0]
-                  }
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="end_time">Giờ kết thúc</Label>
-                <Input
-                  id="end_time"
-                  type="time"
-                  value={formData.end_time}
-                  onChange={(e) =>
-                    setFormData({ ...formData, end_time: e.target.value })
-                  }
-                  disabled={formData.all_day}
-                />
-              </div>
-            </div>
-
-            {/* All Day */}
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="all_day"
-                checked={formData.all_day}
-                onCheckedChange={(checked) =>
-                  setFormData({ ...formData, all_day: checked })
-                }
-              />
-              <Label htmlFor="all_day">Cả ngày</Label>
-            </div>
-
-            {/* Location */}
-            <div className="space-y-2">
-              <Label htmlFor="location">Địa điểm</Label>
-              <Input
-                id="location"
-                value={formData.location}
-                onChange={(e) =>
-                  setFormData({ ...formData, location: e.target.value })
-                }
-                placeholder="Ví dụ: Phòng họp A, Zoom, v.v..."
-              />
-            </div>
-
-            {/* Meeting Room */}
-            <div className="space-y-2">
-              <Label htmlFor="meeting_room">Phòng họp</Label>
-              <Select
-                value={formData.meeting_room_id || "none"}
-                onValueChange={(value) =>
-                  setFormData({
-                    ...formData,
-                    meeting_room_id: value === "none" ? undefined : value,
-                  })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Không sử dụng phòng họp" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Không sử dụng phòng họp</SelectItem>
-                  {meetingRooms.map((room) => (
-                    <SelectItem key={room.id} value={room.id}>
-                      {room.name} (Sức chứa: {room.capacity})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Meeting Link */}
-            <div className="space-y-2">
-              <Label htmlFor="meeting_link">
-                Link meeting (Zoom, Meet, etc.)
-              </Label>
-              <Input
-                id="meeting_link"
-                value={formData.meeting_link}
-                onChange={(e) =>
-                  setFormData({ ...formData, meeting_link: e.target.value })
-                }
-                placeholder="https://zoom.us/j/..."
-                type="url"
-              />
-            </div>
-
-            {/* Description */}
-            <div className="space-y-2">
-              <Label htmlFor="description">Mô tả</Label>
-              <Textarea
-                id="description"
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-                placeholder="Nội dung chi tiết của sự kiện..."
-                rows={4}
-              />
-            </div>
 
             {/* Notification Options */}
             <div className="space-y-3 border rounded-md p-4 bg-muted/20">
