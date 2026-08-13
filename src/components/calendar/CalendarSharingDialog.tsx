@@ -562,7 +562,7 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
             <div className="space-y-4 pt-4">
               <div className="space-y-2">
                 <Label>Chọn người dùng</Label>
-                <Popover open={userSearchOpen} onOpenChange={setUserSearchOpen}>
+                <Popover open={userSearchOpen} onOpenChange={setUserSearchOpen} modal={true}>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
@@ -597,11 +597,6 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
                                 }}
                                 onPointerDown={(e) => {
                                   e.preventDefault();
-                                  if (isSelected) {
-                                    setSelectedUsers(selectedUsers.filter((id) => id !== user.id));
-                                  } else {
-                                    setSelectedUsers([...selectedUsers, user.id]);
-                                  }
                                 }}
                                 className="aria-selected:bg-primary aria-selected:text-primary-foreground focus:bg-primary focus:text-primary-foreground cursor-pointer flex items-center px-2 py-2"
                               >
