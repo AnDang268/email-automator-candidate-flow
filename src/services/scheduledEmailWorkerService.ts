@@ -557,16 +557,27 @@ class ScheduledEmailWorkerService {
     try {
       this.log("info", `Sending email to ${scheduledEmail.recipient_email}`, {
         template: scheduledEmail.template_code,
+        subject: scheduledEmail.subject,
         scheduled_time: scheduledEmail.scheduled_send_time,
       });
 
-      // Send email using UnifiedEmailService
-      const result = await UnifiedEmailService.sendUnifiedEmail({
-        to: scheduledEmail.recipient_email,
-        candidateName: scheduledEmail.recipient_name,
-        templateCode: scheduledEmail.template_code,
-        variables: scheduledEmail.template_variables || {},
-      });
+      // Send email using UnifiedEmailService (templated or raw)
+      let result;
+      if (scheduledEmail.template_code) {
+        result = await UnifiedEmailService.sendUnifiedEmail({
+          to: scheduledEmail.recipient_email,
+          candidateName: scheduledEmail.recipient_name,
+          templateCode: scheduledEmail.template_code,
+          variables: scheduledEmail.template_variables || {},
+        });
+      } else {
+        result = await UnifiedEmailService.sendEmail({
+          to: scheduledEmail.recipient_email,
+          subject: scheduledEmail.subject || "Thông báo sự kiện",
+          htmlContent: scheduledEmail.body_html || "",
+          textContent: scheduledEmail.body_text || scheduledEmail.subject || "Thông báo sự kiện",
+        });
+      }
 
       if (result.success) {
         // Mark as sent

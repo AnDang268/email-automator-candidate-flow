@@ -89,6 +89,84 @@ const Dashboard = () => {
   const { user, profile, signOut } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const { t } = useTranslation();
+  const [expiringAssets, setExpiringAssets] = useState<any[]>([]);
+  const [loadingExpiring, setLoadingExpiring] = useState(true);
+
+  useEffect(() => {
+    const fetchExpiring = async () => {
+      setLoadingExpiring(true);
+      try {
+        const today = new Date();
+        const alertLimit = 30; // 30 days threshold
+        
+        // 1. Contracts
+        const { data: contracts, error: contractErr } = await supabase
+          .from("contracts")
+          .select("id, contract_number, contract_title, counterparty_name, end_date, status")
+          .eq("status", "ACTIVE")
+          .not("end_date", "is", null);
+
+        let expiringContracts: any[] = [];
+        if (!contractErr && contracts) {
+          expiringContracts = contracts
+            .map(c => {
+              const endDate = new Date(c.end_date);
+              const days = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+              return {
+                id: c.id,
+                name: c.contract_title,
+                code: c.contract_number,
+                type: "Hợp đồng / Dịch vụ",
+                provider: c.counterparty_name,
+                end_date: c.end_date,
+                days_remaining: days,
+                is_expired: days < 0,
+                path: "/contracts"
+              };
+            })
+            .filter(c => c.days_remaining <= alertLimit);
+        }
+
+        // 2. User Resources
+        const { data: resources, error: resourceErr } = await supabase
+          .from("user_resources")
+          .select("id, employee_name, resource_name, expiry_date, status, resource_type")
+          .eq("status", "ACTIVE")
+          .not("expiry_date", "is", null);
+
+        let expiringResources: any[] = [];
+        if (!resourceErr && resources) {
+          expiringResources = resources
+            .map(r => {
+              const expDate = new Date(r.expiry_date);
+              const days = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+              return {
+                id: r.id,
+                name: r.resource_name,
+                code: r.employee_name || "N/A",
+                type: "Tài nguyên cấp phát",
+                provider: r.resource_type,
+                end_date: r.expiry_date,
+                days_remaining: days,
+                is_expired: days < 0,
+                path: "/settings"
+              };
+            })
+            .filter(r => r.days_remaining <= alertLimit);
+        }
+
+        const combined = [...expiringContracts, ...expiringResources];
+        combined.sort((a, b) => a.days_remaining - b.days_remaining);
+        setExpiringAssets(combined);
+      } catch (err) {
+        console.warn("Failed to fetch expiring items for dashboard:", err);
+      } finally {
+        setLoadingExpiring(false);
+      }
+    };
+
+    fetchExpiring();
+  }, []);
 
   // Define available apps with updated colors and descriptions
   const apps = [
@@ -299,6 +377,88 @@ const Dashboard = () => {
                 <p className="text-slate-500">
                   {t("dashboard.tryDifferentKeyword")}
                 </p>
+              </div>
+            )}
+          </div>
+
+          {/* Expiring Assets & Resources Section */}
+          <div className="mt-12 pt-10 border-t border-slate-200">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-600">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+                  Tài sản & Tài nguyên sắp đến hạn gia hạn
+                </h2>
+                <p className="text-slate-500 text-sm">
+                  Theo dõi thời hạn và cảnh báo gia hạn các hợp đồng dịch vụ, tên miền hoặc tài nguyên IT cấp phát
+                </p>
+              </div>
+            </div>
+
+            {loadingExpiring ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : expiringAssets.length === 0 ? (
+              <div className="bg-white border border-slate-100 rounded-2xl p-6 text-center text-slate-500 shadow-sm">
+                <div className="w-12 h-12 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-3 text-green-600">
+                  <Clock className="w-6 h-6" strokeWidth={1.5} />
+                </div>
+                <p className="font-medium text-slate-800">Hệ thống an toàn</p>
+                <p className="text-sm text-slate-500 mt-1">Không có tài sản hay tài nguyên nào sắp hết hạn trong vòng 30 ngày tới.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {expiringAssets.map((item) => (
+                  <div 
+                    key={item.id} 
+                    className="flex flex-col justify-between p-5 bg-white border border-slate-100 rounded-2xl shadow-sm hover:shadow-md transition-shadow"
+                  >
+                    <div>
+                      <div className="flex justify-between items-start gap-2 mb-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                          {item.type}
+                        </span>
+                        <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                          item.days_remaining < 0 
+                            ? "bg-red-100 text-red-800 border-red-200" 
+                            : item.days_remaining <= 7 
+                              ? "bg-red-50 text-red-700 border-red-100" 
+                              : "bg-amber-100 text-amber-800 border-amber-200"
+                        }`}>
+                          {item.days_remaining < 0 
+                            ? "Đã hết hạn" 
+                            : `Còn ${item.days_remaining} ngày`}
+                        </span>
+                      </div>
+                      <h4 className="font-semibold text-slate-800 text-base mb-1">
+                        {item.name}
+                      </h4>
+                      <p className="text-xs text-slate-500">
+                        {item.type === "Hợp đồng / Dịch vụ" ? "Nhà cung cấp:" : "Người sở hữu:"} <strong className="text-slate-700">{item.provider}</strong>
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Ngày hết hạn: <strong className="text-slate-700">{new Date(item.end_date).toLocaleDateString("vi-VN")}</strong>
+                      </p>
+                    </div>
+                    
+                    <div className="flex justify-between items-center mt-4 pt-3 border-t border-slate-50">
+                      <span className="text-xs font-mono text-slate-400">
+                        {item.code}
+                      </span>
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="text-xs text-primary hover:text-primary-hover flex items-center gap-1 p-0 h-auto"
+                        onClick={() => navigate(item.path)}
+                      >
+                        Gia hạn ngay <ArrowRight className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>

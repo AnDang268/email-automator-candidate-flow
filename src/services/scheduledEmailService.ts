@@ -24,8 +24,11 @@ export interface ScheduledEmail {
   id: string;
   recipient_email: string;
   recipient_name: string;
-  template_code: string;
-  template_variables: Record<string, any>;
+  template_code?: string | null;
+  template_variables?: Record<string, any> | null;
+  subject?: string | null;
+  body_html?: string | null;
+  body_text?: string | null;
   scheduled_send_time: string;
   status: "PENDING" | "SENT" | "FAILED" | "CANCELLED";
   priority: number;

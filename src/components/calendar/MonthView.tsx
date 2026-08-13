@@ -158,7 +158,7 @@ export default function MonthView({
                       e.stopPropagation();
                       onEventClick(event);
                     }}
-                    title={event.title}
+                    title={`${event.title}${event.all_day ? `\n(${t("calendar.allDay")})` : `\n${event.start_time} - ${event.end_time}`}${event.location ? `\n📍 ${event.location}` : ""}${event.description ? `\n📝 ${event.description}` : ""}`}
                   >
                     <span className="font-medium">{event.start_time}</span>{" "}
                     {event.title}
