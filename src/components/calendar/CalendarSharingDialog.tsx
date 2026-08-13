@@ -38,6 +38,8 @@ import {
   Calendar,
   Loader2,
   Mail,
+  Check,
+  ChevronsUpDown,
 } from "lucide-react";
 import {
   Select,
@@ -46,6 +48,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { cn } from "@/lib/utils";
 import { UnifiedEmailService } from "@/services/unifiedEmailService";
 
 interface CalendarShare {
@@ -86,6 +98,7 @@ export function CalendarSharingDialog({
 
   // Share form state
   const [selectedUser, setSelectedUser] = useState<string>("");
+  const [userSearchOpen, setUserSearchOpen] = useState(false);
   const [canView, setCanView] = useState(true);
   const [canEdit, setCanEdit] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
@@ -427,18 +440,58 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
             <div className="space-y-4 pt-4">
               <div className="space-y-2">
                 <Label>Chọn người dùng</Label>
-                <Select value={selectedUser} onValueChange={setSelectedUser}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Chọn người dùng..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableUsers.map((user) => (
-                      <SelectItem key={user.id} value={user.id}>
-                        {user.full_name} ({user.email})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Popover open={userSearchOpen} onOpenChange={setUserSearchOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={userSearchOpen}
+                      className="w-full justify-between font-normal h-10 border-slate-200"
+                    >
+                      {selectedUser
+                        ? (() => {
+                            const u = availableUsers.find((user) => user.id === selectedUser);
+                            return u ? `${u.full_name} (${u.email})` : "Chọn người dùng...";
+                          })()
+                        : "Chọn người dùng..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                    <Command className="w-full">
+                      <CommandInput placeholder="Tìm theo tên hoặc email..." className="h-9" />
+                      <CommandList className="max-h-[300px]">
+                        <CommandEmpty>Không tìm thấy người dùng nào</CommandEmpty>
+                        <CommandGroup>
+                          {availableUsers.map((user) => (
+                            <CommandItem
+                              key={user.id}
+                              value={`${user.full_name} ${user.email} ${user.id}`}
+                              onSelect={() => {
+                                setSelectedUser(user.id);
+                                setUserSearchOpen(false);
+                              }}
+                              className="aria-selected:bg-primary aria-selected:text-primary-foreground focus:bg-primary focus:text-primary-foreground cursor-pointer flex items-center px-2 py-2"
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4 shrink-0",
+                                  selectedUser === user.id
+                                    ? "opacity-100"
+                                    : "opacity-0"
+                                )}
+                              />
+                              <div className="flex flex-col">
+                                <span className="font-medium text-slate-800 dark:text-slate-100 group-aria-selected:text-primary-foreground">{user.full_name}</span>
+                                <span className="text-xs text-slate-400 dark:text-slate-500 group-aria-selected:text-primary-foreground/80">{user.email}</span>
+                              </div>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
 
               <div className="space-y-3">
