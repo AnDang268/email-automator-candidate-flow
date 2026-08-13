@@ -291,7 +291,7 @@ export default function CreateEventDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-[650px] h-[750px] max-h-[90vh] overflow-hidden flex flex-col p-6">
+        <DialogContent className="sm:max-w-[650px] h-[750px] max-h-[90vh] !overflow-hidden !flex !flex-col p-6">
           <DialogHeader className="pb-2 border-b flex-shrink-0">
             <DialogTitle>
               {initialEvent?.id ? "Sửa sự kiện" : "Tạo sự kiện mới"}

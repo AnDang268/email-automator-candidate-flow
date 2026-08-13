@@ -394,7 +394,7 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl h-[700px] max-h-[90vh] overflow-hidden flex flex-col p-6">
+      <DialogContent className="max-w-4xl h-[700px] max-h-[90vh] !overflow-hidden !flex !flex-col p-6">
         <DialogHeader className="pb-2 border-b flex-shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <Share2 className="h-5 w-5" />

@@ -95,13 +95,32 @@ export class CalendarEventService {
     },
   ): Promise<{ success: boolean; count?: number; error?: string }> {
     try {
+      // 1. Defensively format start_time to a valid ISO timestamp if it's a time-only string (e.g. "09:00")
+      let formattedStartTime = eventData.start_time;
+      if (eventData.start_time && !eventData.start_time.includes("-") && !eventData.start_time.includes("T")) {
+        const startDate = eventData.start_date || new Date().toISOString().split("T")[0];
+        const [hours, minutes] = eventData.start_time.split(":");
+        const date = new Date(startDate);
+        date.setHours(parseInt(hours, 10) || 0);
+        date.setMinutes(parseInt(minutes, 10) || 0);
+        date.setSeconds(0);
+        formattedStartTime = date.toISOString();
+      }
+
+      // 2. Defensively ensure creator_id is a valid UUID
+      let creatorId = eventData.creator_id;
+      if (!creatorId || creatorId.trim() === "") {
+        const { data: { user } } = await supabase.auth.getUser();
+        creatorId = user?.id || "";
+      }
+
       const { data, error } = await supabase.rpc("broadcast_calendar_event", {
         p_event_id: eventId,
         p_title: eventData.title,
         p_description: eventData.description || "",
-        p_start_time: eventData.start_time,
+        p_start_time: formattedStartTime,
         p_start_date: eventData.start_date || null,
-        p_creator_id: eventData.creator_id,
+        p_creator_id: creatorId,
         p_notification_type: options.type,
         p_target_recipients: options.recipients || [],
         p_target_departments: options.departments || [],
