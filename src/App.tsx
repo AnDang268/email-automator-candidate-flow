@@ -114,6 +114,7 @@ const RoutingTemplateManagement = lazy(
 
 // Calendar Management
 const CalendarPage = lazy(() => import("./pages/CalendarPage"));
+const PublicCalendarPage = lazy(() => import("./pages/PublicCalendarPage"));
 const GoogleCalendarCallback = lazy(
   () => import("./pages/GoogleCalendarCallback"),
 );
@@ -855,6 +856,20 @@ const App = () => {
                         }
                       >
                         <HandoverSigningPage />
+                      </Suspense>
+                    }
+                  />
+
+                  {/* Public Calendar Sharing View (Access via Token) */}
+                  <Route
+                    path="/public/calendar/:token"
+                    element={
+                      <Suspense
+                        fallback={
+                          <PageLoading message="Đang tải lịch chia sẻ..." />
+                        }
+                      >
+                        <PublicCalendarPage />
                       </Suspense>
                     }
                   />

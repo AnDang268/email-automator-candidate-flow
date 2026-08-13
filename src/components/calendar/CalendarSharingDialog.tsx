@@ -40,7 +40,11 @@ import {
   Mail,
   Check,
   ChevronsUpDown,
+  Copy,
+  ExternalLink,
+  Globe,
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -110,11 +114,18 @@ export function CalendarSharingDialog({
   const [myShares, setMyShares] = useState<CalendarShare[]>([]);
   const [sharedWithMe, setSharedWithMe] = useState<CalendarShare[]>([]);
 
+  // Public Share States
+  const [isPublicShared, setIsPublicShared] = useState(false);
+  const [publicVisibility, setPublicVisibility] = useState<"free_busy" | "full_details">("free_busy");
+  const [publicToken, setPublicToken] = useState("");
+  const [loadingPublicLink, setLoadingPublicLink] = useState(false);
+
   // Load data when dialog opens
   useEffect(() => {
     if (open) {
       loadAvailableUsers();
       loadShares();
+      loadPublicLink();
     }
   }, [open]);
 
@@ -171,7 +182,10 @@ export function CalendarSharingDialog({
       });
     } finally {
       setLoadingShares(false);
-    const handleShareCalendar = async () => {
+    }
+  };
+
+  const handleShareCalendar = async () => {
     if (selectedUsers.length === 0) {
       toast({
         title: "Lỗi",
@@ -384,6 +398,106 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
         description: "Không thể xóa lịch chia sẻ",
         variant: "destructive",
       });
+  const loadPublicLink = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await supabase
+        .from("public_calendar_links")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (data) {
+        setIsPublicShared(data.is_active);
+        setPublicVisibility(data.visibility as any);
+        setPublicToken(data.token);
+      }
+    } catch (err) {
+      console.error("Error loading public calendar link:", err);
+    }
+  };
+
+  const handleTogglePublicShare = async (checked: boolean) => {
+    setLoadingPublicLink(true);
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("User not authenticated");
+
+      if (checked) {
+        const token = publicToken || Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        
+        const { error } = await supabase
+          .from("public_calendar_links")
+          .upsert({
+            user_id: user.id,
+            token: token,
+            visibility: publicVisibility,
+            is_active: true,
+            updated_at: new Date().toISOString(),
+          }, { onConflict: "user_id" });
+
+        if (error) throw error;
+        setIsPublicShared(true);
+        setPublicToken(token);
+        toast({
+          title: "Thành công",
+          description: "Đã kích hoạt liên kết chia sẻ lịch công khai",
+        });
+      } else {
+        const { error } = await supabase
+          .from("public_calendar_links")
+          .update({ is_active: false, updated_at: new Date().toISOString() })
+          .eq("user_id", user.id);
+
+        if (error) throw error;
+        setIsPublicShared(false);
+        toast({
+          title: "Thành công",
+          description: "Đã hủy kích hoạt liên kết chia sẻ lịch công khai",
+        });
+      }
+    } catch (err) {
+      console.error("Error toggling public share:", err);
+      toast({
+        title: "Lỗi",
+        description: "Không thể thay đổi trạng thái liên kết công khai.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingPublicLink(false);
+    }
+  };
+
+  const handleVisibilityChange = async (val: "free_busy" | "full_details") => {
+    setPublicVisibility(val);
+    if (!isPublicShared) return;
+    
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("User not authenticated");
+
+      const { error } = await supabase
+        .from("public_calendar_links")
+        .update({ visibility: val, updated_at: new Date().toISOString() })
+        .eq("user_id", user.id);
+
+      if (error) throw error;
+      toast({
+        title: "Thành công",
+        description: "Đã cập nhật chế độ hiển thị liên kết công khai",
+      });
+    } catch (err) {
+      console.error("Error updating visibility:", err);
     }
   };
 
@@ -622,6 +736,94 @@ Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia
                   ? `Chia sẻ lịch và gửi email (${selectedUsers.length})`
                   : `Chia sẻ lịch (${selectedUsers.length})`}
               </Button>
+
+              {/* Separator */}
+              <div className="border-t border-slate-200/60 my-6"></div>
+
+              {/* Public Sharing Section */}
+              <div className="space-y-4 bg-slate-50/50 p-4 border border-slate-200/60 rounded-xl">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Globe className="h-4 w-4 text-slate-500" />
+                    <div>
+                      <h4 className="text-sm font-semibold text-slate-800">Liên kết chia sẻ công khai</h4>
+                      <p className="text-[11px] text-slate-500">Cho phép người ngoài xem lịch biểu của bạn mà không cần tài khoản</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={isPublicShared}
+                    onCheckedChange={handleTogglePublicShare}
+                    disabled={loadingPublicLink}
+                  />
+                </div>
+
+                {isPublicShared && (
+                  <div className="space-y-3.5 pt-2 border-t border-slate-200/50 animate-fade-in">
+                    {/* Visibility Mode Selector */}
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-600">Chế độ hiển thị</Label>
+                      <Select
+                        value={publicVisibility}
+                        onValueChange={(val: any) => handleVisibilityChange(val)}
+                      >
+                        <SelectTrigger className="h-9 text-xs bg-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="z-[1050]">
+                          <SelectItem value="free_busy" className="text-xs">
+                            Chỉ hiển thị Bận/Rảnh (Ẩn chi tiết cuộc họp)
+                          </SelectItem>
+                          <SelectItem value="full_details" className="text-xs">
+                            Hiển thị đầy đủ thông tin chi tiết cuộc họp
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Public URL Input & Action Buttons */}
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-600">Đường dẫn liên kết</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          readOnly
+                          value={`${window.location.origin}/public/calendar/${publicToken}`}
+                          className="h-9 text-xs bg-white border-slate-200 select-all"
+                        />
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-9 w-9 shrink-0"
+                          onClick={() => {
+                            navigator.clipboard.writeText(
+                              `${window.location.origin}/public/calendar/${publicToken}`
+                            );
+                            toast({
+                              title: "Thành công",
+                              description: "Đã sao chép liên kết vào bộ nhớ tạm",
+                            });
+                          }}
+                        >
+                          <Copy className="h-4 w-4 text-slate-600" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-9 w-9 shrink-0"
+                          asChild
+                        >
+                          <a
+                            href={`/public/calendar/${publicToken}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <ExternalLink className="h-4 w-4 text-slate-600" />
+                          </a>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </TabsContent>
 
