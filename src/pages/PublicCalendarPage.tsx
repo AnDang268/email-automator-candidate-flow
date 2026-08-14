@@ -119,6 +119,13 @@ export default function PublicCalendarPage() {
     fetchCalendarInfo();
   }, [token, toast]);
 
+  const formatDateLocal = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
   const getDateRangeForView = (): { start_date: string; end_date: string } => {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
@@ -128,8 +135,8 @@ export default function PublicCalendarPage() {
       const firstDay = new Date(year, month, 1);
       const lastDay = new Date(year, month + 1, 0);
       return {
-        start_date: firstDay.toISOString().split("T")[0],
-        end_date: lastDay.toISOString().split("T")[0],
+        start_date: formatDateLocal(firstDay),
+        end_date: formatDateLocal(lastDay),
       };
     } else if (view === "week") {
       const firstDay = new Date(currentDate);
@@ -137,11 +144,11 @@ export default function PublicCalendarPage() {
       const lastDay = new Date(firstDay);
       lastDay.setDate(firstDay.getDate() + 6);
       return {
-        start_date: firstDay.toISOString().split("T")[0],
-        end_date: lastDay.toISOString().split("T")[0],
+        start_date: formatDateLocal(firstDay),
+        end_date: formatDateLocal(lastDay),
       };
     } else {
-      const dayStr = currentDate.toISOString().split("T")[0];
+      const dayStr = formatDateLocal(currentDate);
       return {
         start_date: dayStr,
         end_date: dayStr,

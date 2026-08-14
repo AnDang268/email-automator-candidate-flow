@@ -130,6 +130,13 @@ export default function CalendarPage() {
     }
   };
 
+  const formatDateLocal = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
   /**
    * Get date range based on current view
    */
@@ -143,8 +150,8 @@ export default function CalendarPage() {
       const firstDay = new Date(year, month, 1);
       const lastDay = new Date(year, month + 1, 0);
       return {
-        start_date: firstDay.toISOString().split("T")[0],
-        end_date: lastDay.toISOString().split("T")[0],
+        start_date: formatDateLocal(firstDay),
+        end_date: formatDateLocal(lastDay),
       };
     } else if (view === "week") {
       // Current week (Monday to Sunday)
@@ -153,12 +160,12 @@ export default function CalendarPage() {
       const lastDay = new Date(firstDay);
       lastDay.setDate(firstDay.getDate() + 6);
       return {
-        start_date: firstDay.toISOString().split("T")[0],
-        end_date: lastDay.toISOString().split("T")[0],
+        start_date: formatDateLocal(firstDay),
+        end_date: formatDateLocal(lastDay),
       };
     } else if (view === "day") {
       // Current day only
-      const dayStr = currentDate.toISOString().split("T")[0];
+      const dayStr = formatDateLocal(currentDate);
       return {
         start_date: dayStr,
         end_date: dayStr,
@@ -169,8 +176,8 @@ export default function CalendarPage() {
       const futureDate = new Date();
       futureDate.setDate(today.getDate() + 30);
       return {
-        start_date: today.toISOString().split("T")[0],
-        end_date: futureDate.toISOString().split("T")[0],
+        start_date: formatDateLocal(today),
+        end_date: formatDateLocal(futureDate),
       };
     }
   };
