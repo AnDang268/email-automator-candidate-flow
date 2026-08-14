@@ -1080,7 +1080,7 @@ export default function PublicCalendarPage() {
               )}
             </div>
 
-            <DialogFooter className="flex justify-between items-center sm:justify-between w-full border-t border-slate-100 pt-4 bg-slate-50/50 px-6 py-4 flex-row gap-2">
+            <div className="flex justify-between items-center sm:justify-between w-full border-t border-slate-100 bg-slate-50/50 px-6 py-4 flex-row gap-2">
               <div className="flex gap-2">
                 {info.visibility === "full_details" && (
                   <Popover>
@@ -1151,7 +1151,7 @@ export default function PublicCalendarPage() {
               >
                 Đóng
               </Button>
-            </DialogFooter>
+            </div>
           </DialogContent>
         )}
       </Dialog>

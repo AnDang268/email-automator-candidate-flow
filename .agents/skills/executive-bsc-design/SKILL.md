@@ -49,6 +49,20 @@ Restrained. Fade + 4–8px translate on mount, 150–200ms `ease-out`. No spring
 
 `lucide-react` only, `size={16}` inline / `size={18}` in cards, `strokeWidth={1.75}`. Never emoji in the UI chrome.
 
+## Modal & Dialog Layout Conventions
+
+- **Split-Pane Layouts (Gray Header/Footer)**:
+  - To implement headers and footers with a distinct background (e.g., `bg-slate-50/50`) that extends edge-to-edge, disable the parent `DialogContent` default padding using `data-padding="none" className="p-0 overflow-hidden"`.
+  - To maintain alignment, manually apply identical horizontal padding (typically `px-6` or 24px) to the Header, the Body container, and the Footer.
+- **Footer Buttons Alignment & Containers**:
+  - Avoid using library-dependent `<DialogFooter>` components directly if they merge layout overrides (such as `space-x` or `sm:justify-end`). Instead, use a standard HTML `div` with flex properties (`flex justify-between items-center w-full px-6 py-4 flex-row gap-2`) to ensure absolute horizontal alignment.
+  - Group action-oriented buttons (e.g., *Thêm*, *Sửa*, *Xóa*) on the left inside a `<div className="flex gap-2">` container.
+  - Place navigation/dismissal buttons (e.g., *Đóng*, *Hủy*) on the right, pushed to the far right using `ml-auto`.
+  - Maintain absolute height (`h-8` or `h-9`), typography (`text-[11px]` or `text-xs`), and icon sizing (`w-3.5 h-3.5`) cohesion across all buttons in the footer.
+- **Defensive CSS for Dialog Elements**:
+  - Never define overly broad selectors (like `[role="dialog"] .flex.items-center`) in CSS stylesheets, as they will match and break custom icons/buttons inside dialogs.
+  - Always narrow target scope using specific selectors or state selectors (e.g., `:has(input[type="checkbox"])`).
+
 ## Theme Customization & Real-time Styling Engine
 
 To achieve institutional-grade customization and live configuration previews across multiple screens, follow this design configuration pattern:
