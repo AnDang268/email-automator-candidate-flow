@@ -29,7 +29,8 @@ import {
   Download,
   Users,
   Edit,
-  Trash
+  Trash,
+  Mail
 } from "lucide-react";
 import MonthView from "@/components/calendar/MonthView";
 import WeekView from "@/components/calendar/WeekView";
