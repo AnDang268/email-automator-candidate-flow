@@ -630,24 +630,27 @@ export default function PublicCalendarPage() {
       {/* Read-only Event Details Dialog */}
       <Dialog open={!!selectedEvent} onOpenChange={(open) => !open && setSelectedEvent(null)}>
         {selectedEvent && (
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
+          <DialogContent className="max-w-2xl p-0 overflow-hidden">
+            <DialogHeader className="border-b border-slate-100 pb-4 bg-slate-50/50 px-6 py-5">
               <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <DialogTitle className="text-xl font-semibold mb-2">
+                <div className="flex-1 space-y-1.5">
+                  <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider eyebrow">
+                    Chi tiết sự kiện
+                  </div>
+                  <DialogTitle className="text-xl font-bold font-display text-slate-900 tracking-tight">
                     {selectedEvent.title}
                   </DialogTitle>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 pt-1">
                     {(() => {
                       const typeStyle = getEventTypeStyle(selectedEvent.event_type);
                       return (
                         <Badge
                           variant="outline"
-                          className="text-[10px] shrink-0 font-medium px-2 py-0.5 border flex items-center gap-1 w-fit"
+                          className="text-[10px] shrink-0 font-medium px-2 py-0.5 border flex items-center gap-1 w-fit rounded-full bg-slate-50/50"
                           style={{
-                            backgroundColor: `${typeStyle.color}15`,
+                            backgroundColor: `${typeStyle.color}12`,
                             color: typeStyle.color,
-                            borderColor: `${typeStyle.color}35`,
+                            borderColor: `${typeStyle.color}25`,
                           }}
                         >
                           <span>{typeStyle.emoji}</span>
@@ -655,48 +658,58 @@ export default function PublicCalendarPage() {
                         </Badge>
                       );
                     })()}
-                    {selectedEvent.all_day && <Badge variant="outline">Cả ngày</Badge>}
+                    {selectedEvent.all_day && (
+                      <Badge variant="outline" className="text-[10px] rounded-full px-2 py-0.5 border-slate-200 bg-slate-50 text-slate-600">
+                        Cả ngày
+                      </Badge>
+                    )}
                   </div>
                 </div>
               </div>
             </DialogHeader>
 
-            <div className="space-y-4 my-2">
+            <div className="space-y-5 px-6 py-4">
               {/* Description */}
               {info.visibility === "full_details" && selectedEvent.description && (
-                <div>
-                  <h4 className="font-medium mb-2 text-sm text-slate-800">Mô tả</h4>
-                  <p className="text-slate-600 text-sm whitespace-pre-wrap leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-100">
+                <div className="space-y-1.5">
+                  <h4 className="font-semibold text-[11px] text-slate-400 uppercase tracking-wider eyebrow">
+                    Mô tả cuộc gặp
+                  </h4>
+                  <p className="text-slate-600 text-xs leading-relaxed bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-normal whitespace-pre-wrap">
                     {selectedEvent.description}
                   </p>
                 </div>
               )}
 
-              {/* Date & Time Info */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Date & Location Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50/30 border border-slate-100 p-4 rounded-xl">
                 {/* Date */}
                 <div className="space-y-2">
-                  <h4 className="font-medium flex items-center gap-2 text-sm text-slate-800">
-                    <CalendarIcon className="w-4 h-4 text-slate-400" />
+                  <h4 className="font-semibold flex items-center gap-1.5 text-[11px] text-slate-400 uppercase tracking-wider eyebrow">
+                    <CalendarIcon className="w-3.5 h-3.5 text-slate-400" />
                     Thời gian
                   </h4>
-                  <div className="text-sm text-slate-600 space-y-1">
-                    <div>
-                      <span className="text-slate-400">Bắt đầu: </span>
-                      {formatDate(selectedEvent.start_date)}
+                  <div className="text-xs text-slate-600 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-slate-400 w-14 shrink-0">Bắt đầu:</span>
+                      <span className="text-slate-700 font-medium">
+                        {formatDate(selectedEvent.start_date)}
+                      </span>
                       {!selectedEvent.all_day && selectedEvent.start_time && (
-                        <span className="ml-2 font-mono font-medium text-slate-700">
+                        <span className="font-mono text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded num">
                           {formatTime(selectedEvent.start_time)}
                         </span>
                       )}
                     </div>
-                    <div>
-                      <span className="text-slate-400">Kết thúc: </span>
-                      {selectedEvent.end_date === selectedEvent.start_date
-                        ? "Cùng ngày"
-                        : formatDate(selectedEvent.end_date)}
+                    <div className="flex items-center gap-2">
+                      <span className="text-slate-400 w-14 shrink-0">Kết thúc:</span>
+                      <span className="text-slate-700 font-medium">
+                        {selectedEvent.end_date === selectedEvent.start_date
+                          ? "Cùng ngày"
+                          : formatDate(selectedEvent.end_date)}
+                      </span>
                       {!selectedEvent.all_day && selectedEvent.end_time && (
-                        <span className="ml-2 font-mono font-medium text-slate-700">
+                        <span className="font-mono text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded num">
                           {formatTime(selectedEvent.end_time)}
                         </span>
                       )}
@@ -706,20 +719,20 @@ export default function PublicCalendarPage() {
 
                 {/* Location & Links */}
                 <div className="space-y-2">
-                  <h4 className="font-medium flex items-center gap-2 text-sm text-slate-800">
-                    <MapPin className="w-4 h-4 text-slate-400" />
+                  <h4 className="font-semibold flex items-center gap-1.5 text-[11px] text-slate-400 uppercase tracking-wider eyebrow">
+                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
                     Địa điểm & Liên kết
                   </h4>
-                  <div className="text-sm text-slate-600 space-y-1">
+                  <div className="text-xs text-slate-600 space-y-1.5">
                     {selectedEvent.location && (
-                      <div>
-                        <span className="text-slate-400">Địa điểm: </span>
+                      <div className="flex items-start gap-1">
+                        <span className="text-slate-400 w-16 shrink-0">Địa điểm:</span>
                         <span className="text-slate-700 font-medium">{selectedEvent.location}</span>
                       </div>
                     )}
                     {selectedEvent.meeting_link && (
                       <div className="flex items-center gap-1.5">
-                        <span className="text-slate-400">Trực tuyến: </span>
+                        <span className="text-slate-400 w-16 shrink-0">Trực tuyến:</span>
                         <a
                           href={selectedEvent.meeting_link}
                           target="_blank"
@@ -740,17 +753,17 @@ export default function PublicCalendarPage() {
 
               {/* Organizer & Attendees */}
               {info.visibility === "full_details" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
                   {/* Organizer */}
                   {(selectedEvent.organizer_name || selectedEvent.organizer_email) && (
                     <div className="space-y-2">
-                      <h4 className="font-medium flex items-center gap-2 text-sm text-slate-800">
-                        <User className="w-4 h-4 text-slate-400" />
+                      <h4 className="font-semibold flex items-center gap-1.5 text-[11px] text-slate-400 uppercase tracking-wider eyebrow">
+                        <User className="w-3.5 h-3.5 text-slate-400" />
                         Người tổ chức
                       </h4>
-                      <div className="text-sm text-slate-600">
-                        <div className="font-medium text-slate-700">{selectedEvent.organizer_name || "Chưa có tên"}</div>
-                        <div className="text-xs text-slate-400">{selectedEvent.organizer_email}</div>
+                      <div className="text-xs text-slate-600">
+                        <div className="font-semibold text-slate-700">{selectedEvent.organizer_name || "Chưa có tên"}</div>
+                        <div className="text-[10px] text-slate-400 font-mono mt-0.5">{selectedEvent.organizer_email}</div>
                       </div>
                     </div>
                   )}
@@ -777,15 +790,16 @@ export default function PublicCalendarPage() {
 
                     return (
                       <div className="space-y-2">
-                        <h4 className="font-medium flex items-center gap-2 text-sm text-slate-800">
-                          <Users className="w-4 h-4 text-slate-400" />
+                        <h4 className="font-semibold flex items-center gap-1.5 text-[11px] text-slate-400 uppercase tracking-wider eyebrow">
+                          <Users className="w-3.5 h-3.5 text-slate-400" />
                           Người tham gia ({parsedAttendees.length})
                         </h4>
-                        <div className="text-xs text-slate-600 space-y-1 max-h-24 overflow-y-auto pr-1">
+                        <div className="text-xs text-slate-600 space-y-1.5 max-h-32 overflow-y-auto pr-1">
                           {parsedAttendees.map((att, idx) => (
-                            <div key={idx} className="flex items-center justify-between py-0.5 border-b border-slate-100/50 last:border-0">
-                              <span className="font-medium text-slate-700">{att.name || att.email}</span>
-                              {att.name && <span className="text-[10px] text-slate-400 ml-1">{att.email}</span>}
+                            <div key={idx} className="flex items-center gap-2 bg-slate-50/50 border border-slate-100 rounded-lg px-2.5 py-1">
+                              <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span className="font-medium text-slate-700 truncate">{att.name || att.email}</span>
+                              {att.name && <span className="text-[10px] text-slate-400 font-mono truncate">({att.email})</span>}
                             </div>
                           ))}
                         </div>
@@ -806,13 +820,13 @@ export default function PublicCalendarPage() {
               )}
             </div>
 
-            <DialogFooter className="flex justify-between items-center sm:justify-between w-full border-t border-slate-100 pt-4 bg-slate-50/50 px-6 py-4 -mx-6 -mb-6 rounded-b-xl flex-row gap-2">
+            <DialogFooter className="flex justify-between items-center sm:justify-between w-full border-t border-slate-100 pt-4 bg-slate-50/50 px-6 py-4 flex-row gap-2">
               <div className="flex gap-2">
                 {info.visibility === "full_details" && (
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button variant="outline" size="sm" className="h-8 text-xs font-semibold px-4 flex items-center gap-1.5 border-slate-200 hover:bg-slate-50 text-slate-700">
-                        <CalendarPlus className="w-4 h-4 text-slate-500" />
+                      <Button variant="outline" size="sm" className="h-8 text-[11px] font-semibold px-3 flex items-center gap-1 border-slate-200 hover:bg-slate-50 text-slate-700">
+                        <CalendarPlus className="w-3.5 h-3.5 text-slate-500" />
                         Thêm vào lịch của tôi
                       </Button>
                     </PopoverTrigger>
@@ -821,7 +835,7 @@ export default function PublicCalendarPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-8 justify-start text-xs font-medium px-2 py-1.5 text-slate-700 hover:bg-slate-50"
+                          className="h-8 justify-start text-[11px] font-medium px-2 py-1.5 text-slate-700 hover:bg-slate-50"
                           asChild
                         >
                           <a
@@ -836,7 +850,7 @@ export default function PublicCalendarPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-8 justify-start text-xs font-medium px-2 py-1.5 text-slate-700 hover:bg-slate-50"
+                          className="h-8 justify-start text-[11px] font-medium px-2 py-1.5 text-slate-700 hover:bg-slate-50"
                           onClick={() => handleDownloadIcs(selectedEvent)}
                         >
                           <Download className="w-3.5 h-3.5 mr-2 text-slate-400" />
@@ -852,16 +866,16 @@ export default function PublicCalendarPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => handleEditClick(selectedEvent)}
-                      className="h-8 text-xs font-semibold px-3 flex items-center gap-1 border-slate-200 text-slate-700 hover:bg-slate-50"
+                      className="h-8 text-[11px] font-semibold px-3 flex items-center gap-1 border-slate-200 text-slate-700 hover:bg-slate-50"
                     >
-                      <Edit className="w-3.5 h-3.5" />
+                      <Edit className="w-3.5 h-3.5 text-slate-500" />
                       Sửa
                     </Button>
                     <Button
-                      variant="destructive"
+                      variant="outline"
                       size="sm"
                       onClick={() => handleDeleteClick(selectedEvent)}
-                      className="h-8 text-xs font-semibold px-3 flex items-center gap-1"
+                      className="h-8 text-[11px] font-semibold px-3 flex items-center gap-1 border-red-200 text-red-600 hover:bg-red-50/50 hover:text-red-700"
                     >
                       <Trash className="w-3.5 h-3.5" />
                       Xóa
@@ -873,7 +887,7 @@ export default function PublicCalendarPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setSelectedEvent(null)}
-                className="h-8 text-xs font-semibold px-4 border-slate-200 hover:bg-slate-50 ml-auto"
+                className="h-8 text-[11px] font-semibold px-4 border-slate-200 hover:bg-slate-50 ml-auto"
               >
                 Đóng
               </Button>
