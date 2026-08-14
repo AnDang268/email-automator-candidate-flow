@@ -491,7 +491,7 @@ All colors MUST be HSL.
 .bod-report-theme-root .text-xs,
 .bod-report-theme-root .text-caption {
   font-size: var(--theme-caption-size) !important;
-  font-weight: var(--theme-caption-weight, 400) !important;
+  font-weight: var(--theme-caption-weight, 400);
   line-height: var(--theme-caption-lh, 1.4) !important;
   letter-spacing: var(--theme-caption-ls, normal) !important;
 }
@@ -499,7 +499,7 @@ All colors MUST be HSL.
 .bod-report-theme-root .text-sm,
 .bod-report-theme-root .text-base {
   font-size: var(--theme-body-size) !important;
-  font-weight: var(--theme-body-weight, 400) !important;
+  font-weight: var(--theme-body-weight, 400);
   line-height: var(--theme-body-lh, 1.5) !important;
   letter-spacing: var(--theme-body-ls, normal) !important;
 }
@@ -508,7 +508,7 @@ All colors MUST be HSL.
 .bod-report-theme-root .text-xl,
 .bod-report-theme-root h3 {
   font-size: var(--theme-h3-size) !important;
-  font-weight: var(--theme-h3-weight, 600) !important;
+  font-weight: var(--theme-h3-weight, 600);
   line-height: var(--theme-h3-lh, 1.35) !important;
   letter-spacing: var(--theme-h3-ls, normal) !important;
 }
@@ -516,7 +516,7 @@ All colors MUST be HSL.
 .bod-report-theme-root .text-2xl,
 .bod-report-theme-root h2 {
   font-size: var(--theme-h2-size) !important;
-  font-weight: var(--theme-h2-weight, 600) !important;
+  font-weight: var(--theme-h2-weight, 600);
   line-height: var(--theme-h2-lh, 1.3) !important;
   letter-spacing: var(--theme-h2-ls, normal) !important;
 }
@@ -526,7 +526,7 @@ All colors MUST be HSL.
 .bod-report-theme-root .text-5xl,
 .bod-report-theme-root h1 {
   font-size: var(--theme-h1-size) !important;
-  font-weight: var(--theme-h1-weight, 700) !important;
+  font-weight: var(--theme-h1-weight, 700);
   line-height: var(--theme-h1-lh, 1.2) !important;
   letter-spacing: var(--theme-h1-ls, normal) !important;
 }
@@ -535,7 +535,7 @@ All colors MUST be HSL.
 .bod-report-theme-root .text-label,
 .bod-report-theme-root label {
   font-size: var(--theme-label-size) !important;
-  font-weight: var(--theme-label-weight, 700) !important;
+  font-weight: var(--theme-label-weight, 700);
   line-height: var(--theme-label-lh, 1.2) !important;
   letter-spacing: var(--theme-label-ls, 0.1em) !important;
 }
@@ -742,14 +742,14 @@ All colors MUST be HSL.
 
 .tooltip-content {
   font-size: var(--theme-caption-size) !important;
-  font-weight: var(--theme-caption-weight) !important;
+  font-weight: var(--theme-caption-weight);
   line-height: var(--theme-caption-lh) !important;
 }
 
 .dialog-header h2,
 .dialog-title {
   font-size: var(--theme-h3-size) !important;
-  font-weight: var(--theme-h3-weight) !important;
+  font-weight: var(--theme-h3-weight);
   line-height: var(--theme-h3-lh) !important;
 }
 
@@ -757,7 +757,7 @@ All colors MUST be HSL.
 .dialog-description,
 .dialog-content label {
   font-size: var(--theme-body-size) !important;
-  font-weight: var(--theme-body-weight) !important;
+  font-weight: var(--theme-body-weight);
   line-height: var(--theme-body-lh) !important;
 }
 
@@ -819,14 +819,14 @@ html.global-theme-scale .text-\[11px\],
 html.global-theme-scale .text-xs,
 html.global-theme-scale .text-caption {
   font-size: var(--theme-caption-size) !important;
-  font-weight: var(--theme-caption-weight, 400) !important;
+  font-weight: var(--theme-caption-weight, 400);
   line-height: var(--theme-caption-lh, 1.4) !important;
   letter-spacing: var(--theme-caption-ls, normal) !important;
 }
 html.global-theme-scale .text-sm,
 html.global-theme-scale .text-base {
   font-size: var(--theme-body-size) !important;
-  font-weight: var(--theme-body-weight, 400) !important;
+  font-weight: var(--theme-body-weight, 400);
   line-height: var(--theme-body-lh, 1.5) !important;
   letter-spacing: var(--theme-body-ls, normal) !important;
 }
@@ -834,14 +834,14 @@ html.global-theme-scale .text-lg,
 html.global-theme-scale .text-xl,
 html.global-theme-scale h3 {
   font-size: var(--theme-h3-size) !important;
-  font-weight: var(--theme-h3-weight, 600) !important;
+  font-weight: var(--theme-h3-weight, 600);
   line-height: var(--theme-h3-lh, 1.35) !important;
   letter-spacing: var(--theme-h3-ls, normal) !important;
 }
 html.global-theme-scale .text-2xl,
 html.global-theme-scale h2 {
   font-size: var(--theme-h2-size) !important;
-  font-weight: var(--theme-h2-weight, 600) !important;
+  font-weight: var(--theme-h2-weight, 600);
   line-height: var(--theme-h2-lh, 1.3) !important;
   letter-spacing: var(--theme-h2-ls, normal) !important;
 }
@@ -850,7 +850,7 @@ html.global-theme-scale .text-4xl,
 html.global-theme-scale .text-5xl,
 html.global-theme-scale h1 {
   font-size: var(--theme-h1-size) !important;
-  font-weight: var(--theme-h1-weight, 700) !important;
+  font-weight: var(--theme-h1-weight, 700);
   line-height: var(--theme-h1-lh, 1.2) !important;
   letter-spacing: var(--theme-h1-ls, normal) !important;
 }
@@ -858,7 +858,7 @@ html.global-theme-scale .eyebrow,
 html.global-theme-scale .text-label,
 html.global-theme-scale label {
   font-size: var(--theme-label-size) !important;
-  font-weight: var(--theme-label-weight, 700) !important;
+  font-weight: var(--theme-label-weight, 700);
   line-height: var(--theme-label-lh, 1.2) !important;
   letter-spacing: var(--theme-label-ls, 0.1em) !important;
 }
