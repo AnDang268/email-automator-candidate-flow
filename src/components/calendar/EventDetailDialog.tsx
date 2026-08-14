@@ -47,6 +47,7 @@ import {
 import { InterviewSchedulingService } from "@/services/interviewSchedulingService";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 interface EventDetailDialogProps {
   open: boolean;
@@ -63,6 +64,7 @@ export default function EventDetailDialog({
   onEventEdit,
   onEventDeleted,
 }: EventDetailDialogProps) {
+  const { user, profile } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [resendDialogOpen, setResendDialogOpen] = useState(false);
@@ -72,6 +74,19 @@ export default function EventDetailDialog({
   const [resendGeneralLoading, setResendGeneralLoading] = useState(false);
 
   if (!event) return null;
+
+  // Determine modify permission
+  const isOrganizer = user && event && (
+    user.id === event.organizer_id || 
+    user.id === event.created_by || 
+    user.email === event.organizer_email
+  );
+  const isAdmin = profile && (
+    profile.role_code === "admin" || 
+    profile.role_code === "super_admin" || 
+    profile.role?.toUpperCase() === "ADMIN"
+  );
+  const hasModifyPermission = !!(isOrganizer || isAdmin);
 
   const handleResendGeneralEmail = async () => {
     if (!event.attendees || event.attendees.length === 0) {
