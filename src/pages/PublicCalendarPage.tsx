@@ -443,16 +443,21 @@ export default function PublicCalendarPage() {
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString("vi-VN", {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    const d = new Date(dateStr);
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    const weekdays = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
+    const weekday = weekdays[d.getDay()];
+    return `${weekday}, ${day}/${month}/${year}`;
   };
 
   const formatTime = (timeStr?: string) => {
     if (!timeStr) return "";
+    const parts = timeStr.split(":");
+    if (parts.length >= 2) {
+      return `${parts[0]}:${parts[1]}`;
+    }
     return timeStr;
   };
 
@@ -682,37 +687,41 @@ export default function PublicCalendarPage() {
               )}
 
               {/* Date & Location Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50/30 border border-slate-100 p-4 rounded-xl">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Date */}
                 <div className="space-y-2">
                   <h4 className="font-semibold flex items-center gap-1.5 text-[11px] text-slate-400 uppercase tracking-wider eyebrow">
                     <CalendarIcon className="w-3.5 h-3.5 text-slate-400" />
                     Thời gian
                   </h4>
-                  <div className="text-xs text-slate-600 space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-slate-400 w-14 shrink-0">Bắt đầu:</span>
-                      <span className="text-slate-700 font-medium">
-                        {formatDate(selectedEvent.start_date)}
-                      </span>
-                      {!selectedEvent.all_day && selectedEvent.start_time && (
-                        <span className="font-mono text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded num">
-                          {formatTime(selectedEvent.start_time)}
+                  <div className="bg-slate-50/30 border border-slate-100 p-4 rounded-xl space-y-3 min-h-[110px] flex flex-col justify-center">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider eyebrow">Bắt đầu</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-slate-700 font-medium">
+                          {formatDate(selectedEvent.start_date)}
                         </span>
-                      )}
+                        {!selectedEvent.all_day && selectedEvent.start_time && (
+                          <span className="font-mono text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded num">
+                            {formatTime(selectedEvent.start_time)}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-slate-400 w-14 shrink-0">Kết thúc:</span>
-                      <span className="text-slate-700 font-medium">
-                        {selectedEvent.end_date === selectedEvent.start_date
-                          ? "Cùng ngày"
-                          : formatDate(selectedEvent.end_date)}
-                      </span>
-                      {!selectedEvent.all_day && selectedEvent.end_time && (
-                        <span className="font-mono text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded num">
-                          {formatTime(selectedEvent.end_time)}
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider eyebrow">Kết thúc</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-slate-700 font-medium">
+                          {selectedEvent.end_date === selectedEvent.start_date
+                            ? "Cùng ngày"
+                            : formatDate(selectedEvent.end_date)}
                         </span>
-                      )}
+                        {!selectedEvent.all_day && selectedEvent.end_time && (
+                          <span className="font-mono text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded num">
+                            {formatTime(selectedEvent.end_time)}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -723,30 +732,29 @@ export default function PublicCalendarPage() {
                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
                     Địa điểm & Liên kết
                   </h4>
-                  <div className="text-xs text-slate-600 space-y-1.5">
-                    {selectedEvent.location && (
-                      <div className="flex items-start gap-1">
-                        <span className="text-slate-400 w-16 shrink-0">Địa điểm:</span>
-                        <span className="text-slate-700 font-medium">{selectedEvent.location}</span>
-                      </div>
-                    )}
-                    {selectedEvent.meeting_link && (
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-slate-400 w-16 shrink-0">Trực tuyến:</span>
+                  <div className="bg-slate-50/30 border border-slate-100 p-4 rounded-xl space-y-3 min-h-[110px] flex flex-col justify-center">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider eyebrow">Địa điểm</span>
+                      <span className="text-xs text-slate-700 font-medium truncate">
+                        {selectedEvent.location || "—"}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider eyebrow">Trực tuyến</span>
+                      {selectedEvent.meeting_link ? (
                         <a
                           href={selectedEvent.meeting_link}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary hover:underline font-semibold inline-flex items-center gap-1"
+                          className="text-xs text-primary hover:underline font-semibold inline-flex items-center gap-1"
                         >
                           Link meeting
                           <ExternalLink className="w-3 h-3" />
                         </a>
-                      </div>
-                    )}
-                    {!selectedEvent.location && !selectedEvent.meeting_link && (
-                      <span className="text-slate-400 italic">Chưa có thông tin địa điểm</span>
-                    )}
+                      ) : (
+                        <span className="text-xs text-slate-400 italic">Không có link meeting</span>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -761,9 +769,9 @@ export default function PublicCalendarPage() {
                         <User className="w-3.5 h-3.5 text-slate-400" />
                         Người tổ chức
                       </h4>
-                      <div className="text-xs text-slate-600">
-                        <div className="font-semibold text-slate-700">{selectedEvent.organizer_name || "Chưa có tên"}</div>
-                        <div className="text-[10px] text-slate-400 font-mono mt-0.5">{selectedEvent.organizer_email}</div>
+                      <div className="bg-slate-50/30 border border-slate-100 p-4 rounded-xl min-h-[84px] flex flex-col justify-center">
+                        <div className="font-semibold text-slate-700 text-xs">{selectedEvent.organizer_name || "Chưa có tên"}</div>
+                        <div className="text-[10px] text-slate-400 font-mono mt-1">{selectedEvent.organizer_email}</div>
                       </div>
                     </div>
                   )}
@@ -794,11 +802,11 @@ export default function PublicCalendarPage() {
                           <Users className="w-3.5 h-3.5 text-slate-400" />
                           Người tham gia ({parsedAttendees.length})
                         </h4>
-                        <div className="text-xs text-slate-600 space-y-1.5 max-h-32 overflow-y-auto pr-1">
+                        <div className="bg-slate-50/30 border border-slate-100 p-3 rounded-xl min-h-[84px] max-h-32 overflow-y-auto space-y-1.5">
                           {parsedAttendees.map((att, idx) => (
                             <div key={idx} className="flex items-center gap-2 bg-slate-50/50 border border-slate-100 rounded-lg px-2.5 py-1">
                               <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span className="font-medium text-slate-700 truncate">{att.name || att.email}</span>
+                              <span className="font-medium text-slate-700 truncate text-[11px]">{att.name || att.email}</span>
                               {att.name && <span className="text-[10px] text-slate-400 font-mono truncate">({att.email})</span>}
                             </div>
                           ))}
