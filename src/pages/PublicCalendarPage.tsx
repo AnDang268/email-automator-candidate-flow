@@ -643,7 +643,7 @@ export default function PublicCalendarPage() {
       {/* Read-only Event Details Dialog */}
       <Dialog open={!!selectedEvent} onOpenChange={(open) => !open && setSelectedEvent(null)}>
         {selectedEvent && (
-          <DialogContent className="max-w-2xl p-0 overflow-hidden">
+          <DialogContent data-size="large" data-padding="none" className="max-w-3xl p-0 overflow-hidden">
             <DialogHeader className="border-b border-slate-100 pb-4 bg-slate-50/50 px-6 py-5">
               <div className="flex items-start justify-between">
                 <div className="flex-1 space-y-1.5">
@@ -688,7 +688,7 @@ export default function PublicCalendarPage() {
                   <h4 className="font-bold text-[11px] text-slate-700 uppercase tracking-wider">
                     Mô tả cuộc gặp
                   </h4>
-                  <p className="text-slate-600 text-xs leading-relaxed bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-normal whitespace-pre-wrap">
+                  <p className="text-slate-600 text-xs leading-relaxed bg-slate-50/60 p-4 rounded-xl border border-slate-200/60 font-normal whitespace-pre-wrap">
                     {selectedEvent.description}
                   </p>
                 </div>
@@ -702,7 +702,7 @@ export default function PublicCalendarPage() {
                     <CalendarIcon className="w-3.5 h-3.5 text-slate-500" />
                     Thời gian
                   </h4>
-                  <div className="bg-slate-50/30 border border-slate-100 p-4 rounded-xl space-y-3 min-h-[110px] flex flex-col justify-center">
+                  <div className="bg-slate-50/60 border border-slate-200/60 p-4 rounded-xl space-y-3 min-h-[110px] flex flex-col justify-center">
                     <div className="flex flex-col gap-0.5">
                       <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Bắt đầu</span>
                       <div className="flex items-center gap-2">
@@ -740,7 +740,7 @@ export default function PublicCalendarPage() {
                     <MapPin className="w-3.5 h-3.5 text-slate-500" />
                     Địa điểm & Liên kết
                   </h4>
-                  <div className="bg-slate-50/30 border border-slate-100 p-4 rounded-xl space-y-3 min-h-[110px] flex flex-col justify-center">
+                  <div className="bg-slate-50/60 border border-slate-200/60 p-4 rounded-xl space-y-3 min-h-[110px] flex flex-col justify-center">
                     <div className="flex flex-col gap-0.5">
                       <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Địa điểm</span>
                       <span className="text-xs text-slate-700 font-medium truncate">
@@ -777,7 +777,7 @@ export default function PublicCalendarPage() {
                         <User className="w-3.5 h-3.5 text-slate-500" />
                         Người tổ chức
                       </h4>
-                      <div className="bg-slate-50/30 border border-slate-100 p-4 rounded-xl min-h-[84px] flex flex-col justify-center">
+                      <div className="bg-slate-50/60 border border-slate-200/60 p-4 rounded-xl min-h-[84px] flex flex-col justify-center">
                         <div className="font-semibold text-slate-700 text-xs">{selectedEvent.organizer_name || "Chưa có tên"}</div>
                         <div className="text-[10px] text-slate-400 font-mono mt-1">{selectedEvent.organizer_email}</div>
                       </div>
@@ -810,7 +810,7 @@ export default function PublicCalendarPage() {
                           <Users className="w-3.5 h-3.5 text-slate-500" />
                           Người tham gia ({parsedAttendees.length})
                         </h4>
-                        <div className="bg-slate-50/30 border border-slate-100 p-3 rounded-xl min-h-[84px] max-h-32 overflow-y-auto space-y-1.5">
+                        <div className="bg-slate-50/60 border border-slate-200/60 p-3 rounded-xl min-h-[84px] max-h-32 overflow-y-auto space-y-1.5">
                           {parsedAttendees.map((att, idx) => (
                             <div key={idx} className="flex items-center gap-2 bg-slate-50/50 border border-slate-100 rounded-lg px-2.5 py-1">
                               <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />

@@ -26,7 +26,7 @@
   padding: 24px !important;
 
   /* Border radius */
-  border-radius: 12px;
+  border-radius: var(--radius, 12px);
 }
 
 /* Tablet: Medium dialogs */
@@ -293,7 +293,7 @@
   align-items: center;
   justify-content: center;
   z-index: 50;
-  border-radius: 12px;
+  border-radius: var(--radius, 12px);
 }
 
 /* Spinner */
@@ -417,7 +417,7 @@
   .dialog-full-mobile {
     width: auto !important;
     margin: auto !important;
-    border-radius: 12px !important;
+    border-radius: var(--radius, 12px) !important;
     max-height: calc(100vh - 64px) !important;
   }
 }
@@ -564,4 +564,10 @@
     min-width: 24px !important;
     min-height: 24px !important;
   }
+}
+
+/* Option to disable default dialog padding */
+[data-radix-dialog-content][data-padding="none"],
+[role="dialog"][data-padding="none"] {
+  padding: 0 !important;
 }

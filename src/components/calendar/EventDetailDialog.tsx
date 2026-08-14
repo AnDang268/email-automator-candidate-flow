@@ -260,7 +260,7 @@ export default function EventDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent data-size="large" className="max-w-3xl">
         <DialogHeader>
           <div className="flex items-start justify-between">
             <div className="flex-1">
