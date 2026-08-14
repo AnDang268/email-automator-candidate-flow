@@ -857,8 +857,12 @@ export const applyThemeConfigToDOM = (config: ThemeConfig) => {
       else root.classList.remove(className);
     };
 
-    const pathname = window.location.pathname;
-    const isBOD = pathname.includes("/bod-report") || pathname.includes("/settings") || pathname.includes("/hr");
+    const isBOD = 
+      pathname.includes("/bod-report") || 
+      pathname.includes("/settings") || 
+      pathname.includes("/hr") ||
+      pathname.includes("/calendar") ||
+      pathname.includes("/public-calendar");
     const isWiki = pathname.includes("/wiki");
 
     const shouldApplyFont =

@@ -39,6 +39,10 @@ export default {
       "2xl": "1440px", // Ultra-wide (Vercel standard)
     },
     extend: {
+      fontFamily: {
+        sans: ["var(--theme-font-family)", "var(--global-font-family)", "sans-serif"],
+        display: ["var(--theme-font-family)", "sans-serif"],
+      },
       maxWidth: {
         // Vercel standard content widths
         "content-narrow": "960px", // Reading content
