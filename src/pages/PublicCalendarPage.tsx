@@ -898,7 +898,7 @@ export default function PublicCalendarPage() {
 
       {/* Public Booking Dialog */}
       <Dialog open={bookingOpen} onOpenChange={setBookingOpen}>
-        <DialogContent className="max-w-3xl">
+        <DialogContent data-size="large" className="max-w-3xl">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold text-slate-900">
               Đặt lịch hẹn với {info.owner_name}
