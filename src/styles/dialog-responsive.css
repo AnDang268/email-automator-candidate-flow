@@ -537,14 +537,24 @@
    ============================================================================ */
 
 /* Checkbox/Radio containers */
-[role="dialog"] .flex.items-center {
+[role="dialog"] .flex.items-center:has(input[type="checkbox"]),
+[role="dialog"] .flex.items-center:has(input[type="radio"]),
+[role="dialog"] .flex.items-center:has([role="checkbox"]),
+[role="dialog"] .flex.items-center:has([role="radio"]),
+[role="dialog"] .flex.items-center:has(button[role="checkbox"]),
+[role="dialog"] .flex.items-center:has(button[role="radio"]) {
   gap: 12px !important;
   min-height: 44px !important;
   padding: 8px 0 !important;
 }
 
 @media (min-width: 768px) {
-  [role="dialog"] .flex.items-center {
+  [role="dialog"] .flex.items-center:has(input[type="checkbox"]),
+  [role="dialog"] .flex.items-center:has(input[type="radio"]),
+  [role="dialog"] .flex.items-center:has([role="checkbox"]),
+  [role="dialog"] .flex.items-center:has([role="radio"]),
+  [role="dialog"] .flex.items-center:has(button[role="checkbox"]),
+  [role="dialog"] .flex.items-center:has(button[role="radio"]) {
     min-height: 36px !important;
   }
 }

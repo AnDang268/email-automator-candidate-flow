@@ -80,6 +80,15 @@ export default function PublicCalendarPage() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
+  // OTP Verification & Public Editing State
+  const [otpDialogOpen, setOtpDialogOpen] = useState(false);
+  const [otpEmail, setOtpEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpActionType, setOtpActionType] = useState<"edit" | "delete" | null>(null);
+  const [isEditingPublic, setIsEditingPublic] = useState(false);
+
   useEffect(() => {
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       setCurrentUser(user);
@@ -281,28 +290,180 @@ export default function PublicCalendarPage() {
   };
 
   const handleEditClick = (event: CalendarEvent) => {
-    setEditingEvent(event);
-    setCreateDialogOpen(true);
-    setSelectedEvent(null);
+    if (getCanModifyEvent(event)) {
+      setEditingEvent(event);
+      setCreateDialogOpen(true);
+      setSelectedEvent(null);
+    } else {
+      setOtpActionType("edit");
+      setOtpEmail("");
+      setOtpCode("");
+      setOtpSent(false);
+      setOtpDialogOpen(true);
+    }
   };
 
   const handleDeleteClick = async (event: CalendarEvent) => {
-    if (confirm("Bạn có chắc chắn muốn xóa sự kiện này?")) {
-      const res = await CalendarEventService.deleteEvent(event.id!);
+    if (getCanModifyEvent(event)) {
+      if (confirm("Bạn có chắc chắn muốn xóa sự kiện này?")) {
+        const res = await CalendarEventService.deleteEvent(event.id!);
+        if (res.success) {
+          toast({
+            title: "Thành công",
+            description: "Sự kiện đã được xóa",
+          });
+          setSelectedEvent(null);
+          fetchEvents();
+        } else {
+          toast({
+            title: "Lỗi",
+            description: res.error || "Không thể xóa sự kiện",
+            variant: "destructive",
+          });
+        }
+      }
+    } else {
+      setOtpActionType("delete");
+      setOtpEmail("");
+      setOtpCode("");
+      setOtpSent(false);
+      setOtpDialogOpen(true);
+    }
+  };
+
+  const handleSendOtp = async () => {
+    if (!otpEmail) {
+      toast({
+        title: "Lỗi",
+        description: "Vui lòng nhập email",
+        variant: "destructive",
+      });
+      return;
+    }
+    setOtpLoading(true);
+    try {
+      const { data, error } = await supabase.rpc("request_event_otp", {
+        p_event_id: selectedEvent?.id,
+        p_email: otpEmail.trim(),
+      });
+      if (error) throw error;
+      const res = data as any;
       if (res.success) {
+        setOtpSent(true);
         toast({
           title: "Thành công",
-          description: "Sự kiện đã được xóa",
+          description: res.message,
         });
-        setSelectedEvent(null);
-        fetchEvents();
       } else {
         toast({
           title: "Lỗi",
-          description: res.error || "Không thể xóa sự kiện",
+          description: res.message,
           variant: "destructive",
         });
       }
+    } catch (err: any) {
+      console.error("Error sending OTP:", err);
+      toast({
+        title: "Lỗi",
+        description: err.message || "Không thể gửi OTP",
+        variant: "destructive",
+      });
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!otpCode || otpCode.length !== 6) {
+      toast({
+        title: "Lỗi",
+        description: "Vui lòng nhập mã OTP 6 chữ số",
+        variant: "destructive",
+      });
+      return;
+    }
+    setOtpLoading(true);
+    try {
+      if (otpActionType === "delete") {
+        const { data, error } = await supabase.rpc("delete_public_booking_event", {
+          p_event_id: selectedEvent?.id,
+          p_email: otpEmail.trim(),
+          p_otp: otpCode.trim(),
+        });
+        if (error) throw error;
+        const res = data as any;
+        if (res.success) {
+          toast({
+            title: "Thành công",
+            description: res.message,
+          });
+          setOtpDialogOpen(false);
+          setSelectedEvent(null);
+          fetchEvents();
+        } else {
+          toast({
+            title: "Lỗi",
+            description: res.message,
+            variant: "destructive",
+          });
+        }
+      } else if (otpActionType === "edit") {
+        const { data, error } = await supabase.rpc("verify_event_otp", {
+          p_event_id: selectedEvent?.id,
+          p_email: otpEmail.trim(),
+          p_otp: otpCode.trim(),
+        });
+        if (error) throw error;
+        const res = data as any;
+        if (res.success) {
+          let guestName = "";
+          if (selectedEvent?.attendees) {
+            try {
+              let parsed: any[] = [];
+              if (typeof selectedEvent.attendees === "string") {
+                parsed = JSON.parse(selectedEvent.attendees);
+              } else if (Array.isArray(selectedEvent.attendees)) {
+                parsed = selectedEvent.attendees;
+              }
+              const found = parsed.find(p => p.email === otpEmail.trim());
+              guestName = found?.name || found?.full_name || "";
+            } catch (e) {
+              console.error(e);
+            }
+          }
+          
+          setBookingForm({
+            guestName: guestName || "Khách lịch hẹn",
+            guestEmail: otpEmail.trim(),
+            title: selectedEvent?.title || "",
+            description: selectedEvent?.description || "",
+            date: selectedEvent?.start_date || "",
+            startTime: selectedEvent?.start_time ? selectedEvent.start_time.substring(0, 5) : "09:00",
+            endTime: selectedEvent?.end_time ? selectedEvent.end_time.substring(0, 5) : "10:00",
+            location: selectedEvent?.location || "",
+            eventType: selectedEvent?.event_type || "meeting",
+            additionalEmails: "",
+          });
+          setIsEditingPublic(true);
+          setOtpDialogOpen(false);
+          setBookingOpen(true);
+        } else {
+          toast({
+            title: "Lỗi",
+            description: res.message,
+            variant: "destructive",
+          });
+        }
+      }
+    } catch (err: any) {
+      console.error("Error verifying OTP:", err);
+      toast({
+        title: "Lỗi",
+        description: err.message || "Xác thực thất bại",
+        variant: "destructive",
+      });
+    } finally {
+      setOtpLoading(false);
     }
   };
 
@@ -328,6 +489,48 @@ export default function PublicCalendarPage() {
     }
 
     setBookingLoading(true);
+    if (isEditingPublic) {
+      try {
+        const formattedStartTime = bookingForm.startTime.includes(":") && bookingForm.startTime.split(":").length === 2 
+          ? `${bookingForm.startTime}:00` 
+          : bookingForm.startTime;
+        const formattedEndTime = bookingForm.endTime.includes(":") && bookingForm.endTime.split(":").length === 2 
+          ? `${bookingForm.endTime}:00` 
+          : bookingForm.endTime;
+
+        const { data, error } = await supabase.rpc("update_public_booking_event", {
+          p_event_id: selectedEvent?.id,
+          p_email: bookingForm.guestEmail,
+          p_otp: otpCode,
+          p_title: bookingForm.title,
+          p_description: bookingForm.description,
+          p_start_date: bookingForm.date,
+          p_start_time: formattedStartTime,
+          p_end_date: bookingForm.date,
+          p_end_time: formattedEndTime,
+          p_location: bookingForm.location,
+        });
+
+        if (error) throw error;
+        const res = data as any;
+        if (res.success) {
+          toast({ title: "Thành công", description: res.message });
+          setBookingOpen(false);
+          setSelectedEvent(null);
+          setIsEditingPublic(false);
+          fetchEvents();
+        } else {
+          toast({ title: "Lỗi", description: res.message, variant: "destructive" });
+        }
+      } catch (err: any) {
+        console.error("Error updating public event:", err);
+        toast({ title: "Lỗi", description: err.message || "Cập nhật thất bại", variant: "destructive" });
+      } finally {
+        setBookingLoading(false);
+      }
+      return;
+    }
+
     try {
       const formattedStartTime = bookingForm.startTime.includes(":") && bookingForm.startTime.split(":").length === 2 
         ? `${bookingForm.startTime}:00` 
@@ -882,7 +1085,7 @@ export default function PublicCalendarPage() {
                 {info.visibility === "full_details" && (
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button variant="outline" size="sm" className="h-8 text-[11px] font-semibold px-3 flex items-center gap-1 border-slate-200 hover:bg-slate-50 text-slate-700">
+                      <Button variant="outline" size="sm" className="h-8 text-[11px] font-semibold px-3 gap-1 border-slate-200 hover:bg-slate-50 text-slate-700">
                         <CalendarPlus className="w-3.5 h-3.5 text-slate-500" />
                         Thêm vào lịch của tôi
                       </Button>
@@ -917,13 +1120,13 @@ export default function PublicCalendarPage() {
                     </PopoverContent>
                   </Popover>
                 )}
-                {getCanModifyEvent(selectedEvent) && (
+                {(info.visibility === "full_details" || isOwner) && (
                   <>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => handleEditClick(selectedEvent)}
-                      className="h-8 text-[11px] font-semibold px-3 flex items-center gap-1 border-slate-200 text-slate-700 hover:bg-slate-50"
+                      className="h-8 text-[11px] font-semibold px-3 gap-1 border-slate-200 text-slate-700 hover:bg-slate-50"
                     >
                       <Edit className="w-3.5 h-3.5 text-slate-500" />
                       Sửa
@@ -932,7 +1135,7 @@ export default function PublicCalendarPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => handleDeleteClick(selectedEvent)}
-                      className="h-8 text-[11px] font-semibold px-3 flex items-center gap-1 border-red-200 text-red-600 hover:bg-red-50/50 hover:text-red-700"
+                      className="h-8 text-[11px] font-semibold px-3 gap-1 border-red-200 text-red-600 hover:bg-red-50/50 hover:text-red-700"
                     >
                       <Trash className="w-3.5 h-3.5" />
                       Xóa
@@ -954,29 +1157,42 @@ export default function PublicCalendarPage() {
       </Dialog>
 
       {/* Public Booking Dialog */}
-      <Dialog open={bookingOpen} onOpenChange={setBookingOpen}>
+      <Dialog open={bookingOpen} onOpenChange={(open) => {
+        setBookingOpen(open);
+        if (!open) {
+          setIsEditingPublic(false);
+        }
+      }}>
         <DialogContent data-size="large" className="max-w-3xl">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold text-slate-900">
-              Đặt lịch hẹn với {info.owner_name}
+              {isEditingPublic ? "Cập nhật lịch hẹn của bạn" : `Đặt lịch hẹn với ${info.owner_name}`}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Vui lòng điền thông tin của bạn và thời gian mong muốn để đăng ký cuộc gặp trực tiếp lên lịch làm việc.
+              {isEditingPublic 
+                ? "Điền thông tin thay đổi vào các trường dưới đây và bấm cập nhật lịch hẹn."
+                : "Vui lòng điền thông tin của bạn và thời gian mong muốn để đăng ký cuộc gặp trực tiếp lên lịch làm việc."}
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleBookingSubmit} className="space-y-4 py-2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {isEditingPublic && (
+                <div className="col-span-1 md:col-span-2 text-[11px] bg-slate-50 border border-slate-200/60 p-3 rounded-xl text-slate-600 font-semibold mb-2">
+                  Đang cập nhật lịch hẹn của bạn: <strong>{bookingForm.guestName}</strong> ({bookingForm.guestEmail})
+                </div>
+              )}
               {/* Guest Name */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Họ và tên của bạn *</label>
                 <input
                   type="text"
                   required
+                  disabled={isEditingPublic}
                   placeholder="Ví dụ: Nguyễn Văn A"
                   value={bookingForm.guestName}
                   onChange={(e) => setBookingForm({ ...bookingForm, guestName: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary disabled:bg-slate-50 disabled:text-slate-500"
                 />
               </div>
 
@@ -986,10 +1202,11 @@ export default function PublicCalendarPage() {
                 <input
                   type="email"
                   required
+                  disabled={isEditingPublic}
                   placeholder="name@company.com"
                   value={bookingForm.guestEmail}
                   onChange={(e) => setBookingForm({ ...bookingForm, guestEmail: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary disabled:bg-slate-50 disabled:text-slate-500"
                 />
               </div>
 
@@ -1084,19 +1301,21 @@ export default function PublicCalendarPage() {
             </div>
 
             {/* Additional Invitees */}
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Thêm email khách mời tham gia (phân cách bằng dấu phẩy)</label>
-              <input
-                type="text"
-                placeholder="partner@company.com, colleague@company.com"
-                value={bookingForm.additionalEmails}
-                onChange={(e) => setBookingForm({ ...bookingForm, additionalEmails: e.target.value })}
-                className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
-              />
-              <p className="text-[10px] text-slate-400">
-                Các email này sẽ được mời tham gia sự kiện và nhận được email thông báo chi tiết cuộc họp.
-              </p>
-            </div>
+            {!isEditingPublic && (
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Thêm email khách mời tham gia (phân cách bằng dấu phẩy)</label>
+                <input
+                  type="text"
+                  placeholder="partner@company.com, colleague@company.com"
+                  value={bookingForm.additionalEmails}
+                  onChange={(e) => setBookingForm({ ...bookingForm, additionalEmails: e.target.value })}
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                />
+                <p className="text-[10px] text-slate-400">
+                  Các email này sẽ được mời tham gia sự kiện và nhận được email thông báo chi tiết cuộc họp.
+                </p>
+              </div>
+            )}
 
             {/* Description */}
             <div className="space-y-1">
@@ -1125,7 +1344,9 @@ export default function PublicCalendarPage() {
                 disabled={bookingLoading}
                 className="h-9 text-xs font-semibold bg-primary text-primary-foreground"
               >
-                {bookingLoading ? "Đang xử lý..." : "Xác nhận đặt lịch"}
+                {isEditingPublic 
+                  ? (bookingLoading ? "Đang cập nhật..." : "Cập nhật lịch hẹn")
+                  : (bookingLoading ? "Đang xử lý..." : "Xác nhận đặt lịch")}
               </Button>
             </DialogFooter>
           </form>
@@ -1148,6 +1369,84 @@ export default function PublicCalendarPage() {
           initialEvent={editingEvent || undefined}
         />
       )}
+
+      {/* OTP Verification Dialog */}
+      <Dialog open={otpDialogOpen} onOpenChange={setOtpDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-900">
+              Xác thực chủ sở hữu lịch hẹn
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              {otpSent 
+                ? "Mã OTP đã được gửi về email của bạn. Vui lòng nhập mã để tiếp tục." 
+                : "Vui lòng nhập email bạn đã dùng để đăng ký lịch hẹn này. Chúng tôi sẽ gửi mã OTP để xác nhận quyền truy cập."}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            {!otpSent ? (
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-slate-700">Email đăng ký lịch hẹn</label>
+                <input
+                  type="email"
+                  placeholder="your-email@company.com"
+                  value={otpEmail}
+                  onChange={(e) => setOtpEmail(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                />
+                <Button 
+                  onClick={handleSendOtp}
+                  disabled={otpLoading || !otpEmail}
+                  className="w-full h-9 text-xs font-semibold bg-primary text-primary-foreground mt-2"
+                >
+                  {otpLoading ? "Đang gửi..." : "Gửi mã OTP"}
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="text-xs text-slate-500 bg-slate-50 border border-slate-200/60 p-2.5 rounded-lg">
+                  Mã OTP đang được gửi tới: <strong>{otpEmail}</strong>.
+                  <button 
+                    onClick={() => setOtpSent(false)} 
+                    className="text-primary font-semibold hover:underline ml-1"
+                  >
+                    Thay đổi email
+                  </button>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Nhập mã OTP 6 số</label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    placeholder="xxxxxx"
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
+                    className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs text-center tracking-[0.5em] font-bold text-slate-800 placeholder:tracking-normal placeholder:font-normal focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                  />
+                </div>
+                <div className="flex gap-2 pt-2">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setOtpSent(false)}
+                    disabled={otpLoading}
+                    className="flex-1 h-9 text-xs font-semibold"
+                  >
+                    Quay lại
+                  </Button>
+                  <Button 
+                    onClick={handleVerifyOtp}
+                    disabled={otpLoading || otpCode.length !== 6}
+                    className="flex-1 h-9 text-xs font-semibold bg-primary text-primary-foreground"
+                  >
+                    {otpLoading ? "Đang xác thực..." : (otpActionType === "delete" ? "Xác minh & Xóa" : "Xác minh & Sửa")}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
