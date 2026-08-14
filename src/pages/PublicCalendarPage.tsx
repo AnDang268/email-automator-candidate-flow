@@ -76,16 +76,57 @@ export default function PublicCalendarPage() {
   });
 
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [userProfile, setUserProfile] = useState<any>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
       setCurrentUser(user);
+      if (user) {
+        try {
+          const { data } = await supabase
+            .from("profiles")
+            .select("role_code, role")
+            .eq("id", user.id)
+            .maybeSingle();
+          setUserProfile(data);
+        } catch (err) {
+          console.error("Error fetching user profile:", err);
+        }
+      }
     });
   }, []);
 
   const isOwner = currentUser && info && currentUser.email === info.owner_email;
+
+  // Permissions helper to check if logged-in user can modify selected event
+  const getCanModifyEvent = (event: CalendarEvent | null) => {
+    if (!currentUser || !event) return false;
+    
+    // 1. Calendar Owner
+    if (isOwner) return true;
+    
+    // 2. Creator or Organizer of the event
+    if (
+      currentUser.id === event.created_by ||
+      currentUser.id === event.organizer_id ||
+      currentUser.email === event.organizer_email
+    ) {
+      return true;
+    }
+    
+    // 3. Admin / Super Admin
+    if (userProfile && (
+      userProfile.role_code === "admin" ||
+      userProfile.role_code === "super_admin" ||
+      userProfile.role?.toUpperCase() === "ADMIN"
+    )) {
+      return true;
+    }
+    
+    return false;
+  };
 
   // Load calendar info and events
   useEffect(() => {
@@ -876,7 +917,7 @@ export default function PublicCalendarPage() {
                     </PopoverContent>
                   </Popover>
                 )}
-                {isOwner && (
+                {getCanModifyEvent(selectedEvent) && (
                   <>
                     <Button
                       variant="outline"
@@ -1091,8 +1132,8 @@ export default function PublicCalendarPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Create Event Dialog (Owner Only) */}
-      {isOwner && (
+      {/* Create Event Dialog (Owner / Authorized Creator) */}
+      {(isOwner || !!editingEvent) && (
         <CreateEventDialog
           open={createDialogOpen}
           onOpenChange={(open) => {
