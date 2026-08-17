@@ -56,7 +56,7 @@ BEGIN
                        '.info-table td { padding: 8px 0; vertical-align: top; }' ||
                        '.info-label { font-weight: 600; color: #64748b; width: 140px; }' ||
                        '.info-value { color: #334155; }' ||
-                       '.description-box { background-color: #f8fafc; border-left: 4px solid #cbd5e1; border-radius: 4px; padding: 12px 16px; margin-top: 16px; color: #475569; font-style: italic; }' ||
+                       '.description-box { background-color: #f8fafc; border-left: 4px solid #3b82f6; border-radius: 4px; padding: 14px 18px; margin-top: 20px; color: #0f172a; line-height: 1.6; }' ||
                        '</style></head><body>' ||
                        '<div class="container">' ||
                        '<h2>📅 Mời tham gia sự kiện: ' || v_event.title || '</h2>' ||
@@ -158,7 +158,7 @@ BEGIN
                     recipient_email, recipient_name, scheduled_send_time, status, created_by, sender_email
                 )
                 SELECT 
-                    'calendar_event', p_event_id, 1, 'Mời tham gia sự kiện (Riêng): ' || p_title, v_body_html,
+                    'calendar_event', p_event_id, 1, 'Mời tham gia sự kiện: ' || p_title, v_body_html,
                     email, 'Nhân viên', NOW(), 'PENDING', p_creator_id, v_creator_email
                 FROM recipients_unnest
                 RETURNING id
