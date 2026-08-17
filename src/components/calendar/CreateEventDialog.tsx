@@ -45,6 +45,7 @@ import {
   HelpCircle,
   Folder,
   Loader2,
+  Plus,
 } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
@@ -148,7 +149,14 @@ export default function CreateEventDialog({
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [isEmployeeDialogOpen, setIsEmployeeDialogOpen] = useState(false);
   const [externalGuests, setExternalGuests] = useState("");
-  const [employeeEmails, setEmployeeEmails] = useState<Set<string>>(new Set());
+  // Self-declare meeting room states
+  const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
+  const [newRoomData, setNewRoomData] = useState({
+    name: "",
+    capacity: 10,
+    location: "",
+  });
+  const [newRoomLoading, setNewRoomLoading] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState<Partial<CalendarEvent>>({
@@ -257,6 +265,53 @@ export default function CreateEventDialog({
       setEmployeeEmails(emailSet);
     } catch (error) {
       console.error("Error loading calendar/employee data:", error);
+    }
+  };
+
+  const handleAddRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newRoomData.name.trim()) {
+      toast({
+        title: "Thiếu thông tin",
+        description: "Vui lòng nhập tên phòng họp",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    setNewRoomLoading(true);
+    const res = await CalendarEventService.createMeetingRoom({
+      name: newRoomData.name.trim(),
+      capacity: newRoomData.capacity,
+      location: newRoomData.location.trim(),
+    });
+    setNewRoomLoading(false);
+    
+    if (res.success && res.data) {
+      toast({
+        title: "Thành công",
+        description: `Đã thêm phòng họp: ${res.data.name}`,
+      });
+      
+      // Update local list
+      const updatedRooms = [...meetingRooms, res.data].sort((a, b) => a.name.localeCompare(b.name));
+      setMeetingRooms(updatedRooms);
+      
+      // Auto select the newly created room
+      setFormData((prev) => ({
+        ...prev,
+        meeting_room_id: res.data.id,
+      }));
+      
+      // Reset form and close dialog
+      setNewRoomData({ name: "", capacity: 10, location: "" });
+      setIsAddRoomOpen(false);
+    } else {
+      toast({
+        title: "Lỗi",
+        description: "Không thể thêm phòng họp mới",
+        variant: "destructive",
+      });
     }
   };
 
@@ -610,7 +665,16 @@ export default function CreateEventDialog({
 
                   {/* Meeting Room */}
                   <div className="space-y-2">
-                    <Label htmlFor="meeting_room">Phòng họp</Label>
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="meeting_room">Phòng họp</Label>
+                      <button
+                        type="button"
+                        onClick={() => setIsAddRoomOpen(true)}
+                        className="text-[11px] text-primary hover:underline font-medium flex items-center gap-0.5"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Khai báo phòng họp
+                      </button>
+                    </div>
                     <Select
                       value={formData.meeting_room_id || "none"}
                       onValueChange={(value) =>
@@ -787,6 +851,64 @@ export default function CreateEventDialog({
         onSelect={(emails) => setSelectedRecipients(emails)}
         selectedEmails={selectedRecipients}
       />
+
+      {/* Khai báo phòng họp mới Dialog */}
+      <Dialog open={isAddRoomOpen} onOpenChange={setIsAddRoomOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Khai báo phòng họp mới</DialogTitle>
+            <DialogDescription>
+              Thêm phòng họp mới vào danh sách sử dụng của công ty.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleAddRoom} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="room-name">Tên phòng họp *</Label>
+              <Input
+                id="room-name"
+                value={newRoomData.name}
+                onChange={(e) => setNewRoomData({ ...newRoomData, name: e.target.value })}
+                placeholder="Ví dụ: Phòng họp D, Phòng hội thảo"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="room-capacity">Sức chứa (Người)</Label>
+              <Input
+                id="room-capacity"
+                type="number"
+                min={1}
+                value={newRoomData.capacity}
+                onChange={(e) => setNewRoomData({ ...newRoomData, capacity: parseInt(e.target.value) || 10 })}
+                placeholder="Ví dụ: 10"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="room-location">Vị trí (Tầng / Khu vực)</Label>
+              <Input
+                id="room-location"
+                value={newRoomData.location}
+                onChange={(e) => setNewRoomData({ ...newRoomData, location: e.target.value })}
+                placeholder="Ví dụ: Tầng 2, Khu vực A"
+              />
+            </div>
+            <DialogFooter className="pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsAddRoomOpen(false)}
+                disabled={newRoomLoading}
+              >
+                Hủy
+              </Button>
+              <Button type="submit" disabled={newRoomLoading}>
+                {newRoomLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Lưu phòng họp
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

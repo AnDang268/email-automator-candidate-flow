@@ -1211,4 +1211,33 @@ ${interview.notes ? `**Ghi chú phỏng vấn**: ${interview.notes}` : ""}
       };
     }
   }
+
+  /**
+   * Create a new meeting room
+   */
+  static async createMeetingRoom(room: {
+    name: string;
+    capacity?: number;
+    location?: string;
+    is_available?: boolean;
+  }): Promise<{ success: boolean; data?: any; error?: any }> {
+    try {
+      const { data, error } = await supabase
+        .from("meeting_rooms")
+        .insert({
+          name: room.name,
+          capacity: room.capacity || 10,
+          location: room.location || "",
+          is_available: room.is_available ?? true,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return { success: true, data };
+    } catch (error) {
+      console.error("❌ Error creating meeting room:", error);
+      return { success: false, error };
+    }
+  }
 }
