@@ -72,10 +72,14 @@ BEGIN
             v_body_html := v_body_html || '<tr><td class="info-label">Liên kết cuộc họp:</td><td class="info-value">📹 <a href="' || v_event.meeting_link || '" target="_blank">' || v_event.meeting_link || '</a></td></tr>';
         END IF;
 
-        -- Query event attendees emails and format them as string
+        -- Query event attendees emails and format them as string (resolving names from employees table where possible)
         IF v_event.attendees IS NOT NULL AND jsonb_array_length(v_event.attendees) > 0 THEN
-            SELECT string_agg(value->>'email', ', ') INTO v_attendees_text
-            FROM jsonb_array_elements(v_event.attendees);
+            SELECT string_agg(COALESCE(e.full_name, t.email), ', ') INTO v_attendees_text
+            FROM (
+                SELECT value->>'email' as email
+                FROM jsonb_array_elements(v_event.attendees)
+            ) t
+            LEFT JOIN public.employees e ON e.email = t.email;
             
             IF v_attendees_text IS NOT NULL AND v_attendees_text <> '' THEN
                 v_body_html := v_body_html || '<tr><td class="info-label">Người tham gia:</td><td class="info-value">👥 ' || v_attendees_text || '</td></tr>';
