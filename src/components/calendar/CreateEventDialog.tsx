@@ -149,6 +149,7 @@ export default function CreateEventDialog({
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [isEmployeeDialogOpen, setIsEmployeeDialogOpen] = useState(false);
   const [externalGuests, setExternalGuests] = useState("");
+  const [employeeEmails, setEmployeeEmails] = useState<Set<string>>(new Set());
   // Self-declare meeting room states
   const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
   const [newRoomData, setNewRoomData] = useState({
