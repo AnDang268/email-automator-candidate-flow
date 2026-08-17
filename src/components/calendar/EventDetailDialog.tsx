@@ -25,6 +25,7 @@ import {
   User,
   Mail,
   Loader2,
+  Share2,
 } from "lucide-react";
 import { getEventTypeStyle } from "@/utils/calendarHelpers";
 import {
@@ -72,6 +73,79 @@ export default function EventDetailDialog({
   const [sendToInterviewer, setSendToInterviewer] = useState(true);
   const [sendToCandidate, setSendToCandidate] = useState(false);
   const [resendGeneralLoading, setResendGeneralLoading] = useState(false);
+  const [shareLoading, setShareLoading] = useState(false);
+
+  const handleShareEvent = async () => {
+    if (!event) return;
+    setShareLoading(true);
+    try {
+      let token = "";
+      const creatorId = event.created_by || user?.id;
+
+      if (!creatorId) {
+        toast({
+          title: "Lỗi",
+          description: "Không xác định được người tạo sự kiện",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Check if there is an active sharing link for the event creator
+      const { data, error } = await supabase
+        .from("public_calendar_links")
+        .select("token")
+        .eq("user_id", creatorId)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (data && data.token) {
+        token = data.token;
+      } else if (user && creatorId === user.id) {
+        // If it's the current user, automatically create a new token
+        const generatedToken = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        const { error: upsertError } = await supabase
+          .from("public_calendar_links")
+          .upsert({
+            user_id: user.id,
+            token: generatedToken,
+            visibility: "full_details",
+            is_active: true,
+            updated_at: new Date().toISOString()
+          });
+
+        if (upsertError) throw upsertError;
+        token = generatedToken;
+      } else {
+        // Creator is someone else and hasn't shared their calendar
+        toast({
+          title: "Không thể chia sẻ",
+          description: "Người tạo sự kiện chưa kích hoạt tính năng chia sẻ lịch công khai.",
+          variant: "destructive",
+        });
+        setShareLoading(false);
+        return;
+      }
+
+      // Generate the event share URL
+      const shareUrl = `${window.location.origin}/public/calendar/${token}?event_id=${event.id}`;
+      await navigator.clipboard.writeText(shareUrl);
+      
+      toast({
+        title: "✅ Đã sao chép liên kết",
+        description: "Đã sao chép liên kết chia sẻ sự kiện này vào bộ nhớ tạm.",
+      });
+    } catch (err) {
+      console.error("Error sharing event:", err);
+      toast({
+        title: "Lỗi",
+        description: "Không thể tạo liên kết chia sẻ sự kiện",
+        variant: "destructive",
+      });
+    } finally {
+      setShareLoading(false);
+    }
+  };
 
   if (!event) return null;
 
@@ -556,6 +630,20 @@ export default function EventDetailDialog({
                 </AlertDialog>
               </>
             )}
+
+            <Button
+              variant="outline"
+              onClick={handleShareEvent}
+              disabled={shareLoading}
+              className="text-slate-700 hover:bg-slate-50 border-slate-200"
+            >
+              {shareLoading ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Share2 className="w-4 h-4 mr-2" />
+              )}
+              Chia sẻ
+            </Button>
           </div>
 
           <Button variant="outline" onClick={() => onOpenChange(false)}>

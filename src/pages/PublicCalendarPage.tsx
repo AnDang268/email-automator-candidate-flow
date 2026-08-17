@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,6 +51,8 @@ interface PublicCalendarInfo {
 
 export default function PublicCalendarPage() {
   const { token } = useParams<{ token: string }>();
+  const [searchParams] = useSearchParams();
+  const eventIdParam = searchParams.get("event_id");
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [info, setInfo] = useState<PublicCalendarInfo | null>(null);
@@ -169,6 +171,59 @@ export default function PublicCalendarPage() {
 
     fetchCalendarInfo();
   }, [token, toast]);
+
+  // Auto-open specific event if event_id parameter is present
+  useEffect(() => {
+    if (!token || !info || !eventIdParam) return;
+
+    const fetchSingleEvent = async () => {
+      try {
+        const { data, error } = await supabase.rpc("get_public_event_by_id", {
+          p_token: token,
+          p_event_id: eventIdParam,
+        });
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          const ev = data[0];
+          const mappedEvent: CalendarEvent = {
+            id: ev.id,
+            title: ev.title,
+            description: ev.description,
+            start_date: ev.start_date,
+            start_time: ev.start_time,
+            end_date: ev.end_date,
+            end_time: ev.end_time,
+            all_day: ev.all_day,
+            location: ev.location,
+            meeting_link: ev.meeting_link,
+            organizer_name: ev.organizer_name,
+            organizer_email: ev.organizer_email,
+            attendees: ev.attendees,
+            status: ev.status,
+            event_type: ev.event_type || "meeting",
+          };
+
+          setSelectedEvent(mappedEvent);
+          if (mappedEvent.start_date) {
+            const [year, month, day] = mappedEvent.start_date.split("-").map(Number);
+            setCurrentDate(new Date(year, month - 1, day));
+          }
+        } else {
+          toast({
+            title: "Không tìm thấy sự kiện",
+            description: "Sự kiện này không tồn tại hoặc đã bị hủy.",
+            variant: "destructive",
+          });
+        }
+      } catch (err) {
+        console.error("Error loading single shared event:", err);
+      }
+    };
+
+    fetchSingleEvent();
+  }, [token, info, eventIdParam, toast]);
 
   const formatDateLocal = (date: Date): string => {
     const year = date.getFullYear();
