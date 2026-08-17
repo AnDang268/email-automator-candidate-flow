@@ -639,7 +639,18 @@ class ScheduledEmailWorkerService {
 
       // Send email using UnifiedEmailService (templated or raw)
       let result;
-      if (scheduledEmail.template_code) {
+      if (scheduledEmail.entity_type === "calendar_event") {
+        // Calendar events always send the pre-generated direct HTML body without signatures or template wrapping
+        this.log("info", "Sending calendar event directly as rich HTML...");
+        result = await UnifiedEmailService.sendEmail({
+          to: scheduledEmail.recipient_email,
+          subject: scheduledEmail.subject || "Thông báo sự kiện",
+          htmlContent: scheduledEmail.body_html || "",
+          textContent: scheduledEmail.body_text || scheduledEmail.subject || "Thông báo sự kiện",
+          senderEmail: scheduledEmail.sender_email || undefined,
+          attachments,
+        });
+      } else if (scheduledEmail.template_code) {
         result = await UnifiedEmailService.sendUnifiedEmail({
           to: scheduledEmail.recipient_email,
           candidateName: scheduledEmail.recipient_name,
