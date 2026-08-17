@@ -178,25 +178,33 @@ export default function CreateEventDialog({
         ...initialEvent,
       });
 
-      // Restore selectedRecipients from attendees
+      // Restore selectedRecipients and externalGuests from attendees
       if (initialEvent.attendees && initialEvent.attendees.length > 0) {
-        const emails = initialEvent.attendees
-          .map((a: any) => typeof a === "string" ? a : a?.email)
-          .filter(Boolean) as string[];
-
-        // Categorize into employee and external guests
-        const employeesList: string[] = [];
+        const emailsList: string[] = [];
         const guestsList: string[] = [];
         
-        emails.forEach((email) => {
-          if (employeeEmails.has(email.toLowerCase())) {
-            employeesList.push(email);
-          } else {
-            guestsList.push(email);
+        initialEvent.attendees.forEach((a: any) => {
+          const email = typeof a === "string" ? a : a?.email;
+          const name = typeof a === "string" ? "" : a?.name;
+          
+          if (email) {
+            if (employeeEmails.has(email.toLowerCase())) {
+              emailsList.push(email);
+            } else {
+              // External guest with email
+              if (name && name !== email.split("@")[0]) {
+                guestsList.push(`${name} <${email}>`);
+              } else {
+                guestsList.push(email);
+              }
+            }
+          } else if (name) {
+            // Text-only guest (no email)
+            guestsList.push(name);
           }
         });
         
-        setSelectedRecipients(employeesList);
+        setSelectedRecipients(emailsList);
         setExternalGuests(guestsList.join(", "));
       } else {
         setSelectedRecipients([]);
@@ -310,23 +318,62 @@ export default function CreateEventDialog({
       // Create or update event
       const isEditing = initialEvent?.id;
 
-      // Parse external guest emails
-      const guestEmails = externalGuests
+      // Parse external guests (can be names, emails, or "Name <email>")
+      const guestList = externalGuests
         .split(",")
-        .map((email) => email.trim())
-        .filter((email) => {
-          // Validate standard email format
-          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-        });
+        .map((item) => item.trim())
+        .filter(Boolean);
 
-      // Combine both lists, avoiding duplicates
-      const uniqueAllEmails = Array.from(new Set([
+      const parsedGuests: { name?: string; email: string; status: string }[] = [];
+      const validEmailsForNotification: string[] = [];
+
+      // Simple regex to detect email anywhere in a string
+      const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+
+      guestList.forEach((item) => {
+        const emailMatch = item.match(emailRegex);
+        if (emailMatch) {
+          const email = emailMatch[0].toLowerCase();
+          // Extract name if format is "Name <email>"
+          let name = item.replace(emailMatch[0], "").replace(/[<>\s]+/g, " ").trim();
+          if (!name) {
+            name = email.split("@")[0];
+          }
+          parsedGuests.push({ name, email, status: "pending" });
+          validEmailsForNotification.push(email);
+        } else {
+          // Just a name, no email
+          parsedGuests.push({ name: item, email: "", status: "pending" });
+        }
+      });
+
+      // Map employee selection
+      const employeeGuests = selectedRecipients.map((email) => {
+        return { email: email.toLowerCase(), status: "pending" };
+      });
+
+      // Combine both lists for event attendees (avoiding duplicate emails if any)
+      const attendeesMap = new Map<string, { name?: string; email: string; status: string }>();
+      
+      employeeGuests.forEach((emp) => {
+        attendeesMap.set(emp.email, emp);
+      });
+      
+      parsedGuests.forEach((guest) => {
+        if (guest.email) {
+          attendeesMap.set(guest.email, guest);
+        } else {
+          // Unique key for text-only names so they aren't collapsed
+          attendeesMap.set(`no_email_${guest.name}_${Date.now()}`, guest);
+        }
+      });
+
+      const attendees = Array.from(attendeesMap.values());
+
+      const uniqueNotificationEmails = Array.from(new Set([
         ...selectedRecipients.map(e => e.trim().toLowerCase()),
-        ...guestEmails.map(e => e.trim().toLowerCase())
+        ...validEmailsForNotification
       ]));
-
-      // Save selected recipients to event attendees
-      const attendees = uniqueAllEmails.map((email) => ({ email, status: "pending" }));
 
       const submissionData = {
         ...formData,
@@ -360,7 +407,7 @@ export default function CreateEventDialog({
           {
             type: notificationType === "ALL" ? "ALL" : "CUSTOM",
             recipients:
-              notificationType === "CUSTOM" ? uniqueAllEmails : undefined,
+              notificationType === "CUSTOM" ? uniqueNotificationEmails : undefined,
           },
         );
 
@@ -369,7 +416,7 @@ export default function CreateEventDialog({
           description:
             notificationType === "ALL"
               ? "Đang gửi thông báo cho toàn bộ nhân viên"
-              : `Đang gửi thông báo cho ${uniqueAllEmails.length} người nhận`,
+              : `Đang gửi thông báo cho ${uniqueNotificationEmails.length} người nhận`,
         });
       }
 
