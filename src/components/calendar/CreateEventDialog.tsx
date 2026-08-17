@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { supabase } from "@/integrations/supabase/client";
 
 import { EmployeeSelectionDialog } from "./EmployeeSelectionDialog";
 import { registerEventTypeStyle } from "@/utils/calendarHelpers";
@@ -146,6 +147,8 @@ export default function CreateEventDialog({
   >("NONE");
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [isEmployeeDialogOpen, setIsEmployeeDialogOpen] = useState(false);
+  const [externalGuests, setExternalGuests] = useState("");
+  const [employeeEmails, setEmployeeEmails] = useState<Set<string>>(new Set());
 
   // Form state
   const [formData, setFormData] = useState<Partial<CalendarEvent>>({
@@ -179,10 +182,25 @@ export default function CreateEventDialog({
       if (initialEvent.attendees && initialEvent.attendees.length > 0) {
         const emails = initialEvent.attendees
           .map((a: any) => typeof a === "string" ? a : a?.email)
-          .filter(Boolean);
-        setSelectedRecipients(emails);
+          .filter(Boolean) as string[];
+
+        // Categorize into employee and external guests
+        const employeesList: string[] = [];
+        const guestsList: string[] = [];
+        
+        emails.forEach((email) => {
+          if (employeeEmails.has(email.toLowerCase())) {
+            employeesList.push(email);
+          } else {
+            guestsList.push(email);
+          }
+        });
+        
+        setSelectedRecipients(employeesList);
+        setExternalGuests(guestsList.join(", "));
       } else {
         setSelectedRecipients([]);
+        setExternalGuests("");
       }
       setNotificationType("NONE");
     } else if (!open) {
@@ -201,24 +219,37 @@ export default function CreateEventDialog({
         meeting_room_id: undefined,
       });
       setSelectedRecipients([]);
+      setExternalGuests("");
       setNotificationType("NONE");
     }
-  }, [initialEvent, open]);
+  }, [initialEvent, open, employeeEmails]);
 
   const loadData = async () => {
-    const [types, rooms] = await Promise.all([
-      CalendarEventService.getEventTypes(),
-      CalendarEventService.getMeetingRooms(),
-    ]);
-    types.forEach((type) => {
-      registerEventTypeStyle(type.code, {
-        name: type.name,
-        color: type.color,
-        icon: type.icon,
+    try {
+      const [types, rooms, empsResult] = await Promise.all([
+        CalendarEventService.getEventTypes(),
+        CalendarEventService.getMeetingRooms(),
+        supabase
+          .from("employees")
+          .select("email")
+          .eq("employment_status", "ACTIVE")
+          .not("email", "is", null)
+      ]);
+      types.forEach((type) => {
+        registerEventTypeStyle(type.code, {
+          name: type.name,
+          color: type.color,
+          icon: type.icon,
+        });
       });
-    });
-    setEventTypes(types);
-    setMeetingRooms(rooms);
+      setEventTypes(types);
+      setMeetingRooms(rooms);
+
+      const emailSet = new Set((empsResult.data || []).map(e => e.email?.toLowerCase()).filter(Boolean) as string[]);
+      setEmployeeEmails(emailSet);
+    } catch (error) {
+      console.error("Error loading calendar/employee data:", error);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -279,8 +310,23 @@ export default function CreateEventDialog({
       // Create or update event
       const isEditing = initialEvent?.id;
 
+      // Parse external guest emails
+      const guestEmails = externalGuests
+        .split(",")
+        .map((email) => email.trim())
+        .filter((email) => {
+          // Validate standard email format
+          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        });
+
+      // Combine both lists, avoiding duplicates
+      const uniqueAllEmails = Array.from(new Set([
+        ...selectedRecipients.map(e => e.trim().toLowerCase()),
+        ...guestEmails.map(e => e.trim().toLowerCase())
+      ]));
+
       // Save selected recipients to event attendees
-      const attendees = selectedRecipients.map((email) => ({ email, status: "pending" }));
+      const attendees = uniqueAllEmails.map((email) => ({ email, status: "pending" }));
 
       const submissionData = {
         ...formData,
@@ -314,7 +360,7 @@ export default function CreateEventDialog({
           {
             type: notificationType === "ALL" ? "ALL" : "CUSTOM",
             recipients:
-              notificationType === "CUSTOM" ? selectedRecipients : undefined,
+              notificationType === "CUSTOM" ? uniqueAllEmails : undefined,
           },
         );
 
@@ -323,7 +369,7 @@ export default function CreateEventDialog({
           description:
             notificationType === "ALL"
               ? "Đang gửi thông báo cho toàn bộ nhân viên"
-              : `Đang gửi thông báo cho ${selectedRecipients.length} người nhận`,
+              : `Đang gửi thông báo cho ${uniqueAllEmails.length} người nhận`,
         });
       }
 
@@ -607,6 +653,20 @@ export default function CreateEventDialog({
                   {selectedRecipients.join(", ")}
                 </p>
               )}
+
+              {/* External Guests */}
+              <div className="space-y-1.5 pt-2 border-t border-slate-200/40">
+                <Label htmlFor="external_guests" className="text-xs font-semibold text-muted-foreground">
+                  Khách mời ngoài (Nhập các email bên ngoài, phân cách bằng dấu phẩy)
+                </Label>
+                <Input
+                  id="external_guests"
+                  value={externalGuests}
+                  onChange={(e) => setExternalGuests(e.target.value)}
+                  placeholder="vi-du@gmail.com, khach-hang@domain.com"
+                  className="text-xs h-8 bg-background"
+                />
+              </div>
             </div>
 
             {/* Notification Options */}
