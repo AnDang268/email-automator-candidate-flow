@@ -46,6 +46,11 @@ import {
   Loader2,
 } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  CalendarEventService,
+  CalendarEvent,
+} from "@/services/calendarEventService";
+import { useToast } from "@/hooks/use-toast";
 
 // Helper to get local YYYY-MM-DD date string
 const getLocalDateString = (d = new Date()) => {
