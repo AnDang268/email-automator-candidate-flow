@@ -175,17 +175,16 @@ export default function CreateEventDialog({
         ...initialEvent,
       });
 
-      // Restore notificationType and selectedRecipients from attendees
+      // Restore selectedRecipients from attendees
       if (initialEvent.attendees && initialEvent.attendees.length > 0) {
         const emails = initialEvent.attendees
           .map((a: any) => typeof a === "string" ? a : a?.email)
           .filter(Boolean);
         setSelectedRecipients(emails);
-        setNotificationType("CUSTOM");
       } else {
         setSelectedRecipients([]);
-        setNotificationType("NONE");
       }
+      setNotificationType("NONE");
     } else if (!open) {
       // Reset form when dialog closes
       setFormData({
@@ -280,10 +279,8 @@ export default function CreateEventDialog({
       // Create or update event
       const isEditing = initialEvent?.id;
 
-      // Save selected custom recipients to event attendees
-      const attendees = notificationType === "CUSTOM"
-        ? selectedRecipients.map((email) => ({ email, status: "pending" }))
-        : [];
+      // Save selected recipients to event attendees
+      const attendees = selectedRecipients.map((email) => ({ email, status: "pending" }));
 
       const submissionData = {
         ...formData,
@@ -577,6 +574,41 @@ export default function CreateEventDialog({
                 </div>
               </div>
 
+            {/* Attendees Selection */}
+            <div className="space-y-3 border rounded-md p-4 bg-muted/10">
+              <div className="flex items-center space-x-2">
+                <Users className="h-4 w-4 text-muted-foreground" />
+                <Label className="font-medium">Người tham gia</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEmployeeDialogOpen(true)}
+                  className="flex items-center space-x-2 h-8"
+                >
+                  <Users className="h-3.5 w-3.5 mr-1" />
+                  <span>
+                    {selectedRecipients.length > 0
+                      ? `Đã chọn ${selectedRecipients.length} người`
+                      : "Chọn nhân viên tham gia"}
+                  </span>
+                </Button>
+                {selectedRecipients.length > 0 && (
+                  <div className="flex items-center text-green-600 text-sm">
+                    <Check className="h-4 w-4 mr-1" />
+                    <span>Đã chọn</span>
+                  </div>
+                )}
+              </div>
+              {selectedRecipients.length > 0 && (
+                <p className="mt-1 text-xs text-muted-foreground break-all line-clamp-2">
+                  {selectedRecipients.join(", ")}
+                </p>
+              )}
+            </div>
+
             {/* Notification Options */}
             <div className="space-y-3 border rounded-md p-4 bg-muted/20">
               <div className="flex items-center space-x-2">
@@ -616,42 +648,10 @@ export default function CreateEventDialog({
                     htmlFor="notif-custom"
                     className="font-normal cursor-pointer"
                   >
-                    Chọn người nhận cụ thể
+                    Gửi email mời họp cho người tham gia
                   </Label>
                 </div>
               </RadioGroup>
-
-              {notificationType === "CUSTOM" && (
-                <div className="pl-6 pt-1">
-                  <div className="flex items-center space-x-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsEmployeeDialogOpen(true)}
-                      className="flex items-center space-x-2 h-8"
-                    >
-                      <Users className="h-3.5 w-3.5 mr-1" />
-                      <span>
-                        {selectedRecipients.length > 0
-                          ? `Đã chọn ${selectedRecipients.length} người`
-                          : "Chọn nhân viên"}
-                      </span>
-                    </Button>
-                    {selectedRecipients.length > 0 && (
-                      <div className="flex items-center text-green-600 text-sm">
-                        <Check className="h-4 w-4 mr-1" />
-                        <span>Đã chọn</span>
-                      </div>
-                    )}
-                  </div>
-                  {selectedRecipients.length > 0 && (
-                    <p className="mt-2 text-xs text-muted-foreground break-all line-clamp-2">
-                      {selectedRecipients.join(", ")}
-                    </p>
-                  )}
-                </div>
-              )}
             </div>
 
             </div>
