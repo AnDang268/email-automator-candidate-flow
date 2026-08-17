@@ -32,6 +32,8 @@ import {
   AlertCircle,
   Trash2,
   ShieldAlert,
+  Send,
+  Mail,
 } from "lucide-react";
 import {
   scheduledEmailWorker,
@@ -48,6 +50,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { supabase } from "@/integrations/supabase/client";
 
 export function ScheduledEmailWorkerSettings() {
   const { can } = usePermissions();
@@ -58,25 +61,112 @@ export function ScheduledEmailWorkerSettings() {
   const [logs, setLogs] = useState<WorkerLog[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // Queue state variables
+  const [queueItems, setQueueItems] = useState<any[]>([]);
+  const [queueFilter, setQueueFilter] = useState<"ALL" | "PENDING" | "SENT" | "FAILED">("ALL");
+  const [queueLoading, setQueueLoading] = useState(false);
+
   const { toast } = useToast();
 
-  // Load stats and logs
+  // Load stats, logs, and queue
   useEffect(() => {
     loadStatsAndLogs();
+    fetchQueue();
 
     // Refresh stats every 10 seconds
     const interval = setInterval(() => {
       loadStatsAndLogs();
+      fetchQueue();
     }, 10000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [queueFilter]);
 
   const loadStatsAndLogs = async () => {
     const currentStats = await scheduledEmailWorker.getStats();
     const currentLogs = scheduledEmailWorker.getLogs(20);
     setStats(currentStats);
     setLogs(currentLogs);
+  };
+
+  const fetchQueue = async () => {
+    setQueueLoading(true);
+    try {
+      let query = supabase
+        .from("notification_queue")
+        .select("id, recipient_email, subject, status, scheduled_send_time, error_message, created_at")
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (queueFilter !== "ALL") {
+        query = query.eq("status", queueFilter);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      setQueueItems(data || []);
+    } catch (err) {
+      console.error("Error fetching queue:", err);
+    } finally {
+      setQueueLoading(false);
+    }
+  };
+
+  const handleSendImmediately = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from("notification_queue")
+        .update({
+          scheduled_send_time: new Date().toISOString(),
+          status: "PENDING"
+        })
+        .eq("id", id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Đang xử lý",
+        description: "Đã kích hoạt gửi ngay cho email này",
+      });
+
+      // Trigger worker cycle
+      await scheduledEmailWorker.runManually();
+      
+      // Refresh list
+      fetchQueue();
+      loadStatsAndLogs();
+    } catch (err) {
+      toast({
+        title: "Lỗi",
+        description: "Không thể kích hoạt gửi email ngay lập tức",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteQueueItem = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from("notification_queue")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Thành công",
+        description: "Đã hủy và xóa email khỏi hàng đợi",
+      });
+
+      fetchQueue();
+      loadStatsAndLogs();
+    } catch (err) {
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa email khỏi hàng đợi",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleConfigChange = (key: keyof WorkerConfig, value: any) => {
@@ -505,6 +595,157 @@ export function ScheduledEmailWorkerSettings() {
               )}
               Chạy ngay
             </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Queue Card */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Mail className="h-5 w-5" />
+                Danh sách hàng đợi gửi thư (Email Queue)
+              </CardTitle>
+              <CardDescription>
+                Danh sách 50 email được tạo hoặc lên lịch gần đây nhất
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant={queueFilter === "ALL" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setQueueFilter("ALL")}
+                className="h-8 text-xs"
+              >
+                Tất cả
+              </Button>
+              <Button
+                variant={queueFilter === "PENDING" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setQueueFilter("PENDING")}
+                className="h-8 text-xs"
+              >
+                Chờ gửi
+              </Button>
+              <Button
+                variant={queueFilter === "SENT" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setQueueFilter("SENT")}
+                className="h-8 text-xs"
+              >
+                Đã gửi
+              </Button>
+              <Button
+                variant={queueFilter === "FAILED" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setQueueFilter("FAILED")}
+                className="h-8 text-xs"
+              >
+                Lỗi
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={fetchQueue}
+                disabled={queueLoading}
+                className="h-8 w-8 ml-1"
+              >
+                <RefreshCw className={`h-4 w-4 ${queueLoading ? "animate-spin" : ""}`} />
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="border rounded-lg overflow-hidden">
+            <div className="max-h-96 overflow-y-auto">
+              {queueItems.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  {queueLoading ? "Đang tải dữ liệu..." : "Không có email nào trong hàng đợi"}
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[60px] text-center">STT</TableHead>
+                      <TableHead className="w-[160px]">Người nhận</TableHead>
+                      <TableHead>Tiêu đề</TableHead>
+                      <TableHead className="w-[100px] text-center">Trạng thái</TableHead>
+                      <TableHead className="w-[150px]">Lên lịch gửi</TableHead>
+                      <TableHead className="w-[180px]">Chi tiết/Lỗi</TableHead>
+                      <TableHead className="w-[80px] text-center">Thao tác</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {queueItems.map((item, idx) => (
+                      <TableRow key={item.id}>
+                        <TableCell className="text-center font-medium text-muted-foreground">
+                          {idx + 1}
+                        </TableCell>
+                        <TableCell className="font-medium text-xs break-all">
+                          {item.recipient_email}
+                        </TableCell>
+                        <TableCell className="text-xs max-w-[200px] truncate" title={item.subject}>
+                          {item.subject}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {item.status === "SENT" && (
+                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-[10px] py-0.5">
+                              Đã gửi
+                            </Badge>
+                          )}
+                          {item.status === "PENDING" && (
+                            <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200 text-[10px] py-0.5">
+                              Chờ gửi
+                            </Badge>
+                          )}
+                          {item.status === "FAILED" && (
+                            <Badge variant="destructive" className="text-[10px] py-0.5">
+                              Lỗi
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-[11px] text-muted-foreground">
+                          {item.scheduled_send_time
+                            ? new Date(item.scheduled_send_time).toLocaleString("vi-VN")
+                            : "N/A"}
+                        </TableCell>
+                        <TableCell className="text-xs max-w-[180px] truncate text-muted-foreground" title={item.error_message}>
+                          {item.error_message || "-"}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <div className="flex items-center justify-center gap-1">
+                            {item.status !== "SENT" && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-green-600 hover:text-green-700 hover:bg-green-50"
+                                onClick={() => handleSendImmediately(item.id)}
+                                title="Gửi ngay lập tức"
+                              >
+                                <Send className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
+                            {item.status === "PENDING" && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                onClick={() => handleDeleteQueueItem(item.id)}
+                                title="Hủy gửi (Xóa)"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
