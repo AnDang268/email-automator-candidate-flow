@@ -27,15 +27,53 @@ import {
 import { Switch } from "@/components/ui/switch";
 
 import { EmployeeSelectionDialog } from "./EmployeeSelectionDialog";
-import { Users, Check, Bell } from "lucide-react";
+import { registerEventTypeStyle } from "@/utils/calendarHelpers";
+import {
+  Users,
+  Check,
+  Bell,
+  Video,
+  Calendar,
+  Clock,
+  UserPlus,
+  Star,
+  Briefcase,
+  Gift,
+  Award,
+  AlertCircle,
+  HelpCircle,
+  Folder,
+  Loader2,
+} from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
-import {
-  CalendarEventService,
-  CalendarEvent,
-} from "@/services/calendarEventService";
-import { useToast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
+// Helper to get local YYYY-MM-DD date string
+const getLocalDateString = (d = new Date()) => {
+  const offset = d.getTimezoneOffset();
+  const localDate = new Date(d.getTime() - offset * 60 * 1000);
+  return localDate.toISOString().split("T")[0];
+};
+
+// Helper to render event type icon dynamically
+const getEventIcon = (iconName: string) => {
+  const ICON_MAP: Record<string, any> = {
+    users: Users,
+    video: Video,
+    calendar: Calendar,
+    clock: Clock,
+    "user-plus": UserPlus,
+    star: Star,
+    briefcase: Briefcase,
+    gift: Gift,
+    award: Award,
+    bell: Bell,
+    "alert-circle": AlertCircle,
+    "help-circle": HelpCircle,
+    folder: Folder,
+  };
+  const IconComponent = ICON_MAP[iconName] || Calendar;
+  return <IconComponent className="w-4 h-4 text-slate-500 shrink-0" />;
+};
 
 interface CreateEventDialogProps {
   open: boolean;
@@ -109,9 +147,9 @@ export default function CreateEventDialog({
     title: "",
     description: "",
     event_type: "meeting",
-    start_date: new Date().toISOString().split("T")[0],
+    start_date: getLocalDateString(),
     start_time: "09:00",
-    end_date: new Date().toISOString().split("T")[0],
+    end_date: getLocalDateString(),
     end_time: "10:00",
     all_day: false,
     location: "",
@@ -149,9 +187,9 @@ export default function CreateEventDialog({
         title: "",
         description: "",
         event_type: "meeting",
-        start_date: new Date().toISOString().split("T")[0],
+        start_date: getLocalDateString(),
         start_time: "09:00",
-        end_date: new Date().toISOString().split("T")[0],
+        end_date: getLocalDateString(),
         end_time: "10:00",
         all_day: false,
         location: "",
@@ -168,6 +206,13 @@ export default function CreateEventDialog({
       CalendarEventService.getEventTypes(),
       CalendarEventService.getMeetingRooms(),
     ]);
+    types.forEach((type) => {
+      registerEventTypeStyle(type.code, {
+        name: type.name,
+        color: type.color,
+        icon: type.icon,
+      });
+    });
     setEventTypes(types);
     setMeetingRooms(rooms);
   };
@@ -365,8 +410,11 @@ export default function CreateEventDialog({
                       </SelectTrigger>
                       <SelectContent>
                         {eventTypes.map((type) => (
-                          <SelectItem key={type.id} value={type.code}>
-                            {type.icon} {type.name}
+                          <SelectItem key={type.id || type.code} value={type.code}>
+                            <div className="flex items-center gap-2">
+                              {getEventIcon(type.icon)}
+                              <span>{type.name}</span>
+                            </div>
                           </SelectItem>
                         ))}
                       </SelectContent>

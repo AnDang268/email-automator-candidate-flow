@@ -91,9 +91,9 @@ export function EmployeeSelectionDialog({
 
     if (!matchesSearch) return false;
 
-    // Filter by selection status if toggled
-    if (showOnlySelected) {
-      return emp.email && selectedEmails.includes(emp.email);
+    // Filter by selection status if toggled, but only if not searching
+    if (showOnlySelected && !searchTerm.trim()) {
+      return checkedIds.has(emp.id);
     }
 
     return true;

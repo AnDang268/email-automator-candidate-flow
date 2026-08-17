@@ -44,6 +44,7 @@ import EventDetailDialog from "@/components/calendar/EventDetailDialog";
 import { CalendarSharingDialog } from "@/components/calendar/CalendarSharingDialog";
 import { usePermissions } from "@/hooks/usePermissions";
 import { PageHeader } from "@/components/ui/responsive-layout";
+import { registerEventTypeStyle } from "@/utils/calendarHelpers";
 
 export default function CalendarPage() {
   const { toast } = useToast();
@@ -90,6 +91,13 @@ export default function CalendarPage() {
     try {
       // Load event types
       const types = await CalendarEventService.getEventTypes();
+      types.forEach((type) => {
+        registerEventTypeStyle(type.code, {
+          name: type.name,
+          color: type.color,
+          icon: type.icon,
+        });
+      });
       setEventTypes(types);
 
       // Load events

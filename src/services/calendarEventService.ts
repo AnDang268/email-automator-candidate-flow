@@ -731,6 +731,98 @@ export class CalendarEventService {
   }
 
   /**
+   * Get all calendar event types (including inactive ones)
+   */
+  static async getAllEventTypes(): Promise<any[]> {
+    try {
+      const { data: types, error } = await supabase
+        .from("calendar_event_types")
+        .select("*")
+        .order("name");
+
+      if (error) throw error;
+
+      return types || [];
+    } catch (error) {
+      console.error("❌ Error fetching all event types:", error);
+      return [];
+    }
+  }
+
+  /**
+   * Create a new calendar event type
+   */
+  static async createEventType(eventType: {
+    code: string;
+    name: string;
+    description?: string;
+    color?: string;
+    icon?: string;
+    is_active?: boolean;
+  }): Promise<any> {
+    try {
+      const { data, error } = await supabase
+        .from("calendar_event_types")
+        .insert([eventType])
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      console.error("❌ Error creating event type:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update a calendar event type
+   */
+  static async updateEventType(
+    code: string,
+    eventType: Partial<{
+      name: string;
+      description: string;
+      color: string;
+      icon: string;
+      is_active: boolean;
+    }>
+  ): Promise<any> {
+    try {
+      const { data, error } = await supabase
+        .from("calendar_event_types")
+        .update(eventType)
+        .eq("code", code)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      console.error("❌ Error updating event type:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete a calendar event type
+   */
+  static async deleteEventType(code: string): Promise<boolean> {
+    try {
+      const { error } = await supabase
+        .from("calendar_event_types")
+        .delete()
+        .eq("code", code);
+
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      console.error("❌ Error deleting event type:", error);
+      throw error;
+    }
+  }
+
+  /**
    * Sync event to Google Calendar
    */
   private static async syncToGoogleCalendar(

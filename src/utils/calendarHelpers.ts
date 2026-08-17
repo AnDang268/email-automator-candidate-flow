@@ -72,3 +72,35 @@ export const getEventTypeStyle = (typeCode: string): EventTypeStyle => {
     }
   );
 };
+
+const ICON_TO_EMOJI: Record<string, string> = {
+  users: "👥",
+  video: "📹",
+  calendar: "📅",
+  clock: "🕒",
+  "user-plus": "👤",
+  star: "⭐",
+  briefcase: "💼",
+  gift: "🎁",
+  award: "🏆",
+  "book-open": "📖",
+  bell: "🔔",
+  "alert-circle": "⚠️",
+  "help-circle": "❓",
+  folder: "📁",
+};
+
+export const registerEventTypeStyle = (
+  typeCode: string,
+  typeData: { name: string; color?: string; icon?: string }
+) => {
+  const iconName = typeData.icon || "calendar";
+  const emoji = ICON_TO_EMOJI[iconName] || "📅";
+
+  EVENT_TYPE_STYLES[typeCode] = {
+    color: typeData.color || "#64748b",
+    emoji: emoji,
+    name: typeData.name,
+    bgClass: `bg-slate-50 text-slate-700 border-slate-100`,
+  };
+};

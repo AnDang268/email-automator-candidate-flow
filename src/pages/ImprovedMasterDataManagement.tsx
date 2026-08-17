@@ -82,6 +82,7 @@ import {
   Loader2,
 } from "lucide-react";
 import SimplePositionsManagement from "@/components/SimplePositionsManagement";
+import SimpleEventTypesManagement from "@/components/SimpleEventTypesManagement";
 import { CreateInterviewerFromEmployeeDialog } from "@/components/CreateInterviewerFromEmployeeDialog";
 import { positionsService, PositionOption } from "@/services/positionsService";
 import {
@@ -2733,6 +2734,12 @@ const ImprovedMasterDataManagement = () => {
               📧 {t("masterData.tabs.templates")}
             </TabsTrigger>
             <TabsTrigger
+              value="event-types"
+              className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
+            >
+              📅 {t("masterData.tabs.eventTypes", "Loại sự kiện")}
+            </TabsTrigger>
+            <TabsTrigger
               value="configs"
               className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
             >
@@ -4409,6 +4416,11 @@ const ImprovedMasterDataManagement = () => {
         {/* Email Templates Tab */}
         <TabsContent value="emails" className="mt-6">
           <EmailTemplateManager />
+        </TabsContent>
+
+        {/* Event Types Management Tab */}
+        <TabsContent value="event-types" className="mt-6">
+          <SimpleEventTypesManagement />
         </TabsContent>
 
         {/* App Configuration Tab */}
