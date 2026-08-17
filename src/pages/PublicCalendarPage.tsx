@@ -1422,6 +1422,7 @@ export default function PublicCalendarPage() {
             fetchEvents();
           }}
           initialEvent={editingEvent || undefined}
+          existingEvents={events}
         />
       )}
 
