@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +60,7 @@ import { useTranslation } from "react-i18next";
 
 const EmailConfigPage = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { can } = usePermissions();
   const [configs, setConfigs] = useState<EmailConfig[]>([]);
   const [activeConfig, setActiveConfig] = useState<EmailConfig | null>(null);
@@ -370,6 +372,15 @@ const EmailConfigPage = () => {
           ]}
         >
           <div className="flex items-center gap-3">
+            <Button
+              onClick={() => navigate("/email/composer")}
+              variant="outline"
+              size="sm"
+              className="bg-white/20 border-white/40 text-white hover:bg-white/30 transition-all font-medium flex items-center"
+            >
+              <Mail className="h-4 w-4 mr-2" />
+              Soạn Email
+            </Button>
             <Button
               onClick={loadConfigs}
               variant="outline"

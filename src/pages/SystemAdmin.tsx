@@ -601,10 +601,16 @@ const SystemAdministration = () => {
                       <p className="text-muted-foreground">
                         {t("emailConfig.description")}
                       </p>
-                      <Button onClick={() => setEditingEmailConfig(null)}>
-                        <Wrench className="h-4 w-4 mr-2" />
-                        {t("systemAdmin.addNewConfig")}
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button onClick={() => navigate("/email/composer")} variant="outline" className="border-slate-200 bg-white hover:bg-slate-50">
+                          <Mail className="h-4 w-4 mr-2" />
+                          Trình soạn thư độc lập
+                        </Button>
+                        <Button onClick={() => setEditingEmailConfig(null)}>
+                          <Wrench className="h-4 w-4 mr-2" />
+                          {t("systemAdmin.addNewConfig")}
+                        </Button>
+                      </div>
                     </div>
 
                     {/* Active Email Config Summary */}

@@ -39,6 +39,7 @@ const IntegratedUserManagement = lazy(
 );
 const HRDashboard = lazy(() => import("./pages/HRDashboard"));
 const EmailConfig = lazy(() => import("./pages/EmailConfig"));
+const EmailComposer = lazy(() => import("./pages/EmailComposer"));
 // const MasterDataPage = lazy(() => import("./pages/MasterDataPage"));
 const ImprovedMasterDataManagement = lazy(
   () => import("./pages/ImprovedMasterDataManagement"),
@@ -1381,7 +1382,17 @@ const App = () => {
                   <Route
                     path="/email/composer"
                     element={
-                      <Navigate to="/system-admin?tab=sharelink" replace />
+                      <ProtectedRoute>
+                        <AppLayout>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải trình soạn thảo..." />
+                            }
+                          >
+                            <EmailComposer />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
                     }
                   />
 
