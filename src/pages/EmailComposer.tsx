@@ -96,6 +96,94 @@ export default function EmailComposer() {
     loadSMTPAccounts();
   }, [toast]);
 
+  // Load draft from localStorage on mount
+  useEffect(() => {
+    const savedDraft = localStorage.getItem("email_composer_draft");
+    if (savedDraft) {
+      try {
+        const draft = JSON.parse(savedDraft);
+        if (draft.subject) setSubject(draft.subject);
+        if (draft.editorMode) setEditorMode(draft.editorMode);
+        if (draft.richTextContent) setRichTextContent(draft.richTextContent);
+        if (draft.rawHtmlContent) setRawHtmlContent(draft.rawHtmlContent);
+        if (draft.recipientInput) setRecipientInput(draft.recipientInput);
+        if (draft.selectedRecipients) setSelectedRecipients(draft.selectedRecipients);
+        
+        toast({
+          title: "Đã khôi phục bản nháp",
+          description: "Nội dung thư chưa gửi trước đó đã được tải lại tự động."
+        });
+      } catch (e) {
+        console.error("Error parsing saved draft:", e);
+      }
+    }
+  }, [toast]);
+
+  // Auto-save draft on state changes
+  useEffect(() => {
+    // Avoid saving empty draft immediately on mount or after clear
+    if (!subject && !richTextContent && !rawHtmlContent && !recipientInput && selectedRecipients.length === 0) {
+      return;
+    }
+    const draft = {
+      subject,
+      editorMode,
+      richTextContent,
+      rawHtmlContent,
+      recipientInput,
+      selectedRecipients
+    };
+    localStorage.setItem("email_composer_draft", JSON.stringify(draft));
+  }, [subject, editorMode, richTextContent, rawHtmlContent, recipientInput, selectedRecipients]);
+
+  const handleSaveDraft = () => {
+    const draft = {
+      subject,
+      editorMode,
+      richTextContent,
+      rawHtmlContent,
+      recipientInput,
+      selectedRecipients
+    };
+    localStorage.setItem("email_composer_draft", JSON.stringify(draft));
+    toast({
+      title: "Đã lưu bản nháp",
+      description: "Nội dung thư hiện tại đã được lưu vào bộ nhớ tạm thành công."
+    });
+  };
+
+  const handleDeleteDraft = () => {
+    if (window.confirm("Bạn có chắc chắn muốn xóa bản nháp hiện tại và đặt lại toàn bộ biểu mẫu?")) {
+      localStorage.removeItem("email_composer_draft");
+      setSubject("");
+      setRichTextContent("");
+      setRawHtmlContent("");
+      setRecipientInput("");
+      setSelectedRecipients([]);
+      setAttachedFiles([]);
+      toast({
+        title: "Đã xóa bản nháp",
+        description: "Toàn bộ biểu mẫu đã được đặt lại về trạng thái trống."
+      });
+    }
+  };
+
+  const handleCancel = () => {
+    const isDirty = subject.trim() !== "" || 
+                    (editorMode === "richtext" ? richTextContent.trim() !== "" : rawHtmlContent.trim() !== "") ||
+                    recipientInput.trim() !== "" || 
+                    selectedRecipients.length > 0 ||
+                    attachedFiles.length > 0;
+                    
+    if (isDirty) {
+      if (window.confirm("Bạn có thay đổi chưa gửi. Bạn có chắc chắn muốn hủy bỏ và quay lại?")) {
+        navigate(-1);
+      }
+    } else {
+      navigate(-1);
+    }
+  };
+
   // Convert File to Base64 string (raw base64, without data:image/png;base64, prefix)
   const fileToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -256,6 +344,7 @@ export default function EmailComposer() {
     }
 
     setIsSending(false);
+    localStorage.removeItem("email_composer_draft"); // Clear draft after successful send
     toast({
       title: "Hoàn thành chiến dịch gửi mail",
       description: `Đã gửi xong tới ${finalRecipients.length} hòm thư`
@@ -388,6 +477,38 @@ export default function EmailComposer() {
                 </div>
               </div>
             </CardContent>
+            <CardFooter className="flex justify-between border-t border-slate-200/60 bg-slate-50/50 py-3 px-6">
+              <div className="flex gap-2">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={handleDeleteDraft}
+                  disabled={isSending}
+                  className="h-9 text-xs border-slate-200 hover:bg-red-50 hover:text-destructive hover:border-destructive/30"
+                >
+                  <Trash2 className="h-4 w-4 mr-1.5" />
+                  Xóa bản nháp
+                </Button>
+                <Button 
+                  type="button" 
+                  variant="secondary" 
+                  onClick={handleSaveDraft}
+                  disabled={isSending}
+                  className="h-9 text-xs"
+                >
+                  Lưu bản nháp
+                </Button>
+              </div>
+              <Button 
+                type="button" 
+                variant="ghost" 
+                onClick={handleCancel}
+                disabled={isSending}
+                className="h-9 text-xs text-muted-foreground hover:text-slate-800"
+              >
+                Hủy bỏ
+              </Button>
+            </CardFooter>
           </Card>
         </div>
 
