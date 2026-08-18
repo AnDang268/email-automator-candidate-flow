@@ -639,6 +639,20 @@ export function RichTextEditor({
           .wiki-prose .ProseMirror h1 { font-size: 16pt; font-weight: bold; margin-top: 14pt; margin-bottom: 10pt; }
           .wiki-prose .ProseMirror h2 { font-size: 14pt; font-weight: bold; margin-top: 12pt; margin-bottom: 8pt; }
           .wiki-prose .ProseMirror h3 { font-size: 12pt; font-weight: bold; margin-top: 10pt; margin-bottom: 6pt; }
+          .wiki-prose .ProseMirror img {
+            cursor: pointer;
+            transition: all 0.2s;
+            max-width: 100%;
+            height: auto;
+            display: inline-block;
+          }
+          .wiki-prose .ProseMirror img:hover {
+            outline: 2px dashed #2563eb;
+          }
+          .wiki-prose .ProseMirror img.ProseMirror-selectednode {
+            outline: 3px solid #2563eb;
+            box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25);
+          }
         `}</style>
         <EditorContent
           editor={editor}
