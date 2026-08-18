@@ -187,6 +187,105 @@ export function RichTextEditor({
           "prose prose-sm sm:prose max-w-none focus:outline-none h-full p-6",
         style: `font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.6; color: #111; height: 100%; min-height: ${minHeight};`,
       },
+      handlePaste(view, event) {
+        const items = event.clipboardData?.items;
+        if (items) {
+          for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            if (item.type.indexOf("image") !== -1) {
+              const file = item.getAsFile();
+              if (file) {
+                (async () => {
+                  try {
+                    const fileExt = file.name ? file.name.split(".").pop() : "png";
+                    const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+                    const filePath = `wiki-images/${fileName}`;
+
+                    const { error } = await supabase.storage
+                      .from("company-documents")
+                      .upload(filePath, file, {
+                        cacheControl: "3600",
+                        upsert: false,
+                      });
+
+                    if (error) throw error;
+
+                    const {
+                      data: { publicUrl },
+                    } = supabase.storage.from("company-documents").getPublicUrl(filePath);
+
+                    const node = view.state.schema.nodes.image.create({ src: publicUrl });
+                    const transaction = view.state.tr.replaceSelectionWith(node);
+                    view.dispatch(transaction);
+
+                    toast({
+                      title: "Thành công",
+                      description: "Đã tải lên hình ảnh từ clipboard",
+                    });
+                  } catch (err: any) {
+                    console.error("Clipboard image upload error:", err);
+                    toast({
+                      title: "Lỗi tải ảnh",
+                      description: err?.message || "Không thể tải lên hình ảnh từ clipboard",
+                      variant: "destructive",
+                    });
+                  }
+                })();
+                return true;
+              }
+            }
+          }
+        }
+        return false;
+      },
+      handleDrop(view, event, slice, moved) {
+        const files = event.dataTransfer?.files;
+        if (files && files.length > 0) {
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            if (file.type.indexOf("image") !== -1) {
+              (async () => {
+                try {
+                  const fileExt = file.name ? file.name.split(".").pop() : "png";
+                  const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+                  const filePath = `wiki-images/${fileName}`;
+
+                  const { error } = await supabase.storage
+                    .from("company-documents")
+                    .upload(filePath, file, {
+                      cacheControl: "3600",
+                      upsert: false,
+                    });
+
+                  if (error) throw error;
+
+                  const {
+                    data: { publicUrl },
+                  } = supabase.storage.from("company-documents").getPublicUrl(filePath);
+
+                  const node = view.state.schema.nodes.image.create({ src: publicUrl });
+                  const transaction = view.state.tr.replaceSelectionWith(node);
+                  view.dispatch(transaction);
+
+                  toast({
+                    title: "Thành công",
+                    description: "Đã tải lên hình ảnh kéo thả",
+                  });
+                } catch (err: any) {
+                  console.error("Drag-drop image upload error:", err);
+                  toast({
+                    title: "Lỗi tải ảnh",
+                    description: err?.message || "Không thể tải lên hình ảnh kéo thả",
+                    variant: "destructive",
+                  });
+                }
+              })();
+              return true;
+            }
+          }
+        }
+        return false;
+      }
     },
   });
 
