@@ -138,21 +138,26 @@ const ExtendedImage = Image.extend({
     return {
       ...this.parent?.(),
       alignment: {
-        default: "left",
+        default: "inline",
         parseHTML: (element) => {
           const style = element.getAttribute("style") || "";
-          if (style.includes("margin-left: auto") && style.includes("margin-right: auto")) return "center";
-          if (style.includes("margin-left: auto")) return "right";
-          return "left";
+          if (style.includes("float: left")) return "float-left";
+          if (style.includes("float: right")) return "float-right";
+          if (style.includes("margin-left: auto") && style.includes("margin-right: auto")) return "block-center";
+          return "inline";
         },
         renderHTML: (attributes) => {
-          if (attributes.alignment === "center") {
-            return { style: "display: block; margin-left: auto; margin-right: auto;" };
+          if (attributes.alignment === "block-center") {
+            return { style: "display: block; margin-left: auto; margin-right: auto; margin-top: 10px; margin-bottom: 10px;" };
           }
-          if (attributes.alignment === "right") {
-            return { style: "display: block; margin-left: auto; margin-right: 0;" };
+          if (attributes.alignment === "float-left") {
+            return { style: "float: left; margin-right: 15px; margin-bottom: 10px; display: inline;" };
           }
-          return { style: "display: inline-block; margin-left: 0; margin-right: auto;" };
+          if (attributes.alignment === "float-right") {
+            return { style: "float: right; margin-left: 15px; margin-bottom: 10px; display: inline;" };
+          }
+          // default: inline-block
+          return { style: "display: inline-block; vertical-align: bottom; margin: 5px;" };
         },
       },
     };
@@ -610,36 +615,36 @@ export function RichTextEditor({
           icon={AlignLeft}
           onClick={() => {
             if (editor.isActive("image")) {
-              editor.commands.updateAttributes("image", { alignment: "left" });
+              editor.commands.updateAttributes("image", { alignment: "float-left" });
             } else {
               editor.chain().focus().setTextAlign("left").run();
             }
           }}
-          isActive={editor.isActive("image", { alignment: "left" }) || editor.isActive({ textAlign: "left" })}
+          isActive={editor.isActive("image", { alignment: "float-left" }) || editor.isActive({ textAlign: "left" })}
           title="Căn trái"
         />
         <ToolbarButton
           icon={AlignCenter}
           onClick={() => {
             if (editor.isActive("image")) {
-              editor.commands.updateAttributes("image", { alignment: "center" });
+              editor.commands.updateAttributes("image", { alignment: "block-center" });
             } else {
               editor.chain().focus().setTextAlign("center").run();
             }
           }}
-          isActive={editor.isActive("image", { alignment: "center" }) || editor.isActive({ textAlign: "center" })}
+          isActive={editor.isActive("image", { alignment: "block-center" }) || editor.isActive({ textAlign: "center" })}
           title="Căn giữa"
         />
         <ToolbarButton
           icon={AlignRight}
           onClick={() => {
             if (editor.isActive("image")) {
-              editor.commands.updateAttributes("image", { alignment: "right" });
+              editor.commands.updateAttributes("image", { alignment: "float-right" });
             } else {
               editor.chain().focus().setTextAlign("right").run();
             }
           }}
-          isActive={editor.isActive("image", { alignment: "right" }) || editor.isActive({ textAlign: "right" })}
+          isActive={editor.isActive("image", { alignment: "float-right" }) || editor.isActive({ textAlign: "right" })}
           title="Căn phải"
         />
 
@@ -680,9 +685,9 @@ export function RichTextEditor({
           .wiki-prose .ProseMirror p {
             margin-bottom: 12pt;
           }
-          .wiki-prose .ProseMirror h1 { font-size: 16pt; font-weight: bold; margin-top: 14pt; margin-bottom: 10pt; }
-          .wiki-prose .ProseMirror h2 { font-size: 14pt; font-weight: bold; margin-top: 12pt; margin-bottom: 8pt; }
-          .wiki-prose .ProseMirror h3 { font-size: 12pt; font-weight: bold; margin-top: 10pt; margin-bottom: 6pt; }
+          .wiki-prose .ProseMirror h1 { font-size: 16pt; font-weight: bold; margin-top: 14pt; margin-bottom: 10pt; clear: both; }
+          .wiki-prose .ProseMirror h2 { font-size: 14pt; font-weight: bold; margin-top: 12pt; margin-bottom: 8pt; clear: both; }
+          .wiki-prose .ProseMirror h3 { font-size: 12pt; font-weight: bold; margin-top: 10pt; margin-bottom: 6pt; clear: both; }
           .wiki-prose .ProseMirror img {
             cursor: pointer;
             transition: all 0.2s;
