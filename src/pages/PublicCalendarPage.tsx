@@ -41,6 +41,17 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getEventTypeStyle } from "@/utils/calendarHelpers";
 import { generateGoogleCalendarUrl, generateIcsContent } from "@/utils/calendarUtils";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface PublicCalendarInfo {
   owner_name: string;
@@ -1266,8 +1277,11 @@ export default function PublicCalendarPage() {
           setIsEditingPublic(false);
         }
       }}>
-        <DialogContent data-size="large" className="max-w-3xl">
-          <DialogHeader>
+        <DialogContent
+          data-size="large"
+          className="max-w-[850px] w-full h-[620px] max-h-[90vh] !overflow-hidden !flex !flex-col p-6"
+        >
+          <DialogHeader className="pb-2 border-b flex-shrink-0">
             <DialogTitle className="text-lg font-bold text-slate-900">
               {isEditingPublic ? "Cập nhật lịch hẹn của bạn" : `Đặt lịch hẹn với ${info.owner_name}`}
             </DialogTitle>
@@ -1278,212 +1292,224 @@ export default function PublicCalendarPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleBookingSubmit} className="space-y-4 py-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form onSubmit={handleBookingSubmit} className="flex-1 flex flex-col overflow-hidden min-h-0">
+            <div className="flex-1 overflow-y-auto py-4 pr-2 space-y-4">
               {isEditingPublic && (
-                <div className="col-span-1 md:col-span-2 text-[11px] bg-slate-50 border border-slate-200/60 p-3 rounded-xl text-slate-600 font-semibold mb-2">
+                <div className="text-[11px] bg-slate-50 border border-slate-200/60 p-3 rounded-xl text-slate-600 font-semibold mb-2">
                   Đang cập nhật lịch hẹn của bạn: <strong>{bookingForm.guestName}</strong> ({bookingForm.guestEmail})
                 </div>
               )}
-              {/* Guest Name */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Họ và tên của bạn *</label>
-                <input
-                  type="text"
-                  required
-                  disabled={isEditingPublic}
-                  placeholder="Ví dụ: Nguyễn Văn A"
-                  value={bookingForm.guestName}
-                  onChange={(e) => setBookingForm({ ...bookingForm, guestName: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary disabled:bg-slate-50 disabled:text-slate-500"
-                />
-              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 items-start">
+                {/* Cột 1: Thông tin khách & Thời gian */}
+                <div className="space-y-4">
+                  {/* Guest Name */}
+                  <div className="space-y-2">
+                    <Label htmlFor="guestName">
+                      Họ và tên của bạn <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="guestName"
+                      required
+                      disabled={isEditingPublic}
+                      placeholder="Ví dụ: Nguyễn Văn A"
+                      value={bookingForm.guestName}
+                      onChange={(e) => setBookingForm({ ...bookingForm, guestName: e.target.value })}
+                    />
+                  </div>
 
-              {/* Guest Email */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Email của bạn *</label>
-                <input
-                  type="email"
-                  required
-                  disabled={isEditingPublic}
-                  placeholder="name@company.com"
-                  value={bookingForm.guestEmail}
-                  onChange={(e) => setBookingForm({ ...bookingForm, guestEmail: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary disabled:bg-slate-50 disabled:text-slate-500"
-                />
-              </div>
+                  {/* Guest Email */}
+                  <div className="space-y-2">
+                    <Label htmlFor="guestEmail">
+                      Email của bạn <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="guestEmail"
+                      type="email"
+                      required
+                      disabled={isEditingPublic}
+                      placeholder="name@company.com"
+                      value={bookingForm.guestEmail}
+                      onChange={(e) => setBookingForm({ ...bookingForm, guestEmail: e.target.value })}
+                    />
+                  </div>
 
-              {/* Title */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Tiêu đề cuộc gặp *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ví dụ: Trao đổi công việc, Phỏng vấn..."
-                  value={bookingForm.title}
-                  onChange={(e) => setBookingForm({ ...bookingForm, title: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
-                />
-              </div>
+                  {/* Title */}
+                  <div className="space-y-2">
+                    <Label htmlFor="title">
+                      Tiêu đề cuộc gặp <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="title"
+                      required
+                      placeholder="Ví dụ: Trao đổi công việc, Phỏng vấn..."
+                      value={bookingForm.title}
+                      onChange={(e) => setBookingForm({ ...bookingForm, title: e.target.value })}
+                    />
+                  </div>
 
-              {/* Event Type */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Loại cuộc họp *</label>
-                <select
-                  required
-                  value={bookingForm.eventType}
-                  onChange={(e) => setBookingForm({ ...bookingForm, eventType: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
-                >
-                  {eventTypes && eventTypes.length > 0 ? (
-                    eventTypes.map((t) => (
-                      <option key={t.code} value={t.code}>
-                        {t.name}
-                      </option>
-                    ))
-                  ) : (
-                    <>
-                      <option value="meeting">Cuộc họp (Meeting)</option>
-                      <option value="interview">Phỏng vấn (Interview)</option>
-                      <option value="training">Đào tạo (Training)</option>
-                      <option value="event">Sự kiện (Event)</option>
-                    </>
+                  {/* Event Type */}
+                  <div className="space-y-2">
+                    <Label htmlFor="eventType">
+                      Loại cuộc họp <span className="text-red-500">*</span>
+                    </Label>
+                    <Select
+                      value={bookingForm.eventType}
+                      onValueChange={(value) =>
+                        setBookingForm({ ...bookingForm, eventType: value })
+                      }
+                    >
+                      <SelectTrigger id="eventType">
+                        <SelectValue placeholder="Chọn loại cuộc họp" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {eventTypes && eventTypes.length > 0 ? (
+                          eventTypes.map((t) => (
+                            <SelectItem key={t.id || t.code} value={t.code}>
+                              {t.name}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <>
+                            <SelectItem value="meeting">Cuộc họp (Meeting)</SelectItem>
+                            <SelectItem value="interview">Phỏng vấn (Interview)</SelectItem>
+                            <SelectItem value="training">Đào tạo (Training)</SelectItem>
+                            <SelectItem value="event">Sự kiện (Event)</SelectItem>
+                          </>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Date and Time Pickers */}
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="space-y-2 col-span-1">
+                      <Label htmlFor="date" className="text-xs">Ngày hẹn *</Label>
+                      <Input
+                        id="date"
+                        type="date"
+                        required
+                        value={bookingForm.date}
+                        onChange={(e) => setBookingForm({ ...bookingForm, date: e.target.value })}
+                        className="text-xs h-9"
+                      />
+                    </div>
+                    <div className="space-y-2 col-span-1">
+                      <Label htmlFor="startTime" className="text-xs">Giờ bắt đầu *</Label>
+                      <Input
+                        id="startTime"
+                        type="time"
+                        required
+                        value={bookingForm.startTime}
+                        onChange={(e) => setBookingForm({ ...bookingForm, startTime: e.target.value })}
+                        className="text-xs h-9"
+                      />
+                    </div>
+                    <div className="space-y-2 col-span-1">
+                      <Label htmlFor="endTime" className="text-xs">Giờ kết thúc *</Label>
+                      <Input
+                        id="endTime"
+                        type="time"
+                        required
+                        value={bookingForm.endTime}
+                        onChange={(e) => setBookingForm({ ...bookingForm, endTime: e.target.value })}
+                        className="text-xs h-9"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Cột 2: Phòng họp, Địa điểm, Ghi chú & Tùy chọn */}
+                <div className="space-y-4">
+                  {/* Meeting Room */}
+                  <div className="space-y-2">
+                    <Label htmlFor="meeting_room">Phòng họp</Label>
+                    <Select
+                      value={selectedRoomId}
+                      onValueChange={(value) => setSelectedRoomId(value)}
+                    >
+                      <SelectTrigger id="meeting_room">
+                        <SelectValue placeholder="Trực tuyến / Địa điểm khác" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Trực tuyến / Địa điểm khác</SelectItem>
+                        {meetingRooms.map((room) => (
+                          <SelectItem key={room.id} value={room.id}>
+                            🏢 {room.name} (Sức chứa: {room.capacity})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Location */}
+                  <div className="space-y-2">
+                    <Label htmlFor="location">Địa điểm / Nền tảng</Label>
+                    <Input
+                      id="location"
+                      placeholder={selectedRoomId !== "none" ? "Đã chọn phòng họp ở trên" : "Trực tuyến / Văn phòng..."}
+                      disabled={selectedRoomId !== "none"}
+                      value={
+                        selectedRoomId !== "none"
+                          ? meetingRooms.find((r) => r.id === selectedRoomId)?.name || ""
+                          : bookingForm.location
+                      }
+                      onChange={(e) => setBookingForm({ ...bookingForm, location: e.target.value })}
+                    />
+                  </div>
+
+                  {/* Additional Invitees */}
+                  {!isEditingPublic && (
+                    <div className="space-y-2">
+                      <Label htmlFor="additionalEmails">Thêm email khách mời tham gia</Label>
+                      <Input
+                        id="additionalEmails"
+                        placeholder="partner@company.com, colleague@company.com"
+                        value={bookingForm.additionalEmails}
+                        onChange={(e) => setBookingForm({ ...bookingForm, additionalEmails: e.target.value })}
+                      />
+                      <p className="text-[10px] text-muted-foreground leading-normal mt-1">
+                        Phân cách bằng dấu phẩy. Các email này sẽ nhận được thư mời họp chi tiết.
+                      </p>
+                    </div>
                   )}
-                </select>
-              </div>
 
-              {/* Date */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Ngày hẹn *</label>
-                <input
-                  type="date"
-                  required
-                  value={bookingForm.date}
-                  onChange={(e) => setBookingForm({ ...bookingForm, date: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
-                />
-              </div>
+                  {/* Description */}
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Nội dung / Ghi chú</Label>
+                    <Textarea
+                      id="description"
+                      placeholder="Nhập nội dung trao đổi hoặc chuẩn bị trước cuộc họp..."
+                      rows={isEditingPublic ? 5 : 3}
+                      value={bookingForm.description}
+                      onChange={(e) => setBookingForm({ ...bookingForm, description: e.target.value })}
+                      className="resize-none font-normal"
+                    />
+                  </div>
 
-              {/* Meeting Room Selection */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Phòng họp</label>
-                <select
-                  value={selectedRoomId}
-                  onChange={(e) => setSelectedRoomId(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
-                >
-                  <option value="none">Trực tuyến / Địa điểm khác</option>
-                  {meetingRooms.map((room) => (
-                    <option key={room.id} value={room.id}>
-                      🏢 {room.name} (Sức chứa: {room.capacity})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Location */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Địa điểm / Nền tảng</label>
-                <input
-                  type="text"
-                  placeholder={selectedRoomId !== "none" ? "Đã chọn phòng họp ở trên" : "Trực tuyến / Văn phòng..."}
-                  disabled={selectedRoomId !== "none"}
-                  value={
-                    selectedRoomId !== "none"
-                      ? meetingRooms.find((r) => r.id === selectedRoomId)?.name || ""
-                      : bookingForm.location
-                  }
-                  onChange={(e) => setBookingForm({ ...bookingForm, location: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary disabled:bg-slate-50 disabled:text-slate-500"
-                />
-              </div>
-
-              {/* Start Time */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Giờ bắt đầu *</label>
-                <select
-                  required
-                  value={bookingForm.startTime}
-                  onChange={(e) => setBookingForm({ ...bookingForm, startTime: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
-                >
-                  {Array.from({ length: 24 }).flatMap((_, h) => {
-                    const hour = h.toString().padStart(2, "0");
-                    return [`${hour}:00`, `${hour}:30`].map((time) => (
-                      <option key={time} value={time}>{time}</option>
-                    ));
-                  })}
-                </select>
-              </div>
-
-              {/* End Time */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Giờ kết thúc *</label>
-                <select
-                  required
-                  value={bookingForm.endTime}
-                  onChange={(e) => setBookingForm({ ...bookingForm, endTime: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
-                >
-                  {Array.from({ length: 24 }).flatMap((_, h) => {
-                    const hour = h.toString().padStart(2, "0");
-                    return [`${hour}:00`, `${hour}:30`].map((time) => (
-                      <option key={time} value={time}>{time}</option>
-                    ));
-                  })}
-                </select>
+                  {/* Checkbox Gửi email */}
+                  {!isEditingPublic && (
+                    <div className="flex items-center space-x-2 pt-1">
+                      <input
+                        type="checkbox"
+                        id="send-email"
+                        checked={sendEmail}
+                        onChange={(e) => setSendEmail(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer"
+                      />
+                      <Label
+                        htmlFor="send-email"
+                        className="font-normal cursor-pointer text-muted-foreground text-xs select-none"
+                      >
+                        Gửi email thông báo xác nhận và thư mời họp cho người tham gia
+                      </Label>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* Additional Invitees */}
-            {!isEditingPublic && (
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Thêm email khách mời tham gia (phân cách bằng dấu phẩy)</label>
-                <input
-                  type="text"
-                  placeholder="partner@company.com, colleague@company.com"
-                  value={bookingForm.additionalEmails}
-                  onChange={(e) => setBookingForm({ ...bookingForm, additionalEmails: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
-                />
-                <p className="text-[10px] text-slate-400">
-                  Các email này sẽ được mời tham gia sự kiện và nhận được email thông báo chi tiết cuộc họp.
-                </p>
-              </div>
-            )}
-
-            {/* Description */}
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Nội dung / Ghi chú</label>
-              <textarea
-                placeholder="Nhập nội dung trao đổi hoặc chuẩn bị trước cuộc họp..."
-                rows={3}
-                value={bookingForm.description}
-                onChange={(e) => setBookingForm({ ...bookingForm, description: e.target.value })}
-                className="flex w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary resize-none"
-              />
-            </div>
-
-            {/* Checkbox Gửi email */}
-            {!isEditingPublic && (
-              <div className="flex items-center space-x-2 pt-1 pb-2">
-                <input
-                  type="checkbox"
-                  id="send-email"
-                  checked={sendEmail}
-                  onChange={(e) => setSendEmail(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer"
-                />
-                <label
-                  htmlFor="send-email"
-                  className="text-xs font-semibold cursor-pointer text-slate-700 select-none"
-                >
-                  Gửi email thông báo xác nhận và thư mời họp cho người tham gia
-                </label>
-              </div>
-            )}
-
-            <DialogFooter className="pt-2">
+            <DialogFooter className="pt-4 border-t flex-shrink-0 mt-2">
               <Button
                 type="button"
                 variant="outline"
