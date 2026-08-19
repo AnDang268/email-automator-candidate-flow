@@ -469,7 +469,7 @@ const SystemAdministration = () => {
               }}
               className="space-y-4"
             >
-              <TabsList className="grid w-full grid-cols-6 sticky top-0 z-[40] bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b pb-1">
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 h-auto mb-6">
                 <TabsTrigger
                   value="overview"
                   className="flex items-center gap-2"
