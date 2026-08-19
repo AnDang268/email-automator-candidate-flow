@@ -163,6 +163,7 @@ export default function CreateEventDialog({
     location: "",
   });
   const [newRoomLoading, setNewRoomLoading] = useState(false);
+  const [emailsSentStatus, setEmailsSentStatus] = useState<"NONE" | "PENDING" | "SENT" | "FAILED">("NONE");
 
   // Form state
   const [formData, setFormData] = useState<Partial<CalendarEvent>>({
@@ -225,6 +226,21 @@ export default function CreateEventDialog({
         setExternalGuests("");
       }
       setNotificationType("NONE");
+
+      // Query notifications status for this event
+      supabase
+        .from("notification_queue")
+        .select("status")
+        .eq("entity_id", initialEvent.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .then(({ data, error }) => {
+          if (!error && data && data.length > 0) {
+            setEmailsSentStatus(data[0].status as any);
+          } else {
+            setEmailsSentStatus("NONE");
+          }
+        });
     } else if (!open) {
       // Reset form when dialog closes
       setFormData({
@@ -243,6 +259,7 @@ export default function CreateEventDialog({
       setSelectedRecipients([]);
       setExternalGuests("");
       setNotificationType("NONE");
+      setEmailsSentStatus("NONE");
     }
   }, [initialEvent, open, employeeEmails]);
 
@@ -907,6 +924,32 @@ export default function CreateEventDialog({
                   </Label>
                 </div>
               </RadioGroup>
+ 
+              {/* Email Sent Status Indicator for existing events */}
+              {initialEvent?.id && (
+                <div className="pt-2 border-t border-slate-200 mt-2">
+                  {emailsSentStatus === "SENT" && (
+                    <p className="text-[11px] text-green-600 font-semibold flex items-center gap-1">
+                      ✓ Lịch hẹn này đã gửi email thông báo trước đó.
+                    </p>
+                  )}
+                  {emailsSentStatus === "PENDING" && (
+                    <p className="text-[11px] text-amber-600 font-semibold flex items-center gap-1">
+                      ⏳ Có email thông báo đang trong hàng đợi gửi.
+                    </p>
+                  )}
+                  {emailsSentStatus === "FAILED" && (
+                    <p className="text-[11px] text-red-600 font-semibold flex items-center gap-1">
+                      ⚠️ Gửi email trước đó bị lỗi. Bạn nên chọn "Gửi email mời họp" để gửi lại.
+                    </p>
+                  )}
+                  {emailsSentStatus === "NONE" && (
+                    <p className="text-[11px] text-slate-500 italic flex items-center gap-1">
+                      ℹ️ Sự kiện này chưa từng tạo email thông báo.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             </div>

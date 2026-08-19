@@ -628,6 +628,20 @@ export default function PublicCalendarPage() {
 
       const res = data as any;
       if (res && res.success) {
+        // Trigger immediate email dispatch in the background
+        if (res.event_id && sendEmail) {
+          fetch("/api/send-event-emails", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ eventId: res.event_id }),
+          })
+            .then((r) => r.json())
+            .then((d) => console.log("Immediate email dispatch result:", d))
+            .catch((e) => console.error("Immediate email dispatch failed:", e));
+        }
+
         toast({
           title: "Thành công 🎉",
           description: sendEmail 
