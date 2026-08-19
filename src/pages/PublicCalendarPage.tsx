@@ -63,6 +63,7 @@ export default function PublicCalendarPage() {
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
 
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingForm, setBookingForm] = useState({
     guestName: "",
@@ -620,6 +621,7 @@ export default function PublicCalendarPage() {
         p_location: bookingForm.location,
         p_event_type: bookingForm.eventType,
         p_additional_attendees: additionalEmailsArray,
+        p_send_email: sendEmail,
       });
 
       if (error) throw error;
@@ -628,7 +630,9 @@ export default function PublicCalendarPage() {
       if (res && res.success) {
         toast({
           title: "Thành công 🎉",
-          description: "Đặt lịch hẹn thành công! Email xác nhận đã được gửi đi.",
+          description: sendEmail 
+            ? "Đặt lịch hẹn thành công! Email xác nhận đã được gửi đi."
+            : "Đặt lịch hẹn thành công!",
         });
         setBookingOpen(false);
         setBookingForm({
@@ -1383,6 +1387,25 @@ export default function PublicCalendarPage() {
                 className="flex w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm shadow-xs transition-colors placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary resize-none"
               />
             </div>
+
+            {/* Checkbox Gửi email */}
+            {!isEditingPublic && (
+              <div className="flex items-center space-x-2 pt-1 pb-2">
+                <input
+                  type="checkbox"
+                  id="send-email"
+                  checked={sendEmail}
+                  onChange={(e) => setSendEmail(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer"
+                />
+                <label
+                  htmlFor="send-email"
+                  className="text-xs font-semibold cursor-pointer text-slate-700 select-none"
+                >
+                  Gửi email thông báo xác nhận và thư mời họp cho người tham gia
+                </label>
+              </div>
+            )}
 
             <DialogFooter className="pt-2">
               <Button
