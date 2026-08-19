@@ -133,6 +133,32 @@ const FONT_FAMILIES = [
 
 const FONT_SIZES = ["8", "10", "12", "14", "16", "18", "24", "36"];
 
+const ExtendedImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      alignment: {
+        default: "left",
+        parseHTML: (element) => {
+          const style = element.getAttribute("style") || "";
+          if (style.includes("margin-left: auto") && style.includes("margin-right: auto")) return "center";
+          if (style.includes("margin-left: auto")) return "right";
+          return "left";
+        },
+        renderHTML: (attributes) => {
+          if (attributes.alignment === "center") {
+            return { style: "display: block; margin-left: auto; margin-right: auto;" };
+          }
+          if (attributes.alignment === "right") {
+            return { style: "display: block; margin-left: auto; margin-right: 0;" };
+          }
+          return { style: "display: inline-block; margin-left: 0; margin-right: auto;" };
+        },
+      },
+    };
+  },
+});
+
 export function RichTextEditor({
   content,
   onChange,
@@ -159,7 +185,7 @@ export function RichTextEditor({
           class: "text-blue-600 underline cursor-pointer",
         },
       }),
-      Image.configure({
+      ExtendedImage.configure({
         inline: true,
         allowBase64: true,
       }),
@@ -582,20 +608,38 @@ export function RichTextEditor({
         {/* Alignment */}
         <ToolbarButton
           icon={AlignLeft}
-          onClick={() => editor.chain().focus().setTextAlign("left").run()}
-          isActive={editor.isActive({ textAlign: "left" })}
+          onClick={() => {
+            if (editor.isActive("image")) {
+              editor.commands.updateAttributes("image", { alignment: "left" });
+            } else {
+              editor.chain().focus().setTextAlign("left").run();
+            }
+          }}
+          isActive={editor.isActive("image", { alignment: "left" }) || editor.isActive({ textAlign: "left" })}
           title="Căn trái"
         />
         <ToolbarButton
           icon={AlignCenter}
-          onClick={() => editor.chain().focus().setTextAlign("center").run()}
-          isActive={editor.isActive({ textAlign: "center" })}
+          onClick={() => {
+            if (editor.isActive("image")) {
+              editor.commands.updateAttributes("image", { alignment: "center" });
+            } else {
+              editor.chain().focus().setTextAlign("center").run();
+            }
+          }}
+          isActive={editor.isActive("image", { alignment: "center" }) || editor.isActive({ textAlign: "center" })}
           title="Căn giữa"
         />
         <ToolbarButton
           icon={AlignRight}
-          onClick={() => editor.chain().focus().setTextAlign("right").run()}
-          isActive={editor.isActive({ textAlign: "right" })}
+          onClick={() => {
+            if (editor.isActive("image")) {
+              editor.commands.updateAttributes("image", { alignment: "right" });
+            } else {
+              editor.chain().focus().setTextAlign("right").run();
+            }
+          }}
+          isActive={editor.isActive("image", { alignment: "right" }) || editor.isActive({ textAlign: "right" })}
           title="Căn phải"
         />
 
