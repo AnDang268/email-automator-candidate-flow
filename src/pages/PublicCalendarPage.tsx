@@ -65,6 +65,9 @@ export default function PublicCalendarPage() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [sendEmail, setSendEmail] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [eventTypes, setEventTypes] = useState<any[]>([]);
+  const [meetingRooms, setMeetingRooms] = useState<any[]>([]);
+  const [selectedRoomId, setSelectedRoomId] = useState<string>("none");
   const [bookingForm, setBookingForm] = useState({
     guestName: "",
     guestEmail: "",
@@ -158,6 +161,31 @@ export default function PublicCalendarPage() {
         } else {
           setInfo(null);
         }
+
+        // Load dynamic event types
+        supabase
+          .from("calendar_event_types")
+          .select("*")
+          .order("name", { ascending: true })
+          .then(({ data: typesData }) => {
+            if (typesData) {
+              setEventTypes(typesData);
+              // Auto-set first event type code if bookingForm type is not set
+              if (typesData.length > 0) {
+                setBookingForm((prev) => ({ ...prev, eventType: typesData[0].code }));
+              }
+            }
+          });
+
+        // Load dynamic meeting rooms
+        supabase
+          .from("meeting_rooms")
+          .select("*")
+          .eq("is_available", true)
+          .order("name", { ascending: true })
+          .then(({ data: roomsData }) => {
+            if (roomsData) setMeetingRooms(roomsData);
+          });
       } catch (err) {
         console.error("Error loading public calendar info:", err);
         toast({
@@ -622,6 +650,7 @@ export default function PublicCalendarPage() {
         p_event_type: bookingForm.eventType,
         p_additional_attendees: additionalEmailsArray,
         p_send_email: sendEmail,
+        p_meeting_room_id: selectedRoomId === "none" ? null : selectedRoomId,
       });
 
       if (error) throw error;
@@ -649,6 +678,7 @@ export default function PublicCalendarPage() {
             : "Đặt lịch hẹn thành công!",
         });
         setBookingOpen(false);
+        setSelectedRoomId("none");
         setBookingForm({
           guestName: "",
           guestEmail: "",
@@ -1305,10 +1335,20 @@ export default function PublicCalendarPage() {
                   onChange={(e) => setBookingForm({ ...bookingForm, eventType: e.target.value })}
                   className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
                 >
-                  <option value="meeting">Cuộc họp (Meeting)</option>
-                  <option value="interview">Phỏng vấn (Interview)</option>
-                  <option value="training">Đào tạo (Training)</option>
-                  <option value="event">Sự kiện (Event)</option>
+                  {eventTypes && eventTypes.length > 0 ? (
+                    eventTypes.map((t) => (
+                      <option key={t.code} value={t.code}>
+                        {t.name}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="meeting">Cuộc họp (Meeting)</option>
+                      <option value="interview">Phỏng vấn (Interview)</option>
+                      <option value="training">Đào tạo (Training)</option>
+                      <option value="event">Sự kiện (Event)</option>
+                    </>
+                  )}
                 </select>
               </div>
 
@@ -1324,15 +1364,37 @@ export default function PublicCalendarPage() {
                 />
               </div>
 
+              {/* Meeting Room Selection */}
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Phòng họp</label>
+                <select
+                  value={selectedRoomId}
+                  onChange={(e) => setSelectedRoomId(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                >
+                  <option value="none">Trực tuyến / Địa điểm khác</option>
+                  {meetingRooms.map((room) => (
+                    <option key={room.id} value={room.id}>
+                      🏢 {room.name} (Sức chứa: {room.capacity})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {/* Location */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Địa điểm / Nền tảng</label>
                 <input
                   type="text"
-                  placeholder="Trực tuyến / Văn phòng..."
-                  value={bookingForm.location}
+                  placeholder={selectedRoomId !== "none" ? "Đã chọn phòng họp ở trên" : "Trực tuyến / Văn phòng..."}
+                  disabled={selectedRoomId !== "none"}
+                  value={
+                    selectedRoomId !== "none"
+                      ? meetingRooms.find((r) => r.id === selectedRoomId)?.name || ""
+                      : bookingForm.location
+                  }
                   onChange={(e) => setBookingForm({ ...bookingForm, location: e.target.value })}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary"
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary disabled:bg-slate-50 disabled:text-slate-500"
                 />
               </div>
 
