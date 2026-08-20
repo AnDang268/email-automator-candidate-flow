@@ -85,6 +85,7 @@ const PurchaseRequestManager = lazy(() =>
   })),
 );
 const BudgetPage = lazy(() => import("./pages/BudgetPage"));
+const LicenseManagement = lazy(() => import("./pages/LicenseManagement"));
 const AssetDetailView = lazy(() => import("./pages/AssetDetailView"));
 
 // Debug Pages
@@ -1214,6 +1215,25 @@ const App = () => {
                             }
                           >
                             <BudgetPage />
+                          </Suspense>
+                        </AppLayout>
+                      </ProtectedRoute>
+                    }
+                  />
+                  {/* License Management */}
+                  <Route
+                    path="/license-management"
+                    element={
+                      <ProtectedRoute
+                        requirePermission={{ resource: "assets" }}
+                      >
+                        <AppLayout>
+                          <Suspense
+                            fallback={
+                              <PageLoading message="Đang tải Quản lý Bản quyền..." />
+                            }
+                          >
+                            <LicenseManagement />
                           </Suspense>
                         </AppLayout>
                       </ProtectedRoute>

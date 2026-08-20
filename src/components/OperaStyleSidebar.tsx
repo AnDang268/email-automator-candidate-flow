@@ -383,6 +383,16 @@ export function OperaStyleSidebar({
             color: "text-blue-600",
           };
 
+          const licenseManagementItem = {
+            title: "Quản lý Bản quyền",
+            url: "/license-management",
+            icon: Key,
+            description: "Kiểm tra & quản lý bản quyền Windows / Office",
+            adminOnly: false,
+            color: "text-blue-500",
+            requirePermission: { resource: "assets" as any },
+          };
+
           const saleOrderItem = {
             title: "Đơn đặt hàng bán",
             url: "/sale-orders",
@@ -457,6 +467,13 @@ export function OperaStyleSidebar({
               grp.items.push(budgetItem);
             }
             if (
+              !grp.items.some(
+                (i) => "url" in i && i.url === "/license-management",
+              )
+            ) {
+              grp.items.push(licenseManagementItem);
+            }
+            if (
               !grp.items.some((i) => "url" in i && i.url === "/sale-orders")
             ) {
               grp.items.push(saleOrderItem);
@@ -485,6 +502,7 @@ export function OperaStyleSidebar({
                 bulkPrintItem,
                 warehouseReportItem,
                 credentialVaultItem,
+                licenseManagementItem,
                 saleOrderItem,
                 misaMasterDataItem,
                 bodReportItem,

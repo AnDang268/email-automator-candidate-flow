@@ -1,0 +1,1759 @@
+import { useState, useEffect, useMemo } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/responsive-layout";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Laptop,
+  Key,
+  Download,
+  Filter,
+  Search,
+  RefreshCw,
+  MoreVertical,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  HelpCircle,
+  Copy,
+  Check,
+  Eye,
+  FileSpreadsheet,
+  Upload,
+  HardDrive,
+  Cpu,
+  Info,
+  DollarSign,
+  Printer,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import * as XLSX from "xlsx";
+import { initialLicenseData, LicenseRecord } from "@/constants/licenseMockData";
+import { getPrintTheme } from "@/utils/printTheme";
+
+export default function LicenseManagement() {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  
+  // State quản lý dữ liệu bản quyền
+  const [data, setData] = useState<LicenseRecord[]>(() => {
+    try {
+      const stored = localStorage.getItem("license-management-data");
+      return stored ? JSON.parse(stored) : initialLicenseData;
+    } catch {
+      return initialLicenseData;
+    }
+  });
+
+  // State đồng bộ theme
+  const [themeConfig, setThemeConfig] = useState<any>(() => {
+    try {
+      const stored = localStorage.getItem("bod-report-theme-config");
+      return stored
+        ? JSON.parse(stored)
+        : { borderRadius: "Mặc định", primaryColor: "Đỏ Kiên Thành Tín" };
+    } catch {
+      return { borderRadius: "Mặc định", primaryColor: "Đỏ Kiên Thành Tín" };
+    }
+  });
+
+  // State lọc và tìm kiếm
+  const [searchTerm, setSearchTerm] = useState("");
+  const [deptFilter, setDeptFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  
+  // Phân trang
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
+
+  // Drawer xem chi tiết
+  const [selectedRecord, setSelectedRecord] = useState<LicenseRecord | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+
+  // Dialog cập nhật thủ công / paste text
+  const [isImportTextOpen, setIsImportTextOpen] = useState(false);
+  const [importText, setImportText] = useState("");
+  const [importTargetUser, setImportTargetUser] = useState<string | null>(null);
+
+  // Dialog map thủ công khi Hostname không khớp tự động
+  const [isManualMappingOpen, setIsManualMappingOpen] = useState(false);
+  const [pendingCsvData, setPendingCsvData] = useState<any>(null);
+  const [pendingCsvType, setPendingCsvType] = useState<"result" | "tech" | null>(null);
+  const [mappingUserTarget, setMappingUserTarget] = useState<string>("");
+
+  // Copy command helpers
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem("license-management-data", JSON.stringify(data));
+  }, [data]);
+
+  useEffect(() => {
+    const handleThemeChange = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      if (customEvent.detail) {
+        setThemeConfig(customEvent.detail);
+      }
+    };
+    window.addEventListener("bod-theme-changed", handleThemeChange);
+    return () =>
+      window.removeEventListener("bod-theme-changed", handleThemeChange);
+  }, []);
+
+  const radii: Record<string, string> = {
+    "Sắc cạnh": "0px",
+    "Hơi bo": "6px",
+    "Mặc định": "12px",
+    "Bo nhiều": "24px",
+  };
+
+  const colors: Record<string, { primary: string }> = {
+    "Đỏ Kiên Thành Tín": { primary: "0 100% 31%" },
+    "Xám tối giản": { primary: "215 25% 27%" },
+    "Xanh lam": { primary: "220 79% 15%" },
+    "Xanh lục bảo": { primary: "161 94% 20%" },
+    "Xanh chàm": { primary: "243 75% 30%" },
+  };
+
+  const themeRadius = radii[themeConfig.borderRadius] || radii["Mặc định"];
+  const colorScheme = colors[themeConfig.primaryColor] || colors["Đỏ Kiên Thành Tín"];
+  const printTheme = getPrintTheme(themeConfig.fontFamily);
+
+  // Lấy danh sách phòng ban
+  const departments = useMemo(() => {
+    const depts = new Set<string>();
+    data.forEach((r) => {
+      if (r.department) depts.add(r.department);
+    });
+    return Array.from(depts);
+  }, [data]);
+
+  // Bộ lọc & Tìm kiếm dữ liệu
+  const filteredData = useMemo(() => {
+    return data.filter((item) => {
+      const matchSearch =
+        item.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.hostname.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.department.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchDept = deptFilter === "all" || item.department === deptFilter;
+      
+      let matchStatus = true;
+      if (statusFilter !== "all") {
+        if (statusFilter === "genuine") {
+          matchStatus =
+            item.winStatus.includes("Genuine") &&
+            (item.officeStatus.includes("Genuine") || item.officeStatus === "KHONG CAI OFFICE");
+        } else if (statusFilter === "crack") {
+          matchStatus =
+            item.winStatus.includes("CRACK") || item.officeStatus.includes("CRACK");
+        } else if (statusFilter === "unlicensed") {
+          matchStatus =
+            item.winStatus.includes("CHUA KICH HOAT") ||
+            item.officeStatus.includes("CHUA KICH HOAT");
+        } else if (statusFilter === "unchecked") {
+          matchStatus =
+            item.winStatus === "Chưa kiểm tra" && item.officeStatus === "Chưa kiểm tra";
+        }
+      }
+
+      return matchSearch && matchDept && matchStatus;
+    });
+  }, [data, searchTerm, deptFilter, statusFilter]);
+
+  // Phân trang
+  const paginatedData = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    return filteredData.slice(startIndex, startIndex + pageSize);
+  }, [filteredData, currentPage]);
+
+  const totalPages = Math.ceil(filteredData.length / pageSize);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, deptFilter, statusFilter]);
+
+  // Thống kê số liệu
+  const stats = useMemo(() => {
+    const total = data.filter((r) => !r.user.startsWith("(Ví dụ)")).length;
+    const checked = data.filter(
+      (r) => !r.user.startsWith("(Ví dụ)") && r.winStatus !== "Chưa kiểm tra"
+    ).length;
+    
+    let winGenuine = 0;
+    let winCrack = 0;
+    let winUnlicensed = 0;
+    let winManual = 0;
+    let winUnchecked = 0;
+
+    let officeGenuine = 0;
+    let officeCrack = 0;
+    let officeUnlicensed = 0;
+    let officeManual = 0;
+    let officeNotInstalled = 0;
+
+    let cost = 0;
+    let purchaseDevicesCount = 0;
+
+    data.forEach((r) => {
+      if (r.user.startsWith("(Ví dụ)")) return;
+
+      // Windows
+      if (r.winStatus.includes("Genuine") || r.winStatus.includes("CHINH HANG")) {
+        winGenuine++;
+      } else if (r.winStatus.includes("CRACK") || r.winStatus.includes("VI PHAM")) {
+        winCrack++;
+      } else if (r.winStatus.includes("CHUA KICH HOAT")) {
+        winUnlicensed++;
+      } else if (r.winStatus.includes("CAN KIEM TRA")) {
+        winManual++;
+      } else {
+        winUnchecked++;
+      }
+
+      // Office
+      if (r.officeInstalled === "Không" || r.officeStatus === "KHONG CAI OFFICE") {
+        officeNotInstalled++;
+      } else if (r.officeStatus.includes("Genuine") || r.officeStatus.includes("CHINH HANG")) {
+        officeGenuine++;
+      } else if (r.officeStatus.includes("CRACK") || r.officeStatus.includes("VI PHAM")) {
+        officeCrack++;
+      } else if (r.officeStatus.includes("CHUA KICH HOAT")) {
+        officeUnlicensed++;
+      } else if (r.officeStatus.includes("CAN KIEM TRA")) {
+        officeManual++;
+      }
+
+      // Chi phí & Mua sắm
+      if (r.needsPurchase === "Co" || r.needsPurchase === "Có") {
+        purchaseDevicesCount++;
+        cost += r.estimatedCost || 0;
+      }
+    });
+
+    return {
+      total,
+      checked,
+      winGenuine,
+      winCrack,
+      winUnlicensed,
+      winManual,
+      winUnchecked,
+      officeGenuine,
+      officeCrack,
+      officeUnlicensed,
+      officeManual,
+      officeNotInstalled,
+      cost,
+      purchaseDevicesCount,
+    };
+  }, [data]);
+
+  // Render Badge Trạng thái
+  const renderLicenseBadge = (status: string) => {
+    const s = status.toUpperCase();
+    if (s.includes("GENUINE") || s.includes("CHINH HANG")) {
+      return (
+        <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200/60 hover:bg-emerald-100 gap-1 text-[10px]" variant="outline">
+          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+          Chính hãng
+        </Badge>
+      );
+    }
+    if (s.includes("CRACK") || s.includes("VI PHAM")) {
+      return (
+        <Badge className="bg-red-50 text-red-700 border-red-200/60 hover:bg-red-100 gap-1 text-[10px]" variant="outline">
+          <XCircle className="w-3 h-3 text-red-600" />
+          Vi phạm (Crack)
+        </Badge>
+      );
+    }
+    if (s.includes("CHUA KICH HOAT")) {
+      return (
+        <Badge className="bg-amber-50 text-amber-700 border-amber-200/60 hover:bg-amber-100 gap-1 text-[10px]" variant="outline">
+          <AlertTriangle className="w-3 h-3 text-amber-600" />
+          Chưa kích hoạt
+        </Badge>
+      );
+    }
+    if (s.includes("CAN KIEM TRA")) {
+      return (
+        <Badge className="bg-orange-50 text-orange-700 border-orange-200/60 hover:bg-orange-100 gap-1 text-[10px]" variant="outline">
+          <Info className="w-3 h-3 text-orange-600" />
+          Cần kiểm tra
+        </Badge>
+      );
+    }
+    if (s.includes("KHONG CAI")) {
+      return (
+        <Badge className="bg-slate-100 text-slate-400 border-none text-[10px] font-normal" variant="outline">
+          Không cài Office
+        </Badge>
+      );
+    }
+    return (
+      <Badge className="bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 gap-1 text-[10px]" variant="outline">
+        <HelpCircle className="w-3 h-3 text-slate-400" />
+        Chưa kiểm tra
+      </Badge>
+    );
+  };
+
+  // Copy command helpers
+  const copyToClipboard = (text: string, idx: number) => {
+    navigator.clipboard.writeText(text);
+    setCopiedIndex(idx);
+    toast({
+      title: "Đã sao chép!",
+      description: "Đã copy câu lệnh vào Clipboard.",
+    });
+    setTimeout(() => setCopiedIndex(null), 2000);
+  };
+
+  // Nhập file CSV và Auto-Detect loại file
+  const handleAutoImportCsv = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const text = event.target?.result as string;
+        if (!text) return;
+
+        // Tách các dòng của CSV
+        const lines = text.split("\n").map(line => {
+          // Xử lý dấu phẩy nằm trong ngoặc kép
+          const matches = line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+          return matches.map((m) => m.replace(/^"|"$/g, "").trim());
+        }).filter(line => line.length > 0);
+
+        if (lines.length < 2) {
+          toast({
+            title: "Lỗi cấu trúc file CSV",
+            description: "File phải chứa ít nhất 1 dòng header và 1 dòng dữ liệu.",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        const headers = lines[0];
+        const values = lines[1];
+
+        // Tạo map
+        const csvMap: Record<string, string> = {};
+        headers.forEach((h, index) => {
+          csvMap[h] = values[index] || "";
+        });
+
+        // 1. Phát hiện loại file dựa trên Header
+        let isResultFile = headers.includes("Trạng thái bản quyền Windows") || headers.includes("Người sử dụng");
+        let isTechFile = headers.includes("OEM Key co trong firmware") || headers.includes("Windows Channel");
+
+        if (isResultFile) {
+          processResultImport(csvMap);
+        } else if (isTechFile) {
+          processTechImport(csvMap);
+        } else {
+          toast({
+            title: "Không nhận diện được loại file CSV",
+            description: "Header của file không khớp định dạng của script. Hãy tải lại script bản mới nhất.",
+            variant: "destructive",
+          });
+        }
+
+      } catch (err) {
+        toast({
+          title: "Lỗi parse file CSV",
+          description: "Có lỗi xảy ra khi đọc tệp. Vui lòng kiểm tra lại.",
+          variant: "destructive",
+        });
+      }
+    };
+    reader.readAsText(file, "UTF-8");
+    e.target.value = ""; // Reset input
+  };
+
+  // Xử lý Import tệp Kết quả Bản quyền (18 cột)
+  const processResultImport = (csvData: Record<string, any>) => {
+    const hostname = csvData["Tên máy (Hostname)"] || "";
+    
+    // Tìm nhân viên khớp hostname
+    const matchedIdx = data.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && hostname !== "");
+    
+    if (matchedIdx === -1) {
+      // Nếu không khớp Hostname tự động, lưu tạm và hiển thị Dialog map thủ công
+      setPendingCsvData(csvData);
+      setPendingCsvType("result");
+      setIsManualMappingOpen(true);
+      return;
+    }
+
+    updateEmployeeResultData(matchedIdx, csvData);
+  };
+
+  // Cập nhật thực tế kết quả bản quyền vào mảng
+  const updateEmployeeResultData = (index: number, csvData: Record<string, any>) => {
+    setData((prev) => {
+      const updated = [...prev];
+      const record = updated[index];
+      
+      updated[index] = {
+        ...record,
+        hostname: csvData["Tên máy (Hostname)"] || record.hostname,
+        deviceType: csvData["Loại thiết bị"] || record.deviceType || "Laptop",
+        windows: csvData["Hệ điều hành (Windows)"] || record.windows,
+        winVersion: csvData["Phiên bản Windows"] || record.winVersion,
+        winStatus: csvData["Trạng thái bản quyền Windows"] || record.winStatus,
+        winKey: csvData["Product Key Windows (nếu có)"] || record.winKey,
+        officeInstalled: csvData["Office đã cài"] || record.officeInstalled,
+        officeVersion: csvData["Phiên bản Office"] || record.officeVersion,
+        officeStatus: csvData["Trạng thái bản quyền Office"] || record.officeStatus,
+        officeKey: csvData["Product Key Office (nếu có)"] || record.officeKey,
+        checkDate: csvData["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
+        checker: csvData["Người kiểm tra"] || "Hệ thống (Import CSV)",
+        needsPurchase: csvData["Cần mua bản quyền?"] || record.needsPurchase,
+        estimatedCost: parseFloat(csvData["Ước tính chi phí (VNĐ)"]) || 0,
+        notes: csvData["Ghi chú"] || record.notes,
+      };
+
+      toast({
+        title: "Cập nhật Bản quyền thành công!",
+        description: `Đã cập nhật tình trạng bản quyền của nhân viên ${record.user}.`,
+      });
+
+      return updated;
+    });
+  };
+
+  // Xử lý Import tệp Chi tiết Kỹ thuật
+  const processTechImport = (csvData: Record<string, any>) => {
+    const hostname = csvData["Hostname"] || "";
+    
+    // Tìm nhân viên khớp hostname
+    const matchedIdx = data.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && hostname !== "");
+    
+    if (matchedIdx === -1) {
+      setPendingCsvData(csvData);
+      setPendingCsvType("tech");
+      setIsManualMappingOpen(true);
+      return;
+    }
+
+    updateEmployeeTechData(matchedIdx, csvData);
+  };
+
+  // Cập nhật thực tế chi tiết kỹ thuật vào mảng
+  const updateEmployeeTechData = (index: number, csvData: Record<string, any>) => {
+    setData((prev) => {
+      const updated = [...prev];
+      const record = updated[index];
+      
+      updated[index] = {
+        ...record,
+        hostname: csvData["Hostname"] || record.hostname,
+        model: csvData["Model"] || record.model,
+        serialNumber: csvData["Serial Number"] || record.serialNumber,
+        cpu: csvData["CPU"] || record.cpu,
+        ram: csvData["RAM GB"] ? `${csvData["RAM GB"]} GB` : record.ram,
+        disk: csvData["O dia"] || record.disk,
+        gpu: csvData["GPU"] || record.gpu,
+        winVersion: csvData["Windows Build"] || record.winVersion,
+        windowsChannel: csvData["Windows Channel"] || record.windowsChannel,
+        officeChannel: csvData["Office Channel"] || record.officeChannel,
+        oemKeyInFirmware: csvData["OEM Key co trong firmware"] || record.oemKeyInFirmware,
+        reinstallVerification: csvData["Doi chieu OEM key vs Windows dang chay"] || record.reinstallVerification,
+        crackTools: csvData["Cong cu crack phat hien (chi tiet)"] || record.crackTools,
+        suspiciousTasks: csvData["Scheduled Task nghi ngo (chi tiet)"] || record.suspiciousTasks,
+      };
+
+      toast({
+        title: "Cập nhật Phần cứng thành công!",
+        description: `Đã cập nhật cấu hình kỹ thuật của nhân viên ${record.user}.`,
+      });
+
+      return updated;
+    });
+  };
+
+  // Xác nhận Map thủ công
+  const handleConfirmManualMapping = () => {
+    if (!mappingUserTarget || !pendingCsvData) return;
+    
+    const targetIdx = data.findIndex(r => r.user === mappingUserTarget);
+    if (targetIdx === -1) return;
+
+    if (pendingCsvType === "result") {
+      updateEmployeeResultData(targetIdx, pendingCsvData);
+    } else if (pendingCsvType === "tech") {
+      updateEmployeeTechData(targetIdx, pendingCsvData);
+    }
+
+    setIsManualMappingOpen(false);
+    setPendingCsvData(null);
+    setPendingCsvType(null);
+    setMappingUserTarget("");
+  };
+
+  // Xử lý dán dữ liệu thủ công
+  const handleImportTextSubmit = () => {
+    if (!importText || !importTargetUser) return;
+    
+    try {
+      const parts = importText.split("\t");
+      if (parts.length < 17) {
+        toast({
+          title: "Sai định dạng",
+          description: "Dữ liệu dán nhanh phải có đủ 18 cột (Tab-separated).",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setData((prevData) => {
+        const updated = [...prevData];
+        const idx = updated.findIndex((r) => r.user === importTargetUser);
+        if (idx === -1) return prevData;
+
+        updated[idx] = {
+          ...updated[idx],
+          hostname: parts[1] || updated[idx].hostname,
+          deviceType: parts[2] || updated[idx].deviceType,
+          windows: parts[5] || updated[idx].windows,
+          winVersion: parts[6] || updated[idx].winVersion,
+          winStatus: parts[7] || updated[idx].winStatus,
+          winKey: parts[8] || updated[idx].winKey,
+          officeInstalled: parts[9] || updated[idx].officeInstalled,
+          officeVersion: parts[10] || updated[idx].officeVersion,
+          officeStatus: parts[11] || updated[idx].officeStatus,
+          officeKey: parts[12] || updated[idx].officeKey,
+          checkDate: parts[13] || new Date().toISOString().split("T")[0],
+          checker: parts[14] || "Admin (Dán dữ liệu)",
+          needsPurchase: parts[15] || updated[idx].needsPurchase,
+          estimatedCost: parseFloat(parts[16]) || 0,
+          notes: parts[17] || updated[idx].notes,
+        };
+
+        toast({
+          title: "Đã cập nhật thủ công!",
+          description: `Đã dán dữ liệu kiểm tra thành công cho nhân viên ${importTargetUser}.`,
+        });
+
+        return updated;
+      });
+
+      setIsImportTextOpen(false);
+      setImportText("");
+      setImportTargetUser(null);
+
+    } catch (err) {
+      toast({
+        title: "Lỗi dán dữ liệu",
+        description: "Có lỗi xảy ra khi xử lý dữ liệu dán.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Xuất Excel
+  const handleExportExcel = () => {
+    const exportRows = data.map((r, idx) => ({
+      "STT": r.stt || idx + 1,
+      "Tên máy (Hostname)": r.hostname,
+      "Loại thiết bị": r.deviceType,
+      "Người sử dụng": r.user,
+      "Phòng ban": r.department,
+      "Hệ điều hành (Windows)": r.windows,
+      "Phiên bản Windows": r.winVersion,
+      "Trạng thái bản quyền Windows": r.winStatus,
+      "Product Key Windows (nếu có)": r.winKey,
+      "Office đã cài": r.officeInstalled,
+      "Phiên bản Office": r.officeVersion,
+      "Trạng thái bản quyền Office": r.officeStatus,
+      "Product Key Office (nếu có)": r.officeKey,
+      "Ngày kiểm tra": r.checkDate,
+      "Người kiểm tra": r.checker,
+      "Cần mua bản quyền?": r.needsPurchase,
+      "Ước tính chi phí (VNĐ)": r.estimatedCost,
+      "Ghi chú": r.notes
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(exportRows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Danh sách kiểm tra");
+    
+    XLSX.writeFile(workbook, `BaoCaoBanQuyen_WindowsOffice_${new Date().toISOString().split("T")[0]}.xlsx`);
+    
+    toast({
+      title: "Đã xuất file Excel!",
+      description: "File của bạn đã được tải xuống thành công.",
+    });
+  };
+
+  const handleSendReminder = (user: string) => {
+    toast({
+      title: "Gửi nhắc nhở thành công!",
+      description: `Đã gửi email nhắc nhở kiểm tra bản quyền tới ${user}.`,
+    });
+  };
+
+  const handleResetData = () => {
+    if (confirm("Bạn có chắc chắn muốn khôi phục dữ liệu bản quyền về trạng thái mặc định ban đầu?")) {
+      setData(initialLicenseData);
+      localStorage.removeItem("license-management-data");
+      toast({
+        title: "Đã đặt lại dữ liệu!",
+        description: "Dữ liệu bản quyền đã quay về trạng thái mặc định.",
+      });
+    }
+  };
+
+  return (
+    <div
+      className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden bg-slate-50/30 print:hidden"
+      style={
+        {
+          "--theme-border-radius": themeRadius,
+          "--radius": themeRadius,
+          "--primary": colorScheme.primary,
+          "--ring": colorScheme.primary,
+          fontFamily: "var(--theme-font-family, inherit)"
+        } as React.CSSProperties
+      }
+    >
+      {/* Header */}
+      <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
+        <PageHeader
+          title="Quản lý Bản quyền IT"
+          description="Kiểm tra, đối chiếu và theo dõi tình trạng bản quyền Windows & Office của từng người dùng trong hệ thống."
+          breadcrumbs={[
+            { label: "Dashboard", href: "/" },
+            { label: "Quản lý Bản quyền", href: "/license-management" },
+          ]}
+          actions={
+            <Button
+              onClick={handleResetData}
+              variant="outline"
+              size="sm"
+              className="text-xs h-8 text-slate-500 border-slate-200 hover:bg-slate-50"
+            >
+              <RefreshCw className="w-3.5 h-3.5 mr-1" />
+              Đặt lại dữ liệu gốc
+            </Button>
+          }
+        />
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <Tabs defaultValue="list" className="w-full">
+          <div className="flex items-center justify-between mb-4 border-b pb-2">
+            <TabsList className="bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border border-slate-200/50">
+              <TabsTrigger value="list" className="text-xs">
+                Danh sách kiểm tra
+              </TabsTrigger>
+              <TabsTrigger value="stats" className="text-xs">
+                Thống kê tổng hợp
+              </TabsTrigger>
+              <TabsTrigger value="instructions" className="text-xs">
+                Hướng dẫn & Script kiểm tra
+              </TabsTrigger>
+            </TabsList>
+
+            <span className="text-xs text-slate-500 font-medium">
+              Đã kiểm tra: <span className="text-slate-900 font-bold">{stats.checked}</span>/{stats.total} máy tính
+            </span>
+          </div>
+
+          {/* TAB 1: DANH SÁCH KIỂM TRA */}
+          <TabsContent value="list" className="space-y-4 focus-visible:outline-none">
+            {/* KPI Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <Card className="shadow-sm border-slate-200/60">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Cần mua bản quyền</p>
+                    <h3 className="text-2xl font-bold mt-1 text-slate-900">{stats.purchaseDevicesCount} máy</h3>
+                  </div>
+                  <div className="bg-amber-50 p-2.5 rounded-lg border border-amber-100">
+                    <AlertTriangle className="w-5 h-5 text-amber-600" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="shadow-sm border-slate-200/60">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Ước tính chi phí</p>
+                    <h3 className="text-2xl font-bold mt-1 text-slate-900 text-red-600">
+                      {stats.cost.toLocaleString("vi-VN")} đ
+                    </h3>
+                  </div>
+                  <div className="bg-red-50 p-2.5 rounded-lg border border-red-100">
+                    <DollarSign className="w-5 h-5 text-red-600" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="shadow-sm border-slate-200/60">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Windows Vi Phạm</p>
+                    <h3 className="text-2xl font-bold mt-1 text-red-600">{stats.winCrack} máy</h3>
+                  </div>
+                  <div className="bg-red-50 p-2.5 rounded-lg border border-red-100">
+                    <Key className="w-5 h-5 text-red-500" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="shadow-sm border-slate-200/60">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Office Vi Phạm</p>
+                    <h3 className="text-2xl font-bold mt-1 text-red-600">{stats.officeCrack} máy</h3>
+                  </div>
+                  <div className="bg-red-50 p-2.5 rounded-lg border border-red-100">
+                    <Laptop className="w-5 h-5 text-red-500" />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Compact Toolbar */}
+            <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              {/* Left group */}
+              <div className="flex flex-wrap items-center gap-2 flex-1">
+                <div className="relative max-w-xs w-full">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+                  <Input
+                    placeholder="Tìm nhân viên, máy..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-8 text-xs h-8 bg-white"
+                  />
+                </div>
+
+                <Select value={deptFilter} onValueChange={setDeptFilter}>
+                  <SelectTrigger className="w-[140px] text-xs h-8 bg-white">
+                    <SelectValue placeholder="Phòng ban" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" className="text-xs">Tất cả Phòng ban</SelectItem>
+                    {departments.map((dept) => (
+                      <SelectItem key={dept} value={dept} className="text-xs">
+                        {dept}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="w-[150px] text-xs h-8 bg-white">
+                    <SelectValue placeholder="Trạng thái" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" className="text-xs">Tất cả trạng thái</SelectItem>
+                    <SelectItem value="genuine" className="text-xs">Chuẩn bản quyền</SelectItem>
+                    <SelectItem value="crack" className="text-xs">Vi phạm (Crack)</SelectItem>
+                    <SelectItem value="unlicensed" className="text-xs">Chưa kích hoạt</SelectItem>
+                    <SelectItem value="unchecked" className="text-xs">Chưa kiểm tra</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Right group */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button
+                  onClick={() => window.open("/Check-All-Legacy.ps1", "_blank")}
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs font-medium border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                >
+                  <Download className="w-3.5 h-3.5 mr-1" />
+                  Tải Script (.ps1)
+                </Button>
+
+                {/* File Upload hidden */}
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".csv"
+                    onChange={handleAutoImportCsv}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    title="Nhập file CSV kiểm tra từ máy con"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs font-medium border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                  >
+                    <Upload className="w-3.5 h-3.5 mr-1" />
+                    Nhập CSV kết quả
+                  </Button>
+                </div>
+
+                <Button
+                  onClick={handleExportExcel}
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs font-medium border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 mr-1" />
+                  Xuất Excel
+                </Button>
+
+                <Button
+                  onClick={() => window.print()}
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs font-medium border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                >
+                  <Printer className="w-3.5 h-3.5 mr-1" />
+                  In đề xuất
+                </Button>
+
+                <Button
+                  onClick={() => {
+                    setSearchTerm("");
+                    setDeptFilter("all");
+                    setStatusFilter("all");
+                  }}
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0 text-slate-400 hover:text-slate-600"
+                  title="Xóa bộ lọc"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Table */}
+            <div className="border border-slate-200/70 rounded-xl bg-white overflow-hidden shadow-sm">
+              <Table>
+                <TableHeader className="bg-slate-50/70">
+                  <TableRow>
+                    <TableHead className="w-[60px] text-center font-bold text-slate-700 text-xs">STT</TableHead>
+                    <TableHead className="font-bold text-slate-700 text-xs">Người sử dụng / Phòng</TableHead>
+                    <TableHead className="font-bold text-slate-700 text-xs">Máy & Thiết bị</TableHead>
+                    <TableHead className="font-bold text-slate-700 text-xs">Windows OS & Trạng thái</TableHead>
+                    <TableHead className="font-bold text-slate-700 text-xs">Office & Trạng thái</TableHead>
+                    <TableHead className="font-bold text-slate-700 text-xs">Chi phí mua</TableHead>
+                    <TableHead className="font-bold text-slate-700 text-xs">Ngày kiểm</TableHead>
+                    <TableHead className="w-[80px] text-center font-bold text-slate-700 text-xs">Thao tác</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedData.length > 0 ? (
+                    paginatedData.map((row, idx) => {
+                      const sttIndex = (currentPage - 1) * pageSize + idx + 1;
+                      
+                      return (
+                        <TableRow key={idx} className="hover:bg-slate-50/50 transition-colors">
+                          <TableCell className="text-center font-medium text-slate-500 text-xs">
+                            {sttIndex}
+                          </TableCell>
+                          <TableCell>
+                            <div>
+                              <p className="font-semibold text-xs text-slate-900">{row.user}</p>
+                              <p className="text-[10px] text-slate-500 mt-0.5">{row.department}</p>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs text-slate-700">
+                            {row.hostname ? (
+                              <div>
+                                <span className="font-medium text-slate-900">{row.hostname}</span>
+                                <Badge className="ml-1.5 bg-slate-100 text-slate-600 border-none hover:bg-slate-100 text-[9px] h-4 py-0 px-1 font-normal">
+                                  {row.deviceType || "Laptop"}
+                                </Badge>
+                              </div>
+                            ) : (
+                              <span className="text-slate-400 italic">Chưa kiểm tra</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {row.windows ? (
+                              <div className="space-y-1">
+                                <p className="text-[11px] font-medium text-slate-800 line-clamp-1">{row.windows}</p>
+                                {renderLicenseBadge(row.winStatus)}
+                              </div>
+                            ) : (
+                              renderLicenseBadge("Chưa kiểm tra")
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {row.officeInstalled === "Không" || row.officeStatus === "KHONG CAI OFFICE" ? (
+                              renderLicenseBadge("KHONG CAI OFFICE")
+                            ) : row.officeVersion ? (
+                              <div className="space-y-1">
+                                <p className="text-[11px] font-medium text-slate-800 line-clamp-1">{row.officeVersion}</p>
+                                {renderLicenseBadge(row.officeStatus)}
+                              </div>
+                            ) : (
+                              renderLicenseBadge("Chưa kiểm tra")
+                            )}
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {row.needsPurchase === "Co" || row.needsPurchase === "Có" ? (
+                              <div>
+                                <span className="font-semibold text-red-600">Có mua</span>
+                                <p className="text-[10px] text-slate-500 mt-0.5">
+                                  {row.estimatedCost.toLocaleString("vi-VN")} đ
+                                </p>
+                              </div>
+                            ) : (
+                              <span className="text-slate-500 font-medium">Không</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-[11px] text-slate-600 font-medium">
+                            {row.checkDate || "-"}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <div className="flex items-center justify-center gap-1">
+                              <Button
+                                onClick={() => {
+                                  setSelectedRecord(row);
+                                  setIsDetailOpen(true);
+                                }}
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-7 p-0 text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                                title="Xem chi tiết"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                              </Button>
+
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-7 w-7 p-0 text-slate-400 hover:text-slate-600"
+                                  >
+                                    <MoreVertical className="w-3.5 h-3.5" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="text-xs">
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setImportTargetUser(row.user);
+                                      setIsImportTextOpen(true);
+                                    }}
+                                  >
+                                    <Upload className="w-3.5 h-3.5 mr-2 text-slate-400" />
+                                    Dán dữ liệu kiểm tra
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleSendReminder(row.user)}>
+                                    <Info className="w-3.5 h-3.5 mr-2 text-slate-400" />
+                                    Gửi email nhắc nhở IT
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                    onClick={() => {
+                                      if (confirm(`Bạn có chắc chắn muốn xóa dòng dữ liệu kiểm tra của ${row.user}?`)) {
+                                        setData(prev => prev.map(item => item.user === row.user ? {
+                                          ...item,
+                                          hostname: "",
+                                          deviceType: "",
+                                          windows: "",
+                                          winVersion: "",
+                                          winStatus: "Chưa kiểm tra",
+                                          winKey: "",
+                                          officeInstalled: "",
+                                          officeVersion: "",
+                                          officeStatus: "Chưa kiểm tra",
+                                          officeKey: "",
+                                          checkDate: "",
+                                          checker: "",
+                                          needsPurchase: "",
+                                          estimatedCost: 0,
+                                          notes: "",
+                                          ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: ""
+                                        } : item));
+                                        toast({ title: "Đã xóa dữ liệu kiểm tra!" });
+                                      }
+                                    }}
+                                  >
+                                    Xóa kết quả
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={8} className="h-24 text-center text-xs text-slate-400">
+                        Không tìm thấy dữ liệu phù hợp.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between pt-2">
+                <p className="text-xs text-slate-500">
+                  Hiển thị <span className="font-semibold text-slate-700">{filteredData.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}</span> đến{" "}
+                  <span className="font-semibold text-slate-700">
+                    {Math.min(currentPage * pageSize, filteredData.length)}
+                  </span>{" "}
+                  trong <span className="font-semibold text-slate-700">{filteredData.length}</span> nhân viên.
+                </p>
+                <div className="flex items-center gap-1">
+                  <Button
+                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs font-medium"
+                  >
+                    Trước
+                  </Button>
+                  {Array.from({ length: totalPages }).map((_, i) => (
+                    <Button
+                      key={i}
+                      onClick={() => setCurrentPage(i + 1)}
+                      variant={currentPage === i + 1 ? "default" : "outline"}
+                      size="sm"
+                      className={`h-8 w-8 text-xs ${currentPage === i + 1 ? "bg-slate-900 text-white" : ""}`}
+                    >
+                      {i + 1}
+                    </Button>
+                  ))}
+                  <Button
+                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                    disabled={currentPage === totalPages}
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs font-medium"
+                  >
+                    Sau
+                  </Button>
+                </div>
+              </div>
+            )}
+          </TabsContent>
+
+          {/* TAB 2: THỐNG KÊ TỔNG HỢP */}
+          <TabsContent value="stats" className="space-y-6 focus-visible:outline-none">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Thống kê Tổng quan */}
+              <Card className="shadow-sm border-slate-200/60">
+                <CardHeader className="pb-3 border-b">
+                  <CardTitle className="text-sm font-bold text-slate-800">Thông tin chung</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 space-y-4 text-xs">
+                  <div className="flex justify-between items-center py-2 border-b">
+                    <span className="text-slate-500 font-medium">Tổng số nhân viên (danh sách)</span>
+                    <span className="font-bold text-slate-900 text-sm">{stats.total} người</span>
+                  </div>
+                  <div className="flex justify-between items-center py-2 border-b">
+                    <span className="text-slate-500 font-medium">Đã kiểm tra bản quyền</span>
+                    <span className="font-bold text-emerald-600 text-sm">
+                      {stats.checked} ({((stats.checked / stats.total) * 100).toFixed(0)}%)
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center py-2 border-b">
+                    <span className="text-slate-500 font-medium">Chưa kiểm tra bản quyền</span>
+                    <span className="font-bold text-slate-500 text-sm">
+                      {stats.total - stats.checked} ({(((stats.total - stats.checked) / stats.total) * 100).toFixed(0)}%)
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center py-2 border-b">
+                    <span className="text-slate-500 font-medium">Số máy cần mua bản quyền</span>
+                    <span className="font-bold text-red-600 text-sm">{stats.purchaseDevicesCount} máy</span>
+                  </div>
+                  <div className="flex justify-between items-center py-2">
+                    <span className="text-slate-500 font-medium">Tổng chi phí dự kiến</span>
+                    <span className="font-extrabold text-red-600 text-sm">
+                      {stats.cost.toLocaleString("vi-VN")} VNĐ
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Windows Activation Stats */}
+              <Card className="shadow-sm border-slate-200/60">
+                <CardHeader className="pb-3 border-b">
+                  <CardTitle className="text-sm font-bold text-slate-800">Thống kê Windows</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 space-y-3 text-xs">
+                  <div>
+                    <div className="flex justify-between text-[11px] mb-1">
+                      <span className="text-slate-500 font-medium">Windows Bản quyền (Genuine)</span>
+                      <span className="font-bold text-slate-900">{stats.winGenuine} máy</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div className="bg-emerald-500 h-2 rounded-full" style={{ width: `${stats.checked > 0 ? (stats.winGenuine / stats.checked) * 100 : 0}%` }} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] mb-1">
+                      <span className="text-slate-500 font-medium">Windows Vi phạm (Crack)</span>
+                      <span className="font-bold text-red-600">{stats.winCrack} máy</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div className="bg-red-500 h-2 rounded-full" style={{ width: `${stats.checked > 0 ? (stats.winCrack / stats.checked) * 100 : 0}%` }} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] mb-1">
+                      <span className="text-slate-500 font-medium">Windows Chưa kích hoạt</span>
+                      <span className="font-bold text-amber-600">{stats.winUnlicensed} máy</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div className="bg-amber-500 h-2 rounded-full" style={{ width: `${stats.checked > 0 ? (stats.winUnlicensed / stats.checked) * 100 : 0}%` }} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] mb-1">
+                      <span className="text-slate-500 font-medium">Cần kiểm tra thủ công</span>
+                      <span className="font-bold text-orange-600">{stats.winManual} máy</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div className="bg-orange-500 h-2 rounded-full" style={{ width: `${stats.checked > 0 ? (stats.winManual / stats.checked) * 100 : 0}%` }} />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Office Activation Stats */}
+              <Card className="shadow-sm border-slate-200/60">
+                <CardHeader className="pb-3 border-b">
+                  <CardTitle className="text-sm font-bold text-slate-800">Thống kê Microsoft Office</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 space-y-3 text-xs">
+                  <div>
+                    <div className="flex justify-between text-[11px] mb-1">
+                      <span className="text-slate-500 font-medium">Office Bản quyền (Genuine)</span>
+                      <span className="font-bold text-slate-900">{stats.officeGenuine} máy</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div className="bg-emerald-500 h-2 rounded-full" style={{ width: `${stats.checked > 0 ? (stats.officeGenuine / stats.checked) * 100 : 0}%` }} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] mb-1">
+                      <span className="text-slate-500 font-medium">Office Vi phạm (Crack)</span>
+                      <span className="font-bold text-red-600">{stats.officeCrack} máy</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div className="bg-red-500 h-2 rounded-full" style={{ width: `${stats.checked > 0 ? (stats.officeCrack / stats.checked) * 100 : 0}%` }} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] mb-1">
+                      <span className="text-slate-500 font-medium">Office Chưa kích hoạt</span>
+                      <span className="font-bold text-amber-600">{stats.officeUnlicensed} máy</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div className="bg-amber-500 h-2 rounded-full" style={{ width: `${stats.checked > 0 ? (stats.officeUnlicensed / stats.checked) * 100 : 0}%` }} />
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t text-[11px] text-slate-400 italic">
+                    * Đã loại trừ {stats.officeNotInstalled} nhân viên không cài đặt Office.
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            
+            <div className="bg-slate-50 border rounded-xl p-4 text-xs text-slate-600 space-y-1">
+              <p className="font-bold text-slate-800">Quy định tính toán chi phí (ước tính):</p>
+              <p>- Giá một bản quyền Windows Pro nâng cấp chính hãng: <strong>3.000.000 VNĐ</strong>.</p>
+              <p>- Giá một bản quyền Office (Microsoft 365 Business / Office Home & Business): <strong>3.000.000 VNĐ</strong>.</p>
+              <p>- Chi phí được cộng dồn khi máy có hệ điều hành Windows hoặc ứng dụng Office được xác định là Vi phạm (Crack) hoặc Chưa kích hoạt.</p>
+            </div>
+          </TabsContent>
+
+          {/* TAB 3: HƯỚNG DẪN & SCRIPT KIỂM TRA */}
+          <TabsContent value="instructions" className="space-y-6 focus-visible:outline-none bg-white p-6 rounded-xl border">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 mb-2 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-slate-700" />
+                Cách 1: Sử dụng Script tự động (Khuyến nghị cho IT / User)
+              </h3>
+              <p className="text-xs text-slate-600 mb-4 leading-relaxed">
+                Script PowerShell `Check-All-Legacy.ps1` sẽ tự động đọc cấu hình phần cứng, đối chiếu giấy phép Windows/Office, quét các scheduled tasks và công cụ crack trên máy rồi xuất ra **2 tệp CSV** trong cùng thư mục:
+                <br />
+                - <strong>File 1:</strong> <code>KetQua_BanQuyen_&lt;Tên máy&gt;_&lt;Ngày&gt;.csv</code> (Dùng để import đè vào bảng trên web)
+                <br />
+                - <strong>File 2:</strong> <code>ChiTietKyThuat_&lt;Tên máy&gt;_&lt;Ngày&gt;.csv</code> (Dùng để import cấu hình phần cứng & bằng chứng kỹ thuật)
+              </p>
+              
+              <div className="bg-slate-50 rounded-xl p-4 border space-y-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800">Quy trình chạy script:</span>
+                  <Button
+                    onClick={() => window.open("/Check-All-Legacy.ps1", "_blank")}
+                    size="sm"
+                    className="h-7 text-[11px] bg-slate-900 text-white font-medium hover:bg-slate-800"
+                  >
+                    <Download className="w-3.5 h-3.5 mr-1" />
+                    Tải script Check-All-Legacy.ps1
+                  </Button>
+                </div>
+                <p>1. Tải script về máy khách (ví dụ lưu tại thư mục <code>Downloads</code>).</p>
+                <p>2. Mở <strong>PowerShell</strong> bằng quyền <strong>Administrator</strong> (Run as Administrator).</p>
+                <p>3. Thực thi câu lệnh chạy script bypass từ thư mục Downloads:</p>
+                
+                <div className="space-y-1">
+                  <p className="text-[10px] text-slate-500 font-semibold uppercase">Lệnh chạy chính:</p>
+                  <div className="bg-slate-950 text-slate-50 p-2.5 rounded-lg font-mono text-[11px] flex justify-between items-center select-all">
+                    <code>powershell -ExecutionPolicy Bypass -File "C:\Users\ancld\Downloads\Check-All-Legacy.ps1"</code>
+                    <Button
+                      onClick={() => copyToClipboard('powershell -ExecutionPolicy Bypass -File "C:\\Users\\ancld\\Downloads\\Check-All-Legacy.ps1"', 98)}
+                      variant="ghost"
+                      className="h-6 w-6 p-0 text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                    >
+                      {copiedIndex === 98 ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-1 pt-1">
+                  <p className="text-[10px] text-slate-500 font-semibold uppercase">Lệnh chạy dự phòng (Tại thư mục hiện hành):</p>
+                  <div className="bg-slate-950 text-slate-50 p-2.5 rounded-lg font-mono text-[11px] flex justify-between items-center select-all">
+                    <code>powershell -ExecutionPolicy Bypass -File .\Check-All-Legacy.ps1</code>
+                    <Button
+                      onClick={() => copyToClipboard("powershell -ExecutionPolicy Bypass -File .\\Check-All-Legacy.ps1", 99)}
+                      variant="ghost"
+                      className="h-6 w-6 p-0 text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                    >
+                      {copiedIndex === 99 ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <hr className="my-6" />
+
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-1.5">
+                <Key className="w-4 h-4 text-slate-700" />
+                Cách 2: Các câu lệnh kiểm tra thủ công bằng Command Prompt (Admin)
+              </h3>
+              
+              <div className="space-y-4 text-xs">
+                <div className="border rounded-lg p-3 space-y-2">
+                  <div className="flex justify-between items-center font-bold text-slate-800">
+                    <span>1. Kiểm tra trạng thái kích hoạt Windows (Tổng quát)</span>
+                    <span className="text-[10px] text-slate-500 font-normal">Command Prompt (Admin)</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">Xem Windows đã được kích hoạt vĩnh viễn hay có ngày hết hạn (KMS crack).</p>
+                  <div className="bg-slate-900 text-slate-50 p-2 rounded-md font-mono text-[11px] flex justify-between items-center select-all">
+                    <code>slmgr /xpr</code>
+                    <Button
+                      onClick={() => copyToClipboard("slmgr /xpr", 1)}
+                      variant="ghost"
+                      className="h-6 w-6 p-0 text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                    >
+                      {copiedIndex === 1 ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="border rounded-lg p-3 space-y-2">
+                  <div className="flex justify-between items-center font-bold text-slate-800">
+                    <span>2. Xem thông tin giấy phép chi tiết (Kênh kích hoạt Windows)</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">Giúp xác định kênh kích hoạt là OEM (gốc máy), RETAIL (mua lẻ) hay VOLUME_KMSCLIENT (dấu hiệu KMS lậu).</p>
+                  <div className="bg-slate-900 text-slate-50 p-2 rounded-md font-mono text-[11px] flex justify-between items-center select-all">
+                    <code>slmgr /dli</code>
+                    <Button
+                      onClick={() => copyToClipboard("slmgr /dli", 2)}
+                      variant="ghost"
+                      className="h-6 w-6 p-0 text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                    >
+                      {copiedIndex === 2 ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="border rounded-lg p-3 space-y-2">
+                  <div className="flex justify-between items-center font-bold text-slate-800">
+                    <span>3. Xem Key Windows gốc OEM (BIOS/UEFI)</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">Nếu lệnh này trả về dãy Key 25 ký tự, máy có bản quyền gốc đi kèm máy từ nhà sản xuất.</p>
+                  <div className="bg-slate-900 text-slate-50 p-2 rounded-md font-mono text-[11px] flex justify-between items-center select-all">
+                    <code>wmic path SoftwareLicensingService get OA3xOriginalProductKey</code>
+                    <Button
+                      onClick={() => copyToClipboard("wmic path SoftwareLicensingService get OA3xOriginalProductKey", 3)}
+                      variant="ghost"
+                      className="h-6 w-6 p-0 text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                    >
+                      {copiedIndex === 3 ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="border rounded-lg p-3 space-y-2">
+                  <div className="flex justify-between items-center font-bold text-slate-800">
+                    <span>4. Kiểm tra bản quyền Microsoft Office</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">Mở cmd dưới quyền Admin, chuyển vào thư mục Office và chạy lệnh status.</p>
+                  <div className="bg-slate-900 text-slate-50 p-2 rounded-md font-mono text-[11px] space-y-2 select-all">
+                    <div className="flex justify-between items-center">
+                      <code>cd "C:\Program Files\Microsoft Office\Office16"</code>
+                      <Button
+                        onClick={() => copyToClipboard('cd "C:\\Program Files\\Microsoft Office\\Office16"', 4)}
+                        variant="ghost"
+                        className="h-6 w-6 p-0 text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                      >
+                        {copiedIndex === 4 ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      </Button>
+                    </div>
+                    <div className="flex justify-between items-center border-t border-slate-800 pt-1.5">
+                      <code>cscript ospp.vbs /dstatus</code>
+                      <Button
+                        onClick={() => copyToClipboard("cscript ospp.vbs /dstatus", 5)}
+                        variant="ghost"
+                        className="h-6 w-6 p-0 text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                      >
+                        {copiedIndex === 5 ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      {/* DRAWER CHI TIẾT PHẦN CỨNG & BẰNG CHỨNG CRACK */}
+      <Sheet open={isDetailOpen} onOpenChange={setIsDetailOpen}>
+        <SheetContent className="sm:max-w-xl overflow-y-auto" style={{ fontFamily: "var(--theme-font-family, inherit)" }}>
+          <SheetHeader className="border-b pb-3">
+            <SheetTitle className="text-base font-bold flex items-center gap-1.5">
+              <Laptop className="w-4 h-4 text-slate-700" />
+              Chi tiết kiểm tra bản quyền máy
+            </SheetTitle>
+            <SheetDescription className="text-xs">
+              Nhân viên: <strong className="text-slate-900">{selectedRecord?.user}</strong> ({selectedRecord?.department})
+            </SheetDescription>
+          </SheetHeader>
+
+          {selectedRecord && (
+            <div className="py-4 space-y-6 text-xs">
+              {/* Trạng thái Tổng kết */}
+              <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/50">
+                <div>
+                  <p className="text-[10px] text-slate-500 uppercase font-semibold">Bản quyền Windows</p>
+                  <div className="mt-1.5">{renderLicenseBadge(selectedRecord.winStatus)}</div>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-500 uppercase font-semibold">Bản quyền Office</p>
+                  <div className="mt-1.5">{renderLicenseBadge(selectedRecord.officeStatus)}</div>
+                </div>
+              </div>
+
+              {/* Chi tiết phần cứng */}
+              <div className="space-y-3">
+                <h4 className="font-bold text-slate-800 border-b pb-1.5 flex items-center gap-1">
+                  <HardDrive className="w-3.5 h-3.5 text-slate-500" />
+                  Cấu hình phần cứng
+                </h4>
+                <div className="grid grid-cols-2 gap-y-3">
+                  <div>
+                    <p className="text-slate-400">Tên máy Hostname:</p>
+                    <p className="font-semibold text-slate-900">{selectedRecord.hostname || "-"}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400">Thiết bị / Model:</p>
+                    <p className="font-semibold text-slate-900">{selectedRecord.model || selectedRecord.deviceType || "-"}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400">CPU:</p>
+                    <p className="font-semibold text-slate-900 line-clamp-1" title={selectedRecord.cpu}>{selectedRecord.cpu || "-"}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400">Dung lượng RAM:</p>
+                    <p className="font-semibold text-slate-900">{selectedRecord.ram || "-"}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400">Ổ đĩa cứng:</p>
+                    <p className="font-semibold text-slate-900 line-clamp-1" title={selectedRecord.disk}>{selectedRecord.disk || "-"}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400">Card đồ hoạ GPU:</p>
+                    <p className="font-semibold text-slate-900 line-clamp-1" title={selectedRecord.gpu}>{selectedRecord.gpu || "-"}</p>
+                  </div>
+                  <div className="col-span-2">
+                    <p className="text-slate-400">Serial Number (máy):</p>
+                    <p className="font-semibold text-slate-950 font-mono">{selectedRecord.serialNumber || "-"}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Chi tiết bản quyền hệ thống */}
+              <div className="space-y-3">
+                <h4 className="font-bold text-slate-800 border-b pb-1.5 flex items-center gap-1">
+                  <Key className="w-3.5 h-3.5 text-slate-500" />
+                  Chi tiết bản quyền & Activation
+                </h4>
+                <div className="space-y-3 bg-slate-50/50 p-3 rounded-lg border">
+                  <div>
+                    <p className="text-slate-400">HĐH Windows đang chạy:</p>
+                    <p className="font-semibold text-slate-900">{selectedRecord.windows || "-"}</p>
+                  </div>
+                  {selectedRecord.windowsChannel && (
+                    <div>
+                      <p className="text-slate-400">Kênh kích hoạt Windows:</p>
+                      <Badge className="mt-0.5 bg-slate-100 text-slate-700 hover:bg-slate-100 border-slate-300 font-mono text-[10px] font-normal" variant="outline">
+                        {selectedRecord.windowsChannel}
+                      </Badge>
+                    </div>
+                  )}
+                  {selectedRecord.winKey && (
+                    <div>
+                      <p className="text-slate-400">Product Key Windows:</p>
+                      <p className="font-mono text-slate-900">{selectedRecord.winKey}</p>
+                    </div>
+                  )}
+                  {selectedRecord.officeVersion && (
+                    <div className="pt-2 border-t">
+                      <p className="text-slate-400">Phiên bản Office đang cài:</p>
+                      <p className="font-semibold text-slate-900">{selectedRecord.officeVersion}</p>
+                    </div>
+                  )}
+                  {selectedRecord.officeChannel && (
+                    <div>
+                      <p className="text-slate-400">Kênh kích hoạt Office:</p>
+                      <Badge className="mt-0.5 bg-slate-100 text-slate-700 hover:bg-slate-100 border-slate-300 font-mono text-[10px] font-normal" variant="outline">
+                        {selectedRecord.officeChannel}
+                      </Badge>
+                    </div>
+                  )}
+                  {selectedRecord.officeKey && (
+                    <div>
+                      <p className="text-slate-400">Product Key Office (5 ký tự cuối):</p>
+                      <p className="font-mono text-slate-900">{selectedRecord.officeKey}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Bằng chứng crack / Đối chiếu OEM */}
+              {(selectedRecord.reinstallVerification || selectedRecord.crackTools || selectedRecord.suspiciousTasks || selectedRecord.notes) && (
+                <div className="space-y-3">
+                  <h4 className="font-bold text-red-700 border-b pb-1.5 flex items-center gap-1">
+                    <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
+                    Dấu hiệu bất thường & Đối chiếu (IT Audit)
+                  </h4>
+                  <div className="space-y-3">
+                    {selectedRecord.reinstallVerification && (
+                      <div className="p-3 bg-slate-50 border rounded-lg">
+                        <p className="font-bold text-slate-700 mb-1">Kiểm tra cài đè Windows:</p>
+                        <p className={`leading-relaxed ${selectedRecord.reinstallVerification.includes("NGHI VAN") || selectedRecord.reinstallVerification.includes("BAT THUONG") ? "text-red-700 font-medium" : "text-emerald-700"}`}>
+                          {selectedRecord.reinstallVerification}
+                        </p>
+                      </div>
+                    )}
+
+                    {selectedRecord.crackTools && (
+                      <div className="p-3 bg-red-50/50 border border-red-200 text-red-800 rounded-lg space-y-1">
+                        <p className="font-bold">Công cụ Crack phát hiện trong máy:</p>
+                        <p className="font-mono text-[11px]">{selectedRecord.crackTools}</p>
+                      </div>
+                    )}
+
+                    {selectedRecord.suspiciousTasks && (
+                      <div className="p-3 bg-red-50/50 border border-red-200 text-red-800 rounded-lg space-y-1">
+                        <p className="font-bold">Scheduled Task KMS lạ đang kích hoạt:</p>
+                        <p className="font-mono text-[11px] leading-relaxed break-all">{selectedRecord.suspiciousTasks}</p>
+                      </div>
+                    )}
+
+                    {selectedRecord.notes && (
+                      <div>
+                        <p className="text-slate-400">Ghi chú kiểm tra:</p>
+                        <p className="text-slate-800 mt-1 font-medium bg-slate-50 p-2.5 rounded-lg border">{selectedRecord.notes}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Thông tin kiểm tra */}
+              <div className="pt-4 border-t text-[11px] text-slate-400 flex justify-between">
+                <span>Ngày kiểm tra: {selectedRecord.checkDate || "-"}</span>
+                <span>Người kiểm tra: {selectedRecord.checker || "-"}</span>
+              </div>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* DIALOG DÁN DỮ LIỆU KIỂM TRA (PASTE EXCELROW) */}
+      <Dialog open={isImportTextOpen} onOpenChange={setIsImportTextOpen}>
+        <DialogContent className="sm:max-w-lg" style={{ fontFamily: "var(--theme-font-family, inherit)" }}>
+          <DialogHeader>
+            <DialogTitle className="text-sm font-bold">Dán dữ liệu copy nhanh từ Script</DialogTitle>
+            <DialogDescription className="text-xs">
+              Nhân viên: <strong className="text-slate-900">{importTargetUser}</strong>.
+              Hãy chạy script trên máy nhân viên đó, mở file <code>ExcelRow_&lt;hostname&gt;_&lt;date&gt;.txt</code> và sao chép toàn bộ dòng dữ liệu rồi dán vào đây.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2 text-xs">
+            <div className="space-y-1.5">
+              <Label htmlFor="paste-data" className="font-semibold text-slate-700">Dòng dữ liệu (Copy nhanh từ file txt):</Label>
+              <textarea
+                id="paste-data"
+                className="w-full h-24 p-2.5 font-mono text-[10px] border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-900 bg-slate-50/50"
+                placeholder="Dán dòng dữ liệu phân cách bằng TAB tại đây..."
+                value={importText}
+                onChange={(e) => setImportText(e.target.value)}
+              />
+            </div>
+            
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200/50">
+              <p className="font-bold text-slate-700 mb-1">Mẹo:</p>
+              <p className="text-slate-500 leading-relaxed">
+                Script PowerShell sau khi chạy sẽ tự động copy dòng dữ liệu này vào Clipboard. Bạn chỉ cần click chọn "Dán dữ liệu" của nhân viên đó, ấn <strong>Ctrl + V</strong> vào khung trên rồi ấn cập nhật.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIsImportTextOpen(false);
+                setImportText("");
+                setImportTargetUser(null);
+              }}
+              className="text-xs h-8"
+            >
+              Hủy
+            </Button>
+            <Button
+              onClick={handleImportTextSubmit}
+              disabled={!importText}
+              size="sm"
+              className="text-xs h-8 bg-slate-900 text-white hover:bg-slate-800"
+            >
+              Cập nhật dữ liệu
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* DIALOG MAP NHÂN VIÊN THỦ CÔNG KHI KHÔNG KHỚP HOSTNAME */}
+      <Dialog open={isManualMappingOpen} onOpenChange={setIsManualMappingOpen}>
+        <DialogContent className="sm:max-w-md" style={{ fontFamily: "var(--theme-font-family, inherit)" }}>
+          <DialogHeader>
+            <DialogTitle className="text-sm font-bold flex items-center gap-1 text-orange-600">
+              <AlertTriangle className="w-4 h-4" />
+              Không tìm thấy máy tính khớp tự động
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Tệp CSV kiểm tra có tên máy là <strong className="text-slate-950">'{pendingCsvData?.["Tên máy (Hostname)"] || pendingCsvData?.["Hostname"]}'</strong> nhưng chưa khớp với nhân viên nào trên web.
+              Vui lòng chọn nhân viên thủ công để gắn kết quả này.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2 text-xs">
+            <div className="space-y-1.5">
+              <Label className="font-semibold text-slate-700">Chọn nhân viên để cập nhật dữ liệu:</Label>
+              <Select value={mappingUserTarget} onValueChange={setMappingUserTarget}>
+                <SelectTrigger className="w-full text-xs h-9 bg-white">
+                  <SelectValue placeholder="Chọn nhân viên..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-60 overflow-y-auto">
+                  {data.map((r) => (
+                    <SelectItem key={r.user} value={r.user} className="text-xs">
+                      {r.user} ({r.department || "Chưa phân phòng"}) - {r.hostname ? `Máy hiện tại: ${r.hostname}` : "Chưa có máy"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIsManualMappingOpen(false);
+                setPendingCsvData(null);
+                setPendingCsvType(null);
+                setMappingUserTarget("");
+              }}
+              className="text-xs h-8"
+            >
+              Hủy bỏ
+            </Button>
+            <Button
+              onClick={handleConfirmManualMapping}
+              disabled={!mappingUserTarget}
+              size="sm"
+              className="text-xs h-8 bg-slate-900 text-white hover:bg-slate-800"
+            >
+              Xác nhận gán dữ liệu
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* TEMPLATE IN ẤN ĐỀ XUẤT (Chỉ hiển thị khi in) */}
+      <div className="hidden print:block p-8 w-full bg-white text-black" style={{ fontFamily: printTheme.fontFamily }}>
+        {/* Quốc hiệu tiêu ngữ */}
+        <div className="flex justify-between items-start mb-6">
+          <div className="text-center text-[10px] font-bold uppercase" style={{ fontSize: printTheme.sizes.small }}>
+            CÔNG TY TNHH KIÊN THÀNH TÍN
+            <br />
+            <span className="font-normal normal-case italic">Bộ phận Công nghệ thông tin</span>
+          </div>
+          <div className="text-center text-[10px]" style={{ fontSize: printTheme.sizes.small }}>
+            <strong className="uppercase">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong>
+            <br />
+            <span className="underline font-medium">Độc lập - Tự do - Hạnh phúc</span>
+          </div>
+        </div>
+
+        <div className="text-center my-8">
+          <h1 className="font-bold uppercase animate-none" style={{ fontSize: printTheme.sizes.title }}>
+            TỜ TRÌNH ĐỀ XUẤT MUA SẮM BẢN QUYỀN PHẦN MỀM IT
+          </h1>
+          <p className="italic mt-1" style={{ fontSize: printTheme.sizes.small }}>
+            (V/v: Khắc phục vi phạm bản quyền Windows & Office hệ thống máy tính nhân viên)
+          </p>
+        </div>
+
+        <div className="space-y-3 mb-6" style={{ fontSize: printTheme.sizes.body }}>
+          <p><strong>Kính gửi:</strong> Ban Giám đốc Công ty TNHH Kiên Thành Tín</p>
+          <p className="leading-relaxed">
+            Căn cứ kết quả kiểm tra tự động hệ thống bản quyền trên từng máy tính của nhân viên ngày <strong>{new Date().toLocaleDateString("vi-VN")}</strong>, bộ phận IT xin kính trình Ban Giám đốc phương án mua sắm bổ sung bản quyền phần mềm để khắc phục các vi phạm (sử dụng crack/lậu), cụ thể như sau:
+          </p>
+          
+          <div className="bg-slate-50 p-4 border rounded-lg space-y-2 my-4">
+            <p>- Tổng số máy tính đang sử dụng trong hệ thống: <strong>{stats.total} máy</strong>.</p>
+            <p>- Số máy tính phát hiện vi phạm bản quyền (dùng crack/chưa kích hoạt): <strong className="text-red-600">{stats.purchaseDevicesCount} máy</strong>.</p>
+            <p>- Chi phí ước tính mua sắm bổ sung bản quyền: <strong className="text-red-600">{stats.cost.toLocaleString("vi-VN")} VNĐ</strong>.</p>
+          </div>
+        </div>
+
+        {/* Bảng danh sách chi tiết đề xuất mua */}
+        <div className="mb-8">
+          <h3 className="font-bold mb-3 uppercase" style={{ fontSize: printTheme.sizes.subtitle }}>
+            DANH SÁCH CHI TIẾT CÁC MÁY CẦN MUA BỔ SUNG LICENSE
+          </h3>
+          <table className="w-full border-collapse border border-black text-left" style={{ fontSize: printTheme.sizes.tableCell }}>
+            <thead>
+              <tr className="bg-slate-100" style={{ fontSize: printTheme.sizes.tableHeader }}>
+                <th className="border border-black p-1.5 text-center font-bold w-[40px]">STT</th>
+                <th className="border border-black p-1.5 font-bold">Người sử dụng</th>
+                <th className="border border-black p-1.5 font-bold">Phòng ban</th>
+                <th className="border border-black p-1.5 font-bold">Tên máy (Host)</th>
+                <th className="border border-black p-1.5 font-bold">Tình trạng Windows</th>
+                <th className="border border-black p-1.5 font-bold">Tình trạng Office</th>
+                <th className="border border-black p-1.5 font-bold text-right">Chi phí dự kiến</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data
+                .filter((r) => !r.user.startsWith("(Ví dụ)") && (r.needsPurchase === "Co" || r.needsPurchase === "Có"))
+                .map((row, idx) => (
+                  <tr key={idx}>
+                    <td className="border border-black p-1.5 text-center">{idx + 1}</td>
+                    <td className="border border-black p-1.5 font-semibold">{row.user}</td>
+                    <td className="border border-black p-1.5">{row.department}</td>
+                    <td className="border border-black p-1.5 font-mono">{row.hostname}</td>
+                    <td className="border border-black p-1.5">{row.winStatus}</td>
+                    <td className="border border-black p-1.5">{row.officeStatus}</td>
+                    <td className="border border-black p-1.5 text-right font-medium">
+                      {row.estimatedCost.toLocaleString("vi-VN")} đ
+                    </td>
+                  </tr>
+                ))}
+              <tr className="font-bold bg-slate-50">
+                <td colSpan={6} className="border border-black p-1.5 text-right uppercase">Tổng cộng chi phí đề xuất:</td>
+                <td className="border border-black p-1.5 text-right text-red-600">
+                  {stats.cost.toLocaleString("vi-VN")} đ
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {/* Chữ ký */}
+        <div className="grid grid-cols-3 gap-4 text-center mt-12" style={{ fontSize: printTheme.sizes.body }}>
+          <div>
+            <p className="font-bold">Người lập bảng</p>
+            <p className="italic text-[10px] text-slate-500" style={{ fontSize: printTheme.sizes.small }}>(Ký và ghi rõ họ tên)</p>
+            <div className="h-20"></div>
+            <p className="font-semibold">Bộ phận IT</p>
+          </div>
+          <div>
+            <p className="font-bold">Trưởng phòng IT</p>
+            <p className="italic text-[10px] text-slate-500" style={{ fontSize: printTheme.sizes.small }}>(Ký duyệt)</p>
+            <div className="h-20"></div>
+          </div>
+          <div>
+            <p className="font-bold">Ban Giám đốc duyệt</p>
+            <p className="italic text-[10px] text-slate-500" style={{ fontSize: printTheme.sizes.small }}>(Ký duyệt phương án chi)</p>
+            <div className="h-20"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
