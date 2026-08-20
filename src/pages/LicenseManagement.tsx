@@ -174,6 +174,23 @@ export default function LicenseManagement() {
     }
   }, [editingRecord]);
 
+  // Hàm che (mask) key để bảo mật, chỉ hiển thị 5 ký tự cuối
+  const maskProductKey = (key: string | null | undefined) => {
+    if (!key) return "-";
+    const cleaned = key.trim();
+    
+    // Nếu key dạng XXXXX-XXXXX-XXXXX-XXXXX-XXXXX (29 ký tự bao gồm dấu gạch ngang)
+    if (cleaned.length === 29 && cleaned.includes("-")) {
+      const parts = cleaned.split("-");
+      return `*****-*****-*****-*****-${parts[parts.length - 1]}`;
+    }
+    // Nếu key dạng 25 ký tự không dấu gạch ngang
+    if (cleaned.length === 25) {
+      return `*****-*****-*****-*****-${cleaned.substring(20)}`;
+    }
+    return cleaned; // Đã che sẵn hoặc định dạng khác
+  };
+
   // Copy command helpers
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
@@ -2155,7 +2172,7 @@ export default function LicenseManagement() {
                   {selectedRecord.winKey && (
                     <div>
                       <p className="text-slate-400">Product Key Windows:</p>
-                      <p className="font-mono text-slate-900">{selectedRecord.winKey}</p>
+                      <p className="font-mono text-slate-900">{maskProductKey(selectedRecord.winKey)}</p>
                     </div>
                   )}
                   {selectedRecord.officeVersion && (
@@ -2175,7 +2192,7 @@ export default function LicenseManagement() {
                   {selectedRecord.officeKey && (
                     <div>
                       <p className="text-slate-400">Product Key Office (5 ký tự cuối):</p>
-                      <p className="font-mono text-slate-900">{selectedRecord.officeKey}</p>
+                      <p className="font-mono text-slate-900">{maskProductKey(selectedRecord.officeKey)}</p>
                     </div>
                   )}
                 </div>
