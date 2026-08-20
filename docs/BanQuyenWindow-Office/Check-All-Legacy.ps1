@@ -1,4 +1,4 @@
-<#
+﻿<#
 ==============================================================================
  Check-All-Legacy.ps1
  Muc dich : Gop kiem tra BAN QUYEN Windows/Office + LAY CAU HINH MAY trong 1
@@ -160,6 +160,9 @@ $officePaths = @()
 foreach ($v in $officeVersions) {
     $officePaths += "C:\Program Files\Microsoft Office\$v"
     $officePaths += "C:\Program Files (x86)\Microsoft Office\$v"
+    # QUAN TRONG: Office 365/Microsoft 365 va Office 2016+ ban Retail moi (Click-to-Run)
+    # cai vao thu muc con "root", khac voi ban MSI truyen thong o tren. Thieu 2 dong nay
+    # se bao nham "khong cai Office" cho toan bo may dang dung Microsoft 365.
     $officePaths += "C:\Program Files\Microsoft Office\root\$v"
     $officePaths += "C:\Program Files (x86)\Microsoft Office\root\$v"
 }
@@ -169,18 +172,20 @@ foreach ($p in $officePaths) {
     if (Test-Path (Join-Path $p "ospp.vbs")) { $osppPath = $p; break }
 }
 
-# Kiem tra ClickToRun registry (Office 365/2019/2021)
-$c2rReg = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration" -ErrorAction SilentlyContinue
-$c2rProduct = ""
-if ($c2rReg -and $c2rReg.ProductReleaseIds) {
-    $c2rProduct = $c2rReg.ProductReleaseIds
+# Fallback: neu van khong thay o cac duong dan chuan, quet de quy toan bo thu muc
+# Microsoft Office de bat cac truong hop cai dat khac thuong (vd duong dan tuy chinh)
+if (-not $osppPath) {
+    $fallbackRoots = @("C:\Program Files\Microsoft Office", "C:\Program Files (x86)\Microsoft Office")
+    foreach ($root in $fallbackRoots) {
+        if (Test-Path $root) {
+            $found = Get-ChildItem -Path $root -Filter "ospp.vbs" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) { $osppPath = $found.DirectoryName; break }
+        }
+    }
 }
 
-$officeStatus = "Khong tim thay Office"
+$officeStatus = "Khong tim thay Office / khong tim thay ospp.vbs"
 $officeChannel = ""
-$officeVersionName = ""
-$officePartialKey = ""
-
 if ($osppPath) {
     Push-Location $osppPath
     $dstatusLines = cscript //nologo ospp.vbs /dstatus 2>$null
@@ -191,27 +196,23 @@ if ($osppPath) {
     if ($dstatus -match "LICENSE STATUS:\s*---LICENSED---") { $officeStatus = "LICENSED" }
     elseif ($dstatus -match "LICENSE STATUS") { $officeStatus = "KHONG LICENSED / LOI" }
 
-    if ($dstatus -match "OEM") { $officeChannel = "OEM" }
+    # Kiem tra kenh SUBSCRIPTION (Office 365/Microsoft 365) TRUOC, vi day la kenh hop le
+    # rieng, khac voi OEM/Retail/Volume mua dut - neu bo qua se bi rot xuong nhanh KMS/khac
+    if ($dstatus -match "SUBSCRIPTION") { $officeChannel = "SUBSCRIPTION (Office 365/Microsoft 365)" }
+    elseif ($dstatus -match "OEM") { $officeChannel = "OEM" }
     elseif ($dstatus -match "RETAIL") { $officeChannel = "RETAIL" }
     elseif ($dstatus -match "VOLUME_KMSCLIENT|KMS") { $officeChannel = "VOLUME_KMSCLIENT (KMS)" }
-
-    if ($dstatus -match "LICENSE NAME:\s*(.+)") { $officeVersionName = $matches[1].Trim() }
-    if ($dstatus -match "Last 5 characters of installed product key:\s*(\S+)") { $officePartialKey = $matches[1] }
+} else {
+    Write-Host "Khong tim thay Office 2007/2010/2013/2016/365 cai tren may nay."
 }
 
-# Ho tro nhan dien Office 365 (Microsoft 365) qua ClickToRun va file thuc thi
-$excelPath = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\excel.exe" -ErrorAction SilentlyContinue).Path
-$hasExcel = $false
-if ($excelPath -and (Test-Path $excelPath)) { $hasExcel = $true }
+# Ten phien ban Office (vd: "Office 21, OfficeProPlusVL_KMS_Client edition") - dung cho cot "Phien ban Office"
+$officeVersionName = ""
+if ($dstatus -and $dstatus -match "LICENSE NAME:\s*(.+)") { $officeVersionName = $matches[1].Trim() }
 
-if ($c2rProduct -ne "" -and $hasExcel) {
-    $officeStatus = "LICENSED"
-    $officeChannel = "Subscription (Office 365)"
-    if ($officeVersionName -eq "") {
-        $officeVersionName = "Microsoft 365 ($c2rProduct)"
-    }
-    Write-Host "Phat hien Office 365 (C2R): $officeVersionName | Channel: $officeChannel"
-}
+# Product key rut gon (5 ky tu cuoi) - dung cho cot "Product Key Office" trong Excel
+$officePartialKey = ""
+if ($dstatus -and $dstatus -match "Last 5 characters of installed product key:\s*(\S+)") { $officePartialKey = $matches[1] }
 
 # ==================================================================
 # PHAN D: QUET DAU HIEU CRACK (file/thu muc + Scheduled Task qua schtasks.exe)
@@ -248,9 +249,19 @@ $taskRaw = schtasks /query /fo CSV /v 2>$null
 $suspiciousTasks = @()
 if ($taskRaw) {
     $taskCsv = $taskRaw | ConvertFrom-Csv
+    # QUAN TRONG: CHI bat task khi "Task To Run" (lenh thuc thi) chua dau hieu KMS/crack
+    # CU THE - khong con dung tu khoa rong nhu "activ" (tung bat nham "Active Directory
+    # Rights Management Services", "ProactiveScan", "Interactive" la task Windows binh thuong).
+    # Ten task KMSAuto/KMSpico that thuong tu dat ten task rat ro (vd "KMSAutoRun") nen van
+    # kiem tra them TaskName voi tu khoa dac trung, khong dung tu chung chung.
     $suspiciousTasks = $taskCsv | Where-Object {
-        ($_.TaskName -match "kms|activ" -or $_."Task To Run" -match "slmgr|ospp|kms|/act") -and 
-        $_.TaskName -notmatch "^\\Microsoft\\Windows"
+        $cmd = $_."Task To Run"
+        $name = $_.TaskName
+        ($cmd -match "slmgr\.vbs.*\/act") -or
+        ($cmd -match "ospp\.vbs.*\/act") -or
+        ($cmd -match "\/skms\b|\/ato\b") -or
+        ($cmd -match "KMSAuto|KMSpico|KMS_VL_ALL|HEU_KMS|Re-?Loader|Microsoft ?Toolkit|Ratiborus|AAct|CODYQX4") -or
+        ($name -match "KMSAuto|KMSpico|KMS_VL_ALL|HEU_KMS|Re-?Loader|Ratiborus|AAct(?!ive)|CODYQX4")
     } | Select-Object -Unique -Property TaskName
 }
 
@@ -280,11 +291,11 @@ if ($winPermanent -and $winChannel -in @("OEM","RETAIL") -and -not $hasHardEvide
     $winVerdict = "CAN KIEM TRA THU CONG"
 }
 
-if ($officeStatus -eq "LICENSED" -and ($officeChannel -in @("OEM","RETAIL","Subscription (Office 365)")) -and -not $hasHardEvidence) {
+if ($officeStatus -eq "LICENSED" -and ($officeChannel -in @("OEM","RETAIL") -or $officeChannel -match "SUBSCRIPTION") -and -not $hasHardEvidence) {
     $officeVerdict = "CHINH HANG (Genuine)"
-} elseif ($hasHardEvidence -and ($osppPath -or $c2rProduct)) {
+} elseif ($hasHardEvidence -and $osppPath) {
     $officeVerdict = "VI PHAM - DUNG CRACK"
-} elseif (-not $osppPath -and -not $hasExcel) {
+} elseif (-not $osppPath) {
     $officeVerdict = "KHONG CAI OFFICE"
 } elseif ($officeStatus -ne "LICENSED" -and $officeChannel -notmatch "KMS") {
     $officeVerdict = "CHUA KICH HOAT"
