@@ -66,6 +66,7 @@ import {
   Info,
   DollarSign,
   Printer,
+  Trash2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
@@ -1166,10 +1167,10 @@ export default function LicenseManagement() {
                                   </DropdownMenuItem>
                                   <DropdownMenuSeparator />
                                   <DropdownMenuItem
-                                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                    className="text-amber-600 hover:text-amber-700 hover:bg-amber-50"
                                     onClick={() => {
-                                      if (confirm(`Bạn có chắc chắn muốn xóa dòng dữ liệu kiểm tra của ${row.user}?`)) {
-                                        setData(prev => prev.map(item => item.user === row.user ? {
+                                      if (confirm(`Bạn có chắc chắn muốn xóa dữ liệu kiểm tra của máy ${row.hostname || "(chưa rõ)"} thuộc nhân viên ${row.user}?`)) {
+                                        setData(prev => prev.map(item => (item.user === row.user && item.hostname === row.hostname) ? {
                                           ...item,
                                           hostname: "",
                                           deviceType: "",
@@ -1186,13 +1187,27 @@ export default function LicenseManagement() {
                                           needsPurchase: "",
                                           estimatedCost: 0,
                                           notes: "",
-                                          ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: ""
+                                          ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
                                         } : item));
                                         toast({ title: "Đã xóa dữ liệu kiểm tra!" });
                                       }
                                     }}
                                   >
-                                    Xóa kết quả
+                                    <RefreshCw className="w-3.5 h-3.5 mr-2 text-amber-500" />
+                                    Xóa kết quả kiểm tra
+                                  </DropdownMenuItem>
+
+                                  <DropdownMenuItem
+                                    className="text-red-600 hover:text-red-700 hover:bg-red-50 font-medium"
+                                    onClick={() => {
+                                      if (confirm(`Bạn có chắc chắn muốn xóa hoàn toàn dòng bản ghi máy ${row.hostname || "(chưa rõ)"} của nhân viên ${row.user} khỏi danh sách?`)) {
+                                        setData(prev => prev.filter(item => !(item.user === row.user && item.hostname === row.hostname)));
+                                        toast({ title: "Đã xóa dòng khỏi danh sách!" });
+                                      }
+                                    }}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5 mr-2 text-red-500" />
+                                    Xóa dòng bản ghi
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
                               </DropdownMenu>
