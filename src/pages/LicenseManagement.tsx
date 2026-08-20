@@ -67,6 +67,7 @@ import {
   DollarSign,
   Printer,
   Trash2,
+  Edit,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
@@ -125,6 +126,19 @@ export default function LicenseManagement() {
 
   // Hàng đợi map thủ công khi import hàng loạt
   const [manualImportQueue, setManualImportQueue] = useState<Array<{ type: "result" | "tech"; data: Record<string, string>; fileName: string }>>([]);
+
+  // Dialog chỉnh sửa trực tiếp từng dòng
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editingRecord, setEditingRecord] = useState<LicenseRecord | null>(null);
+  const [editForm, setEditForm] = useState<LicenseRecord | null>(null);
+
+  useEffect(() => {
+    if (editingRecord) {
+      setEditForm({ ...editingRecord });
+    } else {
+      setEditForm(null);
+    }
+  }, [editingRecord]);
 
   // Copy command helpers
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -834,6 +848,29 @@ export default function LicenseManagement() {
     });
   };
 
+  const handleSaveEdit = (updatedRecord: LicenseRecord) => {
+    setData((prev) => {
+      const idx = prev.findIndex(r => r.user === editingRecord?.user && r.hostname === editingRecord?.hostname);
+      if (idx === -1) {
+        const sttIdx = prev.findIndex(r => r.stt === editingRecord?.stt && editingRecord?.stt !== null);
+        if (sttIdx === -1) return prev;
+        const updated = [...prev];
+        updated[sttIdx] = updatedRecord;
+        return updated;
+      }
+      const updated = [...prev];
+      updated[idx] = updatedRecord;
+      return updated;
+    });
+
+    setIsEditOpen(false);
+    setEditingRecord(null);
+    toast({
+      title: "Cập nhật thành công!",
+      description: `Đã cập nhật thông tin máy tính của nhân viên ${updatedRecord.user}.`,
+    });
+  };
+
   const handleResetData = () => {
     if (confirm("Bạn có chắc chắn muốn khôi phục dữ liệu bản quyền về trạng thái mặc định ban đầu?")) {
       setData(initialLicenseData);
@@ -1192,6 +1229,15 @@ export default function LicenseManagement() {
                                   <DropdownMenuItem onClick={() => handleSendReminder(row.user)}>
                                     <Info className="w-3.5 h-3.5 mr-2 text-slate-400" />
                                     Gửi email nhắc nhở IT
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setEditingRecord(row);
+                                      setIsEditOpen(true);
+                                    }}
+                                  >
+                                    <Edit className="w-3.5 h-3.5 mr-2 text-slate-400" />
+                                    Chỉnh sửa thông tin
                                   </DropdownMenuItem>
                                   <DropdownMenuSeparator />
                                   <DropdownMenuItem
@@ -1886,6 +1932,235 @@ export default function LicenseManagement() {
               className="text-xs h-8 bg-slate-900 text-white hover:bg-slate-800"
             >
               Xác nhận gán dữ liệu
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* DIALOG CHỈNH SỬA BẢN GHI TRỰC TIẾP */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto" style={{ fontFamily: "var(--theme-font-family, inherit)" }}>
+          <DialogHeader className="border-b pb-3">
+            <DialogTitle className="text-sm font-bold flex items-center gap-1.5 text-slate-800">
+              <Edit className="w-4 h-4" />
+              Chỉnh sửa thông tin bản quyền & máy tính
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Mã nhân viên / Người dùng: <strong className="text-slate-900">{editForm?.user}</strong>. Các thay đổi sẽ cập nhật trực tiếp lên hệ thống.
+            </DialogDescription>
+          </DialogHeader>
+
+          {editForm && (
+            <div className="space-y-4 py-4 text-xs">
+              {/* Form 2 cột */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* CỘT 1: THÔNG TIN CHUNG */}
+                <div className="space-y-3">
+                  <h4 className="font-bold text-slate-800 border-b pb-1">Thông tin nhân sự & Máy tính</h4>
+                  
+                  <div className="space-y-1">
+                    <Label className="text-slate-600">Người sử dụng:</Label>
+                    <Input
+                      value={editForm.user}
+                      onChange={(e) => setEditForm({ ...editForm, user: e.target.value })}
+                      className="h-8 text-xs bg-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-slate-600">Phòng ban:</Label>
+                    <Input
+                      value={editForm.department}
+                      onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
+                      className="h-8 text-xs bg-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-slate-600">Tên máy (Hostname):</Label>
+                    <Input
+                      value={editForm.hostname}
+                      onChange={(e) => setEditForm({ ...editForm, hostname: e.target.value })}
+                      className="h-8 text-xs bg-white font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-slate-600">Loại thiết bị:</Label>
+                    <Select
+                      value={editForm.deviceType}
+                      onValueChange={(val) => setEditForm({ ...editForm, deviceType: val })}
+                    >
+                      <SelectTrigger className="h-8 text-xs bg-white">
+                        <SelectValue placeholder="Chọn thiết bị..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="PC" className="text-xs">PC</SelectItem>
+                        <SelectItem value="Laptop" className="text-xs">Laptop</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                {/* CỘT 2: TRẠNG THÁI BẢN QUYỀN */}
+                <div className="space-y-3">
+                  <h4 className="font-bold text-slate-800 border-b pb-1">Trạng thái Bản quyền</h4>
+                  
+                  <div className="space-y-1">
+                    <Label className="text-slate-600">Windows Version:</Label>
+                    <Input
+                      value={editForm.windows}
+                      onChange={(e) => setEditForm({ ...editForm, windows: e.target.value })}
+                      placeholder="Ví dụ: Windows 10 Pro"
+                      className="h-8 text-xs bg-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-slate-600">Trạng thái Windows:</Label>
+                    <Select
+                      value={editForm.winStatus}
+                      onValueChange={(val) => setEditForm({ ...editForm, winStatus: val })}
+                    >
+                      <SelectTrigger className="h-8 text-xs bg-white">
+                        <SelectValue placeholder="Chọn trạng thái..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="CHINH HANG (Genuine)" className="text-xs">Chính hãng (Genuine)</SelectItem>
+                        <SelectItem value="VI PHAM - DUNG CRACK" className="text-xs">Vi phạm (Crack)</SelectItem>
+                        <SelectItem value="CHUA KICH HOAT" className="text-xs">Chưa kích hoạt</SelectItem>
+                        <SelectItem value="CAN KIEM TRA THU CONG" className="text-xs">Cần kiểm tra thủ công</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-slate-600">Product Key Windows:</Label>
+                    <Input
+                      value={editForm.winKey}
+                      onChange={(e) => setEditForm({ ...editForm, winKey: e.target.value })}
+                      placeholder="Không bắt buộc"
+                      className="h-8 text-xs bg-white font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-slate-600">Office đã cài:</Label>
+                    <Select
+                      value={editForm.officeInstalled}
+                      onValueChange={(val) => setEditForm({ ...editForm, officeInstalled: val })}
+                    >
+                      <SelectTrigger className="h-8 text-xs bg-white">
+                        <SelectValue placeholder="Đã cài Office?" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Co" className="text-xs">Có cài đặt</SelectItem>
+                        <SelectItem value="Không" className="text-xs">Không cài đặt</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-slate-600">Trạng thái Office:</Label>
+                    <Select
+                      value={editForm.officeStatus}
+                      onValueChange={(val) => setEditForm({ ...editForm, officeStatus: val })}
+                    >
+                      <SelectTrigger className="h-8 text-xs bg-white">
+                        <SelectValue placeholder="Chọn trạng thái..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="CHINH HANG (Genuine)" className="text-xs">Chính hãng (Genuine)</SelectItem>
+                        <SelectItem value="VI PHAM - DUNG CRACK" className="text-xs">Vi phạm (Crack)</SelectItem>
+                        <SelectItem value="CHUA KICH HOAT" className="text-xs">Chưa kích hoạt</SelectItem>
+                        <SelectItem value="KHONG CAI OFFICE" className="text-xs">Không cài Office</SelectItem>
+                        <SelectItem value="CAN KIEM TRA THU CONG" className="text-xs">Cần kiểm tra thủ công</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-slate-600">Product Key Office (5 ký tự cuối):</Label>
+                    <Input
+                      value={editForm.officeKey}
+                      onChange={(e) => setEditForm({ ...editForm, officeKey: e.target.value })}
+                      placeholder="Không bắt buộc"
+                      className="h-8 text-xs bg-white font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* THÔNG TIN PHẦN CỨNG CHI TIẾT */}
+              <div className="space-y-3 pt-3 border-t">
+                <h4 className="font-bold text-slate-800 border-b pb-1">Cấu hình kỹ thuật phần cứng</h4>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="space-y-1 col-span-2 sm:col-span-1">
+                    <Label className="text-slate-600">Model:</Label>
+                    <Input
+                      value={editForm.model || ""}
+                      onChange={(e) => setEditForm({ ...editForm, model: e.target.value })}
+                      className="h-8 text-xs bg-white"
+                    />
+                  </div>
+                  <div className="space-y-1 col-span-2 sm:col-span-1">
+                    <Label className="text-slate-600">Serial Number:</Label>
+                    <Input
+                      value={editForm.serialNumber || ""}
+                      onChange={(e) => setEditForm({ ...editForm, serialNumber: e.target.value })}
+                      className="h-8 text-xs bg-white font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-600">CPU:</Label>
+                    <Input
+                      value={editForm.cpu || ""}
+                      onChange={(e) => setEditForm({ ...editForm, cpu: e.target.value })}
+                      className="h-8 text-xs bg-white"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-slate-600">RAM:</Label>
+                    <Input
+                      value={editForm.ram || ""}
+                      onChange={(e) => setEditForm({ ...editForm, ram: e.target.value })}
+                      className="h-8 text-xs bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* GHI CHÚ */}
+              <div className="space-y-1 pt-3 border-t">
+                <Label className="text-slate-600 font-semibold">Ghi chú kiểm tra (IT audit):</Label>
+                <textarea
+                  value={editForm.notes || ""}
+                  onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+                  className="w-full h-16 p-2 border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-slate-900 bg-white text-xs animate-none"
+                  placeholder="Nhập ghi chú thêm hoặc bằng chứng KMS..."
+                />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2 sm:gap-0 border-t pt-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIsEditOpen(false);
+                setEditingRecord(null);
+              }}
+              className="text-xs h-8"
+            >
+              Hủy bỏ
+            </Button>
+            <Button
+              onClick={() => editForm && handleSaveEdit(editForm)}
+              size="sm"
+              className="text-xs h-8 bg-slate-900 text-white hover:bg-slate-800"
+            >
+              Lưu thay đổi
             </Button>
           </DialogFooter>
         </DialogContent>
