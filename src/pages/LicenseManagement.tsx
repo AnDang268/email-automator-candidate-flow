@@ -426,34 +426,75 @@ export default function LicenseManagement() {
     parsedFiles.forEach((item) => {
       if (item.type === "result") {
         const hostname = item.data["Tên máy (Hostname)"] || "";
+        
+        // Tìm dòng khớp Hostname
         const matchedIdx = currentData.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && hostname !== "");
         if (matchedIdx !== -1) {
           const record = currentData[matchedIdx];
-          currentData[matchedIdx] = {
-            ...record,
-            hostname: item.data["Tên máy (Hostname)"] || record.hostname,
-            deviceType: item.data["Loại thiết bị"] || record.deviceType || "Laptop",
-            windows: item.data["Hệ điều hành (Windows)"] || record.windows,
-            winVersion: item.data["Phiên bản Windows"] || record.winVersion,
-            winStatus: item.data["Trạng thái bản quyền Windows"] || record.winStatus,
-            winKey: item.data["Product Key Windows (nếu có)"] || record.winKey,
-            officeInstalled: item.data["Office đã cài"] || record.officeInstalled,
-            officeVersion: item.data["Phiên bản Office"] || record.officeVersion,
-            officeStatus: item.data["Trạng thái bản quyền Office"] || record.officeStatus,
-            officeKey: item.data["Product Key Office (nếu có)"] || record.officeKey,
-            checkDate: item.data["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
-            checker: item.data["Người kiểm tra"] || "Hệ thống (Import CSV)",
-            needsPurchase: item.data["Cần mua bản quyền?"] || record.needsPurchase,
-            estimatedCost: parseFloat(item.data["Ước tính chi phí (VNĐ)"]) || 0,
-            notes: item.data["Ghi chú"] || record.notes,
-          };
+          
+          // Kiểm tra xem dòng này đã được điền dữ liệu kiểm tra trước đó chưa
+          const alreadyChecked = record.winStatus !== "Chưa kiểm tra" || record.checkDate !== "";
+
+          if (alreadyChecked) {
+            // Tự động nhân bản dòng (cloning) cho người dùng
+            const clonedRecord: LicenseRecord = {
+              ...record,
+              stt: null, // Đánh dấu dòng phụ
+              hostname: item.data["Tên máy (Hostname)"] || record.hostname,
+              deviceType: item.data["Loại thiết bị"] || record.deviceType || "Laptop",
+              windows: item.data["Hệ điều hành (Windows)"] || "",
+              winVersion: item.data["Phiên bản Windows"] || "",
+              winStatus: item.data["Trạng thái bản quyền Windows"] || "Chưa kiểm tra",
+              winKey: item.data["Product Key Windows (nếu có)"] || "",
+              officeInstalled: item.data["Office đã cài"] || "",
+              officeVersion: item.data["Phiên bản Office"] || "",
+              officeStatus: item.data["Trạng thái bản quyền Office"] || "Chưa kiểm tra",
+              officeKey: item.data["Product Key Office (nếu có)"] || "",
+              checkDate: item.data["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
+              checker: item.data["Người kiểm tra"] || "Hệ thống (Import hàng loạt)",
+              needsPurchase: item.data["Cần mua bản quyền?"] || "",
+              estimatedCost: parseFloat(item.data["Ước tính chi phí (VNĐ)"]) || 0,
+              notes: item.data["Ghi chú"] || "",
+              ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
+            };
+            currentData.push(clonedRecord);
+          } else {
+            // Chưa điền -> cập nhật trực tiếp vào dòng gốc
+            currentData[matchedIdx] = {
+              ...record,
+              hostname: item.data["Tên máy (Hostname)"] || record.hostname,
+              deviceType: item.data["Loại thiết bị"] || record.deviceType || "Laptop",
+              windows: item.data["Hệ điều hành (Windows)"] || record.windows,
+              winVersion: item.data["Phiên bản Windows"] || record.winVersion,
+              winStatus: item.data["Trạng thái bản quyền Windows"] || record.winStatus,
+              winKey: item.data["Product Key Windows (nếu có)"] || record.winKey,
+              officeInstalled: item.data["Office đã cài"] || record.officeInstalled,
+              officeVersion: item.data["Phiên bản Office"] || record.officeVersion,
+              officeStatus: item.data["Trạng thái bản quyền Office"] || record.officeStatus,
+              officeKey: item.data["Product Key Office (nếu có)"] || record.officeKey,
+              checkDate: item.data["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
+              checker: item.data["Người kiểm tra"] || "Hệ thống (Import CSV)",
+              needsPurchase: item.data["Cần mua bản quyền?"] || record.needsPurchase,
+              estimatedCost: parseFloat(item.data["Ước tính chi phí (VNĐ)"]) || 0,
+              notes: item.data["Ghi chú"] || record.notes,
+            };
+          }
           successCount++;
         } else {
           unmapped.push(item);
         }
       } else if (item.type === "tech") {
         const hostname = item.data["Hostname"] || "";
-        const matchedIdx = currentData.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && hostname !== "");
+        const serialNumber = item.data["Serial Number"] || "";
+
+        // 1. Tìm dòng khớp cả Hostname và Serial Number (nếu đã được map trước đó)
+        let matchedIdx = currentData.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && r.serialNumber === serialNumber && hostname !== "" && serialNumber !== "");
+
+        if (matchedIdx === -1) {
+          // 2. Nếu không khớp Serial, tìm dòng khớp Hostname nhưng Serial đang trống
+          matchedIdx = currentData.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && (!r.serialNumber || r.serialNumber === "") && hostname !== "");
+        }
+
         if (matchedIdx !== -1) {
           const record = currentData[matchedIdx];
           currentData[matchedIdx] = {
@@ -577,13 +618,77 @@ export default function LicenseManagement() {
   const handleConfirmManualMapping = () => {
     if (!mappingUserTarget || !pendingCsvData) return;
     
+    // Tìm nhân viên được chọn
     const targetIdx = data.findIndex(r => r.user === mappingUserTarget);
     if (targetIdx === -1) return;
 
-    if (pendingCsvType === "result") {
-      updateEmployeeResultData(targetIdx, pendingCsvData);
-    } else if (pendingCsvType === "tech") {
-      updateEmployeeTechData(targetIdx, pendingCsvData);
+    const record = data[targetIdx];
+    const alreadyChecked = record.winStatus !== "Chưa kiểm tra" || record.checkDate !== "";
+
+    if (alreadyChecked) {
+      // Nhân viên đã có dữ liệu -> Tạo bản ghi cloned mới
+      setData((prev) => {
+        const updated = [...prev];
+        
+        let newRecord: LicenseRecord;
+        if (pendingCsvType === "result") {
+          newRecord = {
+            ...record,
+            stt: null,
+            hostname: pendingCsvData["Tên máy (Hostname)"] || record.hostname,
+            deviceType: pendingCsvData["Loại thiết bị"] || record.deviceType || "Laptop",
+            windows: pendingCsvData["Hệ điều hành (Windows)"] || "",
+            winVersion: pendingCsvData["Phiên bản Windows"] || "",
+            winStatus: pendingCsvData["Trạng thái bản quyền Windows"] || "Chưa kiểm tra",
+            winKey: pendingCsvData["Product Key Windows (nếu có)"] || "",
+            officeInstalled: pendingCsvData["Office đã cài"] || "",
+            officeVersion: pendingCsvData["Phiên bản Office"] || "",
+            officeStatus: pendingCsvData["Trạng thái bản quyền Office"] || "Chưa kiểm tra",
+            officeKey: pendingCsvData["Product Key Office (nếu có)"] || "",
+            checkDate: pendingCsvData["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
+            checker: pendingCsvData["Người kiểm tra"] || "Hệ thống (Gán thủ công)",
+            needsPurchase: pendingCsvData["Cần mua bản quyền?"] || "",
+            estimatedCost: parseFloat(pendingCsvData["Ước tính chi phí (VNĐ)"]) || 0,
+            notes: pendingCsvData["Ghi chú"] || "",
+            ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
+          };
+        } else {
+          newRecord = {
+            ...record,
+            stt: null,
+            hostname: pendingCsvData["Hostname"] || record.hostname,
+            model: pendingCsvData["Model"] || "",
+            serialNumber: pendingCsvData["Serial Number"] || "",
+            cpu: pendingCsvData["CPU"] || "",
+            ram: pendingCsvData["RAM GB"] ? `${pendingCsvData["RAM GB"]} GB` : "",
+            disk: pendingCsvData["O dia"] || "",
+            gpu: pendingCsvData["GPU"] || "",
+            winVersion: pendingCsvData["Windows Build"] || "",
+            windowsChannel: pendingCsvData["Windows Channel"] || "",
+            officeChannel: pendingCsvData["Office Channel"] || "",
+            oemKeyInFirmware: pendingCsvData["OEM Key co trong firmware"] || "",
+            reinstallVerification: pendingCsvData["Doi chieu OEM key vs Windows dang chay"] || "",
+            crackTools: pendingCsvData["Cong cu crack phat hien (chi tiet)"] || "",
+            suspiciousTasks: pendingCsvData["Scheduled Task nghi ngo (chi tiet)"] || "",
+            winStatus: "Chưa kiểm tra", officeStatus: "Chưa kiểm tra", windows: "", officeVersion: "", winKey: "", officeKey: "", needsPurchase: "", estimatedCost: 0, notes: "", checkDate: new Date().toISOString().split("T")[0], checker: "Hệ thống (Gán thủ công)"
+          };
+        }
+        updated.push(newRecord);
+        return updated;
+      });
+      
+      toast({
+        title: "Tạo dòng máy phụ thành công!",
+        description: `Đã tạo thêm dòng phụ mới cho nhân viên ${record.user}.`,
+      });
+
+    } else {
+      // Chưa có dữ liệu -> Cập nhật trực tiếp lên dòng cũ
+      if (pendingCsvType === "result") {
+        updateEmployeeResultData(targetIdx, pendingCsvData);
+      } else if (pendingCsvType === "tech") {
+        updateEmployeeTechData(targetIdx, pendingCsvData);
+      }
     }
 
     setMappingUserTarget("");
