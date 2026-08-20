@@ -68,6 +68,7 @@ import {
   Copy,
   Check,
   Eye,
+  EyeOff,
   FileSpreadsheet,
   Upload,
   HardDrive,
@@ -165,6 +166,8 @@ export default function LicenseManagement() {
   const [editingRecord, setEditingRecord] = useState<LicenseRecord | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editForm, setEditForm] = useState<LicenseRecord | null>(null);
+  const [showWinKey, setShowWinKey] = useState(false);
+  const [showOfficeKey, setShowOfficeKey] = useState(false);
 
   useEffect(() => {
     if (editingRecord) {
@@ -2172,7 +2175,19 @@ export default function LicenseManagement() {
                   {selectedRecord.winKey && (
                     <div>
                       <p className="text-slate-400">Product Key Windows:</p>
-                      <p className="font-mono text-slate-900">{maskProductKey(selectedRecord.winKey)}</p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <p className="font-mono text-slate-900 bg-slate-100/80 px-1.5 py-0.5 rounded border border-slate-200/60 text-[11px] min-h-6 flex items-center select-all">
+                          {showWinKey ? selectedRecord.winKey : maskProductKey(selectedRecord.winKey)}
+                        </p>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 text-slate-400 hover:text-slate-600"
+                          onClick={() => setShowWinKey(!showWinKey)}
+                        >
+                          {showWinKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </Button>
+                      </div>
                     </div>
                   )}
                   {selectedRecord.officeVersion && (
@@ -2189,11 +2204,34 @@ export default function LicenseManagement() {
                       </Badge>
                     </div>
                   )}
-                  {selectedRecord.officeKey && (
+                  {selectedRecord.officeKey ? (
                     <div>
                       <p className="text-slate-400">Product Key Office (5 ký tự cuối):</p>
-                      <p className="font-mono text-slate-900">{maskProductKey(selectedRecord.officeKey)}</p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <p className="font-mono text-slate-900 bg-slate-100/80 px-1.5 py-0.5 rounded border border-slate-200/60 text-[11px] min-h-6 flex items-center select-all">
+                          {showOfficeKey ? selectedRecord.officeKey : maskProductKey(selectedRecord.officeKey)}
+                        </p>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 text-slate-400 hover:text-slate-600"
+                          onClick={() => setShowOfficeKey(!showOfficeKey)}
+                        >
+                          {showOfficeKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </Button>
+                      </div>
                     </div>
+                  ) : (
+                    selectedRecord.officeVersion && (
+                      <div className="pt-2 border-t">
+                        <p className="text-slate-400">Product Key Office:</p>
+                        <p className="text-[11px] text-slate-500 font-medium italic mt-0.5">
+                          {selectedRecord.officeInstalled === "Không" || selectedRecord.officeStatus === "KHONG CAI OFFICE" 
+                            ? "Không cài đặt Office" 
+                            : "Kích hoạt qua Tài khoản (O365 Subscription - Không dùng Key)"}
+                        </p>
+                      </div>
+                    )
                   )}
                 </div>
               </div>
