@@ -133,6 +133,24 @@ export default function LicenseManagement() {
     localStorage.setItem("license-management-data", JSON.stringify(data));
   }, [data]);
 
+  // Cấu hình đơn giá bản quyền
+  const [winPrice, setWinPrice] = useState<number>(() => {
+    const stored = localStorage.getItem("license-win-price");
+    return stored ? parseInt(stored) : 3000000;
+  });
+  const [officePrice, setOfficePrice] = useState<number>(() => {
+    const stored = localStorage.getItem("license-office-price");
+    return stored ? parseInt(stored) : 3000000;
+  });
+
+  useEffect(() => {
+    localStorage.setItem("license-win-price", winPrice.toString());
+  }, [winPrice]);
+
+  useEffect(() => {
+    localStorage.setItem("license-office-price", officePrice.toString());
+  }, [officePrice]);
+
   useEffect(() => {
     const handleThemeChange = (e: Event) => {
       const customEvent = e as CustomEvent;
@@ -269,10 +287,13 @@ export default function LicenseManagement() {
         officeManual++;
       }
 
-      // Chi phí & Mua sắm
-      if (r.needsPurchase === "Co" || r.needsPurchase === "Có") {
+      // Chi phí & Mua sắm (Tính động theo đơn giá cấu hình)
+      const needWin = r.winStatus.includes("CRACK") || r.winStatus.includes("VI PHAM") || r.winStatus.includes("CHUA KICH HOAT");
+      const needOffice = r.officeStatus.includes("CRACK") || r.officeStatus.includes("VI PHAM") || r.officeStatus.includes("CHUA KICH HOAT");
+
+      if (needWin || needOffice) {
         purchaseDevicesCount++;
-        cost += r.estimatedCost || 0;
+        cost += (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
       }
     });
 
@@ -292,7 +313,7 @@ export default function LicenseManagement() {
       cost,
       purchaseDevicesCount,
     };
-  }, [data]);
+  }, [data, winPrice, officePrice]);
 
   // Render Badge Trạng thái
   const renderLicenseBadge = (status: string) => {
@@ -1112,16 +1133,23 @@ export default function LicenseManagement() {
                             )}
                           </TableCell>
                           <TableCell className="text-xs">
-                            {row.needsPurchase === "Co" || row.needsPurchase === "Có" ? (
-                              <div>
-                                <span className="font-semibold text-red-600">Có mua</span>
-                                <p className="text-[10px] text-slate-500 mt-0.5">
-                                  {row.estimatedCost.toLocaleString("vi-VN")} đ
-                                </p>
-                              </div>
-                            ) : (
-                              <span className="text-slate-500 font-medium">Không</span>
-                            )}
+                            {(() => {
+                              const needWin = row.winStatus.includes("CRACK") || row.winStatus.includes("VI PHAM") || row.winStatus.includes("CHUA KICH HOAT");
+                              const needOffice = row.officeStatus.includes("CRACK") || row.officeStatus.includes("VI PHAM") || row.officeStatus.includes("CHUA KICH HOAT");
+                              const rowCost = (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
+                              
+                              if (needWin || needOffice) {
+                                return (
+                                  <div>
+                                    <span className="font-semibold text-red-600">Có mua</span>
+                                    <p className="text-[10px] text-slate-500 mt-0.5">
+                                      {rowCost.toLocaleString("vi-VN")} đ
+                                    </p>
+                                  </div>
+                                );
+                              }
+                              return <span className="text-slate-500 font-medium">Không</span>;
+                            })()}
                           </TableCell>
                           <TableCell className="text-[11px] text-slate-600 font-medium">
                             {row.checkDate || "-"}
@@ -1401,11 +1429,31 @@ export default function LicenseManagement() {
               </Card>
             </div>
             
-            <div className="bg-slate-50 border rounded-xl p-4 text-xs text-slate-600 space-y-1">
-              <p className="font-bold text-slate-800">Quy định tính toán chi phí (ước tính):</p>
-              <p>- Giá một bản quyền Windows Pro nâng cấp chính hãng: <strong>3.000.000 VNĐ</strong>.</p>
-              <p>- Giá một bản quyền Office (Microsoft 365 Business / Office Home & Business): <strong>3.000.000 VNĐ</strong>.</p>
-              <p>- Chi phí được cộng dồn khi máy có hệ điều hành Windows hoặc ứng dụng Office được xác định là Vi phạm (Crack) hoặc Chưa kích hoạt.</p>
+            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 text-xs text-slate-600 space-y-3">
+              <p className="font-bold text-slate-800 text-sm">Cấu hình Đơn giá Bản quyền (Ước tính):</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="font-medium text-slate-700">Đơn giá Windows Pro nâng cấp (VNĐ):</label>
+                  <Input
+                    type="number"
+                    value={winPrice}
+                    onChange={(e) => setWinPrice(parseInt(e.target.value) || 0)}
+                    className="h-8 text-xs font-semibold bg-white border-slate-200"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-medium text-slate-700">Đơn giá Office (Microsoft 365 / Retail) (VNĐ):</label>
+                  <Input
+                    type="number"
+                    value={officePrice}
+                    onChange={(e) => setOfficePrice(parseInt(e.target.value) || 0)}
+                    className="h-8 text-xs font-semibold bg-white border-slate-200"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-500 italic mt-2">
+                * Chi phí trên Dashboard, danh sách kiểm tra và Tờ trình in ấn đề xuất A4 sẽ tự động tính toán lại theo đơn giá cấu hình này.
+              </p>
             </div>
           </TabsContent>
 
@@ -1900,20 +1948,31 @@ export default function LicenseManagement() {
             </thead>
             <tbody>
               {data
-                .filter((r) => !r.user.startsWith("(Ví dụ)") && (r.needsPurchase === "Co" || r.needsPurchase === "Có"))
-                .map((row, idx) => (
-                  <tr key={idx}>
-                    <td className="border border-black p-1.5 text-center">{idx + 1}</td>
-                    <td className="border border-black p-1.5 font-semibold">{row.user}</td>
-                    <td className="border border-black p-1.5">{row.department}</td>
-                    <td className="border border-black p-1.5 font-mono">{row.hostname}</td>
-                    <td className="border border-black p-1.5">{row.winStatus}</td>
-                    <td className="border border-black p-1.5">{row.officeStatus}</td>
-                    <td className="border border-black p-1.5 text-right font-medium">
-                      {row.estimatedCost.toLocaleString("vi-VN")} đ
-                    </td>
-                  </tr>
-                ))}
+                .filter((r) => {
+                  if (r.user.startsWith("(Ví dụ)")) return false;
+                  const needWin = r.winStatus.includes("CRACK") || r.winStatus.includes("VI PHAM") || r.winStatus.includes("CHUA KICH HOAT");
+                  const needOffice = r.officeStatus.includes("CRACK") || r.officeStatus.includes("VI PHAM") || r.officeStatus.includes("CHUA KICH HOAT");
+                  return needWin || needOffice;
+                })
+                .map((row, idx) => {
+                  const needWin = row.winStatus.includes("CRACK") || row.winStatus.includes("VI PHAM") || row.winStatus.includes("CHUA KICH HOAT");
+                  const needOffice = row.officeStatus.includes("CRACK") || row.officeStatus.includes("VI PHAM") || row.officeStatus.includes("CHUA KICH HOAT");
+                  const rowCost = (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
+                  
+                  return (
+                    <tr key={idx}>
+                      <td className="border border-black p-1.5 text-center">{idx + 1}</td>
+                      <td className="border border-black p-1.5 font-semibold">{row.user}</td>
+                      <td className="border border-black p-1.5">{row.department}</td>
+                      <td className="border border-black p-1.5 font-mono">{row.hostname}</td>
+                      <td className="border border-black p-1.5">{row.winStatus}</td>
+                      <td className="border border-black p-1.5">{row.officeStatus}</td>
+                      <td className="border border-black p-1.5 text-right font-medium">
+                        {rowCost.toLocaleString("vi-VN")} đ
+                      </td>
+                    </tr>
+                  );
+                })}
               <tr className="font-bold bg-slate-50">
                 <td colSpan={6} className="border border-black p-1.5 text-right uppercase">Tổng cộng chi phí đề xuất:</td>
                 <td className="border border-black p-1.5 text-right text-red-600">
