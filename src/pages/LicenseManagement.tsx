@@ -1036,11 +1036,10 @@ export default function LicenseManagement() {
 
       const asset = assets[0];
 
-      // Xử lý ghi chú bản quyền an toàn, bảo toàn ghi chú cũ
+      // Xử lý ghi chú bản quyền an toàn, bảo toàn ghi chú cũ bằng cách nối chuỗi thêm
       const oldNotes = asset.notes || "";
-      const cleanNotes = oldNotes.replace(/\[Bản quyền IT - Cập nhật [\d/]+\][^]*?(\n|---|$)/g, "").trim();
       const auditTag = `[Bản quyền IT - Cập nhật ${new Date().toLocaleDateString("vi-VN")}] Windows: ${record.winStatus} (Key: ${record.winKey || "Không rõ"}) | Office: ${record.officeStatus} (Key: ${record.officeKey || "Không rõ"})`;
-      const finalNotes = cleanNotes ? `${auditTag}\n---\n${cleanNotes}` : auditTag;
+      const finalNotes = oldNotes.trim() ? `${auditTag}\n---\n${oldNotes.trim()}` : auditTag;
 
       const updatePayload: any = {
         hostname: record.hostname,
