@@ -168,6 +168,7 @@ export default function LicenseManagement() {
   const [editForm, setEditForm] = useState<LicenseRecord | null>(null);
   const [showWinKey, setShowWinKey] = useState(false);
   const [showOfficeKey, setShowOfficeKey] = useState(false);
+  const [isEditUserPopoverOpen, setIsEditUserPopoverOpen] = useState(false);
 
   useEffect(() => {
     if (editingRecord) {
@@ -2457,45 +2458,70 @@ export default function LicenseManagement() {
                   
                   <div className="space-y-1">
                     <Label className="text-slate-600">Người sử dụng:</Label>
-                    <Select
-                      value={data.some(emp => emp.user === editForm.user) ? editForm.user : "manual"}
-                      onValueChange={(val) => {
-                        if (val === "manual") {
-                          setEditForm({ ...editForm, user: "", department: "" });
-                        } else {
-                          const emp = data.find(r => r.user === val);
-                          if (emp) {
-                            setEditForm({
-                              ...editForm,
-                              user: emp.user,
-                              department: emp.department
-                            });
-                          }
-                        }
-                      }}
-                    >
-                      <SelectTrigger className="h-8 text-xs bg-white">
-                        <SelectValue placeholder="Chọn nhân sự..." />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-60 overflow-y-auto">
-                        <SelectItem value="manual" className="text-xs font-semibold text-blue-600">
-                          + Nhập nhân sự mới (chưa có trong danh sách)
-                        </SelectItem>
-                        {Array.from(new Set(data.map(r => r.user)))
-                          .filter(user => !user.startsWith("(Ví dụ)"))
-                          .map((user) => {
-                            const emp = data.find(r => r.user === user);
-                            return (
-                              <SelectItem key={user} value={user} className="text-xs">
-                                {user} ({emp?.department || "Chưa phân phòng"})
-                              </SelectItem>
-                            );
-                          })}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={isEditUserPopoverOpen} onOpenChange={setIsEditUserPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={isEditUserPopoverOpen}
+                          className="w-full justify-between text-xs h-8 bg-white font-normal border-slate-200"
+                        >
+                          {editForm.user
+                            ? searchableEmployees.find((emp) => emp.user.toLowerCase() === editForm.user.toLowerCase())?.user || editForm.user
+                            : "Tìm kiếm và chọn nhân sự..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[300px] p-0" align="start" style={{ fontFamily: "var(--theme-font-family, inherit)" }}>
+                        <Command className="border border-slate-200">
+                          <CommandInput placeholder="Gõ tên nhân viên để tìm kiếm..." className="h-8 text-xs border-none focus:ring-0" />
+                          <CommandList className="max-h-60 overflow-y-auto">
+                            <CommandEmpty className="text-xs p-2 text-slate-500 text-center">Không tìm thấy nhân viên.</CommandEmpty>
+                            <CommandGroup>
+                              <CommandItem
+                                value="manual-input-new-user"
+                                onSelect={() => {
+                                  setEditForm({ ...editForm, user: "", department: "" });
+                                  setIsEditUserPopoverOpen(false);
+                                }}
+                                className="text-xs text-blue-600 font-semibold cursor-pointer"
+                              >
+                                + Nhập nhân sự mới (chưa có trong danh sách)
+                              </CommandItem>
+                              {searchableEmployees.map((emp) => (
+                                <CommandItem
+                                  key={emp.user}
+                                  value={emp.user}
+                                  onSelect={(currentValue) => {
+                                    const target = searchableEmployees.find(e => e.user.toLowerCase() === currentValue.toLowerCase());
+                                    const selectedVal = target ? target.user : currentValue;
+                                    const matched = data.find(r => r.user.toLowerCase() === selectedVal.toLowerCase());
+                                    
+                                    setEditForm({
+                                      ...editForm,
+                                      user: selectedVal,
+                                      department: target?.department || matched?.department || editForm.department || ""
+                                    });
+                                    setIsEditUserPopoverOpen(false);
+                                  }}
+                                  className="text-xs cursor-pointer flex justify-between items-center"
+                                >
+                                  <span>
+                                    {emp.user} <span className="text-slate-400">({emp.department || "Chưa phân phòng"})</span>
+                                  </span>
+                                  {editForm.user.toLowerCase() === emp.user.toLowerCase() && (
+                                    <Check className="h-3.5 w-3.5 text-slate-900" />
+                                  )}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                   </div>
 
-                  {(!data.some(emp => emp.user === editForm.user) || editForm.user === "") && (
+                  {(!searchableEmployees.some(emp => emp.user.toLowerCase() === editForm.user.toLowerCase()) || editForm.user === "") && (
                     <div className="space-y-1 mt-2">
                       <Label className="text-slate-600 font-medium text-blue-600">Nhập tên nhân sự mới:</Label>
                       <Input

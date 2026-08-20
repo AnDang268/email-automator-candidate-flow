@@ -59,3 +59,5 @@ Always apply the following layout, space optimization, and design standards when
     border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.5) !important;
   }
   ```
+
+- **Searchable Combobox for Dynamic Lists**: **Luôn luôn** sử dụng bộ chọn hỗ trợ tìm kiếm (`Popover` + `Command` / Combobox) đối với tất cả các trường chọn liên kết dữ liệu động hoặc có số lượng bản ghi dài (như Danh sách nhân viên, Danh sách máy tính, Phòng ban) thay vì dùng `<Select>` tĩnh của Shadcn. Điều này giúp IT có thể gõ tìm nhanh họ tên/email/phòng ban của nhân viên trên mọi form/dialog.
