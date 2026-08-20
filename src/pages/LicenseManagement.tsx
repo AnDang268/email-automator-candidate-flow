@@ -1024,7 +1024,7 @@ export default function LicenseManagement() {
 
       const { data: assets, error: assetError } = await supabase
         .from("assets")
-        .select("id, asset_code, serial_number, hostname")
+        .select("id, asset_code, serial_number, hostname, notes")
         .eq("asset_type", "hardware")
         .or(`assigned_to_user_id.eq.${userId},employee_id.eq.${userId}`)
         .limit(1);
@@ -1036,8 +1036,15 @@ export default function LicenseManagement() {
 
       const asset = assets[0];
 
+      // Xử lý ghi chú bản quyền an toàn, bảo toàn ghi chú cũ
+      const oldNotes = asset.notes || "";
+      const cleanNotes = oldNotes.replace(/\[Bản quyền IT - Cập nhật [\d/]+\][^]*?(\n|---|$)/g, "").trim();
+      const auditTag = `[Bản quyền IT - Cập nhật ${new Date().toLocaleDateString("vi-VN")}] Windows: ${record.winStatus} (Key: ${record.winKey || "Không rõ"}) | Office: ${record.officeStatus} (Key: ${record.officeKey || "Không rõ"})`;
+      const finalNotes = cleanNotes ? `${auditTag}\n---\n${cleanNotes}` : auditTag;
+
       const updatePayload: any = {
         hostname: record.hostname,
+        notes: finalNotes,
         updated_at: new Date().toISOString()
       };
 
