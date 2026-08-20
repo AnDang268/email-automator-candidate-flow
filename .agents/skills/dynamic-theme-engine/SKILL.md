@@ -392,3 +392,14 @@ Khi áp dụng hệ thống dynamic styling này vào một dự án mới, hãy
    }
    ```
 4. **Bọc Layout Component**: Sử dụng hook `useEffect` lắng nghe sự kiện `"bod-theme-changed"` (hoặc đổi tên sự kiện theo tên dự án mới) tại layout cao nhất của trang để tất cả các page-child đều tự động cập nhật style mà không bị gián đoạn.
+5. **Đồng bộ Bo góc các Form Controls (Defensive Rounded Borders)**:
+   Để tránh việc lệch bo góc giữa các `Input` thông thường và các `SelectTrigger` (thẻ `button` trong Shadcn) gây mất thẩm mỹ trên cùng một form, luôn chèn rule CSS đồng bộ này vào file CSS toàn cục:
+   ```css
+   .bod-report-theme-root input,
+   .bod-report-theme-root select,
+   .bod-report-theme-root textarea,
+   .bod-report-theme-root button[role="combobox"],
+   .bod-report-theme-root button[aria-haspopup="listbox"] {
+     border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.5) !important;
+   }
+   ```

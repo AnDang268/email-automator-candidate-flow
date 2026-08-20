@@ -662,6 +662,15 @@ All colors MUST be HSL.
   border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.25) !important;
 }
 
+/* Đồng bộ border-radius cho tất cả các form controls (input, select, textarea, select-trigger button) */
+.bod-report-theme-root input,
+.bod-report-theme-root select,
+.bod-report-theme-root textarea,
+.bod-report-theme-root button[role="combobox"],
+.bod-report-theme-root button[aria-haspopup="listbox"] {
+  border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.5) !important;
+}
+
 /* Button overrides */
 .bod-report-theme-root
   button:not(.header-action-button):not(.rounded-full):not([role="switch"]):not(

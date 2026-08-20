@@ -44,3 +44,18 @@ Always apply the following layout, space optimization, and design standards when
   - Tables: `theme.sizes.tableHeader` and `theme.sizes.tableCell`
   - Footnotes & Meta information: `theme.sizes.footer` and `theme.sizes.small`
 - For MS Word export via HTML blob, always embed the Google Fonts link tag (`theme.fontLink`) into the HTML `<head>` block so the document correctly renders Montserrat on client systems without the font pre-installed.
+
+## 6. Uniform Form Controls Border-Radius (Đồng bộ Bo góc Form)
+
+- **Always** ensure that all form input elements (such as `Input`, `Textarea`, `SelectTrigger` / `<button role="combobox">`, and Combobox buttons) share the **exact same border-radius** on any given form or dialog.
+- Avoid situations where buttons (like Select triggers) are highly rounded (e.g., `rounded-xl` or `rounded-full`) while adjacent text inputs are sharp (e.g., `rounded-md`).
+- To enforce this globally, use standard unified CSS selectors under the theme root container:
+  ```css
+  .bod-report-theme-root input,
+  .bod-report-theme-root select,
+  .bod-report-theme-root textarea,
+  .bod-report-theme-root button[role="combobox"],
+  .bod-report-theme-root button[aria-haspopup="listbox"] {
+    border-radius: calc(var(--theme-border-radius, 0.75rem) * 0.5) !important;
+  }
+  ```
