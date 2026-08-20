@@ -68,6 +68,7 @@ import {
   Printer,
   Trash2,
   Edit,
+  Plus,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
@@ -129,6 +130,7 @@ export default function LicenseManagement() {
 
   // Dialog chỉnh sửa trực tiếp từng dòng
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isCreateMode, setIsCreateMode] = useState(false);
   const [editingRecord, setEditingRecord] = useState<LicenseRecord | null>(null);
   const [editForm, setEditForm] = useState<LicenseRecord | null>(null);
 
@@ -850,24 +852,130 @@ export default function LicenseManagement() {
 
   const handleSaveEdit = (updatedRecord: LicenseRecord) => {
     setData((prev) => {
-      const idx = prev.findIndex(r => r.user === editingRecord?.user && r.hostname === editingRecord?.hostname);
-      if (idx === -1) {
-        const sttIdx = prev.findIndex(r => r.stt === editingRecord?.stt && editingRecord?.stt !== null);
-        if (sttIdx === -1) return prev;
+      if (isCreateMode) {
+        // Chế độ thêm mới dòng bản ghi
+        const newIdx = prev.findIndex(r => r.user === updatedRecord.user);
+        if (newIdx !== -1 && prev[newIdx].winStatus === "Chưa kiểm tra" && prev[newIdx].checkDate === "") {
+          // Nếu nhân sự này đã tồn tại trong danh sách gốc nhưng chưa có máy,
+          // cập nhật trực tiếp vào dòng của họ thay vì tạo dòng mới
+          const updated = [...prev];
+          updated[newIdx] = {
+            ...prev[newIdx],
+            ...updatedRecord,
+            stt: prev[newIdx].stt // Giữ nguyên STT chính
+          };
+          return updated;
+        } else {
+          // Thêm mới dòng phụ
+          return [...prev, updatedRecord];
+        }
+      }
+
+      // Chế độ chỉnh sửa dòng bản ghi hiện có
+      const isUserChanged = updatedRecord.user !== editingRecord?.user;
+
+      if (isUserChanged && editingRecord) {
+        let updated = [...prev];
+
+        // 1. Tìm index dòng cũ
+        const oldIdx = updated.findIndex(r => r.user === editingRecord.user && r.hostname === editingRecord.hostname);
+        
+        // 2. Tìm index nhân sự mới được chọn
+        const newIdx = updated.findIndex(r => r.user === updatedRecord.user);
+
+        if (newIdx !== -1) {
+          // Gán toàn bộ thông tin máy sang nhân sự mới
+          const newEmpRecord = updated[newIdx];
+          updated[newIdx] = {
+            ...newEmpRecord,
+            hostname: updatedRecord.hostname,
+            deviceType: updatedRecord.deviceType,
+            windows: updatedRecord.windows,
+            winVersion: updatedRecord.winVersion,
+            winStatus: updatedRecord.winStatus,
+            winKey: updatedRecord.winKey,
+            officeInstalled: updatedRecord.officeInstalled,
+            officeVersion: updatedRecord.officeVersion,
+            officeStatus: updatedRecord.officeStatus,
+            officeKey: updatedRecord.officeKey,
+            checkDate: updatedRecord.checkDate,
+            checker: updatedRecord.checker,
+            needsPurchase: updatedRecord.needsPurchase,
+            estimatedCost: updatedRecord.estimatedCost,
+            notes: updatedRecord.notes,
+            ram: updatedRecord.ram,
+            cpu: updatedRecord.cpu,
+            disk: updatedRecord.disk,
+            gpu: updatedRecord.gpu,
+            model: updatedRecord.model,
+            serialNumber: updatedRecord.serialNumber,
+            windowsChannel: updatedRecord.windowsChannel,
+            officeChannel: updatedRecord.officeChannel,
+            oemKeyInFirmware: updatedRecord.oemKeyInFirmware,
+            reinstallVerification: updatedRecord.reinstallVerification,
+            crackTools: updatedRecord.crackTools,
+            suspiciousTasks: updatedRecord.suspiciousTasks,
+          };
+        } else {
+          // Nếu nhân sự mới không tìm thấy, push dòng mới
+          updated.push(updatedRecord);
+        }
+
+        // 3. Giải phóng dòng cũ
+        if (oldIdx !== -1) {
+          const oldRecord = updated[oldIdx];
+          if (oldRecord.stt === null) {
+            // Nếu dòng cũ là dòng phụ (clone), xóa hoàn toàn dòng này khỏi bảng
+            updated = updated.filter((_, i) => i !== oldIdx);
+          } else {
+            // Nếu dòng cũ là dòng chính gốc, reset máy về trống
+            updated[oldIdx] = {
+              ...oldRecord,
+              hostname: "",
+              deviceType: "",
+              windows: "",
+              winVersion: "",
+              winStatus: "Chưa kiểm tra",
+              winKey: "",
+              officeInstalled: "",
+              officeVersion: "",
+              officeStatus: "Chưa kiểm tra",
+              officeKey: "",
+              checkDate: "",
+              checker: "",
+              needsPurchase: "",
+              estimatedCost: 0,
+              notes: "",
+              ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
+            };
+          }
+        }
+
+        return updated;
+      } else {
+        // Không đổi nhân sự -> cập nhật bình thường trên dòng đó
+        const idx = prev.findIndex(r => r.user === editingRecord?.user && r.hostname === editingRecord?.hostname);
+        if (idx === -1) {
+          const sttIdx = prev.findIndex(r => r.stt === editingRecord?.stt && editingRecord?.stt !== null);
+          if (sttIdx === -1) return prev;
+          const updated = [...prev];
+          updated[sttIdx] = updatedRecord;
+          return updated;
+        }
         const updated = [...prev];
-        updated[sttIdx] = updatedRecord;
+        updated[idx] = updatedRecord;
         return updated;
       }
-      const updated = [...prev];
-      updated[idx] = updatedRecord;
-      return updated;
     });
 
     setIsEditOpen(false);
     setEditingRecord(null);
+    setIsCreateMode(false);
     toast({
-      title: "Cập nhật thành công!",
-      description: `Đã cập nhật thông tin máy tính của nhân viên ${updatedRecord.user}.`,
+      title: isCreateMode ? "Thêm mới thành công!" : "Cập nhật thành công!",
+      description: isCreateMode 
+        ? `Đã thêm mới máy tính cho nhân viên ${updatedRecord.user}.`
+        : `Đã cập nhật thông tin máy tính của nhân viên ${updatedRecord.user}.`,
     });
   };
 
@@ -1086,6 +1194,41 @@ export default function LicenseManagement() {
                 >
                   <Printer className="w-3.5 h-3.5 mr-1" />
                   In đề xuất
+                </Button>
+
+                <Button
+                  onClick={() => {
+                    const emptyRecord: LicenseRecord = {
+                      stt: null,
+                      hostname: "",
+                      deviceType: "Laptop",
+                      user: "",
+                      department: "",
+                      windows: "",
+                      winVersion: "",
+                      winStatus: "Chưa kiểm tra",
+                      winKey: "",
+                      officeInstalled: "",
+                      officeVersion: "",
+                      officeStatus: "Chưa kiểm tra",
+                      officeKey: "",
+                      checkDate: new Date().toISOString().split("T")[0],
+                      checker: "IT Admin (Thêm thủ công)",
+                      needsPurchase: "",
+                      estimatedCost: 0,
+                      notes: "",
+                      ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", oemKeyInFirmware: "", reinstallVerification: "", crackTools: "", suspiciousTasks: ""
+                    };
+                    setEditingRecord(emptyRecord);
+                    setIsCreateMode(true);
+                    setIsEditOpen(true);
+                  }}
+                  variant="default"
+                  size="sm"
+                  className="h-8 text-xs font-medium bg-slate-900 hover:bg-slate-800 text-white"
+                >
+                  <Plus className="w-3.5 h-3.5 mr-1" />
+                  Thêm dòng mới
                 </Button>
 
                 <Button
@@ -1960,12 +2103,55 @@ export default function LicenseManagement() {
                   
                   <div className="space-y-1">
                     <Label className="text-slate-600">Người sử dụng:</Label>
-                    <Input
-                      value={editForm.user}
-                      onChange={(e) => setEditForm({ ...editForm, user: e.target.value })}
-                      className="h-8 text-xs bg-white"
-                    />
+                    <Select
+                      value={data.some(emp => emp.user === editForm.user) ? editForm.user : "manual"}
+                      onValueChange={(val) => {
+                        if (val === "manual") {
+                          setEditForm({ ...editForm, user: "", department: "" });
+                        } else {
+                          const emp = data.find(r => r.user === val);
+                          if (emp) {
+                            setEditForm({
+                              ...editForm,
+                              user: emp.user,
+                              department: emp.department
+                            });
+                          }
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="h-8 text-xs bg-white">
+                        <SelectValue placeholder="Chọn nhân sự..." />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-60 overflow-y-auto">
+                        <SelectItem value="manual" className="text-xs font-semibold text-blue-600">
+                          + Nhập nhân sự mới (chưa có trong danh sách)
+                        </SelectItem>
+                        {Array.from(new Set(data.map(r => r.user)))
+                          .filter(user => !user.startsWith("(Ví dụ)"))
+                          .map((user) => {
+                            const emp = data.find(r => r.user === user);
+                            return (
+                              <SelectItem key={user} value={user} className="text-xs">
+                                {user} ({emp?.department || "Chưa phân phòng"})
+                              </SelectItem>
+                            );
+                          })}
+                      </SelectContent>
+                    </Select>
                   </div>
+
+                  {(!data.some(emp => emp.user === editForm.user) || editForm.user === "") && (
+                    <div className="space-y-1 mt-2">
+                      <Label className="text-slate-600 font-medium text-blue-600">Nhập tên nhân sự mới:</Label>
+                      <Input
+                        value={editForm.user}
+                        onChange={(e) => setEditForm({ ...editForm, user: e.target.value })}
+                        placeholder="Nhập họ và tên nhân viên..."
+                        className="h-8 text-xs bg-white border-blue-200 focus-visible:ring-blue-400"
+                      />
+                    </div>
+                  )}
 
                   <div className="space-y-1">
                     <Label className="text-slate-600">Phòng ban:</Label>
