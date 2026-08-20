@@ -122,6 +122,9 @@ export default function LicenseManagement() {
   const [pendingCsvType, setPendingCsvType] = useState<"result" | "tech" | null>(null);
   const [mappingUserTarget, setMappingUserTarget] = useState<string>("");
 
+  // Hàng đợi map thủ công khi import hàng loạt
+  const [manualImportQueue, setManualImportQueue] = useState<Array<{ type: "result" | "tech"; data: Record<string, string>; fileName: string }>>([]);
+
   // Copy command helpers
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
@@ -351,89 +354,159 @@ export default function LicenseManagement() {
     setTimeout(() => setCopiedIndex(null), 2000);
   };
 
-  // Nhập file CSV và Auto-Detect loại file
-  const handleAutoImportCsv = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Nhập file CSV và Auto-Detect loại file (Hỗ trợ nhập hàng loạt file)
+  const handleAutoImportCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const text = event.target?.result as string;
-        if (!text) return;
+    const fileArray = Array.from(files);
+    const parsedFiles: Array<{ type: "result" | "tech"; data: Record<string, string>; fileName: string }> = [];
 
-        // Tách các dòng của CSV
-        const lines = text.split("\n").map(line => {
-          // Xử lý dấu phẩy nằm trong ngoặc kép
-          const matches = line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
-          return matches.map((m) => m.replace(/^"|"$/g, "").trim());
-        }).filter(line => line.length > 0);
+    // Đọc bất đồng bộ tất cả các file
+    const readPromises = fileArray.map((file) => {
+      return new Promise<void>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const text = event.target?.result as string;
+            if (!text) {
+              resolve();
+              return;
+            }
 
-        if (lines.length < 2) {
-          toast({
-            title: "Lỗi cấu trúc file CSV",
-            description: "File phải chứa ít nhất 1 dòng header và 1 dòng dữ liệu.",
-            variant: "destructive",
-          });
-          return;
-        }
+            // Tách các dòng của CSV
+            const lines = text.split("\n").map(line => {
+              const matches = line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+              return matches.map((m) => m.replace(/^"|"$/g, "").trim());
+            }).filter(line => line.length > 0);
 
-        const headers = lines[0];
-        const values = lines[1];
+            if (lines.length >= 2) {
+              const headers = lines[0];
+              const values = lines[1];
+              const csvMap: Record<string, string> = {};
+              headers.forEach((h, index) => {
+                csvMap[h] = values[index] || "";
+              });
 
-        // Tạo map
-        const csvMap: Record<string, string> = {};
-        headers.forEach((h, index) => {
-          csvMap[h] = values[index] || "";
-        });
+              let isResultFile = headers.includes("Trạng thái bản quyền Windows") || headers.includes("Người sử dụng");
+              let isTechFile = headers.includes("OEM Key co trong firmware") || headers.includes("Windows Channel");
 
-        // 1. Phát hiện loại file dựa trên Header
-        let isResultFile = headers.includes("Trạng thái bản quyền Windows") || headers.includes("Người sử dụng");
-        let isTechFile = headers.includes("OEM Key co trong firmware") || headers.includes("Windows Channel");
+              if (isResultFile) {
+                parsedFiles.push({ type: "result", data: csvMap, fileName: file.name });
+              } else if (isTechFile) {
+                parsedFiles.push({ type: "tech", data: csvMap, fileName: file.name });
+              }
+            }
+          } catch (err) {
+            console.error("Lỗi đọc file:", file.name, err);
+          }
+          resolve();
+        };
+        reader.readAsText(file, "UTF-8");
+      });
+    });
 
-        if (isResultFile) {
-          processResultImport(csvMap);
-        } else if (isTechFile) {
-          processTechImport(csvMap);
-        } else {
-          toast({
-            title: "Không nhận diện được loại file CSV",
-            description: "Header của file không khớp định dạng của script. Hãy tải lại script bản mới nhất.",
-            variant: "destructive",
-          });
-        }
+    await Promise.all(readPromises);
 
-      } catch (err) {
-        toast({
-          title: "Lỗi parse file CSV",
-          description: "Có lỗi xảy ra khi đọc tệp. Vui lòng kiểm tra lại.",
-          variant: "destructive",
-        });
-      }
-    };
-    reader.readAsText(file, "UTF-8");
-    e.target.value = ""; // Reset input
-  };
-
-  // Xử lý Import tệp Kết quả Bản quyền (18 cột)
-  const processResultImport = (csvData: Record<string, any>) => {
-    const hostname = csvData["Tên máy (Hostname)"] || "";
-    
-    // Tìm nhân viên khớp hostname
-    const matchedIdx = data.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && hostname !== "");
-    
-    if (matchedIdx === -1) {
-      // Nếu không khớp Hostname tự động, lưu tạm và hiển thị Dialog map thủ công
-      setPendingCsvData(csvData);
-      setPendingCsvType("result");
-      setIsManualMappingOpen(true);
+    if (parsedFiles.length === 0) {
+      toast({
+        title: "Không có file hợp lệ",
+        description: "Các file tải lên không đúng cấu trúc kết quả bản quyền hoặc kỹ thuật.",
+        variant: "destructive",
+      });
+      e.target.value = "";
       return;
     }
 
-    updateEmployeeResultData(matchedIdx, csvData);
+    // Xử lý import hàng loạt
+    let currentData = [...data];
+    const unmapped: Array<{ type: "result" | "tech"; data: Record<string, string>; fileName: string }> = [];
+    let successCount = 0;
+
+    parsedFiles.forEach((item) => {
+      if (item.type === "result") {
+        const hostname = item.data["Tên máy (Hostname)"] || "";
+        const matchedIdx = currentData.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && hostname !== "");
+        if (matchedIdx !== -1) {
+          const record = currentData[matchedIdx];
+          currentData[matchedIdx] = {
+            ...record,
+            hostname: item.data["Tên máy (Hostname)"] || record.hostname,
+            deviceType: item.data["Loại thiết bị"] || record.deviceType || "Laptop",
+            windows: item.data["Hệ điều hành (Windows)"] || record.windows,
+            winVersion: item.data["Phiên bản Windows"] || record.winVersion,
+            winStatus: item.data["Trạng thái bản quyền Windows"] || record.winStatus,
+            winKey: item.data["Product Key Windows (nếu có)"] || record.winKey,
+            officeInstalled: item.data["Office đã cài"] || record.officeInstalled,
+            officeVersion: item.data["Phiên bản Office"] || record.officeVersion,
+            officeStatus: item.data["Trạng thái bản quyền Office"] || record.officeStatus,
+            officeKey: item.data["Product Key Office (nếu có)"] || record.officeKey,
+            checkDate: item.data["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
+            checker: item.data["Người kiểm tra"] || "Hệ thống (Import CSV)",
+            needsPurchase: item.data["Cần mua bản quyền?"] || record.needsPurchase,
+            estimatedCost: parseFloat(item.data["Ước tính chi phí (VNĐ)"]) || 0,
+            notes: item.data["Ghi chú"] || record.notes,
+          };
+          successCount++;
+        } else {
+          unmapped.push(item);
+        }
+      } else if (item.type === "tech") {
+        const hostname = item.data["Hostname"] || "";
+        const matchedIdx = currentData.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && hostname !== "");
+        if (matchedIdx !== -1) {
+          const record = currentData[matchedIdx];
+          currentData[matchedIdx] = {
+            ...record,
+            hostname: item.data["Hostname"] || record.hostname,
+            model: item.data["Model"] || record.model,
+            serialNumber: item.data["Serial Number"] || record.serialNumber,
+            cpu: item.data["CPU"] || record.cpu,
+            ram: item.data["RAM GB"] ? `${item.data["RAM GB"]} GB` : record.ram,
+            disk: item.data["O dia"] || record.disk,
+            gpu: item.data["GPU"] || record.gpu,
+            winVersion: item.data["Windows Build"] || record.winVersion,
+            windowsChannel: item.data["Windows Channel"] || record.windowsChannel,
+            officeChannel: item.data["Office Channel"] || record.officeChannel,
+            oemKeyInFirmware: item.data["OEM Key co trong firmware"] || record.oemKeyInFirmware,
+            reinstallVerification: item.data["Doi chieu OEM key vs Windows dang chay"] || record.reinstallVerification,
+            crackTools: item.data["Cong cu crack phat hien (chi tiet)"] || record.crackTools,
+            suspiciousTasks: item.data["Scheduled Task nghi ngo (chi tiet)"] || record.suspiciousTasks,
+          };
+          successCount++;
+        } else {
+          unmapped.push(item);
+        }
+      }
+    });
+
+    setData(currentData);
+
+    if (successCount > 0) {
+      toast({
+        title: `Đã tự động nhập ${successCount} tệp!`,
+        description: `Cập nhật thành công thông tin khớp Hostname của ${successCount} tệp CSV.`,
+      });
+    }
+
+    if (unmapped.length > 0) {
+      // Bắt đầu quy trình gán thủ công từ hàng đợi
+      const first = unmapped[0];
+      setPendingCsvData(first.data);
+      setPendingCsvType(first.type);
+      setManualImportQueue(unmapped.slice(1));
+      setIsManualMappingOpen(true);
+    } else if (successCount > 0) {
+      toast({
+        title: "Hoàn tất nhập dữ liệu",
+        description: `Tất cả ${parsedFiles.length} file CSV đã được nhập thành công.`,
+      });
+    }
+
+    e.target.value = ""; // Reset input
   };
 
-  // Cập nhật thực tế kết quả bản quyền vào mảng
+  // Cập nhật thực tế kết quả bản quyền vào mảng (dành cho các tác vụ đơn lẻ)
   const updateEmployeeResultData = (index: number, csvData: Record<string, any>) => {
     setData((prev) => {
       const updated = [...prev];
@@ -467,24 +540,7 @@ export default function LicenseManagement() {
     });
   };
 
-  // Xử lý Import tệp Chi tiết Kỹ thuật
-  const processTechImport = (csvData: Record<string, any>) => {
-    const hostname = csvData["Hostname"] || "";
-    
-    // Tìm nhân viên khớp hostname
-    const matchedIdx = data.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && hostname !== "");
-    
-    if (matchedIdx === -1) {
-      setPendingCsvData(csvData);
-      setPendingCsvType("tech");
-      setIsManualMappingOpen(true);
-      return;
-    }
-
-    updateEmployeeTechData(matchedIdx, csvData);
-  };
-
-  // Cập nhật thực tế chi tiết kỹ thuật vào mảng
+  // Cập nhật thực tế chi tiết kỹ thuật vào mảng (dành cho các tác vụ đơn lẻ)
   const updateEmployeeTechData = (index: number, csvData: Record<string, any>) => {
     setData((prev) => {
       const updated = [...prev];
@@ -517,7 +573,7 @@ export default function LicenseManagement() {
     });
   };
 
-  // Xác nhận Map thủ công
+  // Xác nhận Map thủ công & Xử lý hàng đợi
   const handleConfirmManualMapping = () => {
     if (!mappingUserTarget || !pendingCsvData) return;
     
@@ -530,10 +586,23 @@ export default function LicenseManagement() {
       updateEmployeeTechData(targetIdx, pendingCsvData);
     }
 
-    setIsManualMappingOpen(false);
-    setPendingCsvData(null);
-    setPendingCsvType(null);
     setMappingUserTarget("");
+
+    // Rút file tiếp theo từ hàng đợi
+    if (manualImportQueue.length > 0) {
+      const next = manualImportQueue[0];
+      setPendingCsvData(next.data);
+      setPendingCsvType(next.type);
+      setManualImportQueue(manualImportQueue.slice(1));
+    } else {
+      setIsManualMappingOpen(false);
+      setPendingCsvData(null);
+      setPendingCsvType(null);
+      toast({
+        title: "Hoàn tất nhập dữ liệu!",
+        description: "Tất cả các tệp tin đã được cập nhật thành công.",
+      });
+    }
   };
 
   // Xử lý dán dữ liệu thủ công
@@ -820,6 +889,7 @@ export default function LicenseManagement() {
                   <input
                     type="file"
                     accept=".csv"
+                    multiple
                     onChange={handleAutoImportCsv}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     title="Nhập file CSV kiểm tra từ máy con"
