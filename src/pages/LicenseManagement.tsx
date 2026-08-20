@@ -152,6 +152,7 @@ export default function LicenseManagement() {
   }, []);
   const [isCreateMode, setIsCreateMode] = useState(false);
   const [editingRecord, setEditingRecord] = useState<LicenseRecord | null>(null);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editForm, setEditForm] = useState<LicenseRecord | null>(null);
 
   useEffect(() => {
@@ -1029,15 +1030,9 @@ export default function LicenseManagement() {
 
         return updated;
       } else {
-        // Không đổi nhân sự -> cập nhật bình thường trên dòng đó
-        const idx = prev.findIndex(r => r.user === editingRecord?.user && r.hostname === editingRecord?.hostname);
-        if (idx === -1) {
-          const sttIdx = prev.findIndex(r => r.stt === editingRecord?.stt && editingRecord?.stt !== null);
-          if (sttIdx === -1) return prev;
-          const updated = [...prev];
-          updated[sttIdx] = updatedRecord;
-          return updated;
-        }
+        // Không đổi nhân sự -> cập nhật bình thường trên dòng đó thông qua editingIndex
+        const idx = editingIndex !== null ? editingIndex : prev.findIndex(r => r.user === editingRecord?.user && r.hostname === editingRecord?.hostname);
+        if (idx === -1) return prev;
         const updated = [...prev];
         updated[idx] = updatedRecord;
         return updated;
@@ -1046,6 +1041,7 @@ export default function LicenseManagement() {
 
     setIsEditOpen(false);
     setEditingRecord(null);
+    setEditingIndex(null); // Reset index
     setIsCreateMode(false);
     
     // Đồng bộ ngược specs phần cứng vào Supabase assets
@@ -1547,6 +1543,7 @@ export default function LicenseManagement() {
                                   <DropdownMenuItem
                                     onClick={() => {
                                       setEditingRecord(row);
+                                      setEditingIndex(data.indexOf(row));
                                       setIsEditOpen(true);
                                     }}
                                   >
@@ -1558,25 +1555,31 @@ export default function LicenseManagement() {
                                     className="text-amber-600 hover:text-amber-700 hover:bg-amber-50"
                                     onClick={() => {
                                       if (confirm(`Bạn có chắc chắn muốn xóa dữ liệu kiểm tra của máy ${row.hostname || "(chưa rõ)"} thuộc nhân viên ${row.user}?`)) {
-                                        setData(prev => prev.map(item => (item.user === row.user && item.hostname === row.hostname) ? {
-                                          ...item,
-                                          hostname: "",
-                                          deviceType: "",
-                                          windows: "",
-                                          winVersion: "",
-                                          winStatus: "Chưa kiểm tra",
-                                          winKey: "",
-                                          officeInstalled: "",
-                                          officeVersion: "",
-                                          officeStatus: "Chưa kiểm tra",
-                                          officeKey: "",
-                                          checkDate: "",
-                                          checker: "",
-                                          needsPurchase: "",
-                                          estimatedCost: 0,
-                                          notes: "",
-                                          ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
-                                        } : item));
+                                        setData(prev => {
+                                          const targetIdx = prev.indexOf(row);
+                                          if (targetIdx === -1) return prev;
+                                          const updated = [...prev];
+                                          updated[targetIdx] = {
+                                            ...updated[targetIdx],
+                                            hostname: "",
+                                            deviceType: "",
+                                            windows: "",
+                                            winVersion: "",
+                                            winStatus: "Chưa kiểm tra",
+                                            winKey: "",
+                                            officeInstalled: "",
+                                            officeVersion: "",
+                                            officeStatus: "Chưa kiểm tra",
+                                            officeKey: "",
+                                            checkDate: "",
+                                            checker: "",
+                                            needsPurchase: "",
+                                            estimatedCost: 0,
+                                            notes: "",
+                                            ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
+                                          };
+                                          return updated;
+                                        });
                                         toast({ title: "Đã xóa dữ liệu kiểm tra!" });
                                       }
                                     }}
@@ -1589,7 +1592,38 @@ export default function LicenseManagement() {
                                     className="text-red-600 hover:text-red-700 hover:bg-red-50 font-medium"
                                     onClick={() => {
                                       if (confirm(`Bạn có chắc chắn muốn xóa hoàn toàn dòng bản ghi máy ${row.hostname || "(chưa rõ)"} của nhân viên ${row.user} khỏi danh sách?`)) {
-                                        setData(prev => prev.filter(item => !(item.user === row.user && item.hostname === row.hostname)));
+                                        setData(prev => {
+                                          const targetIdx = prev.indexOf(row);
+                                          if (targetIdx === -1) return prev;
+                                          
+                                          // Nếu dòng phụ (stt === null) -> Xóa hẳn khỏi danh sách
+                                          // Nếu dòng chính (stt !== null) -> Reset thông tin máy về trống để giữ lại nhân viên gốc
+                                          if (row.stt === null) {
+                                            return prev.filter((_, idx) => idx !== targetIdx);
+                                          } else {
+                                            const updated = [...prev];
+                                            updated[targetIdx] = {
+                                              ...updated[targetIdx],
+                                              hostname: "",
+                                              deviceType: "",
+                                              windows: "",
+                                              winVersion: "",
+                                              winStatus: "Chưa kiểm tra",
+                                              winKey: "",
+                                              officeInstalled: "",
+                                              officeVersion: "",
+                                              officeStatus: "Chưa kiểm tra",
+                                              officeKey: "",
+                                              checkDate: "",
+                                              checker: "",
+                                              needsPurchase: "",
+                                              estimatedCost: 0,
+                                              notes: "",
+                                              ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
+                                            };
+                                            return updated;
+                                          }
+                                        });
                                         toast({ title: "Đã xóa dòng khỏi danh sách!" });
                                       }
                                     }}
