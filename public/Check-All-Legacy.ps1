@@ -1,4 +1,4 @@
-﻿<#
+<#
 ==============================================================================
  Check-All-Legacy.ps1
  Muc dich : Gop kiem tra BAN QUYEN Windows/Office + LAY CAU HINH MAY trong 1
@@ -230,7 +230,8 @@ $suspiciousTasks = @()
 if ($taskRaw) {
     $taskCsv = $taskRaw | ConvertFrom-Csv
     $suspiciousTasks = $taskCsv | Where-Object {
-        $_.TaskName -match "kms|activ" -or $_."Task To Run" -match "slmgr|ospp|kms|/act"
+        ($_.TaskName -match "kms|activ" -or $_."Task To Run" -match "slmgr|ospp|kms|/act") -and 
+        $_.TaskName -notmatch "^\\Microsoft\\Windows"
     } | Select-Object -Unique -Property TaskName
 }
 

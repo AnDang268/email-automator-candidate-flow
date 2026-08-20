@@ -660,6 +660,17 @@ export default function LicenseManagement() {
   // Cập nhật thực tế chi tiết kỹ thuật vào mảng (dành cho các tác vụ đơn lẻ)
   const updateEmployeeTechData = (index: number, csvData: Record<string, any>) => {
     const record = data[index];
+    const reinstallVer = csvData["Doi chieu OEM key vs Windows dang chay"] || record.reinstallVerification || "";
+    
+    // Tự động append cảnh báo vào notes nếu có nghi vấn cài lại lệch bản quyền OEM BIOS
+    let currentNotes = record.notes || "";
+    if (reinstallVer && (reinstallVer.includes("NGHI VAN") || reinstallVer.includes("BAT THUONG"))) {
+      const warningText = "[CẢNH BÁO IT]: Thiết bị có OEM Key đi kèm máy nhưng hiện tại được cài bản Windows khác hoặc kích hoạt lệch Key BIOS.";
+      if (!currentNotes.includes("[CẢNH BÁO IT]")) {
+        currentNotes = currentNotes ? `${warningText}\n${currentNotes}` : warningText;
+      }
+    }
+
     const updatedRecord = {
       ...record,
       hostname: csvData["Hostname"] || record.hostname,
@@ -673,9 +684,10 @@ export default function LicenseManagement() {
       windowsChannel: csvData["Windows Channel"] || record.windowsChannel,
       officeChannel: csvData["Office Channel"] || record.officeChannel,
       oemKeyInFirmware: csvData["OEM Key co trong firmware"] || record.oemKeyInFirmware,
-      reinstallVerification: csvData["Doi chieu OEM key vs Windows dang chay"] || record.reinstallVerification,
+      reinstallVerification: reinstallVer,
       crackTools: csvData["Cong cu crack phat hien (chi tiet)"] || record.crackTools,
       suspiciousTasks: csvData["Scheduled Task nghi ngo (chi tiet)"] || record.suspiciousTasks,
+      notes: currentNotes
     };
 
     setData((prev) => {
@@ -729,6 +741,12 @@ export default function LicenseManagement() {
           ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
         };
       } else {
+        const reinstallVer = pendingCsvData["Doi chieu OEM key vs Windows dang chay"] || "";
+        let warningNotes = "";
+        if (reinstallVer && (reinstallVer.includes("NGHI VAN") || reinstallVer.includes("BAT THUONG"))) {
+          warningNotes = "[CẢNH BÁO IT]: Thiết bị có OEM Key đi kèm máy nhưng hiện tại được cài bản Windows khác hoặc kích hoạt lệch Key BIOS.";
+        }
+
         newRecord = {
           ...record,
           stt: null,
@@ -743,10 +761,12 @@ export default function LicenseManagement() {
           windowsChannel: pendingCsvData["Windows Channel"] || "",
           officeChannel: pendingCsvData["Office Channel"] || "",
           oemKeyInFirmware: pendingCsvData["OEM Key co trong firmware"] || "",
-          reinstallVerification: pendingCsvData["Doi chieu OEM key vs Windows dang chay"] || "",
+          reinstallVerification: reinstallVer,
           crackTools: pendingCsvData["Cong cu crack phat hien (chi tiet)"] || "",
           suspiciousTasks: pendingCsvData["Scheduled Task nghi ngo (chi tiet)"] || "",
-          winStatus: "Chưa kiểm tra", officeStatus: "Chưa kiểm tra", windows: "", officeVersion: "", winKey: "", officeKey: "", needsPurchase: "", estimatedCost: 0, notes: "", checkDate: new Date().toISOString().split("T")[0], checker: "Hệ thống (Gán thủ công)"
+          winStatus: "Chưa kiểm tra", officeStatus: "Chưa kiểm tra", windows: "", officeVersion: "", winKey: "", officeKey: "", needsPurchase: "", estimatedCost: 0, 
+          notes: warningNotes, 
+          checkDate: new Date().toISOString().split("T")[0], checker: "Hệ thống (Gán thủ công)"
         };
       }
 
@@ -1433,7 +1453,19 @@ export default function LicenseManagement() {
                             {row.windows ? (
                               <div className="space-y-1">
                                 <p className="text-[11px] font-medium text-slate-800 line-clamp-1">{row.windows}</p>
-                                {renderLicenseBadge(row.winStatus)}
+                                <div className="flex flex-wrap gap-1">
+                                  {renderLicenseBadge(row.winStatus)}
+                                  {row.oemKeyInFirmware === "Co" && (
+                                    <Badge className="bg-blue-50/80 text-blue-700 border-blue-200/60 hover:bg-blue-50 text-[9px] h-4 py-0 px-1 font-normal flex items-center gap-0.5" variant="outline">
+                                      🔑 BIOS OEM Key
+                                    </Badge>
+                                  )}
+                                  {row.reinstallVerification && (row.reinstallVerification.includes("NGHI VAN") || row.reinstallVerification.includes("BAT THUONG")) && (
+                                    <Badge className="bg-amber-50/80 text-amber-700 border-amber-200/60 hover:bg-amber-50 text-[9px] h-4 py-0 px-1 font-medium flex items-center gap-0.5" variant="outline">
+                                      ⚠️ Khác Key gốc BIOS
+                                    </Badge>
+                                  )}
+                                </div>
                               </div>
                             ) : (
                               renderLicenseBadge("Chưa kiểm tra")
