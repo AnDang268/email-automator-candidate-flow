@@ -131,6 +131,25 @@ export default function LicenseManagement() {
 
   // Dialog chỉnh sửa trực tiếp từng dòng
   const [isEditOpen, setIsEditOpen] = useState(false);
+
+  // State danh sách nhân viên từ Database để hỗ trợ tìm kiếm theo Email/SĐT
+  const [employees, setEmployees] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchEmployees = async () => {
+      try {
+        const { data: emps, error } = await supabase
+          .from("employees")
+          .select("id, full_name, email, phone, department");
+        if (!error && emps) {
+          setEmployees(emps);
+        }
+      } catch (err) {
+        console.error("Lỗi lấy danh sách nhân viên để tìm kiếm:", err);
+      }
+    };
+    fetchEmployees();
+  }, []);
   const [isCreateMode, setIsCreateMode] = useState(false);
   const [editingRecord, setEditingRecord] = useState<LicenseRecord | null>(null);
   const [editForm, setEditForm] = useState<LicenseRecord | null>(null);
@@ -208,13 +227,28 @@ export default function LicenseManagement() {
     return Array.from(depts);
   }, [data]);
 
-  // Bộ lọc & Tìm kiếm dữ liệu
   const filteredData = useMemo(() => {
     return data.filter((item) => {
+      // Tách tên sạch để đối chiếu bảng employees
+      const cleanName = item.user.split("(")[0].trim().toLowerCase();
+      const matchedEmployee = employees.find(
+        (emp) => {
+          const empName = emp.full_name.toLowerCase();
+          return empName === cleanName || cleanName.includes(empName) || empName.includes(cleanName);
+        }
+      );
+
+      const empEmail = matchedEmployee?.email || "";
+      const empPhone = matchedEmployee?.phone || "";
+
+      const searchLower = searchTerm.toLowerCase();
       const matchSearch =
-        item.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.hostname.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.department.toLowerCase().includes(searchTerm.toLowerCase());
+        searchTerm === "" ||
+        item.user.toLowerCase().includes(searchLower) ||
+        item.hostname.toLowerCase().includes(searchLower) ||
+        item.department.toLowerCase().includes(searchLower) ||
+        empEmail.toLowerCase().includes(searchLower) ||
+        empPhone.toLowerCase().includes(searchLower);
       
       const matchDept = deptFilter === "all" || item.department === deptFilter;
       
@@ -239,7 +273,7 @@ export default function LicenseManagement() {
 
       return matchSearch && matchDept && matchStatus;
     });
-  }, [data, searchTerm, deptFilter, statusFilter]);
+  }, [data, searchTerm, deptFilter, statusFilter, employees]);
 
   // Phân trang
   const paginatedData = useMemo(() => {
