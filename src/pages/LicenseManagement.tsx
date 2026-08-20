@@ -32,6 +32,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import {
   Sheet,
   SheetContent,
@@ -69,6 +78,7 @@ import {
   Trash2,
   Edit,
   Plus,
+  ChevronsUpDown,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
@@ -125,6 +135,7 @@ export default function LicenseManagement() {
   const [pendingCsvData, setPendingCsvData] = useState<any>(null);
   const [pendingCsvType, setPendingCsvType] = useState<"result" | "tech" | null>(null);
   const [mappingUserTarget, setMappingUserTarget] = useState<string>("");
+  const [isMappingPopoverOpen, setIsMappingPopoverOpen] = useState(false);
 
   // Hàng đợi map thủ công khi import hàng loạt
   const [manualImportQueue, setManualImportQueue] = useState<Array<{ type: "result" | "tech"; data: Record<string, string>; fileName: string }>>([]);
@@ -169,6 +180,37 @@ export default function LicenseManagement() {
   useEffect(() => {
     localStorage.setItem("license-management-data", JSON.stringify(data));
   }, [data]);
+
+  // Gộp danh sách nhân viên từ DB và từ dữ liệu bản quyền hiện có
+  const searchableEmployees = useMemo(() => {
+    const map = new Map<string, { user: string; department: string; hostname?: string }>();
+    
+    // 1. Nạp từ danh sách nhân viên Supabase (để luôn tìm thấy)
+    employees.forEach(emp => {
+      if (emp.full_name) {
+        map.set(emp.full_name.toLowerCase(), {
+          user: emp.full_name,
+          department: emp.department || "",
+          hostname: ""
+        });
+      }
+    });
+    
+    // 2. Nạp từ danh sách data hiện tại (có thể chứa thông tin máy đang gán)
+    data.forEach(item => {
+      if (item.user && !item.user.startsWith("(Ví dụ)")) {
+        const key = item.user.toLowerCase();
+        const existing = map.get(key);
+        map.set(key, {
+          user: item.user,
+          department: item.department || existing?.department || "",
+          hostname: item.hostname || existing?.hostname || ""
+        });
+      }
+    });
+    
+    return Array.from(map.values());
+  }, [data, employees]);
 
   // Cấu hình đơn giá bản quyền
   const [winPrice, setWinPrice] = useState<number>(() => {
@@ -710,89 +752,108 @@ export default function LicenseManagement() {
   const handleConfirmManualMapping = () => {
     if (!mappingUserTarget || !pendingCsvData) return;
     
-    // Tìm nhân viên được chọn
-    const targetIdx = data.findIndex(r => r.user === mappingUserTarget);
-    if (targetIdx === -1) return;
-
-    const record = data[targetIdx];
-    const alreadyChecked = record.winStatus !== "Chưa kiểm tra" || record.checkDate !== "";
-
-    if (alreadyChecked) {
-      // Nhân viên đã có dữ liệu -> Tạo bản ghi cloned mới
-      let newRecord: LicenseRecord;
-      if (pendingCsvType === "result") {
-        newRecord = {
-          ...record,
-          stt: null,
-          hostname: pendingCsvData["Tên máy (Hostname)"] || record.hostname,
-          deviceType: pendingCsvData["Loại thiết bị"] || record.deviceType || "Laptop",
-          windows: pendingCsvData["Hệ điều hành (Windows)"] || "",
-          winVersion: pendingCsvData["Phiên bản Windows"] || "",
-          winStatus: pendingCsvData["Trạng thái bản quyền Windows"] || "Chưa kiểm tra",
-          winKey: pendingCsvData["Product Key Windows (nếu có)"] || "",
-          officeInstalled: pendingCsvData["Office đã cài"] || "",
-          officeVersion: pendingCsvData["Phiên bản Office"] || "",
-          officeStatus: pendingCsvData["Trạng thái bản quyền Office"] || "Chưa kiểm tra",
-          officeKey: pendingCsvData["Product Key Office (nếu có)"] || "",
-          checkDate: pendingCsvData["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
-          checker: pendingCsvData["Người kiểm tra"] || "Hệ thống (Gán thủ công)",
-          needsPurchase: pendingCsvData["Cần mua bản quyền?"] || "",
-          estimatedCost: parseFloat(pendingCsvData["Ước tính chi phí (VNĐ)"]) || 0,
-          notes: pendingCsvData["Ghi chú"] || "",
-          ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
-        };
-      } else {
-        const reinstallVer = pendingCsvData["Doi chieu OEM key vs Windows dang chay"] || "";
-        let warningNotes = "";
-        if (reinstallVer && (reinstallVer.includes("NGHI VAN") || reinstallVer.includes("BAT THUONG"))) {
-          warningNotes = "[CẢNH BÁO IT]: Thiết bị có OEM Key đi kèm máy nhưng hiện tại được cài bản Windows khác hoặc kích hoạt lệch Key BIOS.";
-        }
-
-        newRecord = {
-          ...record,
-          stt: null,
-          hostname: pendingCsvData["Hostname"] || record.hostname,
-          model: pendingCsvData["Model"] || "",
-          serialNumber: pendingCsvData["Serial Number"] || "",
-          cpu: pendingCsvData["CPU"] || "",
-          ram: pendingCsvData["RAM GB"] ? `${pendingCsvData["RAM GB"]} GB` : "",
-          disk: pendingCsvData["O dia"] || "",
-          gpu: pendingCsvData["GPU"] || "",
-          winVersion: pendingCsvData["Windows Build"] || "",
-          windowsChannel: pendingCsvData["Windows Channel"] || "",
-          officeChannel: pendingCsvData["Office Channel"] || "",
-          oemKeyInFirmware: pendingCsvData["OEM Key co trong firmware"] || "",
-          reinstallVerification: reinstallVer,
-          crackTools: pendingCsvData["Cong cu crack phat hien (chi tiet)"] || "",
-          suspiciousTasks: pendingCsvData["Scheduled Task nghi ngo (chi tiet)"] || "",
-          winStatus: "Chưa kiểm tra", officeStatus: "Chưa kiểm tra", windows: "", officeVersion: "", winKey: "", officeKey: "", needsPurchase: "", estimatedCost: 0, 
-          notes: warningNotes, 
-          checkDate: new Date().toISOString().split("T")[0], checker: "Hệ thống (Gán thủ công)"
-        };
-      }
-
-      setData((prev) => {
-        const updated = [...prev];
-        updated.push(newRecord);
-        return updated;
-      });
-      
-      toast({
-        title: "Tạo dòng máy phụ thành công!",
-        description: `Đã tạo thêm dòng phụ mới cho nhân viên ${record.user}.`,
-      });
-
-      // Đồng bộ ngược specs phần cứng vào Supabase assets
-      syncAssetSpecsWithDatabase(newRecord);
+    // Tìm nhân viên được chọn trong bảng bản quyền hiện tại
+    let targetIdx = data.findIndex(r => r.user.toLowerCase() === mappingUserTarget.toLowerCase());
+    
+    let record: LicenseRecord;
+    let alreadyChecked = false;
+    
+    if (targetIdx === -1) {
+      // Nếu nhân viên chưa có dòng nào trong bảng bản quyền IT, tạo mới dòng cho họ
+      const empInfo = searchableEmployees.find(e => e.user.toLowerCase() === mappingUserTarget.toLowerCase());
+      record = {
+        stt: null,
+        user: mappingUserTarget,
+        department: empInfo?.department || "Chưa phân phòng",
+        hostname: "",
+        deviceType: "Laptop",
+        windows: "",
+        winVersion: "",
+        winStatus: "Chưa kiểm tra",
+        winKey: "",
+        officeInstalled: "",
+        officeVersion: "",
+        officeStatus: "Chưa kiểm tra",
+        officeKey: "",
+        checkDate: "",
+        checker: "",
+        needsPurchase: "",
+        estimatedCost: 0,
+        notes: ""
+      };
     } else {
-      // Chưa có dữ liệu -> Cập nhật trực tiếp lên dòng cũ
-      if (pendingCsvType === "result") {
-        updateEmployeeResultData(targetIdx, pendingCsvData);
-      } else if (pendingCsvType === "tech") {
-        updateEmployeeTechData(targetIdx, pendingCsvData);
-      }
+      record = data[targetIdx];
+      alreadyChecked = record.winStatus !== "Chưa kiểm tra" || record.checkDate !== "";
     }
 
+    let newRecord: LicenseRecord;
+    if (pendingCsvType === "result") {
+      newRecord = {
+        ...record,
+        hostname: pendingCsvData["Tên máy (Hostname)"] || record.hostname,
+        deviceType: pendingCsvData["Loại thiết bị"] || record.deviceType || "Laptop",
+        windows: pendingCsvData["Hệ điều hành (Windows)"] || "",
+        winVersion: pendingCsvData["Phiên bản Windows"] || "",
+        winStatus: pendingCsvData["Trạng thái bản quyền Windows"] || "Chưa kiểm tra",
+        winKey: pendingCsvData["Product Key Windows (nếu có)"] || "",
+        officeInstalled: pendingCsvData["Office đã cài"] || "",
+        officeVersion: pendingCsvData["Phiên bản Office"] || "",
+        officeStatus: pendingCsvData["Trạng thái bản quyền Office"] || "Chưa kiểm tra",
+        officeKey: pendingCsvData["Product Key Office (nếu có)"] || "",
+        checkDate: pendingCsvData["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
+        checker: pendingCsvData["Người kiểm tra"] || "Hệ thống (Gán thủ công)",
+        needsPurchase: pendingCsvData["Cần mua bản quyền?"] || "",
+        estimatedCost: parseFloat(pendingCsvData["Ước tính chi phí (VNĐ)"]) || 0,
+        notes: pendingCsvData["Ghi chú"] || ""
+      };
+    } else {
+      const reinstallVer = pendingCsvData["Doi chieu OEM key vs Windows dang chay"] || "";
+      let warningNotes = "";
+      if (reinstallVer && (reinstallVer.includes("NGHI VAN") || reinstallVer.includes("BAT THUONG"))) {
+        warningNotes = "[CẢNH BÁO IT]: Thiết bị có OEM Key đi kèm máy nhưng hiện tại được cài bản Windows khác hoặc kích hoạt lệch Key BIOS.";
+      }
+
+      newRecord = {
+        ...record,
+        hostname: pendingCsvData["Hostname"] || record.hostname,
+        model: pendingCsvData["Model"] || "",
+        serialNumber: pendingCsvData["Serial Number"] || "",
+        cpu: pendingCsvData["CPU"] || "",
+        ram: pendingCsvData["RAM GB"] ? `${pendingCsvData["RAM GB"]} GB` : "",
+        disk: pendingCsvData["O dia"] || "",
+        gpu: pendingCsvData["GPU"] || "",
+        winVersion: pendingCsvData["Windows Build"] || "",
+        windowsChannel: pendingCsvData["Windows Channel"] || "",
+        officeChannel: pendingCsvData["Office Channel"] || "",
+        oemKeyInFirmware: pendingCsvData["OEM Key co trong firmware"] || "",
+        reinstallVerification: reinstallVer,
+        crackTools: pendingCsvData["Cong cu crack phat hien (chi tiet)"] || "",
+        suspiciousTasks: pendingCsvData["Scheduled Task nghi ngo (chi tiet)"] || "",
+        winStatus: "Chưa kiểm tra", officeStatus: "Chưa kiểm tra", windows: "", officeVersion: "", winKey: "", officeKey: "", needsPurchase: "", estimatedCost: 0, 
+        notes: warningNotes, 
+        checkDate: new Date().toISOString().split("T")[0], checker: "Hệ thống (Gán thủ công)"
+      };
+    }
+
+    setData((prev) => {
+      const updated = [...prev];
+      if (targetIdx !== -1 && !alreadyChecked) {
+        // Cập nhật trực tiếp lên dòng chính gốc chưa check
+        updated[targetIdx] = newRecord;
+      } else {
+        // Thêm mới dòng (nhân bản hoặc khôi phục nhân viên)
+        updated.push(newRecord);
+      }
+      return updated;
+    });
+
+    toast({
+      title: "Gán thủ công thành công!",
+      description: `Đã cập nhật dữ liệu máy tính cho nhân viên ${mappingUserTarget}.`,
+    });
+
+    // Đồng bộ ngược specs phần cứng vào Supabase assets
+    syncAssetSpecsWithDatabase(newRecord);
     setMappingUserTarget("");
 
     // Rút file tiếp theo từ hàng đợi
@@ -2244,18 +2305,51 @@ export default function LicenseManagement() {
           <div className="space-y-4 py-2 text-xs">
             <div className="space-y-1.5">
               <Label className="font-semibold text-slate-700">Chọn nhân viên để cập nhật dữ liệu:</Label>
-              <Select value={mappingUserTarget} onValueChange={setMappingUserTarget}>
-                <SelectTrigger className="w-full text-xs h-9 bg-white">
-                  <SelectValue placeholder="Chọn nhân viên..." />
-                </SelectTrigger>
-                <SelectContent className="max-h-60 overflow-y-auto">
-                  {data.map((r) => (
-                    <SelectItem key={r.user} value={r.user} className="text-xs">
-                      {r.user} ({r.department || "Chưa phân phòng"}) - {r.hostname ? `Máy hiện tại: ${r.hostname}` : "Chưa có máy"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Popover open={isMappingPopoverOpen} onOpenChange={setIsMappingPopoverOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={isMappingPopoverOpen}
+                    className="w-full justify-between text-xs h-9 bg-white font-normal border-slate-200"
+                  >
+                    {mappingUserTarget
+                      ? searchableEmployees.find((emp) => emp.user.toLowerCase() === mappingUserTarget.toLowerCase())?.user || mappingUserTarget
+                      : "Tìm kiếm và chọn nhân viên..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[380px] p-0" align="start" style={{ fontFamily: "var(--theme-font-family, inherit)" }}>
+                  <Command className="border border-slate-200">
+                    <CommandInput placeholder="Gõ tên nhân viên để tìm kiếm..." className="h-8 text-xs border-none focus:ring-0" />
+                    <CommandList className="max-h-60 overflow-y-auto">
+                      <CommandEmpty className="text-xs p-2 text-slate-500 text-center">Không tìm thấy nhân viên.</CommandEmpty>
+                      <CommandGroup>
+                        {searchableEmployees.map((emp) => (
+                          <CommandItem
+                            key={emp.user}
+                            value={emp.user}
+                            onSelect={(currentValue) => {
+                              const target = searchableEmployees.find(e => e.user.toLowerCase() === currentValue.toLowerCase());
+                              setMappingUserTarget(target ? target.user : currentValue);
+                              setIsMappingPopoverOpen(false);
+                            }}
+                            className="text-xs cursor-pointer flex justify-between items-center"
+                          >
+                            <span>
+                              {emp.user} <span className="text-slate-400">({emp.department || "Chưa phân phòng"})</span>
+                              {emp.hostname && <span className="text-blue-600 font-medium ml-1">- Máy: {emp.hostname}</span>}
+                            </span>
+                            {mappingUserTarget.toLowerCase() === emp.user.toLowerCase() && (
+                              <Check className="h-3.5 w-3.5 text-slate-900" />
+                            )}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
 
