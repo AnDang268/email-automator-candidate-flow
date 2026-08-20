@@ -388,9 +388,8 @@ export function OperaStyleSidebar({
             url: "/license-management",
             icon: Key,
             description: "Kiểm tra & quản lý bản quyền Windows / Office",
-            adminOnly: false,
+            adminOnly: true,
             color: "text-blue-500",
-            requirePermission: { resource: "assets" as any },
           };
 
           const saleOrderItem = {
