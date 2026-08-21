@@ -103,6 +103,23 @@ $publicKmsServers = @(
     "kms.lotro.cc","kdms.cc","kms.rmxi.dev","kms.moe","kms.02016.icu"
 )
 
+function Get-KmsServerCandidates {
+    # slmgr /dlv va ospp.vbs /dstatus dung NHIEU nhan khac nhau tuy truong hop de chi ra
+    # KMS server dang duoc dung, KHONG chi 1 dang co dinh:
+    #  - "Registered KMS machine name" : may da lien he thanh cong toi KMS nay (slmgr)
+    #  - "KMS machine registry override defined" : gia tri BI GHI DE THU CONG vao registry -
+    #    day CHINH LA cach cac tool crack (KMSAuto, KMSpico...) hay dung de tro Office/Windows
+    #    ve KMS server cong khai qua Internet, khac voi may dung AD tu dong do KMS noi bo.
+    #  - "KMS machine name" : bien the ngan gon hon xuat hien tren mot so ban Windows/Office.
+    # Lay TAT CA cac dang tim thay, uu tien kiem tra public KMS tren moi candidate.
+    param([string]$Text)
+    $candidates = @()
+    if ($Text -match "KMS machine registry override defined\s*:\s*(\S+)") { $candidates += $matches[1] }
+    if ($Text -match "Registered KMS machine name\s*:\s*(\S+)") { $candidates += $matches[1] }
+    if ($Text -match "KMS machine name\s*:\s*(\S+)") { $candidates += $matches[1] }
+    return ($candidates | Select-Object -Unique)
+}
+
 function Test-PublicKmsServer {
     param([string]$ServerRaw)
     if (-not $ServerRaw) { return $false }
@@ -158,9 +175,13 @@ if (Test-Path $slmgrPath) {
     if ($xpr -match "permanently activated") { $winPermanent = $true }
     if ($xpr -match "will expire on") { $winKmsExpiry = $true }
 
-    # Lay ten/dia chi KMS server ma may nay dang tro ve (chi co y nghia khi kenh la KMS)
-    if ($dlv -match "Registered KMS machine name\s*:\s*(\S+)") { $winKmsServer = $matches[1] }
-    if ($winKmsServer) { $winKmsIsPublic = Test-PublicKmsServer -ServerRaw $winKmsServer }
+    # Lay ten/dia chi KMS server ma may nay dang tro ve (co the co nhieu dang nhan khac
+    # nhau - xem ham Get-KmsServerCandidates). Uu tien candidate nao trung public KMS.
+    $winKmsCandidates = Get-KmsServerCandidates -Text $dlv
+    foreach ($cand in $winKmsCandidates) {
+        if (Test-PublicKmsServer -ServerRaw $cand) { $winKmsServer = $cand; $winKmsIsPublic = $true; break }
+    }
+    if (-not $winKmsIsPublic -and $winKmsCandidates.Count -gt 0) { $winKmsServer = $winKmsCandidates[0] }
 
     if ($winKmsServer) {
         if ($winKmsIsPublic) {
@@ -205,7 +226,7 @@ if ($winBuildNum -ge 9200) {
             $reinstallFlag = "KHOP - dang kich hoat dung kenh OEM goc di kem may"
         } else {
             # QUAN TRONG: OEM key co trong firmware NHUNG kenh kich hoat hien tai KHONG phai OEM
-            # co THE la 2 truong hop hoan toan khac nhau, KHONG table ket luan la crack ngay:
+            # co THE la 2 truong hop hoan toan khac nhau, KHONG the ket luan la crack ngay:
             #  (a) HOP LE: nguoi dung da MUA nang cap edition chinh hang (vd Home -> Pro qua
             #      Microsoft Store hoac nhap key Pro that mua rieng) - khi do he thong se
             #      kich hoat qua kenh RETAIL, khong con la OEM nua, du hoan toan hop phap.
@@ -287,10 +308,14 @@ if ($osppPath) {
     elseif ($dstatus -match "VOLUME_MAK|MAK channel") { $officeChannel = "VOLUME_MAK (Volume License - MAK)" }
     elseif ($dstatus -match "VOLUME_KMSCLIENT|KMS") { $officeChannel = "VOLUME_KMSCLIENT (KMS)" }
 
-    # Lay ten KMS server ma Office dang tro ve (nhan dang ho tro nhieu bien the label
-    # tuy phien ban ospp.vbs: "KMS machine name" hoac "Extended PID"-line kem theo)
-    if ($dstatus -match "KMS machine name\s*:\s*(\S+)") { $officeKmsServer = $matches[1] }
-    if ($officeKmsServer) { $officeKmsIsPublic = Test-PublicKmsServer -ServerRaw $officeKmsServer }
+    # Lay ten KMS server ma Office dang tro ve - dung ham chung ho tro nhieu dang nhan
+    # (bao gom ca "KMS machine registry override defined" - dang thuong thay khi bi crack
+    # ghi de registry de tro thang ve KMS cong khai, nhu case kms.digiboy.ir da gap thuc te)
+    $officeKmsCandidates = Get-KmsServerCandidates -Text $dstatus
+    foreach ($cand in $officeKmsCandidates) {
+        if (Test-PublicKmsServer -ServerRaw $cand) { $officeKmsServer = $cand; $officeKmsIsPublic = $true; break }
+    }
+    if (-not $officeKmsIsPublic -and $officeKmsCandidates.Count -gt 0) { $officeKmsServer = $officeKmsCandidates[0] }
     if ($officeKmsServer -and $officeKmsIsPublic) {
         Write-Host "!!! Office KMS machine name '$officeKmsServer' TRUNG DANH SACH KMS SERVER CONG KHAI (public/free) - BANG CHUNG CUNG cho thay Office duoc kich hoat CRACK qua Internet." -ForegroundColor Red
     }
@@ -344,7 +369,7 @@ foreach ($folder in $scanFolders) {
 $foundTools = $foundTools | Select-Object -Unique
 
 if ($foundTools.Count -gt 0) {
-    Write-Host "!!! PHAT HIEN file/thu muc nghi ngo cong cu crack (CAN KIEM TRA THU CONG TRUOC KHI KET LUAN - co the la file/tai lieu THAM KHAO ver cong cu nay, khong phai ban than cong cu):" -ForegroundColor Red
+    Write-Host "!!! PHAT HIEN file/thu muc nghi ngo cong cu crack (CAN KIEM TRA THU CONG TRUOC KHI KET LUAN - co the la file/tai lieu THAM KHAO ve cong cu nay, khong phai ban than cong cu):" -ForegroundColor Red
     $foundTools | ForEach-Object { Write-Host "   - $_" -ForegroundColor Red }
 } else {
     Write-Host "Khong phat hien ten file/thu muc trung voi danh sach cong cu crack pho bien." -ForegroundColor Green
