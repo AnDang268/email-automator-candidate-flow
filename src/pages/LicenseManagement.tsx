@@ -83,6 +83,7 @@ import {
   Plus,
   ChevronsUpDown,
   ShieldAlert,
+  ExternalLink,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
@@ -636,6 +637,62 @@ export default function LicenseManagement() {
         <HelpCircle className="w-3 h-3 text-slate-400" />
         Chưa kiểm tra
       </Badge>
+    );
+  };
+
+  // Render thông tin thiết bị kèm theo link tra cứu specs của hãng
+  const renderDeviceCell = (row: LicenseRecord) => {
+    if (!row.hostname) {
+      return <span className="text-slate-400 italic">Chưa kiểm tra</span>;
+    }
+
+    const modelLower = (row.model || "").toLowerCase();
+    const serial = (row.serialNumber || "").trim();
+    let specUrl = "";
+
+    if (serial) {
+      if (modelLower.includes("dell")) {
+        specUrl = `https://www.dell.com/support/home/product-support/servicetag/${serial}/overview`;
+      } else if (modelLower.includes("hp")) {
+        specUrl = `https://support.hp.com/us-en/drivers/selfservice/identify?q=${serial}`;
+      } else if (modelLower.includes("lenovo")) {
+        specUrl = `https://pcsupport.lenovo.com/us/en/products/search?query=${serial}`;
+      }
+    }
+
+    return (
+      <div className="space-y-0.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="font-semibold text-slate-800 text-xs font-mono">{row.hostname}</span>
+          <Badge className="bg-slate-100 text-slate-600 border-none hover:bg-slate-100 text-[9px] h-3.5 py-0 px-1 font-normal font-sans">
+            {row.deviceType || "Laptop"}
+          </Badge>
+        </div>
+        {row.model && (
+          <p className="text-[10px] text-slate-500 line-clamp-1" title={row.model}>
+            {row.model}
+          </p>
+        )}
+        {serial && (
+          <div className="flex items-center gap-1 mt-0.5">
+            <span className="text-[10px] text-slate-400 font-mono">S/N:</span>
+            {specUrl ? (
+              <a 
+                href={specUrl} 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                className="text-[10px] font-mono text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-0.5 font-medium"
+                title="Bấm để check cấu hình xuất xưởng gốc của hãng"
+              >
+                {serial}
+                <ExternalLink className="w-2.5 h-2.5" />
+              </a>
+            ) : (
+              <span className="text-[10px] font-mono text-slate-600">{serial}</span>
+            )}
+          </div>
+        )}
+      </div>
     );
   };
 
@@ -1720,16 +1777,7 @@ export default function LicenseManagement() {
                             </div>
                           </TableCell>
                           <TableCell className="text-xs text-slate-700">
-                            {row.hostname ? (
-                              <div>
-                                <span className="font-medium text-slate-900">{row.hostname}</span>
-                                <Badge className="ml-1.5 bg-slate-100 text-slate-600 border-none hover:bg-slate-100 text-[9px] h-4 py-0 px-1 font-normal">
-                                  {row.deviceType || "Laptop"}
-                                </Badge>
-                              </div>
-                            ) : (
-                              <span className="text-slate-400 italic">Chưa kiểm tra</span>
-                            )}
+                            {renderDeviceCell(row)}
                           </TableCell>
                           <TableCell>
                             {row.windows ? (
@@ -2311,8 +2359,7 @@ export default function LicenseManagement() {
                               <span className="text-[10px] text-slate-400 block mt-0.5">{row.department || "Chưa phân phòng"}</span>
                             </TableCell>
                             <TableCell>
-                              <span className="font-mono text-slate-700 text-xs font-semibold block">{row.hostname || "Chưa có"}</span>
-                              <span className="text-[10px] text-slate-500 block line-clamp-1 mt-0.5">{row.model || row.deviceType || "-"}</span>
+                              {renderDeviceCell(row)}
                             </TableCell>
                             <TableCell>
                               {row.windows ? (

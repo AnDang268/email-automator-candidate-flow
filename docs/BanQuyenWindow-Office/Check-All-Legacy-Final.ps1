@@ -74,6 +74,17 @@ foreach ($g in $gpus) { $gpuInfo += $g.Name }
 Write-Host "`n--- A. Cau hinh may ---" -ForegroundColor Yellow
 Write-Host "Model         : $($cs.Manufacturer) $($cs.Model)"
 Write-Host "Serial Number : $($bios.SerialNumber)"
+$mfg = "$($cs.Manufacturer)".ToLower()
+$sn = "$($bios.SerialNumber)".Trim()
+if ($sn -and $sn -ne "System Serial Number") {
+    if ($mfg -like "*dell*") {
+        Write-Host "Link check specs hang  : https://www.dell.com/support/home/product-support/servicetag/$sn/overview" -ForegroundColor Cyan
+    } elseif ($mfg -like "*hp*") {
+        Write-Host "Link check specs hang  : https://support.hp.com/us-en/drivers/selfservice/identify?q=$sn" -ForegroundColor Cyan
+    } elseif ($mfg -like "*lenovo*") {
+        Write-Host "Link check specs hang  : https://pcsupport.lenovo.com/us/en/products/search?query=$sn" -ForegroundColor Cyan
+    }
+}
 Write-Host "Loai thiet bi : $deviceType"
 Write-Host "CPU           : $($cpu[0].Name)"
 Write-Host "RAM           : $totalRamGB GB"
