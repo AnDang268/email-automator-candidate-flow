@@ -138,6 +138,9 @@ export default function LicenseManagement() {
   const [pendingCsvType, setPendingCsvType] = useState<"result" | "tech" | null>(null);
   const [mappingUserTarget, setMappingUserTarget] = useState<string>("");
   const [isMappingPopoverOpen, setIsMappingPopoverOpen] = useState(false);
+  const [isManualUserInput, setIsManualUserInput] = useState(false);
+  const [customUsername, setCustomUsername] = useState("");
+  const [customDepartment, setCustomDepartment] = useState("");
 
   // Hàng đợi map thủ công khi import hàng loạt
   const [manualImportQueue, setManualImportQueue] = useState<Array<{ type: "result" | "tech"; data: Record<string, string>; fileName: string }>>([]);
@@ -773,38 +776,47 @@ export default function LicenseManagement() {
 
   // Xác nhận Map thủ công & Xử lý hàng đợi
   const handleConfirmManualMapping = () => {
-    if (!mappingUserTarget || !pendingCsvData) return;
-    
+    if (!pendingCsvData) return;
+    if (!isManualUserInput && !mappingUserTarget) return;
+    if (isManualUserInput && !customUsername.trim()) return;
+
+    const userToMap = isManualUserInput 
+      ? customUsername.trim() 
+      : mappingUserTarget;
+    const departmentToMap = isManualUserInput 
+      ? (customDepartment.trim() || "Kho IT / Dự phòng") 
+      : "";
+
     const csvHostname = (pendingCsvData["Tên máy (Hostname)"] || pendingCsvData["Hostname"] || "").trim().toLowerCase();
     
     // Tìm dòng trùng tên nhân viên và hostname (để gộp đè)
     let targetIdx = data.findIndex(r => 
-      r.user.toLowerCase() === mappingUserTarget.toLowerCase() && 
+      r.user.toLowerCase() === userToMap.toLowerCase() && 
       r.hostname.trim().toLowerCase() === csvHostname
     );
     
     // Nếu không trùng hostname, tìm dòng của nhân viên này mà chưa có máy (máy rỗng)
     if (targetIdx === -1) {
       targetIdx = data.findIndex(r => 
-        r.user.toLowerCase() === mappingUserTarget.toLowerCase() && 
+        r.user.toLowerCase() === userToMap.toLowerCase() && 
         (!r.hostname || r.hostname.trim() === "")
       );
     }
     
     // Nếu vẫn không có, tìm dòng đầu tiên của nhân viên này
     if (targetIdx === -1) {
-      targetIdx = data.findIndex(r => r.user.toLowerCase() === mappingUserTarget.toLowerCase());
+      targetIdx = data.findIndex(r => r.user.toLowerCase() === userToMap.toLowerCase());
     }
     
     let record: LicenseRecord;
     
     if (targetIdx === -1) {
       // Nếu nhân viên chưa có dòng nào trong bảng bản quyền IT, tạo mới dòng cho họ
-      const empInfo = searchableEmployees.find(e => e.user.toLowerCase() === mappingUserTarget.toLowerCase());
+      const empInfo = isManualUserInput ? null : searchableEmployees.find(e => e.user.toLowerCase() === userToMap.toLowerCase());
       record = {
         stt: null,
-        user: mappingUserTarget,
-        department: empInfo?.department || "Chưa phân phòng",
+        user: userToMap,
+        department: isManualUserInput ? departmentToMap : (empInfo?.department || "Chưa phân phòng"),
         hostname: "",
         deviceType: "Laptop",
         windows: "",
@@ -886,12 +898,15 @@ export default function LicenseManagement() {
 
     toast({
       title: "Gán thủ công thành công!",
-      description: `Đã cập nhật dữ liệu máy tính cho nhân viên ${mappingUserTarget}.`,
+      description: `Đã cập nhật dữ liệu máy tính cho ${userToMap}.`,
     });
 
     // Đồng bộ ngược specs phần cứng vào Supabase assets
     syncAssetSpecsWithDatabase(newRecord);
     setMappingUserTarget("");
+    setIsManualUserInput(false);
+    setCustomUsername("");
+    setCustomDepartment("");
 
     // Rút file tiếp theo từ hàng đợi
     if (manualImportQueue.length > 0) {
@@ -2405,9 +2420,11 @@ export default function LicenseManagement() {
                     aria-expanded={isMappingPopoverOpen}
                     className="w-full justify-between text-xs h-9 bg-white font-normal border-slate-200"
                   >
-                    {mappingUserTarget
-                      ? searchableEmployees.find((emp) => emp.user.toLowerCase() === mappingUserTarget.toLowerCase())?.user || mappingUserTarget
-                      : "Tìm kiếm và chọn nhân viên..."}
+                    {isManualUserInput
+                      ? "+ Nhập thông tin người dùng mới..."
+                      : mappingUserTarget
+                        ? searchableEmployees.find((emp) => emp.user.toLowerCase() === mappingUserTarget.toLowerCase())?.user || mappingUserTarget
+                        : "Tìm kiếm và chọn nhân viên..."}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
@@ -2417,6 +2434,17 @@ export default function LicenseManagement() {
                     <CommandList className="max-h-60 overflow-y-auto">
                       <CommandEmpty className="text-xs p-2 text-slate-500 text-center">Không tìm thấy nhân viên.</CommandEmpty>
                       <CommandGroup>
+                        <CommandItem
+                          value="manual-input-csv-user"
+                          onSelect={() => {
+                            setIsManualUserInput(true);
+                            setMappingUserTarget("");
+                            setIsMappingPopoverOpen(false);
+                          }}
+                          className="text-xs text-blue-600 font-semibold cursor-pointer"
+                        >
+                          + Nhập người sử dụng mới (Lưu kho, Dự phòng, Máy dùng chung...)
+                        </CommandItem>
                         {searchableEmployees.map((emp) => (
                           <CommandItem
                             key={emp.user}
@@ -2424,6 +2452,7 @@ export default function LicenseManagement() {
                             onSelect={(currentValue) => {
                               const target = searchableEmployees.find(e => e.user.toLowerCase() === currentValue.toLowerCase());
                               setMappingUserTarget(target ? target.user : currentValue);
+                              setIsManualUserInput(false);
                               setIsMappingPopoverOpen(false);
                             }}
                             className="text-xs cursor-pointer flex justify-between items-center"
@@ -2432,7 +2461,7 @@ export default function LicenseManagement() {
                               {emp.user} <span className="text-slate-400">({emp.department || "Chưa phân phòng"})</span>
                               {emp.hostname && <span className="text-blue-600 font-medium ml-1">- Máy: {emp.hostname}</span>}
                             </span>
-                            {mappingUserTarget.toLowerCase() === emp.user.toLowerCase() && (
+                            {!isManualUserInput && mappingUserTarget.toLowerCase() === emp.user.toLowerCase() && (
                               <Check className="h-3.5 w-3.5 text-slate-900" />
                             )}
                           </CommandItem>
@@ -2443,6 +2472,29 @@ export default function LicenseManagement() {
                 </PopoverContent>
               </Popover>
             </div>
+
+            {isManualUserInput && (
+              <div className="space-y-3 p-3 bg-blue-50/30 border border-blue-100 rounded-lg mt-2 animate-in fade-in-50 duration-200">
+                <div className="space-y-1.5">
+                  <Label className="text-blue-700 font-medium">Tên người sử dụng / Trạng thái thiết bị:</Label>
+                  <Input
+                    value={customUsername}
+                    onChange={(e) => setCustomUsername(e.target.value)}
+                    placeholder="Ví dụ: Máy lưu kho, Thiết bị dự phòng, ADMIN-PC..."
+                    className="h-8 text-xs bg-white border-blue-200 focus-visible:ring-blue-400"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-slate-600 font-medium">Phòng ban / Vị trí đặt máy:</Label>
+                  <Input
+                    value={customDepartment}
+                    onChange={(e) => setCustomDepartment(e.target.value)}
+                    placeholder="Ví dụ: Kho IT, Phòng máy chủ, Chưa cấp phát..."
+                    className="h-8 text-xs bg-white border-slate-200"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">
@@ -2454,6 +2506,9 @@ export default function LicenseManagement() {
                 setPendingCsvData(null);
                 setPendingCsvType(null);
                 setMappingUserTarget("");
+                setIsManualUserInput(false);
+                setCustomUsername("");
+                setCustomDepartment("");
               }}
               className="text-xs h-8"
             >
@@ -2461,7 +2516,7 @@ export default function LicenseManagement() {
             </Button>
             <Button
               onClick={handleConfirmManualMapping}
-              disabled={!mappingUserTarget}
+              disabled={isManualUserInput ? !customUsername.trim() : !mappingUserTarget}
               size="sm"
               className="text-xs h-8 bg-slate-900 text-white hover:bg-slate-800"
             >
