@@ -125,6 +125,8 @@ export default function LicenseManagement() {
   // Phân trang
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
+  const [auditPage, setAuditPage] = useState(1);
+  const auditPageSize = 10;
 
   // Drawer xem chi tiết
   const [selectedRecord, setSelectedRecord] = useState<LicenseRecord | null>(null);
@@ -481,6 +483,7 @@ export default function LicenseManagement() {
 
   useEffect(() => {
     setCurrentPage(1);
+    setAuditPage(1);
   }, [searchTerm, deptFilter, statusFilter]);
 
   // Thống kê số liệu
@@ -2305,6 +2308,12 @@ export default function LicenseManagement() {
                         (r) => !r.user.startsWith("(Ví dụ)") && r.winStatus !== "Chưa kiểm tra"
                       );
 
+                      const totalAuditPages = Math.ceil(checkedRecords.length / auditPageSize);
+                      const paginatedAuditData = checkedRecords.slice(
+                        (auditPage - 1) * auditPageSize,
+                        auditPage * auditPageSize
+                      );
+
                       if (checkedRecords.length === 0) {
                         return (
                           <TableRow>
@@ -2315,7 +2324,8 @@ export default function LicenseManagement() {
                         );
                       }
 
-                      return checkedRecords.map((row, idx) => {
+                      return paginatedAuditData.map((row, idx) => {
+                        const sttIndex = (auditPage - 1) * auditPageSize + idx + 1;
                         const winUpper = (row.winStatus || "").toUpperCase();
                         const officeUpper = (row.officeStatus || "").toUpperCase();
                         const needWin = winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA");
@@ -2353,7 +2363,7 @@ export default function LicenseManagement() {
 
                         return (
                           <TableRow key={row.hostname || idx} className="hover:bg-slate-50/50">
-                            <TableCell className="text-center font-mono text-[11px] text-slate-500">{idx + 1}</TableCell>
+                            <TableCell className="text-center font-mono text-[11px] text-slate-500">{sttIndex}</TableCell>
                             <TableCell className="py-2">
                               <span className="font-semibold text-slate-800 text-xs block">{row.user}</span>
                               <span className="text-[10px] text-slate-400 block mt-0.5">{row.department || "Chưa phân phòng"}</span>
@@ -2432,6 +2442,58 @@ export default function LicenseManagement() {
                   </TableBody>
                 </Table>
               </div>
+
+              {/* Phân trang cho Báo cáo chi tiết vi phạm */}
+              {(() => {
+                const checkedRecords = data.filter(
+                  (r) => !r.user.startsWith("(Ví dụ)") && r.winStatus !== "Chưa kiểm tra"
+                );
+                const totalAuditPages = Math.ceil(checkedRecords.length / auditPageSize);
+                if (checkedRecords.length === 0) return null;
+                
+                return (
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t mt-4">
+                    <p className="text-xs text-slate-500 font-medium">
+                      Hiển thị <span className="font-semibold text-slate-700">{(auditPage - 1) * auditPageSize + 1}</span> đến{" "}
+                      <span className="font-semibold text-slate-700">
+                        {Math.min(auditPage * auditPageSize, checkedRecords.length)}
+                      </span>{" "}
+                      trong tổng số <span className="font-semibold text-slate-700">{checkedRecords.length}</span> máy tính đã kiểm tra
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-[11px] font-medium border-slate-200"
+                        onClick={() => setAuditPage((prev) => Math.max(prev - 1, 1))}
+                        disabled={auditPage === 1}
+                      >
+                        Trước
+                      </Button>
+                      {Array.from({ length: totalAuditPages }).map((_, i) => (
+                        <Button
+                          key={i}
+                          onClick={() => setAuditPage(i + 1)}
+                          variant={auditPage === i + 1 ? "default" : "outline"}
+                          size="sm"
+                          className={`h-8 w-8 text-xs ${auditPage === i + 1 ? "bg-slate-900 text-white" : ""}`}
+                        >
+                          {i + 1}
+                        </Button>
+                      ))}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-[11px] font-medium border-slate-200"
+                        onClick={() => setAuditPage((prev) => Math.min(prev + 1, totalAuditPages))}
+                        disabled={auditPage === totalAuditPages}
+                      >
+                        Sau
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </TabsContent>
 
