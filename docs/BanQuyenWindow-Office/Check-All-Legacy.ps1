@@ -1,4 +1,4 @@
-﻿<#
+<#
 ==============================================================================
  Check-All-Legacy.ps1
  Muc dich : Gop kiem tra BAN QUYEN Windows/Office + LAY CAU HINH MAY trong 1
@@ -48,13 +48,19 @@ $mb    = Get-WmiObject Win32_BaseBoard
 $os    = Get-WmiObject Win32_OperatingSystem
 
 # Loai thiet bi: 8,9,10,11,14,30,31 = laptop/portable (theo chuan SMBIOS ChassisTypes)
+# 17,23 = May chu (Main Server Chassis / Rack Mount Chassis) theo chuan SMBIOS
 $laptopChassis = @(8,9,10,11,14,30,31)
+$serverChassis = @(17,23)
 $deviceType = "PC"
 if ($enc -and $enc.ChassisTypes) {
     foreach ($ct in $enc.ChassisTypes) {
         if ($laptopChassis -contains $ct) { $deviceType = "Laptop" }
+        if ($serverChassis -contains $ct) { $deviceType = "Server" }
     }
 }
+# Uu tien xac dinh theo He dieu hanh: neu cai Windows Server thi luon la "Server", bat ke
+# chassis bao gi (nhieu server ao hoa/mini-PC lam server khong bao dung chassis chuan)
+if ($os -and $os.Caption -match "Server") { $deviceType = "Server" }
 
 $totalRamGB = 0
 if ($ram) { $totalRamGB = [math]::Round((($ram | Measure-Object -Property Capacity -Sum).Sum) / 1GB, 1) }
@@ -76,6 +82,46 @@ Write-Host "GPU           : $($gpuInfo -join '; ')"
 Write-Host "Mainboard     : $($mb.Manufacturer) $($mb.Product)"
 
 # ==================================================================
+# PHAN B0: DANH SACH KMS SERVER - dung chung cho ca kiem tra Windows va Office
+# ==================================================================
+# << CHINH SUA O DAY: dien ten/IP cua KMS Host NOI BO cong ty (neu co) vao day.
+#    May nao tro ve dung server trong danh sach nay se KHONG bi nghi crack du kenh la KMS.
+$companyKmsServers = @(
+    # "kms.congtyban.com.vn"
+    # "192.168.1.10"
+)
+
+# Danh sach KMS server CONG KHAI (public/free) pho bien nhat dung de crack ban quyen
+# Windows/Office qua Internet - KHONG phai ha tang noi bo cua bat ky cong ty nao, ai
+# cung dung chung duoc. May nao dang tro ve 1 trong cac dia chi nay la BANG CHUNG CUNG
+# (khong con la "co the KMS noi bo hop phap") vi khong cong ty nao so huu cac server nay.
+# Danh sach nay chi de SO SANH/PHAT HIEN (IOC - Indicator of Compromise), KHONG phai
+# huong dan su dung.
+$publicKmsServers = @(
+    "kms9.msguides.com","kms8.msguides.com","kms7.msguides.com","msguides.com",
+    "kms.digiboy.ir","kms.03k.org","kms.luns.host","kms.cangming.tech",
+    "kms.lotro.cc","kdms.cc","kms.rmxi.dev","kms.moe","kms.02016.icu"
+)
+
+function Test-PublicKmsServer {
+    param([string]$ServerRaw)
+    if (-not $ServerRaw) { return $false }
+    # Bo port (vd ":1688") va khoang trang thua truoc khi so sanh
+    $srv = ($ServerRaw -replace ':\d+$','').Trim().ToLower()
+    if (-not $srv) { return $false }
+    # Neu trung/la subdomain cua whitelist noi bo cong ty -> KHONG phai public/crack
+    foreach ($w in $companyKmsServers) {
+        $wl = $w.Trim().ToLower()
+        if ($wl -and ($srv -eq $wl -or $srv.EndsWith(".$wl"))) { return $false }
+    }
+    foreach ($p in $publicKmsServers) {
+        $pl = $p.Trim().ToLower()
+        if ($pl -and ($srv -eq $pl -or $srv.EndsWith(".$pl"))) { return $true }
+    }
+    return $false
+}
+
+# ==================================================================
 # PHAN B: BAN QUYEN WINDOWS (slmgr.vbs - co san tu Windows Vista/7 tro len)
 # ==================================================================
 Write-Host "`n--- B. Ban quyen Windows ---" -ForegroundColor Yellow
@@ -88,22 +134,41 @@ $winChannel = "Khong xac dinh"
 $winPermanent = $false
 $winKmsExpiry = $false
 $oa3Key = ""
+$winKmsServer = ""
+$winKmsIsPublic = $false
 
 if (Test-Path $slmgrPath) {
     $xprLines = cscript //nologo $slmgrPath /xpr 2>$null
     $dliLines = cscript //nologo $slmgrPath /dli 2>$null
+    # /dlv (verbose) can them de lay dong "Registered KMS machine name" - /dli KHONG co dong nay
+    $dlvLines = cscript //nologo $slmgrPath /dlv 2>$null
     $xpr = $xprLines -join "`n"
     $dli = $dliLines -join "`n"
+    $dlv = $dlvLines -join "`n"
 
     Write-Host $xpr
     Write-Host $dli
+    Write-Host $dlv
 
     if ($dli -match "OEM") { $winChannel = "OEM" }
     elseif ($dli -match "RETAIL") { $winChannel = "RETAIL" }
+    elseif ($dli -match "VOLUME_MAK|MAK channel") { $winChannel = "VOLUME_MAK (Volume License - MAK)" }
     elseif ($dli -match "VOLUME_KMSCLIENT|KMS") { $winChannel = "VOLUME_KMSCLIENT (KMS)" }
 
     if ($xpr -match "permanently activated") { $winPermanent = $true }
     if ($xpr -match "will expire on") { $winKmsExpiry = $true }
+
+    # Lay ten/dia chi KMS server ma may nay dang tro ve (chi co y nghia khi kenh la KMS)
+    if ($dlv -match "Registered KMS machine name\s*:\s*(\S+)") { $winKmsServer = $matches[1] }
+    if ($winKmsServer) { $winKmsIsPublic = Test-PublicKmsServer -ServerRaw $winKmsServer }
+
+    if ($winKmsServer) {
+        if ($winKmsIsPublic) {
+            Write-Host "!!! KMS machine name '$winKmsServer' TRUNG DANH SACH KMS SERVER CONG KHAI (public/free) - day la BANG CHUNG CUNG cho thay Windows duoc kich hoat CRACK qua Internet, khong phai KMS noi bo cong ty." -ForegroundColor Red
+        } else {
+            Write-Host "KMS machine name: $winKmsServer (khong trung danh sach public KMS da biet - can doi chieu co phai KMS Host noi bo cong ty khong)" -ForegroundColor DarkYellow
+        }
+    }
 } else {
     Write-Host "Khong tim thay slmgr.vbs (he dieu hanh qua cu, truoc Windows Vista)."
 }
@@ -139,10 +204,26 @@ if ($winBuildNum -ge 9200) {
         if ($winChannel -match "OEM") {
             $reinstallFlag = "KHOP - dang kich hoat dung kenh OEM goc di kem may"
         } else {
-            $reinstallFlag = "!!! NGHI VAN CAI LAI BAN KHAC: May co OEM key goc trong firmware nhung Windows hien tai kich hoat qua kenh '$winChannel' (khong phai OEM) -> co the da cai lai edition/ban khac va dung key rieng (KMS/crack/retail) de kich hoat, KHONG phai license goc di kem may."
+            # QUAN TRONG: OEM key co trong firmware NHUNG kenh kich hoat hien tai KHONG phai OEM
+            # co THE la 2 truong hop hoan toan khac nhau, KHONG table ket luan la crack ngay:
+            #  (a) HOP LE: nguoi dung da MUA nang cap edition chinh hang (vd Home -> Pro qua
+            #      Microsoft Store hoac nhap key Pro that mua rieng) - khi do he thong se
+            #      kich hoat qua kenh RETAIL, khong con la OEM nua, du hoan toan hop phap.
+            #  (b) KHONG HOP LE: cai lai edition khac va dung KMS/crack de kich hoat.
+            # -> Khong the phan biet 2 truong hop nay chi bang phan mem, PHAI co nguoi kiem tra
+            #    lai (hoa don mua Pro Upgrade, lich su mua hang Microsoft Store cua tai khoan).
+            $reinstallFlag = "CAN KIEM TRA THEM: May co OEM key goc trong firmware nhung Windows hien tai kich hoat qua kenh '$winChannel' (khong phai OEM). Co the la (a) da MUA nang cap edition hop le (Home->Pro qua Microsoft Store/key rieng) - HOP LE, hoac (b) cai lai edition khac va dung KMS/crack - KHONG HOP LE. Can doi chieu hoa don/lich su mua hang truoc khi ket luan, KHONG tu dong quy la vi pham."
         }
+    } elseif ($winChannel -match "RETAIL") {
+        # Retail (mua rieng, tu cai) KHONG BAO GIO co OA3x key gan firmware - day la BINH THUONG,
+        # khong phai dau hieu bat thuong. OA3x key CHI ap dung cho may OEM co san Windows.
+        $reinstallFlag = "BINH THUONG - May kich hoat bang Retail key (mua rieng/tu lap rap), khong co OEM key gan firmware la dieu hien nhien, KHONG phai dau hieu bat thuong."
+    } elseif ($winChannel -match "KMS|MAK") {
+        # Volume/KMS/MAK client (vd domain cong ty co KMS host rieng, hoac may chu Server dung
+        # Volume License pho bien) cung khong nhat thiet co OA3x key
+        $reinstallFlag = "BINH THUONG - May kich hoat qua Volume License (KMS/MAK - co the la KMS server noi bo cong ty hoac Volume License cua Server), khong co OEM key gan firmware la dieu binh thuong doi voi may dung Volume License."
     } else {
-        $reinstallFlag = "!!! BAT THUONG: May chay Windows 8+ nhung KHONG co OEM key trong firmware -> co the la may tu lap rap (khong OEM chinh hang) hoac firmware da bi can thiep."
+        $reinstallFlag = "CAN KIEM TRA THEM: May chay Windows 8+, khong xac dinh duoc kenh kich hoat VA khong co OEM key trong firmware - can kiem tra thu cong (co the la may tu lap rap dung ban chua kich hoat, hoac loi doc du lieu)."
     }
 } else {
     $reinstallFlag = "OS qua cu (truoc Windows 8) - firmware KHONG luu key day du, phai kiem tra tem COA (Certificate of Authenticity) dan tren than may/day laptop bang mat, khong the doi chieu qua phan mem."
@@ -186,6 +267,8 @@ if (-not $osppPath) {
 
 $officeStatus = "Khong tim thay Office / khong tim thay ospp.vbs"
 $officeChannel = ""
+$officeKmsServer = ""
+$officeKmsIsPublic = $false
 if ($osppPath) {
     Push-Location $osppPath
     $dstatusLines = cscript //nologo ospp.vbs /dstatus 2>$null
@@ -201,7 +284,16 @@ if ($osppPath) {
     if ($dstatus -match "SUBSCRIPTION") { $officeChannel = "SUBSCRIPTION (Office 365/Microsoft 365)" }
     elseif ($dstatus -match "OEM") { $officeChannel = "OEM" }
     elseif ($dstatus -match "RETAIL") { $officeChannel = "RETAIL" }
+    elseif ($dstatus -match "VOLUME_MAK|MAK channel") { $officeChannel = "VOLUME_MAK (Volume License - MAK)" }
     elseif ($dstatus -match "VOLUME_KMSCLIENT|KMS") { $officeChannel = "VOLUME_KMSCLIENT (KMS)" }
+
+    # Lay ten KMS server ma Office dang tro ve (nhan dang ho tro nhieu bien the label
+    # tuy phien ban ospp.vbs: "KMS machine name" hoac "Extended PID"-line kem theo)
+    if ($dstatus -match "KMS machine name\s*:\s*(\S+)") { $officeKmsServer = $matches[1] }
+    if ($officeKmsServer) { $officeKmsIsPublic = Test-PublicKmsServer -ServerRaw $officeKmsServer }
+    if ($officeKmsServer -and $officeKmsIsPublic) {
+        Write-Host "!!! Office KMS machine name '$officeKmsServer' TRUNG DANH SACH KMS SERVER CONG KHAI (public/free) - BANG CHUNG CUNG cho thay Office duoc kich hoat CRACK qua Internet." -ForegroundColor Red
+    }
 } else {
     Write-Host "Khong tim thay Office 2007/2010/2013/2016/365 cai tren may nay."
 }
@@ -222,6 +314,13 @@ Write-Host "`n--- D. Quet dau hieu crack ---" -ForegroundColor Yellow
 $crackSignatures = @("KMSAuto","KMSpico","KMS_VL_ALL","HEU_KMS_Activator","Re-Loader","ReLoader",
                       "Microsoft Toolkit","MicrosoftToolkit","AAct","CODYQX4","Ratiborus")
 
+# Cac chu ky NGAN/chung chung (de trung nham voi ten file binh thuong) can regex \b (word boundary)
+# thay vi wildcard don thuan. Vd "AAct" wildcard se khop nham "MyAactivityLog.docx" (chua "Aact"
+# lien tuc trong "Aactivity") - dung \bAAct\b se KHONG khop vi sau "AAct" van la chu ("ivity"),
+# khong co ranh gioi tu. Cac ten dai/dac trung (KMSAuto, Ratiborus...) giu wildcard binh thuong
+# vi it rui ro trung ten hon nhieu.
+$shortSignatures = @("AAct")
+
 $scanFolders = @("$env:ProgramFiles", "${env:ProgramFiles(x86)}",
                   "$env:USERPROFILE\Downloads", "$env:USERPROFILE\Desktop", "C:\ProgramData")
 
@@ -229,8 +328,15 @@ $foundTools = @()
 foreach ($folder in $scanFolders) {
     if ($folder -and (Test-Path $folder)) {
         foreach ($sig in $crackSignatures) {
-            $hits = Get-ChildItem -Path $folder -Filter "*$sig*" -Recurse -ErrorAction SilentlyContinue |
-                     Select-Object -First 5
+            if ($shortSignatures -contains $sig) {
+                # Signature ngan: lay toan bo ten file/thu muc trong pham vi gioi han roi loc bang regex \b
+                $candidates = Get-ChildItem -Path $folder -Recurse -ErrorAction SilentlyContinue |
+                                Select-Object -First 3000
+                $hits = $candidates | Where-Object { $_.Name -match "\b$sig\b" } | Select-Object -First 5
+            } else {
+                $hits = Get-ChildItem -Path $folder -Filter "*$sig*" -Recurse -ErrorAction SilentlyContinue |
+                         Select-Object -First 5
+            }
             foreach ($h in $hits) { $foundTools += $h.FullName }
         }
     }
@@ -238,69 +344,119 @@ foreach ($folder in $scanFolders) {
 $foundTools = $foundTools | Select-Object -Unique
 
 if ($foundTools.Count -gt 0) {
-    Write-Host "!!! PHAT HIEN file/thu muc nghi ngo cong cu crack:" -ForegroundColor Red
+    Write-Host "!!! PHAT HIEN file/thu muc nghi ngo cong cu crack (CAN KIEM TRA THU CONG TRUOC KHI KET LUAN - co the la file/tai lieu THAM KHAO ver cong cu nay, khong phai ban than cong cu):" -ForegroundColor Red
     $foundTools | ForEach-Object { Write-Host "   - $_" -ForegroundColor Red }
 } else {
     Write-Host "Khong phat hien ten file/thu muc trung voi danh sach cong cu crack pho bien." -ForegroundColor Green
 }
 
+# --- Ham parse CSV thu cong, dung khi ConvertFrom-Csv KHONG ton tai (PowerShell 2.0 -
+#     mac dinh tren Windows Server 2008 R2 nguyen ban chua cai them WMF 5.1). ConvertFrom-Csv
+#     CHI co tu PowerShell 3.0 tro len - thieu ham nay se lam mat toan bo phan quet
+#     Scheduled Task tren cac Server doi 2008 R2 chua nang cap PowerShell. ---
+function ConvertFrom-CsvManual {
+    param([string[]]$Lines)
+    $result = @()
+    if ($Lines.Count -lt 2) { return $result }
+    $header = ($Lines[0].Trim('"')) -split '","'
+    for ($i = 1; $i -lt $Lines.Count; $i++) {
+        if ([string]::IsNullOrWhiteSpace($Lines[$i])) { continue }
+        $fields = ($Lines[$i].Trim('"')) -split '","'
+        $obj = New-Object PSObject
+        for ($j = 0; $j -lt $header.Count; $j++) {
+            $val = if ($j -lt $fields.Count) { $fields[$j] } else { "" }
+            $obj | Add-Member NoteProperty $header[$j] $val
+        }
+        $result += $obj
+    }
+    return $result
+}
+
 # schtasks.exe co san tren MOI phien ban Windows (kem ca Win7/2008), khong can module rieng
 $taskRaw = schtasks /query /fo CSV /v 2>$null
-$suspiciousTasks = @()
+$namedCrackTasks = @()      # Bang chung CUNG: task neu dich danh ten cong cu crack
+$genericKmsTasks = @()      # Bang chung MEM: chi goi slmgr/ospp /act,/ato chung chung -
+                             # RAT NHIEU CONG TY co KMS server noi bo hop phap cung dung
+                             # scheduled task nhu the nay de tu dong gia han kich hoat -
+                             # KHONG the coi day la bang chung crack chac chan.
 if ($taskRaw) {
-    $taskCsv = $taskRaw | ConvertFrom-Csv
-    # QUAN TRONG: CHI bat task khi "Task To Run" (lenh thuc thi) chua dau hieu KMS/crack
-    # CU THE - khong con dung tu khoa rong nhu "activ" (tung bat nham "Active Directory
-    # Rights Management Services", "ProactiveScan", "Interactive" la task Windows binh thuong).
-    # Ten task KMSAuto/KMSpico that thuong tu dat ten task rat ro (vd "KMSAutoRun") nen van
-    # kiem tra them TaskName voi tu khoa dac trung, khong dung tu chung chung.
-    $suspiciousTasks = $taskCsv | Where-Object {
+    if (Get-Command ConvertFrom-Csv -ErrorAction SilentlyContinue) {
+        $taskCsv = $taskRaw | ConvertFrom-Csv
+    } else {
+        Write-Host "(PowerShell 2.0 phat hien - dung ham parse CSV du phong cho ConvertFrom-Csv)" -ForegroundColor DarkGray
+        $taskCsv = ConvertFrom-CsvManual -Lines $taskRaw
+    }
+    $namedCrackTasks = $taskCsv | Where-Object {
         $cmd = $_."Task To Run"
         $name = $_.TaskName
-        ($cmd -match "slmgr\.vbs.*\/act") -or
-        ($cmd -match "ospp\.vbs.*\/act") -or
-        ($cmd -match "\/skms\b|\/ato\b") -or
         ($cmd -match "KMSAuto|KMSpico|KMS_VL_ALL|HEU_KMS|Re-?Loader|Microsoft ?Toolkit|Ratiborus|AAct|CODYQX4") -or
         ($name -match "KMSAuto|KMSpico|KMS_VL_ALL|HEU_KMS|Re-?Loader|Ratiborus|AAct(?!ive)|CODYQX4")
     } | Select-Object -Unique -Property TaskName
+
+    $genericKmsTasks = $taskCsv | Where-Object {
+        $cmd = $_."Task To Run"
+        (($cmd -match "slmgr\.vbs.*\/act") -or ($cmd -match "ospp\.vbs.*\/act") -or ($cmd -match "\/skms\b|\/ato\b")) -and
+        -not ($cmd -match "KMSAuto|KMSpico|KMS_VL_ALL|HEU_KMS|Re-?Loader|Microsoft ?Toolkit|Ratiborus|AAct|CODYQX4")
+    } | Select-Object -Unique -Property TaskName
+
+    # Giu bien $suspiciousTasks (ten cu) tro toi tat ca de tuong thich cac cho khac trong script con dung
+    $suspiciousTasks = $namedCrackTasks + $genericKmsTasks
 }
 
-if ($suspiciousTasks.Count -gt 0) {
-    Write-Host "!!! PHAT HIEN Scheduled Task lien quan kich hoat/KMS:" -ForegroundColor Red
-    $suspiciousTasks | ForEach-Object { Write-Host "   - $($_.TaskName)" -ForegroundColor Red }
-} else {
-    Write-Host "Khong phat hien Scheduled Task liên quan KMS/kich hoat bat thuong." -ForegroundColor Green
+if ($namedCrackTasks.Count -gt 0) {
+    Write-Host "!!! PHAT HIEN Scheduled Task NEU DICH DANH cong cu crack:" -ForegroundColor Red
+    $namedCrackTasks | ForEach-Object { Write-Host "   - $($_.TaskName)" -ForegroundColor Red }
+}
+if ($genericKmsTasks.Count -gt 0) {
+    Write-Host "Co Scheduled Task goi slmgr/ospp de kich hoat (CHUA CHAC la crack - co the la KMS server noi bo cong ty hop phap, can doi chieu):" -ForegroundColor DarkYellow
+    $genericKmsTasks | ForEach-Object { Write-Host "   - $($_.TaskName)" -ForegroundColor DarkYellow }
+}
+if ($namedCrackTasks.Count -eq 0 -and $genericKmsTasks.Count -eq 0) {
+    Write-Host "Khong phat hien Scheduled Task lien quan KMS/kich hoat bat thuong." -ForegroundColor Green
 }
 
 # ==================================================================
 # PHAN E: KET LUAN DUT KHOAT
 # ==================================================================
-# Bang chung CU THE cho thay dung crack (khong tinh rieng kenh KMS, vi KMS noi bo
-# hop phap cua cong ty cung hien thi kenh nay - phai co bang chung kem theo)
-$hasHardEvidence = ($foundTools.Count -gt 0) -or ($suspiciousTasks.Count -gt 0) -or ($reinstallFlag -match "NGHI VAN CAI LAI BAN KHAC")
+# Bang chung CUNG dung chung (may lien quan ca 2): tim thay CU THE ten cong cu crack
+# (file hoac task dich danh) - ap dung cho ca Windows lan Office vi cung 1 may.
+$hasHardEvidenceCommon = ($foundTools.Count -gt 0) -or ($namedCrackTasks.Count -gt 0)
 
-if ($winPermanent -and $winChannel -in @("OEM","RETAIL") -and -not $hasHardEvidence) {
+# Bang chung CUNG RIENG cho tung san pham: trỏ ve KMS server CONG KHAI (public/free)
+# - vi day la ha tang crack qua Internet, KHONG the la KMS noi bo hop phap cua bat ky
+# cong ty nao. Tach rieng Windows/Office de KHONG ket toi oan san pham con lai neu
+# chi 1 trong 2 (vd chi Office) dang tro ve public KMS con san pham kia van hop le.
+$hasHardEvidence = $hasHardEvidenceCommon -or $winKmsIsPublic -or $officeKmsIsPublic   # giu bien cu de tuong thich cho khac trong script con dung
+$winHasHardEvidence = $hasHardEvidenceCommon -or $winKmsIsPublic
+$officeHasHardEvidence = $hasHardEvidenceCommon -or $officeKmsIsPublic
+
+# Bang chung MEM: dang nghi van nhung KHONG du de ket luan chac chan, can nguoi kiem tra lai
+$hasSoftEvidence = ($genericKmsTasks.Count -gt 0) -or ($reinstallFlag -match "CAN KIEM TRA THEM")
+
+if ($winPermanent -and $winChannel -in @("OEM","RETAIL") -and -not $winHasHardEvidence -and -not $hasSoftEvidence) {
     $winVerdict = "CHINH HANG (Genuine)"
-} elseif ($hasHardEvidence) {
-    $winVerdict = "VI PHAM - DUNG CRACK"
-} elseif (-not $winPermanent -and $winChannel -notmatch "KMS") {
+} elseif ($winHasHardEvidence) {
+    $winVerdict = if ($winKmsIsPublic) { "VI PHAM - DUNG CRACK (kich hoat qua KMS server cong khai/public: $winKmsServer)" } else { "VI PHAM - DUNG CRACK" }
+} elseif ($hasSoftEvidence) {
+    $winVerdict = "CAN KIEM TRA THU CONG (co dau hieu can doi chieu them - xem cot Ghi chu)"
+} elseif (-not $winPermanent -and $winChannel -notmatch "KMS|MAK") {
     $winVerdict = "CHUA KICH HOAT"
-} elseif ($winChannel -match "KMS") {
-    $winVerdict = "CAN KIEM TRA THU CONG (kenh KMS, chua co bang chung crack cu the - doi chieu voi KMS server noi bo cong ty neu co)"
+} elseif ($winChannel -match "KMS|MAK") {
+    $winVerdict = "CAN KIEM TRA THU CONG (kenh Volume License KMS/MAK, chua co bang chung crack cu the - doi chieu voi KMS server/danh sach MAK noi bo cong ty neu co)"
 } else {
     $winVerdict = "CAN KIEM TRA THU CONG"
 }
 
-if ($officeStatus -eq "LICENSED" -and ($officeChannel -in @("OEM","RETAIL") -or $officeChannel -match "SUBSCRIPTION") -and -not $hasHardEvidence) {
+if ($officeStatus -eq "LICENSED" -and ($officeChannel -in @("OEM","RETAIL") -or $officeChannel -match "SUBSCRIPTION") -and -not $officeHasHardEvidence) {
     $officeVerdict = "CHINH HANG (Genuine)"
-} elseif ($hasHardEvidence -and $osppPath) {
-    $officeVerdict = "VI PHAM - DUNG CRACK"
+} elseif ($officeHasHardEvidence -and $osppPath) {
+    $officeVerdict = if ($officeKmsIsPublic) { "VI PHAM - DUNG CRACK (kich hoat qua KMS server cong khai/public: $officeKmsServer)" } else { "VI PHAM - DUNG CRACK" }
 } elseif (-not $osppPath) {
     $officeVerdict = "KHONG CAI OFFICE"
-} elseif ($officeStatus -ne "LICENSED" -and $officeChannel -notmatch "KMS") {
+} elseif ($officeStatus -ne "LICENSED" -and $officeChannel -notmatch "KMS|MAK") {
     $officeVerdict = "CHUA KICH HOAT"
-} elseif ($officeChannel -match "KMS") {
-    $officeVerdict = "CAN KIEM TRA THU CONG (kenh KMS, chua co bang chung crack cu the - doi chieu voi KMS server noi bo cong ty neu co)"
+} elseif ($officeChannel -match "KMS|MAK") {
+    $officeVerdict = "CAN KIEM TRA THU CONG (kenh Volume License KMS/MAK, chua co bang chung crack cu the - doi chieu voi KMS server/danh sach MAK noi bo cong ty neu co)"
 } else {
     $officeVerdict = "CAN KIEM TRA THU CONG"
 }
@@ -308,6 +464,18 @@ if ($officeStatus -eq "LICENSED" -and ($officeChannel -in @("OEM","RETAIL") -or 
 Write-Host "`n=================== KET LUAN DUT KHOAT ===================" -ForegroundColor Cyan
 Write-Host "Windows : $winVerdict  (Channel: $winChannel, Build: $winBuild)"
 Write-Host "Office  : $officeVerdict  (Channel: $officeChannel)"
+
+if ($deviceType -eq "Server") {
+    Write-Host "`n!!! LUU Y RIENG CHO WINDOWS SERVER !!!" -ForegroundColor Yellow
+    Write-Host "Ket luan tren CHI xac nhan ban than he dieu hanh Windows Server da duoc kich hoat." -ForegroundColor Yellow
+    Write-Host "Script NAY KHONG THE kiem tra CAL (Client Access License) - so luong user/device" -ForegroundColor Yellow
+    Write-Host "duoc phep ket noi vao server nay co du giay phep hay khong. Day la loai giay phep" -ForegroundColor Yellow
+    Write-Host "RIENG, mua rieng, khong the doc duoc qua slmgr/ospp. Ban can doi chieu thu cong" -ForegroundColor Yellow
+    Write-Host "voi hoa don CAL va so nguoi/thiet bi thuc te dang ket noi (RDS, File Server, AD...)." -ForegroundColor Yellow
+    Write-Host "Ngoai ra: neu server nay la host ao hoa (Hyper-V) chay nhieu may ao, ban Standard" -ForegroundColor Yellow
+    Write-Host "chi cho phep 2 VM/host, ban Datacenter moi khong gioi han - script khong dem duoc" -ForegroundColor Yellow
+    Write-Host "so luong VM dang chay, can ban tu kiem tra rieng." -ForegroundColor Yellow
+}
 
 # ==================================================================
 # PHAN F: XUAT CSV IMPORT - dung DUNG 18 cot, DUNG TEN, DUNG THU TU
@@ -327,12 +495,23 @@ if ($canMuaWindows) { $chiPhi += $giaWindowsPro }
 if ($canMuaOffice)  { $chiPhi += $giaOffice }
 
 $ghiChuList = @()
-if ($foundTools.Count -gt 0) { $ghiChuList += "Phat hien $($foundTools.Count) file/thu muc cong cu crack: $($foundTools -join ', ')" }
-if ($suspiciousTasks.Count -gt 0) { $ghiChuList += "Co Scheduled Task nghi ngo KMS: $(($suspiciousTasks | ForEach-Object {$_.TaskName}) -join ', ')" }
-if ($reinstallFlag -match "NGHI VAN CAI LAI BAN KHAC") { $ghiChuList += "OEM key firmware KHONG khop kenh kich hoat hien tai - da cai lai edition khac" }
-if ($winVerdict -match "CAN KIEM TRA THU CONG" -or $officeVerdict -match "CAN KIEM TRA THU CONG") { $ghiChuList += "Kenh KMS - can doi chieu voi danh sach KMS server noi bo hop phap cua cong ty (neu co) truoc khi ket luan" }
+if ($foundTools.Count -gt 0) { $ghiChuList += "Phat hien $($foundTools.Count) file/thu muc TRUNG TEN cong cu crack (can mo xem tan noi truoc khi ket luan, co the la tai lieu tham khao): $($foundTools -join ', ')" }
+if ($namedCrackTasks.Count -gt 0) { $ghiChuList += "Co Scheduled Task NEU DICH DANH cong cu crack: $(($namedCrackTasks | ForEach-Object {$_.TaskName}) -join ', ')" }
+if ($genericKmsTasks.Count -gt 0) { $ghiChuList += "Co Scheduled Task tu dong kich hoat qua slmgr/ospp (CHUA CHAC crack - doi chieu KMS server noi bo cong ty): $(($genericKmsTasks | ForEach-Object {$_.TaskName}) -join ', ')" }
+if ($reinstallFlag -match "CAN KIEM TRA THEM") { $ghiChuList += $reinstallFlag }
+if ($winVerdict -match "kenh KMS" -or $officeVerdict -match "kenh KMS") { $ghiChuList += "Kenh KMS - can doi chieu voi danh sach KMS server noi bo hop phap cua cong ty (neu co) truoc khi ket luan" }
+if ($winKmsIsPublic) { $ghiChuList += "Windows dang kich hoat qua KMS server CONG KHAI '$winKmsServer' - day la dich vu crack qua Internet, KHONG phai KMS noi bo cong ty" }
+if ($officeKmsIsPublic) { $ghiChuList += "Office dang kich hoat qua KMS server CONG KHAI '$officeKmsServer' - day la dich vu crack qua Internet, KHONG phai KMS noi bo cong ty" }
+if ($deviceType -eq "Server") { $ghiChuList += "LUU Y: Day la Windows Server - ket luan chi xac nhan OS da kich hoat, CHUA kiem tra CAL (Client Access License) va so luong VM neu la host ao hoa - can doi chieu thu cong" }
 if ($ghiChuList.Count -eq 0) { $ghiChuList += "Khong phat hien dau hieu bat thuong" }
 $ghiChu = $ghiChuList -join " | "
+
+# ------------------------------------------------------------------
+# COT RIENG: CAN KIEM TRA LAI? - tach bach voi Ghi chu chung, de loc nhanh
+# trong Excel/he thong import nhung dong con nghi van/chua chac chan,
+# KHONG lien quan gi den "Co" hay "Khong" cua Trang thai ban quyen.
+# ------------------------------------------------------------------
+$canKiemTraLai = if ($winVerdict -match "CAN KIEM TRA THU CONG" -or $officeVerdict -match "CAN KIEM TRA THU CONG") {"Co"} else {"Khong"}
 
 $nguoiSuDung = $cs.UserName
 $winKeyDisplay = if ($winPartialKey) {"*****-*****-*****-*****-$winPartialKey"} elseif ($oa3Key) {$oa3Key} else {""}
@@ -357,6 +536,7 @@ $importRow | Add-Member NoteProperty "Ngày kiểm tra" $today
 $importRow | Add-Member NoteProperty "Người kiểm tra" $env:USERNAME
 $importRow | Add-Member NoteProperty "Cần mua bản quyền?" $canMua
 $importRow | Add-Member NoteProperty "Ước tính chi phí (VNĐ)" $chiPhi
+$importRow | Add-Member NoteProperty "Cần kiểm tra lại?" $canKiemTraLai
 $importRow | Add-Member NoteProperty "Ghi chú" $ghiChu
 
 $importCsvPath = Join-Path $scriptDir "KetQua_BanQuyen_$hostname`_$today.csv"
@@ -375,7 +555,9 @@ $techRow | Add-Member NoteProperty "O dia" ($diskInfo -join "; ")
 $techRow | Add-Member NoteProperty "GPU" ($gpuInfo -join "; ")
 $techRow | Add-Member NoteProperty "Windows Build" $winBuild
 $techRow | Add-Member NoteProperty "Windows Channel" $winChannel
+$techRow | Add-Member NoteProperty "Windows KMS machine name" $(if($winKmsServer){"$winKmsServer $(if($winKmsIsPublic){'(CONG KHAI/PUBLIC - nghi crack)'}else{''})"}else{""})
 $techRow | Add-Member NoteProperty "Office Channel" $officeChannel
+$techRow | Add-Member NoteProperty "Office KMS machine name" $(if($officeKmsServer){"$officeKmsServer $(if($officeKmsIsPublic){'(CONG KHAI/PUBLIC - nghi crack)'}else{''})"}else{""})
 $techRow | Add-Member NoteProperty "OEM Key co trong firmware" $(if($oa3Key -ne ""){"Co"}else{"Khong/Khong ap dung"})
 $techRow | Add-Member NoteProperty "Doi chieu OEM key vs Windows dang chay" $reinstallFlag
 $techRow | Add-Member NoteProperty "Cong cu crack phat hien (chi tiet)" ($foundTools -join "; ")
