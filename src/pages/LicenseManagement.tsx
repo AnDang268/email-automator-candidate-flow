@@ -457,6 +457,8 @@ export default function LicenseManagement() {
         } else if (statusFilter === "office-crack") {
           matchStatus =
             officeNorm.includes("crack") || officeNorm.includes("vi pham") || officeNorm.includes("chua kich hoat") || officeNorm.includes("can kiem tra");
+        } else if (statusFilter === "checked") {
+          matchStatus = winNorm !== "" && !winNorm.includes("chua kiem tra");
         } else if (statusFilter === "unchecked") {
           matchStatus =
             (winNorm === "" || winNorm.includes("chua kiem tra")) &&
@@ -1547,10 +1549,11 @@ export default function LicenseManagement() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all" className="text-xs">Tất cả trạng thái</SelectItem>
+                    <SelectItem value="checked" className="text-xs">Đã kiểm tra</SelectItem>
+                    <SelectItem value="unchecked" className="text-xs">Chưa kiểm tra</SelectItem>
                     <SelectItem value="genuine" className="text-xs">Chuẩn bản quyền</SelectItem>
                     <SelectItem value="crack" className="text-xs">Vi phạm (Crack)</SelectItem>
                     <SelectItem value="unlicensed" className="text-xs">Chưa kích hoạt</SelectItem>
-                    <SelectItem value="unchecked" className="text-xs">Chưa kiểm tra</SelectItem>
                     <SelectItem value="need-purchase" className="text-xs">Cần mua bản quyền</SelectItem>
                     <SelectItem value="win-crack" className="text-xs">Windows vi phạm</SelectItem>
                     <SelectItem value="office-crack" className="text-xs">Office vi phạm</SelectItem>
