@@ -52,6 +52,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/ui/responsive-layout";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -248,6 +249,14 @@ export default function LicenseManagement() {
     const stored = localStorage.getItem("license-office-price");
     return stored ? parseInt(stored) : 3000000;
   });
+  const [officeFamilyPrice, setOfficeFamilyPrice] = useState<number>(() => {
+    const stored = localStorage.getItem("license-office-family-price");
+    return stored ? parseInt(stored) : 1800000;
+  });
+  const [useSharedOffice, setUseSharedOffice] = useState<boolean>(() => {
+    const stored = localStorage.getItem("license-use-shared-office");
+    return stored ? stored === "true" : true;
+  });
 
   useEffect(() => {
     localStorage.setItem("license-win-price", winPrice.toString());
@@ -256,6 +265,14 @@ export default function LicenseManagement() {
   useEffect(() => {
     localStorage.setItem("license-office-price", officePrice.toString());
   }, [officePrice]);
+
+  useEffect(() => {
+    localStorage.setItem("license-office-family-price", officeFamilyPrice.toString());
+  }, [officeFamilyPrice]);
+
+  useEffect(() => {
+    localStorage.setItem("license-use-shared-office", useSharedOffice.toString());
+  }, [useSharedOffice]);
 
   useEffect(() => {
     const handleThemeChange = (e: Event) => {
@@ -434,9 +451,33 @@ export default function LicenseManagement() {
 
       if (needWin || needOffice) {
         purchaseDevicesCount++;
-        cost += (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
       }
     });
+
+    // Tính toán chi phí gom nhóm/chia sẻ hoặc mua lẻ
+    let totalNeedWin = 0;
+    let totalNeedOffice = 0;
+    data.forEach((r) => {
+      if (r.user.startsWith("(Ví dụ)")) return;
+      const winUpper = (r.winStatus || "").toUpperCase();
+      const officeUpper = (r.officeStatus || "").toUpperCase();
+      if (winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA")) {
+        totalNeedWin++;
+      }
+      if (officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA")) {
+        totalNeedOffice++;
+      }
+    });
+
+    const winCost = totalNeedWin * winPrice;
+    let officeCost = 0;
+    if (useSharedOffice) {
+      const familyPackages = Math.ceil(totalNeedOffice / 6);
+      officeCost = familyPackages * officeFamilyPrice;
+    } else {
+      officeCost = totalNeedOffice * officePrice;
+    }
+    cost = winCost + officeCost;
 
     return {
       total,
@@ -453,8 +494,10 @@ export default function LicenseManagement() {
       officeNotInstalled,
       cost,
       purchaseDevicesCount,
+      totalNeedWin,
+      totalNeedOffice,
     };
-  }, [data, winPrice, officePrice]);
+  }, [data, winPrice, officePrice, officeFamilyPrice, useSharedOffice]);
 
   // Render Badge Trạng thái
   const renderLicenseBadge = (status: string) => {
@@ -1611,14 +1654,18 @@ export default function LicenseManagement() {
                               const officeUpper = (row.officeStatus || "").toUpperCase();
                               const needWin = winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA");
                               const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
-                              const rowCost = (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
+                              
+                              const allocatedOfficePrice = useSharedOffice 
+                                ? (Math.ceil(stats.totalNeedOffice / 6) * officeFamilyPrice / (stats.totalNeedOffice || 1)) 
+                                : officePrice;
+                              const rowCost = (needWin ? winPrice : 0) + (needOffice ? allocatedOfficePrice : 0);
                               
                               if (needWin || needOffice) {
                                 return (
                                   <div>
                                     <span className="font-semibold text-red-600">Có mua</span>
                                     <p className="text-[10px] text-slate-500 mt-0.5">
-                                      {rowCost.toLocaleString("vi-VN")} đ
+                                      {Math.round(rowCost).toLocaleString("vi-VN")} đ
                                     </p>
                                   </div>
                                 );
@@ -1951,8 +1998,9 @@ export default function LicenseManagement() {
               </Card>
             </div>
             
-            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 text-xs text-slate-600 space-y-3">
+            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 text-xs text-slate-600 space-y-4">
               <p className="font-bold text-slate-800 text-sm">Cấu hình Đơn giá Bản quyền (Ước tính):</p>
+              
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="font-medium text-slate-700">Đơn giá Windows Pro nâng cấp (VNĐ):</label>
@@ -1964,17 +2012,44 @@ export default function LicenseManagement() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-medium text-slate-700">Đơn giá Office (Microsoft 365 / Retail) (VNĐ):</label>
+                  <label className="font-medium text-slate-700">Đơn giá Office mua lẻ (Personal/Business) (VNĐ):</label>
                   <Input
                     type="number"
+                    disabled={useSharedOffice}
                     value={officePrice}
                     onChange={(e) => setOfficePrice(parseInt(e.target.value) || 0)}
-                    className="h-8 text-xs font-semibold bg-white border-slate-200"
+                    className="h-8 text-xs font-semibold bg-white border-slate-200 disabled:opacity-50"
                   />
                 </div>
               </div>
+
+              <div className="border-t pt-3 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <div className="flex items-center justify-between p-2.5 bg-blue-50/50 border border-blue-100 rounded-lg">
+                  <div className="space-y-0.5">
+                    <p className="font-semibold text-blue-900 text-xs">Tối ưu chi phí bằng gói chia sẻ Office 365 Family</p>
+                    <p className="text-[10px] text-slate-500">Gộp tối đa 6 email chung một gói Family để tiết kiệm ngân sách.</p>
+                  </div>
+                  <Switch
+                    checked={useSharedOffice}
+                    onCheckedChange={setUseSharedOffice}
+                  />
+                </div>
+
+                {useSharedOffice && (
+                  <div className="space-y-1">
+                    <label className="font-medium text-slate-700">Đơn giá gói Office 365 Family (Share 6 email) (VNĐ):</label>
+                    <Input
+                      type="number"
+                      value={officeFamilyPrice}
+                      onChange={(e) => setOfficeFamilyPrice(parseInt(e.target.value) || 0)}
+                      className="h-8 text-xs font-semibold bg-white border-slate-200"
+                    />
+                  </div>
+                )}
+              </div>
+
               <p className="text-[11px] text-slate-500 italic mt-2">
-                * Chi phí trên Dashboard, danh sách kiểm tra và Tờ trình in ấn đề xuất A4 sẽ tự động tính toán lại theo đơn giá cấu hình này.
+                * Chi phí trên Dashboard, danh sách kiểm tra, báo cáo chi tiết vi phạm và Tờ trình in ấn đề xuất A4 sẽ tự động tính toán lại theo đơn giá cấu hình này.
               </p>
             </div>
           </TabsContent>
@@ -2044,7 +2119,11 @@ export default function LicenseManagement() {
                         const officeUpper = (row.officeStatus || "").toUpperCase();
                         const needWin = winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA");
                         const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
-                        const rowCost = (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
+                        
+                        const allocatedOfficePrice = useSharedOffice 
+                          ? (Math.ceil(stats.totalNeedOffice / 6) * officeFamilyPrice / (stats.totalNeedOffice || 1)) 
+                          : officePrice;
+                        const rowCost = (needWin ? winPrice : 0) + (needOffice ? allocatedOfficePrice : 0);
 
                         // Gom bằng chứng vi phạm kỹ thuật
                         const evidences: string[] = [];
