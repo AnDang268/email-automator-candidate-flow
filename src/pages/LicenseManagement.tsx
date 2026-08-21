@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import Papa from "papaparse";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -168,6 +169,7 @@ export default function LicenseManagement() {
   const [editForm, setEditForm] = useState<LicenseRecord | null>(null);
   const [showWinKey, setShowWinKey] = useState(false);
   const [showOfficeKey, setShowOfficeKey] = useState(false);
+  const [showOemKey, setShowOemKey] = useState(false);
   const [isEditUserPopoverOpen, setIsEditUserPopoverOpen] = useState(false);
 
   useEffect(() => {
@@ -511,15 +513,15 @@ export default function LicenseManagement() {
               return;
             }
 
-            // Tách các dòng của CSV
-            const lines = text.split("\n").map(line => {
-              const matches = line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
-              return matches.map((m) => m.replace(/^"|"$/g, "").trim());
-            }).filter(line => line.length > 0);
+            // Sử dụng thư viện PapaParse chuyên dụng để parse CSV chuẩn, tránh lỗi lệch cột
+            const parseResult = Papa.parse(text, {
+              skipEmptyLines: true,
+            });
+            const lines = parseResult.data as string[][];
 
             if (lines.length >= 2) {
-              const headers = lines[0];
-              const values = lines[1];
+              const headers = lines[0].map(h => h.trim());
+              const values = lines[1].map(v => v.trim());
               const csvMap: Record<string, string> = {};
               headers.forEach((h, index) => {
                 csvMap[h] = values[index] || "";
@@ -2201,6 +2203,26 @@ export default function LicenseManagement() {
                           onClick={() => setShowWinKey(!showWinKey)}
                         >
                           {showWinKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  {selectedRecord.oemKeyInFirmware && 
+                   selectedRecord.oemKeyInFirmware !== "Khong" && 
+                   selectedRecord.oemKeyInFirmware !== "Khong/Khong ap dung" && (
+                    <div className="pt-2 border-t border-dashed">
+                      <p className="text-blue-600 font-medium text-[11px]">Key bản quyền gốc BIOS (Firmware OEM):</p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <p className="font-mono text-blue-700 bg-blue-50/50 px-1.5 py-0.5 rounded border border-blue-200/40 text-[11px] min-h-6 flex items-center select-all font-semibold">
+                          {showOemKey ? selectedRecord.oemKeyInFirmware : maskProductKey(selectedRecord.oemKeyInFirmware)}
+                        </p>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 text-slate-400 hover:text-slate-600"
+                          onClick={() => setShowOemKey(!showOemKey)}
+                        >
+                          {showOemKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         </Button>
                       </div>
                     </div>
