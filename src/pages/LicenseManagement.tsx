@@ -282,6 +282,76 @@ export default function LicenseManagement() {
     localStorage.setItem("license-use-shared-office", useSharedOffice.toString());
   }, [useSharedOffice]);
 
+  // State độ rộng cột cho bảng báo cáo vi phạm (Audit)
+  const [auditColWidths, setAuditColWidths] = useState({
+    stt: 60,
+    employee: 160,
+    device: 140,
+    windows: 160,
+    office: 160,
+    evidence: 250,
+    recommendation: 250,
+    cost: 110
+  });
+
+  // State độ rộng cột cho bảng chính (Main checklist)
+  const [mainColWidths, setMainColWidths] = useState({
+    stt: 60,
+    employee: 180,
+    device: 150,
+    windows: 180,
+    office: 180,
+    cost: 120,
+    date: 110,
+    actions: 90
+  });
+
+  // Xử lý kéo thả thay đổi kích thước cột bảng Audit
+  const handleAuditColResize = (e: React.MouseEvent, columnKey: keyof typeof auditColWidths) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = auditColWidths[columnKey];
+
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      const deltaX = moveEvent.clientX - startX;
+      setAuditColWidths((prev) => ({
+        ...prev,
+        [columnKey]: Math.max(50, startWidth + deltaX),
+      }));
+    };
+
+    const handleMouseUp = () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+    };
+
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+  };
+
+  // Xử lý kéo thả thay đổi kích thước cột bảng chính
+  const handleMainColResize = (e: React.MouseEvent, columnKey: keyof typeof mainColWidths) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = mainColWidths[columnKey];
+
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      const deltaX = moveEvent.clientX - startX;
+      setMainColWidths((prev) => ({
+        ...prev,
+        [columnKey]: Math.max(50, startWidth + deltaX),
+      }));
+    };
+
+    const handleMouseUp = () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+    };
+
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+  };
+
   useEffect(() => {
     const handleThemeChange = (e: Event) => {
       const customEvent = e as CustomEvent;
@@ -1584,14 +1654,38 @@ export default function LicenseManagement() {
               <Table>
                 <TableHeader className="bg-slate-50/70">
                   <TableRow>
-                    <TableHead className="w-[60px] text-center font-bold text-slate-700 text-xs">STT</TableHead>
-                    <TableHead className="font-bold text-slate-700 text-xs">Người sử dụng / Phòng</TableHead>
-                    <TableHead className="font-bold text-slate-700 text-xs">Máy & Thiết bị</TableHead>
-                    <TableHead className="font-bold text-slate-700 text-xs">Windows OS & Trạng thái</TableHead>
-                    <TableHead className="font-bold text-slate-700 text-xs">Office & Trạng thái</TableHead>
-                    <TableHead className="font-bold text-slate-700 text-xs">Chi phí mua</TableHead>
-                    <TableHead className="font-bold text-slate-700 text-xs">Ngày kiểm</TableHead>
-                    <TableHead className="w-[80px] text-center font-bold text-slate-700 text-xs">Thao tác</TableHead>
+                    <TableHead style={{ width: mainColWidths.stt }} className="text-center font-bold text-slate-700 text-xs relative select-none">
+                      STT
+                      <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'stt')} />
+                    </TableHead>
+                    <TableHead style={{ width: mainColWidths.employee }} className="font-bold text-slate-700 text-xs relative select-none">
+                      Người sử dụng / Phòng
+                      <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'employee')} />
+                    </TableHead>
+                    <TableHead style={{ width: mainColWidths.device }} className="font-bold text-slate-700 text-xs relative select-none">
+                      Máy & Thiết bị
+                      <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'device')} />
+                    </TableHead>
+                    <TableHead style={{ width: mainColWidths.windows }} className="font-bold text-slate-700 text-xs relative select-none">
+                      Windows OS & Trạng thái
+                      <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'windows')} />
+                    </TableHead>
+                    <TableHead style={{ width: mainColWidths.office }} className="font-bold text-slate-700 text-xs relative select-none">
+                      Office & Trạng thái
+                      <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'office')} />
+                    </TableHead>
+                    <TableHead style={{ width: mainColWidths.cost }} className="font-bold text-slate-700 text-xs relative select-none">
+                      Chi phí mua
+                      <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'cost')} />
+                    </TableHead>
+                    <TableHead style={{ width: mainColWidths.date }} className="font-bold text-slate-700 text-xs relative select-none">
+                      Ngày kiểm
+                      <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'date')} />
+                    </TableHead>
+                    <TableHead style={{ width: mainColWidths.actions }} className="text-center font-bold text-slate-700 text-xs relative select-none">
+                      Thao tác
+                      <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'actions')} />
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -2108,14 +2202,38 @@ export default function LicenseManagement() {
                 <Table>
                   <TableHeader className="bg-slate-50/75">
                     <TableRow>
-                      <TableHead className="w-[50px] text-center font-bold text-slate-700">STT</TableHead>
-                      <TableHead className="font-bold text-slate-700 w-[150px]">Nhân viên & Phòng ban</TableHead>
-                      <TableHead className="font-bold text-slate-700 w-[140px]">Tên máy & Thiết bị</TableHead>
-                      <TableHead className="font-bold text-slate-700 w-[160px]">Windows & Kênh</TableHead>
-                      <TableHead className="font-bold text-slate-700 w-[160px]">Office & Kênh</TableHead>
-                      <TableHead className="font-bold text-slate-700 min-w-[200px]">Bằng chứng vi phạm kỹ thuật</TableHead>
-                      <TableHead className="font-bold text-slate-700 min-w-[180px]">Đánh giá & Khuyến nghị IT</TableHead>
-                      <TableHead className="font-bold text-slate-700 text-right w-[110px]">Chi phí đề xuất</TableHead>
+                      <TableHead style={{ width: auditColWidths.stt }} className="text-center font-bold text-slate-700 relative select-none">
+                        STT
+                        <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'stt')} />
+                      </TableHead>
+                      <TableHead style={{ width: auditColWidths.employee }} className="font-bold text-slate-700 relative select-none">
+                        Nhân viên & Phòng ban
+                        <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'employee')} />
+                      </TableHead>
+                      <TableHead style={{ width: auditColWidths.device }} className="font-bold text-slate-700 relative select-none">
+                        Tên máy & Thiết bị
+                        <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'device')} />
+                      </TableHead>
+                      <TableHead style={{ width: auditColWidths.windows }} className="font-bold text-slate-700 relative select-none">
+                        Windows & Kênh
+                        <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'windows')} />
+                      </TableHead>
+                      <TableHead style={{ width: auditColWidths.office }} className="font-bold text-slate-700 relative select-none">
+                        Office & Kênh
+                        <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'office')} />
+                      </TableHead>
+                      <TableHead style={{ width: auditColWidths.evidence }} className="font-bold text-slate-700 relative select-none">
+                        Bằng chứng vi phạm kỹ thuật
+                        <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'evidence')} />
+                      </TableHead>
+                      <TableHead style={{ width: auditColWidths.recommendation }} className="font-bold text-slate-700 relative select-none">
+                        Đánh giá & Khuyến nghị IT
+                        <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'recommendation')} />
+                      </TableHead>
+                      <TableHead style={{ width: auditColWidths.cost }} className="font-bold text-slate-700 text-right relative select-none">
+                        Chi phí đề xuất
+                        <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'cost')} />
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -2217,7 +2335,7 @@ export default function LicenseManagement() {
                                     <strong>Đối chiếu:</strong> {row.reinstallVerification}
                                   </p>
                                 )}
-                                {row.notes && (
+                                {row.notes && (!row.reinstallVerification || row.notes.trim() !== row.reinstallVerification.trim()) && (
                                   <p className="text-[10px] text-slate-600 bg-slate-50 border px-1.5 py-0.5 rounded leading-tight">
                                     <strong>Đánh giá:</strong> {row.notes}
                                   </p>

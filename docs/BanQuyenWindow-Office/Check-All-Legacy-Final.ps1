@@ -1,4 +1,4 @@
-﻿<#
+<#
 ==============================================================================
  Check-All-Legacy.ps1
  Muc dich : Gop kiem tra BAN QUYEN Windows/Office + LAY CAU HINH MAY trong 1
@@ -244,7 +244,7 @@ if ($winBuildNum -ge 9200) {
         # Volume License pho bien) cung khong nhat thiet co OA3x key
         $reinstallFlag = "BINH THUONG - May kich hoat qua Volume License (KMS/MAK - co the la KMS server noi bo cong ty hoac Volume License cua Server), khong co OEM key gan firmware la dieu binh thuong doi voi may dung Volume License."
     } else {
-        $reinstallFlag = "CAN KIEM TRA THEM: May chay Windows 8+, khong xac dinh duoc kenh kich hoat VA khong co OEM key trong firmware - can kiem tra thu cong (co the la may tu lap rap dung ban chua kich hoat, hoac loi doc du lieu)."
+        $reinstallFlag = "CAN KIEM TRA THEM: May dang chay '$winCaption', khong xac dinh duoc kenh kich hoat VA khong co OEM key trong firmware - can kiem tra thu cong (co the la may tu lap rap dung ban chua kich hoat, hoac loi doc du lieu)."
     }
 } else {
     $reinstallFlag = "OS qua cu (truoc Windows 8) - firmware KHONG luu key day du, phai kiem tra tem COA (Certificate of Authenticity) dan tren than may/day laptop bang mat, khong the doi chieu qua phan mem."
