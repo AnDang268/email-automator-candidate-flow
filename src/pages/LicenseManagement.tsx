@@ -81,6 +81,7 @@ import {
   Edit,
   Plus,
   ChevronsUpDown,
+  ShieldAlert,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
@@ -1300,17 +1301,6 @@ export default function LicenseManagement() {
             { label: "Dashboard", href: "/" },
             { label: "Quản lý Bản quyền", href: "/license-management" },
           ]}
-          actions={
-            <Button
-              onClick={handleResetData}
-              variant="outline"
-              size="sm"
-              className="text-xs h-8 text-slate-500 border-slate-200 hover:bg-slate-50"
-            >
-              <RefreshCw className="w-3.5 h-3.5 mr-1" />
-              Đặt lại dữ liệu gốc
-            </Button>
-          }
         />
       </div>
 
@@ -1324,6 +1314,9 @@ export default function LicenseManagement() {
               </TabsTrigger>
               <TabsTrigger value="stats" className="text-xs">
                 Thống kê tổng hợp
+              </TabsTrigger>
+              <TabsTrigger value="audit-report" className="text-xs">
+                Báo cáo chi tiết vi phạm
               </TabsTrigger>
               <TabsTrigger value="instructions" className="text-xs">
                 Hướng dẫn & Script kiểm tra
@@ -1983,6 +1976,174 @@ export default function LicenseManagement() {
               <p className="text-[11px] text-slate-500 italic mt-2">
                 * Chi phí trên Dashboard, danh sách kiểm tra và Tờ trình in ấn đề xuất A4 sẽ tự động tính toán lại theo đơn giá cấu hình này.
               </p>
+            </div>
+          </TabsContent>
+
+          {/* TAB: BÁO CÁO CHI TIẾT VI PHẠM */}
+          <TabsContent value="audit-report" className="space-y-4 focus-visible:outline-none">
+            <div className="bg-white border rounded-xl p-4 shadow-sm space-y-4">
+              <div className="flex items-center justify-between border-b pb-3">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                    <ShieldAlert className="w-4 h-4 text-red-600" />
+                    Báo cáo Đánh giá chi tiết vi phạm bản quyền
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Bảng tổng hợp chi tiết bằng chứng vi phạm kỹ thuật (KMS, Crack tools, Scheduled Tasks) của các máy tính đã kiểm tra để IT lập tờ trình xử lý.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    onClick={() => {
+                      const printBtn = document.querySelector('[data-print-trigger="true"]') as HTMLButtonElement;
+                      if (printBtn) printBtn.click();
+                    }}
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs border-slate-200 hover:bg-slate-50"
+                  >
+                    <Printer className="w-3.5 h-3.5 mr-1" />
+                    In Tờ trình Đề xuất A4
+                  </Button>
+                </div>
+              </div>
+
+              {/* Bảng báo cáo chi tiết */}
+              <div className="overflow-x-auto border border-slate-200/60 rounded-lg">
+                <Table>
+                  <TableHeader className="bg-slate-50/75">
+                    <TableRow>
+                      <TableHead className="w-[50px] text-center font-bold text-slate-700">STT</TableHead>
+                      <TableHead className="font-bold text-slate-700 w-[150px]">Nhân viên & Phòng ban</TableHead>
+                      <TableHead className="font-bold text-slate-700 w-[140px]">Tên máy & Thiết bị</TableHead>
+                      <TableHead className="font-bold text-slate-700 w-[160px]">Windows & Kênh</TableHead>
+                      <TableHead className="font-bold text-slate-700 w-[160px]">Office & Kênh</TableHead>
+                      <TableHead className="font-bold text-slate-700 min-w-[200px]">Bằng chứng vi phạm kỹ thuật</TableHead>
+                      <TableHead className="font-bold text-slate-700 min-w-[180px]">Đánh giá & Khuyến nghị IT</TableHead>
+                      <TableHead className="font-bold text-slate-700 text-right w-[110px]">Chi phí đề xuất</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(() => {
+                      const checkedRecords = data.filter(
+                        (r) => !r.user.startsWith("(Ví dụ)") && r.winStatus !== "Chưa kiểm tra"
+                      );
+
+                      if (checkedRecords.length === 0) {
+                        return (
+                          <TableRow>
+                            <TableCell colSpan={8} className="text-center py-8 text-xs text-slate-400">
+                              Chưa có máy tính nào được import kết quả kiểm tra để đánh giá bản quyền.
+                            </TableCell>
+                          </TableRow>
+                        );
+                      }
+
+                      return checkedRecords.map((row, idx) => {
+                        const winUpper = (row.winStatus || "").toUpperCase();
+                        const officeUpper = (row.officeStatus || "").toUpperCase();
+                        const needWin = winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA");
+                        const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
+                        const rowCost = (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
+
+                        // Gom bằng chứng vi phạm kỹ thuật
+                        const evidences: string[] = [];
+                        if (row.crackTools) evidences.push(`Phát hiện tool crack: ${row.crackTools}`);
+                        if (row.suspiciousTasks) evidences.push(`Scheduled task KMS: ${row.suspiciousTasks}`);
+                        if (row.windowsChannel && (row.windowsChannel.includes("KMS") || row.windowsChannel.includes("VOLUME"))) {
+                          if (row.windowsKmsServer) evidences.push(`Windows KMS Server: ${row.windowsKmsServer}`);
+                        }
+                        if (row.officeChannel && (row.officeChannel.includes("KMS") || row.officeChannel.includes("VOLUME"))) {
+                          if (row.officeKmsServer) evidences.push(`Office KMS Server: ${row.officeKmsServer}`);
+                        }
+
+                        // Nếu là Ohook (Office báo Chưa kích hoạt nhưng dùng được)
+                        if (row.officeStatus === "CHUA KICH HOAT" && row.officeKey === "TF8CP") {
+                          evidences.push("Nghi vấn dùng crack DLL ẩn (Ohook Office 2024)");
+                        }
+
+                        return (
+                          <TableRow key={row.hostname || idx} className="hover:bg-slate-50/50">
+                            <TableCell className="text-center font-mono text-[11px] text-slate-500">{idx + 1}</TableCell>
+                            <TableCell className="py-2">
+                              <span className="font-semibold text-slate-800 text-xs block">{row.user}</span>
+                              <span className="text-[10px] text-slate-400 block mt-0.5">{row.department || "Chưa phân phòng"}</span>
+                            </TableCell>
+                            <TableCell>
+                              <span className="font-mono text-slate-700 text-xs font-semibold block">{row.hostname || "Chưa có"}</span>
+                              <span className="text-[10px] text-slate-500 block line-clamp-1 mt-0.5">{row.model || row.deviceType || "-"}</span>
+                            </TableCell>
+                            <TableCell>
+                              {row.windows ? (
+                                <div className="space-y-0.5">
+                                  <span className="text-[11px] font-medium text-slate-800 block line-clamp-1">{row.windows}</span>
+                                  <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-100 text-[9px] h-3.5 py-0 px-1 font-normal font-mono" variant="outline">
+                                    {row.windowsChannel || "OEM/Retail"}
+                                  </Badge>
+                                </div>
+                              ) : (
+                                <span className="text-slate-400 italic text-[11px]">Chưa rõ</span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {row.officeVersion ? (
+                                <div className="space-y-0.5">
+                                  <span className="text-[11px] font-medium text-slate-800 block line-clamp-1">{row.officeVersion}</span>
+                                  <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-100 text-[9px] h-3.5 py-0 px-1 font-normal font-mono" variant="outline">
+                                    {row.officeChannel || "Retail"}
+                                  </Badge>
+                                </div>
+                              ) : (
+                                <span className="text-slate-400 italic text-[11px]">Không cài</span>
+                              )}
+                            </TableCell>
+                            <TableCell className="max-w-[250px]">
+                              {evidences.length > 0 ? (
+                                <ul className="list-disc pl-4 space-y-1 text-[10px] text-red-600 font-medium">
+                                  {evidences.map((ev, i) => (
+                                    <li key={i} className="leading-tight">{ev}</li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span className="text-emerald-600 font-medium text-[10px] flex items-center gap-1">
+                                  <Check className="w-3 h-3" />
+                                  Không phát hiện dấu vết crack/KMS lậu
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell className="max-w-[220px]">
+                              <div className="space-y-1">
+                                {row.reinstallVerification && (
+                                  <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-100 px-1.5 py-0.5 rounded leading-tight">
+                                    <strong>Đối chiếu:</strong> {row.reinstallVerification}
+                                  </p>
+                                )}
+                                {row.notes && (
+                                  <p className="text-[10px] text-slate-600 bg-slate-50 border px-1.5 py-0.5 rounded leading-tight">
+                                    <strong>Đánh giá:</strong> {row.notes}
+                                  </p>
+                                )}
+                                {!row.reinstallVerification && !row.notes && (
+                                  <span className="text-slate-400 italic text-[10px]">Chưa ghi nhận đánh giá</span>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right font-semibold text-slate-800 text-xs">
+                              {rowCost > 0 ? (
+                                <span className="text-red-600">
+                                  {rowCost.toLocaleString("vi-VN")} đ
+                                </span>
+                              ) : (
+                                <span className="text-slate-500 font-medium">0 đ</span>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      });
+                    })()}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
           </TabsContent>
 
