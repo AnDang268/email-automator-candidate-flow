@@ -426,12 +426,14 @@ export default function LicenseManagement() {
       }
 
       // Chi phí & Mua sắm (Tính động theo đơn giá cấu hình)
-      const needWin = r.winStatus.includes("CRACK") || r.winStatus.includes("VI PHAM") || r.winStatus.includes("CHUA KICH HOAT");
-      const needOffice = r.officeStatus.includes("CRACK") || r.officeStatus.includes("VI PHAM") || r.officeStatus.includes("CHUA KICH HOAT");
+      const winUpper = (r.winStatus || "").toUpperCase();
+      const officeUpper = (r.officeStatus || "").toUpperCase();
+      const needWin = winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA");
+      const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
 
       if (needWin || needOffice) {
         purchaseDevicesCount++;
-        cost += r.estimatedCost > 0 ? r.estimatedCost : ((needWin ? winPrice : 0) + (needOffice ? officePrice : 0));
+        cost += (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
       }
     });
 
@@ -1612,9 +1614,11 @@ export default function LicenseManagement() {
                           </TableCell>
                           <TableCell className="text-xs">
                             {(() => {
-                              const needWin = row.winStatus.includes("CRACK") || row.winStatus.includes("VI PHAM") || row.winStatus.includes("CHUA KICH HOAT");
-                              const needOffice = row.officeStatus.includes("CRACK") || row.officeStatus.includes("VI PHAM") || row.officeStatus.includes("CHUA KICH HOAT");
-                              const rowCost = row.estimatedCost > 0 ? row.estimatedCost : ((needWin ? winPrice : 0) + (needOffice ? officePrice : 0));
+                              const winUpper = (row.winStatus || "").toUpperCase();
+                              const officeUpper = (row.officeStatus || "").toUpperCase();
+                              const needWin = winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA");
+                              const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
+                              const rowCost = (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
                               
                               if (needWin || needOffice) {
                                 return (
@@ -2900,14 +2904,18 @@ export default function LicenseManagement() {
               {data
                 .filter((r) => {
                   if (r.user.startsWith("(Ví dụ)")) return false;
-                  const needWin = r.winStatus.includes("CRACK") || r.winStatus.includes("VI PHAM") || r.winStatus.includes("CHUA KICH HOAT");
-                  const needOffice = r.officeStatus.includes("CRACK") || r.officeStatus.includes("VI PHAM") || r.officeStatus.includes("CHUA KICH HOAT");
+                  const winUpper = (r.winStatus || "").toUpperCase();
+                  const officeUpper = (r.officeStatus || "").toUpperCase();
+                  const needWin = winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA");
+                  const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
                   return needWin || needOffice;
                 })
                 .map((row, idx) => {
-                  const needWin = row.winStatus.includes("CRACK") || row.winStatus.includes("VI PHAM") || row.winStatus.includes("CHUA KICH HOAT");
-                  const needOffice = row.officeStatus.includes("CRACK") || row.officeStatus.includes("VI PHAM") || row.officeStatus.includes("CHUA KICH HOAT");
-                  const rowCost = row.estimatedCost > 0 ? row.estimatedCost : ((needWin ? winPrice : 0) + (needOffice ? officePrice : 0));
+                  const winUpper = (row.winStatus || "").toUpperCase();
+                  const officeUpper = (row.officeStatus || "").toUpperCase();
+                  const needWin = winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA");
+                  const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
+                  const rowCost = (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
                   
                   return (
                     <tr key={idx}>
