@@ -873,15 +873,6 @@ export default function LicenseManagement() {
     const record = data[index];
     const reinstallVer = csvData["Doi chieu OEM key vs Windows dang chay"] || record.reinstallVerification || "";
     
-    // Tự động append cảnh báo vào notes nếu có nghi vấn cài lại lệch bản quyền OEM BIOS
-    let currentNotes = record.notes || "";
-    if (reinstallVer && (reinstallVer.includes("NGHI VAN") || reinstallVer.includes("BAT THUONG"))) {
-      const warningText = "[CẢNH BÁO IT]: Thiết bị có OEM Key đi kèm máy nhưng hiện tại được cài bản Windows khác hoặc kích hoạt lệch Key BIOS.";
-      if (!currentNotes.includes("[CẢNH BÁO IT]")) {
-        currentNotes = currentNotes ? `${warningText}\n${currentNotes}` : warningText;
-      }
-    }
-
     const updatedRecord = {
       ...record,
       hostname: csvData["Hostname"] || record.hostname,
@@ -898,7 +889,7 @@ export default function LicenseManagement() {
       reinstallVerification: reinstallVer,
       crackTools: csvData["Cong cu crack phat hien (chi tiet)"] || record.crackTools,
       suspiciousTasks: csvData["Scheduled Task nghi ngo (chi tiet)"] || record.suspiciousTasks,
-      notes: currentNotes
+      notes: csvData["Ghi chu"] || csvData["Ghi chú"] || record.notes || ""
     };
 
     setData((prev) => {
@@ -1001,10 +992,6 @@ export default function LicenseManagement() {
       };
     } else {
       const reinstallVer = pendingCsvData["Doi chieu OEM key vs Windows dang chay"] || "";
-      let warningNotes = "";
-      if (reinstallVer && (reinstallVer.includes("NGHI VAN") || reinstallVer.includes("BAT THUONG"))) {
-        warningNotes = "[CẢNH BÁO IT]: Thiết bị có OEM Key đi kèm máy nhưng hiện tại được cài bản Windows khác hoặc kích hoạt lệch Key BIOS.";
-      }
 
       newRecord = {
         ...record,
@@ -1022,7 +1009,7 @@ export default function LicenseManagement() {
         reinstallVerification: reinstallVer || record.reinstallVerification || "",
         crackTools: pendingCsvData["Cong cu crack phat hien (chi tiet)"] || record.crackTools || "",
         suspiciousTasks: pendingCsvData["Scheduled Task nghi ngo (chi tiet)"] || record.suspiciousTasks || "",
-        notes: warningNotes ? (record.notes ? `${record.notes}; ${warningNotes}` : warningNotes) : record.notes || ""
+        notes: pendingCsvData["Ghi chu"] || pendingCsvData["Ghi chú"] || record.notes || ""
       };
     }
 
