@@ -253,6 +253,10 @@ export default function LicenseManagement() {
     const stored = localStorage.getItem("license-office-family-price");
     return stored ? parseInt(stored) : 1800000;
   });
+  const [officeSharedUsersCount, setOfficeSharedUsersCount] = useState<number>(() => {
+    const stored = localStorage.getItem("license-office-shared-users-count");
+    return stored ? parseInt(stored) : 6;
+  });
   const [useSharedOffice, setUseSharedOffice] = useState<boolean>(() => {
     const stored = localStorage.getItem("license-use-shared-office");
     return stored ? stored === "true" : true;
@@ -269,6 +273,10 @@ export default function LicenseManagement() {
   useEffect(() => {
     localStorage.setItem("license-office-family-price", officeFamilyPrice.toString());
   }, [officeFamilyPrice]);
+
+  useEffect(() => {
+    localStorage.setItem("license-office-shared-users-count", officeSharedUsersCount.toString());
+  }, [officeSharedUsersCount]);
 
   useEffect(() => {
     localStorage.setItem("license-use-shared-office", useSharedOffice.toString());
@@ -472,7 +480,7 @@ export default function LicenseManagement() {
     const winCost = totalNeedWin * winPrice;
     let officeCost = 0;
     if (useSharedOffice) {
-      const familyPackages = Math.ceil(totalNeedOffice / 6);
+      const familyPackages = Math.ceil(totalNeedOffice / officeSharedUsersCount);
       officeCost = familyPackages * officeFamilyPrice;
     } else {
       officeCost = totalNeedOffice * officePrice;
@@ -497,7 +505,7 @@ export default function LicenseManagement() {
       totalNeedWin,
       totalNeedOffice,
     };
-  }, [data, winPrice, officePrice, officeFamilyPrice, useSharedOffice]);
+  }, [data, winPrice, officePrice, officeFamilyPrice, useSharedOffice, officeSharedUsersCount]);
 
   // Render Badge Trạng thái
   const renderLicenseBadge = (status: string) => {
@@ -1656,7 +1664,7 @@ export default function LicenseManagement() {
                               const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
                               
                               const allocatedOfficePrice = useSharedOffice 
-                                ? (Math.ceil(stats.totalNeedOffice / 6) * officeFamilyPrice / (stats.totalNeedOffice || 1)) 
+                                ? (Math.ceil(stats.totalNeedOffice / officeSharedUsersCount) * officeFamilyPrice / (stats.totalNeedOffice || 1)) 
                                 : officePrice;
                               const rowCost = (needWin ? winPrice : 0) + (needOffice ? allocatedOfficePrice : 0);
                               
@@ -2027,7 +2035,7 @@ export default function LicenseManagement() {
                 <div className="flex items-center justify-between p-2.5 bg-blue-50/50 border border-blue-100 rounded-lg">
                   <div className="space-y-0.5">
                     <p className="font-semibold text-blue-900 text-xs">Tối ưu chi phí bằng gói chia sẻ Office 365 Family</p>
-                    <p className="text-[10px] text-slate-500">Gộp tối đa 6 email chung một gói Family để tiết kiệm ngân sách.</p>
+                    <p className="text-[10px] text-slate-500">Gộp tối đa {officeSharedUsersCount} email chung một gói Family để tiết kiệm ngân sách.</p>
                   </div>
                   <Switch
                     checked={useSharedOffice}
@@ -2036,14 +2044,26 @@ export default function LicenseManagement() {
                 </div>
 
                 {useSharedOffice && (
-                  <div className="space-y-1">
-                    <label className="font-medium text-slate-700">Đơn giá gói Office 365 Family (Share 6 email) (VNĐ):</label>
-                    <Input
-                      type="number"
-                      value={officeFamilyPrice}
-                      onChange={(e) => setOfficeFamilyPrice(parseInt(e.target.value) || 0)}
-                      className="h-8 text-xs font-semibold bg-white border-slate-200"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+                    <div className="space-y-1">
+                      <label className="font-medium text-slate-700">Đơn giá gói Office chia sẻ (VNĐ):</label>
+                      <Input
+                        type="number"
+                        value={officeFamilyPrice}
+                        onChange={(e) => setOfficeFamilyPrice(parseInt(e.target.value) || 0)}
+                        className="h-8 text-xs font-semibold bg-white border-slate-200"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-medium text-slate-700">Số tài khoản tối đa/gói:</label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={officeSharedUsersCount}
+                        onChange={(e) => setOfficeSharedUsersCount(parseInt(e.target.value) || 1)}
+                        className="h-8 text-xs font-semibold bg-white border-slate-200"
+                      />
+                    </div>
                   </div>
                 )}
               </div>
@@ -2121,7 +2141,7 @@ export default function LicenseManagement() {
                         const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
                         
                         const allocatedOfficePrice = useSharedOffice 
-                          ? (Math.ceil(stats.totalNeedOffice / 6) * officeFamilyPrice / (stats.totalNeedOffice || 1)) 
+                          ? (Math.ceil(stats.totalNeedOffice / officeSharedUsersCount) * officeFamilyPrice / (stats.totalNeedOffice || 1)) 
                           : officePrice;
                         const rowCost = (needWin ? winPrice : 0) + (needOffice ? allocatedOfficePrice : 0);
 
@@ -3155,7 +3175,10 @@ export default function LicenseManagement() {
                   const officeUpper = (row.officeStatus || "").toUpperCase();
                   const needWin = winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA");
                   const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
-                  const rowCost = (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
+                  const allocatedOfficePrice = useSharedOffice 
+                    ? (Math.ceil(stats.totalNeedOffice / officeSharedUsersCount) * officeFamilyPrice / (stats.totalNeedOffice || 1)) 
+                    : officePrice;
+                  const rowCost = (needWin ? winPrice : 0) + (needOffice ? allocatedOfficePrice : 0);
                   
                   return (
                     <tr key={idx}>
