@@ -323,20 +323,38 @@ export default function LicenseManagement() {
       
       let matchStatus = true;
       if (statusFilter !== "all") {
+        const winLower = (item.winStatus || "").toLowerCase();
+        const officeLower = (item.officeStatus || "").toLowerCase();
+
+        // Hàm loại bỏ dấu tiếng Việt để so sánh chính xác tuyệt đối
+        const normalize = (str: string) => {
+          return str
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/đ/g, "d");
+        };
+
+        const winNorm = normalize(winLower);
+        const officeNorm = normalize(officeLower);
+
         if (statusFilter === "genuine") {
           matchStatus =
-            item.winStatus.includes("Genuine") &&
-            (item.officeStatus.includes("Genuine") || item.officeStatus === "KHONG CAI OFFICE");
+            (winNorm.includes("genuine") || winNorm.includes("chinh hang")) &&
+            (officeNorm.includes("genuine") || officeNorm.includes("chinh hang") || officeNorm.includes("khong cai office"));
         } else if (statusFilter === "crack") {
           matchStatus =
-            item.winStatus.includes("CRACK") || item.officeStatus.includes("CRACK");
+            winNorm.includes("crack") || winNorm.includes("vi pham") ||
+            officeNorm.includes("crack") || officeNorm.includes("vi pham");
         } else if (statusFilter === "unlicensed") {
           matchStatus =
-            item.winStatus.includes("CHUA KICH HOAT") ||
-            item.officeStatus.includes("CHUA KICH HOAT");
+            winNorm.includes("chua kich hoat") ||
+            officeNorm.includes("chua kich hoat") ||
+            winNorm.includes("unlicensed") ||
+            officeNorm.includes("unlicensed");
         } else if (statusFilter === "unchecked") {
           matchStatus =
-            item.winStatus === "Chưa kiểm tra" && item.officeStatus === "Chưa kiểm tra";
+            (winNorm === "" || winNorm.includes("chua kiem tra")) &&
+            (officeNorm === "" || officeNorm.includes("chua kiem tra"));
         }
       }
 
@@ -413,7 +431,7 @@ export default function LicenseManagement() {
 
       if (needWin || needOffice) {
         purchaseDevicesCount++;
-        cost += (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
+        cost += r.estimatedCost > 0 ? r.estimatedCost : ((needWin ? winPrice : 0) + (needOffice ? officePrice : 0));
       }
     });
 
@@ -1596,7 +1614,7 @@ export default function LicenseManagement() {
                             {(() => {
                               const needWin = row.winStatus.includes("CRACK") || row.winStatus.includes("VI PHAM") || row.winStatus.includes("CHUA KICH HOAT");
                               const needOffice = row.officeStatus.includes("CRACK") || row.officeStatus.includes("VI PHAM") || row.officeStatus.includes("CHUA KICH HOAT");
-                              const rowCost = (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
+                              const rowCost = row.estimatedCost > 0 ? row.estimatedCost : ((needWin ? winPrice : 0) + (needOffice ? officePrice : 0));
                               
                               if (needWin || needOffice) {
                                 return (
@@ -2889,7 +2907,7 @@ export default function LicenseManagement() {
                 .map((row, idx) => {
                   const needWin = row.winStatus.includes("CRACK") || row.winStatus.includes("VI PHAM") || row.winStatus.includes("CHUA KICH HOAT");
                   const needOffice = row.officeStatus.includes("CRACK") || row.officeStatus.includes("VI PHAM") || row.officeStatus.includes("CHUA KICH HOAT");
-                  const rowCost = (needWin ? winPrice : 0) + (needOffice ? officePrice : 0);
+                  const rowCost = row.estimatedCost > 0 ? row.estimatedCost : ((needWin ? winPrice : 0) + (needOffice ? officePrice : 0));
                   
                   return (
                     <tr key={idx}>
