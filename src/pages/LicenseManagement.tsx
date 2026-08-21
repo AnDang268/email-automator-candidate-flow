@@ -2291,6 +2291,15 @@ export default function LicenseManagement() {
                           evidences.push("Nghi vấn dùng crack DLL ẩn (Ohook Office 2024)");
                         }
 
+                        // Gom bằng chứng gián tiếp từ đối chiếu key BIOS (tránh báo cáo mâu thuẫn khi active lậu HWID bypass)
+                        if (row.reinstallVerification) {
+                          if (row.reinstallVerification.includes("KHONG tim thay OEM key")) {
+                            evidences.push("Bất thường: Kênh kích hoạt OEM nhưng BIOS rỗng Key gốc (nghi vấn active lậu/HWID bypass)");
+                          } else if (row.reinstallVerification.includes("kenh") && !row.reinstallVerification.includes("KHOP") && !row.reinstallVerification.includes("BINH THUONG")) {
+                            evidences.push("Bất thường: Kích hoạt khác phiên bản/kênh của Key gốc BIOS");
+                          }
+                        }
+
                         return (
                           <TableRow key={row.hostname || idx} className="hover:bg-slate-50/50">
                             <TableCell className="text-center font-mono text-[11px] text-slate-500">{idx + 1}</TableCell>
