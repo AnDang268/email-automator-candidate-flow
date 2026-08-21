@@ -447,6 +447,16 @@ export default function LicenseManagement() {
             officeNorm.includes("chua kich hoat") ||
             winNorm.includes("unlicensed") ||
             officeNorm.includes("unlicensed");
+        } else if (statusFilter === "need-purchase") {
+          matchStatus =
+            winNorm.includes("crack") || winNorm.includes("vi pham") || winNorm.includes("chua kich hoat") || winNorm.includes("can kiem tra") ||
+            officeNorm.includes("crack") || officeNorm.includes("vi pham") || officeNorm.includes("chua kich hoat") || officeNorm.includes("can kiem tra");
+        } else if (statusFilter === "win-crack") {
+          matchStatus =
+            winNorm.includes("crack") || winNorm.includes("vi pham") || winNorm.includes("chua kich hoat") || winNorm.includes("can kiem tra");
+        } else if (statusFilter === "office-crack") {
+          matchStatus =
+            officeNorm.includes("crack") || officeNorm.includes("vi pham") || officeNorm.includes("chua kich hoat") || officeNorm.includes("can kiem tra");
         } else if (statusFilter === "unchecked") {
           matchStatus =
             (winNorm === "" || winNorm.includes("chua kiem tra")) &&
@@ -1440,7 +1450,10 @@ export default function LicenseManagement() {
           <TabsContent value="list" className="space-y-4 focus-visible:outline-none">
             {/* KPI Cards */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <Card className="shadow-sm border-slate-200/60">
+              <Card 
+                onClick={() => setStatusFilter("need-purchase")}
+                className="shadow-sm border-slate-200/60 cursor-pointer hover:shadow-md hover:border-slate-300 transition-all"
+              >
                 <CardContent className="p-4 flex items-center justify-between">
                   <div>
                     <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Cần mua bản quyền</p>
@@ -1452,7 +1465,10 @@ export default function LicenseManagement() {
                 </CardContent>
               </Card>
 
-              <Card className="shadow-sm border-slate-200/60">
+              <Card 
+                onClick={() => setStatusFilter("need-purchase")}
+                className="shadow-sm border-slate-200/60 cursor-pointer hover:shadow-md hover:border-slate-300 transition-all"
+              >
                 <CardContent className="p-4 flex items-center justify-between">
                   <div>
                     <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Ước tính chi phí</p>
@@ -1466,7 +1482,10 @@ export default function LicenseManagement() {
                 </CardContent>
               </Card>
 
-              <Card className="shadow-sm border-slate-200/60">
+              <Card 
+                onClick={() => setStatusFilter("win-crack")}
+                className="shadow-sm border-slate-200/60 cursor-pointer hover:shadow-md hover:border-slate-300 transition-all"
+              >
                 <CardContent className="p-4 flex items-center justify-between">
                   <div>
                     <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Windows Vi Phạm</p>
@@ -1478,7 +1497,10 @@ export default function LicenseManagement() {
                 </CardContent>
               </Card>
 
-              <Card className="shadow-sm border-slate-200/60">
+              <Card 
+                onClick={() => setStatusFilter("office-crack")}
+                className="shadow-sm border-slate-200/60 cursor-pointer hover:shadow-md hover:border-slate-300 transition-all"
+              >
                 <CardContent className="p-4 flex items-center justify-between">
                   <div>
                     <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Office Vi Phạm</p>
@@ -1529,6 +1551,9 @@ export default function LicenseManagement() {
                     <SelectItem value="crack" className="text-xs">Vi phạm (Crack)</SelectItem>
                     <SelectItem value="unlicensed" className="text-xs">Chưa kích hoạt</SelectItem>
                     <SelectItem value="unchecked" className="text-xs">Chưa kiểm tra</SelectItem>
+                    <SelectItem value="need-purchase" className="text-xs">Cần mua bản quyền</SelectItem>
+                    <SelectItem value="win-crack" className="text-xs">Windows vi phạm</SelectItem>
+                    <SelectItem value="office-crack" className="text-xs">Office vi phạm</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
