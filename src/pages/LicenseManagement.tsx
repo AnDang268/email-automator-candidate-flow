@@ -773,11 +773,28 @@ export default function LicenseManagement() {
   const handleConfirmManualMapping = () => {
     if (!mappingUserTarget || !pendingCsvData) return;
     
-    // Tìm nhân viên được chọn trong bảng bản quyền hiện tại
-    let targetIdx = data.findIndex(r => r.user.toLowerCase() === mappingUserTarget.toLowerCase());
+    const csvHostname = (pendingCsvData["Tên máy (Hostname)"] || pendingCsvData["Hostname"] || "").trim().toLowerCase();
+    
+    // Tìm dòng trùng tên nhân viên và hostname (để gộp đè)
+    let targetIdx = data.findIndex(r => 
+      r.user.toLowerCase() === mappingUserTarget.toLowerCase() && 
+      r.hostname.trim().toLowerCase() === csvHostname
+    );
+    
+    // Nếu không trùng hostname, tìm dòng của nhân viên này mà chưa có máy (máy rỗng)
+    if (targetIdx === -1) {
+      targetIdx = data.findIndex(r => 
+        r.user.toLowerCase() === mappingUserTarget.toLowerCase() && 
+        (!r.hostname || r.hostname.trim() === "")
+      );
+    }
+    
+    // Nếu vẫn không có, tìm dòng đầu tiên của nhân viên này
+    if (targetIdx === -1) {
+      targetIdx = data.findIndex(r => r.user.toLowerCase() === mappingUserTarget.toLowerCase());
+    }
     
     let record: LicenseRecord;
-    let alreadyChecked = false;
     
     if (targetIdx === -1) {
       // Nếu nhân viên chưa có dòng nào trong bảng bản quyền IT, tạo mới dòng cho họ
@@ -804,7 +821,6 @@ export default function LicenseManagement() {
       };
     } else {
       record = data[targetIdx];
-      alreadyChecked = record.winStatus !== "Chưa kiểm tra" || record.checkDate !== "";
     }
 
     let newRecord: LicenseRecord;
@@ -813,19 +829,19 @@ export default function LicenseManagement() {
         ...record,
         hostname: pendingCsvData["Tên máy (Hostname)"] || record.hostname,
         deviceType: pendingCsvData["Loại thiết bị"] || record.deviceType || "Laptop",
-        windows: pendingCsvData["Hệ điều hành (Windows)"] || "",
-        winVersion: pendingCsvData["Phiên bản Windows"] || "",
-        winStatus: pendingCsvData["Trạng thái bản quyền Windows"] || "Chưa kiểm tra",
-        winKey: pendingCsvData["Product Key Windows (nếu có)"] || "",
-        officeInstalled: pendingCsvData["Office đã cài"] || "",
-        officeVersion: pendingCsvData["Phiên bản Office"] || "",
-        officeStatus: pendingCsvData["Trạng thái bản quyền Office"] || "Chưa kiểm tra",
-        officeKey: pendingCsvData["Product Key Office (nếu có)"] || "",
-        checkDate: pendingCsvData["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
-        checker: pendingCsvData["Người kiểm tra"] || "Hệ thống (Gán thủ công)",
-        needsPurchase: pendingCsvData["Cần mua bản quyền?"] || "",
-        estimatedCost: parseFloat(pendingCsvData["Ước tính chi phí (VNĐ)"]) || 0,
-        notes: pendingCsvData["Ghi chú"] || ""
+        windows: pendingCsvData["Hệ điều hành (Windows)"] || record.windows || "",
+        winVersion: pendingCsvData["Phiên bản Windows"] || record.winVersion || "",
+        winStatus: pendingCsvData["Trạng thái bản quyền Windows"] || record.winStatus || "Chưa kiểm tra",
+        winKey: pendingCsvData["Product Key Windows (nếu có)"] || record.winKey || "",
+        officeInstalled: pendingCsvData["Office đã cài"] || record.officeInstalled || "",
+        officeVersion: pendingCsvData["Phiên bản Office"] || record.officeVersion || "",
+        officeStatus: pendingCsvData["Trạng thái bản quyền Office"] || record.officeStatus || "Chưa kiểm tra",
+        officeKey: pendingCsvData["Product Key Office (nếu có)"] || record.officeKey || "",
+        checkDate: pendingCsvData["Ngày kiểm tra"] || record.checkDate || new Date().toISOString().split("T")[0],
+        checker: pendingCsvData["Người kiểm tra"] || record.checker || "Hệ thống (Gán thủ công)",
+        needsPurchase: pendingCsvData["Cần mua bản quyền?"] || record.needsPurchase || "",
+        estimatedCost: parseFloat(pendingCsvData["Ước tính chi phí (VNĐ)"]) || record.estimatedCost || 0,
+        notes: pendingCsvData["Ghi chú"] ? (record.notes ? `${record.notes}; ${pendingCsvData["Ghi chú"]}` : pendingCsvData["Ghi chú"]) : record.notes || ""
       };
     } else {
       const reinstallVer = pendingCsvData["Doi chieu OEM key vs Windows dang chay"] || "";
@@ -837,32 +853,30 @@ export default function LicenseManagement() {
       newRecord = {
         ...record,
         hostname: pendingCsvData["Hostname"] || record.hostname,
-        model: pendingCsvData["Model"] || "",
-        serialNumber: pendingCsvData["Serial Number"] || "",
-        cpu: pendingCsvData["CPU"] || "",
-        ram: pendingCsvData["RAM GB"] ? `${pendingCsvData["RAM GB"]} GB` : "",
-        disk: pendingCsvData["O dia"] || "",
-        gpu: pendingCsvData["GPU"] || "",
-        winVersion: pendingCsvData["Windows Build"] || "",
-        windowsChannel: pendingCsvData["Windows Channel"] || "",
-        officeChannel: pendingCsvData["Office Channel"] || "",
-        oemKeyInFirmware: pendingCsvData["OEM Key co trong firmware"] || "",
-        reinstallVerification: reinstallVer,
-        crackTools: pendingCsvData["Cong cu crack phat hien (chi tiet)"] || "",
-        suspiciousTasks: pendingCsvData["Scheduled Task nghi ngo (chi tiet)"] || "",
-        winStatus: "Chưa kiểm tra", officeStatus: "Chưa kiểm tra", windows: "", officeVersion: "", winKey: "", officeKey: "", needsPurchase: "", estimatedCost: 0, 
-        notes: warningNotes, 
-        checkDate: new Date().toISOString().split("T")[0], checker: "Hệ thống (Gán thủ công)"
+        model: pendingCsvData["Model"] || record.model || "",
+        serialNumber: pendingCsvData["Serial Number"] || record.serialNumber || "",
+        cpu: pendingCsvData["CPU"] || record.cpu || "",
+        ram: pendingCsvData["RAM GB"] ? `${pendingCsvData["RAM GB"]} GB` : (record.ram || ""),
+        disk: pendingCsvData["O dia"] || record.disk || "",
+        gpu: pendingCsvData["GPU"] || record.gpu || "",
+        winVersion: pendingCsvData["Windows Build"] || record.winVersion || "",
+        windowsChannel: pendingCsvData["Windows Channel"] || record.windowsChannel || "",
+        officeChannel: pendingCsvData["Office Channel"] || record.officeChannel || "",
+        oemKeyInFirmware: pendingCsvData["OEM Key co trong firmware"] || record.oemKeyInFirmware || "",
+        reinstallVerification: reinstallVer || record.reinstallVerification || "",
+        crackTools: pendingCsvData["Cong cu crack phat hien (chi tiet)"] || record.crackTools || "",
+        suspiciousTasks: pendingCsvData["Scheduled Task nghi ngo (chi tiet)"] || record.suspiciousTasks || "",
+        notes: warningNotes ? (record.notes ? `${record.notes}; ${warningNotes}` : warningNotes) : record.notes || ""
       };
     }
 
     setData((prev) => {
       const updated = [...prev];
-      if (targetIdx !== -1 && !alreadyChecked) {
-        // Cập nhật trực tiếp lên dòng chính gốc chưa check
+      if (targetIdx !== -1) {
+        // Cập nhật/gộp dữ liệu trực tiếp vào dòng hiện có
         updated[targetIdx] = newRecord;
       } else {
-        // Thêm mới dòng (nhân bản hoặc khôi phục nhân viên)
+        // Thêm mới dòng nếu nhân viên chưa có máy nào
         updated.push(newRecord);
       }
       return updated;
@@ -2375,7 +2389,7 @@ export default function LicenseManagement() {
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[380px] p-0" align="start" style={{ fontFamily: "var(--theme-font-family, inherit)" }}>
+                <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start" style={{ fontFamily: "var(--theme-font-family, inherit)" }}>
                   <Command className="border border-slate-200">
                     <CommandInput placeholder="Gõ tên nhân viên để tìm kiếm..." className="h-8 text-xs border-none focus:ring-0" />
                     <CommandList className="max-h-60 overflow-y-auto">
@@ -2472,7 +2486,7 @@ export default function LicenseManagement() {
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[300px] p-0" align="start" style={{ fontFamily: "var(--theme-font-family, inherit)" }}>
+                      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start" style={{ fontFamily: "var(--theme-font-family, inherit)" }}>
                         <Command className="border border-slate-200">
                           <CommandInput placeholder="Gõ tên nhân viên để tìm kiếm..." className="h-8 text-xs border-none focus:ring-0" />
                           <CommandList className="max-h-60 overflow-y-auto">
