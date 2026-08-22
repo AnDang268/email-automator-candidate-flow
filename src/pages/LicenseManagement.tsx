@@ -1118,7 +1118,7 @@ export default function LicenseManagement() {
     // Tìm dòng trùng tên nhân viên và hostname (để gộp đè)
     let targetIdx = data.findIndex(r => 
       r.user.toLowerCase() === userToMap.toLowerCase() && 
-      r.hostname.trim().toLowerCase() === csvHostname
+      (r.hostname || "").trim().toLowerCase() === csvHostname
     );
     
     // Nếu không trùng hostname, tìm dòng của nhân viên này mà chưa có máy (máy rỗng)
