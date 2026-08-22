@@ -471,7 +471,7 @@ export default function LicenseManagement() {
       const matchSearch =
         searchTerm === "" ||
         item.user.toLowerCase().includes(searchLower) ||
-        item.hostname.toLowerCase().includes(searchLower) ||
+        (item.hostname || "").toLowerCase().includes(searchLower) ||
         item.department.toLowerCase().includes(searchLower) ||
         empEmail.toLowerCase().includes(searchLower) ||
         empPhone.toLowerCase().includes(searchLower);
@@ -905,7 +905,7 @@ export default function LicenseManagement() {
         const hostname = item.data["Tên máy (Hostname)"] || "";
         
         // Tìm dòng khớp Hostname
-        const matchedIdx = currentData.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && hostname !== "");
+        const matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && hostname !== "");
         if (matchedIdx !== -1) {
           const record = currentData[matchedIdx];
           
@@ -965,11 +965,11 @@ export default function LicenseManagement() {
         const serialNumber = item.data["Serial Number"] || "";
 
         // 1. Tìm dòng khớp cả Hostname và Serial Number (nếu đã được map trước đó)
-        let matchedIdx = currentData.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && r.serialNumber === serialNumber && hostname !== "" && serialNumber !== "");
+        let matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && r.serialNumber === serialNumber && hostname !== "" && serialNumber !== "");
 
         if (matchedIdx === -1) {
           // 2. Nếu không khớp Serial, tìm dòng khớp Hostname nhưng Serial đang trống
-          matchedIdx = currentData.findIndex(r => r.hostname.toLowerCase() === hostname.toLowerCase() && (!r.serialNumber || r.serialNumber === "") && hostname !== "");
+          matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && (!r.serialNumber || r.serialNumber === "") && hostname !== "");
         }
 
         if (matchedIdx !== -1) {
