@@ -1044,13 +1044,33 @@ export default function LicenseManagement() {
 
     let newRecord: LicenseRecord;
     if (pendingCsvType === "result") {
+      const rawWinStatus = pendingCsvData["Trạng thái bản quyền Windows"] || record.winStatus || "Chưa kiểm tra";
+      const rawOfficeStatus = pendingCsvData["Trạng thái bản quyền Office"] || record.officeStatus || "Chưa kiểm tra";
+      const rawWinKey = pendingCsvData["Product Key Windows (nếu có)"] || record.winKey || "";
+      let finalWinStatus = rawWinStatus;
+      let finalNotes = pendingCsvData["Ghi chú"] ? (record.notes ? `${record.notes}; ${pendingCsvData["Ghi chú"]}` : pendingCsvData["Ghi chú"]) : record.notes || "";
+
+      const winUpper = rawWinStatus.toUpperCase();
+      const officeUpper = rawOfficeStatus.toUpperCase();
+      const isWinGenuine = winUpper.includes("CHINH HANG") || winUpper.includes("GENUINE");
+      const isWinRetail = rawWinKey.toUpperCase().includes("3V66T") || rawWinKey.toUpperCase().includes("RETAIL") || record.winKey?.toUpperCase().includes("3V66T");
+      const isOfficeCrack = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM");
+
+      if (isWinGenuine && isWinRetail && isOfficeCrack) {
+        finalWinStatus = "Cần kiểm tra thêm (Windows báo Retail nhưng Office trên cùng máy đã xác nhận crack - nghi vấn crack chéo/KMS lậu)";
+        const warningNote = "Windows báo Retail/Genuine nhưng Office cùng máy đã xác nhận crack, nghi vấn dùng tool crack chung (MAS) kích hoạt HWID ảo, cần kiểm tra hóa đơn mua key lẻ Windows.";
+        if (!finalNotes.includes("Windows báo Retail nhưng Office cùng máy")) {
+          finalNotes = finalNotes ? `${finalNotes} | ${warningNote}` : warningNote;
+        }
+      }
+
       newRecord = {
         ...record,
         hostname: pendingCsvData["Tên máy (Hostname)"] || record.hostname,
         deviceType: pendingCsvData["Loại thiết bị"] || record.deviceType || "Laptop",
         windows: pendingCsvData["Hệ điều hành (Windows)"] || record.windows || "",
         winVersion: pendingCsvData["Phiên bản Windows"] || record.winVersion || "",
-        winStatus: pendingCsvData["Trạng thái bản quyền Windows"] || record.winStatus || "Chưa kiểm tra",
+        winStatus: finalWinStatus,
         winKey: pendingCsvData["Product Key Windows (nếu có)"] || record.winKey || "",
         officeInstalled: pendingCsvData["Office đã cài"] || record.officeInstalled || "",
         officeVersion: pendingCsvData["Phiên bản Office"] || record.officeVersion || "",
@@ -1060,7 +1080,7 @@ export default function LicenseManagement() {
         checker: pendingCsvData["Người kiểm tra"] || record.checker || "Hệ thống (Gán thủ công)",
         needsPurchase: pendingCsvData["Cần mua bản quyền?"] || record.needsPurchase || "",
         estimatedCost: parseFloat(pendingCsvData["Ước tính chi phí (VNĐ)"]) || record.estimatedCost || 0,
-        notes: pendingCsvData["Ghi chú"] ? (record.notes ? `${record.notes}; ${pendingCsvData["Ghi chú"]}` : pendingCsvData["Ghi chú"]) : record.notes || ""
+        notes: finalNotes
       };
     } else {
       const reinstallVer = pendingCsvData["Doi chieu OEM key vs Windows dang chay"] || "";
