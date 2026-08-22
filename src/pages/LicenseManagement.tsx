@@ -847,9 +847,21 @@ export default function LicenseManagement() {
               return;
             }
 
+            // Tự động nhận diện delimiter thông minh (Tab, chấm phẩy, hoặc phẩy)
+            let delimiter = "";
+            const firstLine = text.split("\n")[0] || "";
+            if (firstLine.includes("\t")) {
+              delimiter = "\t";
+            } else if (firstLine.includes(";")) {
+              delimiter = ";";
+            } else if (firstLine.includes(",")) {
+              delimiter = ",";
+            }
+
             // Sử dụng thư viện PapaParse chuyên dụng để parse CSV chuẩn, tránh lỗi lệch cột
             const parseResult = Papa.parse(text, {
               skipEmptyLines: true,
+              delimiter: delimiter || undefined,
             });
             const lines = parseResult.data as string[][];
 
@@ -1126,6 +1138,11 @@ export default function LicenseManagement() {
     const sameHostFiles = manualImportQueue.filter((item) => {
       const itemHost = (item.data["Tên máy (Hostname)"] || item.data["Hostname"] || "").trim().toLowerCase();
       return itemHost === csvHostname && csvHostname !== "";
+    });
+    
+    toast({
+      title: "[DEBUG] Thống kê Import",
+      description: `CSV Hostname: "${csvHostname}" | Queue size: ${manualImportQueue.length} | Same host files found: ${sameHostFiles.length}`,
     });
     
     const remainingQueue = manualImportQueue.filter((item) => {
