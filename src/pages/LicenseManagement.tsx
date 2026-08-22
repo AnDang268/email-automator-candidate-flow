@@ -1154,21 +1154,33 @@ export default function LicenseManagement() {
     setData((prev) => {
       const updated = [...prev];
       
-      // 1. Tìm targetIdx dựa trên dữ liệu mới nhất (prev)
+      const cleanName = (str: string) => {
+        return (str || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/đ/g, "d")
+          .replace(/[^a-z0-9]/g, "")
+          .trim();
+      };
+
+      const cleanUserToMap = cleanName(userToMap);
+      
+      // 1. Tìm targetIdx dựa trên dữ liệu mới nhất (prev) - So khớp không dấu tiếng Việt chống lệch dấu Tuấn/Tuẩn
       let targetIdx = updated.findIndex(r => 
-        r.user.toLowerCase() === userToMap.toLowerCase() && 
+        cleanName(r.user) === cleanUserToMap && 
         (r.hostname || "").trim().toLowerCase() === csvHostname
       );
       
       if (targetIdx === -1) {
         targetIdx = updated.findIndex(r => 
-          r.user.toLowerCase() === userToMap.toLowerCase() && 
+          cleanName(r.user) === cleanUserToMap && 
           (!r.hostname || r.hostname.trim() === "")
         );
       }
       
       if (targetIdx === -1) {
-        targetIdx = updated.findIndex(r => r.user.toLowerCase() === userToMap.toLowerCase());
+        targetIdx = updated.findIndex(r => cleanName(r.user) === cleanUserToMap);
       }
       
       let record: LicenseRecord;
