@@ -903,9 +903,29 @@ export default function LicenseManagement() {
     parsedFiles.forEach((item) => {
       if (item.type === "result") {
         const hostname = item.data["Tên máy (Hostname)"] || "";
-        
-        // Tìm dòng khớp Hostname
-        const matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && hostname !== "");
+        // Tìm dòng khớp Hostname (và khớp tương đối tên người sử dụng để tránh trùng các hostname mặc định như ADMIN-PC)
+        const matchedIdx = currentData.findIndex(r => {
+          const matchHostname = (r.hostname || "").toLowerCase() === hostname.toLowerCase() && hostname !== "";
+          if (!matchHostname) return false;
+
+          const csvUser = (item.data["Người sử dụng"] || "").toLowerCase();
+          const cleanRecordUser = r.user.split("(")[0].trim().toLowerCase();
+
+          const isNameMatched = csvUser.includes(cleanRecordUser) || cleanRecordUser.includes(csvUser) || 
+                                csvUser.split("\\").some(part => cleanRecordUser.includes(part) || part.includes(cleanRecordUser));
+          const isSerialMatched = r.serialNumber && item.data["Serial Number"] && r.serialNumber === item.data["Serial Number"];
+
+          const isDefaultHostname = hostname.toLowerCase() === "admin-pc" || 
+                                    hostname.toLowerCase().startsWith("laptop-") || 
+                                    hostname.toLowerCase().startsWith("desktop-") ||
+                                    hostname.toLowerCase() === "workgroup" ||
+                                    hostname.toLowerCase() === "pc";
+
+          if (isDefaultHostname) {
+            return isNameMatched || isSerialMatched;
+          }
+          return true;
+        });
         if (matchedIdx !== -1) {
           const record = currentData[matchedIdx];
           
@@ -968,8 +988,18 @@ export default function LicenseManagement() {
         let matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && r.serialNumber === serialNumber && hostname !== "" && serialNumber !== "");
 
         if (matchedIdx === -1) {
-          // 2. Nếu không khớp Serial, tìm dòng khớp Hostname nhưng Serial đang trống
-          matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && (!r.serialNumber || r.serialNumber === "") && hostname !== "");
+          // 2. Nếu không khớp Serial, tìm dòng khớp Hostname nhưng Serial đang trống (và loại trừ các hostname mặc định như ADMIN-PC)
+          matchedIdx = currentData.findIndex(r => {
+            const matchHostname = (r.hostname || "").toLowerCase() === hostname.toLowerCase() && (!r.serialNumber || r.serialNumber === "") && hostname !== "";
+            if (!matchHostname) return false;
+
+            const isDefaultHostname = hostname.toLowerCase() === "admin-pc" || 
+                                      hostname.toLowerCase().startsWith("laptop-") || 
+                                      hostname.toLowerCase().startsWith("desktop-") ||
+                                      hostname.toLowerCase() === "workgroup" ||
+                                      hostname.toLowerCase() === "pc";
+            return !isDefaultHostname; // Nếu là hostname mặc định thì không gộp mò, bắt buộc đẩy ra map thủ công
+          });
         }
 
         if (matchedIdx !== -1) {
