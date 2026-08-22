@@ -105,6 +105,64 @@ export default function LicenseManagement() {
     }
   });
 
+  const applyDefensiveRules = (records: LicenseRecord[]): LicenseRecord[] => {
+    return records.map((record) => {
+      // 1. Kiểm tra case máy tự lắp ráp
+      const m = (record.model || "").toLowerCase();
+      const sn = (record.serialNumber || "").toLowerCase();
+      const invalidSn = ["default string", "to be filled by o.e.m.", "system serial number", "none", "00000000", "123456789"];
+      
+      const isBoardMfg = m.includes("gigabyte") || m.includes("msi") || m.includes("micro-star") || m.includes("asrock") || m.includes("biostar") || m.includes("ecs") || m.includes("asus");
+      const isSelfAssembled = invalidSn.includes(sn) || (isBoardMfg && record.deviceType === "PC");
+
+      const winUpper = (record.winStatus || "").toUpperCase();
+      const officeUpper = (record.officeStatus || "").toUpperCase();
+      
+      const isWinGenuine = winUpper.includes("CHINH HANG") || winUpper.includes("GENUINE");
+      const isWinRetail = record.winKey?.toUpperCase().includes("3V66T") || record.winKey?.toUpperCase().includes("RETAIL") || record.windowsChannel?.toUpperCase() === "RETAIL";
+      const isOfficeCrack = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM");
+
+      let updatedWinStatus = record.winStatus;
+      let updatedNotes = record.notes || "";
+
+      if (isWinGenuine && isWinRetail && isSelfAssembled) {
+        if (isOfficeCrack) {
+          updatedWinStatus = "Cần kiểm tra thêm (Windows báo Retail nhưng Office trên cùng máy đã xác nhận crack - nghi vấn crack chéo/KMS lậu)";
+          const warningNote = "Windows báo Retail/Genuine nhưng Office cùng máy đã xác nhận crack, nghi vấn dùng tool crack chung (MAS) kích hoạt HWID ảo, cần kiểm tra hóa đơn mua key lẻ Windows.";
+          if (!updatedNotes.includes("Windows báo Retail nhưng Office cùng máy")) {
+            updatedNotes = updatedNotes ? `${updatedNotes} | ${warningNote}` : warningNote;
+          }
+        } else {
+          updatedWinStatus = "Cần kiểm tra thêm (Máy tự lắp ráp - Windows báo Retail/Genuine, cần đối chiếu hóa đơn mua key lẻ vì firmware không có key OEM gốc)";
+          const assembledWarning = "Máy tự lắp ráp (không có OEM key gốc trong firmware BIOS). Windows báo kích hoạt Retail/Genuine, bắt buộc phải đối chiếu hóa đơn VAT mua key lẻ rời.";
+          if (!updatedNotes.includes("Máy tự lắp ráp (không có OEM key")) {
+            updatedNotes = updatedNotes ? `${updatedNotes} | ${assembledWarning}` : assembledWarning;
+          }
+        }
+      } else if (isWinGenuine && isWinRetail && isOfficeCrack) {
+        updatedWinStatus = "Cần kiểm tra thêm (Windows báo Retail nhưng Office trên cùng máy đã xác nhận crack - nghi vấn crack chéo/KMS lậu)";
+        const warningNote = "Windows báo Retail/Genuine nhưng Office cùng máy đã xác nhận crack, nghi vấn dùng tool crack chung (MAS) kích hoạt HWID ảo, cần kiểm tra hóa đơn mua key lẻ Windows.";
+        if (!updatedNotes.includes("Windows báo Retail nhưng Office cùng máy")) {
+          updatedNotes = updatedNotes ? `${updatedNotes} | ${warningNote}` : warningNote;
+        }
+      }
+
+      return {
+        ...record,
+        winStatus: updatedWinStatus,
+        notes: updatedNotes
+      };
+    });
+  };
+
+  useEffect(() => {
+    const processed = applyDefensiveRules(data);
+    const isDifferent = JSON.stringify(processed) !== JSON.stringify(data);
+    if (isDifferent) {
+      setData(processed);
+    }
+  }, [data]);
+
   // State đồng bộ theme
   const [themeConfig, setThemeConfig] = useState<any>(() => {
     try {
@@ -710,6 +768,65 @@ export default function LicenseManagement() {
     setTimeout(() => setCopiedIndex(null), 2000);
   };
 
+  // Sao chép lệnh
+  const standardizeCsvKeys = (csvMap: Record<string, string>): Record<string, string> => {
+    const result: Record<string, string> = {};
+    const normalize = (str: string) => {
+      return str
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/[^a-z0-9]/g, "");
+    };
+
+    Object.entries(csvMap).forEach(([key, val]) => {
+      const normKey = normalize(key);
+      if (normKey.includes("tenmay") || normKey === "hostname") {
+        result["Tên máy (Hostname)"] = val;
+        result["Hostname"] = val;
+      } else if (normKey.includes("loaithietbi")) {
+        result["Loại thiết bị"] = val;
+      } else if (normKey.includes("nguoisudung") || normKey === "username") {
+        result["Người sử dụng"] = val;
+      } else if (normKey.includes("phongban")) {
+        result["Phòng ban"] = val;
+      } else if (normKey.includes("hedieuhanh") || normKey === "windows" || normKey === "window") {
+        result["Hệ điều hành (Windows)"] = val;
+      } else if (normKey.includes("phienbanwindows") || normKey === "windowsbuild") {
+        result["Phiên bản Windows"] = val;
+      } else if (normKey.includes("trangthaibanquyenwindows")) {
+        result["Trạng thái bản quyền Windows"] = val;
+      } else if (normKey.includes("productkeywindows")) {
+        result["Product Key Windows (nếu có)"] = val;
+      } else if (normKey.includes("officedacai")) {
+        result["Office đã cài"] = val;
+      } else if (normKey.includes("phienbanoffice") || normKey === "officeversionname") {
+        result["Phiên bản Office"] = val;
+      } else if (normKey.includes("trangthaibanquyenoffice")) {
+        result["Trạng thái bản quyền Office"] = val;
+      } else if (normKey.includes("productkeyoffice")) {
+        result["Product Key Office (nếu có)"] = val;
+      } else if (normKey.includes("ngaykiemtra")) {
+        result["Ngày kiểm tra"] = val;
+      } else if (normKey.includes("nguoikiemtra")) {
+        result["Người kiểm tra"] = val;
+      } else if (normKey.includes("canmuabanquyen")) {
+        result["Cần mua bản quyền?"] = val;
+      } else if (normKey.includes("uoctinhchiphi")) {
+        result["Ước tính chi phí (VNĐ)"] = val;
+      } else if (normKey.includes("cankiemtralai")) {
+        result["Cần kiểm tra lại?"] = val;
+      } else if (normKey.includes("ghichu")) {
+        result["Ghi chú"] = val;
+        result["Ghi chu"] = val;
+      } else {
+        result[key] = val;
+      }
+    });
+    return result;
+  };
+
   // Nhập file CSV và Auto-Detect loại file (Hỗ trợ nhập hàng loạt file)
   const handleAutoImportCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -744,13 +861,17 @@ export default function LicenseManagement() {
                 csvMap[h] = values[index] || "";
               });
 
-              let isResultFile = headers.includes("Trạng thái bản quyền Windows") || headers.includes("Người sử dụng");
-              let isTechFile = headers.includes("OEM Key co trong firmware") || headers.includes("Windows Channel");
+              // Chuẩn hóa toàn bộ key để chống lỗi encoding font chữ tiếng Việt
+              const standardizedMap = standardizeCsvKeys(csvMap);
+              const stdHeaders = Object.keys(standardizedMap);
+
+              let isResultFile = stdHeaders.includes("Trạng thái bản quyền Windows") || stdHeaders.includes("Người sử dụng");
+              let isTechFile = stdHeaders.includes("OEM Key co trong firmware") || stdHeaders.includes("Windows Channel");
 
               if (isResultFile) {
-                parsedFiles.push({ type: "result", data: csvMap, fileName: file.name });
+                parsedFiles.push({ type: "result", data: standardizedMap, fileName: file.name });
               } else if (isTechFile) {
-                parsedFiles.push({ type: "tech", data: csvMap, fileName: file.name });
+                parsedFiles.push({ type: "tech", data: standardizedMap, fileName: file.name });
               }
             }
           } catch (err) {
