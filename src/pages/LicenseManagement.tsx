@@ -1461,7 +1461,7 @@ export default function LicenseManagement() {
 
   return (
     <div
-      className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden bg-slate-50/30 print:hidden"
+      className="page-container bod-report-theme-root flex flex-col h-screen overflow-hidden bg-slate-50/30"
       style={
         {
           "--theme-border-radius": themeRadius,
@@ -1472,6 +1472,7 @@ export default function LicenseManagement() {
         } as React.CSSProperties
       }
     >
+      <div className="flex flex-col h-full overflow-hidden print:hidden">
       {/* Header */}
       <div className="page-header-wrapper sticky top-0 z-[50] bg-background shadow-sm border-b flex-shrink-0">
         <PageHeader
@@ -1664,6 +1665,7 @@ export default function LicenseManagement() {
                 </Button>
 
                 <Button
+                  data-print-trigger="true"
                   onClick={() => window.print()}
                   variant="outline"
                   size="sm"
@@ -3355,9 +3357,38 @@ export default function LicenseManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      </div>
 
       {/* TEMPLATE IN ẤN ĐỀ XUẤT (Chỉ hiển thị khi in) */}
-      <div className="hidden print:block p-8 w-full bg-white text-black" style={{ fontFamily: printTheme.fontFamily }}>
+      <div className="hidden print:block p-8 w-full bg-white text-black print-container" style={{ fontFamily: printTheme.fontFamily }}>
+        <style>{`
+          @media print {
+            @page {
+              size: A4;
+              margin: 15mm 20mm 20mm 20mm;
+            }
+            body {
+              background-color: #fff !important;
+              color: #000 !important;
+            }
+            .print-container {
+              padding: 0 !important;
+              margin: 0 !important;
+              background-color: #fff !important;
+              color: #000 !important;
+            }
+            table {
+              page-break-inside: auto;
+            }
+            tr {
+              page-break-inside: avoid;
+              page-break-after: auto;
+            }
+            thead {
+              display: table-header-group;
+            }
+          }
+        `}</style>
         {/* Quốc hiệu tiêu ngữ */}
         <div className="flex justify-between items-start mb-6">
           <div className="text-center text-[10px] font-bold uppercase" style={{ fontSize: printTheme.sizes.small }}>
