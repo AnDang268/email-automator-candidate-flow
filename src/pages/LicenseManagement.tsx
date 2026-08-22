@@ -1122,6 +1122,17 @@ export default function LicenseManagement() {
 
     const csvHostname = (pendingCsvData["Tên máy (Hostname)"] || pendingCsvData["Hostname"] || "").trim().toLowerCase();
     
+    // Tách các file có cùng hostname trong hàng đợi gán thủ công để gộp chung luôn
+    const sameHostFiles = manualImportQueue.filter((item) => {
+      const itemHost = (item.data["Tên máy (Hostname)"] || item.data["Hostname"] || "").trim().toLowerCase();
+      return itemHost === csvHostname && csvHostname !== "";
+    });
+    
+    const remainingQueue = manualImportQueue.filter((item) => {
+      const itemHost = (item.data["Tên máy (Hostname)"] || item.data["Hostname"] || "").trim().toLowerCase();
+      return itemHost !== csvHostname || csvHostname === "";
+    });
+
     // Thực hiện tìm kiếm và cập nhật dữ liệu máy tính bên trong callback của setState để tránh race condition ghi đè mất thông tin của nhau
     setData((prev) => {
       const updated = [...prev];
@@ -1170,7 +1181,9 @@ export default function LicenseManagement() {
         record = updated[targetIdx];
       }
 
-      let newRecord: LicenseRecord;
+      let finalRecord: LicenseRecord;
+      
+      // Gộp file đầu tiên đang chọn (pendingCsvData)
       if (pendingCsvType === "result") {
         const rawWinStatus = pendingCsvData["Trạng thái bản quyền Windows"] || record.winStatus || "Chưa kiểm tra";
         const rawOfficeStatus = pendingCsvData["Trạng thái bản quyền Office"] || record.officeStatus || "Chưa kiểm tra";
@@ -1192,7 +1205,7 @@ export default function LicenseManagement() {
           }
         }
 
-        newRecord = {
+        finalRecord = {
           ...record,
           hostname: pendingCsvData["Tên máy (Hostname)"] || record.hostname,
           deviceType: pendingCsvData["Loại thiết bị"] || record.deviceType || "Laptop",
@@ -1213,7 +1226,7 @@ export default function LicenseManagement() {
       } else {
         const reinstallVer = pendingCsvData["Doi chieu OEM key vs Windows dang chay"] || "";
 
-        newRecord = {
+        finalRecord = {
           ...record,
           hostname: pendingCsvData["Hostname"] || record.hostname,
           model: pendingCsvData["Model"] || record.model || "",
@@ -1233,14 +1246,79 @@ export default function LicenseManagement() {
         };
       }
 
+      // Gộp tiếp tất cả các file khác có cùng hostname trong hàng đợi cùng lúc
+      sameHostFiles.forEach((subItem) => {
+        if (subItem.type === "result") {
+          const rawWinStatus = subItem.data["Trạng thái bản quyền Windows"] || finalRecord.winStatus || "Chưa kiểm tra";
+          const rawOfficeStatus = subItem.data["Trạng thái bản quyền Office"] || finalRecord.officeStatus || "Chưa kiểm tra";
+          const rawWinKey = subItem.data["Product Key Windows (nếu có)"] || finalRecord.winKey || "";
+          let finalWinStatus = rawWinStatus;
+          let finalNotes = subItem.data["Ghi chú"] ? (finalRecord.notes ? `${finalRecord.notes}; ${subItem.data["Ghi chú"]}` : subItem.data["Ghi chú"]) : finalRecord.notes || "";
+
+          const winUpper = rawWinStatus.toUpperCase();
+          const officeUpper = rawOfficeStatus.toUpperCase();
+          const isWinGenuine = winUpper.includes("CHINH HANG") || winUpper.includes("GENUINE");
+          const isWinRetail = rawWinKey.toUpperCase().includes("3V66T") || rawWinKey.toUpperCase().includes("RETAIL") || finalRecord.winKey?.toUpperCase().includes("3V66T");
+          const isOfficeCrack = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM");
+
+          if (isWinGenuine && isWinRetail && isOfficeCrack) {
+            finalWinStatus = "Cần kiểm tra thêm (Windows báo Retail nhưng Office trên cùng máy đã xác nhận crack - nghi vấn crack chéo/KMS lậu)";
+            const warningNote = "Windows báo Retail/Genuine nhưng Office cùng máy đã xác nhận crack, nghi vấn dùng tool crack chung (MAS) kích hoạt HWID ảo, cần kiểm tra hóa đơn mua key lẻ Windows.";
+            if (!finalNotes.includes("Windows báo Retail nhưng Office cùng máy")) {
+              finalNotes = finalNotes ? `${finalNotes} | ${warningNote}` : warningNote;
+            }
+          }
+
+          finalRecord = {
+            ...finalRecord,
+            hostname: subItem.data["Tên máy (Hostname)"] || finalRecord.hostname,
+            deviceType: subItem.data["Loại thiết bị"] || finalRecord.deviceType || "Laptop",
+            windows: subItem.data["Hệ điều hành (Windows)"] || finalRecord.windows || "",
+            winVersion: subItem.data["Phiên bản Windows"] || finalRecord.winVersion || "",
+            winStatus: finalWinStatus,
+            winKey: subItem.data["Product Key Windows (nếu có)"] || finalRecord.winKey || "",
+            officeInstalled: subItem.data["Office đã cài"] || finalRecord.officeInstalled || "",
+            officeVersion: subItem.data["Phiên bản Office"] || finalRecord.officeVersion || "",
+            officeStatus: subItem.data["Trạng thái bản quyền Office"] || finalRecord.officeStatus || "Chưa kiểm tra",
+            officeKey: subItem.data["Product Key Office (nếu có)"] || finalRecord.officeKey || "",
+            checkDate: subItem.data["Ngày kiểm tra"] || finalRecord.checkDate || new Date().toISOString().split("T")[0],
+            checker: subItem.data["Người kiểm tra"] || finalRecord.checker || "Hệ thống (Gán thủ công)",
+            needsPurchase: subItem.data["Cần mua bản quyền?"] || finalRecord.needsPurchase || "",
+            estimatedCost: parseFloat(subItem.data["Ước tính chi phí (VNĐ)"]) || finalRecord.estimatedCost || 0,
+            notes: finalNotes
+          };
+        } else {
+          const reinstallVer = subItem.data["Doi chieu OEM key vs Windows dang chay"] || "";
+
+          finalRecord = {
+            ...finalRecord,
+            hostname: subItem.data["Hostname"] || finalRecord.hostname,
+            model: subItem.data["Model"] || finalRecord.model || "",
+            serialNumber: subItem.data["Serial Number"] || finalRecord.serialNumber || "",
+            cpu: subItem.data["CPU"] || finalRecord.cpu || "",
+            ram: subItem.data["RAM GB"] ? `${subItem.data["RAM GB"]} GB` : (finalRecord.ram || ""),
+            disk: subItem.data["O dia"] || finalRecord.disk || "",
+            gpu: subItem.data["GPU"] || finalRecord.gpu || "",
+            winVersion: subItem.data["Windows Build"] || finalRecord.winVersion || "",
+            windowsChannel: subItem.data["Windows Channel"] || finalRecord.windowsChannel || "",
+            officeChannel: subItem.data["Office Channel"] || finalRecord.officeChannel || "",
+            oemKeyInFirmware: subItem.data["OEM Key co trong firmware"] || finalRecord.oemKeyInFirmware || "",
+            reinstallVerification: reinstallVer || finalRecord.reinstallVerification || "",
+            crackTools: subItem.data["Cong cu crack phat hien (chi tiet)"] || finalRecord.crackTools || "",
+            suspiciousTasks: subItem.data["Scheduled Task nghi ngo (chi tiet)"] || finalRecord.suspiciousTasks || "",
+            notes: subItem.data["Ghi chu"] || subItem.data["Ghi chú"] || finalRecord.notes || ""
+          };
+        }
+      });
+
       if (targetIdx !== -1) {
-        updated[targetIdx] = newRecord;
+        updated[targetIdx] = finalRecord;
       } else {
-        updated.push(newRecord);
+        updated.push(finalRecord);
       }
 
-      // Đồng bộ ngược specs phần cứng vào Supabase assets
-      syncAssetSpecsWithDatabase(newRecord);
+      // Đồng bộ specs phần cứng vào Supabase database
+      syncAssetSpecsWithDatabase(finalRecord);
 
       return updated;
     });
@@ -1254,12 +1332,12 @@ export default function LicenseManagement() {
     setCustomUsername("");
     setCustomDepartment("");
 
-    // Rút file tiếp theo từ hàng đợi
-    if (manualImportQueue.length > 0) {
-      const next = manualImportQueue[0];
+    // Rút file tiếp theo từ hàng đợi (lọc bỏ các file đã gộp cùng hostname)
+    setManualImportQueue(remainingQueue);
+    if (remainingQueue.length > 0) {
+      const next = remainingQueue[0];
       setPendingCsvData(next.data);
       setPendingCsvType(next.type);
-      setManualImportQueue(manualImportQueue.slice(1));
     } else {
       setIsManualMappingOpen(false);
       setPendingCsvData(null);
