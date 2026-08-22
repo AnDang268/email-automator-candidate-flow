@@ -657,7 +657,7 @@ export default function LicenseManagement() {
       if (modelLower.includes("dell")) {
         specUrl = `https://www.dell.com/support/home/product-support/servicetag/${serial}/overview`;
       } else if (modelLower.includes("hp")) {
-        specUrl = `https://support.hp.com/us-en/drivers/selfservice/identify?q=${serial}`;
+        specUrl = `https://partsurfer.hp.com/Search.aspx?SearchText=${serial}`;
       } else if (modelLower.includes("lenovo")) {
         specUrl = `https://pcsupport.lenovo.com/us/en/products/search?query=${serial}`;
       }

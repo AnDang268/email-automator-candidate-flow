@@ -80,7 +80,7 @@ if ($sn -and $sn -ne "System Serial Number") {
     if ($mfg -like "*dell*") {
         Write-Host "Link check specs hang  : https://www.dell.com/support/home/product-support/servicetag/$sn/overview" -ForegroundColor Cyan
     } elseif ($mfg -like "*hp*") {
-        Write-Host "Link check specs hang  : https://support.hp.com/us-en/drivers/selfservice/identify?q=$sn" -ForegroundColor Cyan
+        Write-Host "Link check specs hang  : https://partsurfer.hp.com/Search.aspx?SearchText=$sn" -ForegroundColor Cyan
     } elseif ($mfg -like "*lenovo*") {
         Write-Host "Link check specs hang  : https://pcsupport.lenovo.com/us/en/products/search?query=$sn" -ForegroundColor Cyan
     }
