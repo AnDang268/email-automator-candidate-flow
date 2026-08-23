@@ -1058,6 +1058,11 @@ export default function LicenseManagement() {
 
     setData(currentData);
 
+    console.log("=== handleAutoImportCsv ===");
+    console.log("parsedFiles:", parsedFiles.map(f => ({ name: f.fileName, type: f.type, hostname: f.data["Tên máy (Hostname)"] || f.data["Hostname"] })));
+    console.log("unmapped:", unmapped.map(f => ({ name: f.fileName, type: f.type })));
+    console.log("successCount:", successCount);
+
     if (successCount > 0) {
       toast({
         title: `Đã tự động nhập ${successCount} tệp!`,
@@ -1183,6 +1188,13 @@ export default function LicenseManagement() {
       const itemHostname = (item.data["Tên máy (Hostname)"] || item.data["Hostname"] || "").trim().toLowerCase();
       return itemHostname !== csvHostname || csvHostname === "";
     });
+
+    console.log("=== handleConfirmManualMapping ===");
+    console.log("userToMap:", userToMap);
+    console.log("pendingCsvType:", pendingCsvType);
+    console.log("csvHostname:", csvHostname);
+    console.log("sameHostnameItems count:", sameHostnameItems.length);
+    console.log("sameHostnameItems names:", sameHostnameItems.map(f => f.fileName));
 
     // Thực hiện tìm kiếm và cập nhật dữ liệu máy tính bên trong callback của setState để tránh race condition ghi đè mất thông tin của nhau
     setData((prev) => {
