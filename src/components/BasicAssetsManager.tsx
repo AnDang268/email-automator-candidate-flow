@@ -549,8 +549,11 @@ export const BasicAssetsManager = () => {
       let query = supabase
         .from("assets")
         .select("*", { count: "exact" })
-        .order("created_at", { ascending: false })
-        .range(from, to);
+        .order("created_at", { ascending: false });
+
+      if (statusFilter !== "UNASSIGNED") {
+        query = query.range(from, to);
+      }
 
       // Apply filters
       if (statusFilter && statusFilter !== "all") {
@@ -654,9 +657,22 @@ export const BasicAssetsManager = () => {
         throw error;
       }
 
-      setAssets(data || []);
-      setTotalCount(count || 0);
-      console.log(`✅ Loaded ${data?.length || 0} assets (total: ${count})`);
+      let filteredData = data || [];
+      let finalCount = count || 0;
+
+      if (statusFilter === "UNASSIGNED") {
+        // Lọc client-side để loại bỏ các tài sản đã cấp phát hết (số lượng cấp phát >= số lượng tổng)
+        filteredData = filteredData.filter(
+          (asset) => Number(asset.quantity_allocated || 0) < Number(asset.quantity || 1)
+        );
+        finalCount = filteredData.length;
+        // Phân trang trên client
+        filteredData = filteredData.slice(from, to + 1);
+      }
+
+      setAssets(filteredData);
+      setTotalCount(finalCount);
+      console.log(`✅ Loaded ${filteredData.length} assets (total: ${finalCount})`);
     } catch (error: any) {
       console.error("Error loading assets:", error);
 
