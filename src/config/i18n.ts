@@ -1598,7 +1598,7 @@ const resources = {
           warrantyEndDate: "Warranty Expiry",
           supplier: "Supplier",
           supplierPlaceholder: "e.g., Phong Vu, FPT...",
-          budgetLink: "Link to Budget (Budget Item)",
+          budgetLink: "Link to Budget",
           selectBudget: "Select Budget Item",
           noBudget: "No budget link",
           budgetLinkDesc:
@@ -2185,7 +2185,7 @@ const resources = {
           handoverNotes: "Handover Notes",
           handoverNotesPlaceholder:
             "Details about handover process, device condition, included documents...",
-          budgetLink: "Link to Budget (IT Budget 2026)",
+          budgetLink: "Link to Budget",
           noBudgetLink: "-- No budget item linked --",
           budgetLinkDesc:
             "* Linking helps the system automatically calculate 'Actual Spent' for the IT budget.",
@@ -3917,7 +3917,7 @@ const resources = {
           warrantyEndDate: "Hạn bảo hành",
           supplier: "Nhà cung cấp",
           supplierPlaceholder: "VD: Phong Vũ, FPT...",
-          budgetLink: "Liên kết Ngân sách (Budget Item)",
+          budgetLink: "Liên kết Ngân sách",
           selectBudget: "Chọn khoản ngân sách",
           noBudget: "Không liên kết",
           budgetLinkDesc:
@@ -4505,7 +4505,7 @@ const resources = {
           handoverNotes: "Ghi chú bàn giao",
           handoverNotesPlaceholder:
             "Thông tin chi tiết về quá trình bàn giao, tình trạng thiết bị, tài liệu kèm theo...",
-          budgetLink: "Liên kết Ngân sách (IT Budget 2026)",
+          budgetLink: "Liên kết Ngân sách",
           noBudgetLink: "-- Chưa liên kết khoản mục ngân sách --",
           budgetLinkDesc:
             '* Việc liên kết sẽ giúp hệ thống tự động tính toán "Chi phí thực tế" (Actual Spent) cho ngân sách IT.',
