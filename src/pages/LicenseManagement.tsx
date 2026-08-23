@@ -1844,6 +1844,75 @@ export default function LicenseManagement() {
       const userId = matchedProfile.id;
       const auditTag = `[Bản quyền IT - Cập nhật ${new Date().toLocaleDateString("vi-VN")}] Windows: ${record.winStatus} (Key: ${record.winKey || "Không rõ"}) | Office: ${record.officeStatus} (Key: ${record.officeKey || "Không rõ"})`;
 
+      // Hàm đồng bộ bảng user_resources để đảm bảo thông tin cấp phát tài nguyên luôn khớp 100%
+      const syncUserResources = async (assetId: string) => {
+        try {
+          const { data: existingAllocations, error: queryError } = await supabase
+            .from("user_resources")
+            .select("id, employee_id, status")
+            .eq("related_asset_id", assetId)
+            .neq("status", "REVOKED");
+
+          if (queryError) {
+            console.error("Lỗi truy vấn user_resources:", queryError.message);
+            return;
+          }
+
+          if (existingAllocations && existingAllocations.length > 0) {
+            const resourceId = existingAllocations[0].id;
+            const { error: updateResError } = await supabase
+              .from("user_resources")
+              .update({
+                employee_id: userId,
+                user_id: userId,
+                resource_name: `${record.deviceType || "Laptop"} - ${record.hostname || "Thiết bị"}`,
+                status: "ACTIVE",
+                updated_at: new Date().toISOString()
+              })
+              .eq("id", resourceId);
+
+            if (updateResError) {
+              console.error(`Lỗi cập nhật user_resources ${resourceId}:`, updateResError.message);
+            } else {
+              console.log(`Đã cập nhật cấp phát tài nguyên user_resources ${resourceId} cho ${record.user}.`);
+            }
+          } else {
+            const insertPayload: any = {
+              employee_id: userId,
+              user_id: userId,
+              related_asset_id: assetId,
+              asset_id: assetId,
+              resource_type: "HARDWARE_DEVICE",
+              resource_name: `${record.deviceType || "Laptop"} - ${record.hostname || "Thiết bị"}`,
+              status: "ACTIVE",
+              handover_status: "COMPLETED",
+              details: {
+                hostname: record.hostname,
+                serial_number: record.serialNumber || "",
+                cpu: record.cpu || "",
+                ram: record.ram || "",
+                disk: record.disk || "",
+                os: record.windows || ""
+              },
+              updated_at: new Date().toISOString(),
+              created_at: new Date().toISOString()
+            };
+
+            const { error: insertResError } = await supabase
+              .from("user_resources")
+              .insert([insertPayload]);
+
+            if (insertResError) {
+              console.error(`Lỗi tự động thêm user_resources cho asset ${assetId}:`, insertResError.message);
+            } else {
+              console.log(`Đã tự động thêm mới cấp phát user_resources cho asset ${assetId} của nhân sự ${record.user}.`);
+            }
+          }
+        } catch (resErr) {
+          console.error("Lỗi đồng bộ bảng user_resources:", resErr);
+        }
+      };
+
       // 1. Tìm xem thiết bị này đã tồn tại trong CSDL chưa (theo Serial Number hoặc Hostname)
       let assetToUpdate: any = null;
 
@@ -1879,6 +1948,8 @@ export default function LicenseManagement() {
           notes: finalNotes,
           assigned_to_user_id: userId,
           employee_id: userId,
+          status: "ALLOCATED",
+          quantity_allocated: 1,
           updated_at: new Date().toISOString()
         };
 
@@ -1910,6 +1981,10 @@ export default function LicenseManagement() {
           console.error(`Lỗi cập nhật cấu hình tài sản cho máy ${record.hostname}:`, updateError.message);
         } else {
           console.log(`Đã cập nhật/chuyển giao thiết bị ${record.hostname} cho nhân sự ${record.user} trong CSDL.`);
+          
+          // Đồng bộ bảng user_resources tương ứng
+          await syncUserResources(assetToUpdate.id);
+
           toast({
             title: "Cập nhật tài sản thành công!",
             description: `Đã cập nhật/chuyển giao thiết bị ${record.hostname} cho nhân sự ${record.user}.`,
@@ -1932,6 +2007,8 @@ export default function LicenseManagement() {
         serial_number: record.serialNumber || `SN-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
         assigned_to_user_id: userId,
         employee_id: userId,
+        status: "ALLOCATED",
+        quantity_allocated: 1,
         cpu: record.cpu || "",
         ram: record.ram || "",
         storage: record.disk || "",
@@ -1943,14 +2020,21 @@ export default function LicenseManagement() {
         created_at: new Date().toISOString()
       };
 
-      const { error: insertError } = await supabase
+      const { data: insertedAssets, error: insertError } = await supabase
         .from("assets")
-        .insert([insertPayload]);
+        .insert([insertPayload])
+        .select();
 
       if (insertError) {
         console.error("Lỗi tự động tạo mới tài sản phần cứng:", insertError.message);
       } else {
         console.log(`Đã tự động tạo mới tài sản phần cứng ${newAssetCode} cho nhân sự ${record.user} trong CSDL.`);
+        
+        // Đồng bộ bảng user_resources tương ứng
+        if (insertedAssets && insertedAssets.length > 0) {
+          await syncUserResources(insertedAssets[0].id);
+        }
+
         toast({
           title: "Đăng ký tài sản mới!",
           description: `Thiết bị ${record.hostname} chưa có trong kho, đã tự động đăng ký mới cho ${record.user}.`,
