@@ -228,13 +228,13 @@ export default function LicenseManagement() {
   const handleSyncFromDatabase = async () => {
     setIsSyncing(true);
     try {
-      // 1. Lấy danh sách profiles từ Supabase
-      const { data: profiles, error: profileError } = await supabase
-        .from("profiles")
+      // 1. Lấy danh sách nhân viên từ CSDL employees (thay vì profiles vốn trống)
+      const { data: dbEmployees, error: empError } = await supabase
+        .from("employees")
         .select("id, full_name");
 
-      if (profileError || !profiles) {
-        throw new Error(profileError?.message || "Không thể tải danh sách profiles");
+      if (empError || !dbEmployees) {
+        throw new Error(empError?.message || "Không thể tải danh sách nhân viên");
       }
 
       // 2. Lấy danh sách hardware assets từ Supabase
@@ -250,21 +250,21 @@ export default function LicenseManagement() {
       // 3. Tiến hành map ngược từ database vào state data hiện tại
       setData((prev) => {
         const updated = prev.map((record) => {
-          // Tìm profile khớp tên với record.user
+          // Tìm employee khớp tên với record.user
           const cleanRecordUser = cleanName(record.user.split("(")[0].trim());
-          const matchedProfile = profiles.find((p) => {
-            if (!p.full_name) return false;
-            const cleanFullName = cleanName(p.full_name.split("(")[0].trim());
+          const matchedEmployee = dbEmployees.find((e) => {
+            if (!e.full_name) return false;
+            const cleanFullName = cleanName(e.full_name.split("(")[0].trim());
             return cleanFullName === cleanRecordUser || 
                    cleanFullName.includes(cleanRecordUser) || 
                    cleanRecordUser.includes(cleanFullName);
           });
 
-          if (!matchedProfile) return record;
+          if (!matchedEmployee) return record;
 
-          // Tìm các assets được gán cho profile này
+          // Tìm các assets được gán cho employee này
           const userAssets = assets.filter(
-            (a) => a.assigned_to_user_id === matchedProfile.id || a.employee_id === matchedProfile.id
+            (a) => a.employee_id === matchedEmployee.id || a.assigned_to_user_id === matchedEmployee.id
           );
 
           if (userAssets.length === 0) return record;
@@ -1831,30 +1831,30 @@ export default function LicenseManagement() {
     try {
       if (!record.hostname || !record.user) return;
 
-      const { data: allProfiles, error: profileError } = await supabase
-        .from("profiles")
+      const { data: dbEmployees, error: employeeError } = await supabase
+        .from("employees")
         .select("id, full_name");
 
-      if (profileError || !allProfiles) {
-        console.error("Lỗi lấy danh sách profiles để đồng bộ tài sản:", profileError?.message);
+      if (employeeError || !dbEmployees) {
+        console.error("Lỗi lấy danh sách nhân viên để đồng bộ tài sản:", employeeError?.message);
         return;
       }
 
       const cleanRecordUser = cleanName(record.user.split("(")[0].trim());
-      const matchedProfile = allProfiles.find(p => {
-        if (!p.full_name) return false;
-        const cleanFullName = cleanName(p.full_name.split("(")[0].trim());
+      const matchedEmployee = dbEmployees.find(e => {
+        if (!e.full_name) return false;
+        const cleanFullName = cleanName(e.full_name.split("(")[0].trim());
         return cleanFullName === cleanRecordUser || 
                cleanFullName.includes(cleanRecordUser) || 
                cleanRecordUser.includes(cleanFullName);
       });
 
-      if (!matchedProfile) {
-        console.log(`Không tìm thấy profile tương ứng cho nhân sự ${record.user} trong CSDL.`);
+      if (!matchedEmployee) {
+        console.log(`Không tìm thấy nhân sự tương ứng cho ${record.user} trong CSDL employees.`);
         return;
       }
 
-      const userId = matchedProfile.id;
+      const employeeId = matchedEmployee.id;
       const auditTag = `[Bản quyền IT - Cập nhật ${new Date().toLocaleDateString("vi-VN")}] Windows: ${record.winStatus} (Key: ${record.winKey || "Không rõ"}) | Office: ${record.officeStatus} (Key: ${record.officeKey || "Không rõ"})`;
 
       // Hàm đồng bộ bảng user_resources để đảm bảo thông tin cấp phát tài nguyên luôn khớp 100%
@@ -1876,8 +1876,8 @@ export default function LicenseManagement() {
             const { error: updateResError } = await supabase
               .from("user_resources")
               .update({
-                employee_id: userId,
-                user_id: userId,
+                employee_id: employeeId,
+                user_id: employeeId,
                 resource_name: `${record.deviceType || "Laptop"} - ${record.hostname || "Thiết bị"}`,
                 status: "ACTIVE",
                 updated_at: new Date().toISOString()
@@ -1891,8 +1891,8 @@ export default function LicenseManagement() {
             }
           } else {
             const insertPayload: any = {
-              employee_id: userId,
-              user_id: userId,
+              employee_id: employeeId,
+              user_id: employeeId,
               related_asset_id: assetId,
               asset_id: assetId,
               resource_type: "HARDWARE_DEVICE",
@@ -1959,8 +1959,8 @@ export default function LicenseManagement() {
         const updatePayload: any = {
           hostname: record.hostname,
           notes: finalNotes,
-          assigned_to_user_id: userId,
-          employee_id: userId,
+          assigned_to_user_id: employeeId,
+          employee_id: employeeId,
           status: "ALLOCATED",
           quantity_allocated: 1,
           updated_at: new Date().toISOString()
@@ -2018,8 +2018,8 @@ export default function LicenseManagement() {
         category: record.deviceType || "Laptop",
         hostname: record.hostname,
         serial_number: record.serialNumber || `SN-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
-        assigned_to_user_id: userId,
-        employee_id: userId,
+        assigned_to_user_id: employeeId,
+        employee_id: employeeId,
         status: "ALLOCATED",
         quantity_allocated: 1,
         cpu: record.cpu || "",
