@@ -726,6 +726,22 @@ export default function LicenseManagement() {
 
     let cost = 0;
     let purchaseDevicesCount = 0;
+    
+    // Bộ đếm chi tiết cho thiết bị cần mua bản quyền
+    let purchaseCrackCount = 0;
+    let purchaseUnlicensedCount = 0;
+    let purchaseManualCount = 0;
+
+    let totalNeedWin = 0;
+    let totalNeedOffice = 0;
+
+    let totalNeedWinCrack = 0;
+    let totalNeedWinUnlicensed = 0;
+    let totalNeedWinManual = 0;
+
+    let totalNeedOfficeCrack = 0;
+    let totalNeedOfficeUnlicensed = 0;
+    let totalNeedOfficeManual = 0;
 
     data.forEach((r) => {
       if (r.user.startsWith("(Ví dụ)")) return;
@@ -762,23 +778,37 @@ export default function LicenseManagement() {
       const needWin = winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA");
       const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
 
+      const isWinCrack = winUpper.includes("CRACK") || winUpper.includes("VI PHAM");
+      const isWinUnlicensed = winUpper.includes("CHUA KICH HOAT");
+      const isWinManual = winUpper.includes("CAN KIEM TRA");
+
+      const isOfficeCrack = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM");
+      const isOfficeUnlicensed = officeUpper.includes("CHUA KICH HOAT");
+      const isOfficeManual = officeUpper.includes("CAN KIEM TRA");
+
+      if (needWin) {
+        totalNeedWin++;
+        if (isWinCrack) totalNeedWinCrack++;
+        else if (isWinUnlicensed) totalNeedWinUnlicensed++;
+        else if (isWinManual) totalNeedWinManual++;
+      }
+
+      if (needOffice) {
+        totalNeedOffice++;
+        if (isOfficeCrack) totalNeedOfficeCrack++;
+        else if (isOfficeUnlicensed) totalNeedOfficeUnlicensed++;
+        else if (isOfficeManual) totalNeedOfficeManual++;
+      }
+
       if (needWin || needOffice) {
         purchaseDevicesCount++;
-      }
-    });
-
-    // Tính toán chi phí gom nhóm/chia sẻ hoặc mua lẻ
-    let totalNeedWin = 0;
-    let totalNeedOffice = 0;
-    data.forEach((r) => {
-      if (r.user.startsWith("(Ví dụ)")) return;
-      const winUpper = (r.winStatus || "").toUpperCase();
-      const officeUpper = (r.officeStatus || "").toUpperCase();
-      if (winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA")) {
-        totalNeedWin++;
-      }
-      if (officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA")) {
-        totalNeedOffice++;
+        if (isWinCrack || isOfficeCrack) {
+          purchaseCrackCount++;
+        } else if (isWinUnlicensed || isOfficeUnlicensed) {
+          purchaseUnlicensedCount++;
+        } else if (isWinManual || isOfficeManual) {
+          purchaseManualCount++;
+        }
       }
     });
 
@@ -809,6 +839,15 @@ export default function LicenseManagement() {
       purchaseDevicesCount,
       totalNeedWin,
       totalNeedOffice,
+      purchaseCrackCount,
+      purchaseUnlicensedCount,
+      purchaseManualCount,
+      totalNeedWinCrack,
+      totalNeedWinUnlicensed,
+      totalNeedWinManual,
+      totalNeedOfficeCrack,
+      totalNeedOfficeUnlicensed,
+      totalNeedOfficeManual,
     };
   }, [data, winPrice, officePrice, officeFamilyPrice, useSharedOffice, officeSharedUsersCount]);
 
@@ -2145,11 +2184,14 @@ export default function LicenseManagement() {
                 className="shadow-sm border-slate-200/60 cursor-pointer hover:shadow-md hover:border-slate-300 transition-all"
               >
                 <CardContent className="p-4 flex items-center justify-between">
-                  <div>
+                  <div className="space-y-1">
                     <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Cần mua bản quyền</p>
-                    <h3 className="text-2xl font-bold mt-1 text-slate-900">{stats.purchaseDevicesCount} máy</h3>
+                    <h3 className="text-2xl font-bold text-slate-900">{stats.purchaseDevicesCount} máy</h3>
+                    <p className="text-[10px] text-slate-500 font-medium">
+                      Gồm: <span className="text-red-600 font-semibold">{stats.purchaseCrackCount} crack</span> • <span className="text-amber-600 font-semibold">{stats.purchaseUnlicensedCount} chưa active</span> • <span className="text-orange-600 font-semibold">{stats.purchaseManualCount} cần check</span>
+                    </p>
                   </div>
-                  <div className="bg-amber-50 p-2.5 rounded-lg border border-amber-100">
+                  <div className="bg-amber-50 p-2.5 rounded-lg border border-amber-100 shrink-0">
                     <AlertTriangle className="w-5 h-5 text-amber-600" />
                   </div>
                 </CardContent>
@@ -2160,13 +2202,16 @@ export default function LicenseManagement() {
                 className="shadow-sm border-slate-200/60 cursor-pointer hover:shadow-md hover:border-slate-300 transition-all"
               >
                 <CardContent className="p-4 flex items-center justify-between">
-                  <div>
+                  <div className="space-y-1">
                     <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Ước tính chi phí</p>
-                    <h3 className="text-2xl font-bold mt-1 text-slate-900 text-red-600">
+                    <h3 className="text-2xl font-bold text-red-600">
                       {stats.cost.toLocaleString("vi-VN")} đ
                     </h3>
+                    <p className="text-[10px] text-slate-500 font-medium">
+                      Tối ưu chi phí theo gói dùng chung Office Family
+                    </p>
                   </div>
-                  <div className="bg-red-50 p-2.5 rounded-lg border border-red-100">
+                  <div className="bg-red-50 p-2.5 rounded-lg border border-red-100 shrink-0">
                     <DollarSign className="w-5 h-5 text-red-600" />
                   </div>
                 </CardContent>
@@ -2177,11 +2222,14 @@ export default function LicenseManagement() {
                 className="shadow-sm border-slate-200/60 cursor-pointer hover:shadow-md hover:border-slate-300 transition-all"
               >
                 <CardContent className="p-4 flex items-center justify-between">
-                  <div>
+                  <div className="space-y-1">
                     <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Windows Vi Phạm</p>
-                    <h3 className="text-2xl font-bold mt-1 text-red-600">{stats.winCrack} máy</h3>
+                    <h3 className="text-2xl font-bold text-red-600">{stats.winCrack} máy</h3>
+                    <p className="text-[10px] text-slate-500 font-medium">
+                      Tổng cần mua: <span className="font-bold text-slate-700">{stats.totalNeedWin} máy</span> ({stats.totalNeedWinCrack} crack • {stats.totalNeedWinUnlicensed} chưa active • {stats.totalNeedWinManual} cần check)
+                    </p>
                   </div>
-                  <div className="bg-red-50 p-2.5 rounded-lg border border-red-100">
+                  <div className="bg-red-50 p-2.5 rounded-lg border border-red-100 shrink-0">
                     <Key className="w-5 h-5 text-red-500" />
                   </div>
                 </CardContent>
@@ -2192,11 +2240,14 @@ export default function LicenseManagement() {
                 className="shadow-sm border-slate-200/60 cursor-pointer hover:shadow-md hover:border-slate-300 transition-all"
               >
                 <CardContent className="p-4 flex items-center justify-between">
-                  <div>
+                  <div className="space-y-1">
                     <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Office Vi Phạm</p>
-                    <h3 className="text-2xl font-bold mt-1 text-red-600">{stats.officeCrack} máy</h3>
+                    <h3 className="text-2xl font-bold text-red-600">{stats.officeCrack} máy</h3>
+                    <p className="text-[10px] text-slate-500 font-medium">
+                      Tổng cần mua: <span className="font-bold text-slate-700">{stats.totalNeedOffice} máy</span> ({stats.totalNeedOfficeCrack} crack • {stats.totalNeedOfficeUnlicensed} chưa active • {stats.totalNeedOfficeManual} cần check)
+                    </p>
                   </div>
-                  <div className="bg-red-50 p-2.5 rounded-lg border border-red-100">
+                  <div className="bg-red-50 p-2.5 rounded-lg border border-red-100 shrink-0">
                     <Laptop className="w-5 h-5 text-red-500" />
                   </div>
                 </CardContent>
