@@ -376,6 +376,9 @@ export default function LicenseManagement() {
       }
     };
     fetchEmployees();
+    
+    // Tự động tải và đồng bộ dữ liệu bản quyền/phần cứng từ database lên giao diện
+    handleSyncFromDatabase();
   }, []);
   const [isCreateMode, setIsCreateMode] = useState(false);
   const [editingRecord, setEditingRecord] = useState<LicenseRecord | null>(null);
