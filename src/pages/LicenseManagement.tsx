@@ -1367,6 +1367,22 @@ export default function LicenseManagement() {
       if (targetIdx === -1) {
         targetIdx = updated.findIndex(r => cleanName(r.user) === cleanUserToMap);
       }
+
+      // 2. Tìm xem có dòng nào KHÁC đang giữ tên máy (hostname) này không.
+      // Nếu có, ta sẽ chuyển giao (transfer) specs phần cứng từ dòng đó sang dòng mới, và reset dòng cũ về trống.
+      let sourceSpecsRecord: LicenseRecord | null = null;
+      let sourceSpecsIdx = -1;
+
+      if (csvHostname !== "") {
+        sourceSpecsIdx = updated.findIndex((r, idx) => 
+          idx !== targetIdx && 
+          (r.hostname || "").trim().toLowerCase() === csvHostname
+        );
+        if (sourceSpecsIdx !== -1) {
+          sourceSpecsRecord = updated[sourceSpecsIdx];
+          console.log(`[Transfer Specs] Tìm thấy dòng cũ đang giữ máy ${csvHostname}:`, sourceSpecsRecord.user);
+        }
+      }
       
       let record: LicenseRecord;
       if (targetIdx === -1) {
@@ -1396,13 +1412,29 @@ export default function LicenseManagement() {
         record = updated[targetIdx];
       }
 
+      // Gộp specs từ dòng nguồn chuyển giao (nếu có)
+      let updatedRecord = {
+        ...record,
+        hostname: sourceSpecsRecord?.hostname || record.hostname,
+        model: sourceSpecsRecord?.model || record.model || "",
+        serialNumber: sourceSpecsRecord?.serialNumber || record.serialNumber || "",
+        cpu: sourceSpecsRecord?.cpu || record.cpu || "",
+        ram: sourceSpecsRecord?.ram || record.ram || "",
+        disk: sourceSpecsRecord?.disk || record.disk || "",
+        gpu: sourceSpecsRecord?.gpu || record.gpu || "",
+        windowsChannel: sourceSpecsRecord?.windowsChannel || record.windowsChannel || "",
+        officeChannel: sourceSpecsRecord?.officeChannel || record.officeChannel || "",
+        oemKeyInFirmware: sourceSpecsRecord?.oemKeyInFirmware || record.oemKeyInFirmware || "",
+        reinstallVerification: sourceSpecsRecord?.reinstallVerification || record.reinstallVerification || "",
+        crackTools: sourceSpecsRecord?.crackTools || record.crackTools || "",
+        suspiciousTasks: sourceSpecsRecord?.suspiciousTasks || record.suspiciousTasks || "",
+      };
+
       // Gộp dữ liệu của file hiện tại và tất cả các file cùng hostname đang đợi trong hàng đợi
       const allItemsToMerge = [
         { type: pendingCsvType, data: pendingCsvData },
         ...sameHostnameItems.map(item => ({ type: item.type, data: item.data }))
       ];
-
-      let updatedRecord = { ...record };
 
       allItemsToMerge.forEach(item => {
         if (item.type === "result") {
@@ -1472,6 +1504,38 @@ export default function LicenseManagement() {
         updated[targetIdx] = updatedRecord;
       } else {
         updated.push(updatedRecord);
+      }
+
+      // 3. Xóa hoặc reset thông tin máy ở dòng nguồn cũ đã chuyển giao
+      if (sourceSpecsIdx !== -1) {
+        const oldRecord = updated[sourceSpecsIdx];
+        if (oldRecord.stt === null) {
+          // Nếu dòng cũ là dòng phụ (cloned), xóa hẳn dòng đó
+          updated.splice(sourceSpecsIdx, 1);
+          // Điều chỉnh targetIdx nếu bị lệch sau khi xóa phần tử trước nó
+          if (targetIdx > sourceSpecsIdx) targetIdx--;
+        } else {
+          // Nếu là dòng chính gốc, reset về trạng thái chưa kiểm tra
+          updated[sourceSpecsIdx] = {
+            ...oldRecord,
+            hostname: "",
+            deviceType: "",
+            windows: "",
+            winVersion: "",
+            winStatus: "Chưa kiểm tra",
+            winKey: "",
+            officeInstalled: "",
+            officeVersion: "",
+            officeStatus: "Chưa kiểm tra",
+            officeKey: "",
+            checkDate: "",
+            checker: "",
+            needsPurchase: "",
+            estimatedCost: 0,
+            notes: "",
+            ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", oemKeyInFirmware: "", reinstallVerification: "", crackTools: "", suspiciousTasks: ""
+          };
+        }
       }
 
       // Đồng bộ specs phần cứng vào Supabase database
@@ -1778,108 +1842,118 @@ export default function LicenseManagement() {
       }
 
       const userId = matchedProfile.id;
-
-      const { data: assets, error: assetError } = await supabase
-        .from("assets")
-        .select("id, asset_code, serial_number, hostname, notes")
-        .eq("asset_type", "hardware")
-        .or(`assigned_to_user_id.eq.${userId},employee_id.eq.${userId}`);
-
       const auditTag = `[Bản quyền IT - Cập nhật ${new Date().toLocaleDateString("vi-VN")}] Windows: ${record.winStatus} (Key: ${record.winKey || "Không rõ"}) | Office: ${record.officeStatus} (Key: ${record.officeKey || "Không rõ"})`;
 
-      if (assetError || !assets || assets.length === 0) {
-        // Tự động thêm mới thiết bị phần cứng vào Supabase nếu chưa tồn tại trong kho
-        const { data: { session } } = await supabase.auth.getSession();
-        const currentUserId = session?.user?.id || null;
-        
-        const newAssetCode = `HW-${record.hostname || "UNKNOWN"}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-        const insertPayload: any = {
-          asset_code: newAssetCode,
-          asset_name: `Thiết bị của ${record.user}`,
-          asset_type: "hardware",
-          category: record.deviceType || "Laptop",
+      // 1. Tìm xem thiết bị này đã tồn tại trong CSDL chưa (theo Serial Number hoặc Hostname)
+      let assetToUpdate: any = null;
+
+      if (record.serialNumber && record.serialNumber.trim() !== "") {
+        const { data: matchedSerialAssets } = await supabase
+          .from("assets")
+          .select("*")
+          .eq("asset_type", "hardware")
+          .eq("serial_number", record.serialNumber);
+        if (matchedSerialAssets && matchedSerialAssets.length > 0) {
+          assetToUpdate = matchedSerialAssets[0];
+        }
+      }
+
+      if (!assetToUpdate && record.hostname && record.hostname.trim() !== "") {
+        const { data: matchedHostnameAssets } = await supabase
+          .from("assets")
+          .select("*")
+          .eq("asset_type", "hardware")
+          .eq("hostname", record.hostname);
+        if (matchedHostnameAssets && matchedHostnameAssets.length > 0) {
+          assetToUpdate = matchedHostnameAssets[0];
+        }
+      }
+
+      // 2. Nếu đã tồn tại thiết bị, cập nhật thông tin và gán (re-assign) cho nhân sự mới
+      if (assetToUpdate) {
+        const oldNotes = assetToUpdate.notes || "";
+        const finalNotes = oldNotes.trim() ? `${auditTag}\n---\n${oldNotes.trim()}` : auditTag;
+
+        const updatePayload: any = {
           hostname: record.hostname,
-          serial_number: record.serialNumber || `SN-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
+          notes: finalNotes,
           assigned_to_user_id: userId,
           employee_id: userId,
-          cpu: record.cpu || "",
-          ram: record.ram || "",
-          storage: record.disk || "",
-          os: record.windows || "",
-          os_version: record.winVersion || "",
-          notes: auditTag,
-          created_by: currentUserId,
-          updated_at: new Date().toISOString(),
-          created_at: new Date().toISOString()
+          updated_at: new Date().toISOString()
         };
 
-        const { error: insertError } = await supabase
-          .from("assets")
-          .insert([insertPayload]);
+        if (record.serialNumber && record.serialNumber.trim() !== "") {
+          updatePayload.serial_number = record.serialNumber;
+        }
+        if (record.cpu && record.cpu.trim() !== "") {
+          updatePayload.cpu = record.cpu;
+        }
+        if (record.ram && record.ram.trim() !== "") {
+          updatePayload.ram = record.ram;
+        }
+        if (record.disk && record.disk.trim() !== "") {
+          updatePayload.storage = record.disk;
+        }
+        if (record.windows && record.windows.trim() !== "") {
+          updatePayload.os = record.windows;
+        }
+        if (record.winVersion && record.winVersion.trim() !== "") {
+          updatePayload.os_version = record.winVersion;
+        }
 
-        if (insertError) {
-          console.error("Lỗi tự động tạo mới tài sản phần cứng:", insertError.message);
+        const { error: updateError } = await supabase
+          .from("assets")
+          .update(updatePayload)
+          .eq("id", assetToUpdate.id);
+
+        if (updateError) {
+          console.error(`Lỗi cập nhật cấu hình tài sản cho máy ${record.hostname}:`, updateError.message);
         } else {
-          console.log(`Đã tự động tạo mới tài sản phần cứng ${newAssetCode} cho nhân sự ${record.user} trong CSDL.`);
+          console.log(`Đã cập nhật/chuyển giao thiết bị ${record.hostname} cho nhân sự ${record.user} trong CSDL.`);
           toast({
-            title: "Đăng ký tài sản mới!",
-            description: `Thiết bị ${record.hostname} chưa có trong kho, đã tự động đăng ký mới cho ${record.user}.`,
+            title: "Cập nhật tài sản thành công!",
+            description: `Đã cập nhật/chuyển giao thiết bị ${record.hostname} cho nhân sự ${record.user}.`,
           });
         }
         return;
       }
 
-      // Ưu tiên khớp theo hostname hoặc serial number, nếu không có thì lấy thiết bị đầu tiên
-      let asset = assets[0];
-      const matchByHostname = assets.find(a => a.hostname && record.hostname && a.hostname.toLowerCase() === record.hostname.toLowerCase());
-      const matchBySerial = assets.find(a => a.serial_number && record.serialNumber && a.serial_number.toLowerCase() === record.serialNumber.toLowerCase());
+      // 3. Nếu chưa tồn tại thiết bị nào trong kho, tiến hành INSERT mới thiết bị đó
+      const { data: { session } } = await supabase.auth.getSession();
+      const currentUserId = session?.user?.id || null;
       
-      if (matchByHostname) {
-        asset = matchByHostname;
-      } else if (matchBySerial) {
-        asset = matchBySerial;
-      }
-
-      // Xử lý ghi chú bản quyền an toàn, bảo toàn ghi chú cũ bằng cách nối chuỗi thêm
-      const oldNotes = asset.notes || "";
-      const finalNotes = oldNotes.trim() ? `${auditTag}\n---\n${oldNotes.trim()}` : auditTag;
-
-      const updatePayload: any = {
+      const newAssetCode = `HW-${record.hostname || "UNKNOWN"}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+      const insertPayload: any = {
+        asset_code: newAssetCode,
+        asset_name: `Thiết bị của ${record.user}`,
+        asset_type: "hardware",
+        category: record.deviceType || "Laptop",
         hostname: record.hostname,
-        notes: finalNotes,
-        updated_at: new Date().toISOString()
+        serial_number: record.serialNumber || `SN-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
+        assigned_to_user_id: userId,
+        employee_id: userId,
+        cpu: record.cpu || "",
+        ram: record.ram || "",
+        storage: record.disk || "",
+        os: record.windows || "",
+        os_version: record.winVersion || "",
+        notes: auditTag,
+        created_by: currentUserId,
+        updated_at: new Date().toISOString(),
+        created_at: new Date().toISOString()
       };
 
-      if (record.serialNumber && record.serialNumber.trim() !== "") {
-        updatePayload.serial_number = record.serialNumber;
-      }
-      if (record.cpu && record.cpu.trim() !== "") {
-        updatePayload.cpu = record.cpu;
-      }
-      if (record.ram && record.ram.trim() !== "") {
-        updatePayload.ram = record.ram;
-      }
-      if (record.disk && record.disk.trim() !== "") {
-        updatePayload.storage = record.disk;
-      }
-      if (record.windows && record.windows.trim() !== "") {
-        updatePayload.os = record.windows;
-      }
-      if (record.winVersion && record.winVersion.trim() !== "") {
-        updatePayload.os_version = record.winVersion;
-      }
-
-      const { error: updateError } = await supabase
+      const { error: insertError } = await supabase
         .from("assets")
-        .update(updatePayload)
-        .eq("id", asset.id);
+        .insert([insertPayload]);
 
-      if (updateError) {
-        console.error(`Lỗi cập nhật cấu hình tài sản cho máy ${record.hostname}:`, updateError.message);
+      if (insertError) {
+        console.error("Lỗi tự động tạo mới tài sản phần cứng:", insertError.message);
       } else {
+        console.log(`Đã tự động tạo mới tài sản phần cứng ${newAssetCode} cho nhân sự ${record.user} trong CSDL.`);
         toast({
-          title: "Đồng bộ tài sản thành công!",
-          description: `Đã tự động cập nhật cấu hình máy ${record.hostname} vào danh mục tài sản của nhân sự ${record.user}.`,
+          title: "Đăng ký tài sản mới!",
+          description: `Thiết bị ${record.hostname} chưa có trong kho, đã tự động đăng ký mới cho ${record.user}.`,
         });
       }
     } catch (err) {
