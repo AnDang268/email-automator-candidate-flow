@@ -857,6 +857,7 @@ export const applyThemeConfigToDOM = (config: ThemeConfig) => {
       else root.classList.remove(className);
     };
 
+    const pathname = window.location.pathname;
     const isBOD = 
       pathname.includes("/bod-report") || 
       pathname.includes("/settings") || 
