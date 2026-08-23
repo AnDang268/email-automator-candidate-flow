@@ -954,10 +954,19 @@ export default function LicenseManagement() {
           const cleanRecordUser = r.user.split("(")[0].trim().toLowerCase();
 
           const cleanCsvUser = csvUser.split("\\").pop() || "";
-          const isNameMatched = csvUser.includes(cleanRecordUser) || cleanRecordUser.includes(csvUser) || 
-                                csvUser.split("\\").some(part => cleanRecordUser.includes(part) || part.includes(cleanRecordUser)) ||
-                                cleanName(cleanRecordUser).includes(cleanName(cleanCsvUser)) ||
-                                cleanName(cleanCsvUser).includes(cleanName(cleanRecordUser));
+          const genericUsers = ["admin", "administrator", "user", "pc", "client", "staff", "guest", "owner", "root", "desktop", "laptop", "workstation"];
+          const isGeneric = genericUsers.includes(cleanName(cleanCsvUser));
+
+          const isNameMatched = !isGeneric && (
+            csvUser.includes(cleanRecordUser) || cleanRecordUser.includes(csvUser) || 
+            csvUser.split("\\").some(part => {
+              const p = cleanName(part);
+              if (genericUsers.includes(p)) return false;
+              return cleanRecordUser.includes(part) || part.includes(cleanRecordUser);
+            }) ||
+            cleanName(cleanRecordUser).includes(cleanName(cleanCsvUser)) ||
+            cleanName(cleanCsvUser).includes(cleanName(cleanRecordUser))
+          );
           const isSerialMatched = r.serialNumber && item.data["Serial Number"] && r.serialNumber === item.data["Serial Number"];
 
           // Chỉ tự động gộp khi khớp tên người sử dụng hoặc khớp số serial
