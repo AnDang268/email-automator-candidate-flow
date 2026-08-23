@@ -906,7 +906,7 @@ export default function LicenseManagement() {
                 target="_blank" 
                 rel="noopener noreferrer" 
                 className="text-[10px] font-mono text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-0.5 font-medium"
-                title="Bấm để check cấu hình xuất xưởng gốc của hãng"
+                title="Bấm để truy cập trang tra cứu bảo hành/cấu hình của hãng"
               >
                 {serial}
                 <ExternalLink className="w-2.5 h-2.5" />
@@ -914,6 +914,19 @@ export default function LicenseManagement() {
             ) : (
               <span className="text-[10px] font-mono text-slate-600">{serial}</span>
             )}
+            <button
+              onClick={() => {
+                navigator.clipboard.writeText(serial);
+                toast({
+                  title: "Đã sao chép S/N!",
+                  description: `Đã copy số Serial: ${serial}`,
+                });
+              }}
+              className="p-0.5 text-slate-400 hover:text-slate-600 rounded hover:bg-slate-50 transition-colors"
+              title="Sao chép số Serial"
+            >
+              <Copy className="w-2.5 h-2.5" />
+            </button>
           </div>
         )}
       </div>
