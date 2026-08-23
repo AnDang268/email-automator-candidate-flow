@@ -1880,7 +1880,6 @@ export default function LicenseManagement() {
               .from("user_resources")
               .update({
                 employee_id: employeeId,
-                user_id: employeeId,
                 resource_name: `${record.deviceType || "Laptop"} - ${record.hostname || "Thiết bị"}`,
                 status: "ACTIVE",
                 updated_at: new Date().toISOString()
@@ -1895,7 +1894,6 @@ export default function LicenseManagement() {
           } else {
             const insertPayload: any = {
               employee_id: employeeId,
-              user_id: employeeId,
               related_asset_id: assetId,
               asset_id: assetId,
               resource_type: "HARDWARE_DEVICE",
@@ -1964,6 +1962,7 @@ export default function LicenseManagement() {
           notes: finalNotes,
           assigned_to_user_id: employeeId,
           employee_id: employeeId,
+          department: record.department || "IT",
           status: "ALLOCATED",
           quantity_allocated: 1,
           updated_at: new Date().toISOString()
@@ -2014,11 +2013,26 @@ export default function LicenseManagement() {
       const currentUserId = session?.user?.id || null;
       
       const newAssetCode = `HW-${record.hostname || "UNKNOWN"}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+      
+      // Ánh xạ category phù hợp với ràng buộc Check Constraint của cơ sở dữ liệu
+      let dbCategory = "COMPUTER";
+      const recordCategory = (record.deviceType || "").toUpperCase();
+      if (recordCategory.includes("LAPTOP") || recordCategory.includes("DESKTOP") || recordCategory.includes("PC") || recordCategory.includes("COMPUTER")) {
+        dbCategory = "COMPUTER";
+      } else if (recordCategory.includes("SERVER")) {
+        dbCategory = "SERVER";
+      } else if (recordCategory.includes("MOBILE") || recordCategory.includes("PHONE") || recordCategory.includes("TABLET")) {
+        dbCategory = "MOBILE";
+      } else {
+        dbCategory = "COMPUTER";
+      }
+
       const insertPayload: any = {
         asset_code: newAssetCode,
         asset_name: `Thiết bị của ${record.user}`,
         asset_type: "hardware",
-        category: record.deviceType || "Laptop",
+        category: dbCategory,
+        department: record.department || "IT",
         hostname: record.hostname,
         serial_number: record.serialNumber || `SN-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
         assigned_to_user_id: employeeId,
