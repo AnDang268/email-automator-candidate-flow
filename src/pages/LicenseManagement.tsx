@@ -1155,68 +1155,71 @@ export default function LicenseManagement() {
               notes: item.data["Ghi chú"] || "",
               ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
             };
-            currentData.push(clonedRecord);
-          } else {
-            // Chưa điền -> cập nhật trực tiếp vào dòng gốc
-            currentData[matchedIdx] = {
-              ...record,
-              hostname: item.data["Tên máy (Hostname)"] || record.hostname,
-              deviceType: item.data["Loại thiết bị"] || record.deviceType || "Laptop",
-              windows: item.data["Hệ điều hành (Windows)"] || record.windows,
-              winVersion: item.data["Phiên bản Windows"] || record.winVersion,
-              winStatus: item.data["Trạng thái bản quyền Windows"] || record.winStatus,
-              winKey: item.data["Product Key Windows (nếu có)"] || record.winKey,
-              officeInstalled: item.data["Office đã cài"] || record.officeInstalled,
-              officeVersion: item.data["Phiên bản Office"] || record.officeVersion,
-              officeStatus: item.data["Trạng thái bản quyền Office"] || record.officeStatus,
-              officeKey: item.data["Product Key Office (nếu có)"] || record.officeKey,
-              checkDate: item.data["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
-              checker: item.data["Người kiểm tra"] || "Hệ thống (Import CSV)",
-              needsPurchase: item.data["Cần mua bản quyền?"] || record.needsPurchase,
-              estimatedCost: parseFloat(item.data["Ước tính chi phí (VNĐ)"]) || 0,
-              notes: item.data["Ghi chú"] || record.notes,
-            };
-          }
-          successCount++;
-        } else {
-          unmapped.push(item);
-        }
-      } else if (item.type === "tech") {
-        const hostname = item.data["Hostname"] || "";
-        const serialNumber = item.data["Serial Number"] || "";
-
-        // 1. Tìm dòng khớp cả Hostname và Serial Number (nếu đã được map trước đó)
-        let matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && r.serialNumber === serialNumber && hostname !== "" && serialNumber !== "");
-
-        // 2. Nếu không, tìm dòng khớp Hostname nhưng chưa có Serial Number
-        if (matchedIdx === -1) {
-          matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && (!r.serialNumber || r.serialNumber.trim() === "") && hostname !== "");
-        }
-
-        if (matchedIdx !== -1) {
-          const record = currentData[matchedIdx];
-          currentData[matchedIdx] = {
-            ...record,
-            hostname: item.data["Hostname"] || record.hostname,
-            model: item.data["Model"] || record.model,
-            serialNumber: item.data["Serial Number"] || record.serialNumber,
-            cpu: item.data["CPU"] || record.cpu,
-            ram: item.data["RAM GB"] ? `${item.data["RAM GB"]} GB` : record.ram,
-            disk: item.data["O dia"] || record.disk,
-            gpu: item.data["GPU"] || record.gpu,
-            winVersion: item.data["Windows Build"] || record.winVersion,
-            windowsChannel: item.data["Windows Channel"] || record.windowsChannel,
-            officeChannel: item.data["Office Channel"] || record.officeChannel,
-            oemKeyInFirmware: item.data["OEM Key co trong firmware"] || record.oemKeyInFirmware,
-            reinstallVerification: item.data["Doi chieu OEM key vs Windows dang chay"] || record.reinstallVerification,
-            crackTools: item.data["Cong cu crack phat hien (chi tiet)"] || record.crackTools,
-            suspiciousTasks: item.data["Scheduled Task nghi ngo (chi tiet)"] || record.suspiciousTasks,
-          };
-          successCount++;
-        } else {
-          unmapped.push(item);
-        }
-      }
+             currentData.push(clonedRecord);
+             syncAssetSpecsWithDatabase(clonedRecord);
+           } else {
+             // Chưa điền -> cập nhật trực tiếp vào dòng gốc
+             currentData[matchedIdx] = {
+               ...record,
+               hostname: item.data["Tên máy (Hostname)"] || record.hostname,
+               deviceType: item.data["Loại thiết bị"] || record.deviceType || "Laptop",
+               windows: item.data["Hệ điều hành (Windows)"] || record.windows,
+               winVersion: item.data["Phiên bản Windows"] || record.winVersion,
+               winStatus: item.data["Trạng thái bản quyền Windows"] || record.winStatus,
+               winKey: item.data["Product Key Windows (nếu có)"] || record.winKey,
+               officeInstalled: item.data["Office đã cài"] || record.officeInstalled,
+               officeVersion: item.data["Phiên bản Office"] || record.officeVersion,
+               officeStatus: item.data["Trạng thái bản quyền Office"] || record.officeStatus,
+               officeKey: item.data["Product Key Office (nếu có)"] || record.officeKey,
+               checkDate: item.data["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
+               checker: item.data["Người kiểm tra"] || "Hệ thống (Import CSV)",
+               needsPurchase: item.data["Cần mua bản quyền?"] || record.needsPurchase,
+               estimatedCost: parseFloat(item.data["Ước tính chi phí (VNĐ)"]) || 0,
+               notes: item.data["Ghi chú"] || record.notes,
+             };
+             syncAssetSpecsWithDatabase(currentData[matchedIdx]);
+           }
+           successCount++;
+         } else {
+           unmapped.push(item);
+         }
+       } else if (item.type === "tech") {
+         const hostname = item.data["Hostname"] || "";
+         const serialNumber = item.data["Serial Number"] || "";
+ 
+         // 1. Tìm dòng khớp cả Hostname và Serial Number (nếu đã được map trước đó)
+         let matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && r.serialNumber === serialNumber && hostname !== "" && serialNumber !== "");
+ 
+         // 2. Nếu không, tìm dòng khớp Hostname nhưng chưa có Serial Number
+         if (matchedIdx === -1) {
+           matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && (!r.serialNumber || r.serialNumber.trim() === "") && hostname !== "");
+         }
+ 
+         if (matchedIdx !== -1) {
+           const record = currentData[matchedIdx];
+           currentData[matchedIdx] = {
+             ...record,
+             hostname: item.data["Hostname"] || record.hostname,
+             model: item.data["Model"] || record.model,
+             serialNumber: item.data["Serial Number"] || record.serialNumber,
+             cpu: item.data["CPU"] || record.cpu,
+             ram: item.data["RAM GB"] ? `${item.data["RAM GB"]} GB` : record.ram,
+             disk: item.data["O dia"] || record.disk,
+             gpu: item.data["GPU"] || record.gpu,
+             winVersion: item.data["Windows Build"] || record.winVersion,
+             windowsChannel: item.data["Windows Channel"] || record.windowsChannel,
+             officeChannel: item.data["Office Channel"] || record.officeChannel,
+             oemKeyInFirmware: item.data["OEM Key co trong firmware"] || record.oemKeyInFirmware,
+             reinstallVerification: item.data["Doi chieu OEM key vs Windows dang chay"] || record.reinstallVerification,
+             crackTools: item.data["Cong cu crack phat hien (chi tiet)"] || record.crackTools,
+             suspiciousTasks: item.data["Scheduled Task nghi ngo (chi tiet)"] || record.suspiciousTasks,
+           };
+           syncAssetSpecsWithDatabase(currentData[matchedIdx]);
+           successCount++;
+         } else {
+           unmapped.push(item);
+         }
+       }
     });
 
     setData(currentData);
