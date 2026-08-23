@@ -1991,21 +1991,6 @@ export default function LicenseManagement() {
         }
       }
 
-      // 1.3 Fallback: Nếu không tìm thấy theo serial/hostname, kiểm tra xem nhân viên này đã có tài sản phần cứng nào chưa
-      if (!assetToUpdate && employeeId) {
-        const { data: matchedEmployeeAssets } = await supabase
-          .from("assets")
-          .select("*")
-          .eq("asset_type", "hardware")
-          .eq("employee_id", employeeId);
-        
-        if (matchedEmployeeAssets && matchedEmployeeAssets.length > 0) {
-          // Gộp dữ liệu vào thiết bị phần cứng hiện có của nhân sự đó
-          assetToUpdate = matchedEmployeeAssets[0];
-          console.log(`[LicenseSync] Tìm thấy tài sản cũ [Code: ${assetToUpdate.asset_code}] của nhân sự ${record.user}, gộp dữ liệu.`);
-        }
-      }
-
       // 2. Nếu đã tồn tại thiết bị, cập nhật thông tin và gán (re-assign) cho nhân sự mới
       if (assetToUpdate) {
         const oldNotes = assetToUpdate.notes || "";
