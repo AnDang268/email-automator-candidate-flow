@@ -2040,6 +2040,24 @@ export default function LicenseManagement() {
         if (record.winVersion && record.winVersion.trim() !== "") {
           updatePayload.os_version = record.winVersion;
         }
+        if (record.model && record.model.trim() !== "") {
+          updatePayload.model = record.model;
+          
+          // Cập nhật tên tài sản nếu tên cũ chung chung
+          const currentName = assetToUpdate.asset_name || "";
+          if (currentName === "" || currentName.startsWith("Thiết bị của") || currentName === "Laptop HP" || currentName.toLowerCase().includes("máy tính") || currentName.toLowerCase().includes("laptop")) {
+            updatePayload.asset_name = record.model;
+          }
+
+          // Trích xuất hãng sản xuất tự động từ model
+          const modelLower = record.model.toLowerCase();
+          if (modelLower.includes("dell")) updatePayload.manufacturer = "Dell";
+          else if (modelLower.includes("hp")) updatePayload.manufacturer = "HP";
+          else if (modelLower.includes("lenovo") || modelLower.includes("thinkpad")) updatePayload.manufacturer = "Lenovo";
+          else if (modelLower.includes("apple") || modelLower.includes("macbook")) updatePayload.manufacturer = "Apple";
+          else if (modelLower.includes("acer")) updatePayload.manufacturer = "Acer";
+          else if (modelLower.includes("asus")) updatePayload.manufacturer = "Asus";
+        }
 
         const { error: updateError } = await supabase
           .from("assets")
