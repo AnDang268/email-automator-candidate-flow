@@ -1,4 +1,4 @@
-<#
+﻿<#
 ==============================================================================
  Check-All-Legacy.ps1
  Muc dich : Gop kiem tra BAN QUYEN Windows/Office + LAY CAU HINH MAY trong 1
@@ -61,6 +61,30 @@ if ($enc -and $enc.ChassisTypes) {
 # Uu tien xac dinh theo He dieu hanh: neu cai Windows Server thi luon la "Server", bat ke
 # chassis bao gi (nhieu server ao hoa/mini-PC lam server khong bao dung chassis chuan)
 if ($os -and $os.Caption -match "Server") { $deviceType = "Server" }
+
+# ------------------------------------------------------------------
+# PHAT HIEN CHU DONG: PC TU LAP RAP (DIY/white-box), khong phai may thuong hieu OEM
+# (Dell/HP/Lenovo/Asus lam nguyen bo). Nhan biet qua Manufacturer/Serial Number la gia
+# tri MAC DINH cua hang mainboard roi de lai (KHONG duoc nguoi lap rap tuy chinh) -
+# day la dau hieu chac chan, khong phai suy doan tu ten Model nhu truoc.
+# Muc dich: bao cao RO RANG day la PC tu rap (thay vi nguoi doc phai tu suy ra), va
+# de nhac an toan rieng ben duoi (§ canh bao HWID crack cho PC tu rap dung Retail).
+# ------------------------------------------------------------------
+$diyManufacturers = @("System manufacturer","To be filled by O.E.M","Micro-Star International",
+                       "MSI","ASUSTeK COMPUTER INC.","Gigabyte Technology","ASRock",
+                       "Default string","Standard","Not Applicable")
+$diySerials = @("Default string","To be filled by O.E.M.","System Serial Number","Not Applicable","0")
+
+$isSelfBuiltPC = $false
+if ($cs -and $cs.Manufacturer) {
+    foreach ($m in $diyManufacturers) { if ($cs.Manufacturer -match [regex]::Escape($m)) { $isSelfBuiltPC = $true; break } }
+}
+if (-not $isSelfBuiltPC -and $bios -and $bios.SerialNumber) {
+    foreach ($s in $diySerials) { if ($bios.SerialNumber -match [regex]::Escape($s)) { $isSelfBuiltPC = $true; break } }
+}
+if ($isSelfBuiltPC) {
+    Write-Host "Phat hien: day la PC TU LAP RAP (DIY/white-box) - Manufacturer/Serial Number la gia tri mac dinh cua hang mainboard, khong phai may thuong hieu OEM nguyen bo." -ForegroundColor DarkCyan
+}
 
 $totalRamGB = 0
 if ($ram) { $totalRamGB = [math]::Round((($ram | Measure-Object -Property Capacity -Sum).Sum) / 1GB, 1) }
@@ -209,6 +233,31 @@ if ($sls -and $sls.OA3xOriginalProductKey) { $oa3Key = $sls.OA3xOriginalProductK
 Write-Host "OA3x Product Key (BIOS, chi co tu Win8+): $(if($oa3Key){$oa3Key}else{'(khong co / khong ap dung tren OS nay)'})"
 
 # ------------------------------------------------------------------
+# NGUYEN NHAN PHO BIEN NHAT khien OA3x key doc ve RONG dù may la OEM CHINH HANG that:
+# may dang chay o che do Legacy BIOS/CSM thay vi UEFI. Bang ACPI "MSDM" (noi luu OEM key)
+# CHI doc duoc khi may boot bang UEFI - neu BIOS dat Legacy/CSM (rat hay gap tren may
+# da qua tay nhieu nguoi dung, cai lai bang USB boot kieu cu, hoac laptop doanh nghiep
+# cu duoc IT ha xuong Legacy de tuong thich phan mem cu), Windows KHONG THE doc duoc key
+# nay dù no VAN TON TAI vat ly trong firmware. Day la NGUYEN NHAN CHINH gay ra cac case
+# "check lai khong ra key" ma van la may that, KHONG phai bang chung thieu ban quyen.
+# ------------------------------------------------------------------
+$biosMode = "Khong xac dinh"
+try {
+    $null = Confirm-SecureBootUEFI -ErrorAction Stop
+    $biosMode = "UEFI"
+} catch {
+    if ($_.Exception.Message -match "not supported|khong ho tro|Legacy") {
+        $biosMode = "Legacy BIOS/CSM (KHONG phai UEFI)"
+    } else {
+        $biosMode = "Khong xac dinh (loi doc: $($_.Exception.Message))"
+    }
+}
+Write-Host "Che do BIOS: $biosMode"
+if ($biosMode -match "Legacy" -and $oa3Key -eq "" -and $winBuildNum -ge 9200) {
+    Write-Host "!!! LUU Y: May dang chay Legacy BIOS/CSM - day la LY DO PHO BIEN NHAT khien khong doc duoc OEM key nhung trong firmware, KE CA KHI MAY LA OEM CHINH HANG THAT. Chuyen BIOS sang UEFI (neu phan cung ho tro) roi kiem tra lai truoc khi ket luan thieu ban quyen." -ForegroundColor DarkYellow
+}
+
+# ------------------------------------------------------------------
 # B2. SO SANH: OEM KEY GOC (di kem may) vs KENH KICH HOAT HIEN TAI
 #     -> Phat hien may bi cai lai ban Windows KHAC voi ban quyen goc
 # ------------------------------------------------------------------
@@ -234,6 +283,21 @@ if ($winBuildNum -ge 9200) {
             # -> Khong the phan biet 2 truong hop nay chi bang phan mem, PHAI co nguoi kiem tra
             #    lai (hoa don mua Pro Upgrade, lich su mua hang Microsoft Store cua tai khoan).
             $reinstallFlag = "CAN KIEM TRA THEM: May co OEM key goc trong firmware nhung Windows hien tai kich hoat qua kenh '$winChannel' (khong phai OEM). Co the la (a) da MUA nang cap edition hop le (Home->Pro qua Microsoft Store/key rieng) - HOP LE, hoac (b) cai lai edition khac va dung KMS/crack - KHONG HOP LE. Can doi chieu hoa don/lich su mua hang truoc khi ket luan, KHONG tu dong quy la vi pham."
+        }
+    } elseif ($winChannel -match "OEM") {
+        if ($biosMode -match "Legacy") {
+            # Rat co the CHI la do doc thieu vi Legacy BIOS, KHONG phai crack gia lap SLIC
+            $reinstallFlag = "CAN KIEM TRA THEM (kha nang cao la HOP LE): Kenh la OEM nhung khong doc duoc OEM key vi may dang chay Legacy BIOS/CSM - day KHONG phai bang chung crack, chi la GIOI HAN DOC vi MSDM table can UEFI. Neu co the, chuyen BIOS sang UEFI roi chay lai script de xac nhan chinh xac. Neu khong the chuyen (phan cung qua cu), xem Settings > Activation co bao 'Windows is activated with a digital license' khong - neu co, van la hop le."
+        } else {
+        # QUAN TRONG: kenh kich hoat DA xac dinh la OEM (khac voi nhanh else cuoi cung -
+        # "khong xac dinh duoc kenh"), nhung KHONG tim thay OA3x key nhung trong firmware.
+        # Day la diem BAT THUONG can luu y: may OEM Windows 8+ chinh hang (dac biet laptop/PC
+        # doanh nghiep) THUONG PHAI co key nay de tu kich hoat. Mot so cong cu crack doi cu
+        # (Windows Loader, RemoveWAT...) gia lap bang SLIC de he thong BAO kenh "OEM" ma
+        # KHONG co key that - nen bao "OEM" KHONG dong nghia voi chac chan hop le.
+        # Van la BANG CHUNG MEM (khong the ket luan chac chan chi bang phan mem), nhung can
+        # nhan manh muc do nghi ngo cao hon "khong xac dinh kenh" thong thuong.
+        $reinstallFlag = "CAN KIEM TRA THEM: Kenh kich hoat DA XAC DINH la OEM nhung KHONG tim thay OEM key nhung trong firmware (BIOS/UEFI dang o che do UEFI, khong phai do Legacy) - day la dieu BAT THUONG doi voi may OEM chinh hang tu Windows 8 tro len (thuong PHAI co key nay). Mot so cong cu crack doi cu co the gia lap kenh 'OEM' ma khong co key that. Can kiem tra: mo Settings > System > Activation xem co bao 'digital license' ro rang khong, va xac minh may nay mua moi hay mua lai/tan trang (neu mua lai, key goc firmware co the gan cho chu cu, khong hop le de dung theo EULA)."
         }
     } elseif ($winChannel -match "RETAIL") {
         # Retail (mua rieng, tu cai) KHONG BAO GIO co OA3x key gan firmware - day la BINH THUONG,
@@ -290,6 +354,12 @@ $officeStatus = "Khong tim thay Office / khong tim thay ospp.vbs"
 $officeChannel = ""
 $officeKmsServer = ""
 $officeKmsIsPublic = $false
+$officeProducts = @()   # QUAN TRONG: 1 may co the cai NHIEU san pham Office rieng biet
+                        # (vd: bo Office chinh qua tai khoan Microsoft 365 share HOP LE,
+                        # cong them Visio/Project cai rieng qua Volume License KMS CRACK).
+                        # ospp.vbs /dstatus liet ke MOI san pham thanh 1 khoi rieng - neu
+                        # chi doc khoi DAU TIEN (nhu ban cu) se gop lon ket luan, co the
+                        # oan may hop le hoac bo sot san pham thuc su bi crack.
 if ($osppPath) {
     Push-Location $osppPath
     $dstatusLines = cscript //nologo ospp.vbs /dstatus 2>$null
@@ -300,32 +370,77 @@ if ($osppPath) {
     if ($dstatus -match "LICENSE STATUS:\s*---LICENSED---") { $officeStatus = "LICENSED" }
     elseif ($dstatus -match "LICENSE STATUS") { $officeStatus = "KHONG LICENSED / LOI" }
 
-    # Kiem tra kenh SUBSCRIPTION (Office 365/Microsoft 365) TRUOC, vi day la kenh hop le
-    # rieng, khac voi OEM/Retail/Volume mua dut - neu bo qua se bi rot xuong nhanh KMS/khac
-    if ($dstatus -match "SUBSCRIPTION") { $officeChannel = "SUBSCRIPTION (Office 365/Microsoft 365)" }
-    elseif ($dstatus -match "OEM") { $officeChannel = "OEM" }
-    elseif ($dstatus -match "RETAIL") { $officeChannel = "RETAIL" }
-    elseif ($dstatus -match "VOLUME_MAK|MAK channel") { $officeChannel = "VOLUME_MAK (Volume License - MAK)" }
-    elseif ($dstatus -match "VOLUME_KMSCLIENT|KMS") { $officeChannel = "VOLUME_KMSCLIENT (KMS)" }
+    # Tach dstatus thanh tung khoi rieng cho tung san pham (moi khoi cach nhau boi dong
+    # gach ngang dai trong output cua ospp.vbs), chi xu ly khoi nao co "LICENSE NAME"
+    $blocks = $dstatus -split "-{10,}"
+    foreach ($block in $blocks) {
+        if ($block -notmatch "LICENSE NAME:") { continue }
+        $prodName = ""
+        if ($block -match "LICENSE NAME:\s*(.+)") { $prodName = $matches[1].Trim() }
+        $prodStatus = "KHONG XAC DINH"
+        if ($block -match "LICENSE STATUS:\s*---LICENSED---") { $prodStatus = "LICENSED" }
+        elseif ($block -match "LICENSE STATUS") { $prodStatus = "KHONG LICENSED" }
+        $prodChannel = ""
+        if ($block -match "SUBSCRIPTION") { $prodChannel = "SUBSCRIPTION" }
+        elseif ($block -match "OEM") { $prodChannel = "OEM" }
+        elseif ($block -match "RETAIL") { $prodChannel = "RETAIL" }
+        elseif ($block -match "VOLUME_MAK|MAK channel") { $prodChannel = "VOLUME_MAK" }
+        elseif ($block -match "VOLUME_KMSCLIENT|KMS") { $prodChannel = "VOLUME_KMSCLIENT (KMS)" }
 
-    # Lay ten KMS server ma Office dang tro ve - dung ham chung ho tro nhieu dang nhan
-    # (bao gom ca "KMS machine registry override defined" - dang thuong thay khi bi crack
-    # ghi de registry de tro thang ve KMS cong khai, nhu case kms.digiboy.ir da gap thuc te)
-    $officeKmsCandidates = Get-KmsServerCandidates -Text $dstatus
-    foreach ($cand in $officeKmsCandidates) {
-        if (Test-PublicKmsServer -ServerRaw $cand) { $officeKmsServer = $cand; $officeKmsIsPublic = $true; break }
+        $prodKmsCandidates = Get-KmsServerCandidates -Text $block
+        $prodKmsServer = ""
+        $prodKmsIsPublic = $false
+        foreach ($cand in $prodKmsCandidates) {
+            if (Test-PublicKmsServer -ServerRaw $cand) { $prodKmsServer = $cand; $prodKmsIsPublic = $true; break }
+        }
+        if (-not $prodKmsIsPublic -and $prodKmsCandidates.Count -gt 0) { $prodKmsServer = $prodKmsCandidates[0] }
+
+        $officeProducts += [PSCustomObject]@{
+            Name = $prodName; Status = $prodStatus; Channel = $prodChannel
+            KmsServer = $prodKmsServer; KmsIsPublic = $prodKmsIsPublic
+        }
     }
-    if (-not $officeKmsIsPublic -and $officeKmsCandidates.Count -gt 0) { $officeKmsServer = $officeKmsCandidates[0] }
-    if ($officeKmsServer -and $officeKmsIsPublic) {
-        Write-Host "!!! Office KMS machine name '$officeKmsServer' TRUNG DANH SACH KMS SERVER CONG KHAI (public/free) - BANG CHUNG CUNG cho thay Office duoc kich hoat CRACK qua Internet." -ForegroundColor Red
+
+    # Neu khong tach duoc khoi nao (dinh dang dstatus khac thuong tren may/OS cu), fallback
+    # ve cach doc don gian nhu truoc de khong mat du lieu
+    if ($officeProducts.Count -eq 0) {
+        $fbName = ""; if ($dstatus -match "LICENSE NAME:\s*(.+)") { $fbName = $matches[1].Trim() }
+        $fbChannel = ""
+        if ($dstatus -match "SUBSCRIPTION") { $fbChannel = "SUBSCRIPTION" }
+        elseif ($dstatus -match "OEM") { $fbChannel = "OEM" }
+        elseif ($dstatus -match "RETAIL") { $fbChannel = "RETAIL" }
+        elseif ($dstatus -match "VOLUME_MAK|MAK channel") { $fbChannel = "VOLUME_MAK" }
+        elseif ($dstatus -match "VOLUME_KMSCLIENT|KMS") { $fbChannel = "VOLUME_KMSCLIENT (KMS)" }
+        $fbKmsCandidates = Get-KmsServerCandidates -Text $dstatus
+        $fbKmsServer = ""; $fbKmsIsPublic = $false
+        foreach ($cand in $fbKmsCandidates) {
+            if (Test-PublicKmsServer -ServerRaw $cand) { $fbKmsServer = $cand; $fbKmsIsPublic = $true; break }
+        }
+        $officeProducts += [PSCustomObject]@{ Name=$fbName; Status=$officeStatus; Channel=$fbChannel; KmsServer=$fbKmsServer; KmsIsPublic=$fbKmsIsPublic }
     }
+
+    # Ket luan TONG THE (dung cho logic verdict hien co) = truong hop XAU NHAT trong cac
+    # san pham tim duoc - neu BAT KY san pham nao (vd chi rieng Visio) dung KMS cong khai
+    # thi van tinh la co bang chung crack, nhung Ghi chu se neu ro DUNG SAN PHAM nao.
+    $officeChannel = ($officeProducts | Select-Object -First 1).Channel
+    foreach ($p in $officeProducts) { if ($p.KmsIsPublic) { $officeChannel = $p.Channel; $officeKmsServer = $p.KmsServer; $officeKmsIsPublic = $true; break } }
+    if (-not $officeKmsIsPublic) {
+        $firstWithKms = $officeProducts | Where-Object { $_.KmsServer -ne "" } | Select-Object -First 1
+        if ($firstWithKms) { $officeKmsServer = $firstWithKms.KmsServer }
+    }
+    if (($officeProducts | Where-Object { $_.Status -eq "LICENSED" }).Count -eq $officeProducts.Count) { $officeStatus = "LICENSED" }
 } else {
     Write-Host "Khong tim thay Office 2007/2010/2013/2016/365 cai tren may nay."
 }
 
-# Ten phien ban Office (vd: "Office 21, OfficeProPlusVL_KMS_Client edition") - dung cho cot "Phien ban Office"
-$officeVersionName = ""
-if ($dstatus -and $dstatus -match "LICENSE NAME:\s*(.+)") { $officeVersionName = $matches[1].Trim() }
+# Bao cao chi tiet TUNG san pham Office rieng biet - dung cho Ghi chu, tranh gop lon
+$officeProductsDetail = ($officeProducts | ForEach-Object {
+    $tag = if ($_.KmsIsPublic) { "VI PHAM - KMS cong khai $($_.KmsServer)" } elseif ($_.Status -eq "LICENSED") { "OK ($($_.Channel))" } else { $_.Status }
+    "$($_.Name): $tag"
+}) -join " || "
+
+# Ten phien ban Office - GOM DU TAT CA san pham tim duoc (khong chi 1), cach nhau bang " | "
+$officeVersionName = ($officeProducts | ForEach-Object { $_.Name }) -join " | "
 
 # Product key rut gon (5 ky tu cuoi) - dung cho cot "Product Key Office" trong Excel
 $officePartialKey = ""
@@ -356,7 +471,7 @@ foreach ($folder in $scanFolders) {
             if ($shortSignatures -contains $sig) {
                 # Signature ngan: lay toan bo ten file/thu muc trong pham vi gioi han roi loc bang regex \b
                 $candidates = Get-ChildItem -Path $folder -Recurse -ErrorAction SilentlyContinue |
-                                Select-Object -First 3000
+                               Select-Object -First 3000
                 $hits = $candidates | Where-Object { $_.Name -match "\b$sig\b" } | Select-Object -First 5
             } else {
                 $hits = Get-ChildItem -Path $folder -Filter "*$sig*" -Recurse -ErrorAction SilentlyContinue |
@@ -486,6 +601,28 @@ if ($officeStatus -eq "LICENSED" -and ($officeChannel -in @("OEM","RETAIL") -or 
     $officeVerdict = "CAN KIEM TRA THU CONG"
 }
 
+# ------------------------------------------------------------------
+# LIEN HE CHEO BANG CHUNG GIUA WINDOWS VA OFFICE TREN CUNG 1 MAY:
+# Cac bo cong cu crack pho bien (Microsoft Activation Scripts - MAS, KMS_VL_ALL...)
+# THUONG xu ly dong thoi CA Windows LAN Office trong 1 lan chay. Voi Office, phuong
+# thuc KMS de bi phat hien (Channel + ten server lau). Nhung voi Windows, cac bo nay
+# hay dung phuong thuc HWID/Digital License - "dang ky" phan cung voi server Microsoft
+# qua mot loi khai thac, khien Windows sau do bao "Retail", "permanently activated"
+# Y HET nhu mua that 100% - slmgr KHONG THE phan biet duoc 2 truong hop nay.
+# => Neu 1 trong 2 san pham TREN CUNG MAY da xac nhan VI PHAM, va san pham con lai chi
+# duoc cham "CHINH HANG" nho kenh RETAIL (khong phai OEM co key nhung khop chac chan),
+# thi HA xuong "CAN KIEM TRA THEM" thay vi tin tuong mu quang - vi day la dau hieu manh
+# cho thay may nay CO THE da qua 1 bo cong cu crack toan dien, khong phai chi 1 san pham.
+# KHONG ap dung ha bac neu "Chinh hang" den tu kenh OEM co OEM key nhung khop (bang chung
+# doc lap manh hon nhieu, khong bi anh huong boi loi khai thac HWID cua Windows).
+# ------------------------------------------------------------------
+if ($winVerdict -match "CHINH HANG" -and $winChannel -eq "RETAIL" -and $officeVerdict -match "VI PHAM") {
+    $winVerdict = "CAN KIEM TRA THEM (Windows bao Retail/Genuine nhung Office TREN CUNG MAY da xac nhan crack - cac bo cong cu crack pho bien thuong xu ly ca 2 cung luc, Windows bang phuong thuc HWID/Digital License gia mao ma slmgr KHONG THE phan biet duoc voi mua that. Can xac minh: co hoa don mua Windows key rieng khong, hoac kiem tra Microsoft Account da lien ket de xem lich su mua hang that.)"
+}
+if ($officeVerdict -match "CHINH HANG" -and $winVerdict -match "VI PHAM") {
+    $officeVerdict = "CAN KIEM TRA THEM (Office bao Genuine nhung Windows TREN CUNG MAY da xac nhan crack - can xac minh Office co thuc su duoc mua rieng hay khong, vi cac bo cong cu crack thuong xu ly dong thoi ca 2 san pham trong 1 lan chay.)"
+}
+
 Write-Host "`n=================== KET LUAN DUT KHOAT ===================" -ForegroundColor Cyan
 Write-Host "Windows : $winVerdict  (Channel: $winChannel, Build: $winBuild)"
 Write-Host "Office  : $officeVerdict  (Channel: $officeChannel)"
@@ -527,7 +664,10 @@ if ($reinstallFlag -match "CAN KIEM TRA THEM") { $ghiChuList += $reinstallFlag }
 if ($winVerdict -match "kenh KMS" -or $officeVerdict -match "kenh KMS") { $ghiChuList += "Kenh KMS - can doi chieu voi danh sach KMS server noi bo hop phap cua cong ty (neu co) truoc khi ket luan" }
 if ($winKmsIsPublic) { $ghiChuList += "Windows dang kich hoat qua KMS server CONG KHAI '$winKmsServer' - day la dich vu crack qua Internet, KHONG phai KMS noi bo cong ty" }
 if ($officeKmsIsPublic) { $ghiChuList += "Office dang kich hoat qua KMS server CONG KHAI '$officeKmsServer' - day la dich vu crack qua Internet, KHONG phai KMS noi bo cong ty" }
+if ($officeProducts.Count -gt 1) { $ghiChuList += "May co NHIEU san pham Office rieng biet, chi tiet tung san pham: $officeProductsDetail" }
+if ($isSelfBuiltPC -and $winChannel -eq "RETAIL" -and $winVerdict -match "CHINH HANG") { $ghiChuList += "LUU Y AN TOAN: Day la PC TU LAP RAP (Manufacturer/Serial la gia tri mac dinh mainboard), Windows kich hoat qua kenh Retail. Voi PC tu rap, KHONG CO OEM key nhung firmware de doi chieu (khac may thuong hieu OEM) - neu bi crack bang phuong phap HWID/Digital License (xem case lien he cheo Windows/Office), slmgr se KHONG THE phat hien duoc, bao 'Retail + Genuine' giong het mua that. Khuyen nghi: doi chieu hoa don mua Windows key rieng cho may nay (neu con luu) truoc khi xac nhan 100% hop le, dac biet neu may duoc lap boi ben thu ba/mua linh kien roi rac." }
 if ($deviceType -eq "Server") { $ghiChuList += "LUU Y: Day la Windows Server - ket luan chi xac nhan OS da kich hoat, CHUA kiem tra CAL (Client Access License) va so luong VM neu la host ao hoa - can doi chieu thu cong" }
+if ($winCaption -match "IoT") { $ghiChuList += "LUU Y: Edition la '$winCaption' - day la ban Windows danh cho THIET BI CHUYEN DUNG/NHUNG (may dieu khien CNC, thiet bi tu dong hoa/do luong cong nghiep, kiosk, ATM...), thuong cap phep theo thoa thuan OEM Embedded rieng voi nha san xuat thiet bi, KHONG phai giay phep da nang. Du dang 'activated with a digital license' hop le ve ky thuat, viec dung may nay cho cong viec van phong thong thuong CO THE vuot pham vi cho phep trong dieu khoan license goc - can xac minh nguon goc may (co phai may dieu khien CNC/thiet bi chuyen dung cu duoc tai su dung khong) truoc khi ket luan." }
 if ($ghiChuList.Count -eq 0) { $ghiChuList += "Khong phat hien dau hieu bat thuong" }
 $ghiChu = $ghiChuList -join " | "
 
@@ -536,7 +676,7 @@ $ghiChu = $ghiChuList -join " | "
 # trong Excel/he thong import nhung dong con nghi van/chua chac chan,
 # KHONG lien quan gi den "Co" hay "Khong" cua Trang thai ban quyen.
 # ------------------------------------------------------------------
-$canKiemTraLai = if ($winVerdict -match "CAN KIEM TRA THU CONG" -or $officeVerdict -match "CAN KIEM TRA THU CONG") {"Co"} else {"Khong"}
+$canKiemTraLai = if ($winVerdict -match "CAN KIEM TRA THU CONG|CAN KIEM TRA THEM" -or $officeVerdict -match "CAN KIEM TRA THU CONG|CAN KIEM TRA THEM" -or $winCaption -match "IoT" -or ($isSelfBuiltPC -and $winChannel -eq "RETAIL")) {"Co"} else {"Khong"}
 
 $nguoiSuDung = $cs.UserName
 $winKeyDisplay = if ($winPartialKey) {"*****-*****-*****-*****-$winPartialKey"} elseif ($oa3Key) {$oa3Key} else {""}
@@ -546,7 +686,7 @@ $officeKeyDisplay = if ($officePartialKey) {"*****-*****-*****-*****-$officePart
 $importRow = New-Object PSObject
 $importRow | Add-Member NoteProperty "STT" ""
 $importRow | Add-Member NoteProperty "Tên máy (Hostname)" $hostname
-$importRow | Add-Member NoteProperty "Loại thiết bị" $deviceType
+$importRow | Add-Member NoteProperty "Loại thiết bị" $(if($isSelfBuiltPC){"$deviceType (Tự lắp ráp)"}else{$deviceType})
 $importRow | Add-Member NoteProperty "Người sử dụng" $nguoiSuDung
 $importRow | Add-Member NoteProperty "Phòng ban" ""
 $importRow | Add-Member NoteProperty "Hệ điều hành (Windows)" $winCaption
@@ -573,6 +713,7 @@ Write-Host "`n>>> FILE IMPORT CHUAN (18 cot, dung thu tu): $importCsvPath" -Fore
 $techRow = New-Object PSObject
 $techRow | Add-Member NoteProperty "Hostname" $hostname
 $techRow | Add-Member NoteProperty "Model" "$($cs.Manufacturer) $($cs.Model)"
+$techRow | Add-Member NoteProperty "PC tu lap rap?" $(if($isSelfBuiltPC){"Co"}else{"Khong"})
 $techRow | Add-Member NoteProperty "Serial Number" $bios.SerialNumber
 $techRow | Add-Member NoteProperty "CPU" $cpu[0].Name
 $techRow | Add-Member NoteProperty "RAM GB" $totalRamGB
@@ -582,6 +723,7 @@ $techRow | Add-Member NoteProperty "Windows Build" $winBuild
 $techRow | Add-Member NoteProperty "Windows Channel" $winChannel
 $techRow | Add-Member NoteProperty "Windows KMS machine name" $(if($winKmsServer){"$winKmsServer $(if($winKmsIsPublic){'(CONG KHAI/PUBLIC - nghi crack)'}else{''})"}else{""})
 $techRow | Add-Member NoteProperty "Office Channel" $officeChannel
+$techRow | Add-Member NoteProperty "Office - chi tiet tung san pham" $officeProductsDetail
 $techRow | Add-Member NoteProperty "Office KMS machine name" $(if($officeKmsServer){"$officeKmsServer $(if($officeKmsIsPublic){'(CONG KHAI/PUBLIC - nghi crack)'}else{''})"}else{""})
 $techRow | Add-Member NoteProperty "OEM Key co trong firmware" $(if($oa3Key -ne ""){"Co"}else{"Khong/Khong ap dung"})
 $techRow | Add-Member NoteProperty "Doi chieu OEM key vs Windows dang chay" $reinstallFlag

@@ -91,6 +91,16 @@ import { initialLicenseData, LicenseRecord } from "@/constants/licenseMockData";
 import { getPrintTheme } from "@/utils/printTheme";
 import { supabase } from "@/integrations/supabase/client";
 
+const cleanName = (str: string) => {
+  return (str || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^a-z0-9]/g, "")
+    .trim();
+};
+
 export default function LicenseManagement() {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -268,6 +278,16 @@ export default function LicenseManagement() {
 
   useEffect(() => {
     localStorage.setItem("license-management-data", JSON.stringify(data));
+  }, [data]);
+
+  // Đồng bộ selectedRecord với dữ liệu mới nhất trong danh sách khi data thay đổi
+  useEffect(() => {
+    if (selectedRecord) {
+      const latest = data.find(r => r.user === selectedRecord.user && r.hostname === selectedRecord.hostname);
+      if (latest) {
+        setSelectedRecord(latest);
+      }
+    }
   }, [data]);
 
   // Gộp danh sách nhân viên từ DB và từ dữ liệu bản quyền hiện có
@@ -718,6 +738,8 @@ export default function LicenseManagement() {
         specUrl = `https://partsurfer.hp.com/Search.aspx?SearchText=${serial}`;
       } else if (modelLower.includes("lenovo")) {
         specUrl = `https://pcsupport.lenovo.com/us/en/products/search?query=${serial}`;
+      } else if (modelLower.includes("acer")) {
+        specUrl = `https://www.acer.com/vn-vi/support/warranty`;
       }
     }
 
@@ -907,7 +929,13 @@ export default function LicenseManagement() {
       return;
     }
 
-    // Xử lý import hàng loạt
+    // Xử lý import hàng loạt: Sắp xếp kết quả (result) chạy trước, kỹ thuật (tech) chạy sau
+    parsedFiles.sort((a, b) => {
+      if (a.type === "result" && b.type === "tech") return -1;
+      if (a.type === "tech" && b.type === "result") return 1;
+      return 0;
+    });
+
     let currentData = [...data];
     const unmapped: Array<{ type: "result" | "tech"; data: Record<string, string>; fileName: string }> = [];
     let successCount = 0;
@@ -918,18 +946,24 @@ export default function LicenseManagement() {
         // Tìm dòng khớp Hostname (bắt buộc khớp Serial hoặc tên người dùng tương đối, không tự động gộp mò chỉ bằng Hostname)
         const matchedIdx = currentData.findIndex(r => {
           const matchHostname = (r.hostname || "").toLowerCase() === hostname.toLowerCase() && hostname !== "";
-          if (!matchHostname) return false;
+          const hasNoHostname = !r.hostname || r.hostname.trim() === "";
+
+          if (!matchHostname && !hasNoHostname) return false;
 
           const csvUser = (item.data["Người sử dụng"] || "").toLowerCase();
           const cleanRecordUser = r.user.split("(")[0].trim().toLowerCase();
 
+          const cleanCsvUser = csvUser.split("\\").pop() || "";
           const isNameMatched = csvUser.includes(cleanRecordUser) || cleanRecordUser.includes(csvUser) || 
-                                csvUser.split("\\").some(part => cleanRecordUser.includes(part) || part.includes(cleanRecordUser));
+                                csvUser.split("\\").some(part => cleanRecordUser.includes(part) || part.includes(cleanRecordUser)) ||
+                                cleanName(cleanRecordUser).includes(cleanName(cleanCsvUser)) ||
+                                cleanName(cleanCsvUser).includes(cleanName(cleanRecordUser));
           const isSerialMatched = r.serialNumber && item.data["Serial Number"] && r.serialNumber === item.data["Serial Number"];
 
           // Chỉ tự động gộp khi khớp tên người sử dụng hoặc khớp số serial
           return isNameMatched || isSerialMatched;
         });
+
         if (matchedIdx !== -1) {
           const record = currentData[matchedIdx];
           
@@ -990,6 +1024,11 @@ export default function LicenseManagement() {
 
         // 1. Tìm dòng khớp cả Hostname và Serial Number (nếu đã được map trước đó)
         let matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && r.serialNumber === serialNumber && hostname !== "" && serialNumber !== "");
+
+        // 2. Nếu không, tìm dòng khớp Hostname nhưng chưa có Serial Number
+        if (matchedIdx === -1) {
+          matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && (!r.serialNumber || r.serialNumber.trim() === "") && hostname !== "");
+        }
 
         if (matchedIdx !== -1) {
           const record = currentData[matchedIdx];
@@ -1134,20 +1173,20 @@ export default function LicenseManagement() {
 
     const csvHostname = (pendingCsvData["Tên máy (Hostname)"] || pendingCsvData["Hostname"] || "").trim().toLowerCase();
 
+    // Tìm các file khác trong hàng đợi cùng thuộc về Hostname này để gộp xử lý luôn 1 lần
+    const sameHostnameItems = manualImportQueue.filter(item => {
+      const itemHostname = (item.data["Tên máy (Hostname)"] || item.data["Hostname"] || "").trim().toLowerCase();
+      return itemHostname === csvHostname && csvHostname !== "";
+    });
+
+    const remainingQueue = manualImportQueue.filter(item => {
+      const itemHostname = (item.data["Tên máy (Hostname)"] || item.data["Hostname"] || "").trim().toLowerCase();
+      return itemHostname !== csvHostname || csvHostname === "";
+    });
+
     // Thực hiện tìm kiếm và cập nhật dữ liệu máy tính bên trong callback của setState để tránh race condition ghi đè mất thông tin của nhau
     setData((prev) => {
       const updated = [...prev];
-      
-      const cleanName = (str: string) => {
-        return (str || "")
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .replace(/đ/g, "d")
-          .replace(/[^a-z0-9]/g, "")
-          .trim();
-      };
-
       const cleanUserToMap = cleanName(userToMap);
       
       // 1. Tìm targetIdx dựa trên dữ liệu mới nhất (prev) - So khớp không dấu tiếng Việt chống lệch dấu Tuấn/Tuẫn
@@ -1188,75 +1227,84 @@ export default function LicenseManagement() {
           checker: "",
           needsPurchase: "",
           estimatedCost: 0,
-          notes: ""
+          notes: "",
+          ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
         };
       } else {
         record = updated[targetIdx];
       }
 
-      let updatedRecord: LicenseRecord;
-      
-      if (pendingCsvType === "result") {
-        const rawWinStatus = pendingCsvData["Trạng thái bản quyền Windows"] || record.winStatus || "Chưa kiểm tra";
-        const rawOfficeStatus = pendingCsvData["Trạng thái bản quyền Office"] || record.officeStatus || "Chưa kiểm tra";
-        const rawWinKey = pendingCsvData["Product Key Windows (nếu có)"] || record.winKey || "";
-        let finalWinStatus = rawWinStatus;
-        let finalNotes = pendingCsvData["Ghi chú"] ? (record.notes ? `${record.notes}; ${pendingCsvData["Ghi chú"]}` : pendingCsvData["Ghi chú"]) : record.notes || "";
+      // Gộp dữ liệu của file hiện tại và tất cả các file cùng hostname đang đợi trong hàng đợi
+      const allItemsToMerge = [
+        { type: pendingCsvType, data: pendingCsvData },
+        ...sameHostnameItems.map(item => ({ type: item.type, data: item.data }))
+      ];
 
-        const winUpper = rawWinStatus.toUpperCase();
-        const officeUpper = rawOfficeStatus.toUpperCase();
-        const isWinGenuine = winUpper.includes("CHINH HANG") || winUpper.includes("GENUINE");
-        const isWinRetail = rawWinKey.toUpperCase().includes("3V66T") || rawWinKey.toUpperCase().includes("RETAIL") || record.winKey?.toUpperCase().includes("3V66T");
-        const isOfficeCrack = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM");
+      let updatedRecord = { ...record };
 
-        if (isWinGenuine && isWinRetail && isOfficeCrack) {
-          finalWinStatus = "Cần kiểm tra thêm (Windows báo Retail nhưng Office trên cùng máy đã xác nhận crack - nghi vấn crack chéo/KMS lậu)";
-          const warningNote = "Windows báo Retail/Genuine nhưng Office cùng máy đã xác nhận crack, nghi vấn dùng tool crack chung (MAS) kích hoạt HWID ảo, cần kiểm tra hóa đơn mua key lẻ Windows.";
-          if (!finalNotes.includes("Windows báo Retail nhưng Office cùng máy")) {
-            finalNotes = finalNotes ? `${finalNotes} | ${warningNote}` : warningNote;
+      allItemsToMerge.forEach(item => {
+        if (item.type === "result") {
+          const rawWinStatus = item.data["Trạng thái bản quyền Windows"] || updatedRecord.winStatus || "Chưa kiểm tra";
+          const rawOfficeStatus = item.data["Trạng thái bản quyền Office"] || updatedRecord.officeStatus || "Chưa kiểm tra";
+          const rawWinKey = item.data["Product Key Windows (nếu có)"] || updatedRecord.winKey || "";
+          let finalWinStatus = rawWinStatus;
+          let finalNotes = item.data["Ghi chú"] ? (updatedRecord.notes ? `${updatedRecord.notes}; ${item.data["Ghi chú"]}` : item.data["Ghi chú"]) : updatedRecord.notes || "";
+
+          const winUpper = rawWinStatus.toUpperCase();
+          const officeUpper = rawOfficeStatus.toUpperCase();
+          const isWinGenuine = winUpper.includes("CHINH HANG") || winUpper.includes("GENUINE");
+          const isWinRetail = rawWinKey.toUpperCase().includes("3V66T") || rawWinKey.toUpperCase().includes("RETAIL") || updatedRecord.winKey?.toUpperCase().includes("3V66T");
+          const isOfficeCrack = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM");
+
+          if (isWinGenuine && isWinRetail && isOfficeCrack) {
+            finalWinStatus = "Cần kiểm tra thêm (Windows báo Retail nhưng Office trên cùng máy đã xác nhận crack - nghi vấn crack chéo/KMS lậu)";
+            const warningNote = "Windows báo Retail/Genuine nhưng Office cùng máy đã xác nhận crack, nghi vấn dùng tool crack chung (MAS) kích hoạt HWID ảo, cần kiểm tra hóa đơn mua key lẻ Windows.";
+            if (!finalNotes.includes("Windows báo Retail nhưng Office cùng máy")) {
+              finalNotes = finalNotes ? `${finalNotes} | ${warningNote}` : warningNote;
+            }
           }
+
+          updatedRecord = {
+            ...updatedRecord,
+            hostname: item.data["Tên máy (Hostname)"] || updatedRecord.hostname,
+            deviceType: item.data["Loại thiết bị"] || updatedRecord.deviceType || "Laptop",
+            windows: item.data["Hệ điều hành (Windows)"] || updatedRecord.windows || "",
+            winVersion: item.data["Phiên bản Windows"] || updatedRecord.winVersion || "",
+            winStatus: finalWinStatus,
+            winKey: item.data["Product Key Windows (nếu có)"] || updatedRecord.winKey || "",
+            officeInstalled: item.data["Office đã cài"] || updatedRecord.officeInstalled || "",
+            officeVersion: item.data["Phiên bản Office"] || updatedRecord.officeVersion || "",
+            officeStatus: item.data["Trạng thái bản quyền Office"] || updatedRecord.officeStatus || "Chưa kiểm tra",
+            officeKey: item.data["Product Key Office (nếu có)"] || updatedRecord.officeKey || "",
+            checkDate: item.data["Ngày kiểm tra"] || updatedRecord.checkDate || new Date().toISOString().split("T")[0],
+            checker: item.data["Người kiểm tra"] || updatedRecord.checker || "Hệ thống (Gán thủ công)",
+            needsPurchase: item.data["Cần mua bản quyền?"] || updatedRecord.needsPurchase || "",
+            estimatedCost: parseFloat(item.data["Ước tính chi phí (VNĐ)"]) || updatedRecord.estimatedCost || 0,
+            notes: finalNotes
+          };
+        } else {
+          const reinstallVer = item.data["Doi chieu OEM key vs Windows dang chay"] || "";
+
+          updatedRecord = {
+            ...updatedRecord,
+            hostname: item.data["Hostname"] || updatedRecord.hostname,
+            model: item.data["Model"] || updatedRecord.model || "",
+            serialNumber: item.data["Serial Number"] || updatedRecord.serialNumber || "",
+            cpu: item.data["CPU"] || updatedRecord.cpu || "",
+            ram: item.data["RAM GB"] ? `${item.data["RAM GB"]} GB` : (updatedRecord.ram || ""),
+            disk: item.data["O dia"] || updatedRecord.disk || "",
+            gpu: item.data["GPU"] || updatedRecord.gpu || "",
+            winVersion: item.data["Windows Build"] || updatedRecord.winVersion || "",
+            windowsChannel: item.data["Windows Channel"] || updatedRecord.windowsChannel || "",
+            officeChannel: item.data["Office Channel"] || updatedRecord.officeChannel || "",
+            oemKeyInFirmware: item.data["OEM Key co trong firmware"] || updatedRecord.oemKeyInFirmware || "",
+            reinstallVerification: reinstallVer || updatedRecord.reinstallVerification || "",
+            crackTools: item.data["Cong cu crack phat hien (chi tiet)"] || updatedRecord.crackTools || "",
+            suspiciousTasks: item.data["Scheduled Task nghi ngo (chi tiet)"] || updatedRecord.suspiciousTasks || "",
+            notes: item.data["Ghi chu"] || item.data["Ghi chú"] || updatedRecord.notes || ""
+          };
         }
-
-        updatedRecord = {
-          ...record,
-          hostname: pendingCsvData["Tên máy (Hostname)"] || record.hostname,
-          deviceType: pendingCsvData["Loại thiết bị"] || record.deviceType || "Laptop",
-          windows: pendingCsvData["Hệ điều hành (Windows)"] || record.windows || "",
-          winVersion: pendingCsvData["Phiên bản Windows"] || record.winVersion || "",
-          winStatus: finalWinStatus,
-          winKey: pendingCsvData["Product Key Windows (nếu có)"] || record.winKey || "",
-          officeInstalled: pendingCsvData["Office đã cài"] || record.officeInstalled || "",
-          officeVersion: pendingCsvData["Phiên bản Office"] || record.officeVersion || "",
-          officeStatus: pendingCsvData["Trạng thái bản quyền Office"] || record.officeStatus || "Chưa kiểm tra",
-          officeKey: pendingCsvData["Product Key Office (nếu có)"] || record.officeKey || "",
-          checkDate: pendingCsvData["Ngày kiểm tra"] || record.checkDate || new Date().toISOString().split("T")[0],
-          checker: pendingCsvData["Người kiểm tra"] || record.checker || "Hệ thống (Gán thủ công)",
-          needsPurchase: pendingCsvData["Cần mua bản quyền?"] || record.needsPurchase || "",
-          estimatedCost: parseFloat(pendingCsvData["Ước tính chi phí (VNĐ)"]) || record.estimatedCost || 0,
-          notes: finalNotes
-        };
-      } else {
-        const reinstallVer = pendingCsvData["Doi chieu OEM key vs Windows dang chay"] || "";
-
-        updatedRecord = {
-          ...record,
-          hostname: pendingCsvData["Hostname"] || record.hostname,
-          model: pendingCsvData["Model"] || record.model || "",
-          serialNumber: pendingCsvData["Serial Number"] || record.serialNumber || "",
-          cpu: pendingCsvData["CPU"] || record.cpu || "",
-          ram: pendingCsvData["RAM GB"] ? `${pendingCsvData["RAM GB"]} GB` : (record.ram || ""),
-          disk: pendingCsvData["O dia"] || record.disk || "",
-          gpu: pendingCsvData["GPU"] || record.gpu || "",
-          winVersion: pendingCsvData["Windows Build"] || record.winVersion || "",
-          windowsChannel: pendingCsvData["Windows Channel"] || record.windowsChannel || "",
-          officeChannel: pendingCsvData["Office Channel"] || record.officeChannel || "",
-          oemKeyInFirmware: pendingCsvData["OEM Key co trong firmware"] || record.oemKeyInFirmware || "",
-          reinstallVerification: reinstallVer || record.reinstallVerification || "",
-          crackTools: pendingCsvData["Cong cu crack phat hien (chi tiet)"] || record.crackTools || "",
-          suspiciousTasks: pendingCsvData["Scheduled Task nghi ngo (chi tiet)"] || record.suspiciousTasks || "",
-          notes: pendingCsvData["Ghi chu"] || pendingCsvData["Ghi chú"] || record.notes || ""
-        };
-      }
+      });
 
       if (targetIdx !== -1) {
         updated[targetIdx] = updatedRecord;
@@ -1280,15 +1328,16 @@ export default function LicenseManagement() {
     setCustomDepartment("");
 
     // Rút file tiếp theo từ hàng đợi (chạy tuần tự từng file một)
-    if (manualImportQueue.length > 0) {
-      const next = manualImportQueue[0];
+    if (remainingQueue.length > 0) {
+      const next = remainingQueue[0];
       setPendingCsvData(next.data);
       setPendingCsvType(next.type);
-      setManualImportQueue(manualImportQueue.slice(1));
+      setManualImportQueue(remainingQueue.slice(1));
     } else {
       setIsManualMappingOpen(false);
       setPendingCsvData(null);
       setPendingCsvType(null);
+      setManualImportQueue([]);
       toast({
         title: "Hoàn tất nhập dữ liệu!",
         description: "Tất cả các tệp tin đã được cập nhật thành công.",
@@ -1543,32 +1592,52 @@ export default function LicenseManagement() {
     try {
       if (!record.hostname || !record.user) return;
 
-      const { data: profiles, error: profileError } = await supabase
+      const { data: allProfiles, error: profileError } = await supabase
         .from("profiles")
-        .select("id, full_name")
-        .ilike("full_name", `%${record.user}%`)
-        .limit(1);
+        .select("id, full_name");
 
-      if (profileError || !profiles || profiles.length === 0) {
-        console.log(`Không tìm thấy profile tương ứng cho nhân sự ${record.user}`);
+      if (profileError || !allProfiles) {
+        console.error("Lỗi lấy danh sách profiles để đồng bộ tài sản:", profileError?.message);
         return;
       }
 
-      const userId = profiles[0].id;
+      const cleanRecordUser = cleanName(record.user.split("(")[0].trim());
+      const matchedProfile = allProfiles.find(p => {
+        if (!p.full_name) return false;
+        const cleanFullName = cleanName(p.full_name.split("(")[0].trim());
+        return cleanFullName === cleanRecordUser || 
+               cleanFullName.includes(cleanRecordUser) || 
+               cleanRecordUser.includes(cleanFullName);
+      });
+
+      if (!matchedProfile) {
+        console.log(`Không tìm thấy profile tương ứng cho nhân sự ${record.user} trong CSDL.`);
+        return;
+      }
+
+      const userId = matchedProfile.id;
 
       const { data: assets, error: assetError } = await supabase
         .from("assets")
         .select("id, asset_code, serial_number, hostname, notes")
         .eq("asset_type", "hardware")
-        .or(`assigned_to_user_id.eq.${userId},employee_id.eq.${userId}`)
-        .limit(1);
+        .or(`assigned_to_user_id.eq.${userId},employee_id.eq.${userId}`);
 
       if (assetError || !assets || assets.length === 0) {
         console.log(`Không tìm thấy thiết bị phần cứng gán cho nhân sự ${record.user} trong kho tài sản`);
         return;
       }
 
-      const asset = assets[0];
+      // Ưu tiên khớp theo hostname hoặc serial number, nếu không có thì lấy thiết bị đầu tiên
+      let asset = assets[0];
+      const matchByHostname = assets.find(a => a.hostname && record.hostname && a.hostname.toLowerCase() === record.hostname.toLowerCase());
+      const matchBySerial = assets.find(a => a.serial_number && record.serialNumber && a.serial_number.toLowerCase() === record.serialNumber.toLowerCase());
+      
+      if (matchByHostname) {
+        asset = matchByHostname;
+      } else if (matchBySerial) {
+        asset = matchBySerial;
+      }
 
       // Xử lý ghi chú bản quyền an toàn, bảo toàn ghi chú cũ bằng cách nối chuỗi thêm
       const oldNotes = asset.notes || "";
