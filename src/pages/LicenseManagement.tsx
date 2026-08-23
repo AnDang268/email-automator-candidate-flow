@@ -1918,8 +1918,6 @@ export default function LicenseManagement() {
             const { error: updateResError } = await supabase
               .from("user_resources")
               .update({
-                employee_id: employeeId,
-                resource_name: `${record.deviceType || "Laptop"} - ${record.hostname || "Thiết bị"}`,
                 status: "ACTIVE",
                 updated_at: new Date().toISOString()
               })
