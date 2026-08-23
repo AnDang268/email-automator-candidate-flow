@@ -1785,8 +1785,47 @@ export default function LicenseManagement() {
         .eq("asset_type", "hardware")
         .or(`assigned_to_user_id.eq.${userId},employee_id.eq.${userId}`);
 
+      const auditTag = `[Bản quyền IT - Cập nhật ${new Date().toLocaleDateString("vi-VN")}] Windows: ${record.winStatus} (Key: ${record.winKey || "Không rõ"}) | Office: ${record.officeStatus} (Key: ${record.officeKey || "Không rõ"})`;
+
       if (assetError || !assets || assets.length === 0) {
-        console.log(`Không tìm thấy thiết bị phần cứng gán cho nhân sự ${record.user} trong kho tài sản`);
+        // Tự động thêm mới thiết bị phần cứng vào Supabase nếu chưa tồn tại trong kho
+        const { data: { session } } = await supabase.auth.getSession();
+        const currentUserId = session?.user?.id || null;
+        
+        const newAssetCode = `HW-${record.hostname || "UNKNOWN"}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        const insertPayload: any = {
+          asset_code: newAssetCode,
+          asset_name: `Thiết bị của ${record.user}`,
+          asset_type: "hardware",
+          category: record.deviceType || "Laptop",
+          hostname: record.hostname,
+          serial_number: record.serialNumber || `SN-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
+          assigned_to_user_id: userId,
+          employee_id: userId,
+          cpu: record.cpu || "",
+          ram: record.ram || "",
+          storage: record.disk || "",
+          os: record.windows || "",
+          os_version: record.winVersion || "",
+          notes: auditTag,
+          created_by: currentUserId,
+          updated_at: new Date().toISOString(),
+          created_at: new Date().toISOString()
+        };
+
+        const { error: insertError } = await supabase
+          .from("assets")
+          .insert([insertPayload]);
+
+        if (insertError) {
+          console.error("Lỗi tự động tạo mới tài sản phần cứng:", insertError.message);
+        } else {
+          console.log(`Đã tự động tạo mới tài sản phần cứng ${newAssetCode} cho nhân sự ${record.user} trong CSDL.`);
+          toast({
+            title: "Đăng ký tài sản mới!",
+            description: `Thiết bị ${record.hostname} chưa có trong kho, đã tự động đăng ký mới cho ${record.user}.`,
+          });
+        }
         return;
       }
 
@@ -1803,7 +1842,6 @@ export default function LicenseManagement() {
 
       // Xử lý ghi chú bản quyền an toàn, bảo toàn ghi chú cũ bằng cách nối chuỗi thêm
       const oldNotes = asset.notes || "";
-      const auditTag = `[Bản quyền IT - Cập nhật ${new Date().toLocaleDateString("vi-VN")}] Windows: ${record.winStatus} (Key: ${record.winKey || "Không rõ"}) | Office: ${record.officeStatus} (Key: ${record.officeKey || "Không rõ"})`;
       const finalNotes = oldNotes.trim() ? `${auditTag}\n---\n${oldNotes.trim()}` : auditTag;
 
       const updatePayload: any = {
