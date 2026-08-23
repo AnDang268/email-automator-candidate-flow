@@ -2190,13 +2190,13 @@ export default function LicenseManagement() {
             <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               {/* Left group - Search & Filters on a single row without wrapping */}
               <div className="flex items-center gap-2 w-full lg:w-auto overflow-x-auto no-scrollbar">
-                <div className="relative w-[180px] shrink-0">
+                <div className="relative w-[200px] shrink-0">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                   <Input
                     placeholder="Tìm nhân viên, máy..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-8 text-xs h-8 bg-white w-full"
+                    className="!pl-8 text-xs h-8 bg-white w-full"
                   />
                 </div>
 
