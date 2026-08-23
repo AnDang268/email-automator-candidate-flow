@@ -1873,6 +1873,22 @@ export default function LicenseManagement() {
     try {
       if (!record.hostname || !record.user) return;
 
+      const getDeviceNameFromSpecs = (rec: LicenseRecord) => {
+        let name = rec.model?.trim() || "";
+        if (!name) {
+          const type = rec.deviceType || "Laptop";
+          name = type;
+        }
+        // Thêm cấu hình RAM/Disk vào sau tên máy
+        const specsParts = [];
+        if (rec.ram && rec.ram.trim() !== "") specsParts.push(rec.ram.trim());
+        if (rec.disk && rec.disk.trim() !== "") specsParts.push(rec.disk.trim());
+        if (specsParts.length > 0) {
+          name += ` (${specsParts.join(" + ")})`;
+        }
+        return name;
+      };
+
       const { data: dbEmployees, error: employeeError } = await supabase
         .from("employees")
         .select("id, full_name");
@@ -1934,7 +1950,7 @@ export default function LicenseManagement() {
               related_asset_id: assetId,
               asset_id: assetId,
               resource_type: "HARDWARE_DEVICE",
-              resource_name: `${record.deviceType || "Laptop"} - ${record.hostname || "Thiết bị"}`,
+              resource_name: getDeviceNameFromSpecs(record),
               status: "ACTIVE",
               handover_status: "COMPLETED",
               details: {
@@ -1989,9 +2005,56 @@ export default function LicenseManagement() {
         }
       }
 
-      // 2. Nếu không tìm thấy thiết bị nào khớp trong kho (theo Serial hoặc Hostname), bỏ qua không tự động tạo mới
+      // 2. Nếu không tìm thấy thiết bị nào khớp trong kho (theo Serial hoặc Hostname), tiến hành tạo mới tài sản
       if (!assetToUpdate) {
-        console.log(`[LicenseSync] Bỏ qua thiết bị ${record.hostname} (S/N: ${record.serialNumber}) vì không tìm thấy tài sản tương ứng trong kho.`);
+        console.log(`[LicenseSync] Không tìm thấy tài sản khớp cho ${record.hostname}. Tiến hành tạo mới tài sản...`);
+        
+        const deviceName = getDeviceNameFromSpecs(record);
+        
+        // Tạo asset mới
+        const insertAssetPayload: any = {
+          asset_code: `HW-${record.hostname}`,
+          asset_name: deviceName,
+          asset_type: "hardware",
+          category: "COMPUTER",
+          department: record.department || "IT",
+          status: "ALLOCATED",
+          quantity: 1,
+          quantity_allocated: 1,
+          employee_id: employeeId,
+          serial_number: record.serialNumber || "",
+          cpu: record.cpu || "",
+          ram: record.ram || "",
+          storage: record.disk || "",
+          os: record.windows || "",
+          os_version: record.winVersion || "",
+          hostname: record.hostname,
+          notes: `[Bản quyền IT - Tự động tạo mới ${new Date().toLocaleDateString("vi-VN")}] Hostname: ${record.hostname} | Windows: ${record.winStatus} (Key: ${record.winKey || "Không rõ"}) | Office: ${record.officeStatus} (Key: ${record.officeKey || "Không rõ"})`,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+
+        const { data: newAsset, error: insertAssetErr } = await supabase
+          .from("assets")
+          .insert([insertAssetPayload])
+          .select("id")
+          .single();
+
+        if (insertAssetErr || !newAsset) {
+          console.error(`[LicenseSync] Lỗi tạo tài sản mới cho máy ${record.hostname}:`, insertAssetErr?.message);
+          return;
+        }
+
+        console.log(`[LicenseSync] Đã tạo thành công tài sản mới: ${deviceName} (${record.hostname})`);
+        
+        // Tạo dòng tài nguyên tương ứng
+        await syncUserResources(newAsset.id);
+        
+        toast({
+          title: "Tạo tài sản mới thành công!",
+          description: `Đã thêm mới thiết bị ${deviceName} và cấp phát cho nhân sự ${record.user}.`,
+        });
+        
         return;
       }
 
