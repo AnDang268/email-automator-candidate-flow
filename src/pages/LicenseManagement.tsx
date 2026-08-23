@@ -1991,140 +1991,80 @@ export default function LicenseManagement() {
         }
       }
 
-      // 2. Nếu đã tồn tại thiết bị, cập nhật thông tin và gán (re-assign) cho nhân sự mới
-      if (assetToUpdate) {
-        const oldNotes = assetToUpdate.notes || "";
-        const finalNotes = oldNotes.trim() ? `${auditTag}\n---\n${oldNotes.trim()}` : auditTag;
-
-        const updatePayload: any = {
-          hostname: record.hostname,
-          notes: finalNotes,
-          assigned_to_user_id: null,
-          employee_id: employeeId,
-          department: record.department || "IT",
-          status: "ALLOCATED",
-          quantity_allocated: 1,
-          updated_at: new Date().toISOString()
-        };
-
-        if (record.serialNumber && record.serialNumber.trim() !== "") {
-          updatePayload.serial_number = record.serialNumber;
-        }
-        if (record.cpu && record.cpu.trim() !== "") {
-          updatePayload.cpu = record.cpu;
-        }
-        if (record.ram && record.ram.trim() !== "") {
-          updatePayload.ram = record.ram;
-        }
-        if (record.disk && record.disk.trim() !== "") {
-          updatePayload.storage = record.disk;
-        }
-        if (record.windows && record.windows.trim() !== "") {
-          updatePayload.os = record.windows;
-        }
-        if (record.winVersion && record.winVersion.trim() !== "") {
-          updatePayload.os_version = record.winVersion;
-        }
-        if (record.model && record.model.trim() !== "") {
-          updatePayload.model = record.model;
-          
-          // Cập nhật tên tài sản nếu tên cũ chung chung
-          const currentName = assetToUpdate.asset_name || "";
-          if (currentName === "" || currentName.startsWith("Thiết bị của") || currentName === "Laptop HP" || currentName.toLowerCase().includes("máy tính") || currentName.toLowerCase().includes("laptop")) {
-            updatePayload.asset_name = record.model;
-          }
-
-          // Trích xuất hãng sản xuất tự động từ model
-          const modelLower = record.model.toLowerCase();
-          if (modelLower.includes("dell")) updatePayload.manufacturer = "Dell";
-          else if (modelLower.includes("hp")) updatePayload.manufacturer = "HP";
-          else if (modelLower.includes("lenovo") || modelLower.includes("thinkpad")) updatePayload.manufacturer = "Lenovo";
-          else if (modelLower.includes("apple") || modelLower.includes("macbook")) updatePayload.manufacturer = "Apple";
-          else if (modelLower.includes("acer")) updatePayload.manufacturer = "Acer";
-          else if (modelLower.includes("asus")) updatePayload.manufacturer = "Asus";
-        }
-
-        const { error: updateError } = await supabase
-          .from("assets")
-          .update(updatePayload)
-          .eq("id", assetToUpdate.id);
-
-        if (updateError) {
-          console.error(`Lỗi cập nhật cấu hình tài sản cho máy ${record.hostname}:`, updateError.message);
-        } else {
-          console.log(`Đã cập nhật/chuyển giao thiết bị ${record.hostname} cho nhân sự ${record.user} trong CSDL.`);
-          
-          // Đồng bộ bảng user_resources tương ứng
-          await syncUserResources(assetToUpdate.id);
-
-          toast({
-            title: "Cập nhật tài sản thành công!",
-            description: `Đã cập nhật/chuyển giao thiết bị ${record.hostname} cho nhân sự ${record.user}.`,
-          });
-        }
+      // 2. Nếu không tìm thấy thiết bị nào khớp trong kho (theo Serial hoặc Hostname), bỏ qua không tự động tạo mới
+      if (!assetToUpdate) {
+        console.log(`[LicenseSync] Bỏ qua thiết bị ${record.hostname} (S/N: ${record.serialNumber}) vì không tìm thấy tài sản tương ứng trong kho.`);
         return;
       }
 
-      // 3. Nếu chưa tồn tại thiết bị nào trong kho, tiến hành INSERT mới thiết bị đó
-      const { data: { session } } = await supabase.auth.getSession();
-      const currentUserId = session?.user?.id || null;
-      
-      const newAssetCode = `HW-${record.hostname || "UNKNOWN"}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-      
-      // Ánh xạ category phù hợp với ràng buộc Check Constraint của cơ sở dữ liệu
-      let dbCategory = "COMPUTER";
-      const recordCategory = (record.deviceType || "").toUpperCase();
-      if (recordCategory.includes("LAPTOP") || recordCategory.includes("DESKTOP") || recordCategory.includes("PC") || recordCategory.includes("COMPUTER")) {
-        dbCategory = "COMPUTER";
-      } else if (recordCategory.includes("SERVER")) {
-        dbCategory = "SERVER";
-      } else if (recordCategory.includes("MOBILE") || recordCategory.includes("PHONE") || recordCategory.includes("TABLET")) {
-        dbCategory = "MOBILE";
-      } else {
-        dbCategory = "COMPUTER";
-      }
+      // 3. Tiến hành cập nhật cấu hình cho thiết bị cũ
+      const oldNotes = assetToUpdate.notes || "";
+      const finalNotes = oldNotes.trim() ? `${auditTag}\n---\n${oldNotes.trim()}` : auditTag;
 
-      const insertPayload: any = {
-        asset_code: newAssetCode,
-        asset_name: `Thiết bị của ${record.user}`,
-        asset_type: "hardware",
-        category: dbCategory,
-        department: record.department || "IT",
+      const updatePayload: any = {
         hostname: record.hostname,
-        serial_number: record.serialNumber || `SN-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
+        notes: finalNotes,
         assigned_to_user_id: null,
         employee_id: employeeId,
+        department: record.department || "IT",
         status: "ALLOCATED",
         quantity_allocated: 1,
-        cpu: record.cpu || "",
-        ram: record.ram || "",
-        storage: record.disk || "",
-        os: record.windows || "",
-        os_version: record.winVersion || "",
-        notes: auditTag,
-        created_by: currentUserId,
-        updated_at: new Date().toISOString(),
-        created_at: new Date().toISOString()
+        updated_at: new Date().toISOString()
       };
 
-      const { data: insertedAssets, error: insertError } = await supabase
-        .from("assets")
-        .insert([insertPayload])
-        .select();
-
-      if (insertError) {
-        console.error("Lỗi tự động tạo mới tài sản phần cứng:", insertError.message);
-      } else {
-        console.log(`Đã tự động tạo mới tài sản phần cứng ${newAssetCode} cho nhân sự ${record.user} trong CSDL.`);
+      if (record.serialNumber && record.serialNumber.trim() !== "") {
+        updatePayload.serial_number = record.serialNumber;
+      }
+      if (record.cpu && record.cpu.trim() !== "") {
+        updatePayload.cpu = record.cpu;
+      }
+      if (record.ram && record.ram.trim() !== "") {
+        updatePayload.ram = record.ram;
+      }
+      if (record.disk && record.disk.trim() !== "") {
+        updatePayload.storage = record.disk;
+      }
+      if (record.windows && record.windows.trim() !== "") {
+        updatePayload.os = record.windows;
+      }
+      if (record.winVersion && record.winVersion.trim() !== "") {
+        updatePayload.os_version = record.winVersion;
+      }
+      if (record.model && record.model.trim() !== "") {
+        updatePayload.model = record.model;
         
-        // Đồng bộ bảng user_resources tương ứng
-        if (insertedAssets && insertedAssets.length > 0) {
-          await syncUserResources(insertedAssets[0].id);
+        // Cập nhật tên tài sản nếu tên cũ chung chung
+        const currentName = assetToUpdate.asset_name || "";
+        if (currentName === "" || currentName.startsWith("Thiết bị của") || currentName === "Laptop HP" || currentName.toLowerCase().includes("máy tính") || currentName.toLowerCase().includes("laptop")) {
+          updatePayload.asset_name = record.model;
         }
 
+        // Trích xuất hãng sản xuất tự động từ model
+        const modelLower = record.model.toLowerCase();
+        if (modelLower.includes("dell")) updatePayload.manufacturer = "Dell";
+        else if (modelLower.includes("hp")) updatePayload.manufacturer = "HP";
+        else if (modelLower.includes("lenovo") || modelLower.includes("thinkpad")) updatePayload.manufacturer = "Lenovo";
+        else if (modelLower.includes("apple") || modelLower.includes("macbook")) updatePayload.manufacturer = "Apple";
+        else if (modelLower.includes("acer")) updatePayload.manufacturer = "Acer";
+        else if (modelLower.includes("asus")) updatePayload.manufacturer = "Asus";
+      }
+
+      const { error: updateError } = await supabase
+        .from("assets")
+        .update(updatePayload)
+        .eq("id", assetToUpdate.id);
+
+      if (updateError) {
+        console.error(`Lỗi cập nhật cấu hình tài sản cho máy ${record.hostname}:`, updateError.message);
+      } else {
+        console.log(`Đã cập nhật cấu hình thiết bị ${record.hostname} trong CSDL.`);
+        
+        // Đồng bộ bảng user_resources tương ứng
+        await syncUserResources(assetToUpdate.id);
+
         toast({
-          title: "Đăng ký tài sản mới!",
-          description: `Thiết bị ${record.hostname} chưa có trong kho, đã tự động đăng ký mới cho ${record.user}.`,
+          title: "Cập nhật tài sản thành công!",
+          description: `Đã cập nhật cấu hình thiết bị ${record.hostname} cho nhân sự ${record.user}.`,
         });
       }
     } catch (err) {
