@@ -1960,7 +1960,7 @@ export default function LicenseManagement() {
         const updatePayload: any = {
           hostname: record.hostname,
           notes: finalNotes,
-          assigned_to_user_id: employeeId,
+          assigned_to_user_id: null,
           employee_id: employeeId,
           department: record.department || "IT",
           status: "ALLOCATED",
@@ -2035,7 +2035,7 @@ export default function LicenseManagement() {
         department: record.department || "IT",
         hostname: record.hostname,
         serial_number: record.serialNumber || `SN-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
-        assigned_to_user_id: employeeId,
+        assigned_to_user_id: null,
         employee_id: employeeId,
         status: "ALLOCATED",
         quantity_allocated: 1,
