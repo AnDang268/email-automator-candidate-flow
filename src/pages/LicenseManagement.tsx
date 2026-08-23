@@ -2016,21 +2016,21 @@ export default function LicenseManagement() {
             </div>
 
             {/* Compact Toolbar */}
-            <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              {/* Left group */}
-              <div className="flex flex-wrap items-center gap-2 flex-1">
-                <div className="relative max-w-xs w-full">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+            <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              {/* Left group - Search & Filters on a single row without wrapping */}
+              <div className="flex items-center gap-2 w-full lg:w-auto overflow-x-auto no-scrollbar">
+                <div className="relative w-[180px] shrink-0">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                   <Input
                     placeholder="Tìm nhân viên, máy..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-8 text-xs h-8 bg-white"
+                    className="pl-8 text-xs h-8 bg-white w-full"
                   />
                 </div>
 
                 <Select value={deptFilter} onValueChange={setDeptFilter}>
-                  <SelectTrigger className="w-[140px] text-xs h-8 bg-white">
+                  <SelectTrigger className="w-[130px] text-xs h-8 bg-white shrink-0">
                     <SelectValue placeholder="Phòng ban" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2044,7 +2044,7 @@ export default function LicenseManagement() {
                 </Select>
 
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-[150px] text-xs h-8 bg-white">
+                  <SelectTrigger className="w-[140px] text-xs h-8 bg-white shrink-0">
                     <SelectValue placeholder="Trạng thái" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2059,10 +2059,24 @@ export default function LicenseManagement() {
                     <SelectItem value="office-crack" className="text-xs">Office vi phạm</SelectItem>
                   </SelectContent>
                 </Select>
+
+                <Button
+                  onClick={() => {
+                    setSearchTerm("");
+                    setDeptFilter("all");
+                    setStatusFilter("all");
+                  }}
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0 text-slate-400 hover:text-slate-600 shrink-0"
+                  title="Xóa bộ lọc"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </Button>
               </div>
 
-              {/* Right group */}
-              <div className="flex items-center gap-2 flex-wrap">
+              {/* Right group - Action buttons aligned neatly on the right */}
+              <div className="flex items-center gap-2 flex-wrap lg:justify-end">
                 <Button
                   onClick={() => window.open("/Check-All-Legacy.ps1", "_blank")}
                   variant="outline"
@@ -2070,7 +2084,7 @@ export default function LicenseManagement() {
                   className="h-8 text-xs font-medium border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
                 >
                   <Download className="w-3.5 h-3.5 mr-1" />
-                  Tải Script (.ps1)
+                  Tải Script
                 </Button>
 
                 {/* File Upload hidden */}
@@ -2089,7 +2103,7 @@ export default function LicenseManagement() {
                     className="h-8 text-xs font-medium border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
                   >
                     <Upload className="w-3.5 h-3.5 mr-1" />
-                    Nhập CSV kết quả
+                    Nhập CSV
                   </Button>
                 </div>
 
@@ -2158,20 +2172,6 @@ export default function LicenseManagement() {
                 >
                   <Plus className="w-3.5 h-3.5 mr-1" />
                   Thêm dòng mới
-                </Button>
-
-                <Button
-                  onClick={() => {
-                    setSearchTerm("");
-                    setDeptFilter("all");
-                    setStatusFilter("all");
-                  }}
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 w-8 p-0 text-slate-400 hover:text-slate-600"
-                  title="Xóa bộ lọc"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
                 </Button>
               </div>
             </div>
