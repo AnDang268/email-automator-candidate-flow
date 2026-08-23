@@ -223,6 +223,144 @@ export default function LicenseManagement() {
 
   // State danh sách nhân viên từ Database để hỗ trợ tìm kiếm theo Email/SĐT
   const [employees, setEmployees] = useState<any[]>([]);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const handleSyncFromDatabase = async () => {
+    setIsSyncing(true);
+    try {
+      // 1. Lấy danh sách profiles từ Supabase
+      const { data: profiles, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, full_name");
+
+      if (profileError || !profiles) {
+        throw new Error(profileError?.message || "Không thể tải danh sách profiles");
+      }
+
+      // 2. Lấy danh sách hardware assets từ Supabase
+      const { data: assets, error: assetError } = await supabase
+        .from("assets")
+        .select("*")
+        .eq("asset_type", "hardware");
+
+      if (assetError || !assets) {
+        throw new Error(assetError?.message || "Không thể tải danh sách tài sản");
+      }
+
+      // 3. Tiến hành map ngược từ database vào state data hiện tại
+      setData((prev) => {
+        const updated = prev.map((record) => {
+          // Tìm profile khớp tên với record.user
+          const cleanRecordUser = cleanName(record.user.split("(")[0].trim());
+          const matchedProfile = profiles.find((p) => {
+            if (!p.full_name) return false;
+            const cleanFullName = cleanName(p.full_name.split("(")[0].trim());
+            return cleanFullName === cleanRecordUser || 
+                   cleanFullName.includes(cleanRecordUser) || 
+                   cleanRecordUser.includes(cleanFullName);
+          });
+
+          if (!matchedProfile) return record;
+
+          // Tìm các assets được gán cho profile này
+          const userAssets = assets.filter(
+            (a) => a.assigned_to_user_id === matchedProfile.id || a.employee_id === matchedProfile.id
+          );
+
+          if (userAssets.length === 0) return record;
+
+          // Lấy asset đầu tiên hoặc asset khớp hostname
+          const asset = userAssets.find(a => a.hostname && record.hostname && a.hostname.toLowerCase() === record.hostname.toLowerCase()) || userAssets[0];
+
+          // Phân tách notes để lấy trạng thái bản quyền
+          let winStatus = record.winStatus || "Chưa kiểm tra";
+          let winKey = record.winKey || "";
+          let officeStatus = record.officeStatus || "Chưa kiểm tra";
+          let officeKey = record.officeKey || "";
+          let checkDate = record.checkDate || "";
+          let notes = asset.notes || "";
+
+          // Cố gắng phân tách từ tag "[Bản quyền IT - Cập nhật ...] Windows: ... | Office: ..."
+          if (notes.includes("[Bản quyền IT - Cập nhật")) {
+            const lines = notes.split("\n");
+            // Tìm dòng chứa tag bản quyền gần nhất (thường là dòng đầu tiên)
+            const auditLine = lines.find(l => l.includes("[Bản quyền IT - Cập nhật"));
+            if (auditLine) {
+              const content = auditLine.replace(/\[Bản quyền IT - Cập nhật [^\]]+\]\s*/, "");
+              const parts = content.split(" | ");
+              
+              const winPart = parts.find(p => p.startsWith("Windows:"));
+              if (winPart) {
+                let winStr = winPart.replace("Windows:", "").trim();
+                const keyMatch = winStr.match(/\(Key:\s*([^)]+)\)/);
+                if (keyMatch) {
+                  winKey = keyMatch[1].trim();
+                  winStr = winStr.replace(keyMatch[0], "").trim();
+                }
+                winStatus = winStr;
+              }
+
+              const officePart = parts.find(p => p.startsWith("Office:"));
+              if (officePart) {
+                let officeStr = officePart.replace("Office:", "").trim();
+                const keyMatch = officeStr.match(/\(Key:\s*([^)]+)\)/);
+                if (keyMatch) {
+                  officeKey = keyMatch[1].trim();
+                  officeStr = officeStr.replace(keyMatch[0], "").trim();
+                }
+                officeStatus = officeStr;
+              }
+
+              const dateMatch = auditLine.match(/Cập nhật\s*([^\]]+)/);
+              if (dateMatch) {
+                const dParts = dateMatch[1].trim().split("/");
+                if (dParts.length === 3) {
+                  checkDate = `${dParts[2]}-${dParts[1]}-${dParts[0]}`;
+                }
+              }
+              
+              notes = lines.filter(l => !l.includes("[Bản quyền IT - Cập nhật") && l.trim() !== "---").join("\n").trim();
+            }
+          }
+
+          return {
+            ...record,
+            hostname: asset.hostname || record.hostname || "",
+            deviceType: asset.device_type || record.deviceType || "Laptop",
+            serialNumber: asset.serial_number || record.serialNumber || "",
+            cpu: asset.cpu || record.cpu || "",
+            ram: asset.ram || record.ram || "",
+            disk: asset.storage || record.disk || "",
+            windows: asset.os || record.windows || "",
+            winVersion: asset.os_version || record.winVersion || "",
+            winStatus,
+            winKey,
+            officeStatus,
+            officeKey,
+            checkDate,
+            notes,
+            checker: "Đồng bộ CSDL"
+          };
+        });
+
+        return updated;
+      });
+
+      toast({
+        title: "Đồng bộ thành công!",
+        description: "Đã tải lại toàn bộ thông tin bản quyền và phần cứng từ cơ sở dữ liệu Supabase.",
+      });
+    } catch (err: any) {
+      console.error("Lỗi đồng bộ từ CSDL:", err);
+      toast({
+        title: "Đồng bộ thất bại",
+        description: err.message || "Đã xảy ra lỗi trong quá trình lấy dữ liệu từ Supabase.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   useEffect(() => {
     const fetchEmployees = async () => {
@@ -1913,6 +2051,17 @@ export default function LicenseManagement() {
                     Nhập CSV kết quả
                   </Button>
                 </div>
+
+                <Button
+                  onClick={handleSyncFromDatabase}
+                  disabled={isSyncing}
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs font-medium border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 mr-1 ${isSyncing ? "animate-spin" : ""}`} />
+                  {isSyncing ? "Đang đồng bộ..." : "Đồng bộ từ CSDL"}
+                </Button>
 
                 <Button
                   onClick={handleExportExcel}
