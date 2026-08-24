@@ -66,7 +66,19 @@ import {
   Upload,
   Download,
   Printer,
+  Check,
+  ChevronsUpDown,
 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -117,6 +129,7 @@ interface Contract {
   related_assets?: string[]; // Asset codes for cross-linking
   attachment_urls?: string[];
   notes?: string; // Following Asset pattern
+  budget_item_id?: string;
   created_at: string;
   updated_at: string;
   created_by?: string;
@@ -147,6 +160,7 @@ const defaultFormData: FormData = {
   terms_conditions: "",
   related_assets: [],
   attachment_urls: [],
+  budget_item_id: "",
 };
 
 // REMOVED: All hardcoded options - now loaded from database dynamically
@@ -183,6 +197,8 @@ export const ContractsManager = () => {
   const [currencyOptions, setCurrencyOptions] = useState<string[]>([]);
   const [configLoading, setConfigLoading] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
+  const [budgetItems, setBudgetItems] = useState<any[]>([]);
+  const [budgetComboboxOpen, setBudgetComboboxOpen] = useState(false);
 
   // Import state
   const [showImportDialog, setShowImportDialog] = useState(false);
@@ -229,6 +245,20 @@ export const ContractsManager = () => {
       setPaymentScheduleOptions(paymentSchedules);
       setDepartmentOptions(departments);
       setCurrencyOptions(currencies.map((c) => c.code));
+
+      // Load approved budget items
+      try {
+        const { data: budgetData } = await supabase
+          .from("budget_items")
+          .select("id, name, year, category, planned_amount")
+          .eq("status", "APPROVED")
+          .order("year", { ascending: false })
+          .order("name", { ascending: true });
+        
+        setBudgetItems(budgetData || []);
+      } catch (err) {
+        console.warn("Failed to load budget items for contract select:", err);
+      }
 
       console.log("📊 Dynamic configurations loaded:", {
         contractTypes: contractTypes.length,
@@ -551,6 +581,7 @@ export const ContractsManager = () => {
           : formData.related_assets
             ? [formData.related_assets]
             : [],
+        budget_item_id: formData.budget_item_id || null,
         updated_at: new Date().toISOString(),
       };
 
@@ -643,6 +674,7 @@ export const ContractsManager = () => {
         terms_conditions: contract.terms_conditions || "",
         related_assets: contract.related_assets || [],
         attachment_urls: contract.attachment_urls || [],
+        budget_item_id: contract.budget_item_id || "",
       });
     } else {
       setEditingContract(null);
@@ -1097,6 +1129,15 @@ export const ContractsManager = () => {
                               <Building className="h-3 w-3" />
                               {contract.department}
                             </div>
+                            {contract.budget_item_id && (
+                              <div className="text-[11px] text-slate-500 font-medium flex items-center gap-1 mt-0.5" title="Ngân sách liên kết">
+                                <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                {(() => {
+                                  const bi = budgetItems.find((b) => b.id === contract.budget_item_id);
+                                  return bi ? `${bi.name} (${bi.year})` : "Ngân sách liên kết";
+                                })()}
+                              </div>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -1604,6 +1645,70 @@ export const ContractsManager = () => {
                       ))}
                     </select>
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="budget_item_link">Ngân sách IT liên kết</Label>
+                  <Popover open={budgetComboboxOpen} onOpenChange={setBudgetComboboxOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        id="budget_item_link"
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={budgetComboboxOpen}
+                        className="w-full justify-between font-normal text-slate-700 bg-white border border-slate-200"
+                      >
+                        {formData.budget_item_id
+                          ? (() => {
+                              const bi = budgetItems.find((b) => b.id === formData.budget_item_id);
+                              return bi
+                                ? `${bi.name} (${bi.year}) - ${Number(bi.planned_amount).toLocaleString("vi-VN")} VND`
+                                : "Chọn ngân sách...";
+                            })()
+                          : "Chọn ngân sách..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[500px] p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Tìm theo tên ngân sách, danh mục..." />
+                        <CommandList>
+                          <CommandEmpty>Không tìm thấy ngân sách nào.</CommandEmpty>
+                          <CommandGroup heading="Danh sách ngân sách được duyệt">
+                            {budgetItems.map((bi) => (
+                              <CommandItem
+                                key={bi.id}
+                                value={`${bi.name} ${bi.year} ${bi.category}`}
+                                onSelect={() => {
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    budget_item_id: prev.budget_item_id === bi.id ? "" : bi.id,
+                                  }));
+                                  setBudgetComboboxOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    formData.budget_item_id === bi.id ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                <div className="flex flex-col">
+                                  <span className="font-medium text-slate-800">{bi.name}</span>
+                                  <span className="text-xs text-muted-foreground">
+                                    Năm: {bi.year} - Danh mục: {bi.category} - Hạn mức: {Number(bi.planned_amount).toLocaleString("vi-VN")} VND
+                                  </span>
+                                </div>
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Liên kết hợp đồng này với một khoản ngân sách đã được phê duyệt để tự động tính toán chi phí thực tế.
+                  </p>
                 </div>
 
                 <div>

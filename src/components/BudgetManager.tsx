@@ -80,7 +80,7 @@ export interface BudgetTransaction {
   status: string;
   created_at: string;
   budget_item_id: string;
-  type: "PR" | "ASSET" | "RESOURCE" | "MAINTENANCE";
+  type: "PR" | "ASSET" | "RESOURCE" | "MAINTENANCE" | "CONTRACT";
   requester_name?: string;
   quantity?: number;
 }
@@ -335,7 +335,7 @@ export function BudgetManager() {
 
       if (data && data.length > 0) {
         const itemIds = data.map((i) => i.id);
-        const [prRes, assetRes, resRes, maintRes] = await Promise.all([
+        const [prRes, assetRes, resRes, maintRes, contractRes] = await Promise.all([
           supabase
             .from("purchase_requests")
             .select(
@@ -358,6 +358,12 @@ export function BudgetManager() {
             .from("asset_maintenance_logs")
             .select(
               "id, maintenance_type, cost, maintenance_date, budget_item_id, assets(asset_name)",
+            )
+            .in("budget_item_id", itemIds),
+          supabase
+            .from("contracts")
+            .select(
+              "id, contract_title, contract_number, contract_value, created_at, start_date, budget_item_id, status",
             )
             .in("budget_item_id", itemIds),
         ]);
@@ -401,6 +407,15 @@ export function BudgetManager() {
             created_at: m.maintenance_date,
             budget_item_id: m.budget_item_id,
             type: "MAINTENANCE" as const,
+          })),
+          ...(contractRes.data || []).map((c) => ({
+            id: c.id,
+            title: `[Hợp đồng] ${c.contract_title} (${c.contract_number})`,
+            amount: c.contract_value || 0,
+            status: c.status === "ACTIVE" || c.status === "COMPLETED" ? "COMPLETED" : "PENDING",
+            created_at: c.start_date || c.created_at,
+            budget_item_id: c.budget_item_id,
+            type: "CONTRACT" as const,
           })),
         ].sort(
           (a, b) =>
