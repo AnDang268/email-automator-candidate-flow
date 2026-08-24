@@ -203,15 +203,36 @@ export function ExpiringAssetsPanel() {
       try {
         const { data: budgetItems, error: budgetErr } = await supabase
           .from("budget_items")
-          .select("id, name, note, status, year, category")
+          .select(`
+            id, 
+            name, 
+            note, 
+            status, 
+            year, 
+            category,
+            actual_spent,
+            purchase_requests(id),
+            assets(id),
+            user_resources(id),
+            asset_maintenance_logs(id)
+          `)
           .eq("status", "APPROVED")
           .eq("year", today.getFullYear());
 
         if (!budgetErr && budgetItems) {
-          expiringBudgetItems = budgetItems
+          expiringBudgetItems = (budgetItems as any[])
             .map((item) => {
               const parsed = parseExpiryDate(item.name, item.note);
               if (!parsed) return null;
+
+              // Check if already executed / renewed
+              const hasLinkedPR = Array.isArray(item.purchase_requests) && item.purchase_requests.length > 0;
+              const hasLinkedAsset = Array.isArray(item.assets) && item.assets.length > 0;
+              const hasLinkedResource = Array.isArray(item.user_resources) && item.user_resources.length > 0;
+              const hasLinkedMaint = Array.isArray(item.asset_maintenance_logs) && item.asset_maintenance_logs.length > 0;
+              const isExecuted = (item.actual_spent || 0) > 0 || hasLinkedPR || hasLinkedAsset || hasLinkedResource || hasLinkedMaint;
+
+              if (isExecuted) return null;
 
               // Construct date on 1st of that month (conservative alerting)
               const expiryDate = new Date(parsed.year, parsed.month - 1, 1);
