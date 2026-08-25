@@ -210,18 +210,7 @@ export default function LicenseManagement() {
   const [pageSizeSelect, setPageSizeSelect] = useState("10");
   const [auditPageSizeSelect, setAuditPageSizeSelect] = useState("10");
 
-  const pageSize = useMemo(() => {
-    if (pageSizeSelect === "all") return Math.max(filteredData ? filteredData.length : 1, 1);
-    return parseInt(pageSizeSelect);
-  }, [pageSizeSelect, filteredData]);
 
-  const auditPageSize = useMemo(() => {
-    const checkedCount = data.filter(
-      (r) => !r.user.startsWith("(Ví dụ)") && r.winStatus !== "Chưa kiểm tra"
-    ).length;
-    if (auditPageSizeSelect === "all") return Math.max(checkedCount, 1);
-    return parseInt(auditPageSizeSelect);
-  }, [auditPageSizeSelect, data]);
 
   // Drawer xem chi tiết
   const [selectedRecord, setSelectedRecord] = useState<LicenseRecord | null>(null);
@@ -729,6 +718,19 @@ export default function LicenseManagement() {
       return matchSearch && matchDept && matchStatus;
     });
   }, [data, searchTerm, deptFilter, statusFilter, employees]);
+
+  const pageSize = useMemo(() => {
+    if (pageSizeSelect === "all") return Math.max(filteredData ? filteredData.length : 1, 1);
+    return parseInt(pageSizeSelect);
+  }, [pageSizeSelect, filteredData]);
+
+  const auditPageSize = useMemo(() => {
+    const checkedCount = data.filter(
+      (r) => !r.user.startsWith("(Ví dụ)") && r.winStatus !== "Chưa kiểm tra"
+    ).length;
+    if (auditPageSizeSelect === "all") return Math.max(checkedCount, 1);
+    return parseInt(auditPageSizeSelect);
+  }, [auditPageSizeSelect, data]);
 
   const handleMainSort = (key: keyof LicenseRecord) => {
     setMainSort((prev) => {
