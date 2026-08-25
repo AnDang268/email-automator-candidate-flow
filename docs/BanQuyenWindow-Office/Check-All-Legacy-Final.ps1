@@ -612,8 +612,8 @@ $hasHardEvidenceCommon = ($foundTools.Count -gt 0) -or ($namedCrackTasks.Count -
 # cong ty nao. Tach rieng Windows/Office de KHONG ket toi oan san pham con lai neu
 # chi 1 trong 2 (vd chi Office) dang tro ve public KMS con san pham kia van hop le.
 $hasHardEvidence = $hasHardEvidenceCommon -or $winKmsIsPublic -or $officeKmsIsPublic   # giu bien cu de tuong thich cho khac trong script con dung
-$winHasHardEvidence = $hasHardEvidenceCommon -or $winKmsIsPublic
-$officeHasHardEvidence = $hasHardEvidenceCommon -or $officeKmsIsPublic
+$winHasHardEvidence = $winKmsIsPublic
+$officeHasHardEvidence = $officeKmsIsPublic
 
 # Bang chung MEM: dang nghi van nhung KHONG du de ket luan chac chan, can nguoi kiem tra lai
 $hasSoftEvidence = ($genericKmsTasks.Count -gt 0) -or ($reinstallFlag -match "CAN KIEM TRA THEM")
