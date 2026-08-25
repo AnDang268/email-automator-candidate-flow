@@ -1103,35 +1103,85 @@ export default function LicenseManagement() {
         .replace(/[^a-z0-9]/g, "");
     };
 
+    const entries = Object.entries(csvMap);
+
+    // 🛡️ PHƯƠNG PHÁP PHÒNG THỦ CỘT (POSITION-BASED MAPPING):
+    // Nếu tệp tin có đúng 19 cột (định dạng tệp Kết quả bản quyền) hoặc 18 cột (định dạng tệp Chi tiết kỹ thuật),
+    // ta gán trực tiếp theo vị trí index để miễn dịch 100% với lỗi font chữ/BOM/mã hóa ký tự của Excel/Windows.
+    if (entries.length === 19) {
+      result["Tên máy (Hostname)"] = entries[1][1];
+      result["Hostname"] = entries[1][1];
+      result["Loại thiết bị"] = entries[2][1];
+      result["Người sử dụng"] = entries[3][1];
+      result["Phòng ban"] = entries[4][1];
+      result["Hệ điều hành (Windows)"] = entries[5][1];
+      result["Phiên bản Windows"] = entries[6][1];
+      result["Trạng thái bản quyền Windows"] = entries[7][1];
+      result["Product Key Windows (nếu có)"] = entries[8][1];
+      result["Office đã cài"] = entries[9][1];
+      result["Phiên bản Office"] = entries[10][1];
+      result["Trạng thái bản quyền Office"] = entries[11][1];
+      result["Product Key Office (nếu có)"] = entries[12][1];
+      result["Ngày kiểm tra"] = entries[13][1];
+      result["Người kiểm tra"] = entries[14][1];
+      result["Cần mua bản quyền?"] = entries[15][1];
+      result["Ước tính chi phí (VNĐ)"] = entries[16][1];
+      result["Cần kiểm tra lại?"] = entries[17][1];
+      result["Ghi chú"] = entries[18][1];
+      result["Ghi chu"] = entries[18][1];
+      return result;
+    } else if (entries.length === 18) {
+      result["Hostname"] = entries[0][1];
+      result["Tên máy (Hostname)"] = entries[0][1];
+      result["Model"] = entries[1][1];
+      result["PC tự lắp ráp?"] = entries[2][1];
+      result["Serial Number"] = entries[3][1];
+      result["CPU"] = entries[4][1];
+      result["RAM GB"] = entries[5][1];
+      result["Ổ đĩa"] = entries[6][1];
+      result["GPU"] = entries[7][1];
+      result["Windows Build"] = entries[8][1];
+      result["Windows Channel"] = entries[9][1];
+      result["Windows KMS machine name"] = entries[10][1];
+      result["Office Channel"] = entries[11][1];
+      result["Office - chi tiết từng sản phẩm"] = entries[12][1];
+      result["Office KMS machine name"] = entries[13][1];
+      result["OEM Key có trong firmware"] = entries[14][1];
+      result["Đối chiếu OEM key vs Windows đang chạy"] = entries[15][1];
+      result["Công cụ crack phát hiện (chi tiết)"] = entries[16][1];
+      result["Scheduled Task nghi ngờ (chi tiết)"] = entries[17][1];
+      return result;
+    }
+
+    // Fallback về so khớp theo tên (dành cho các file tùy biến khác)
     Object.entries(csvMap).forEach(([key, val]) => {
       const normKey = normalize(key);
       const lowerKey = key.toLowerCase();
       
-      // Phòng thủ so khớp mềm (fuzzy matching) để giải quyết triệt để lỗi font chữ tiếng Việt (UTF-8 dính BOM / ISO-8859 / Windows-1258...)
-      const isHostname = normKey.includes("tenmay") || normKey.includes("hostname") || lowerKey.includes("hostname") || lowerKey.includes("tÃªn mÃ¡y") || lowerKey.includes("ten may");
+      const isHostname = normKey.includes("tenmay") || normKey.includes("hostname") || lowerKey.includes("hostname") || lowerKey.includes("tãªn mã¡y") || lowerKey.includes("ten may");
       const isDeviceType = normKey.includes("loaithietbi") || lowerKey.includes("loáº¡i thiáº¿t") || lowerKey.includes("loai thiet bi");
-      const isUser = normKey.includes("nguoisudung") || normKey === "username" || lowerKey.includes("username") || lowerKey.includes("ngÆ°á»£i sá»­") || lowerKey.includes("nguoi su dung") || lowerKey.includes("nguoisudung");
-      const isDept = normKey.includes("phongban") || lowerKey.includes("phÃ²ng ban") || lowerKey.includes("phong ban");
-      const isOS = normKey.includes("hedieuhanh") || normKey === "windows" || normKey === "window" || lowerKey.includes("há» Ä‘iá»u") || lowerKey.includes("he dieu hanh");
-      const isWinVersion = normKey.includes("phienbanwindows") || normKey === "windowsbuild" || lowerKey.includes("phiÃªn báº£n windows") || lowerKey.includes("phien ban windows");
+      const isUser = normKey.includes("nguoisudung") || normKey === "username" || lowerKey.includes("username") || lowerKey.includes("ngæ°á»­ sá»­") || lowerKey.includes("nguoi su dung") || lowerKey.includes("nguoisudung");
+      const isDept = normKey.includes("phongban") || lowerKey.includes("phã²ng ban") || lowerKey.includes("phong ban");
+      const isOS = normKey.includes("hedieuhanh") || normKey === "windows" || normKey === "window" || lowerKey.includes("há» ä‘iá»u") || lowerKey.includes("he dieu hanh");
+      const isWinVersion = normKey.includes("phienbanwindows") || normKey === "windowsbuild" || lowerKey.includes("phiãªn báº£n windows") || lowerKey.includes("phien ban windows");
       
       const isWinStatus = normKey.includes("trangthaibanquyenwindows") || 
                           (lowerKey.includes("windows") && (lowerKey.includes("tráº¡ng") || lowerKey.includes("báº£n") || lowerKey.includes("trang") || lowerKey.includes("ban") || lowerKey.includes("quyen")));
       
       const isWinKey = normKey.includes("productkeywindows") || (lowerKey.includes("windows") && lowerKey.includes("key"));
-      const isOfficeInstalled = normKey.includes("officedacai") || lowerKey.includes("office Ä‘Ã£ cÃ i") || lowerKey.includes("office da cai");
-      const isOfficeVersion = normKey.includes("phienbanoffice") || normKey === "officeversionname" || lowerKey.includes("phiÃªn báº£n office") || lowerKey.includes("phien ban office");
+      const isOfficeInstalled = normKey.includes("officedacai") || lowerKey.includes("office ä‘ã£ cã i") || lowerKey.includes("office da cai");
+      const isOfficeVersion = normKey.includes("phienbanoffice") || normKey === "officeversionname" || lowerKey.includes("phiãªn báº£n office") || lowerKey.includes("phien ban office");
       
       const isOfficeStatus = normKey.includes("trangthaibanquyenoffice") || 
                              (lowerKey.includes("office") && (lowerKey.includes("tráº¡ng") || lowerKey.includes("báº£n") || lowerKey.includes("trang") || lowerKey.includes("ban") || lowerKey.includes("quyen")));
       
       const isOfficeKey = normKey.includes("productkeyoffice") || (lowerKey.includes("office") && lowerKey.includes("key"));
-      const isCheckDate = normKey.includes("ngaykiemtra") || lowerKey.includes("ngÃ y kiá»m") || lowerKey.includes("ngay kiem tra");
-      const isChecker = normKey.includes("nguoikiemtra") || lowerKey.includes("ngÆ°á»i kiá»m") || lowerKey.includes("nguoi kiem tra");
+      const isCheckDate = normKey.includes("ngaykiemtra") || lowerKey.includes("ngã y kiá»m") || lowerKey.includes("ngay kiem tra");
+      const isChecker = normKey.includes("nguoikiemtra") || lowerKey.includes("ngæ°á»›i kiá»m") || lowerKey.includes("nguoi kiem tra");
       const isNeedsPurchase = normKey.includes("canmuabanquyen") || lowerKey.includes("cáº§n mua") || lowerKey.includes("can mua");
-      const isCost = normKey.includes("uoctinhchiphi") || lowerKey.includes("chi phÃ­") || lowerKey.includes("chi phi") || lowerKey.includes("chiphi");
+      const isCost = normKey.includes("uoctinhchiphi") || lowerKey.includes("chi phã­") || lowerKey.includes("chi phi") || lowerKey.includes("chiphi");
       const isNeedsCheckAgain = normKey.includes("cankiemtralai") || lowerKey.includes("cáº§n kiá»m") || lowerKey.includes("can kiem tra");
-      const isNotes = normKey.includes("ghichu") || lowerKey.includes("ghi chÃº") || lowerKey.includes("ghi chu");
+      const isNotes = normKey.includes("ghichu") || lowerKey.includes("ghi chãº") || lowerKey.includes("ghi chu");
 
       if (isHostname) {
         result["Tên máy (Hostname)"] = val;
@@ -1178,7 +1228,7 @@ export default function LicenseManagement() {
     return result;
   };
 
-  // Nhập file CSV và Auto-Detect loại file (Hỗ trợ nhập hàng loạt file)
+    // Nhập file CSV và Auto-Detect loại file (Hỗ trợ nhập hàng loạt file)
   const handleAutoImportCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
