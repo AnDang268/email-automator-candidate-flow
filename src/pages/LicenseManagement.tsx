@@ -206,9 +206,22 @@ export default function LicenseManagement() {
   
   // Phân trang
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
   const [auditPage, setAuditPage] = useState(1);
-  const auditPageSize = 10;
+  const [pageSizeSelect, setPageSizeSelect] = useState("10");
+  const [auditPageSizeSelect, setAuditPageSizeSelect] = useState("10");
+
+  const pageSize = useMemo(() => {
+    if (pageSizeSelect === "all") return Math.max(filteredData ? filteredData.length : 1, 1);
+    return parseInt(pageSizeSelect);
+  }, [pageSizeSelect, filteredData]);
+
+  const auditPageSize = useMemo(() => {
+    const checkedCount = data.filter(
+      (r) => !r.user.startsWith("(Ví dụ)") && r.winStatus !== "Chưa kiểm tra"
+    ).length;
+    if (auditPageSizeSelect === "all") return Math.max(checkedCount, 1);
+    return parseInt(auditPageSizeSelect);
+  }, [auditPageSizeSelect, data]);
 
   // Drawer xem chi tiết
   const [selectedRecord, setSelectedRecord] = useState<LicenseRecord | null>(null);
@@ -1185,8 +1198,15 @@ export default function LicenseManagement() {
               const standardizedMap = standardizeCsvKeys(csvMap);
               const stdHeaders = Object.keys(standardizedMap);
 
-              let isResultFile = stdHeaders.includes("Trạng thái bản quyền Windows") || stdHeaders.includes("Người sử dụng");
-              let isTechFile = stdHeaders.includes("OEM Key co trong firmware") || stdHeaders.includes("Windows Channel");
+              let isResultFile = stdHeaders.includes("Trạng thái bản quyền Windows") || 
+                                 stdHeaders.includes("Trang thai ban quyen Windows") || 
+                                 stdHeaders.includes("Người sử dụng") ||
+                                 stdHeaders.includes("Nguoi su dung");
+              let isTechFile = stdHeaders.includes("OEM Key co trong firmware") || 
+                               stdHeaders.includes("OEM Key co trong firmware") ||
+                               stdHeaders.includes("Windows Channel") ||
+                               stdHeaders.includes("Windows Build") ||
+                               stdHeaders.includes("RAM GB");
 
               if (isResultFile) {
                 parsedFiles.push({ type: "result", data: standardizedMap, fileName: file.name });
@@ -1696,10 +1716,6 @@ export default function LicenseManagement() {
       title: "Gán thủ công thành công!",
       description: `Đã cập nhật dữ liệu từ file cho nhân sự.`,
     });
-    setMappingUserTarget("");
-    setIsManualUserInput(false);
-    setCustomUsername("");
-    setCustomDepartment("");
 
     // Rút file tiếp theo từ hàng đợi (chạy tuần tự từng file một)
     if (remainingQueue.length > 0) {
@@ -1708,6 +1724,10 @@ export default function LicenseManagement() {
       setPendingCsvType(next.type);
       setManualImportQueue(remainingQueue.slice(1));
     } else {
+      setMappingUserTarget("");
+      setIsManualUserInput(false);
+      setCustomUsername("");
+      setCustomDepartment("");
       setIsManualMappingOpen(false);
       setPendingCsvData(null);
       setPendingCsvType(null);
@@ -2844,46 +2864,73 @@ export default function LicenseManagement() {
             </div>
 
             {/* Pagination */}
-            {totalPages > 1 && (
+            {filteredData.length > 0 && (
               <div className="flex items-center justify-between pt-2">
-                <p className="text-xs text-slate-500">
-                  Hiển thị <span className="font-semibold text-slate-700">{filteredData.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}</span> đến{" "}
-                  <span className="font-semibold text-slate-700">
-                    {Math.min(currentPage * pageSize, filteredData.length)}
-                  </span>{" "}
-                  trong <span className="font-semibold text-slate-700">{filteredData.length}</span> nhân viên.
-                </p>
-                <div className="flex items-center gap-1">
-                  <Button
-                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                    disabled={currentPage === 1}
-                    variant="outline"
-                    size="sm"
-                    className="h-8 text-xs font-medium"
-                  >
-                    Trước
-                  </Button>
-                  {Array.from({ length: totalPages }).map((_, i) => (
-                    <Button
-                      key={i}
-                      onClick={() => setCurrentPage(i + 1)}
-                      variant={currentPage === i + 1 ? "default" : "outline"}
-                      size="sm"
-                      className={`h-8 w-8 text-xs ${currentPage === i + 1 ? "bg-slate-900 text-white" : ""}`}
+                <div className="flex items-center gap-4">
+                  <p className="text-xs text-slate-500">
+                    Hiển thị <span className="font-semibold text-slate-700">{filteredData.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}</span> đến{" "}
+                    <span className="font-semibold text-slate-700">
+                      {Math.min(currentPage * pageSize, filteredData.length)}
+                    </span>{" "}
+                    trong <span className="font-semibold text-slate-700">{filteredData.length}</span> nhân viên.
+                  </p>
+                  
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-slate-400">Số dòng:</span>
+                    <Select
+                      value={pageSizeSelect}
+                      onValueChange={(val) => {
+                        setPageSizeSelect(val);
+                        setCurrentPage(1);
+                      }}
                     >
-                      {i + 1}
-                    </Button>
-                  ))}
-                  <Button
-                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                    disabled={currentPage === totalPages}
-                    variant="outline"
-                    size="sm"
-                    className="h-8 text-xs font-medium"
-                  >
-                    Sau
-                  </Button>
+                      <SelectTrigger className="w-[75px] h-7 text-[11px] bg-white border-slate-200/80 px-2 py-1 select-none">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10" className="text-xs">10</SelectItem>
+                        <SelectItem value="20" className="text-xs">20</SelectItem>
+                        <SelectItem value="50" className="text-xs">50</SelectItem>
+                        <SelectItem value="100" className="text-xs">100</SelectItem>
+                        <SelectItem value="all" className="text-xs">Tất cả</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
+
+                {totalPages > 1 && (
+                  <div className="flex items-center gap-1">
+                    <Button
+                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                      disabled={currentPage === 1}
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-xs font-medium"
+                    >
+                      Trước
+                    </Button>
+                    {Array.from({ length: totalPages }).map((_, i) => (
+                      <Button
+                        key={i}
+                        onClick={() => setCurrentPage(i + 1)}
+                        variant={currentPage === i + 1 ? "default" : "outline"}
+                        size="sm"
+                        className={`h-8 w-8 text-xs ${currentPage === i + 1 ? "bg-slate-900 text-white" : ""}`}
+                      >
+                        {i + 1}
+                      </Button>
+                    ))}
+                    <Button
+                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                      disabled={currentPage === totalPages}
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-xs font-medium"
+                    >
+                      Sau
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </TabsContent>
@@ -3342,44 +3389,71 @@ export default function LicenseManagement() {
                 
                 return (
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t mt-4">
-                    <p className="text-xs text-slate-500 font-medium">
-                      Hiển thị <span className="font-semibold text-slate-700">{(auditPage - 1) * auditPageSize + 1}</span> đến{" "}
-                      <span className="font-semibold text-slate-700">
-                        {Math.min(auditPage * auditPageSize, checkedRecords.length)}
-                      </span>{" "}
-                      trong tổng số <span className="font-semibold text-slate-700">{checkedRecords.length}</span> máy tính đã kiểm tra
-                    </p>
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 text-[11px] font-medium border-slate-200"
-                        onClick={() => setAuditPage((prev) => Math.max(prev - 1, 1))}
-                        disabled={auditPage === 1}
-                      >
-                        Trước
-                      </Button>
-                      {Array.from({ length: totalAuditPages }).map((_, i) => (
-                        <Button
-                          key={i}
-                          onClick={() => setAuditPage(i + 1)}
-                          variant={auditPage === i + 1 ? "default" : "outline"}
-                          size="sm"
-                          className={`h-8 w-8 text-xs ${auditPage === i + 1 ? "bg-slate-900 text-white" : ""}`}
+                    <div className="flex items-center gap-4">
+                      <p className="text-xs text-slate-500 font-medium">
+                        Hiển thị <span className="font-semibold text-slate-700">{(auditPage - 1) * auditPageSize + 1}</span> đến{" "}
+                        <span className="font-semibold text-slate-700">
+                          {Math.min(auditPage * auditPageSize, checkedRecords.length)}
+                        </span>{" "}
+                        trong tổng số <span className="font-semibold text-slate-700">{checkedRecords.length}</span> máy tính đã kiểm tra
+                      </p>
+                      
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] text-slate-400">Số dòng:</span>
+                        <Select
+                          value={auditPageSizeSelect}
+                          onValueChange={(val) => {
+                            setAuditPageSizeSelect(val);
+                            setAuditPage(1);
+                          }}
                         >
-                          {i + 1}
-                        </Button>
-                      ))}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 text-[11px] font-medium border-slate-200"
-                        onClick={() => setAuditPage((prev) => Math.min(prev + 1, totalAuditPages))}
-                        disabled={auditPage === totalAuditPages}
-                      >
-                        Sau
-                      </Button>
+                          <SelectTrigger className="w-[75px] h-7 text-[11px] bg-white border-slate-200/80 px-2 py-1 select-none">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="10" className="text-xs">10</SelectItem>
+                            <SelectItem value="20" className="text-xs">20</SelectItem>
+                            <SelectItem value="50" className="text-xs">50</SelectItem>
+                            <SelectItem value="100" className="text-xs">100</SelectItem>
+                            <SelectItem value="all" className="text-xs">Tất cả</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
+
+                    {totalAuditPages > 1 && (
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-[11px] font-medium border-slate-200"
+                          onClick={() => setAuditPage((prev) => Math.max(prev - 1, 1))}
+                          disabled={auditPage === 1}
+                        >
+                          Trước
+                        </Button>
+                        {Array.from({ length: totalAuditPages }).map((_, i) => (
+                          <Button
+                            key={i}
+                            onClick={() => setAuditPage(i + 1)}
+                            variant={auditPage === i + 1 ? "default" : "outline"}
+                            size="sm"
+                            className={`h-8 w-8 text-xs ${auditPage === i + 1 ? "bg-slate-900 text-white" : ""}`}
+                          >
+                            {i + 1}
+                          </Button>
+                        ))}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-[11px] font-medium border-slate-200"
+                          onClick={() => setAuditPage((prev) => Math.min(prev + 1, totalAuditPages))}
+                          disabled={auditPage === totalAuditPages}
+                        >
+                          Sau
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 );
               })()}
@@ -3825,9 +3899,19 @@ export default function LicenseManagement() {
               <AlertTriangle className="w-4 h-4" />
               Không tìm thấy máy tính khớp tự động
             </DialogTitle>
-            <DialogDescription className="text-xs">
-              Tệp CSV kiểm tra có tên máy là <strong className="text-slate-950">'{pendingCsvData?.["Tên máy (Hostname)"] || pendingCsvData?.["Hostname"]}'</strong> nhưng chưa khớp với nhân viên nào trên web.
-              Vui lòng chọn nhân viên thủ công để gắn kết quả này.
+            <DialogDescription className="text-xs space-y-1">
+              <div>
+                Tệp CSV kiểm tra có tên máy là <strong className="text-slate-950">'{pendingCsvData?.["Tên máy (Hostname)"] || pendingCsvData?.["Hostname"]}'</strong> nhưng chưa khớp với nhân viên nào trên web.
+              </div>
+              <div className="flex items-center gap-1.5 mt-1">
+                <span className="text-slate-500">Loại tệp đang nhập:</span>
+                <Badge variant="secondary" className="text-[10px] py-0 px-1.5 font-semibold text-slate-700 bg-slate-100 border border-slate-200">
+                  {pendingCsvType === "result" ? "Kết quả Bản quyền" : "Thông số Kỹ thuật"}
+                </Badge>
+              </div>
+              <div className="pt-1">
+                Vui lòng chọn nhân viên thủ công để gắn kết quả này.
+              </div>
             </DialogDescription>
           </DialogHeader>
 
