@@ -1103,42 +1103,70 @@ export default function LicenseManagement() {
 
     Object.entries(csvMap).forEach(([key, val]) => {
       const normKey = normalize(key);
-      if (normKey.includes("tenmay") || normKey === "hostname") {
+      const lowerKey = key.toLowerCase();
+      
+      // Phòng thủ so khớp mềm (fuzzy matching) để giải quyết triệt để lỗi font chữ tiếng Việt (UTF-8 dính BOM / ISO-8859 / Windows-1258...)
+      const isHostname = normKey.includes("tenmay") || normKey.includes("hostname") || lowerKey.includes("hostname") || lowerKey.includes("tÃªn mÃ¡y") || lowerKey.includes("ten may");
+      const isDeviceType = normKey.includes("loaithietbi") || lowerKey.includes("loáº¡i thiáº¿t") || lowerKey.includes("loai thiet bi");
+      const isUser = normKey.includes("nguoisudung") || normKey === "username" || lowerKey.includes("username") || lowerKey.includes("ngÆ°á»£i sá»­") || lowerKey.includes("nguoi su dung") || lowerKey.includes("nguoisudung");
+      const isDept = normKey.includes("phongban") || lowerKey.includes("phÃ²ng ban") || lowerKey.includes("phong ban");
+      const isOS = normKey.includes("hedieuhanh") || normKey === "windows" || normKey === "window" || lowerKey.includes("há» Ä‘iá»u") || lowerKey.includes("he dieu hanh");
+      const isWinVersion = normKey.includes("phienbanwindows") || normKey === "windowsbuild" || lowerKey.includes("phiÃªn báº£n windows") || lowerKey.includes("phien ban windows");
+      
+      const isWinStatus = normKey.includes("trangthaibanquyenwindows") || 
+                          (lowerKey.includes("windows") && (lowerKey.includes("tráº¡ng") || lowerKey.includes("báº£n") || lowerKey.includes("trang") || lowerKey.includes("ban") || lowerKey.includes("quyen")));
+      
+      const isWinKey = normKey.includes("productkeywindows") || (lowerKey.includes("windows") && lowerKey.includes("key"));
+      const isOfficeInstalled = normKey.includes("officedacai") || lowerKey.includes("office Ä‘Ã£ cÃ i") || lowerKey.includes("office da cai");
+      const isOfficeVersion = normKey.includes("phienbanoffice") || normKey === "officeversionname" || lowerKey.includes("phiÃªn báº£n office") || lowerKey.includes("phien ban office");
+      
+      const isOfficeStatus = normKey.includes("trangthaibanquyenoffice") || 
+                             (lowerKey.includes("office") && (lowerKey.includes("tráº¡ng") || lowerKey.includes("báº£n") || lowerKey.includes("trang") || lowerKey.includes("ban") || lowerKey.includes("quyen")));
+      
+      const isOfficeKey = normKey.includes("productkeyoffice") || (lowerKey.includes("office") && lowerKey.includes("key"));
+      const isCheckDate = normKey.includes("ngaykiemtra") || lowerKey.includes("ngÃ y kiá»m") || lowerKey.includes("ngay kiem tra");
+      const isChecker = normKey.includes("nguoikiemtra") || lowerKey.includes("ngÆ°á»i kiá»m") || lowerKey.includes("nguoi kiem tra");
+      const isNeedsPurchase = normKey.includes("canmuabanquyen") || lowerKey.includes("cáº§n mua") || lowerKey.includes("can mua");
+      const isCost = normKey.includes("uoctinhchiphi") || lowerKey.includes("chi phÃ­") || lowerKey.includes("chi phi") || lowerKey.includes("chiphi");
+      const isNeedsCheckAgain = normKey.includes("cankiemtralai") || lowerKey.includes("cáº§n kiá»m") || lowerKey.includes("can kiem tra");
+      const isNotes = normKey.includes("ghichu") || lowerKey.includes("ghi chÃº") || lowerKey.includes("ghi chu");
+
+      if (isHostname) {
         result["Tên máy (Hostname)"] = val;
         result["Hostname"] = val;
-      } else if (normKey.includes("loaithietbi")) {
+      } else if (isDeviceType) {
         result["Loại thiết bị"] = val;
-      } else if (normKey.includes("nguoisudung") || normKey === "username") {
+      } else if (isUser) {
         result["Người sử dụng"] = val;
-      } else if (normKey.includes("phongban")) {
+      } else if (isDept) {
         result["Phòng ban"] = val;
-      } else if (normKey.includes("hedieuhanh") || normKey === "windows" || normKey === "window") {
+      } else if (isOS) {
         result["Hệ điều hành (Windows)"] = val;
-      } else if (normKey.includes("phienbanwindows") || normKey === "windowsbuild") {
+      } else if (isWinVersion) {
         result["Phiên bản Windows"] = val;
-      } else if (normKey.includes("trangthaibanquyenwindows")) {
+      } else if (isWinStatus) {
         result["Trạng thái bản quyền Windows"] = val;
-      } else if (normKey.includes("productkeywindows")) {
+      } else if (isWinKey) {
         result["Product Key Windows (nếu có)"] = val;
-      } else if (normKey.includes("officedacai")) {
+      } else if (isOfficeInstalled) {
         result["Office đã cài"] = val;
-      } else if (normKey.includes("phienbanoffice") || normKey === "officeversionname") {
+      } else if (isOfficeVersion) {
         result["Phiên bản Office"] = val;
-      } else if (normKey.includes("trangthaibanquyenoffice")) {
+      } else if (isOfficeStatus) {
         result["Trạng thái bản quyền Office"] = val;
-      } else if (normKey.includes("productkeyoffice")) {
+      } else if (isOfficeKey) {
         result["Product Key Office (nếu có)"] = val;
-      } else if (normKey.includes("ngaykiemtra")) {
+      } else if (isCheckDate) {
         result["Ngày kiểm tra"] = val;
-      } else if (normKey.includes("nguoikiemtra")) {
+      } else if (isChecker) {
         result["Người kiểm tra"] = val;
-      } else if (normKey.includes("canmuabanquyen")) {
+      } else if (isNeedsPurchase) {
         result["Cần mua bản quyền?"] = val;
-      } else if (normKey.includes("uoctinhchiphi")) {
+      } else if (isCost) {
         result["Ước tính chi phí (VNĐ)"] = val;
-      } else if (normKey.includes("cankiemtralai")) {
+      } else if (isNeedsCheckAgain) {
         result["Cần kiểm tra lại?"] = val;
-      } else if (normKey.includes("ghichu")) {
+      } else if (isNotes) {
         result["Ghi chú"] = val;
         result["Ghi chu"] = val;
       } else {
