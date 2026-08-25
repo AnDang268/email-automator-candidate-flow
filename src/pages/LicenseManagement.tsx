@@ -84,6 +84,9 @@ import {
   ChevronsUpDown,
   ShieldAlert,
   ExternalLink,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
@@ -189,6 +192,17 @@ export default function LicenseManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [deptFilter, setDeptFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false);
+  
+  // State sắp xếp bảng
+  const [mainSort, setMainSort] = useState<{ key: keyof LicenseRecord | null; order: "asc" | "desc" }>({
+    key: null,
+    order: "asc",
+  });
+  const [auditSort, setAuditSort] = useState<{ key: keyof LicenseRecord | null; order: "asc" | "desc" }>({
+    key: null,
+    order: "asc",
+  });
   
   // Phân trang
   const [currentPage, setCurrentPage] = useState(1);
@@ -462,6 +476,17 @@ export default function LicenseManagement() {
     return Array.from(map.values());
   }, [data, employees]);
 
+  const matchingEmployeesForSearch = useMemo(() => {
+    if (!searchTerm) return searchableEmployees.slice(0, 8);
+    const lowerSearch = searchTerm.toLowerCase();
+    return searchableEmployees
+      .filter((emp) => 
+        emp.user.toLowerCase().includes(lowerSearch) || 
+        (emp.department || "").toLowerCase().includes(lowerSearch)
+      )
+      .slice(0, 8);
+  }, [searchableEmployees, searchTerm]);
+
   // Cấu hình đơn giá bản quyền
   const [winPrice, setWinPrice] = useState<number>(() => {
     const stored = localStorage.getItem("license-win-price");
@@ -692,11 +717,79 @@ export default function LicenseManagement() {
     });
   }, [data, searchTerm, deptFilter, statusFilter, employees]);
 
+  const handleMainSort = (key: keyof LicenseRecord) => {
+    setMainSort((prev) => {
+      if (prev.key === key) {
+        return { key, order: prev.order === "asc" ? "desc" : "asc" };
+      }
+      return { key, order: "asc" };
+    });
+  };
+
+  const handleAuditSort = (key: keyof LicenseRecord) => {
+    setAuditSort((prev) => {
+      if (prev.key === key) {
+        return { key, order: prev.order === "asc" ? "desc" : "asc" };
+      }
+      return { key, order: "asc" };
+    });
+  };
+
+  const renderSortIcon = (key: keyof LicenseRecord, currentSort: { key: keyof LicenseRecord | null; order: "asc" | "desc" }) => {
+    if (currentSort.key !== key) {
+      return <ArrowUpDown className="w-3 h-3 text-slate-400 opacity-40 group-hover:opacity-100 transition-opacity ml-1.5 shrink-0" />;
+    }
+    return currentSort.order === "asc" ? (
+      <ArrowUp className="w-3 h-3 text-slate-900 ml-1.5 shrink-0 font-semibold" />
+    ) : (
+      <ArrowDown className="w-3 h-3 text-slate-900 ml-1.5 shrink-0 font-semibold" />
+    );
+  };
+
+  const sortedFilteredData = useMemo(() => {
+    if (!mainSort.key) return filteredData;
+    return [...filteredData].sort((a, b) => {
+      let aVal = a[mainSort.key!];
+      let bVal = b[mainSort.key!];
+      if (aVal === undefined || aVal === null) aVal = "";
+      if (bVal === undefined || bVal === null) bVal = "";
+
+      if (typeof aVal === "number" && typeof bVal === "number") {
+        return mainSort.order === "asc" ? aVal - bVal : bVal - aVal;
+      }
+
+      return mainSort.order === "asc"
+        ? String(aVal).localeCompare(String(bVal), "vi", { numeric: true, sensitivity: "base" })
+        : String(bVal).localeCompare(String(aVal), "vi", { numeric: true, sensitivity: "base" });
+    });
+  }, [filteredData, mainSort]);
+
+  const sortedAuditData = useMemo(() => {
+    const checkedRecords = data.filter(
+      (r) => !r.user.startsWith("(Ví dụ)") && r.winStatus !== "Chưa kiểm tra"
+    );
+    if (!auditSort.key) return checkedRecords;
+    return [...checkedRecords].sort((a, b) => {
+      let aVal = a[auditSort.key!];
+      let bVal = b[auditSort.key!];
+      if (aVal === undefined || aVal === null) aVal = "";
+      if (bVal === undefined || bVal === null) bVal = "";
+
+      if (typeof aVal === "number" && typeof bVal === "number") {
+        return auditSort.order === "asc" ? aVal - bVal : bVal - aVal;
+      }
+
+      return auditSort.order === "asc"
+        ? String(aVal).localeCompare(String(bVal), "vi", { numeric: true, sensitivity: "base" })
+        : String(bVal).localeCompare(String(aVal), "vi", { numeric: true, sensitivity: "base" });
+    });
+  }, [data, auditSort]);
+
   // Phân trang
   const paginatedData = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize;
-    return filteredData.slice(startIndex, startIndex + pageSize);
-  }, [filteredData, currentPage]);
+    return sortedFilteredData.slice(startIndex, startIndex + pageSize);
+  }, [sortedFilteredData, currentPage]);
 
   const totalPages = Math.ceil(filteredData.length / pageSize);
 
@@ -2277,15 +2370,54 @@ export default function LicenseManagement() {
             <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               {/* Left group - Search & Filters on a single row without wrapping */}
               <div className="flex items-center gap-2 w-full lg:w-auto overflow-x-auto no-scrollbar">
-                <div className="relative w-[200px] shrink-0">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                  <Input
-                    placeholder="Tìm nhân viên, máy..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="!pl-8 text-xs h-8 bg-white w-full"
-                  />
-                </div>
+                <Popover open={isSearchDropdownOpen} onOpenChange={setIsSearchDropdownOpen}>
+                  <PopoverTrigger asChild>
+                    <div className="relative w-[320px] lg:w-[380px] shrink-0">
+                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                      <Input
+                        placeholder="Tìm nhân viên, máy..."
+                        value={searchTerm}
+                        onChange={(e) => {
+                          setSearchTerm(e.target.value);
+                          if (!isSearchDropdownOpen) setIsSearchDropdownOpen(true);
+                        }}
+                        onFocus={() => setIsSearchDropdownOpen(true)}
+                        className="!pl-8 text-xs h-8 bg-white w-full border-slate-200"
+                      />
+                    </div>
+                  </PopoverTrigger>
+                  <PopoverContent 
+                    className="w-[var(--radix-popover-trigger-width)] p-0" 
+                    align="start"
+                    onOpenAutoFocus={(e) => e.preventDefault()}
+                    style={{ fontFamily: "var(--theme-font-family, inherit)" }}
+                  >
+                    <div className="max-h-60 overflow-y-auto py-1">
+                      {matchingEmployeesForSearch.length === 0 ? (
+                        <div className="text-[11px] p-2 text-slate-500 text-center">Không tìm thấy nhân viên.</div>
+                      ) : (
+                        matchingEmployeesForSearch.map((emp) => (
+                          <div
+                            key={emp.user}
+                            className="px-3 py-1.5 text-xs hover:bg-slate-50 cursor-pointer flex justify-between items-center transition-colors border-b border-slate-100/50 last:border-0"
+                            onClick={() => {
+                              setSearchTerm(emp.user);
+                              setIsSearchDropdownOpen(false);
+                            }}
+                          >
+                            <div>
+                              <span className="font-semibold text-slate-800">{emp.user}</span>
+                              <span className="text-[10px] text-slate-400 ml-1.5">({emp.department || "Chưa phân phòng"})</span>
+                            </div>
+                            {emp.hostname && (
+                              <span className="text-[10px] text-blue-600 font-medium font-mono">Máy: {emp.hostname}</span>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </PopoverContent>
+                </Popover>
 
                 <Select value={deptFilter} onValueChange={setDeptFilter}>
                   <SelectTrigger className="w-[130px] text-xs h-8 bg-white shrink-0">
@@ -2443,28 +2575,64 @@ export default function LicenseManagement() {
                       STT
                       <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'stt')} />
                     </TableHead>
-                    <TableHead style={{ width: mainColWidths.employee }} className="font-bold text-slate-700 text-xs relative select-none">
-                      Người sử dụng / Phòng
+                    <TableHead style={{ width: mainColWidths.employee }} className="p-0 font-bold text-slate-700 text-xs relative select-none">
+                      <div 
+                        className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                        onClick={() => handleMainSort('user')}
+                      >
+                        <span>Người sử dụng / Phòng</span>
+                        {renderSortIcon('user', mainSort)}
+                      </div>
                       <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'employee')} />
                     </TableHead>
-                    <TableHead style={{ width: mainColWidths.device }} className="font-bold text-slate-700 text-xs relative select-none">
-                      Máy & Thiết bị
+                    <TableHead style={{ width: mainColWidths.device }} className="p-0 font-bold text-slate-700 text-xs relative select-none">
+                      <div 
+                        className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                        onClick={() => handleMainSort('hostname')}
+                      >
+                        <span>Máy & Thiết bị</span>
+                        {renderSortIcon('hostname', mainSort)}
+                      </div>
                       <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'device')} />
                     </TableHead>
-                    <TableHead style={{ width: mainColWidths.windows }} className="font-bold text-slate-700 text-xs relative select-none">
-                      Windows OS & Trạng thái
+                    <TableHead style={{ width: mainColWidths.windows }} className="p-0 font-bold text-slate-700 text-xs relative select-none">
+                      <div 
+                        className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                        onClick={() => handleMainSort('windows')}
+                      >
+                        <span>Windows OS & Trạng thái</span>
+                        {renderSortIcon('windows', mainSort)}
+                      </div>
                       <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'windows')} />
                     </TableHead>
-                    <TableHead style={{ width: mainColWidths.office }} className="font-bold text-slate-700 text-xs relative select-none">
-                      Office & Trạng thái
+                    <TableHead style={{ width: mainColWidths.office }} className="p-0 font-bold text-slate-700 text-xs relative select-none">
+                      <div 
+                        className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                        onClick={() => handleMainSort('officeStatus')}
+                      >
+                        <span>Office & Trạng thái</span>
+                        {renderSortIcon('officeStatus', mainSort)}
+                      </div>
                       <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'office')} />
                     </TableHead>
-                    <TableHead style={{ width: mainColWidths.cost }} className="font-bold text-slate-700 text-xs relative select-none">
-                      Chi phí mua
+                    <TableHead style={{ width: mainColWidths.cost }} className="p-0 font-bold text-slate-700 text-xs relative select-none">
+                      <div 
+                        className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                        onClick={() => handleMainSort('estimatedCost')}
+                      >
+                        <span>Chi phí mua</span>
+                        {renderSortIcon('estimatedCost', mainSort)}
+                      </div>
                       <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'cost')} />
                     </TableHead>
-                    <TableHead style={{ width: mainColWidths.date }} className="font-bold text-slate-700 text-xs relative select-none">
-                      Ngày kiểm
+                    <TableHead style={{ width: mainColWidths.date }} className="p-0 font-bold text-slate-700 text-xs relative select-none">
+                      <div 
+                        className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                        onClick={() => handleMainSort('checkDate')}
+                      >
+                        <span>Ngày kiểm</span>
+                        {renderSortIcon('checkDate', mainSort)}
+                      </div>
                       <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'date')} />
                     </TableHead>
                     <TableHead style={{ width: mainColWidths.actions }} className="text-center font-bold text-slate-700 text-xs relative select-none">
@@ -2648,34 +2816,7 @@ export default function LicenseManagement() {
                                         setData(prev => {
                                           const targetIdx = prev.indexOf(row);
                                           if (targetIdx === -1) return prev;
-                                          
-                                          // Nếu dòng phụ (stt === null) -> Xóa hẳn khỏi danh sách
-                                          // Nếu dòng chính (stt !== null) -> Reset thông tin máy về trống để giữ lại nhân viên gốc
-                                          if (row.stt === null) {
-                                            return prev.filter((_, idx) => idx !== targetIdx);
-                                          } else {
-                                            const updated = [...prev];
-                                            updated[targetIdx] = {
-                                              ...updated[targetIdx],
-                                              hostname: "",
-                                              deviceType: "",
-                                              windows: "",
-                                              winVersion: "",
-                                              winStatus: "Chưa kiểm tra",
-                                              winKey: "",
-                                              officeInstalled: "",
-                                              officeVersion: "",
-                                              officeStatus: "Chưa kiểm tra",
-                                              officeKey: "",
-                                              checkDate: "",
-                                              checker: "",
-                                              needsPurchase: "",
-                                              estimatedCost: 0,
-                                              notes: "",
-                                              ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
-                                            };
-                                            return updated;
-                                          }
+                                          return prev.filter((_, idx) => idx !== targetIdx);
                                         });
                                         toast({ title: "Đã xóa dòng khỏi danh sách!" });
                                       }
@@ -2982,49 +3123,87 @@ export default function LicenseManagement() {
                         STT
                         <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'stt')} />
                       </TableHead>
-                      <TableHead style={{ width: auditColWidths.employee }} className="font-bold text-slate-700 relative select-none">
-                        Nhân viên & Phòng ban
+                      <TableHead style={{ width: auditColWidths.employee }} className="p-0 font-bold text-slate-700 relative select-none">
+                        <div 
+                          className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                          onClick={() => handleAuditSort('user')}
+                        >
+                          <span>Nhân viên & Phòng ban</span>
+                          {renderSortIcon('user', auditSort)}
+                        </div>
                         <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'employee')} />
                       </TableHead>
-                      <TableHead style={{ width: auditColWidths.device }} className="font-bold text-slate-700 relative select-none">
-                        Tên máy & Thiết bị
+                      <TableHead style={{ width: auditColWidths.device }} className="p-0 font-bold text-slate-700 relative select-none">
+                        <div 
+                          className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                          onClick={() => handleAuditSort('hostname')}
+                        >
+                          <span>Tên máy & Thiết bị</span>
+                          {renderSortIcon('hostname', auditSort)}
+                        </div>
                         <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'device')} />
                       </TableHead>
-                      <TableHead style={{ width: auditColWidths.windows }} className="font-bold text-slate-700 relative select-none">
-                        Windows & Kênh
+                      <TableHead style={{ width: auditColWidths.windows }} className="p-0 font-bold text-slate-700 relative select-none">
+                        <div 
+                          className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                          onClick={() => handleAuditSort('windows')}
+                        >
+                          <span>Windows & Kênh</span>
+                          {renderSortIcon('windows', auditSort)}
+                        </div>
                         <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'windows')} />
                       </TableHead>
-                      <TableHead style={{ width: auditColWidths.office }} className="font-bold text-slate-700 relative select-none">
-                        Office & Kênh
+                      <TableHead style={{ width: auditColWidths.office }} className="p-0 font-bold text-slate-700 relative select-none">
+                        <div 
+                          className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                          onClick={() => handleAuditSort('officeStatus')}
+                        >
+                          <span>Office & Kênh</span>
+                          {renderSortIcon('officeStatus', auditSort)}
+                        </div>
                         <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'office')} />
                       </TableHead>
-                      <TableHead style={{ width: auditColWidths.evidence }} className="font-bold text-slate-700 relative select-none">
-                        Bằng chứng vi phạm kỹ thuật
+                      <TableHead style={{ width: auditColWidths.evidence }} className="p-0 font-bold text-slate-700 relative select-none">
+                        <div 
+                          className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                          onClick={() => handleAuditSort('crackTools')}
+                        >
+                          <span>Bằng chứng vi phạm kỹ thuật</span>
+                          {renderSortIcon('crackTools', auditSort)}
+                        </div>
                         <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'evidence')} />
                       </TableHead>
-                      <TableHead style={{ width: auditColWidths.recommendation }} className="font-bold text-slate-700 relative select-none">
-                        Đánh giá & Khuyến nghị IT
+                      <TableHead style={{ width: auditColWidths.recommendation }} className="p-0 font-bold text-slate-700 relative select-none">
+                        <div 
+                          className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                          onClick={() => handleAuditSort('reinstallVerification')}
+                        >
+                          <span>Đánh giá & Khuyến nghị IT</span>
+                          {renderSortIcon('reinstallVerification', auditSort)}
+                        </div>
                         <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'recommendation')} />
                       </TableHead>
-                      <TableHead style={{ width: auditColWidths.cost }} className="font-bold text-slate-700 text-right relative select-none">
-                        Chi phí đề xuất
+                      <TableHead style={{ width: auditColWidths.cost }} className="p-0 font-bold text-slate-700 relative select-none">
+                        <div 
+                          className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                          onClick={() => handleAuditSort('estimatedCost')}
+                        >
+                          <span>Chi phí đề xuất</span>
+                          {renderSortIcon('estimatedCost', auditSort)}
+                        </div>
                         <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleAuditColResize(e, 'cost')} />
                       </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {(() => {
-                      const checkedRecords = data.filter(
-                        (r) => !r.user.startsWith("(Ví dụ)") && r.winStatus !== "Chưa kiểm tra"
-                      );
-
-                      const totalAuditPages = Math.ceil(checkedRecords.length / auditPageSize);
-                      const paginatedAuditData = checkedRecords.slice(
+                      const totalAuditPages = Math.ceil(sortedAuditData.length / auditPageSize);
+                      const paginatedAuditData = sortedAuditData.slice(
                         (auditPage - 1) * auditPageSize,
                         auditPage * auditPageSize
                       );
 
-                      if (checkedRecords.length === 0) {
+                      if (sortedAuditData.length === 0) {
                         return (
                           <TableRow>
                             <TableCell colSpan={8} className="text-center py-8 text-xs text-slate-400">
