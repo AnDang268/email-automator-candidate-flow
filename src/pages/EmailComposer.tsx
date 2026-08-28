@@ -50,19 +50,34 @@ interface SendingLog {
 
 // Helper to safely convert raw newlines to <br> outside HTML tags
 const convertNewlinesToBr = (html: string): string => {
+  // Normalize all line breaks to \n first to handle Windows (\r\n) and Mac (\r) line endings
+  const normalized = html.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  
   let result = "";
   let inTag = false;
-  for (let i = 0; i < html.length; i++) {
-    const char = html[i];
+  for (let i = 0; i < normalized.length; i++) {
+    const char = normalized[i];
+    
+    // Check if it's the start of a valid HTML tag to prevent treating literal '<' as tag start
     if (char === "<") {
-      inTag = true;
+      const lookahead = normalized.slice(i, i + 10);
+      const isTag = /^<\/?([a-zA-Z1-6]+|!DOCTYPE)/i.test(lookahead);
+      if (isTag) {
+        inTag = true;
+      }
     }
-    if (char === "\n" && !inTag) {
-      result += "<br>";
+    
+    if (char === "\n") {
+      if (!inTag) {
+        result += "<br>";
+      } else {
+        result += " "; // Keep HTML tags valid by replacing newline with space
+      }
     } else {
       result += char;
     }
-    if (char === ">") {
+    
+    if (char === ">" && inTag) {
       inTag = false;
     }
   }
@@ -321,13 +336,22 @@ export default function EmailComposer() {
       formattedHtml = `${fontHeader}<div style="font-family: ${fontFamilyStyle}; font-size: 14px; line-height: 1.6; color: #000000;">${processedBody}</div>`;
     }
 
+    console.log("📤 [EmailComposer] Sending prepared HTML:", {
+      originalLength: emailBody.length,
+      formattedLength: formattedHtml.length,
+      hasFontHeader: !!fontHeader,
+      fontFamilyStyle,
+      isFullHtml,
+      formattedHtml
+    });
+
     // Start sending workflow
     setIsSending(true);
     setCurrentSendingIndex(0);
     const initialLogs: SendingLog[] = finalRecipients.map(email => ({
       email,
       status: "sending",
-      message: "Đang chờ gửi..."
+      message: "Đang tự động chuẩn hóa định dạng & chuẩn bị gửi..."
     }));
     setSendingLogs(initialLogs);
 
