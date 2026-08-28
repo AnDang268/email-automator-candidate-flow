@@ -74,20 +74,58 @@ export class RealSMTPService {
         }),
       });
 
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
+      const contentType = response.headers.get("content-type");
+      
+      if (response.ok) {
+        if (contentType && contentType.includes("application/json")) {
+          const data = await response.json();
+          if (data.success) {
+            return {
+              success: true,
+              message: `✅ Email sent successfully to ${payload.to}!`,
+              messageId: data.messageId,
+            };
+          } else {
+            return {
+              success: false,
+              message: data.message || "Failed to send email",
+            };
+          }
+        }
+        
+        // Fallback for non-JSON successful response
+        const text = await response.text().catch(() => "");
         return {
           success: false,
-          message: data?.message || "Failed to send email via Nodemailer API",
+          message: text || "Failed to send email (Invalid response format)",
+        };
+      } else {
+        // HTTP error (500, 504 Gateway Timeout, etc.)
+        let errMsg = `HTTP Error ${response.status}`;
+        
+        if (contentType && contentType.includes("application/json")) {
+          try {
+            const errJson = await response.json();
+            errMsg = errJson.message || errMsg;
+          } catch (e) {}
+        } else {
+          try {
+            const errText = await response.text();
+            if (errText && errText.trim().length > 0 && errText.length < 500) {
+              errMsg = errText.trim();
+            } else if (response.status === 504) {
+              errMsg = "Lỗi quá hạn phản hồi (504 Gateway Timeout). Vercel Hobby chỉ cho phép xử lý tối đa 10 giây. Hãy thử gửi lại hoặc giảm bớt dung lượng file đính kèm.";
+            } else {
+              errMsg = `Lỗi hệ thống phía máy chủ (HTTP ${response.status}).`;
+            }
+          } catch (e) {}
+        }
+        
+        return {
+          success: false,
+          message: errMsg,
         };
       }
-
-      return {
-        success: true,
-        message: `✅ Email sent successfully to ${payload.to}!`,
-        messageId: data.messageId,
-      };
     } catch (error) {
       return {
         success: false,
