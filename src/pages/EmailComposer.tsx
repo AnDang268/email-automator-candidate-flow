@@ -307,8 +307,7 @@ export default function EmailComposer() {
 
     // Format the HTML content to look beautiful with system theme typography styling
     const printTheme = getPrintTheme();
-    const isMontserrat = printTheme.fontFamily.toLowerCase().includes("montserrat");
-    const fontHeader = isMontserrat ? printTheme.fontLink : "";
+    const fontHeader = printTheme.fontLink || "";
     const fontFamilyStyle = printTheme.fontFamily;
 
     const isFullHtml = /<!DOCTYPE html|<html|<body/i.test(emailBody);

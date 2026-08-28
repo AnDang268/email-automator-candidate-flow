@@ -28,27 +28,59 @@ export const getActiveFontFamily = (): string => {
 
 export const getPrintTheme = (fontFamily?: string): PrintTheme => {
   const font = fontFamily || getActiveFontFamily();
-  const isMontserrat = font.toLowerCase().includes("montserrat");
+  const fontNormalized = font.toLowerCase();
 
-  if (isMontserrat) {
+  const sansSizes = {
+    title: "11pt",
+    subtitle: "10pt",
+    body: "9.5pt",
+    tableHeader: "9pt",
+    tableCell: "8.5pt",
+    footer: "8.5pt",
+    small: "8pt",
+  };
+
+  if (fontNormalized.includes("plus jakarta sans")) {
+    return {
+      fontFamily: "'Plus Jakarta Sans', sans-serif",
+      fontLink: `<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">`,
+      sizes: sansSizes,
+    };
+  } else if (fontNormalized.includes("inter")) {
+    return {
+      fontFamily: "'Inter', sans-serif",
+      fontLink: `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">`,
+      sizes: sansSizes,
+    };
+  } else if (fontNormalized.includes("outfit")) {
+    return {
+      fontFamily: "'Outfit', sans-serif",
+      fontLink: `<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">`,
+      sizes: sansSizes,
+    };
+  } else if (fontNormalized.includes("roboto")) {
+    return {
+      fontFamily: "'Roboto', sans-serif",
+      fontLink: `<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">`,
+      sizes: sansSizes,
+    };
+  } else if (fontNormalized.includes("system ui") || fontNormalized.includes("system-ui")) {
+    return {
+      fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      fontLink: "",
+      sizes: sansSizes,
+    };
+  } else if (fontNormalized.includes("montserrat")) {
     return {
       fontFamily: "'Montserrat', sans-serif",
       fontLink: `<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">`,
-      sizes: {
-        title: "11pt",
-        subtitle: "10pt",
-        body: "9.5pt",
-        tableHeader: "9pt",
-        tableCell: "8.5pt",
-        footer: "8.5pt",
-        small: "8pt",
-      },
+      sizes: sansSizes,
     };
   } else {
     // Times New Roman (mặc định gốc)
     return {
       fontFamily: "'Times New Roman', Times, serif",
-      fontLink: "", // Đã có sẵn trên hầu hết các máy
+      fontLink: "",
       sizes: {
         title: "13pt",
         subtitle: "12pt",
