@@ -13,33 +13,28 @@ envContent.split("\n").forEach((line) => {
     if (value.startsWith('"') && value.endsWith('"')) {
       value = value.slice(1, -1);
     }
-    env[key] = value;
+    env[key] = value.trim();
   }
 });
 
 const supabaseUrl = env.VITE_SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+const supabaseServiceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.VITE_SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
 async function test() {
-  // Check profiles count
-  const { count: profilesCount, error: profilesError } = await supabase
-    .from("profiles")
-    .select("*", { count: "exact", head: true });
-  console.log("Profiles count:", profilesCount, "Error:", profilesError);
-
-  // Check employees count
-  const { count: employeesCount, error: employeesError } = await supabase
-    .from("employees")
-    .select("*", { count: "exact", head: true });
-  console.log("Employees count:", employeesCount, "Error:", employeesError);
-
-  // Check user_resources count
-  const { count: resourcesCount, error: resourcesError } = await supabase
+  const { data: resources, error } = await supabase
     .from("user_resources")
-    .select("*", { count: "exact", head: true });
-  console.log("User resources count:", resourcesCount, "Error:", resourcesError);
+    .select("id, resource_name, status, expiry_date, budget_item_id")
+    .not("expiry_date", "is", null);
+  
+  console.log("\n--- EXPIRED/EXPIRING RESOURCES ---");
+  const today = new Date();
+  resources.forEach((r, idx) => {
+    const expDate = new Date(r.expiry_date);
+    const diffDays = Math.ceil((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    console.log(`${idx + 1}. [${r.status}] Name: "${r.resource_name}" | Expiry: ${r.expiry_date} (${diffDays} days left) | Budget Item ID: ${r.budget_item_id}`);
+  });
 }
 
 test();

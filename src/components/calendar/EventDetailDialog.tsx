@@ -370,9 +370,10 @@ export default function EventDetailDialog({
           {event.description && (
             <div>
               <h4 className="font-medium mb-2">Mô tả</h4>
-              <p className="text-muted-foreground whitespace-pre-wrap">
-                {event.description}
-              </p>
+              <div
+                className="text-muted-foreground whitespace-pre-wrap prose prose-sm max-w-none"
+                dangerouslySetInnerHTML={{ __html: event.description }}
+              />
             </div>
           )}
 

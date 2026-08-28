@@ -61,6 +61,11 @@ import {
 import { CalendarEventService } from "@/services/calendarEventService";
 import { useToast } from "@/hooks/use-toast";
 
+const stripHtml = (html: string) => {
+  if (!html) return "";
+  return html.replace(/<[^>]*>/g, "");
+};
+
 type FilterType = "all" | "upcoming" | "past";
 
 interface EventsListProps {
@@ -523,7 +528,7 @@ export default function EventsList({
                           </div>
                           {event.description && (
                             <div className="text-sm text-muted-foreground line-clamp-1">
-                              {event.description}
+                              {stripHtml(event.description)}
                             </div>
                           )}
                         </div>

@@ -685,24 +685,24 @@ $officeKeyDisplay = if ($officePartialKey) {"*****-*****-*****-*****-$officePart
 # --- Tao dong du lieu theo dung thu tu 18 cot bang Add-Member (giu thu tu tuyet doi) ---
 $importRow = New-Object PSObject
 $importRow | Add-Member NoteProperty "STT" ""
-$importRow | Add-Member NoteProperty "Tên máy (Hostname)" $hostname
-$importRow | Add-Member NoteProperty "Loại thiết bị" $(if($isSelfBuiltPC){"$deviceType (Tự lắp ráp)"}else{$deviceType})
-$importRow | Add-Member NoteProperty "Người sử dụng" $nguoiSuDung
-$importRow | Add-Member NoteProperty "Phòng ban" ""
-$importRow | Add-Member NoteProperty "Hệ điều hành (Windows)" $winCaption
-$importRow | Add-Member NoteProperty "Phiên bản Windows" $winVersionDisplay
-$importRow | Add-Member NoteProperty "Trạng thái bản quyền Windows" $winVerdict
-$importRow | Add-Member NoteProperty "Product Key Windows (nếu có)" $winKeyDisplay
-$importRow | Add-Member NoteProperty "Office đã cài" $(if($osppPath){"Co"}else{"Khong"})
-$importRow | Add-Member NoteProperty "Phiên bản Office" $officeVersionName
-$importRow | Add-Member NoteProperty "Trạng thái bản quyền Office" $officeVerdict
-$importRow | Add-Member NoteProperty "Product Key Office (nếu có)" $officeKeyDisplay
-$importRow | Add-Member NoteProperty "Ngày kiểm tra" $today
-$importRow | Add-Member NoteProperty "Người kiểm tra" $env:USERNAME
-$importRow | Add-Member NoteProperty "Cần mua bản quyền?" $canMua
-$importRow | Add-Member NoteProperty "Ước tính chi phí (VNĐ)" $chiPhi
-$importRow | Add-Member NoteProperty "Cần kiểm tra lại?" $canKiemTraLai
-$importRow | Add-Member NoteProperty "Ghi chú" $ghiChu
+$importRow | Add-Member NoteProperty "Ten may (Hostname)" $hostname
+$importRow | Add-Member NoteProperty "Loai thiet bi" $(if($isSelfBuiltPC){"$deviceType (Tự lắp ráp)"}else{$deviceType})
+$importRow | Add-Member NoteProperty "Nguoi su dung" $nguoiSuDung
+$importRow | Add-Member NoteProperty "Phong ban" ""
+$importRow | Add-Member NoteProperty "He dieu hanh (Windows)" $winCaption
+$importRow | Add-Member NoteProperty "Phien ban Windows" $winVersionDisplay
+$importRow | Add-Member NoteProperty "Trang thai ban quyen Windows" $winVerdict
+$importRow | Add-Member NoteProperty "Product Key Windows (neu co)" $winKeyDisplay
+$importRow | Add-Member NoteProperty "Office da cai" $(if($osppPath){"Co"}else{"Khong"})
+$importRow | Add-Member NoteProperty "Phien ban Office" $officeVersionName
+$importRow | Add-Member NoteProperty "Trang thai ban quyen Office" $officeVerdict
+$importRow | Add-Member NoteProperty "Product Key Office (neu co)" $officeKeyDisplay
+$importRow | Add-Member NoteProperty "Ngay kiem tra" $today
+$importRow | Add-Member NoteProperty "Nguoi kiem tra" $env:USERNAME
+$importRow | Add-Member NoteProperty "Can mua ban quyen?" $canMua
+$importRow | Add-Member NoteProperty "Uoc tinh chi phi (VND)" $chiPhi
+$importRow | Add-Member NoteProperty "Can kiem tra lai?" $canKiemTraLai
+$importRow | Add-Member NoteProperty "Ghi chu" $ghiChu
 
 $importCsvPath = Join-Path $scriptDir "KetQua_BanQuyen_$hostname`_$today.csv"
 $importRow | Export-Csv -Path $importCsvPath -NoTypeInformation -Encoding UTF8

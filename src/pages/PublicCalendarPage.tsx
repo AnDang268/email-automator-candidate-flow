@@ -1046,9 +1046,10 @@ export default function PublicCalendarPage() {
                   <h4 className="font-bold text-[11px] text-slate-700 uppercase tracking-wider">
                     Mô tả cuộc gặp
                   </h4>
-                  <p className="text-slate-600 text-xs leading-relaxed bg-slate-50/60 p-4 rounded-xl border border-slate-200/60 font-normal whitespace-pre-wrap">
-                    {selectedEvent.description}
-                  </p>
+                  <div
+                    className="text-slate-600 text-xs leading-relaxed bg-slate-50/60 p-4 rounded-xl border border-slate-200/60 font-normal whitespace-pre-wrap prose prose-sm max-w-none"
+                    dangerouslySetInnerHTML={{ __html: selectedEvent.description }}
+                  />
                 </div>
               )}
 

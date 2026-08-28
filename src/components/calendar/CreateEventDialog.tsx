@@ -4,7 +4,7 @@
  * Dialog for creating and editing calendar events
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/RichTextEditor";
 import {
   Select,
   SelectContent,
@@ -164,6 +165,7 @@ export default function CreateEventDialog({
   });
   const [newRoomLoading, setNewRoomLoading] = useState(false);
   const [emailsSentStatus, setEmailsSentStatus] = useState<"NONE" | "PENDING" | "SENT" | "FAILED">("NONE");
+  const isInitializedRef = useRef(false);
 
   // Form state
   const [formData, setFormData] = useState<Partial<CalendarEvent>>({
@@ -187,61 +189,78 @@ export default function CreateEventDialog({
 
   // Initialize form with initial event data
   useEffect(() => {
-    if (initialEvent && open) {
-      setFormData({
-        ...formData,
-        ...initialEvent,
-      });
+    if (open) {
+      if (!isInitializedRef.current) {
+        setFormData({
+          title: initialEvent?.title || "",
+          description: initialEvent?.description || "",
+          event_type: initialEvent?.event_type || "meeting",
+          start_date: initialEvent?.start_date || getLocalDateString(),
+          start_time: initialEvent?.start_time || "09:00",
+          end_date: initialEvent?.end_date || getLocalDateString(),
+          end_time: initialEvent?.end_time || "10:00",
+          all_day: initialEvent?.all_day || false,
+          location: initialEvent?.location || "",
+          meeting_link: initialEvent?.meeting_link || "",
+          meeting_room_id: initialEvent?.meeting_room_id || undefined,
+        });
 
-      // Restore selectedRecipients and externalGuests from attendees
-      if (initialEvent.attendees && initialEvent.attendees.length > 0) {
-        const emailsList: string[] = [];
-        const guestsList: string[] = [];
-        
-        initialEvent.attendees.forEach((a: any) => {
-          const email = typeof a === "string" ? a : a?.email;
-          const name = typeof a === "string" ? "" : a?.name;
+        // Restore selectedRecipients and externalGuests from attendees
+        if (initialEvent?.attendees && initialEvent.attendees.length > 0) {
+          const emailsList: string[] = [];
+          const guestsList: string[] = [];
           
-          if (email) {
-            if (employeeEmails.has(email.toLowerCase())) {
-              emailsList.push(email);
-            } else {
-              // External guest with email
-              if (name && name !== email.split("@")[0]) {
-                guestsList.push(`${name} <${email}>`);
+          initialEvent.attendees.forEach((a: any) => {
+            const email = typeof a === "string" ? a : a?.email;
+            const name = typeof a === "string" ? "" : a?.name;
+            
+            if (email) {
+              if (employeeEmails.has(email.toLowerCase())) {
+                emailsList.push(email);
               } else {
-                guestsList.push(email);
+                // External guest with email
+                if (name && name !== email.split("@")[0]) {
+                  guestsList.push(`${name} <${email}>`);
+                } else {
+                  guestsList.push(email);
+                }
               }
+            } else if (name) {
+              // Text-only guest (no email)
+              guestsList.push(name);
             }
-          } else if (name) {
-            // Text-only guest (no email)
-            guestsList.push(name);
-          }
-        });
-        
-        setSelectedRecipients(emailsList);
-        setExternalGuests(guestsList.join(", "));
-      } else {
-        setSelectedRecipients([]);
-        setExternalGuests("");
-      }
-      setNotificationType("NONE");
+          });
+          
+          setSelectedRecipients(emailsList);
+          setExternalGuests(guestsList.join(", "));
+        } else {
+          setSelectedRecipients([]);
+          setExternalGuests("");
+        }
+        setNotificationType("NONE");
 
-      // Query notifications status for this event
-      supabase
-        .from("notification_queue")
-        .select("status")
-        .eq("entity_id", initialEvent.id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .then(({ data, error }) => {
-          if (!error && data && data.length > 0) {
-            setEmailsSentStatus(data[0].status as any);
-          } else {
-            setEmailsSentStatus("NONE");
-          }
-        });
-    } else if (!open) {
+        // Query notifications status for this event
+        if (initialEvent?.id) {
+          supabase
+            .from("notification_queue")
+            .select("status")
+            .eq("entity_id", initialEvent.id)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .then(({ data, error }) => {
+              if (!error && data && data.length > 0) {
+                setEmailsSentStatus(data[0].status as any);
+              } else {
+                setEmailsSentStatus("NONE");
+              }
+            });
+        } else {
+          setEmailsSentStatus("NONE");
+        }
+        isInitializedRef.current = true;
+      }
+    } else {
+      isInitializedRef.current = false;
       // Reset form when dialog closes
       setFormData({
         title: "",
@@ -261,7 +280,7 @@ export default function CreateEventDialog({
       setNotificationType("NONE");
       setEmailsSentStatus("NONE");
     }
-  }, [initialEvent, open, employeeEmails]);
+  }, [open, initialEvent, employeeEmails]);
 
   const loadData = async () => {
     try {
@@ -438,21 +457,7 @@ export default function CreateEventDialog({
         return;
       }
 
-      // Validate date is not in the past
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const startDate = new Date(formData.start_date || "");
-      startDate.setHours(0, 0, 0, 0);
 
-      if (startDate < today) {
-        toast({
-          title: "Lỗi",
-          description: "Không thể tạo hoặc sửa sự kiện về ngày trong quá khứ",
-          variant: "destructive",
-        });
-        setLoading(false);
-        return;
-      }
 
       // Check for time conflicts
       if (checkTimeConflict(formData)) {
@@ -678,7 +683,6 @@ export default function CreateEventDialog({
                         onChange={(e) =>
                           setFormData({ ...formData, start_date: e.target.value })
                         }
-                        min={new Date().toISOString().split("T")[0]}
                         required
                         className="text-xs h-9"
                       />
@@ -707,10 +711,7 @@ export default function CreateEventDialog({
                         onChange={(e) =>
                           setFormData({ ...formData, end_date: e.target.value })
                         }
-                        min={
-                          formData.start_date ||
-                          new Date().toISOString().split("T")[0]
-                        }
+                        min={formData.start_date}
                         required
                         className="text-xs h-9"
                       />
@@ -818,15 +819,12 @@ export default function CreateEventDialog({
                   {/* Description */}
                   <div className="space-y-2">
                     <Label htmlFor="description">Mô tả</Label>
-                    <Textarea
-                      id="description"
-                      value={formData.description}
-                      onChange={(e) =>
-                        setFormData({ ...formData, description: e.target.value })
+                    <RichTextEditor
+                      content={formData.description || ""}
+                      onChange={(html) =>
+                        setFormData({ ...formData, description: html })
                       }
-                      placeholder="Nội dung chi tiết của sự kiện..."
-                      className="min-h-[96px] text-sm"
-                      rows={3}
+                      minHeight="120px"
                     />
                   </div>
                 </div>

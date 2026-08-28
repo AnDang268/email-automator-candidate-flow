@@ -47,6 +47,38 @@ interface SendingLog {
   message: string;
 }
 
+// Helper to safely convert raw newlines to <br> outside HTML tags
+const convertNewlinesToBr = (html: string): string => {
+  let result = "";
+  let inTag = false;
+  for (let i = 0; i < html.length; i++) {
+    const char = html[i];
+    if (char === "<") {
+      inTag = true;
+    }
+    if (char === "\n" && !inTag) {
+      result += "<br>";
+    } else {
+      result += char;
+    }
+    if (char === ">") {
+      inTag = false;
+    }
+  }
+  return result;
+};
+
+// Helper to convert HTML to plaintext preserving line breaks
+const htmlToPlaintext = (html: string): string => {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/p>/gi, "\n\n")
+    .replace(/<\/div>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .trim();
+};
+
 export default function EmailComposer() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -148,40 +180,26 @@ export default function EmailComposer() {
     localStorage.setItem("email_composer_draft", JSON.stringify(draft));
     toast({
       title: "Đã lưu bản nháp",
-      description: "Nội dung thư hiện tại đã được lưu vào bộ nhớ tạm thành công."
+      description: "Nội dung thư đã được lưu trữ làm bản nháp."
     });
   };
 
   const handleDeleteDraft = () => {
-    if (window.confirm("Bạn có chắc chắn muốn xóa bản nháp hiện tại và đặt lại toàn bộ biểu mẫu?")) {
-      localStorage.removeItem("email_composer_draft");
-      setSubject("");
-      setRichTextContent("");
-      setRawHtmlContent("");
-      setRecipientInput("");
-      setSelectedRecipients([]);
-      setAttachedFiles([]);
-      toast({
-        title: "Đã xóa bản nháp",
-        description: "Toàn bộ biểu mẫu đã được đặt lại về trạng thái trống."
-      });
-    }
+    localStorage.removeItem("email_composer_draft");
+    setSubject("");
+    setRichTextContent("");
+    setRawHtmlContent("");
+    setRecipientInput("");
+    setSelectedRecipients([]);
+    setAttachedFiles([]);
+    toast({
+      title: "Đã xóa bản nháp",
+      description: "Nội dung soạn thảo đã được xóa sạch."
+    });
   };
 
   const handleCancel = () => {
-    const isDirty = subject.trim() !== "" || 
-                    (editorMode === "richtext" ? richTextContent.trim() !== "" : rawHtmlContent.trim() !== "") ||
-                    recipientInput.trim() !== "" || 
-                    selectedRecipients.length > 0 ||
-                    attachedFiles.length > 0;
-                    
-    if (isDirty) {
-      if (window.confirm("Bạn có thay đổi chưa gửi. Bạn có chắc chắn muốn hủy bỏ và quay lại?")) {
-        navigate(-1);
-      }
-    } else {
-      navigate(-1);
-    }
+    navigate(-1);
   };
 
   // Convert File to Base64 string (raw base64, without data:image/png;base64, prefix)
@@ -240,7 +258,8 @@ export default function EmailComposer() {
 
   // Validate email address regex
   const isValidEmail = (email: string) => {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return regex.test(email);
   };
 
   // Clean and parse all recipient emails
@@ -285,6 +304,18 @@ export default function EmailComposer() {
       return;
     }
 
+    // Format the HTML content to look beautiful with default Arial 14px styling
+    const isFullHtml = /<!DOCTYPE html|<html|<body/i.test(emailBody);
+    let formattedHtml = emailBody;
+    
+    if (!isFullHtml) {
+      let processedBody = emailBody;
+      if (editorMode === "html") {
+        processedBody = convertNewlinesToBr(emailBody);
+      }
+      formattedHtml = `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000;">${processedBody}</div>`;
+    }
+
     // Start sending workflow
     setIsSending(true);
     setCurrentSendingIndex(0);
@@ -311,8 +342,8 @@ export default function EmailComposer() {
         const result = await UnifiedEmailService.sendEmail({
           to: email,
           subject: subject,
-          htmlContent: emailBody,
-          textContent: emailBody.replace(/<[^>]*>/g, ""), // simple html strip
+          htmlContent: formattedHtml,
+          textContent: htmlToPlaintext(formattedHtml),
           senderEmail: selectedSenderEmail,
           attachments: formattedAttachments.length > 0 ? formattedAttachments : undefined,
           templateCode: "CUSTOM_BROADCAST"
@@ -426,7 +457,12 @@ export default function EmailComposer() {
                   <div className="flex bg-slate-100 p-0.5 rounded-lg border text-xs">
                     <button
                       type="button"
-                      onClick={() => setEditorMode("richtext")}
+                      onClick={() => {
+                        if (editorMode === "html" && rawHtmlContent) {
+                          setRichTextContent(rawHtmlContent);
+                        }
+                        setEditorMode("richtext");
+                      }}
                       className={`px-3 py-1 rounded-md font-medium transition-all ${
                         editorMode === "richtext" 
                           ? "bg-white text-slate-900 shadow-sm" 
@@ -438,7 +474,12 @@ export default function EmailComposer() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setEditorMode("html")}
+                      onClick={() => {
+                        if (editorMode === "richtext" && richTextContent) {
+                          setRawHtmlContent(richTextContent);
+                        }
+                        setEditorMode("html");
+                      }}
                       className={`px-3 py-1 rounded-md font-medium transition-all flex items-center space-x-1 ${
                         editorMode === "html" 
                           ? "bg-white text-slate-900 shadow-sm" 

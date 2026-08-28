@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Search, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -175,26 +175,27 @@ export function EmployeeSelectionDialog({
           )}
         </div>
 
-        <div className="flex-1 min-h-[300px] border rounded-md overflow-hidden flex flex-col overflow-x-auto">
-          <div className="min-w-[800px] flex flex-col h-full">
-            {/* Header Row */}
-            <div className="bg-muted/50 p-3 grid grid-cols-[50px_1.5fr_1.2fr_150px_100px] gap-2 items-center border-b text-sm font-bold sticky top-0 z-10">
-              <div className="flex justify-center">
-                <Checkbox
-                  checked={
-                    checkedIds.size > 0 &&
-                    checkedIds.size === filteredEmployees.length
-                  }
-                  onCheckedChange={handleToggleAll}
-                />
+        <div className="flex-1 min-h-[300px] border rounded-md overflow-hidden flex flex-col">
+          <ScrollArea className="flex-1 w-full">
+            <div className="min-w-[850px] flex flex-col">
+              {/* Header Row */}
+              <div className="bg-muted/50 p-3 grid grid-cols-[60px_50px_1.5fr_1.2fr_150px_100px] gap-2 items-center border-b text-sm font-bold sticky top-0 z-10">
+                <div className="text-center">STT</div>
+                <div className="flex justify-center">
+                  <Checkbox
+                    checked={
+                      checkedIds.size > 0 &&
+                      checkedIds.size === filteredEmployees.length
+                    }
+                    onCheckedChange={handleToggleAll}
+                  />
+                </div>
+                <div className="">Nhân viên</div>
+                <div className="">Email</div>
+                <div className="">Phòng ban</div>
+                <div className="">Trạng thái</div>
               </div>
-              <div className="">Nhân viên</div>
-              <div className="">Email</div>
-              <div className="">Phòng ban</div>
-              <div className="">Trạng thái</div>
-            </div>
 
-            <ScrollArea className="flex-1">
               {loading ? (
                 <div className="flex justify-center items-center h-[200px]">
                   <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -205,12 +206,15 @@ export function EmployeeSelectionDialog({
                 </div>
               ) : (
                 <div className="divide-y">
-                  {filteredEmployees.map((emp) => (
+                  {filteredEmployees.map((emp, idx) => (
                     <div
                       key={emp.id}
-                      className="grid grid-cols-[50px_1.5fr_1.2fr_150px_100px] gap-2 items-center p-2 hover:bg-muted/30 cursor-pointer transition-colors border-b last:border-0"
+                      className="grid grid-cols-[60px_50px_1.5fr_1.2fr_150px_100px] gap-2 items-center p-2 hover:bg-muted/30 cursor-pointer transition-colors border-b last:border-0"
                       onClick={() => handleToggle(emp.id)}
                     >
+                      <div className="text-center text-sm text-muted-foreground">
+                        {idx + 1}
+                      </div>
                       <div
                         className="flex justify-center"
                         onClick={(e) => e.stopPropagation()}
@@ -248,8 +252,9 @@ export function EmployeeSelectionDialog({
                   ))}
                 </div>
               )}
-            </ScrollArea>
-          </div>
+            </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </div>
 
         <div className="flex items-center justify-between mt-4">

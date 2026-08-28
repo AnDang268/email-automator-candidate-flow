@@ -601,8 +601,8 @@ export default function CalendarPage() {
               editingEvent ||
               (selectedDate
                 ? {
-                    start_date: selectedDate.toISOString().split("T")[0],
-                    end_date: selectedDate.toISOString().split("T")[0],
+                    start_date: formatDateLocal(selectedDate),
+                    end_date: formatDateLocal(selectedDate),
                     start_time: selectedTime || "09:00",
                     end_time: selectedTime
                       ? (() => {
