@@ -359,6 +359,7 @@ export default function EmailComposer() {
     const formattedAttachments = attachedFiles.map(file => ({
       filename: file.filename,
       content: file.content,
+      encoding: "base64",
       contentType: file.contentType
     }));
 

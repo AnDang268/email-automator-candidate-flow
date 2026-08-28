@@ -1085,6 +1085,7 @@ export class InterviewSchedulingService {
         const icsAttachment = {
           filename: `invite-${schedule.id}.ics`,
           content: icsBase64,
+          encoding: "base64",
           contentType: "text/calendar; charset=utf-8; method=REQUEST",
         };
 
