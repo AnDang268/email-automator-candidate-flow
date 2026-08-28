@@ -421,7 +421,7 @@ export default function EmailComposer() {
   const failedCount = sendingLogs.filter(l => l.status === "failed").length;
 
   return (
-    <div className="container mx-auto p-4 max-w-6xl space-y-6">
+    <div className="container mx-auto p-4 max-w-6xl space-y-6 bod-report-theme-root">
       <div className="flex items-center space-x-2">
         <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="text-muted-foreground">
           <ChevronLeft className="h-4 w-4 mr-1" />
