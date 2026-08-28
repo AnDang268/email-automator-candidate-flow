@@ -175,7 +175,7 @@ export function EmployeeSelectionDialog({
           )}
         </div>
 
-        <div className="flex-1 min-h-[300px] border rounded-md overflow-hidden flex flex-col">
+        <div className="flex-1 min-h-[300px] max-h-[50vh] border rounded-md overflow-hidden flex flex-col">
           <ScrollArea className="flex-1 w-full">
             <div className="min-w-[850px] flex flex-col">
               {/* Header Row */}
