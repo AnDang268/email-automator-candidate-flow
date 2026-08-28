@@ -18,7 +18,8 @@ import { RichTextEditor } from "@/components/RichTextEditor";
 import { EmployeeSelectionDialog } from "@/components/calendar/EmployeeSelectionDialog";
 import { EmailConfigService } from "@/services/emailConfigService";
 import { UnifiedEmailService } from "@/services/unifiedEmailService";
-import { 
+import { getPrintTheme } from "@/utils/printTheme";
+import {
   Mail, 
   Send, 
   FileText, 
@@ -304,7 +305,12 @@ export default function EmailComposer() {
       return;
     }
 
-    // Format the HTML content to look beautiful with default Arial 14px styling
+    // Format the HTML content to look beautiful with system theme typography styling
+    const printTheme = getPrintTheme();
+    const isMontserrat = printTheme.fontFamily.toLowerCase().includes("montserrat");
+    const fontHeader = isMontserrat ? printTheme.fontLink : "";
+    const fontFamilyStyle = printTheme.fontFamily;
+
     const isFullHtml = /<!DOCTYPE html|<html|<body/i.test(emailBody);
     let formattedHtml = emailBody;
     
@@ -313,7 +319,7 @@ export default function EmailComposer() {
       if (editorMode === "html") {
         processedBody = convertNewlinesToBr(emailBody);
       }
-      formattedHtml = `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000;">${processedBody}</div>`;
+      formattedHtml = `${fontHeader}<div style="font-family: ${fontFamilyStyle}; font-size: 14px; line-height: 1.6; color: #000000;">${processedBody}</div>`;
     }
 
     // Start sending workflow
