@@ -83,6 +83,19 @@ export interface AuditSummaryStats {
 }
 
 /**
+ * Chuẩn hóa chuỗi text: loại bỏ dấu tiếng Việt, chuyển chữ thường, trim khoảng trắng
+ */
+export const normalizeStatusText = (str: string | undefined | null): string => {
+  if (!str) return "";
+  return str
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .trim();
+};
+
+/**
  * Phân tích chi tiết 1 bản ghi kiểm tra bản quyền
  */
 export const analyzeLicenseRecord = (
@@ -95,24 +108,28 @@ export const analyzeLicenseRecord = (
   const useSharedOffice = config.useSharedOffice ?? true;
   const officeSharedUsersCount = config.officeSharedUsersCount ?? 6;
 
-  const winUpper = (record.winStatus || "").toUpperCase();
-  const officeUpper = (record.officeStatus || "").toUpperCase();
-  const winChannelUpper = (record.windowsChannel || "").toUpperCase();
-  const officeChannelUpper = (record.officeChannel || "").toUpperCase();
-  const notesUpper = (record.notes || "").toUpperCase();
-  const reinstallUpper = (record.reinstallVerification || "").toUpperCase();
+  const winNorm = normalizeStatusText(record.winStatus);
+  const officeNorm = normalizeStatusText(record.officeStatus);
+  const winChannelNorm = normalizeStatusText(record.windowsChannel);
+  const officeChannelNorm = normalizeStatusText(record.officeChannel);
+  const notesNorm = normalizeStatusText(record.notes);
+  const reinstallNorm = normalizeStatusText(record.reinstallVerification);
+  const officeInstNorm = normalizeStatusText(record.officeInstalled);
   const oemFirmware = (record.oemKeyInFirmware || "").trim();
+  const oemFirmwareNorm = normalizeStatusText(oemFirmware);
 
   // Kiểm tra đã được kiểm định hay chưa
   const isChecked = Boolean(
     !record.user.startsWith("(Ví dụ)") &&
     record.winStatus &&
-    record.winStatus !== "Chưa kiểm tra" &&
+    winNorm !== "chua kiem tra" &&
+    winNorm !== "" &&
     record.checkDate &&
     record.checkDate.trim() !== ""
   );
 
   if (!isChecked) {
+    const notInstalled = officeInstNorm === "khong" || officeNorm.includes("khong cai");
     return {
       ...record,
       isChecked: false,
@@ -127,7 +144,7 @@ export const analyzeLicenseRecord = (
       isOfficeGenuine: false,
       isOfficeCrack: false,
       isOfficeUnlicensed: false,
-      isOfficeNotInstalled: record.officeInstalled === "Không" || record.officeStatus === "KHONG CAI OFFICE",
+      isOfficeNotInstalled: notInstalled,
       isOfficeManual: false,
       officeClassification: "Chưa kiểm tra",
       technicalEvidences: [],
@@ -148,16 +165,21 @@ export const analyzeLicenseRecord = (
   if (record.suspiciousTasks && record.suspiciousTasks.trim()) {
     technicalEvidences.push(`Scheduled task KMS tự gia hạn: ${record.suspiciousTasks}`);
   }
-  if (winChannelUpper.includes("KMS") || winChannelUpper.includes("VOLUME")) {
+  if (winChannelNorm.includes("kms") || winChannelNorm.includes("volume")) {
     technicalEvidences.push(`Kênh Windows là ${record.windowsChannel} (Dấu hiệu KMS lậu/Doanh nghiệp không cấp phép)`);
   }
-  if (officeChannelUpper.includes("KMS") || officeChannelUpper.includes("VOLUME")) {
+  if (officeChannelNorm.includes("kms") || officeChannelNorm.includes("volume")) {
     technicalEvidences.push(`Kênh Office là ${record.officeChannel} (Dấu hiệu KMS lậu)`);
   }
-  if (notesUpper.includes("KMS.03K.ORG") || notesUpper.includes("KMS.DIGIBOY.IR") || notesUpper.includes("KMS.LUNS.HOST") || notesUpper.includes("KMS SERVER")) {
+  if (
+    notesNorm.includes("kms.03k.org") ||
+    notesNorm.includes("kms.digiboy.ir") ||
+    notesNorm.includes("kms.luns.host") ||
+    notesNorm.includes("kms server")
+  ) {
     technicalEvidences.push("Kết nối KMS Server công khai qua Internet để duy trì active lậu");
   }
-  if (record.officeStatus === "CHUA KICH HOAT" && record.officeKey === "TF8CP") {
+  if (officeNorm.includes("chua kich hoat") && (record.officeKey === "TF8CP" || record.officeKey?.includes("TF8CP"))) {
     technicalEvidences.push("Nghi vấn dùng crack DLL ẩn (Ohook Office 2024)");
   }
 
@@ -165,8 +187,8 @@ export const analyzeLicenseRecord = (
   // Có OEM key trong BIOS
   const hasValidOemInBios = Boolean(
     oemFirmware &&
-    !oemFirmware.toUpperCase().includes("KHONG") &&
-    !oemFirmware.toUpperCase().includes("NONE") &&
+    !oemFirmwareNorm.includes("khong") &&
+    !oemFirmwareNorm.includes("none") &&
     oemFirmware.length > 5
   );
 
@@ -174,41 +196,44 @@ export const analyzeLicenseRecord = (
   // Ví dụ máy có key OEM Home trong BIOS nhưng đang cài Pro crack qua KMS/HWID
   const isWinWrongEdition = Boolean(
     (hasValidOemInBios && (
-      winUpper.includes("CRACK") ||
-      winUpper.includes("VI PHAM") ||
-      winChannelUpper.includes("KMS") ||
-      reinstallUpper.includes("KHAC PHIEN BAN") ||
-      reinstallUpper.includes("KHONG KHOP") ||
-      reinstallUpper.includes("BAT THUONG")
+      winNorm.includes("crack") ||
+      winNorm.includes("vi pham") ||
+      winChannelNorm.includes("kms") ||
+      reinstallNorm.includes("khac phien ban") ||
+      reinstallNorm.includes("khong khop") ||
+      reinstallNorm.includes("bat thuong")
     )) ||
-    reinstallUpper.includes("KHAC PHIEN BAN") ||
-    reinstallUpper.includes("KHONG KHOP KENH") ||
-    (record.windows?.toUpperCase().includes("ENTERPRISE") && winChannelUpper.includes("KMS"))
+    reinstallNorm.includes("khac phien ban") ||
+    reinstallNorm.includes("khong khop kenh") ||
+    (record.windows?.toLowerCase().includes("enterprise") && winChannelNorm.includes("kms"))
   );
 
   const isWinCrack = !isWinWrongEdition && Boolean(
-    winUpper.includes("CRACK") ||
-    winUpper.includes("VI PHAM") ||
-    winChannelUpper.includes("KMS") ||
-    notesUpper.includes("CRACK") ||
-    notesUpper.includes("KMS")
+    winNorm.includes("crack") ||
+    winNorm.includes("vi pham") ||
+    winChannelNorm.includes("kms") ||
+    notesNorm.includes("crack") ||
+    notesNorm.includes("kms")
   );
 
-  const isWinUnlicensed = Boolean(
-    winUpper.includes("CHUA KICH HOAT") ||
-    winUpper.includes("UNLICENSED") ||
-    winUpper.includes("EXPIRED")
+  const isWinGenuine = !isWinWrongEdition && !isWinCrack && Boolean(
+    winNorm.includes("genuine") ||
+    winNorm.includes("chinh hang") ||
+    winNorm.includes("licensed")
   );
 
-  const isWinManual = Boolean(
-    winUpper.includes("CAN KIEM TRA") ||
-    winUpper.includes("NGHI VAN") ||
-    (winUpper.includes("RETAIL") && officeUpper.includes("CRACK") && (record.model || "").toLowerCase().includes("h410"))
+  const isWinManual = !isWinWrongEdition && !isWinCrack && !isWinGenuine && Boolean(
+    winNorm.includes("can kiem tra") ||
+    winNorm.includes("nghi van") ||
+    (winNorm.includes("retail") && officeNorm.includes("crack") && (record.model || "").toLowerCase().includes("h410"))
   );
 
-  const isWinGenuine = !isWinWrongEdition && !isWinCrack && !isWinUnlicensed && !isWinManual && Boolean(
-    winUpper.includes("GENUINE") ||
-    winUpper.includes("CHINH HANG")
+  const isWinUnlicensed = !isWinWrongEdition && !isWinCrack && !isWinGenuine && !isWinManual && Boolean(
+    winNorm.includes("chua kich hoat") ||
+    winNorm.includes("unlicensed") ||
+    winNorm.includes("expired") ||
+    winNorm.includes("grace") ||
+    Boolean(record.windows && record.windows.trim() !== "")
   );
 
   let winClassification: AnalyzedLicenseRecord["winClassification"] = "Chưa kiểm tra";
@@ -220,37 +245,48 @@ export const analyzeLicenseRecord = (
 
   // 2. Phân loại Office
   const isOfficeNotInstalled = Boolean(
-    record.officeInstalled === "Không" ||
-    record.officeInstalled === "Khong" ||
-    officeUpper === "KHONG CAI OFFICE" ||
-    officeUpper === "KHONG CAI"
+    officeInstNorm === "khong" ||
+    officeNorm === "khong cai office" ||
+    officeNorm === "khong cai" ||
+    officeNorm.includes("khong cai") ||
+    officeNorm.includes("khong co") ||
+    (!officeNorm && !record.officeVersion && officeInstNorm !== "co")
   );
 
   const isOfficeCrack = !isOfficeNotInstalled && Boolean(
-    officeUpper.includes("CRACK") ||
-    officeUpper.includes("VI PHAM") ||
-    officeChannelUpper.includes("KMS") ||
-    (record.officeStatus === "CHUA KICH HOAT" && record.officeKey === "TF8CP") ||
-    notesUpper.includes("OFFICE") && notesUpper.includes("KMS")
+    officeNorm.includes("crack") ||
+    officeNorm.includes("vi pham") ||
+    officeChannelNorm.includes("kms") ||
+    officeChannelNorm.includes("volume") ||
+    (officeNorm.includes("chua kich hoat") && (record.officeKey === "TF8CP" || record.officeKey?.includes("TF8CP"))) ||
+    (notesNorm.includes("office") && (notesNorm.includes("kms") || notesNorm.includes("crack")))
   );
 
-  const isOfficeUnlicensed = !isOfficeNotInstalled && !isOfficeCrack && Boolean(
-    officeUpper.includes("CHUA KICH HOAT") ||
-    officeUpper.includes("UNLICENSED") ||
-    officeUpper.includes("EXPIRED")
+  const isOfficeGenuine = !isOfficeNotInstalled && !isOfficeCrack && Boolean(
+    officeNorm.includes("genuine") ||
+    officeNorm.includes("chinh hang") ||
+    officeNorm.includes("licensed") ||
+    officeChannelNorm === "subscription" ||
+    officeNorm.includes("m365") ||
+    officeNorm.includes("microsoft 365")
   );
 
-  const isOfficeManual = !isOfficeNotInstalled && !isOfficeCrack && !isOfficeUnlicensed && Boolean(
-    officeUpper.includes("CAN KIEM TRA") ||
-    officeUpper.includes("NGHI VAN")
+  const isOfficeManual = !isOfficeNotInstalled && !isOfficeCrack && !isOfficeGenuine && Boolean(
+    officeNorm.includes("can kiem tra") ||
+    officeNorm.includes("nghi van")
   );
 
-  const isOfficeGenuine = !isOfficeNotInstalled && !isOfficeCrack && !isOfficeUnlicensed && !isOfficeManual && Boolean(
-    officeUpper.includes("GENUINE") ||
-    officeUpper.includes("CHINH HANG") ||
-    officeChannelUpper === "SUBSCRIPTION" ||
-    officeUpper.includes("M365") ||
-    officeUpper.includes("MICROSOFT 365")
+  // Nếu máy cài Office (officeInstalled là 'Co' hoặc có tên phiên bản Office) mà không Genuine/Crack/Manual -> Phân loại vào Chưa kích hoạt
+  const isOfficeUnlicensed = !isOfficeNotInstalled && !isOfficeCrack && !isOfficeGenuine && !isOfficeManual && Boolean(
+    officeNorm.includes("chua kich hoat") ||
+    officeNorm.includes("unlicensed") ||
+    officeNorm.includes("expired") ||
+    officeNorm.includes("grace") ||
+    officeNorm.includes("trial") ||
+    officeNorm.includes("het han") ||
+    officeNorm.includes("chua active") ||
+    officeInstNorm === "co" ||
+    Boolean(record.officeVersion && record.officeVersion.trim() !== "")
   );
 
   let officeClassification: AnalyzedLicenseRecord["officeClassification"] = "Chưa kiểm tra";

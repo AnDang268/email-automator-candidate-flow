@@ -96,6 +96,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   calculateAuditStats,
   analyzeLicenseRecord,
+  normalizeStatusText,
 } from "@/utils/licenseAuditEngine";
 import { exportLicenseAuditExcel } from "@/utils/licenseReportExcel";
 import { LicenseAuditReportModal } from "@/components/license/LicenseAuditReportModal";
@@ -134,12 +135,13 @@ export default function LicenseManagement() {
       const isBoardMfg = m.includes("gigabyte") || m.includes("msi") || m.includes("micro-star") || m.includes("asrock") || m.includes("biostar") || m.includes("ecs") || m.includes("asus");
       const isSelfAssembled = invalidSn.includes(sn) || (isBoardMfg && record.deviceType === "PC");
 
-      const winUpper = (record.winStatus || "").toUpperCase();
-      const officeUpper = (record.officeStatus || "").toUpperCase();
+      const winNorm = normalizeStatusText(record.winStatus);
+      const officeNorm = normalizeStatusText(record.officeStatus);
+      const officeChanNorm = normalizeStatusText(record.officeChannel);
       
-      const isWinGenuine = winUpper.includes("CHINH HANG") || winUpper.includes("GENUINE");
+      const isWinGenuine = winNorm.includes("chinh hang") || winNorm.includes("genuine");
       const isWinRetail = record.winKey?.toUpperCase().includes("3V66T") || record.winKey?.toUpperCase().includes("RETAIL") || record.windowsChannel?.toUpperCase() === "RETAIL";
-      const isOfficeCrack = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM");
+      const isOfficeCrack = officeNorm.includes("crack") || officeNorm.includes("vi pham") || officeChanNorm.includes("kms");
 
       let updatedWinStatus = record.winStatus;
       let updatedNotes = record.notes || "";
@@ -679,24 +681,18 @@ export default function LicenseManagement() {
       
       let matchStatus = true;
       if (statusFilter !== "all") {
-        const winLower = (item.winStatus || "").toLowerCase();
-        const officeLower = (item.officeStatus || "").toLowerCase();
+        const winNorm = normalizeStatusText(item.winStatus);
+        const officeNorm = normalizeStatusText(item.officeStatus);
+        const officeInstNorm = normalizeStatusText(item.officeInstalled);
 
-        // Hàm loại bỏ dấu tiếng Việt để so sánh chính xác tuyệt đối
-        const normalize = (str: string) => {
-          return str
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .replace(/đ/g, "d");
-        };
-
-        const winNorm = normalize(winLower);
-        const officeNorm = normalize(officeLower);
+        const isOfficeInstalled = officeInstNorm === "co" || Boolean(item.officeVersion && item.officeVersion.trim() !== "");
+        const isOfficeGenuine = officeNorm.includes("genuine") || officeNorm.includes("chinh hang") || officeNorm.includes("licensed") || officeNorm.includes("m365");
+        const isOfficeNonCompliant = isOfficeInstalled && !isOfficeGenuine;
 
         if (statusFilter === "genuine") {
           matchStatus =
-            (winNorm.includes("genuine") || winNorm.includes("chinh hang")) &&
-            (officeNorm.includes("genuine") || officeNorm.includes("chinh hang") || officeNorm.includes("khong cai office"));
+            (winNorm.includes("genuine") || winNorm.includes("chinh hang") || winNorm.includes("licensed")) &&
+            (isOfficeGenuine || officeNorm.includes("khong cai") || officeInstNorm === "khong");
         } else if (statusFilter === "crack") {
           matchStatus =
             winNorm.includes("crack") || winNorm.includes("vi pham") ||
@@ -706,23 +702,24 @@ export default function LicenseManagement() {
             winNorm.includes("chua kich hoat") ||
             officeNorm.includes("chua kich hoat") ||
             winNorm.includes("unlicensed") ||
-            officeNorm.includes("unlicensed");
+            officeNorm.includes("unlicensed") ||
+            (isOfficeInstalled && !officeNorm.includes("crack") && !officeNorm.includes("vi pham") && !isOfficeGenuine);
         } else if (statusFilter === "need-purchase") {
           matchStatus =
             winNorm.includes("crack") || winNorm.includes("vi pham") || winNorm.includes("chua kich hoat") || winNorm.includes("can kiem tra") ||
-            officeNorm.includes("crack") || officeNorm.includes("vi pham") || officeNorm.includes("chua kich hoat") || officeNorm.includes("can kiem tra");
+            officeNorm.includes("crack") || officeNorm.includes("vi pham") || officeNorm.includes("chua kich hoat") || officeNorm.includes("can kiem tra") ||
+            isOfficeNonCompliant;
         } else if (statusFilter === "win-crack") {
           matchStatus =
             winNorm.includes("crack") || winNorm.includes("vi pham") || winNorm.includes("chua kich hoat") || winNorm.includes("can kiem tra");
         } else if (statusFilter === "office-crack") {
           matchStatus =
-            officeNorm.includes("crack") || officeNorm.includes("vi pham") || officeNorm.includes("chua kich hoat") || officeNorm.includes("can kiem tra");
+            officeNorm.includes("crack") || officeNorm.includes("vi pham") || officeNorm.includes("chua kich hoat") || officeNorm.includes("can kiem tra") ||
+            isOfficeNonCompliant;
         } else if (statusFilter === "checked") {
-          matchStatus = winNorm !== "" && !winNorm.includes("chua kiem tra");
+          matchStatus = winNorm !== "" && winNorm !== "chua kiem tra";
         } else if (statusFilter === "unchecked") {
-          matchStatus =
-            (winNorm === "" || winNorm.includes("chua kiem tra")) &&
-            (officeNorm === "" || officeNorm.includes("chua kiem tra"));
+          matchStatus = winNorm === "" || winNorm === "chua kiem tra";
         }
       }
 
@@ -838,9 +835,7 @@ export default function LicenseManagement() {
   // Thống kê số liệu
   const stats = useMemo(() => {
     const total = data.filter((r) => !r.user.startsWith("(Ví dụ)")).length;
-    const checked = data.filter(
-      (r) => !r.user.startsWith("(Ví dụ)") && r.winStatus !== "Chưa kiểm tra"
-    ).length;
+    let checked = 0;
     
     let winGenuine = 0;
     let winCrack = 0;
@@ -854,7 +849,6 @@ export default function LicenseManagement() {
     let officeManual = 0;
     let officeNotInstalled = 0;
 
-    let cost = 0;
     let purchaseDevicesCount = 0;
     
     // Bộ đếm chi tiết cho thiết bị cần mua bản quyền
@@ -873,76 +867,89 @@ export default function LicenseManagement() {
     let totalNeedOfficeUnlicensed = 0;
     let totalNeedOfficeManual = 0;
 
+    let oemReusableCount = 0;
+
     data.forEach((r) => {
       if (r.user.startsWith("(Ví dụ)")) return;
 
+      const analyzed = analyzeLicenseRecord(r, {
+        winPrice,
+        officePrice,
+        officeFamilyPrice,
+        useSharedOffice,
+        officeSharedUsersCount,
+      });
+
+      if (!analyzed.isChecked) {
+        winUnchecked++;
+        return;
+      }
+
+      checked++;
+
       // Windows
-      if (r.winStatus.includes("Genuine") || r.winStatus.includes("CHINH HANG")) {
+      if (analyzed.isWinGenuine) {
         winGenuine++;
-      } else if (r.winStatus.includes("CRACK") || r.winStatus.includes("VI PHAM")) {
+      } else if (analyzed.isWinCrack || analyzed.isWinWrongEdition) {
         winCrack++;
-      } else if (r.winStatus.includes("CHUA KICH HOAT")) {
+      } else if (analyzed.isWinUnlicensed) {
         winUnlicensed++;
-      } else if (r.winStatus.includes("CAN KIEM TRA")) {
+      } else if (analyzed.isWinManual) {
         winManual++;
       } else {
         winUnchecked++;
       }
 
       // Office
-      if (r.officeInstalled === "Không" || r.officeStatus === "KHONG CAI OFFICE") {
+      if (analyzed.isOfficeNotInstalled) {
         officeNotInstalled++;
-      } else if (r.officeStatus.includes("Genuine") || r.officeStatus.includes("CHINH HANG")) {
+      } else if (analyzed.isOfficeGenuine) {
         officeGenuine++;
-      } else if (r.officeStatus.includes("CRACK") || r.officeStatus.includes("VI PHAM")) {
+      } else if (analyzed.isOfficeCrack) {
         officeCrack++;
-      } else if (r.officeStatus.includes("CHUA KICH HOAT")) {
+      } else if (analyzed.isOfficeUnlicensed) {
         officeUnlicensed++;
-      } else if (r.officeStatus.includes("CAN KIEM TRA")) {
+      } else if (analyzed.isOfficeManual) {
         officeManual++;
       }
 
-      // Chi phí & Mua sắm (Tính động theo đơn giá cấu hình)
-      const winUpper = (r.winStatus || "").toUpperCase();
-      const officeUpper = (r.officeStatus || "").toUpperCase();
-      const needWin = winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA");
-      const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
+      if (analyzed.canReuseOemBios) {
+        oemReusableCount++;
+      }
 
-      const isWinCrack = winUpper.includes("CRACK") || winUpper.includes("VI PHAM");
-      const isWinUnlicensed = winUpper.includes("CHUA KICH HOAT");
-      const isWinManual = winUpper.includes("CAN KIEM TRA");
-
-      const isOfficeCrack = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM");
-      const isOfficeUnlicensed = officeUpper.includes("CHUA KICH HOAT");
-      const isOfficeManual = officeUpper.includes("CAN KIEM TRA");
+      // Phân tích nhu cầu trang bị Windows
+      const needWin = analyzed.isWinCrack || analyzed.isWinWrongEdition || analyzed.isWinUnlicensed || analyzed.isWinManual;
+      // Phân tích nhu cầu trang bị Office
+      const needOffice = analyzed.isOfficeCrack || analyzed.isOfficeUnlicensed || analyzed.isOfficeManual;
 
       if (needWin) {
         totalNeedWin++;
-        if (isWinCrack) totalNeedWinCrack++;
-        else if (isWinUnlicensed) totalNeedWinUnlicensed++;
-        else if (isWinManual) totalNeedWinManual++;
+        if (analyzed.isWinCrack || analyzed.isWinWrongEdition) totalNeedWinCrack++;
+        else if (analyzed.isWinUnlicensed) totalNeedWinUnlicensed++;
+        else if (analyzed.isWinManual) totalNeedWinManual++;
       }
 
       if (needOffice) {
         totalNeedOffice++;
-        if (isOfficeCrack) totalNeedOfficeCrack++;
-        else if (isOfficeUnlicensed) totalNeedOfficeUnlicensed++;
-        else if (isOfficeManual) totalNeedOfficeManual++;
+        if (analyzed.isOfficeCrack) totalNeedOfficeCrack++;
+        else if (analyzed.isOfficeUnlicensed) totalNeedOfficeUnlicensed++;
+        else if (analyzed.isOfficeManual) totalNeedOfficeManual++;
       }
 
       if (needWin || needOffice) {
         purchaseDevicesCount++;
-        if (isWinCrack || isOfficeCrack) {
+        if (analyzed.isWinCrack || analyzed.isWinWrongEdition || analyzed.isOfficeCrack) {
           purchaseCrackCount++;
-        } else if (isWinUnlicensed || isOfficeUnlicensed) {
+        } else if (analyzed.isWinUnlicensed || analyzed.isOfficeUnlicensed) {
           purchaseUnlicensedCount++;
-        } else if (isWinManual || isOfficeManual) {
+        } else if (analyzed.isWinManual || analyzed.isOfficeManual) {
           purchaseManualCount++;
         }
       }
     });
 
-    const winCost = totalNeedWin * winPrice;
+    const needBuyWinCount = Math.max(0, totalNeedWin - oemReusableCount);
+    const winCost = needBuyWinCount * winPrice;
     let officeCost = 0;
     if (useSharedOffice) {
       const familyPackages = Math.ceil(totalNeedOffice / officeSharedUsersCount);
@@ -950,7 +957,7 @@ export default function LicenseManagement() {
     } else {
       officeCost = totalNeedOffice * officePrice;
     }
-    cost = winCost + officeCost;
+    const cost = winCost + officeCost;
 
     return {
       total,
@@ -983,8 +990,8 @@ export default function LicenseManagement() {
 
   // Render Badge Trạng thái
   const renderLicenseBadge = (status: string) => {
-    const s = status.toUpperCase();
-    if (s.includes("GENUINE") || s.includes("CHINH HANG")) {
+    const s = normalizeStatusText(status);
+    if (s.includes("genuine") || s.includes("chinh hang") || s.includes("licensed")) {
       return (
         <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200/60 hover:bg-emerald-100 gap-1 text-[10px]" variant="outline">
           <CheckCircle2 className="w-3 h-3 text-emerald-600" />
@@ -992,7 +999,7 @@ export default function LicenseManagement() {
         </Badge>
       );
     }
-    if (s.includes("CRACK") || s.includes("VI PHAM")) {
+    if (s.includes("crack") || s.includes("vi pham")) {
       return (
         <Badge className="bg-red-50 text-red-700 border-red-200/60 hover:bg-red-100 gap-1 text-[10px]" variant="outline">
           <XCircle className="w-3 h-3 text-red-600" />
@@ -1000,7 +1007,7 @@ export default function LicenseManagement() {
         </Badge>
       );
     }
-    if (s.includes("CHUA KICH HOAT")) {
+    if (s.includes("chua kich hoat") || s.includes("unlicensed") || s.includes("expired") || s.includes("grace")) {
       return (
         <Badge className="bg-amber-50 text-amber-700 border-amber-200/60 hover:bg-amber-100 gap-1 text-[10px]" variant="outline">
           <AlertTriangle className="w-3 h-3 text-amber-600" />
@@ -1008,7 +1015,7 @@ export default function LicenseManagement() {
         </Badge>
       );
     }
-    if (s.includes("CAN KIEM TRA")) {
+    if (s.includes("can kiem tra") || s.includes("nghi van")) {
       return (
         <Badge className="bg-orange-50 text-orange-700 border-orange-200/60 hover:bg-orange-100 gap-1 text-[10px]" variant="outline">
           <Info className="w-3 h-3 text-orange-600" />
@@ -1016,7 +1023,7 @@ export default function LicenseManagement() {
         </Badge>
       );
     }
-    if (s.includes("KHONG CAI")) {
+    if (s.includes("khong cai") || s.includes("khong co")) {
       return (
         <Badge className="bg-slate-100 text-slate-400 border-none text-[10px] font-normal" variant="outline">
           Không cài Office
@@ -2410,7 +2417,7 @@ export default function LicenseManagement() {
                     <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Cần mua bản quyền</p>
                     <h3 className="text-2xl font-bold text-slate-900">{stats.purchaseDevicesCount} máy</h3>
                     <p className="text-[10px] text-slate-500 font-medium">
-                      Gồm: <span className="text-red-600 font-semibold">{stats.purchaseCrackCount} crack</span> • <span className="text-amber-600 font-semibold">{stats.purchaseUnlicensedCount} chưa active</span> • <span className="text-orange-600 font-semibold">{stats.purchaseManualCount} cần check</span>
+                      Gồm: <span className="text-red-600 font-semibold">{stats.purchaseCrackCount} có crack</span> • <span className="text-amber-600 font-semibold">{stats.purchaseUnlicensedCount} chưa active</span> • <span className="text-orange-600 font-semibold">{stats.purchaseManualCount} cần check</span>
                     </p>
                   </div>
                   <div className="bg-amber-50 p-2.5 rounded-lg border border-amber-100 shrink-0">
@@ -2445,10 +2452,10 @@ export default function LicenseManagement() {
               >
                 <CardContent className="p-4 flex items-center justify-between">
                   <div className="space-y-1">
-                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Windows Vi Phạm</p>
-                    <h3 className="text-2xl font-bold text-red-600">{stats.winCrack} máy</h3>
+                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Windows Chưa Đạt</p>
+                    <h3 className="text-2xl font-bold text-red-600">{stats.totalNeedWin} máy</h3>
                     <p className="text-[10px] text-slate-500 font-medium">
-                      Tổng cần mua: <span className="font-bold text-slate-700">{stats.totalNeedWin} máy</span> ({stats.totalNeedWinCrack} crack • {stats.totalNeedWinUnlicensed} chưa active • {stats.totalNeedWinManual} cần check)
+                      Gồm: <span className="text-red-600 font-semibold">{stats.totalNeedWinCrack} crack</span> • <span className="text-amber-600 font-semibold">{stats.totalNeedWinUnlicensed} chưa active</span> • <span className="text-orange-600 font-semibold">{stats.totalNeedWinManual} cần check</span>
                     </p>
                   </div>
                   <div className="bg-red-50 p-2.5 rounded-lg border border-red-100 shrink-0">
@@ -2463,10 +2470,10 @@ export default function LicenseManagement() {
               >
                 <CardContent className="p-4 flex items-center justify-between">
                   <div className="space-y-1">
-                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Office Vi Phạm</p>
-                    <h3 className="text-2xl font-bold text-red-600">{stats.officeCrack} máy</h3>
+                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Office Chưa Đạt</p>
+                    <h3 className="text-2xl font-bold text-red-600">{stats.totalNeedOffice} máy</h3>
                     <p className="text-[10px] text-slate-500 font-medium">
-                      Tổng cần mua: <span className="font-bold text-slate-700">{stats.totalNeedOffice} máy</span> ({stats.totalNeedOfficeCrack} crack • {stats.totalNeedOfficeUnlicensed} chưa active • {stats.totalNeedOfficeManual} cần check)
+                      Gồm: <span className="text-red-600 font-semibold">{stats.totalNeedOfficeCrack} crack</span> • <span className="text-amber-600 font-semibold">{stats.totalNeedOfficeUnlicensed} chưa active</span> • <span className="text-orange-600 font-semibold">{stats.totalNeedOfficeManual} cần check</span>
                     </p>
                   </div>
                   <div className="bg-red-50 p-2.5 rounded-lg border border-red-100 shrink-0">
@@ -2555,8 +2562,8 @@ export default function LicenseManagement() {
                     <SelectItem value="crack" className="text-xs">Vi phạm (Crack)</SelectItem>
                     <SelectItem value="unlicensed" className="text-xs">Chưa kích hoạt</SelectItem>
                     <SelectItem value="need-purchase" className="text-xs">Cần mua bản quyền</SelectItem>
-                    <SelectItem value="win-crack" className="text-xs">Windows vi phạm</SelectItem>
-                    <SelectItem value="office-crack" className="text-xs">Office vi phạm</SelectItem>
+                    <SelectItem value="win-crack" className="text-xs">Windows chưa đạt</SelectItem>
+                    <SelectItem value="office-crack" className="text-xs">Office chưa đạt</SelectItem>
                   </SelectContent>
                 </Select>
 
@@ -2806,22 +2813,23 @@ export default function LicenseManagement() {
                           </TableCell>
                           <TableCell className="text-xs">
                             {(() => {
-                              const winUpper = (row.winStatus || "").toUpperCase();
-                              const officeUpper = (row.officeStatus || "").toUpperCase();
-                              const needWin = winUpper.includes("CRACK") || winUpper.includes("VI PHAM") || winUpper.includes("CHUA KICH HOAT") || winUpper.includes("CAN KIEM TRA");
-                              const needOffice = officeUpper.includes("CRACK") || officeUpper.includes("VI PHAM") || officeUpper.includes("CHUA KICH HOAT") || officeUpper.includes("CAN KIEM TRA");
+                              const analyzed = analyzeLicenseRecord(row, {
+                                winPrice,
+                                officePrice,
+                                officeFamilyPrice,
+                                useSharedOffice,
+                                officeSharedUsersCount,
+                              });
                               
-                              const allocatedOfficePrice = useSharedOffice 
-                                ? (Math.ceil(stats.totalNeedOffice / officeSharedUsersCount) * officeFamilyPrice / (stats.totalNeedOffice || 1)) 
-                                : officePrice;
-                              const rowCost = (needWin ? winPrice : 0) + (needOffice ? allocatedOfficePrice : 0);
+                              const needWin = analyzed.isWinCrack || analyzed.isWinWrongEdition || analyzed.isWinUnlicensed || analyzed.isWinManual;
+                              const needOffice = analyzed.isOfficeCrack || analyzed.isOfficeUnlicensed || analyzed.isOfficeManual;
                               
                               if (needWin || needOffice) {
                                 return (
                                   <div>
                                     <span className="font-semibold text-red-600">Có mua</span>
                                     <p className="text-[10px] text-slate-500 mt-0.5">
-                                      {Math.round(rowCost).toLocaleString("vi-VN")} đ
+                                      {Math.round(analyzed.calculatedCost).toLocaleString("vi-VN")} đ
                                     </p>
                                   </div>
                                 );
