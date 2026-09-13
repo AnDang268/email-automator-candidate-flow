@@ -48,11 +48,24 @@ import {
   LayoutDashboard,
   ClipboardList,
   History,
+  ShieldAlert,
+  FileSpreadsheet,
+  Printer,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  Info,
+  DollarSign,
+  ExternalLink,
 } from "lucide-react";
 import { format } from "date-fns";
 import * as XLSX from "xlsx";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
+import { initialLicenseData, LicenseRecord } from "@/constants/licenseMockData";
+import { calculateAuditStats, analyzeLicenseRecord } from "@/utils/licenseAuditEngine";
+import { exportLicenseAuditExcel } from "@/utils/licenseReportExcel";
+import { LicenseAuditReportModal } from "@/components/license/LicenseAuditReportModal";
 
 // --- Types ---
 interface AssetData {
@@ -160,6 +173,20 @@ export default function ITSummaryReport({
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
   const { t, i18n } = useTranslation();
+
+  // License Audit state for BOD & ITO reporting
+  const [licenseData] = useState<LicenseRecord[]>(() => {
+    try {
+      const stored = localStorage.getItem("license-management-data");
+      return stored ? JSON.parse(stored) : initialLicenseData;
+    } catch {
+      return initialLicenseData;
+    }
+  });
+  const [isAuditReportModalOpen, setIsAuditReportModalOpen] = useState(false);
+  const licenseStats = useMemo(() => calculateAuditStats(licenseData), [licenseData]);
+  const licenseRows = useMemo(() => licenseData.map(analyzeLicenseRecord), [licenseData]);
+  const nonCompliantLicenseRows = useMemo(() => licenseRows.filter((r) => !r.isCompliant), [licenseRows]);
 
   const [themeConfig, setThemeConfig] = useState<any>(() => {
     try {
@@ -723,18 +750,43 @@ export default function ITSummaryReport({
                   variant="outline"
                   size="sm"
                   onClick={fetchData}
-                  className="header-action-button transition-all"
+                  className="header-action-button transition-all text-xs"
                 >
-                  <RefreshCw className="mr-2 h-4 w-4" /> {t("common.refresh")}
+                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> {t("common.refresh")}
                 </Button>
-                {activeTab !== "overview" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (activeTab === "license-audit") {
+                      setIsAuditReportModalOpen(true);
+                    } else {
+                      window.print();
+                    }
+                  }}
+                  className="header-action-button transition-all text-xs"
+                >
+                  <Printer className="mr-1.5 h-3.5 w-3.5 text-blue-600" />
+                  In Báo cáo
+                </Button>
+                {activeTab === "license-audit" ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => exportLicenseAuditExcel(licenseData)}
+                    className="header-action-button text-xs"
+                  >
+                    <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
+                    Excel (3 Sheet)
+                  </Button>
+                ) : activeTab !== "overview" && (
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => exportToExcel(activeTab as any)}
-                    className="header-action-button"
+                    className="header-action-button text-xs"
                   >
-                    <Download className="mr-2 h-4 w-4" /> Excel
+                    <Download className="mr-1.5 h-3.5 w-3.5" /> Excel
                   </Button>
                 )}
               </div>
@@ -782,6 +834,13 @@ export default function ITSummaryReport({
                 <ShoppingCart className="w-4 h-4" />{" "}
                 {t("reports.estimatedBudget")}
               </TabsTrigger>
+              <TabsTrigger
+                value="license-audit"
+                className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-semibold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
+              >
+                <ShieldAlert className="w-4 h-4 text-red-600" />
+                Kiểm định Bản quyền
+              </TabsTrigger>
             </TabsList>
 
             {hideHeader && (
@@ -790,18 +849,43 @@ export default function ITSummaryReport({
                   variant="outline"
                   size="sm"
                   onClick={fetchData}
-                  className="header-action-button transition-all"
+                  className="header-action-button transition-all text-xs"
                 >
-                  <RefreshCw className="mr-2 h-4 w-4" /> {t("common.refresh")}
+                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> {t("common.refresh")}
                 </Button>
-                {activeTab !== "overview" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (activeTab === "license-audit") {
+                      setIsAuditReportModalOpen(true);
+                    } else {
+                      window.print();
+                    }
+                  }}
+                  className="header-action-button transition-all text-xs"
+                >
+                  <Printer className="mr-1.5 h-3.5 w-3.5 text-blue-600" />
+                  In Báo cáo
+                </Button>
+                {activeTab === "license-audit" ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => exportLicenseAuditExcel(licenseData)}
+                    className="header-action-button text-xs"
+                  >
+                    <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
+                    Excel (3 Sheet)
+                  </Button>
+                ) : activeTab !== "overview" && (
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => exportToExcel(activeTab as any)}
-                    className="header-action-button"
+                    className="header-action-button text-xs"
                   >
-                    <Download className="mr-2 h-4 w-4" /> Excel
+                    <Download className="mr-1.5 h-3.5 w-3.5" /> Excel
                   </Button>
                 )}
               </div>
@@ -1884,9 +1968,319 @@ export default function ITSummaryReport({
                 </Table>
               </div>
             </TabsContent>
+
+            {/* --- Tab License Audit (Kiểm định bản quyền trình ITO & BOD) --- */}
+            <TabsContent
+              value="license-audit"
+              className="mt-0 space-y-4 animate-in fade-in slide-in-from-bottom-2 focus-visible:outline-none"
+            >
+              {/* Header Toolbar */}
+              <div className="bg-white border border-slate-200/80 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                    <ShieldAlert className="w-4 h-4 text-red-600" />
+                    Báo cáo Kiểm định Bản quyền Máy tính & Phương án Xử lý
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Số liệu tổng thể tình trạng bản quyền Windows & Office, phát hiện crack/sai phiên bản và phương án xử lý trình Khối Vận hành CNTT (ITO) & Ban Giám đốc (BOD).
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    onClick={() => exportLicenseAuditExcel(licenseData)}
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs font-medium border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
+                    Xuất Excel (3 Sheet)
+                  </Button>
+                  <Button
+                    onClick={() => setIsAuditReportModalOpen(true)}
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs font-medium border-slate-200 bg-white hover:bg-slate-50 text-slate-800"
+                  >
+                    <Printer className="w-3.5 h-3.5 mr-1.5 text-blue-600" />
+                    In / Xuất Báo cáo A4
+                  </Button>
+                </div>
+              </div>
+
+              {/* 4 Thẻ KPI Tổng thể */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+                  <span className="text-[11px] font-medium text-slate-500 block">Số máy đã kiểm tra</span>
+                  <div className="flex items-baseline gap-1.5 mt-1">
+                    <span className="text-2xl font-bold text-slate-800">{licenseStats.checked}</span>
+                    <span className="text-xs text-slate-400 font-medium">/ {licenseStats.total} máy</span>
+                  </div>
+                  <span className="text-[10px] font-semibold text-blue-600 mt-1 block">
+                    Đạt tỷ lệ quét {licenseStats.auditRate}%
+                  </span>
+                </div>
+
+                <div className="bg-white p-4 rounded-xl border border-emerald-200/80 shadow-xs">
+                  <span className="text-[11px] font-medium text-emerald-700 block flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    Số máy ĐẠT (Tuân thủ)
+                  </span>
+                  <div className="flex items-baseline gap-1.5 mt-1">
+                    <span className="text-2xl font-bold text-emerald-700">{licenseStats.compliantCount}</span>
+                    <span className="text-xs text-emerald-600/70 font-medium">máy</span>
+                  </div>
+                  <span className="text-[10px] font-bold text-emerald-700 mt-1 block">
+                    Tỷ lệ hợp lệ: {licenseStats.complianceRate}%
+                  </span>
+                </div>
+
+                <div className="bg-white p-4 rounded-xl border border-red-200/80 shadow-xs">
+                  <span className="text-[11px] font-medium text-red-700 block flex items-center gap-1">
+                    <XCircle className="w-3.5 h-3.5 text-red-600" />
+                    Số máy KHÔNG ĐẠT (Vi phạm)
+                  </span>
+                  <div className="flex items-baseline gap-1.5 mt-1">
+                    <span className="text-2xl font-bold text-red-700">{licenseStats.nonCompliantCount}</span>
+                    <span className="text-xs text-red-600/70 font-medium">máy</span>
+                  </div>
+                  <span className="text-[10px] font-bold text-red-700 mt-1 block">
+                    Tỷ lệ vi phạm: {100 - licenseStats.complianceRate}%
+                  </span>
+                </div>
+
+                <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+                  <span className="text-[11px] font-medium text-slate-500 block flex items-center gap-1">
+                    <DollarSign className="w-3.5 h-3.5 text-slate-600" />
+                    Dự toán chi phí khắc phục
+                  </span>
+                  <div className="flex items-baseline gap-1 mt-1">
+                    <span className="text-xl font-bold text-red-600">
+                      {licenseStats.totalEstimatedCost.toLocaleString("vi-VN")}
+                    </span>
+                    <span className="text-xs text-slate-500 font-medium">đ</span>
+                  </div>
+                  <span className="text-[10px] text-emerald-700 font-semibold mt-1 block">
+                    Tiết kiệm {licenseStats.savedCostFromOem.toLocaleString("vi-VN")} đ từ OEM BIOS
+                  </span>
+                </div>
+              </div>
+
+              {/* 2 Bảng phân bổ Windows & Office */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="bg-white p-4 rounded-xl border border-slate-200/80 space-y-2">
+                  <span className="text-xs font-bold text-slate-800 block">
+                    Hiện trạng Bản quyền Windows:
+                  </span>
+                  <div className="space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                      <span className="text-slate-600 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        Đúng bản quyền (Genuine / OEM / Retail)
+                      </span>
+                      <span className="font-bold text-emerald-700">{licenseStats.winGenuineCount} máy</span>
+                    </div>
+                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                      <span className="text-slate-600 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                        Crack / Kích hoạt KMS lậu
+                      </span>
+                      <span className="font-bold text-red-700">{licenseStats.winCrackCount} máy</span>
+                    </div>
+                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                      <span className="text-slate-600 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                        Sai phiên bản (Có key OEM BIOS - Tái sử dụng 0đ)
+                      </span>
+                      <span className="font-bold text-amber-700">
+                        {licenseStats.winWrongEditionCount} máy
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between py-1.5">
+                      <span className="text-slate-500 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-slate-400"></span>
+                        Chưa kích hoạt / Cần đối chiếu hóa đơn
+                      </span>
+                      <span className="font-bold text-slate-700">
+                        {licenseStats.winUnlicensedCount + licenseStats.winManualCount} máy
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white p-4 rounded-xl border border-slate-200/80 space-y-2">
+                  <span className="text-xs font-bold text-slate-800 block">
+                    Hiện trạng Bản quyền Microsoft Office:
+                  </span>
+                  <div className="space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                      <span className="text-slate-600 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        Chính hãng / Microsoft 365
+                      </span>
+                      <span className="font-bold text-emerald-700">{licenseStats.officeGenuineCount} máy</span>
+                    </div>
+                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                      <span className="text-slate-600 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                        Crack / KMS / Ohook DLL lậu
+                      </span>
+                      <span className="font-bold text-red-700">{licenseStats.officeCrackCount} máy</span>
+                    </div>
+                    <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
+                      <span className="text-slate-600 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                        Chưa kích hoạt / Cần cấp bản quyền
+                      </span>
+                      <span className="font-bold text-amber-700">{licenseStats.officeUnlicensedCount} máy</span>
+                    </div>
+                    <div className="flex items-center justify-between py-1.5">
+                      <span className="text-slate-400 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-slate-300"></span>
+                        Không cài Office (Không phát sinh chi phí)
+                      </span>
+                      <span className="font-medium text-slate-500">{licenseStats.officeNotInstalledCount} máy</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Cảnh báo an ninh */}
+              {(licenseStats.crackToolsCount > 0 || licenseStats.suspiciousTasksCount > 0 || licenseStats.externalKmsCount > 0) && (
+                <div className="bg-red-50/80 border border-red-200 p-3 rounded-xl text-xs text-red-900 flex items-start gap-2.5">
+                  <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold">Cảnh báo An toàn thông tin (Báo cáo ITO):</span>{" "}
+                    Phát hiện <strong>{licenseStats.crackToolsCount} máy</strong> chứa tool crack,{" "}
+                    <strong>{licenseStats.suspiciousTasksCount} máy</strong> có Scheduled Tasks kích hoạt ngầm, và{" "}
+                    <strong>{licenseStats.externalKmsCount} máy</strong> trỏ ra KMS Server ngoại vi. ITO cần cho chạy script dọn dẹp để phòng ngừa Ransomware và Backdoor.
+                  </div>
+                </div>
+              )}
+
+              {/* Bảng chi tiết từng máy vi phạm */}
+              <div className="bg-white border border-slate-200/80 rounded-xl p-4 shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-600" />
+                    Danh sách các máy vi phạm bản quyền & Phương án xử lý cụ thể ({nonCompliantLicenseRows.length} máy)
+                  </h4>
+                </div>
+
+                <div className="overflow-x-auto border border-slate-200/60 rounded-lg">
+                  <Table>
+                    <TableHeader className="bg-slate-50/80">
+                      <TableRow>
+                        <TableHead className="w-12 text-center font-bold text-slate-700">STT</TableHead>
+                        <TableHead className="font-bold text-slate-700 min-w-[160px]">Nhân viên & Phòng ban</TableHead>
+                        <TableHead className="font-bold text-slate-700 min-w-[160px]">Tên máy & Cấu hình</TableHead>
+                        <TableHead className="font-bold text-slate-700 min-w-[130px]">Windows</TableHead>
+                        <TableHead className="font-bold text-slate-700 min-w-[130px]">Office</TableHead>
+                        <TableHead className="font-bold text-slate-700 min-w-[220px]">Bằng chứng kỹ thuật</TableHead>
+                        <TableHead className="font-bold text-slate-700 min-w-[260px]">Phương án xử lý của IT</TableHead>
+                        <TableHead className="font-bold text-slate-700 text-right min-w-[110px]">Dự toán</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {nonCompliantLicenseRows.map((row, idx) => (
+                        <TableRow key={row.id} className="hover:bg-slate-50/60 text-xs">
+                          <TableCell className="text-center font-mono text-slate-500">{idx + 1}</TableCell>
+                          <TableCell>
+                            <div className="font-semibold text-slate-800">{row.user}</div>
+                            <div className="text-[10px] text-slate-400">{row.department || "Chưa phân phòng"}</div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-mono font-bold text-blue-700">{row.hostname}</div>
+                            <div className="text-[10px] text-slate-500">
+                              {row.cpu} {row.ram && `• ${row.ram}`} {row.disk && `• ${row.disk}`}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-medium text-slate-800">{row.windows || "Windows"}</div>
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                "text-[10px] mt-0.5",
+                                row.winAnalysis === "crack"
+                                  ? "bg-red-50 text-red-700 border-red-200"
+                                  : row.winAnalysis === "wrong_edition"
+                                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                                  : "bg-slate-50 text-slate-600 border-slate-200",
+                              )}
+                            >
+                              {row.winAnalysis === "crack"
+                                ? "KMS / Crack"
+                                : row.winAnalysis === "wrong_edition"
+                                ? "Sai bản (Có BIOS)"
+                                : row.winAnalysis === "unlicensed"
+                                ? "Chưa active"
+                                : "Chính hãng"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-medium text-slate-800">{row.office || "Chưa cài"}</div>
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                "text-[10px] mt-0.5",
+                                row.officeAnalysis === "crack"
+                                  ? "bg-red-50 text-red-700 border-red-200"
+                                  : row.officeAnalysis === "unlicensed"
+                                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                                  : "bg-slate-50 text-slate-600 border-slate-200",
+                              )}
+                            >
+                              {row.officeAnalysis === "crack"
+                                ? "KMS / Crack"
+                                : row.officeAnalysis === "unlicensed"
+                                ? "Chưa active"
+                                : row.officeAnalysis === "not_installed"
+                                ? "Không cài"
+                                : "Bản quyền"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-[11px] text-slate-600 space-y-0.5">
+                              {row.technicalEvidence.length > 0 ? (
+                                row.technicalEvidence.map((ev, eIdx) => (
+                                  <div key={eIdx} className="text-red-600 font-medium">
+                                    • {ev}
+                                  </div>
+                                ))
+                              ) : (
+                                <span className="text-slate-400 italic">Không có dấu hiệu độc hại</span>
+                              )}
+                              {row.biosKey && (
+                                <div className="text-emerald-700 font-mono text-[10px]">
+                                  Key BIOS: {row.biosKey}
+                                </div>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-[11px] font-medium text-slate-800 leading-relaxed">
+                              {row.actionPlan}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right font-mono font-bold text-red-600">
+                            {row.calculatedCost > 0 ? `${row.calculatedCost.toLocaleString("vi-VN")} đ` : "0 đ"}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            </TabsContent>
           </div>
         </Tabs>
       </div>
+
+      {/* Modal Báo cáo Kiểm định Bản quyền Khổ A4 */}
+      <LicenseAuditReportModal
+        open={isAuditReportModalOpen}
+        onOpenChange={setIsAuditReportModalOpen}
+        data={licenseData}
+      />
     </div>
   );
 }

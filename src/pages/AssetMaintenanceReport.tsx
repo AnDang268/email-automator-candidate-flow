@@ -19,7 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Download, Search, Wrench, Filter } from "lucide-react";
+import { Download, Search, Wrench, Filter, Printer, FileSpreadsheet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { format, startOfYear, endOfYear } from "date-fns";
@@ -289,13 +289,23 @@ export default function AssetMaintenanceReport() {
             Thống kê lịch sử thay thế, sửa chữa tài sản theo thời gian
           </p>
         </div>
-        <Button
-          onClick={exportToExcel}
-          className="bg-green-600 hover:bg-green-700"
-        >
-          <Download className="mr-2 h-4 w-4" />
-          Xuất Excel
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={() => window.print()}
+            variant="outline"
+            className="border-slate-300 text-slate-700 hover:bg-slate-50"
+          >
+            <Printer className="mr-2 h-4 w-4 text-blue-600" />
+            In Báo cáo A4
+          </Button>
+          <Button
+            onClick={exportToExcel}
+            className="bg-green-600 hover:bg-green-700"
+          >
+            <FileSpreadsheet className="mr-2 h-4 w-4" />
+            Xuất Excel
+          </Button>
+        </div>
       </div>
 
       <Card>
@@ -548,6 +558,109 @@ export default function AssetMaintenanceReport() {
               )}
             </TableBody>
           </Table>
+        </div>
+      </div>
+
+      {/* TEMPLATE IN ẤN KHỔ A4 (Chỉ hiển thị khi in) */}
+      <div className="hidden print:block p-4 w-full bg-white text-black">
+        <style>{`
+          @media print {
+            @page { size: A4 portrait; margin: 12mm; }
+            body { background: #fff !important; color: #000 !important; }
+            .container-main > div:not(.print-container) { display: none !important; }
+            .print-container { display: block !important; }
+          }
+        `}</style>
+        <div className="print-container">
+          <div className="flex justify-between items-start pb-4 border-b border-black">
+            <div className="text-center text-xs">
+              <strong className="uppercase block font-bold">CÔNG TY TNHH KIÊN THÀNH TÍN</strong>
+              <span className="italic block mt-0.5">Khối Vận hành CNTT (ITO)</span>
+            </div>
+            <div className="text-center text-xs">
+              <strong className="uppercase block font-bold">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong>
+              <span className="underline font-semibold block mt-0.5">Độc lập - Tự do - Hạnh phúc</span>
+              <span className="italic block mt-1">Ngày {new Date().toLocaleDateString("vi-VN")}</span>
+            </div>
+          </div>
+
+          <div className="text-center my-6">
+            <h1 className="text-lg font-bold uppercase">BÁO CÁO CHI PHÍ BẢO TRÌ & SỬA CHỮA THIẾT BỊ IT</h1>
+            <p className="italic text-xs text-slate-600 mt-1">
+              (Kỳ báo cáo: {selectedYear === "ALL" ? "Tất cả các năm" : `Năm ${selectedYear}`})
+            </p>
+          </div>
+
+          <div className="text-xs mb-4 space-y-1">
+            <p><strong>Kính gửi:</strong> - Ban Giám đốc (BOD) Công ty</p>
+            <p className="ml-14">- Khối Vận hành Công nghệ Thông tin (ITO)</p>
+          </div>
+
+          {/* Bảng tóm tắt số liệu */}
+          <div className="grid grid-cols-2 gap-4 mb-4 text-xs border border-black p-3 bg-slate-50">
+            <div>
+              <p>Tổng số lượt bảo trì / sửa chữa: <strong>{filteredLogs.length} lượt</strong></p>
+            </div>
+            <div>
+              <p>Tổng chi phí thực tế: <strong className="text-red-700">{totalMaintCost.toLocaleString("vi-VN")} VNĐ</strong></p>
+            </div>
+          </div>
+
+          {/* Bảng chi tiết */}
+          <table className="w-full border-collapse border border-black text-left text-[10px] mb-6">
+            <thead>
+              <tr className="bg-slate-100 font-bold">
+                <th className="border border-black p-1 text-center w-8">STT</th>
+                <th className="border border-black p-1">Ngày</th>
+                <th className="border border-black p-1">Mã TS</th>
+                <th className="border border-black p-1">Tên tài sản</th>
+                <th className="border border-black p-1">Loại</th>
+                <th className="border border-black p-1">Nội dung sửa chữa</th>
+                <th className="border border-black p-1">Đơn vị/Người làm</th>
+                <th className="border border-black p-1 text-right">Chi phí (VNĐ)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredLogs.map((log, idx) => (
+                <tr key={log.id}>
+                  <td className="border border-black p-1 text-center">{idx + 1}</td>
+                  <td className="border border-black p-1 whitespace-nowrap">
+                    {log.maintenance_date ? format(new Date(log.maintenance_date), "dd/MM/yyyy") : "-"}
+                  </td>
+                  <td className="border border-black p-1 font-mono">{log.assets?.asset_code}</td>
+                  <td className="border border-black p-1 font-semibold">{log.assets?.asset_name}</td>
+                  <td className="border border-black p-1">{log.maintenance_type}</td>
+                  <td className="border border-black p-1">{log.notes || "-"}</td>
+                  <td className="border border-black p-1">{log.performed_by || "-"}</td>
+                  <td className="border border-black p-1 text-right font-mono">
+                    {log.cost ? log.cost.toLocaleString("vi-VN") : "0"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {/* Chữ ký duyệt 3 bên */}
+          <div className="grid grid-cols-3 gap-4 text-center mt-10 text-xs">
+            <div>
+              <p className="font-bold uppercase">Người lập báo cáo</p>
+              <p className="italic text-[10px] text-slate-500">(Ký và ghi rõ họ tên)</p>
+              <div className="h-16"></div>
+              <p className="font-semibold">Bộ phận IT Admin</p>
+            </div>
+            <div>
+              <p className="font-bold uppercase">Khối Vận hành CNTT (ITO)</p>
+              <p className="italic text-[10px] text-slate-500">(Xác nhận kỹ thuật)</p>
+              <div className="h-16"></div>
+              <p className="font-semibold">Trưởng bộ phận ITO</p>
+            </div>
+            <div>
+              <p className="font-bold uppercase">Ban Giám đốc (BOD)</p>
+              <p className="italic text-[10px] text-slate-500">(Phê duyệt chi)</p>
+              <div className="h-16"></div>
+              <p className="font-semibold">Tổng Giám đốc</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>

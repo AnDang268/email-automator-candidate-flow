@@ -38,7 +38,8 @@ import {
   Pie,
   Cell,
 } from "recharts";
-import { Loader2, Download, Filter, RefreshCw } from "lucide-react";
+import { Loader2, Download, Filter, RefreshCw, Printer, FileSpreadsheet } from "lucide-react";
+import * as XLSX from "xlsx";
 
 interface AssetData {
   id: string;
@@ -193,32 +194,46 @@ export default function InventoryReport() {
     .slice(0, 10); // Top 10
 
   const handleExport = () => {
-    // Simple CSV Export
-    const headers = [
-      "Group",
-      "Asset Records",
-      "Total Quantity",
-      "Allocated",
-      "Total Value",
-    ];
-    const rows = groupedData.map((item) =>
-      [
-        `"${item.name}"`,
-        item.count,
-        item.quantity,
-        item.allocated,
-        item.value,
-      ].join(","),
-    );
+    // Xuất file Excel (.xlsx) chuẩn với 2 sheet
+    const summaryRows = groupedData.map((item, idx) => ({
+      STT: idx + 1,
+      "Nhóm / Phân loại": item.name,
+      "Số mã tài sản": item.count,
+      "Tổng số lượng": item.quantity,
+      "Đã cấp phát": item.allocated,
+      "Tồn kho khả dụng": item.quantity - item.allocated,
+      "Tổng giá trị (VNĐ)": item.value,
+      "Tỷ lệ sử dụng (%)":
+        item.quantity > 0
+          ? Number(((item.allocated / item.quantity) * 100).toFixed(1))
+          : 0,
+    }));
 
-    const csvContent = [headers.join(","), ...rows].join("\n");
-    const blob = new Blob(["\uFEFF" + csvContent], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `inventory_report_by_${groupBy}_${new Date().toISOString().split("T")[0]}.csv`;
-    link.click();
+    const detailRows = filteredAssets.map((asset, idx) => ({
+      STT: idx + 1,
+      "Mã tài sản": asset.asset_code,
+      "Tên tài sản": asset.asset_name,
+      "Danh mục": asset.category,
+      "Phòng ban": asset.department,
+      "Trạng thái": asset.status,
+      "Tình trạng": asset.condition,
+      "Số lượng": asset.quantity,
+      "Đã cấp phát": asset.quantity_allocated,
+      "Đơn giá (VNĐ)": asset.purchase_price,
+      "Tổng giá trị (VNĐ)": (asset.purchase_price || 0) * (asset.quantity || 1),
+    }));
+
+    const wb = XLSX.utils.book_new();
+    const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+    const wsDetail = XLSX.utils.json_to_sheet(detailRows);
+
+    XLSX.utils.book_append_sheet(wb, wsSummary, "Tong_Hop_Kiem_Ke");
+    XLSX.utils.book_append_sheet(wb, wsDetail, "Chi_Tiet_Tai_San");
+
+    XLSX.writeFile(
+      wb,
+      `Bao_cao_kiem_ke_tai_san_${groupBy}_${new Date().toISOString().split("T")[0]}.xlsx`,
+    );
   };
 
   if (loading) {
@@ -269,10 +284,18 @@ export default function InventoryReport() {
           <Button
             variant="outline"
             size="sm"
-            onClick={handleExport}
-            className="shadow-sm"
+            onClick={() => window.print()}
+            className="shadow-sm border-slate-300 text-slate-700 hover:bg-slate-50"
           >
-            <Download className="mr-2 h-4 w-4" /> Xuất Excel
+            <Printer className="mr-2 h-4 w-4 text-blue-600" /> In Báo cáo A4
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExport}
+            className="shadow-sm border-slate-300 text-slate-700 hover:bg-slate-50"
+          >
+            <FileSpreadsheet className="mr-2 h-4 w-4 text-emerald-600" /> Xuất Excel (.xlsx)
           </Button>
         </div>
       </div>
@@ -560,6 +583,123 @@ export default function InventoryReport() {
             </Table>
           </CardContent>
         </Card>
+      </div>
+
+      {/* TEMPLATE IN ẤN KHỔ A4 (Chỉ hiển thị khi in) */}
+      <div className="hidden print:block p-4 w-full bg-white text-black">
+        <style>{`
+          @media print {
+            @page { size: A4 portrait; margin: 12mm; }
+            body { background: #fff !important; color: #000 !important; }
+            .space-y-8 > div:not(.print-container) { display: none !important; }
+            .print-container { display: block !important; }
+          }
+        `}</style>
+        <div className="print-container">
+          <div className="flex justify-between items-start pb-4 border-b border-black">
+            <div className="text-center text-xs">
+              <strong className="uppercase block font-bold">CÔNG TY TNHH KIÊN THÀNH TÍN</strong>
+              <span className="italic block mt-0.5">Khối Vận hành CNTT (ITO)</span>
+            </div>
+            <div className="text-center text-xs">
+              <strong className="uppercase block font-bold">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong>
+              <span className="underline font-semibold block mt-0.5">Độc lập - Tự do - Hạnh phúc</span>
+              <span className="italic block mt-1">Ngày {new Date().toLocaleDateString("vi-VN")}</span>
+            </div>
+          </div>
+
+          <div className="text-center my-6">
+            <h1 className="text-lg font-bold uppercase">BÁO CÁO TỔNG HỢP KIỂM KÊ TÀI SẢN & TỒN KHO IT</h1>
+            <p className="italic text-xs text-slate-600 mt-1">
+              (Kỳ báo cáo: {selectedYear === "ALL" ? "Tất cả các năm" : `Năm ${selectedYear}`})
+            </p>
+          </div>
+
+          <div className="text-xs mb-4 space-y-1">
+            <p><strong>Kính gửi:</strong> - Ban Giám đốc (BOD) Công ty</p>
+            <p className="ml-14">- Khối Vận hành Công nghệ Thông tin (ITO)</p>
+          </div>
+
+          {/* Bảng tóm tắt số liệu */}
+          <div className="grid grid-cols-4 gap-2 mb-4 text-xs border border-black p-3 bg-slate-50 text-center">
+            <div>
+              <span className="text-slate-500 block text-[10px]">Tổng số mã tài sản</span>
+              <strong>{summary.totalAssets}</strong>
+            </div>
+            <div>
+              <span className="text-slate-500 block text-[10px]">Tổng số lượng</span>
+              <strong>{summary.totalQuantity}</strong>
+            </div>
+            <div>
+              <span className="text-slate-500 block text-[10px]">Đã cấp phát</span>
+              <strong>{summary.totalAllocated}</strong>
+            </div>
+            <div>
+              <span className="text-slate-500 block text-[10px]">Tổng giá trị (VNĐ)</span>
+              <strong>{summary.totalValue.toLocaleString("vi-VN")}</strong>
+            </div>
+          </div>
+
+          {/* Bảng chi tiết nhóm */}
+          <table className="w-full border-collapse border border-black text-left text-[10px] mb-6">
+            <thead>
+              <tr className="bg-slate-100 font-bold">
+                <th className="border border-black p-1 text-center w-8">STT</th>
+                <th className="border border-black p-1">Nhóm / Phân loại</th>
+                <th className="border border-black p-1 text-center">Số mã TS</th>
+                <th className="border border-black p-1 text-center">Tổng SL</th>
+                <th className="border border-black p-1 text-center">Đã cấp phát</th>
+                <th className="border border-black p-1 text-right">Tổng giá trị (VNĐ)</th>
+                <th className="border border-black p-1 text-center">Tỷ lệ SD</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groupedData.map((item, idx) => (
+                <tr key={item.name}>
+                  <td className="border border-black p-1 text-center">{idx + 1}</td>
+                  <td className="border border-black p-1 font-semibold">{item.name}</td>
+                  <td className="border border-black p-1 text-center font-mono">{item.count}</td>
+                  <td className="border border-black p-1 text-center font-mono">{item.quantity}</td>
+                  <td className="border border-black p-1 text-center font-mono">{item.allocated}</td>
+                  <td className="border border-black p-1 text-right font-mono">{item.value.toLocaleString("vi-VN")}</td>
+                  <td className="border border-black p-1 text-center">
+                    {item.quantity > 0 ? ((item.allocated / item.quantity) * 100).toFixed(1) : 0}%
+                  </td>
+                </tr>
+              ))}
+              <tr className="bg-slate-100 font-bold">
+                <td className="border border-black p-1 text-center" colSpan={2}>TỔNG CỘNG</td>
+                <td className="border border-black p-1 text-center">{summary.totalAssets}</td>
+                <td className="border border-black p-1 text-center">{summary.totalQuantity}</td>
+                <td className="border border-black p-1 text-center">{summary.totalAllocated}</td>
+                <td className="border border-black p-1 text-right">{summary.totalValue.toLocaleString("vi-VN")}</td>
+                <td className="border border-black p-1 text-center">{summary.utilizationRate.toFixed(1)}%</td>
+              </tr>
+            </tbody>
+          </table>
+
+          {/* Chữ ký duyệt 3 bên */}
+          <div className="grid grid-cols-3 gap-4 text-center mt-10 text-xs">
+            <div>
+              <p className="font-bold uppercase">Người lập báo cáo</p>
+              <p className="italic text-[10px] text-slate-500">(Ký và ghi rõ họ tên)</p>
+              <div className="h-16"></div>
+              <p className="font-semibold">Bộ phận IT Admin</p>
+            </div>
+            <div>
+              <p className="font-bold uppercase">Khối Vận hành CNTT (ITO)</p>
+              <p className="italic text-[10px] text-slate-500">(Xác nhận kiểm kê)</p>
+              <div className="h-16"></div>
+              <p className="font-semibold">Trưởng bộ phận ITO</p>
+            </div>
+            <div>
+              <p className="font-bold uppercase">Ban Giám đốc (BOD)</p>
+              <p className="italic text-[10px] text-slate-500">(Phê duyệt báo cáo)</p>
+              <div className="h-16"></div>
+              <p className="font-semibold">Tổng Giám đốc</p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
