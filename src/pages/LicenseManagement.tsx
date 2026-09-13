@@ -729,16 +729,9 @@ export default function LicenseManagement() {
 
   const pageSize = useMemo(() => {
     if (pageSizeSelect === "all") return Math.max(filteredData ? filteredData.length : 1, 1);
-    return parseInt(pageSizeSelect);
+    const parsed = parseInt(pageSizeSelect, 10);
+    return isNaN(parsed) ? 10 : parsed;
   }, [pageSizeSelect, filteredData]);
-
-  const auditPageSize = useMemo(() => {
-    const checkedCount = data.filter(
-      (r) => !r.user.startsWith("(Ví dụ)") && r.winStatus !== "Chưa kiểm tra"
-    ).length;
-    if (auditPageSizeSelect === "all") return Math.max(checkedCount, 1);
-    return parseInt(auditPageSizeSelect);
-  }, [auditPageSizeSelect, data]);
 
   const handleMainSort = (key: keyof LicenseRecord) => {
     setMainSort((prev) => {
@@ -821,11 +814,20 @@ export default function LicenseManagement() {
 
   // Phân trang
   const paginatedData = useMemo(() => {
+    if (pageSizeSelect === "all") {
+      return sortedFilteredData;
+    }
     const startIndex = (currentPage - 1) * pageSize;
     return sortedFilteredData.slice(startIndex, startIndex + pageSize);
-  }, [sortedFilteredData, currentPage]);
+  }, [sortedFilteredData, currentPage, pageSize, pageSizeSelect]);
 
-  const totalPages = Math.ceil(filteredData.length / pageSize);
+  const totalPages = pageSizeSelect === "all" ? 1 : Math.ceil(filteredData.length / pageSize);
+
+  const auditPageSize = useMemo(() => {
+    if (auditPageSizeSelect === "all") return Math.max(sortedAuditData.length, 1);
+    const parsed = parseInt(auditPageSizeSelect, 10);
+    return isNaN(parsed) ? 10 : parsed;
+  }, [auditPageSizeSelect, sortedAuditData.length]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -2982,7 +2984,7 @@ export default function LicenseManagement() {
                         setCurrentPage(1);
                       }}
                     >
-                      <SelectTrigger className="w-[75px] h-7 text-[11px] bg-white border-slate-200/80 px-2 py-1 select-none">
+                      <SelectTrigger className="w-[88px] h-7 text-[11px] bg-white border-slate-200/80 px-2 py-1 select-none">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -3548,11 +3550,13 @@ export default function LicenseManagement() {
                   </TableHeader>
                   <TableBody>
                     {(() => {
-                      const totalAuditPages = Math.ceil(sortedAuditData.length / auditPageSize);
-                      const paginatedAuditData = sortedAuditData.slice(
-                        (auditPage - 1) * auditPageSize,
-                        auditPage * auditPageSize
-                      );
+                      const totalAuditPages = auditPageSizeSelect === "all" ? 1 : Math.ceil(sortedAuditData.length / auditPageSize);
+                      const paginatedAuditData = auditPageSizeSelect === "all"
+                        ? sortedAuditData
+                        : sortedAuditData.slice(
+                            (auditPage - 1) * auditPageSize,
+                            auditPage * auditPageSize
+                          );
 
                       if (sortedAuditData.length === 0) {
                         return (
@@ -3689,7 +3693,7 @@ export default function LicenseManagement() {
                             setAuditPage(1);
                           }}
                         >
-                          <SelectTrigger className="w-[75px] h-7 text-[11px] bg-white border-slate-200/80 px-2 py-1 select-none">
+                          <SelectTrigger className="w-[88px] h-7 text-[11px] bg-white border-slate-200/80 px-2 py-1 select-none">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
