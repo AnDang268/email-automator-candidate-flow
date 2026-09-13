@@ -2389,10 +2389,10 @@ export default function LicenseManagement() {
                 Danh sách kiểm tra
               </TabsTrigger>
               <TabsTrigger value="stats" className="text-xs">
-                Thống kê tổng hợp
+                Báo cáo Quản trị (BOD)
               </TabsTrigger>
               <TabsTrigger value="audit-report" className="text-xs">
-                Báo cáo chi tiết vi phạm
+                Báo cáo Chi tiết & Xử lý (ITO)
               </TabsTrigger>
               <TabsTrigger value="instructions" className="text-xs">
                 Hướng dẫn & Script kiểm tra
@@ -4658,29 +4658,29 @@ export default function LicenseManagement() {
           }
         `}</style>
 
-        {/* Quốc hiệu tiêu ngữ */}
-        <div className="flex justify-between items-start pb-4 border-b border-slate-300">
-          <div className="text-center" style={{ fontSize: printTheme.sizes.small }}>
+        {/* Thông tin doanh nghiệp & Phân loại tài liệu */}
+        <div className="flex justify-between items-start pb-4 border-b-2 border-black">
+          <div className="text-left" style={{ fontSize: printTheme.sizes.small }}>
             <strong className="uppercase block font-bold text-black tracking-wider">
               CÔNG TY TNHH KIÊN THÀNH TÍN
             </strong>
-            <span className="italic block mt-0.5">
-              Bộ phận Công nghệ thông tin (IT)
+            <span className="font-semibold text-slate-700 block mt-0.5">
+              Khối Vận hành Công nghệ Thông tin (ITO)
             </span>
-            <span className="text-[10px] block mt-0.5">
-              Số: ...... /BC-IT-BQ
+            <span className="text-[10px] text-slate-500 block mt-0.5">
+              Phòng Quản trị Hạ tầng & An toàn Thông tin
             </span>
           </div>
 
-          <div className="text-center" style={{ fontSize: printTheme.sizes.small }}>
-            <strong className="uppercase block font-bold tracking-wider">
-              CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
-            </strong>
-            <span className="underline font-semibold block mt-0.5">
-              Độc lập - Tự do - Hạnh phúc
+          <div className="text-right" style={{ fontSize: printTheme.sizes.small }}>
+            <span className="font-bold text-slate-900 block tracking-wide">
+              MÃ TÀI LIỆU: KTT-ITO-LIC-2026
             </span>
-            <span className="italic block mt-1">
-              TP. Hồ Chí Minh, ngày {new Date().toLocaleDateString("vi-VN")}
+            <span className="text-[10px] uppercase font-semibold text-red-600 border border-red-400 px-1.5 py-0.5 rounded inline-block mt-0.5">
+              Lưu hành nội bộ - Bảo mật
+            </span>
+            <span className="italic text-slate-500 block mt-1">
+              Thời gian lập: {new Date().toLocaleDateString("vi-VN")}
             </span>
           </div>
         </div>

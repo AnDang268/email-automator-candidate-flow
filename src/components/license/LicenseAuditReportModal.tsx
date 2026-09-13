@@ -2,7 +2,6 @@ import React, { useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
@@ -22,6 +21,8 @@ import {
   Check,
   X,
   Laptop,
+  FileText,
+  Briefcase,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { LicenseRecord } from "@/constants/licenseMockData";
@@ -51,6 +52,7 @@ export const LicenseAuditReportModal: React.FC<LicenseAuditReportModalProps> = (
   const printTheme = getPrintTheme();
   const reportRef = useRef<HTMLDivElement>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [reportView, setReportView] = useState<"executive" | "detailed" | "full">("executive");
 
   const stats = calculateAuditStats(data, config);
   const todayStr = new Date().toLocaleDateString("vi-VN");
@@ -115,16 +117,13 @@ export const LicenseAuditReportModal: React.FC<LicenseAuditReportModalProps> = (
       });
 
       const canvas = await html2canvas(element, {
-        scale: 2, // Đảm bảo độ sắc nét cao
+        scale: 2,
         backgroundColor: "#ffffff",
         useCORS: true,
         logging: false,
       });
 
       const imgData = canvas.toDataURL("image/png");
-
-      // Khởi tạo jsPDF theo cú pháp tương thích vị trí (Landscape A4 hoặc Portrait A4)
-      // Báo cáo nhiều cột -> Dùng A4 Khổ ngang (landscape) hoặc khổ dọc (portrait)
       const pdf = new jsPDF("p", "mm", "a4");
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
@@ -147,7 +146,13 @@ export const LicenseAuditReportModal: React.FC<LicenseAuditReportModalProps> = (
         heightLeft -= pdfHeight;
       }
 
-      const fileName = `BaoCao_KiemDinh_BanQuyen_${new Date().toISOString().split("T")[0]}.pdf`;
+      const prefix =
+        reportView === "executive"
+          ? "BaoCao_QuanTri_BOD"
+          : reportView === "detailed"
+          ? "BaoCao_ChiTiet_ITO"
+          : "BaoCao_ToanDien";
+      const fileName = `${prefix}_${new Date().toISOString().split("T")[0]}.pdf`;
       pdf.save(fileName);
 
       toast({
@@ -162,7 +167,6 @@ export const LicenseAuditReportModal: React.FC<LicenseAuditReportModalProps> = (
         variant: "destructive",
       });
     } finally {
-      // 3. Khôi phục lại trạng thái DOM
       originalStyles.forEach((item) => {
         if (item.el) {
           item.el.className = item.className;
@@ -177,75 +181,139 @@ export const LicenseAuditReportModal: React.FC<LicenseAuditReportModalProps> = (
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-5xl w-[95vw] max-h-[92vh] flex flex-col p-0 gap-0 overflow-hidden bg-slate-100/90"
+        className="!max-w-6xl !w-[96vw] max-h-[94vh] flex flex-col p-0 gap-0 overflow-hidden bg-slate-100 shadow-2xl border border-slate-300"
         style={{ fontFamily: printTheme.fontFamily }}
       >
-        {/* Header Action Bar */}
-        <div className="flex items-center justify-between px-6 py-3 bg-white border-b border-slate-200/80 shrink-0 select-none print:hidden">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-red-600" />
-            <div>
-              <DialogTitle className="text-sm font-bold text-slate-800">
-                Xem trước Báo cáo Kiểm định Bản quyền & Phương án Xử lý
-              </DialogTitle>
-              <DialogDescription className="text-[11px] text-slate-500">
-                Báo cáo chuẩn thể thức hành chính phục vụ in ấn A4, xuất file PDF và file Excel.
-              </DialogDescription>
+        {/* Header Action Bar - Thiết kế Responsive, chống co rúm chữ */}
+        <div className="bg-white border-b border-slate-200 px-6 py-3.5 shrink-0 select-none print:hidden space-y-3">
+          {/* Hàng 1: Tiêu đề & Cụm nút thao tác */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pr-8">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shrink-0 tracking-wider">
+                ITO
+              </div>
+              <div className="min-w-0">
+                <DialogTitle className="text-sm font-bold text-slate-900 truncate">
+                  Báo cáo Kiểm định Bản quyền & Đề xuất Ngân sách IT
+                </DialogTitle>
+                <DialogDescription className="text-[11px] text-slate-500 truncate">
+                  Hồ sơ thẩm định chuyên môn phục vụ Ban Giám đốc (BOD) & Khối Vận hành CNTT (ITO)
+                </DialogDescription>
+              </div>
+            </div>
+
+            {/* Cụm Action Buttons */}
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <Button
+                onClick={handleExportExcel}
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs font-medium border-slate-200 hover:bg-slate-50 text-slate-700 whitespace-nowrap"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
+                Xuất Excel (3 Sheet)
+              </Button>
+
+              <Button
+                onClick={handleExportPdf}
+                disabled={isExportingPdf}
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs font-medium border-slate-200 hover:bg-slate-50 text-slate-700 whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5 mr-1.5 text-blue-600" />
+                {isExportingPdf ? "Đang tạo PDF..." : "Tải PDF (.pdf)"}
+              </Button>
+
+              <Button
+                onClick={handlePrint}
+                variant="default"
+                size="sm"
+                className="h-8 text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 whitespace-nowrap"
+              >
+                <Printer className="w-3.5 h-3.5 mr-1.5" />
+                In báo cáo A4
+              </Button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              onClick={handleExportExcel}
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs font-medium border-slate-200 hover:bg-slate-50 text-slate-700"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 mr-1 text-emerald-600" />
-              Xuất Excel (3 Sheet)
-            </Button>
+          {/* Hàng 2: Bộ chuyển đổi chế độ xem (Báo cáo Quản trị vs Báo cáo Chi tiết vs Toàn bộ) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200/80">
+              <button
+                type="button"
+                onClick={() => setReportView("executive")}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+                  reportView === "executive"
+                    ? "bg-white text-slate-900 shadow-sm font-bold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Briefcase className="w-3.5 h-3.5 text-blue-600" />
+                Báo cáo Quản trị (BOD)
+              </button>
 
-            <Button
-              onClick={handleExportPdf}
-              disabled={isExportingPdf}
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs font-medium border-slate-200 hover:bg-slate-50 text-slate-700"
-            >
-              <Download className="w-3.5 h-3.5 mr-1 text-blue-600" />
-              {isExportingPdf ? "Đang xuất PDF..." : "Tải PDF (.pdf)"}
-            </Button>
+              <button
+                type="button"
+                onClick={() => setReportView("detailed")}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+                  reportView === "detailed"
+                    ? "bg-white text-slate-900 shadow-sm font-bold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Laptop className="w-3.5 h-3.5 text-red-600" />
+                Báo cáo Chi tiết & Xử lý (ITO)
+              </button>
 
-            <Button
-              onClick={handlePrint}
-              variant="default"
-              size="sm"
-              className="h-8 text-xs font-medium bg-slate-900 text-white hover:bg-slate-800"
-            >
-              <Printer className="w-3.5 h-3.5 mr-1" />
-              In báo cáo A4
-            </Button>
+              <button
+                type="button"
+                onClick={() => setReportView("full")}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+                  reportView === "full"
+                    ? "bg-white text-slate-900 shadow-sm font-bold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5 text-slate-700" />
+                Toàn bộ Hồ sơ (Đầy đủ)
+              </button>
+            </div>
+
+            <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+              <span className="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>
+                Đang xem:{" "}
+                <strong className="text-slate-800">
+                  {reportView === "executive"
+                    ? "Tổng quan Quản trị & Dự toán Ngân sách (BOD)"
+                    : reportView === "detailed"
+                    ? `Danh sách Kỹ thuật Chi tiết (${stats.nonCompliantCount} máy vi phạm)`
+                    : "Trọn bộ hồ sơ thẩm định & kế hoạch xử lý"}
+                </strong>
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Scrollable Report Preview Area */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex justify-center">
+        {/* Khung xem trước trang A4 cuộn dọc */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex justify-center bg-slate-200/70">
           <div
             ref={reportRef}
             id="printable-license-report"
-            className="w-full max-w-[210mm] bg-white shadow-md rounded-none border border-slate-200 p-8 sm:p-12 text-slate-900 print:shadow-none print:border-none print:p-0"
+            className="w-full max-w-[210mm] bg-white shadow-xl border border-slate-300 p-8 sm:p-12 text-slate-900 print:shadow-none print:border-none print:p-0 print:m-0"
             style={{
               fontFamily: printTheme.fontFamily,
               fontSize: printTheme.sizes.body,
               minHeight: "297mm",
             }}
           >
-            {/* CSS in ấn khổ A4 */}
+            {/* CSS Print chuyên dụng chuẩn A4 */}
             <style>{`
               @media print {
                 @page {
-                  size: A4;
-                  margin: 15mm 15mm 15mm 15mm;
+                  size: A4 portrait;
+                  margin: 12mm 12mm 12mm 12mm;
                 }
                 body {
                   background-color: #fff !important;
@@ -276,475 +344,484 @@ export const LicenseAuditReportModal: React.FC<LicenseAuditReportModalProps> = (
               }
             `}</style>
 
-            {/* 1. Header Quốc hiệu & Tiêu ngữ */}
-            <div className="flex justify-between items-start pb-4 border-b border-slate-200">
-              <div className="text-center" style={{ fontSize: printTheme.sizes.small }}>
-                <strong className="uppercase block font-bold text-slate-900 tracking-wider">
-                  CÔNG TY TNHH KIÊN THÀNH TÍN
-                </strong>
-                <span className="italic block text-slate-600 mt-0.5 font-medium">
-                  Khối Vận hành Công nghệ Thông tin (ITO)
-                </span>
-                <span className="text-[10px] text-slate-500 block mt-0.5">
-                  Số: ...... /BC-ITO-BOD
-                </span>
+            {/* 1. HEADER DOANH NGHIỆP HIỆN ĐẠI (Bỏ quốc hiệu/tiêu ngữ hành chính nhà nước) */}
+            <div className="flex justify-between items-start pb-4 border-b-2 border-slate-900">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded bg-slate-900 text-white flex items-center justify-center font-bold text-sm tracking-wider">
+                    KTT
+                  </div>
+                  <div>
+                    <strong className="uppercase block font-bold text-slate-900 text-sm tracking-wide">
+                      CÔNG TY TNHH KIÊN THÀNH TÍN
+                    </strong>
+                    <span className="text-[11px] font-semibold text-slate-600 block">
+                      Khối Vận hành Công nghệ Thông tin (ITO - IT Operations)
+                    </span>
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-500">
+                  Hệ thống Quản lý Giám sát Bản quyền & Tài sản Thiết bị CNTT
+                </p>
               </div>
 
-              <div className="text-center" style={{ fontSize: printTheme.sizes.small }}>
-                <strong className="uppercase block font-bold tracking-wider">
-                  CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
-                </strong>
-                <span className="underline font-semibold block mt-0.5">
-                  Độc lập - Tự do - Hạnh phúc
+              <div className="text-right space-y-0.5" style={{ fontSize: printTheme.sizes.small }}>
+                <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono font-bold text-[10px] uppercase border border-slate-200">
+                  Mã tài liệu: KTT-ITO-LIC-{new Date().getFullYear()}
                 </span>
-                <span className="italic block text-slate-500 mt-1">
-                  TP. Hồ Chí Minh, ngày {todayStr}
-                </span>
+                <p className="text-[11px] text-slate-600 font-medium">
+                  Ngày lập báo cáo: <strong>{todayStr}</strong>
+                </p>
+                <p className="text-[10px] text-slate-500 font-medium">
+                  Phạm vi: Toàn bộ máy tính & thiết bị công ty
+                </p>
+                <p className="text-[10px] text-red-600 font-bold uppercase tracking-wider">
+                  ● Lưu hành nội bộ - Bảo mật (Confidential)
+                </p>
               </div>
             </div>
 
-            {/* 2. Tiêu đề Báo cáo */}
+            {/* 2. TIÊU ĐỀ BÁO CÁO DOANH NGHIỆP */}
             <div className="text-center my-6">
               <h1
-                className="font-bold uppercase text-slate-900 tracking-wide"
+                className="font-extrabold uppercase text-slate-900 tracking-wide"
                 style={{ fontSize: printTheme.sizes.title }}
               >
-                BÁO CÁO KẾT QUẢ KIỂM ĐỊNH BẢN QUYỀN HỆ THỐNG VÀ PHƯƠNG ÁN XỬ LÝ
+                {reportView === "executive" && "BÁO CÁO QUẢN TRỊ BẢN QUYỀN HỆ THỐNG & DỰ TOÁN NGÂN SÁCH"}
+                {reportView === "detailed" && "BÁO CÁO KỸ THUẬT CHI TIẾT VI PHẠM & PHƯƠNG ÁN XỬ LÝ IT"}
+                {reportView === "full" && "BÁO CÁO TOÀN DIỆN KIỂM ĐỊNH BẢN QUYỀN VÀ PHƯƠNG ÁN XỬ LÝ"}
               </h1>
               <p className="italic text-slate-600 mt-1 font-medium" style={{ fontSize: printTheme.sizes.small }}>
-                (Báo cáo thẩm định chuyên môn phục vụ Ban Giám đốc - BOD & Bộ phận Vận hành CNTT - ITO)
+                {reportView === "executive" &&
+                  "(Tờ trình thẩm định chuyên môn phục vụ Ban Giám đốc - BOD xem xét & phê duyệt chủ trương)"}
+                {reportView === "detailed" &&
+                  "(Hồ sơ kỹ thuật chuyên sâu phục vụ Khối Vận hành CNTT - ITO triển khai xử lý từng máy)"}
+                {reportView === "full" &&
+                  "(Hồ sơ thẩm định toàn diện kết hợp Tổng quan Quản trị & Phương án Kỹ thuật chi tiết)"}
               </p>
             </div>
 
-            {/* Lời dẫn kính gửi BOD & ITO */}
-            <div className="space-y-2 mb-5" style={{ fontSize: printTheme.sizes.body }}>
-              <div className="bg-slate-50 p-2.5 rounded border border-slate-200 text-xs">
-                <p><strong>Kính gửi:</strong></p>
-                <ul className="list-disc pl-5 mt-1 space-y-0.5">
-                  <li><strong>Ban Giám đốc Công ty (BOD)</strong> — Phê duyệt chủ trương & dự toán kinh phí chuẩn hóa bản quyền doanh nghiệp.</li>
-                  <li><strong>Khối Vận hành Công nghệ Thông tin (ITO)</strong> — Chỉ đạo kỹ thuật, giám sát thực thi phương án xử lý và quản lý tài sản CNTT.</li>
-                </ul>
+            {/* 3. KHỐI KÍNH GỬI NỘI BỘ DOANH NGHIỆP */}
+            <div className="mb-5" style={{ fontSize: printTheme.sizes.body }}>
+              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs">
+                <p className="font-bold text-slate-900 mb-1">Kính gửi:</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-700">
+                  <div className="flex items-start gap-1.5">
+                    <span className="font-bold text-slate-800 shrink-0">1. Ban Giám đốc (BOD):</span>
+                    <span>Thẩm định hiện trạng rủi ro, thông qua chủ trương và phê duyệt ngân sách chuẩn hóa.</span>
+                  </div>
+                  <div className="flex items-start gap-1.5">
+                    <span className="font-bold text-slate-800 shrink-0">2. Khối Vận hành CNTT (ITO):</span>
+                    <span>Chỉ đạo kỹ thuật, trực tiếp thực thi phương án xử lý và quản lý tài sản phần mềm.</span>
+                  </div>
+                </div>
               </div>
-              <p className="text-justify leading-relaxed mt-2 text-xs">
-                Căn cứ yêu cầu đảm bảo an toàn thông tin, phòng ngừa rủi ro pháp lý và nâng cao tính ổn định của hệ thống hạ tầng CNTT toàn công ty, Khối Vận hành CNTT (ITO) đã thực hiện rà soát, kiểm định tự động toàn diện giấy phép bản quyền Windows, Office và cấu hình phần cứng trên toàn bộ hệ thống máy tính nhân viên. Dưới đây là báo cáo tổng hợp chi tiết và tờ trình phương án xử lý:
-              </p>
             </div>
 
-            {/* I. TỔNG QUAN KẾT QUẢ KIỂM ĐỊNH (TỔNG THỂ) */}
-            <div className="mb-6">
-              <h2
-                className="font-bold text-slate-900 uppercase border-l-4 border-slate-900 pl-2 mb-3"
-                style={{ fontSize: printTheme.sizes.subtitle }}
-              >
-                I. TỔNG QUAN TÌNH TRẠNG BẢN QUYỀN TOÀN HỆ THỐNG
-              </h2>
-
-              {/* Bảng 1: Thống kê số lượng máy */}
-              <p className="font-semibold text-xs mb-1.5 text-slate-800">
-                1. Tỷ lệ kiểm tra & Tuân thủ bản quyền chung:
-              </p>
-              <table
-                className="w-full border-collapse border border-slate-300 text-left mb-4"
-                style={{ fontSize: printTheme.sizes.tableCell }}
-              >
-                <thead>
-                  <tr className="bg-slate-100" style={{ fontSize: printTheme.sizes.tableHeader }}>
-                    <th className="border border-slate-300 p-2 font-bold text-center w-12">STT</th>
-                    <th className="border border-slate-300 p-2 font-bold">Chỉ số kiểm định</th>
-                    <th className="border border-slate-300 p-2 font-bold text-center">Số lượng</th>
-                    <th className="border border-slate-300 p-2 font-bold text-center">Tỷ lệ</th>
-                    <th className="border border-slate-300 p-2 font-bold">Đánh giá kỹ thuật IT</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="border border-slate-300 p-1.5 text-center">1</td>
-                    <td className="border border-slate-300 p-1.5 font-medium">Tổng số máy tính trong công ty</td>
-                    <td className="border border-slate-300 p-1.5 text-center font-bold">{stats.total} máy</td>
-                    <td className="border border-slate-300 p-1.5 text-center font-semibold">100%</td>
-                    <td className="border border-slate-300 p-1.5 text-slate-600">Toàn bộ PC để bàn và Laptop được cấp phát</td>
-                  </tr>
-                  <tr>
-                    <td className="border border-slate-300 p-1.5 text-center">2</td>
-                    <td className="border border-slate-300 p-1.5 font-medium">Số máy đã kiểm tra tự động</td>
-                    <td className="border border-slate-300 p-1.5 text-center font-bold text-blue-700">{stats.checked} máy</td>
-                    <td className="border border-slate-300 p-1.5 text-center font-semibold text-blue-700">{stats.auditRate}%</td>
-                    <td className="border border-slate-300 p-1.5 text-slate-600">Đã chạy script quét bản quyền & specs</td>
-                  </tr>
-                  <tr>
-                    <td className="border border-slate-300 p-1.5 text-center">3</td>
-                    <td className="border border-slate-300 p-1.5 font-medium">Số máy chưa kiểm tra</td>
-                    <td className="border border-slate-300 p-1.5 text-center font-bold text-amber-600">{stats.unchecked} máy</td>
-                    <td className="border border-slate-300 p-1.5 text-center font-semibold text-amber-600">{100 - stats.auditRate}%</td>
-                    <td className="border border-slate-300 p-1.5 text-slate-600">Nhân sự vắng mặt hoặc máy lưu kho</td>
-                  </tr>
-                  <tr className="bg-emerald-50/50">
-                    <td className="border border-slate-300 p-1.5 text-center font-bold">4</td>
-                    <td className="border border-slate-300 p-1.5 font-bold text-emerald-800">
-                      Số máy ĐẠT TIÊU CHUẨN (Hợp lệ 100%)
-                    </td>
-                    <td className="border border-slate-300 p-1.5 text-center font-bold text-emerald-700">{stats.compliantCount} máy</td>
-                    <td className="border border-slate-300 p-1.5 text-center font-bold text-emerald-700">{stats.complianceRate}%</td>
-                    <td className="border border-slate-300 p-1.5 text-emerald-800 font-medium">Bản quyền chuẩn, sạch mã độc/crack</td>
-                  </tr>
-                  <tr className="bg-red-50/50">
-                    <td className="border border-slate-300 p-1.5 text-center font-bold">5</td>
-                    <td className="border border-slate-300 p-1.5 font-bold text-red-800">
-                      Số máy KHÔNG ĐẠT (Có vi phạm / Cần xử lý)
-                    </td>
-                    <td className="border border-slate-300 p-1.5 text-center font-bold text-red-700">{stats.nonCompliantCount} máy</td>
-                    <td className="border border-slate-300 p-1.5 text-center font-bold text-red-700">{100 - stats.complianceRate}%</td>
-                    <td className="border border-slate-300 p-1.5 text-red-700 font-medium">Dùng crack, sai phiên bản hoặc dính task ngầm</td>
-                  </tr>
-                </tbody>
-              </table>
-
-              {/* Bảng 2: Thống kê chi tiết Hệ điều hành Windows & Office */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+            {/* ========================================================= */}
+            {/* PHẦN A: BÁO CÁO QUẢN TRỊ (EXECUTIVE SUMMARY CHO BOD)       */}
+            {/* Hiển thị khi reportView === 'executive' hoặc 'full'       */}
+            {/* ========================================================= */}
+            {(reportView === "executive" || reportView === "full") && (
+              <div className="space-y-6">
+                {/* I. TỔNG QUAN HIỆN TRẠNG & TỶ LỆ TUÂN THỦ */}
                 <div>
-                  <p className="font-semibold text-xs mb-1 text-slate-800">
-                    2. Phân loại Bản quyền Windows:
-                  </p>
+                  <h2
+                    className="font-bold text-slate-900 uppercase border-l-4 border-slate-900 pl-2.5 mb-3 flex items-center justify-between"
+                    style={{ fontSize: printTheme.sizes.subtitle }}
+                  >
+                    <span>I. TỔNG QUAN TÌNH TRẠNG & CHỈ SỐ TUÂN THỦ BẢN QUYỀN</span>
+                    <span className="text-xs font-normal text-slate-500 normal-case">
+                      (Dữ liệu quét tự động thực tế)
+                    </span>
+                  </h2>
+
+                  {/* Bảng KPI Quản trị chung */}
                   <table
-                    className="w-full border-collapse border border-slate-300 text-left"
+                    className="w-full table-fixed border-collapse border border-slate-300 text-left mb-3"
                     style={{ fontSize: printTheme.sizes.tableCell }}
                   >
                     <thead>
                       <tr className="bg-slate-100" style={{ fontSize: printTheme.sizes.tableHeader }}>
-                        <th className="border border-slate-300 p-1.5 font-bold">Phân loại</th>
-                        <th className="border border-slate-300 p-1.5 font-bold text-center">Số máy</th>
-                        <th className="border border-slate-300 p-1.5 font-bold">Phương án</th>
+                        <th className="border border-slate-300 p-2 font-bold text-center w-[8%]">STT</th>
+                        <th className="border border-slate-300 p-2 font-bold w-[38%]">Chỉ số kiểm định</th>
+                        <th className="border border-slate-300 p-2 font-bold text-center w-[14%]">Số lượng</th>
+                        <th className="border border-slate-300 p-2 font-bold text-center w-[12%]">Tỷ lệ</th>
+                        <th className="border border-slate-300 p-2 font-bold w-[28%]">Đánh giá chuyên môn IT</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr>
-                        <td className="border border-slate-300 p-1.5 text-emerald-700 font-medium">Windows Đúng bản quyền</td>
-                        <td className="border border-slate-300 p-1.5 text-center font-bold">{stats.winGenuineCount}</td>
-                        <td className="border border-slate-300 p-1.5 text-[10px]">Hợp lệ 100%</td>
+                        <td className="border border-slate-300 p-1.5 text-center font-mono">1</td>
+                        <td className="border border-slate-300 p-1.5 font-medium">Tổng số máy tính quản lý</td>
+                        <td className="border border-slate-300 p-1.5 text-center font-bold">{stats.total} máy</td>
+                        <td className="border border-slate-300 p-1.5 text-center font-semibold">100%</td>
+                        <td className="border border-slate-300 p-1.5 text-slate-600">Toàn bộ PC để bàn và Laptop nhân viên</td>
                       </tr>
                       <tr>
-                        <td className="border border-slate-300 p-1.5 text-red-700 font-medium">Windows Crack / KMS lậu</td>
-                        <td className="border border-slate-300 p-1.5 text-center font-bold text-red-600">{stats.winCrackCount}</td>
-                        <td className="border border-slate-300 p-1.5 text-[10px]">Mua bổ sung Win 11 Pro</td>
+                        <td className="border border-slate-300 p-1.5 text-center font-mono">2</td>
+                        <td className="border border-slate-300 p-1.5 font-medium">Số máy đã kiểm tra tự động</td>
+                        <td className="border border-slate-300 p-1.5 text-center font-bold text-blue-700">{stats.checked} máy</td>
+                        <td className="border border-slate-300 p-1.5 text-center font-semibold text-blue-700">{stats.auditRate}%</td>
+                        <td className="border border-slate-300 p-1.5 text-slate-600">Đã chạy script kiểm tra chi tiết</td>
                       </tr>
                       <tr>
-                        <td className="border border-slate-300 p-1.5 text-amber-700 font-medium">
-                          Windows Sai phiên bản (Có key BIOS)
+                        <td className="border border-slate-300 p-1.5 text-center font-mono">3</td>
+                        <td className="border border-slate-300 p-1.5 font-medium">Số máy chưa kiểm tra</td>
+                        <td className="border border-slate-300 p-1.5 text-center font-bold text-slate-500">{stats.unchecked} máy</td>
+                        <td className="border border-slate-300 p-1.5 text-center font-semibold text-slate-500">{100 - stats.auditRate}%</td>
+                        <td className="border border-slate-300 p-1.5 text-slate-600">Nhân sự đi công tác hoặc máy kho</td>
+                      </tr>
+                      <tr className="bg-emerald-50/50">
+                        <td className="border border-slate-300 p-1.5 text-center font-mono font-bold">4</td>
+                        <td className="border border-slate-300 p-1.5 font-bold text-emerald-800">
+                          Số máy ĐẠT TIÊU CHUẨN (Tuân thủ 100%)
                         </td>
-                        <td className="border border-slate-300 p-1.5 text-center font-bold text-amber-600">{stats.winWrongEditionCount}</td>
-                        <td className="border border-slate-300 p-1.5 text-[10px] text-emerald-700 font-semibold">Cài lại key BIOS (0đ)</td>
+                        <td className="border border-slate-300 p-1.5 text-center font-bold text-emerald-700">{stats.compliantCount} máy</td>
+                        <td className="border border-slate-300 p-1.5 text-center font-bold text-emerald-700">{stats.complianceRate}%</td>
+                        <td className="border border-slate-300 p-1.5 text-emerald-800 font-medium">Bản quyền chuẩn, sạch mã độc</td>
                       </tr>
-                      <tr>
-                        <td className="border border-slate-300 p-1.5 text-slate-600">Chưa kích hoạt / Cần đối chiếu</td>
-                        <td className="border border-slate-300 p-1.5 text-center font-bold">{stats.winUnlicensedCount + stats.winManualCount}</td>
-                        <td className="border border-slate-300 p-1.5 text-[10px]">Kiểm tra hóa đơn/mua mới</td>
+                      <tr className="bg-red-50/50">
+                        <td className="border border-slate-300 p-1.5 text-center font-mono font-bold">5</td>
+                        <td className="border border-slate-300 p-1.5 font-bold text-red-800">
+                          Số máy CHƯA ĐẠT (Cần xử lý / Trang bị)
+                        </td>
+                        <td className="border border-slate-300 p-1.5 text-center font-bold text-red-700">{stats.nonCompliantCount} máy</td>
+                        <td className="border border-slate-300 p-1.5 text-center font-bold text-red-700">{100 - stats.complianceRate}%</td>
+                        <td className="border border-slate-300 p-1.5 text-red-700 font-medium">Dùng crack, chưa kích hoạt hoặc dính task lạ</td>
                       </tr>
                     </tbody>
                   </table>
+
+                  {/* Phân loại song song Windows và Office */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+                    {/* Bảng Windows */}
+                    <div>
+                      <p className="font-bold text-xs mb-1.5 text-slate-800 flex items-center gap-1">
+                        <span>● Phân loại Bản quyền Hệ điều hành Windows:</span>
+                      </p>
+                      <table
+                        className="w-full table-fixed border-collapse border border-slate-300 text-left"
+                        style={{ fontSize: printTheme.sizes.tableCell }}
+                      >
+                        <thead>
+                          <tr className="bg-slate-100" style={{ fontSize: printTheme.sizes.tableHeader }}>
+                            <th className="border border-slate-300 p-1.5 font-bold w-[45%]">Hiện trạng</th>
+                            <th className="border border-slate-300 p-1.5 font-bold text-center w-[25%]">Số máy</th>
+                            <th className="border border-slate-300 p-1.5 font-bold w-[30%]">Định hướng</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td className="border border-slate-300 p-1.5 text-emerald-700 font-medium">Đúng bản quyền (Genuine)</td>
+                            <td className="border border-slate-300 p-1.5 text-center font-bold">{stats.winGenuineCount}</td>
+                            <td className="border border-slate-300 p-1.5 text-[10px]">Duy trì</td>
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-300 p-1.5 text-red-700 font-medium">Windows Crack / KMS lậu</td>
+                            <td className="border border-slate-300 p-1.5 text-center font-bold text-red-600">{stats.winCrackCount}</td>
+                            <td className="border border-slate-300 p-1.5 text-[10px]">Mua Win 11 Pro</td>
+                          </tr>
+                          <tr className="bg-blue-50/40">
+                            <td className="border border-slate-300 p-1.5 text-blue-800 font-medium">
+                              Sai phiên bản (Có key BIOS)
+                            </td>
+                            <td className="border border-slate-300 p-1.5 text-center font-bold text-blue-700">{stats.winWrongEditionCount}</td>
+                            <td className="border border-slate-300 p-1.5 text-[10px] text-emerald-700 font-bold">Cài lại key BIOS (0đ)</td>
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-300 p-1.5 text-slate-600">Chưa active / Cần check</td>
+                            <td className="border border-slate-300 p-1.5 text-center font-bold">{stats.winUnlicensedCount + stats.winManualCount}</td>
+                            <td className="border border-slate-300 p-1.5 text-[10px]">Kiểm tra chứng từ</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Bảng Office */}
+                    <div>
+                      <p className="font-bold text-xs mb-1.5 text-slate-800 flex items-center gap-1">
+                        <span>● Phân loại Bản quyền Microsoft Office:</span>
+                      </p>
+                      <table
+                        className="w-full table-fixed border-collapse border border-slate-300 text-left"
+                        style={{ fontSize: printTheme.sizes.tableCell }}
+                      >
+                        <thead>
+                          <tr className="bg-slate-100" style={{ fontSize: printTheme.sizes.tableHeader }}>
+                            <th className="border border-slate-300 p-1.5 font-bold w-[45%]">Hiện trạng</th>
+                            <th className="border border-slate-300 p-1.5 font-bold text-center w-[25%]">Số máy</th>
+                            <th className="border border-slate-300 p-1.5 font-bold w-[30%]">Định hướng</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td className="border border-slate-300 p-1.5 text-emerald-700 font-medium">Chính hãng / M365</td>
+                            <td className="border border-slate-300 p-1.5 text-center font-bold">{stats.officeGenuineCount}</td>
+                            <td className="border border-slate-300 p-1.5 text-[10px]">Duy trì</td>
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-300 p-1.5 text-red-700 font-medium">Office Crack / KMS / Ohook</td>
+                            <td className="border border-slate-300 p-1.5 text-center font-bold text-red-600">{stats.officeCrackCount}</td>
+                            <td className="border border-slate-300 p-1.5 text-[10px]">Gỡ crack, cấp M365</td>
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-300 p-1.5 text-amber-700 font-medium">Chưa kích hoạt / Grace</td>
+                            <td className="border border-slate-300 p-1.5 text-center font-bold text-amber-600">{stats.officeUnlicensedCount}</td>
+                            <td className="border border-slate-300 p-1.5 text-[10px]">Cấp bản quyền M365</td>
+                          </tr>
+                          <tr>
+                            <td className="border border-slate-300 p-1.5 text-slate-500 italic">Không cài Office</td>
+                            <td className="border border-slate-300 p-1.5 text-center font-bold">{stats.officeNotInstalledCount}</td>
+                            <td className="border border-slate-300 p-1.5 text-[10px]">Không tốn phí</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Cảnh báo an ninh mạng doanh nghiệp */}
+                  <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg text-[11px] text-amber-900 mt-2 space-y-1">
+                    <p className="font-bold flex items-center gap-1 text-amber-950">
+                      <ShieldAlert className="w-4 h-4 text-red-600" />
+                      Cảnh báo rủi ro an toàn thông tin & Mã độc tống tiền (Ransomware):
+                    </p>
+                    <p className="leading-relaxed text-justify">
+                      Hệ thống phát hiện{" "}
+                      <strong className="text-red-700">{stats.crackToolsCount} máy</strong> có công cụ bẻ khóa (KMSPico, MAS, Ohook, AAct),{" "}
+                      <strong className="text-red-700">{stats.suspiciousTasksCount} máy</strong> dính Scheduled Tasks tự kích hoạt ngầm, và{" "}
+                      <strong className="text-red-700">{stats.externalKmsCount} máy</strong> trỏ ra máy chủ KMS ngoại vi lạ qua Internet. Các công cụ này là con đường phổ biến nhất để hacker cắm mã độc hậu môn (Backdoor) và phát tán virus tống tiền mã hóa dữ liệu máy chủ doanh nghiệp.
+                    </p>
+                  </div>
                 </div>
 
+                {/* II. DỰ TOÁN KINH PHÍ & HIỆU QUẢ TỐI ƯU NGÂN SÁCH */}
                 <div>
-                  <p className="font-semibold text-xs mb-1 text-slate-800">
-                    3. Phân loại Bản quyền Microsoft Office:
+                  <h2
+                    className="font-bold text-slate-900 uppercase border-l-4 border-slate-900 pl-2.5 mb-3"
+                    style={{ fontSize: printTheme.sizes.subtitle }}
+                  >
+                    II. DỰ TOÁN KINH PHÍ & HIỆU QUẢ TỐI ƯU HÓA NGÂN SÁCH
+                  </h2>
+
+                  <div className="bg-slate-50 p-4 border border-slate-200 rounded-lg space-y-2 mb-3 text-xs">
+                    <div className="flex justify-between items-center py-1 border-b border-slate-200">
+                      <span>1. Dự toán mua bổ sung bản quyền Windows 11 Pro doanh nghiệp:</span>
+                      <strong className="text-slate-900">{stats.winCost.toLocaleString("vi-VN")} VNĐ</strong>
+                    </div>
+                    <div className="flex justify-between items-center py-1 border-b border-slate-200">
+                      <span>2. Dự toán trang bị Microsoft 365 (Tối ưu theo gói chia sẻ):</span>
+                      <strong className="text-slate-900">{stats.officeCost.toLocaleString("vi-VN")} VNĐ</strong>
+                    </div>
+                    <div className="flex justify-between items-center py-1 border-b border-slate-200 text-emerald-800 bg-emerald-50/60 px-2 py-1.5 rounded">
+                      <span className="font-semibold">
+                        3. Ngân sách tiết kiệm được nhờ Tái sử dụng Key OEM BIOS gốc ({stats.oemReusableCount} máy):
+                      </span>
+                      <strong className="text-emerald-700 font-bold">-{stats.savedCostFromOem.toLocaleString("vi-VN")} VNĐ</strong>
+                    </div>
+                    <div className="flex justify-between items-center pt-2 font-bold text-sm text-red-700">
+                      <span className="uppercase">TỔNG DỰ TOÁN ĐỀ XUẤT BAN GIÁM ĐỐC PHÊ DUYỆT:</span>
+                      <span className="text-base">{stats.totalEstimatedCost.toLocaleString("vi-VN")} VNĐ</span>
+                    </div>
+                  </div>
+
+                  <p className="font-semibold text-xs mb-1 text-slate-800">Lộ trình 3 giai đoạn xử lý nhanh gọn của IT:</p>
+                  <ul className="list-decimal pl-5 space-y-1 text-xs text-slate-700">
+                    <li><strong>Giai đoạn 1 (Làm sạch an ninh):</strong> Chạy script `Cleanup-KMS-Crack.ps1` gỡ bỏ toàn bộ công cụ bẻ khóa và các tác vụ ngầm độc hại.</li>
+                    <li><strong>Giai đoạn 2 (Tận dụng bản quyền OEM gốc):</strong> Cài đặt lại đúng phiên bản theo key OEM trong phần cứng BIOS cho {stats.oemReusableCount} máy để tự nhận bản quyền số vĩnh viễn (Chi phí: 0 VNĐ).</li>
+                    <li><strong>Giai đoạn 3 (Cấp phát bản quyền chính thức):</strong> Kích hoạt tài khoản Microsoft 365 và key Windows bổ sung cho các máy còn lại, dán tem quản lý tài sản IT.</li>
+                  </ul>
+                </div>
+
+                {/* III. KIẾN NGHỊ BAN GIÁM ĐỐC (BOD) PHÊ DUYỆT */}
+                <div>
+                  <h2
+                    className="font-bold text-slate-900 uppercase border-l-4 border-slate-900 pl-2.5 mb-3"
+                    style={{ fontSize: printTheme.sizes.subtitle }}
+                  >
+                    III. ĐÁNH GIÁ RỦI RO & KIẾN NGHỊ BAN GIÁM ĐỐC (BOD)
+                  </h2>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div className="p-3.5 bg-blue-50/50 border border-blue-200 rounded-lg space-y-1.5">
+                      <span className="font-bold text-blue-950 block flex items-center gap-1">
+                        <Briefcase className="w-3.5 h-3.5 text-blue-700" />
+                        1. Khía cạnh Quản trị & Pháp lý Doanh nghiệp (BOD):
+                      </span>
+                      <p className="text-slate-700 leading-relaxed text-justify">
+                        Việc sử dụng phần mềm không bản quyền tiềm ẩn rủi ro lớn khi bị cơ quan quản lý kiểm tra đột xuất. Theo Điều 225 Bộ luật Hình sự, pháp nhân thương mại vi phạm sở hữu trí tuệ có thể bị xử phạt hành chính đến 3 tỷ đồng hoặc đình chỉ hoạt động. Việc chuẩn hóa giúp công ty tự tin khi làm việc với đối tác, khách hàng và vượt qua các kỳ đánh giá an toàn thông tin ISO.
+                      </p>
+                    </div>
+
+                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5">
+                      <span className="font-bold text-slate-900 block flex items-center gap-1">
+                        <Layers className="w-3.5 h-3.5 text-slate-700" />
+                        2. Khía cạnh Vận hành Hạ tầng & An toàn CNTT (ITO):
+                      </span>
+                      <p className="text-slate-700 leading-relaxed text-justify">
+                        Khối ITO cam kết phương án tiết kiệm tối đa nhờ rà soát phần cứng BIOS (tiết kiệm {stats.savedCostFromOem.toLocaleString("vi-VN")} đ), chỉ mua đúng số lượng thực sự thiếu. Đồng thời ITO sẽ thiết lập chính sách khóa quyền cài đặt tự do của nhân viên để ngăn chặn hoàn toàn tình trạng cài phần mềm bẻ khóa tái diễn trong tương lai.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ========================================================= */}
+            {/* PHẦN B: BÁO CÁO KỸ THUẬT CHI TIẾT (TECHNICAL IT AUDIT)     */}
+            {/* Hiển thị khi reportView === 'detailed' hoặc 'full'         */}
+            {/* ========================================================= */}
+            {(reportView === "detailed" || reportView === "full") && (
+              <div className={`space-y-6 ${reportView === "full" ? "mt-8 pt-8 border-t-2 border-slate-300" : ""}`}>
+                <div>
+                  <h2
+                    className="font-bold text-slate-900 uppercase border-l-4 border-red-600 pl-2.5 mb-2 flex items-center justify-between"
+                    style={{ fontSize: printTheme.sizes.subtitle }}
+                  >
+                    <span>
+                      {reportView === "detailed"
+                        ? "I. DANH SÁCH CHI TIẾT THIẾT BỊ VI PHẠM & PHƯƠNG ÁN XỬ LÝ"
+                        : "IV. DANH SÁCH CHI TIẾT THIẾT BỊ VI PHẠM & PHƯƠNG ÁN XỬ LÝ"}
+                    </span>
+                    <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-xs font-bold">
+                      {stats.nonCompliantCount} máy tính cần xử lý
+                    </Badge>
+                  </h2>
+                  <p className="text-xs text-slate-500 mb-3 italic">
+                    Bảng phân tích bằng chứng kỹ thuật chuyên sâu (KMS, Scheduled Tasks, Key BIOS) và chỉ định phương án khắc phục cụ thể cho từng thiết bị:
                   </p>
+
                   <table
-                    className="w-full border-collapse border border-slate-300 text-left"
+                    className="w-full table-fixed border-collapse border border-slate-300 text-left"
                     style={{ fontSize: printTheme.sizes.tableCell }}
                   >
                     <thead>
                       <tr className="bg-slate-100" style={{ fontSize: printTheme.sizes.tableHeader }}>
-                        <th className="border border-slate-300 p-1.5 font-bold">Phân loại</th>
-                        <th className="border border-slate-300 p-1.5 font-bold text-center">Số máy</th>
-                        <th className="border border-slate-300 p-1.5 font-bold">Phương án</th>
+                        <th className="border border-slate-300 p-1.5 text-center font-bold w-[5%]">STT</th>
+                        <th className="border border-slate-300 p-1.5 font-bold w-[18%]">Máy & Nhân sự</th>
+                        <th className="border border-slate-300 p-1.5 font-bold w-[20%]">Hiện trạng bản quyền</th>
+                        <th className="border border-slate-300 p-1.5 font-bold w-[24%]">Bằng chứng vi phạm</th>
+                        <th className="border border-slate-300 p-1.5 font-bold w-[23%]">Phương án xử lý IT</th>
+                        <th className="border border-slate-300 p-1.5 font-bold text-right w-[10%]">Dự toán</th>
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td className="border border-slate-300 p-1.5 text-emerald-700 font-medium">Office Chính hãng / M365</td>
-                        <td className="border border-slate-300 p-1.5 text-center font-bold">{stats.officeGenuineCount}</td>
-                        <td className="border border-slate-300 p-1.5 text-[10px]">Hợp lệ 100%</td>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-300 p-1.5 text-red-700 font-medium">Office Crack / KMS / Ohook</td>
-                        <td className="border border-slate-300 p-1.5 text-center font-bold text-red-600">{stats.officeCrackCount}</td>
-                        <td className="border border-slate-300 p-1.5 text-[10px]">Gỡ crack, cấp M365</td>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-300 p-1.5 text-amber-700 font-medium">Office chưa kích hoạt</td>
-                        <td className="border border-slate-300 p-1.5 text-center font-bold text-amber-600">{stats.officeUnlicensedCount}</td>
-                        <td className="border border-slate-300 p-1.5 text-[10px]">Cấp tài khoản bản quyền</td>
-                      </tr>
-                      <tr>
-                        <td className="border border-slate-300 p-1.5 text-slate-500 italic">Không cài Office (Không nhu cầu)</td>
-                        <td className="border border-slate-300 p-1.5 text-center font-bold">{stats.officeNotInstalledCount}</td>
-                        <td className="border border-slate-300 p-1.5 text-[10px]">Không phát sinh chi phí</td>
+                      {stats.nonCompliantRecords.map((row, idx) => (
+                        <tr key={row.hostname || idx} className="hover:bg-slate-50">
+                          <td className="border border-slate-300 p-1.5 text-center font-mono align-top text-xs">
+                            {idx + 1}
+                          </td>
+                          <td className="border border-slate-300 p-1.5 align-top break-words">
+                            <span className="font-bold text-slate-900 block text-xs">{row.user}</span>
+                            <span className="text-[10px] text-slate-500 block">{row.department}</span>
+                            <span className="text-[10px] font-mono text-slate-700 block mt-0.5">
+                              {row.hostname || "Chưa có Hostname"} ({row.deviceType || "PC"})
+                            </span>
+                            {row.model && <span className="text-[9px] text-slate-400 block line-clamp-1">{row.model}</span>}
+                          </td>
+                          <td className="border border-slate-300 p-1.5 align-top space-y-1 break-words">
+                            <div>
+                              <span className="font-semibold text-slate-700 text-[10px] block">Windows:</span>
+                              <span
+                                className={`text-[10px] font-medium block ${
+                                  row.winClassification === "Crack / KMS"
+                                    ? "text-red-700"
+                                    : row.winClassification === "Sai phiên bản"
+                                    ? "text-amber-700"
+                                    : "text-slate-700"
+                                }`}
+                              >
+                                {row.windows || "Chưa rõ"} ({row.winClassification})
+                              </span>
+                            </div>
+                            <div>
+                              <span className="font-semibold text-slate-700 text-[10px] block">Office:</span>
+                              <span
+                                className={`text-[10px] font-medium block ${
+                                  row.officeClassification.includes("Crack")
+                                    ? "text-red-700"
+                                    : "text-slate-700"
+                                }`}
+                              >
+                                {row.officeVersion || "Không cài"} ({row.officeClassification})
+                              </span>
+                            </div>
+                          </td>
+                          <td className="border border-slate-300 p-1.5 align-top break-words">
+                            {row.technicalEvidences.length > 0 ? (
+                              <ul className="list-disc pl-3.5 space-y-0.5 text-[9.5px] text-red-600 font-medium">
+                                {row.technicalEvidences.map((ev, i) => (
+                                  <li key={i} className="leading-tight">{ev}</li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <span className="text-slate-400 italic text-[10px]">Chưa phát hiện tool crack ngoại vi</span>
+                            )}
+                            {row.canReuseOemBios && (
+                              <p className="mt-1 text-[9.5px] text-emerald-800 bg-emerald-50 border border-emerald-200 px-1 py-0.5 rounded font-medium">
+                                OEM Key BIOS: {row.oemKeyInFirmware}
+                              </p>
+                            )}
+                          </td>
+                          <td className="border border-slate-300 p-1.5 align-top break-words">
+                            <p className="text-[10px] leading-relaxed font-medium text-slate-800">
+                              {row.actionPlan}
+                            </p>
+                          </td>
+                          <td className="border border-slate-300 p-1.5 text-right font-semibold text-xs align-top whitespace-nowrap">
+                            {row.calculatedCost > 0 ? (
+                              <span className="text-red-700 font-bold">
+                                {row.calculatedCost.toLocaleString("vi-VN")} đ
+                              </span>
+                            ) : (
+                              <span className="text-emerald-700 font-medium">0 đ (OEM)</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+
+                      {/* Dòng tổng cộng chi phí */}
+                      <tr className="bg-slate-100 font-bold">
+                        <td colSpan={5} className="border border-slate-300 p-2 text-right uppercase text-xs">
+                          Tổng dự toán kinh phí khắc phục ({stats.nonCompliantCount} máy tính):
+                        </td>
+                        <td className="border border-slate-300 p-2 text-right text-red-700 text-xs font-bold whitespace-nowrap">
+                          {stats.totalEstimatedCost.toLocaleString("vi-VN")} đ
+                        </td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
               </div>
+            )}
 
-              {/* Cảnh báo rủi ro an ninh */}
-              <div className="bg-amber-50/60 border border-amber-200 p-3 rounded text-[11px] text-amber-900 mt-2">
-                <strong>Cảnh báo an toàn thông tin:</strong> Hệ thống phát hiện{" "}
-                <strong className="text-red-700">{stats.crackToolsCount} máy</strong> chứa tệp công cụ crack (KMS Pico, MAS, AAct),{" "}
-                <strong className="text-red-700">{stats.suspiciousTasksCount} máy</strong> có Scheduled Tasks tự gia hạn ngầm, và{" "}
-                <strong className="text-red-700">{stats.externalKmsCount} máy</strong> trỏ tới KMS server công khai lạ ngoài Internet. Các công cụ này tiềm ẩn rủi ro cài cắm backdoor, đánh cắp mật khẩu và lây lan virus mã hóa tống tiền (Ransomware) trong mạng nội bộ.
-              </div>
-            </div>
-
-            {/* II. DANH SÁCH CÁC MÁY KHÔNG ĐẠT TIÊU CHUẨN */}
-            <div className="mb-6">
-              <h2
-                className="font-bold text-slate-900 uppercase border-l-4 border-slate-900 pl-2 mb-3"
-                style={{ fontSize: printTheme.sizes.subtitle }}
-              >
-                II. DANH SÁCH CÁC MÁY TÍNH KHÔNG ĐẠT TIÊU CHUẨN ({stats.nonCompliantCount} máy)
-              </h2>
-
-              <table
-                className="w-full border-collapse border border-slate-300 text-left mb-2"
-                style={{ fontSize: printTheme.sizes.tableCell }}
-              >
-                <thead>
-                  <tr className="bg-slate-100" style={{ fontSize: printTheme.sizes.tableHeader }}>
-                    <th className="border border-slate-300 p-1.5 text-center font-bold w-9">STT</th>
-                    <th className="border border-slate-300 p-1.5 font-bold">Người sử dụng</th>
-                    <th className="border border-slate-300 p-1.5 font-bold">Phòng ban</th>
-                    <th className="border border-slate-300 p-1.5 font-bold">Tên máy (Host)</th>
-                    <th className="border border-slate-300 p-1.5 font-bold">Lỗi vi phạm chính</th>
-                    <th className="border border-slate-300 p-1.5 font-bold text-center">Rủi ro</th>
-                    <th className="border border-slate-300 p-1.5 font-bold text-right">Chi phí dự kiến</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stats.nonCompliantRecords.map((row, idx) => (
-                    <tr key={row.hostname || idx} className="hover:bg-slate-50">
-                      <td className="border border-slate-300 p-1.5 text-center font-mono">{idx + 1}</td>
-                      <td className="border border-slate-300 p-1.5 font-semibold text-slate-800">{row.user}</td>
-                      <td className="border border-slate-300 p-1.5 text-slate-600">{row.department}</td>
-                      <td className="border border-slate-300 p-1.5 font-mono text-slate-800">{row.hostname}</td>
-                      <td className="border border-slate-300 p-1.5 text-red-700 font-medium text-[10px]">
-                        {row.violationSummary}
-                      </td>
-                      <td className="border border-slate-300 p-1.5 text-center">
-                        <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold ${
-                          row.riskLevel === "Nghiêm trọng" ? "bg-red-100 text-red-800" :
-                          row.riskLevel === "Cao" ? "bg-orange-100 text-orange-800" :
-                          "bg-amber-100 text-amber-800"
-                        }`}>
-                          {row.riskLevel}
-                        </span>
-                      </td>
-                      <td className="border border-slate-300 p-1.5 text-right font-medium">
-                        {row.calculatedCost > 0 ? (
-                          <span className="text-red-700 font-bold">
-                            {row.calculatedCost.toLocaleString("vi-VN")} đ
-                          </span>
-                        ) : (
-                          <span className="text-emerald-700 font-bold">0 đ (Tối ưu OEM)</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                  <tr className="bg-slate-50 font-bold">
-                    <td colSpan={6} className="border border-slate-300 p-2 text-right uppercase">
-                      Tổng kinh phí đề xuất khắc phục ({stats.nonCompliantCount} máy):
-                    </td>
-                    <td className="border border-slate-300 p-2 text-right text-red-700 text-xs font-bold">
-                      {stats.totalEstimatedCost.toLocaleString("vi-VN")} đ
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            {/* III. BÁO CÁO CHI TIẾT TỪNG MÁY VI PHẠM & PHƯƠNG ÁN XỬ LÝ */}
-            <div className="mb-6">
-              <h2
-                className="font-bold text-slate-900 uppercase border-l-4 border-slate-900 pl-2 mb-3"
-                style={{ fontSize: printTheme.sizes.subtitle }}
-              >
-                III. BÁO CÁO CHI TIẾT TỪNG MÁY VI PHẠM & PHƯƠNG ÁN XỬ LÝ CỤ THỂ
-              </h2>
-              <p className="text-xs text-slate-600 mb-2 italic">
-                Bảng phân tích kỹ thuật chuyên sâu và chỉ định phương án khắc phục của IT cho từng máy tính:
-              </p>
-
-              <table
-                className="w-full border-collapse border border-slate-300 text-left"
-                style={{ fontSize: printTheme.sizes.tableCell }}
-              >
-                <thead>
-                  <tr className="bg-slate-100" style={{ fontSize: printTheme.sizes.tableHeader }}>
-                    <th className="border border-slate-300 p-1.5 text-center font-bold w-8">STT</th>
-                    <th className="border border-slate-300 p-1.5 font-bold w-36">Máy tính & Nhân sự</th>
-                    <th className="border border-slate-300 p-1.5 font-bold w-36">Hiện trạng Win / Office</th>
-                    <th className="border border-slate-300 p-1.5 font-bold w-48">Bằng chứng kỹ thuật vi phạm</th>
-                    <th className="border border-slate-300 p-1.5 font-bold">Phương án xử lý cụ thể của IT</th>
-                    <th className="border border-slate-300 p-1.5 font-bold text-right w-24">Chi phí</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stats.nonCompliantRecords.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50">
-                      <td className="border border-slate-300 p-1.5 text-center font-mono align-top">{idx + 1}</td>
-                      <td className="border border-slate-300 p-1.5 align-top">
-                        <span className="font-bold text-slate-900 block text-xs">{row.user}</span>
-                        <span className="text-[10px] text-slate-500 block">{row.department}</span>
-                        <span className="text-[10px] font-mono text-slate-700 block mt-0.5">{row.hostname} ({row.deviceType})</span>
-                        {row.model && <span className="text-[9px] text-slate-400 block line-clamp-1">{row.model}</span>}
-                      </td>
-                      <td className="border border-slate-300 p-1.5 align-top space-y-1">
-                        <div>
-                          <span className="font-semibold text-slate-800 text-[10px] block">Windows:</span>
-                          <span className={`text-[10px] font-medium block ${row.winClassification === "Crack / KMS" ? "text-red-700" : row.winClassification === "Sai phiên bản" ? "text-amber-700" : "text-slate-700"}`}>
-                            {row.windows || "Chưa rõ"} ({row.winClassification})
-                          </span>
-                        </div>
-                        <div>
-                          <span className="font-semibold text-slate-800 text-[10px] block">Office:</span>
-                          <span className={`text-[10px] font-medium block ${row.officeClassification.includes("Crack") ? "text-red-700" : "text-slate-700"}`}>
-                            {row.officeVersion || "Không cài"} ({row.officeClassification})
-                          </span>
-                        </div>
-                      </td>
-                      <td className="border border-slate-300 p-1.5 align-top">
-                        {row.technicalEvidences.length > 0 ? (
-                          <ul className="list-disc pl-3.5 space-y-0.5 text-[9.5px] text-red-600 font-medium">
-                            {row.technicalEvidences.map((ev, i) => (
-                              <li key={i} className="leading-tight">{ev}</li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <span className="text-slate-400 italic text-[10px]">Chưa phát hiện tool crack ngoại vi</span>
-                        )}
-                        {row.canReuseOemBios && (
-                          <p className="mt-1 text-[9.5px] text-emerald-800 bg-emerald-50 border border-emerald-200 px-1 py-0.5 rounded font-medium">
-                            Đã tìm thấy OEM Key gốc trong BIOS ({row.oemKeyInFirmware})
-                          </p>
-                        )}
-                      </td>
-                      <td className="border border-slate-300 p-1.5 align-top">
-                        <p className="text-[10px] leading-relaxed font-medium text-slate-800">
-                          {row.actionPlan}
-                        </p>
-                      </td>
-                      <td className="border border-slate-300 p-1.5 text-right font-semibold text-xs align-top">
-                        {row.calculatedCost > 0 ? (
-                          <span className="text-red-700">
-                            {row.calculatedCost.toLocaleString("vi-VN")} đ
-                          </span>
-                        ) : (
-                          <span className="text-emerald-700 font-medium">0 đ</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* IV. DỰ TOÁN KINH PHÍ & LỘ TRÌNH THỰC HIỆN */}
-            <div className="mb-8" style={{ fontSize: printTheme.sizes.body }}>
-              <h2
-                className="font-bold text-slate-900 uppercase border-l-4 border-slate-900 pl-2 mb-3"
-                style={{ fontSize: printTheme.sizes.subtitle }}
-              >
-                IV. DỰ TOÁN KINH PHÍ VÀ LỘ TRÌNH THỰC HIỆN
-              </h2>
-
-              <div className="bg-slate-50 p-4 border border-slate-200 rounded space-y-2 mb-4 text-xs">
-                <div className="flex justify-between items-center py-1 border-b border-slate-200">
-                  <span>Chi phí mua bổ sung bản quyền Windows 11 Pro:</span>
-                  <strong className="text-slate-900">{stats.winCost.toLocaleString("vi-VN")} VNĐ</strong>
-                </div>
-                <div className="flex justify-between items-center py-1 border-b border-slate-200">
-                  <span>Chi phí mua bổ sung bản quyền Office (Microsoft 365):</span>
-                  <strong className="text-slate-900">{stats.officeCost.toLocaleString("vi-VN")} VNĐ</strong>
-                </div>
-                <div className="flex justify-between items-center py-1 border-b border-slate-200 text-emerald-800">
-                  <span>Chi phí tiết kiệm được nhờ Tái kích hoạt Key OEM BIOS gốc ({stats.oemReusableCount} máy):</span>
-                  <strong className="text-emerald-700">-{stats.savedCostFromOem.toLocaleString("vi-VN")} VNĐ</strong>
-                </div>
-                <div className="flex justify-between items-center pt-2 font-bold text-sm text-red-700">
-                  <span className="uppercase">TỔNG KINH PHÍ ĐỀ XUẤT PHÊ DUYỆT:</span>
-                  <span>{stats.totalEstimatedCost.toLocaleString("vi-VN")} VNĐ</span>
-                </div>
-              </div>
-
-              <p className="font-semibold text-xs mb-1.5">Lộ trình triển khai dự kiến của IT (3 giai đoạn):</p>
-              <ul className="list-decimal pl-5 space-y-1 text-xs text-slate-700">
-                <li><strong>Giai đoạn 1 (Dọn dẹp mã độc):</strong> IT chạy script `Cleanup-KMS-Crack.ps1` để gỡ bỏ toàn bộ Scheduled Tasks và xóa file crack trên toàn bộ máy tính vi phạm.</li>
-                <li><strong>Giai đoạn 2 (Tối ưu bản quyền phần cứng):</strong> Cài đặt lại đúng phiên bản Windows theo Key OEM BIOS gốc cho {stats.oemReusableCount} máy có sẵn bản quyền từ nhà máy (Chi phí: 0 VNĐ).</li>
-                <li><strong>Giai đoạn 3 (Trang bị bản quyền chính thức):</strong> Mua bổ sung bản quyền Windows và Microsoft 365 cho các máy còn lại, kích hoạt và gắn nhãn quản lý tài sản phần mềm.</li>
-              </ul>
-            </div>
-
-            {/* V. ĐÁNH GIÁ RỦI RO CHIẾN LƯỢC & KIẾN NGHỊ (DÀNH CHO BOD & ITO) */}
-            <div className="mb-8" style={{ fontSize: printTheme.sizes.body }}>
-              <h2
-                className="font-bold text-slate-900 uppercase border-l-4 border-slate-900 pl-2 mb-3"
-                style={{ fontSize: printTheme.sizes.subtitle }}
-              >
-                V. ĐÁNH GIÁ RỦI RO CHIẾN LƯỢC & KIẾN NGHỊ (DÀNH CHO BOD & ITO)
-              </h2>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                {/* Dành cho BOD */}
-                <div className="p-3 bg-blue-50/50 border border-blue-200 rounded-lg space-y-1.5">
-                  <span className="font-bold text-blue-900 block flex items-center gap-1">
-                    <ShieldAlert className="w-3.5 h-3.5 text-blue-700" />
-                    1. Kiến nghị Cấp Quản trị & Điều hành (BOD):
-                  </span>
-                  <p className="text-slate-700 leading-relaxed text-justify">
-                    <strong>• Rủi ro pháp lý & Uy tín thương hiệu:</strong> Việc sử dụng hệ điều hành và bộ ứng dụng văn phòng bẻ khóa (crack) tiềm ẩn rủi ro rất lớn khi bị thanh tra liên ngành (Thanh tra Bộ VHTTDL, Cục An ninh mạng C05). Theo Điều 225 Bộ luật Hình sự, pháp nhân thương mại vi phạm quyền tác giả có thể bị xử phạt lên tới 3 tỷ đồng hoặc đình chỉ hoạt động có thời hạn.
-                  </p>
-                  <p className="text-slate-700 leading-relaxed text-justify">
-                    <strong>• Tính hiệu quả & Tối ưu ngân sách:</strong> Khối ITO đã rà soát tận dụng triệt để các Key OEM gốc gắn liền trong phần cứng BIOS ({stats.oemReusableCount} máy, tiết kiệm {stats.savedCostFromOem.toLocaleString("vi-VN")} đ), chỉ đề xuất phê duyệt kinh phí mua sắm cho các máy thực sự thiếu ({stats.totalEstimatedCost.toLocaleString("vi-VN")} đ). Kính trình BOD xem xét phê duyệt kinh phí để đưa công ty vào diện tuân thủ 100% bản quyền hợp pháp.
-                  </p>
-                </div>
-
-                {/* Dành cho ITO */}
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5">
-                  <span className="font-bold text-slate-900 block flex items-center gap-1">
-                    <Layers className="w-3.5 h-3.5 text-slate-700" />
-                    2. Chỉ đạo Vận hành Hạ tầng & An toàn CNTT (ITO):
-                  </span>
-                  <p className="text-slate-700 leading-relaxed text-justify">
-                    <strong>• Nguy cơ An ninh mạng (Ransomware):</strong> 100% công cụ crack (KMSPico, MAS, AAct, Ohook) và máy chủ KMS công khai đều bị đánh giá là phần mềm gián điệp, mở cổng hậu (Backdoor) trong mạng LAN. Đây là nguyên nhân hàng đầu khiến mã độc tống tiền (Ransomware) xâm nhập và mã hóa toàn bộ dữ liệu máy chủ doanh nghiệp.
-                  </p>
-                  <p className="text-slate-700 leading-relaxed text-justify">
-                    <strong>• Trách nhiệm Vận hành ITO:</strong> Bộ phận ITO chịu trách nhiệm triển khai script làm sạch hệ thống, thu hồi quyền cài đặt tự do của nhân viên (giới hạn quyền Admin local), và thiết lập quy trình kiểm soát bản quyền nghiêm ngặt đối với mọi máy tính mới hoặc thiết bị cá nhân (BYOD) kết nối vào mạng nội bộ.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* VI. CHỮ KÝ DUYỆT 3 BÊN (IT OFFICER - ITO MANAGER - BOD) */}
-            <div className="grid grid-cols-3 gap-6 text-center mt-10 pt-4 border-t border-slate-200" style={{ fontSize: printTheme.sizes.body }}>
+            {/* 4. CHỮ KÝ XÁC NHẬN NỘI BỘ DOANH NGHIỆP */}
+            <div
+              className="grid grid-cols-3 gap-6 text-center mt-10 pt-5 border-t-2 border-slate-200"
+              style={{ fontSize: printTheme.sizes.body }}
+            >
               <div>
-                <p className="font-bold text-slate-900 uppercase">1. Người lập báo cáo</p>
-                <p className="italic text-[10px] text-slate-500" style={{ fontSize: printTheme.sizes.small }}>(Ký và ghi rõ họ tên)</p>
-                <div className="h-20"></div>
-                <p className="font-bold text-slate-800 text-xs">Chuyên viên IT / IT Officer</p>
-                <p className="text-[10px] text-slate-500">Bộ phận Kỹ thuật CNTT</p>
+                <p className="font-bold text-slate-900 uppercase text-xs">1. Người lập báo cáo</p>
+                <p className="italic text-[10px] text-slate-500">(Ký và ghi rõ họ tên)</p>
+                <div className="h-16"></div>
+                <p className="font-bold text-slate-800 text-xs">Chuyên viên IT</p>
+                <p className="text-[10px] text-slate-500">Khối Vận hành CNTT (ITO)</p>
               </div>
 
               <div>
-                <p className="font-bold text-slate-900 uppercase">2. Khối Vận hành CNTT (ITO)</p>
-                <p className="italic text-[10px] text-slate-500" style={{ fontSize: printTheme.sizes.small }}>(Ký và xác nhận phương án)</p>
-                <div className="h-20"></div>
-                <p className="font-bold text-slate-800 text-xs">Trưởng bộ phận ITO / IT Manager</p>
-                <p className="text-[10px] text-slate-500">Khối Vận hành Công nghệ Thông tin</p>
+                <p className="font-bold text-slate-900 uppercase text-xs">2. Khối Vận hành CNTT (ITO)</p>
+                <p className="italic text-[10px] text-slate-500">(Ký duyệt phương án kỹ thuật)</p>
+                <div className="h-16"></div>
+                <p className="font-bold text-slate-800 text-xs">Trưởng bộ phận ITO</p>
+                <p className="text-[10px] text-slate-500">Khối Vận hành CNTT</p>
               </div>
 
               <div>
-                <p className="font-bold text-slate-900 uppercase">3. Ban Giám đốc (BOD)</p>
-                <p className="italic text-[10px] text-slate-500" style={{ fontSize: printTheme.sizes.small }}>(Ký duyệt chủ trương & ngân sách)</p>
-                <div className="h-20"></div>
-                <p className="font-bold text-slate-800 text-xs">Tổng Giám đốc / Board of Directors</p>
-                <p className="text-[10px] text-slate-500">Ban Giám đốc Công ty</p>
+                <p className="font-bold text-slate-900 uppercase text-xs">3. Ban Giám đốc (BOD)</p>
+                <p className="italic text-[10px] text-slate-500">(Phê duyệt chủ trương & ngân sách)</p>
+                <div className="h-16"></div>
+                <p className="font-bold text-slate-800 text-xs">Tổng Giám đốc / Đại diện BOD</p>
+                <p className="text-[10px] text-slate-500">Ban Giám đốc Doanh nghiệp</p>
               </div>
             </div>
           </div>
