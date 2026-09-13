@@ -23,7 +23,12 @@ import {
   Laptop,
   FileText,
   Briefcase,
+  Maximize2,
+  Minimize2,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { LicenseRecord } from "@/constants/licenseMockData";
 import {
@@ -53,6 +58,12 @@ export const LicenseAuditReportModal: React.FC<LicenseAuditReportModalProps> = (
   const reportRef = useRef<HTMLDivElement>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [reportView, setReportView] = useState<"executive" | "detailed" | "full">("executive");
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [zoom, setZoom] = useState(100);
+
+  const handleZoomIn = () => setZoom((prev) => Math.min(prev + 10, 150));
+  const handleZoomOut = () => setZoom((prev) => Math.max(prev - 10, 60));
+  const handleZoomReset = () => setZoom(100);
 
   const stats = calculateAuditStats(data, config);
   const todayStr = new Date().toLocaleDateString("vi-VN");
@@ -181,133 +192,243 @@ export const LicenseAuditReportModal: React.FC<LicenseAuditReportModalProps> = (
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="!max-w-6xl !w-[96vw] max-h-[94vh] flex flex-col p-0 gap-0 overflow-hidden bg-slate-100 shadow-2xl border border-slate-300"
-        style={{ fontFamily: printTheme.fontFamily }}
+        className={cn(
+          "flex flex-col p-0 gap-0 overflow-hidden bg-slate-900 border border-slate-700 shadow-2xl transition-all duration-200 print:border-none print:shadow-none print:bg-white print:p-0",
+          isFullscreen
+            ? "!fixed !inset-0 !left-0 !top-0 !translate-x-0 !translate-y-0 !w-screen !h-screen !max-w-none !max-h-none !rounded-none z-[100]"
+            : "!fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 !w-[96vw] !max-w-[1500px] !h-[96vh] !max-h-[96vh] rounded-xl z-50"
+        )}
+        style={{
+          width: isFullscreen ? "100vw" : "96vw",
+          maxWidth: isFullscreen ? "100vw" : "1500px",
+          height: isFullscreen ? "100vh" : "96vh",
+          maxHeight: isFullscreen ? "100vh" : "96vh",
+          top: isFullscreen ? "0" : "50%",
+          left: isFullscreen ? "0" : "50%",
+          transform: isFullscreen ? "none" : "translate(-50%, -50%)",
+          borderRadius: isFullscreen ? 0 : "0.75rem",
+          fontFamily: printTheme.fontFamily,
+        }}
       >
-        {/* Header Action Bar - Thiết kế Responsive, chống co rúm chữ */}
-        <div className="bg-white border-b border-slate-200 px-6 py-3.5 shrink-0 select-none print:hidden space-y-3">
-          {/* Hàng 1: Tiêu đề & Cụm nút thao tác */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pr-8">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs shrink-0 tracking-wider">
-                ITO
-              </div>
-              <div className="min-w-0">
-                <DialogTitle className="text-sm font-bold text-slate-900 truncate">
-                  Báo cáo Kiểm định Bản quyền & Đề xuất Ngân sách IT
-                </DialogTitle>
-                <DialogDescription className="text-[11px] text-slate-500 truncate">
-                  Hồ sơ thẩm định chuyên môn phục vụ Ban Giám đốc (BOD) & Khối Vận hành CNTT (ITO)
-                </DialogDescription>
-              </div>
+        {/* TOP BAR: BROWSER PRINT PREVIEW CHROME (Đồng bộ chuẩn khung in như trên Trình duyệt) */}
+        <div className="bg-slate-900 text-white px-5 py-2.5 border-b border-slate-800 flex items-center justify-between gap-4 shrink-0 select-none print:hidden">
+          {/* Cụm trái: Logo/Tiêu đề & Badge A4 */}
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0 tracking-wider shadow-md">
+              A4
             </div>
-
-            {/* Cụm Action Buttons */}
-            <div className="flex items-center gap-2 shrink-0 flex-wrap">
-              <Button
-                onClick={handleExportExcel}
-                variant="outline"
-                size="sm"
-                className="h-8 text-xs font-medium border-slate-200 hover:bg-slate-50 text-slate-700 whitespace-nowrap"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
-                Xuất Excel (3 Sheet)
-              </Button>
-
-              <Button
-                onClick={handleExportPdf}
-                disabled={isExportingPdf}
-                variant="outline"
-                size="sm"
-                className="h-8 text-xs font-medium border-slate-200 hover:bg-slate-50 text-slate-700 whitespace-nowrap"
-              >
-                <Download className="w-3.5 h-3.5 mr-1.5 text-blue-600" />
-                {isExportingPdf ? "Đang tạo PDF..." : "Tải PDF (.pdf)"}
-              </Button>
-
-              <Button
-                onClick={handlePrint}
-                variant="default"
-                size="sm"
-                className="h-8 text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 whitespace-nowrap"
-              >
-                <Printer className="w-3.5 h-3.5 mr-1.5" />
-                In báo cáo A4
-              </Button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <DialogTitle className="text-sm font-bold text-white truncate">
+                  Xem trước Bản in Báo cáo Bản quyền IT
+                </DialogTitle>
+                <Badge className="bg-slate-800 text-slate-300 border-slate-700 text-[10px] px-1.5 py-0">
+                  Khổ A4 (210 × 297 mm)
+                </Badge>
+              </div>
+              <DialogDescription className="text-[11px] text-slate-400 truncate mt-0.5">
+                Mã tài liệu: KTT-ITO-LIC-2026 • Lưu hành nội bộ - Bảo mật
+              </DialogDescription>
             </div>
           </div>
 
-          {/* Hàng 2: Bộ chuyển đổi chế độ xem (Báo cáo Quản trị vs Báo cáo Chi tiết vs Toàn bộ) */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
-            <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200/80">
-              <button
-                type="button"
-                onClick={() => setReportView("executive")}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
-                  reportView === "executive"
-                    ? "bg-white text-slate-900 shadow-sm font-bold"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Briefcase className="w-3.5 h-3.5 text-blue-600" />
-                Báo cáo Quản trị (BOD)
-              </button>
+          {/* Cụm giữa: Chuyển đổi góc nhìn (BOD / ITO / Đầy đủ) */}
+          <div className="hidden lg:flex items-center gap-1 bg-slate-800 p-1 rounded-lg border border-slate-700">
+            <button
+              type="button"
+              onClick={() => setReportView("executive")}
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+                reportView === "executive"
+                  ? "bg-blue-600 text-white shadow-sm font-bold"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <Briefcase className="w-3.5 h-3.5" />
+              Báo cáo Quản trị (BOD)
+            </button>
+            <button
+              type="button"
+              onClick={() => setReportView("detailed")}
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+                reportView === "detailed"
+                  ? "bg-red-600 text-white shadow-sm font-bold"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <Laptop className="w-3.5 h-3.5" />
+              Báo cáo Chi tiết & Xử lý (ITO)
+            </button>
+            <button
+              type="button"
+              onClick={() => setReportView("full")}
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+                reportView === "full"
+                  ? "bg-slate-600 text-white shadow-sm font-bold"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Toàn bộ Hồ sơ (Đầy đủ)
+            </button>
+          </div>
 
+          {/* Cụm phải: Zoom controls, Action buttons & Window controls (chừa lề pr-10 cho nút X của Radix) */}
+          <div className="flex items-center gap-2 shrink-0 pr-10">
+            {/* Bộ điều khiển thu phóng trang A4 */}
+            <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700 mr-1 text-slate-300">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleZoomOut}
+                disabled={zoom <= 60}
+                className="h-7 w-7 p-0 text-slate-300 hover:text-white hover:bg-slate-700"
+                title="Thu nhỏ (-10%)"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </Button>
               <button
                 type="button"
-                onClick={() => setReportView("detailed")}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
-                  reportView === "detailed"
-                    ? "bg-white text-slate-900 shadow-sm font-bold"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
+                onClick={handleZoomReset}
+                className="text-[11px] font-mono px-2 py-1 text-slate-200 hover:text-white hover:bg-slate-700/50 rounded transition-colors"
+                title="Khôi phục 100%"
               >
-                <Laptop className="w-3.5 h-3.5 text-red-600" />
-                Báo cáo Chi tiết & Xử lý (ITO)
+                {zoom}%
               </button>
-
-              <button
+              <Button
                 type="button"
-                onClick={() => setReportView("full")}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
-                  reportView === "full"
-                    ? "bg-white text-slate-900 shadow-sm font-bold"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
+                variant="ghost"
+                size="sm"
+                onClick={handleZoomIn}
+                disabled={zoom >= 150}
+                className="h-7 w-7 p-0 text-slate-300 hover:text-white hover:bg-slate-700"
+                title="Phóng to (+10%)"
               >
-                <FileText className="w-3.5 h-3.5 text-slate-700" />
-                Toàn bộ Hồ sơ (Đầy đủ)
-              </button>
+                <ZoomIn className="w-3.5 h-3.5" />
+              </Button>
             </div>
 
-            <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-              <span className="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>
-                Đang xem:{" "}
-                <strong className="text-slate-800">
-                  {reportView === "executive"
-                    ? "Tổng quan Quản trị & Dự toán Ngân sách (BOD)"
-                    : reportView === "detailed"
-                    ? `Danh sách Kỹ thuật Chi tiết (${stats.nonCompliantCount} máy vi phạm)`
-                    : "Trọn bộ hồ sơ thẩm định & kế hoạch xử lý"}
-                </strong>
-              </span>
-            </div>
+            {/* Các nút hành động In & Xuất */}
+            <Button
+              onClick={handleExportExcel}
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs font-medium bg-slate-800 border-slate-700 hover:bg-slate-700 text-emerald-400 hover:text-emerald-300"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 mr-1 text-emerald-400" />
+              Xuất Excel
+            </Button>
+
+            <Button
+              onClick={handleExportPdf}
+              disabled={isExportingPdf}
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs font-medium bg-slate-800 border-slate-700 hover:bg-slate-700 text-sky-400 hover:text-sky-300"
+            >
+              <Download className="w-3.5 h-3.5 mr-1 text-sky-400" />
+              {isExportingPdf ? "Đang tạo..." : "Tải PDF"}
+            </Button>
+
+            <Button
+              onClick={handlePrint}
+              size="sm"
+              className="h-8 text-xs font-semibold bg-blue-600 text-white hover:bg-blue-500 shadow-md"
+            >
+              <Printer className="w-3.5 h-3.5 mr-1.5" />
+              In báo cáo A4
+            </Button>
+
+            {/* Nút Phóng to toàn màn hình */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsFullscreen(!isFullscreen)}
+              className="h-8 w-8 p-0 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg ml-1"
+              title={isFullscreen ? "Thu nhỏ cửa sổ" : "Mở rộng toàn màn hình"}
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </Button>
           </div>
         </div>
 
-        {/* Khung xem trước trang A4 cuộn dọc */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex justify-center bg-slate-200/70">
+        {/* SUB BAR: Thanh trạng thái & Bộ chuyển tab trên màn hình nhỏ */}
+        <div className="bg-slate-800 text-slate-300 px-5 py-2 border-b border-slate-700/80 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0 select-none print:hidden">
+          {/* Tab selector on small screens */}
+          <div className="flex lg:hidden items-center gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-700">
+            <button
+              type="button"
+              onClick={() => setReportView("executive")}
+              className={`px-2.5 py-1 text-[11px] rounded transition-all ${
+                reportView === "executive" ? "bg-blue-600 text-white font-bold" : "text-slate-400"
+              }`}
+            >
+              BOD Quản trị
+            </button>
+            <button
+              type="button"
+              onClick={() => setReportView("detailed")}
+              className={`px-2.5 py-1 text-[11px] rounded transition-all ${
+                reportView === "detailed" ? "bg-red-600 text-white font-bold" : "text-slate-400"
+              }`}
+            >
+              ITO Chi tiết
+            </button>
+            <button
+              type="button"
+              onClick={() => setReportView("full")}
+              className={`px-2.5 py-1 text-[11px] rounded transition-all ${
+                reportView === "full" ? "bg-slate-700 text-white font-bold" : "text-slate-400"
+              }`}
+            >
+              Toàn bộ
+            </button>
+          </div>
+
+          <div className="flex items-center gap-4 text-[11px]">
+            <span>
+              Tổng máy: <strong className="text-white">{stats.totalChecked}</strong>
+            </span>
+            <span className="text-slate-600">•</span>
+            <span>
+              Đạt chuẩn: <strong className="text-emerald-400">{stats.genuineCount} máy ({stats.complianceRate}%)</strong>
+            </span>
+            <span className="text-slate-600">•</span>
+            <span>
+              Cần xử lý: <strong className="text-red-400">{stats.nonCompliantCount} máy</strong>
+            </span>
+            <span className="text-slate-600">•</span>
+            <span>
+              Kinh phí đề xuất: <strong className="text-amber-400">{stats.totalEstimatedCost.toLocaleString("vi-VN")} đ</strong>
+            </span>
+          </div>
+
+          <div className="text-[11px] text-slate-400 italic">
+            * Nhấn &apos;In báo cáo A4&apos; để in hoặc lưu tệp PDF chuẩn trang.
+          </div>
+        </div>
+
+        {/* KHUNG XEM TRƯỚC BẢN IN A4 (Print Canvas Desk như trình duyệt) */}
+        <div className="flex-1 overflow-auto p-4 sm:p-8 flex justify-center bg-slate-300/80 dark:bg-slate-950 relative">
           <div
-            ref={reportRef}
-            id="printable-license-report"
-            className="w-full max-w-[210mm] bg-white shadow-xl border border-slate-300 p-8 sm:p-12 text-slate-900 print:shadow-none print:border-none print:p-0 print:m-0"
             style={{
-              fontFamily: printTheme.fontFamily,
-              fontSize: printTheme.sizes.body,
-              minHeight: "297mm",
+              transform: `scale(${zoom / 100})`,
+              transformOrigin: "top center",
+              marginBottom: zoom > 100 ? `${(zoom - 100) * 3.5}mm` : "3rem",
             }}
+            className="transition-transform duration-150 shrink-0"
           >
+            {/* TỜ GIẤY A4 CHUẨN THIẾT KẾ ĐÚNG TỶ LỆ */}
+            <div
+              ref={reportRef}
+              id="printable-license-report"
+              className="w-[210mm] min-w-[210mm] max-w-[210mm] min-h-[297mm] bg-white text-slate-900 shadow-[0_12px_45px_rgba(0,0,0,0.25)] border border-slate-300 p-8 sm:p-12 text-justify relative print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:min-h-0 print:transform-none"
+              style={{
+                fontFamily: printTheme.fontFamily,
+                fontSize: printTheme.sizes.body,
+              }}
+            >
             {/* CSS Print chuyên dụng chuẩn A4 */}
             <style>{`
               @media print {
@@ -826,6 +947,7 @@ export const LicenseAuditReportModal: React.FC<LicenseAuditReportModalProps> = (
             </div>
           </div>
         </div>
+      </div>
       </DialogContent>
     </Dialog>
   );
