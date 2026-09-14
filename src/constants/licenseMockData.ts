@@ -29,6 +29,8 @@ export interface LicenseRecord {
   suspiciousTasks?: string;
   oemKeyInFirmware?: string;
   reinstallVerification?: string;
+  assetId?: string;
+  employeeId?: string;
 }
 
 export const initialLicenseData: LicenseRecord[] = [

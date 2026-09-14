@@ -118,14 +118,19 @@ export const analyzeLicenseRecord = (
   const oemFirmware = (record.oemKeyInFirmware || "").trim();
   const oemFirmwareNorm = normalizeStatusText(oemFirmware);
 
-  // Kiểm tra đã được kiểm định hay chưa
+  const hasWinChecked = Boolean(record.winStatus && winNorm !== "chua kiem tra" && winNorm !== "");
+  const hasOfficeChecked = Boolean(record.officeStatus && officeNorm !== "chua kiem tra" && officeNorm !== "");
+  const hasCheckDate = Boolean(record.checkDate && record.checkDate.trim() !== "");
+  const hasChecker = Boolean(record.checker && record.checker.trim() !== "");
+  const hasCrackArtifacts = Boolean(
+    (record.crackTools && record.crackTools.trim()) ||
+    (record.suspiciousTasks && record.suspiciousTasks.trim())
+  );
+
+  // Kiểm tra đã được kiểm định hay chưa (được coi là đã kiểm tra khi có kết quả Win hoặc Office hoặc có ngày/người kiểm tra hoặc có vết crack)
   const isChecked = Boolean(
     !record.user.startsWith("(Ví dụ)") &&
-    record.winStatus &&
-    winNorm !== "chua kiem tra" &&
-    winNorm !== "" &&
-    record.checkDate &&
-    record.checkDate.trim() !== ""
+    (hasWinChecked || hasOfficeChecked || hasCheckDate || hasChecker || hasCrackArtifacts)
   );
 
   if (!isChecked) {
@@ -194,7 +199,7 @@ export const analyzeLicenseRecord = (
 
   // Phát hiện Sai phiên bản (Wrong Edition):
   // Ví dụ máy có key OEM Home trong BIOS nhưng đang cài Pro crack qua KMS/HWID
-  const isWinWrongEdition = Boolean(
+  const isWinWrongEdition = hasWinChecked && Boolean(
     (hasValidOemInBios && (
       winNorm.includes("crack") ||
       winNorm.includes("vi pham") ||
@@ -208,7 +213,7 @@ export const analyzeLicenseRecord = (
     (record.windows?.toLowerCase().includes("enterprise") && winChannelNorm.includes("kms"))
   );
 
-  const isWinCrack = !isWinWrongEdition && Boolean(
+  const isWinCrack = hasWinChecked && !isWinWrongEdition && Boolean(
     winNorm.includes("crack") ||
     winNorm.includes("vi pham") ||
     winChannelNorm.includes("kms") ||
@@ -216,28 +221,28 @@ export const analyzeLicenseRecord = (
     notesNorm.includes("kms")
   );
 
-  const isWinGenuine = !isWinWrongEdition && !isWinCrack && Boolean(
+  const isWinGenuine = hasWinChecked && !isWinWrongEdition && !isWinCrack && Boolean(
     winNorm.includes("genuine") ||
     winNorm.includes("chinh hang") ||
     winNorm.includes("licensed")
   );
 
-  const isWinManual = !isWinWrongEdition && !isWinCrack && !isWinGenuine && Boolean(
+  const isWinManual = hasWinChecked && !isWinWrongEdition && !isWinCrack && !isWinGenuine && Boolean(
     winNorm.includes("can kiem tra") ||
     winNorm.includes("nghi van") ||
     (winNorm.includes("retail") && officeNorm.includes("crack") && (record.model || "").toLowerCase().includes("h410"))
   );
 
-  const isWinUnlicensed = !isWinWrongEdition && !isWinCrack && !isWinGenuine && !isWinManual && Boolean(
+  const isWinUnlicensed = hasWinChecked && !isWinWrongEdition && !isWinCrack && !isWinGenuine && !isWinManual && Boolean(
     winNorm.includes("chua kich hoat") ||
     winNorm.includes("unlicensed") ||
     winNorm.includes("expired") ||
-    winNorm.includes("grace") ||
-    Boolean(record.windows && record.windows.trim() !== "")
+    winNorm.includes("grace")
   );
 
   let winClassification: AnalyzedLicenseRecord["winClassification"] = "Chưa kiểm tra";
-  if (isWinWrongEdition) winClassification = "Sai phiên bản";
+  if (!hasWinChecked) winClassification = "Chưa kiểm tra";
+  else if (isWinWrongEdition) winClassification = "Sai phiên bản";
   else if (isWinCrack) winClassification = "Crack / KMS";
   else if (isWinUnlicensed) winClassification = "Chưa kích hoạt";
   else if (isWinManual) winClassification = "Cần kiểm tra";
@@ -253,7 +258,7 @@ export const analyzeLicenseRecord = (
     (!officeNorm && !record.officeVersion && officeInstNorm !== "co")
   );
 
-  const isOfficeCrack = !isOfficeNotInstalled && Boolean(
+  const isOfficeCrack = !isOfficeNotInstalled && (hasOfficeChecked || hasCrackArtifacts) && Boolean(
     officeNorm.includes("crack") ||
     officeNorm.includes("vi pham") ||
     officeChannelNorm.includes("kms") ||
@@ -262,7 +267,7 @@ export const analyzeLicenseRecord = (
     (notesNorm.includes("office") && (notesNorm.includes("kms") || notesNorm.includes("crack")))
   );
 
-  const isOfficeGenuine = !isOfficeNotInstalled && !isOfficeCrack && Boolean(
+  const isOfficeGenuine = !isOfficeNotInstalled && hasOfficeChecked && !isOfficeCrack && Boolean(
     officeNorm.includes("genuine") ||
     officeNorm.includes("chinh hang") ||
     officeNorm.includes("licensed") ||
@@ -271,48 +276,50 @@ export const analyzeLicenseRecord = (
     officeNorm.includes("microsoft 365")
   );
 
-  const isOfficeManual = !isOfficeNotInstalled && !isOfficeCrack && !isOfficeGenuine && Boolean(
+  const isOfficeManual = !isOfficeNotInstalled && hasOfficeChecked && !isOfficeCrack && !isOfficeGenuine && Boolean(
     officeNorm.includes("can kiem tra") ||
     officeNorm.includes("nghi van")
   );
 
-  // Nếu máy cài Office (officeInstalled là 'Co' hoặc có tên phiên bản Office) mà không Genuine/Crack/Manual -> Phân loại vào Chưa kích hoạt
-  const isOfficeUnlicensed = !isOfficeNotInstalled && !isOfficeCrack && !isOfficeGenuine && !isOfficeManual && Boolean(
+  // Nếu máy cài Office mà không Genuine/Crack/Manual -> Phân loại vào Chưa kích hoạt
+  const isOfficeUnlicensed = !isOfficeNotInstalled && hasOfficeChecked && !isOfficeCrack && !isOfficeGenuine && !isOfficeManual && Boolean(
     officeNorm.includes("chua kich hoat") ||
     officeNorm.includes("unlicensed") ||
     officeNorm.includes("expired") ||
     officeNorm.includes("grace") ||
     officeNorm.includes("trial") ||
     officeNorm.includes("het han") ||
-    officeNorm.includes("chua active") ||
-    officeInstNorm === "co" ||
-    Boolean(record.officeVersion && record.officeVersion.trim() !== "")
+    officeNorm.includes("chua active")
   );
 
   let officeClassification: AnalyzedLicenseRecord["officeClassification"] = "Chưa kiểm tra";
   if (isOfficeNotInstalled) officeClassification = "Không cài Office";
+  else if (!hasOfficeChecked) officeClassification = "Chưa kiểm tra";
   else if (isOfficeCrack) officeClassification = "Crack / KMS / Ohook";
   else if (isOfficeUnlicensed) officeClassification = "Chưa kích hoạt";
   else if (isOfficeManual) officeClassification = "Cần kiểm tra";
   else if (isOfficeGenuine) officeClassification = "Chính hãng / M365";
 
   // 3. Đánh giá tổng thể Đạt / Không đạt
-  // Máy Đạt: Windows đúng bản quyền + Office chính hãng hoặc không cài + Không có tool crack / task lạ
-  const hasCrackArtifacts = Boolean(
-    (record.crackTools && record.crackTools.trim()) ||
-    (record.suspiciousTasks && record.suspiciousTasks.trim())
-  );
-
   const isCompliant = Boolean(
-    isWinGenuine &&
-    (isOfficeGenuine || isOfficeNotInstalled) &&
+    isChecked &&
+    (isWinGenuine || (!hasWinChecked && !isWinCrack && !isWinWrongEdition)) &&
+    (isOfficeGenuine || isOfficeNotInstalled || (!hasOfficeChecked && !isOfficeCrack)) &&
     !hasCrackArtifacts &&
     !isWinWrongEdition &&
+    !isWinCrack &&
     !isWinManual &&
-    !isOfficeManual
+    !isWinUnlicensed &&
+    !isOfficeCrack &&
+    !isOfficeManual &&
+    !isOfficeUnlicensed &&
+    (hasWinChecked || hasOfficeChecked)
   );
 
-  const isNonCompliant = !isCompliant;
+  const isNonCompliant = Boolean(
+    isChecked &&
+    (isWinWrongEdition || isWinCrack || isWinManual || isWinUnlicensed || isOfficeCrack || isOfficeManual || isOfficeUnlicensed || hasCrackArtifacts)
+  );
 
   // 4. Phân tích chi phí & Phương án xử lý cụ thể
   let canReuseOemBios = false;

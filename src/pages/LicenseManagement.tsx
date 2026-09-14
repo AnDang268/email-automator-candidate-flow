@@ -111,6 +111,65 @@ const cleanName = (str: string) => {
     .trim();
 };
 
+const parseAuditNote = (notes: string | null | undefined) => {
+  let winStatus = "Chưa kiểm tra";
+  let winKey = "";
+  let officeStatus = "Chưa kiểm tra";
+  let officeKey = "";
+  let officeInstalled = "";
+  let checkDate = "";
+  let cleanNotes = notes || "";
+
+  if (notes && notes.includes("[Bản quyền IT")) {
+    const lines = notes.split("\n");
+    const auditLine = lines.find((l) => l.includes("[Bản quyền IT"));
+    if (auditLine) {
+      const dateMatch = auditLine.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+      if (dateMatch) {
+        const [d, m, y] = dateMatch[1].split("/");
+        checkDate = `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+      }
+
+      const content = auditLine.replace(/\[Bản quyền IT[^\]]*\]\s*/, "");
+      const parts = content.split(" | ");
+
+      const winPart = parts.find((p) => p.trim().startsWith("Windows:"));
+      if (winPart) {
+        let winStr = winPart.replace(/Windows:\s*/, "").trim();
+        const keyMatch = winStr.match(/\(Key:\s*([^)]+)\)/);
+        if (keyMatch) {
+          winKey = keyMatch[1].trim();
+          winStr = winStr.replace(keyMatch[0], "").trim();
+        }
+        winStatus = winStr;
+      }
+
+      const offPart = parts.find((p) => p.trim().startsWith("Office:"));
+      if (offPart) {
+        let offStr = offPart.replace(/Office:\s*/, "").trim();
+        const keyMatch = offStr.match(/\(Key:\s*([^)]+)\)/);
+        if (keyMatch) {
+          officeKey = keyMatch[1].trim();
+          offStr = offStr.replace(keyMatch[0], "").trim();
+        }
+        officeStatus = offStr;
+        if (offStr.toLowerCase().includes("khong cai")) {
+          officeInstalled = "Không";
+        } else {
+          officeInstalled = "Có";
+        }
+      }
+
+      cleanNotes = lines
+        .filter((l) => !l.includes("[Bản quyền IT") && l.trim() !== "---")
+        .join("\n")
+        .trim();
+    }
+  }
+
+  return { winStatus, winKey, officeStatus, officeKey, officeInstalled, checkDate, cleanNotes };
+};
+
 export default function LicenseManagement() {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -255,134 +314,220 @@ export default function LicenseManagement() {
   const handleSyncFromDatabase = async () => {
     setIsSyncing(true);
     try {
-      // 1. Lấy danh sách nhân viên từ CSDL employees (thay vì profiles vốn trống)
+      // 1. Lấy danh sách toàn bộ nhân viên từ CSDL employees
       const { data: dbEmployees, error: empError } = await supabase
         .from("employees")
-        .select("id, full_name");
+        .select("id, full_name, email, phone, department")
+        .order("full_name");
 
       if (empError || !dbEmployees) {
         throw new Error(empError?.message || "Không thể tải danh sách nhân viên");
       }
 
-      // 2. Lấy danh sách hardware assets từ Supabase
-      const { data: assets, error: assetError } = await supabase
+      setEmployees(dbEmployees);
+
+      // 2. Lấy toàn bộ tài sản từ Supabase (giới hạn 1000 để lấy đủ)
+      const { data: allAssets, error: assetError } = await supabase
         .from("assets")
         .select("*")
-        .eq("asset_type", "hardware");
+        .limit(1000);
 
-      if (assetError || !assets) {
+      if (assetError || !allAssets) {
         throw new Error(assetError?.message || "Không thể tải danh sách tài sản");
       }
 
-      // 3. Tiến hành map ngược từ database vào state data hiện tại
-      setData((prev) => {
-        const updated = prev.map((record) => {
-          // Tìm employee khớp tên với record.user
-          const cleanRecordUser = cleanName(record.user.split("(")[0].trim());
-          const matchedEmployee = dbEmployees.find((e) => {
-            if (!e.full_name) return false;
-            const cleanFullName = cleanName(e.full_name.split("(")[0].trim());
-            return cleanFullName === cleanRecordUser || 
-                   cleanFullName.includes(cleanRecordUser) || 
-                   cleanRecordUser.includes(cleanFullName);
-          });
+      // Lọc các tài sản là máy tính (category COMPUTER, có hostname, os, cpu, hoặc mã HW-)
+      const compAssets = (allAssets || []).filter(
+        (a) =>
+          a.category === "COMPUTER" ||
+          Boolean(a.hostname) ||
+          Boolean(a.os) ||
+          Boolean(a.cpu) ||
+          (a.asset_code && a.asset_code.startsWith("HW-"))
+      );
 
-          if (!matchedEmployee) return record;
-
-          // Tìm các assets được gán cho employee này
-          const userAssets = assets.filter(
-            (a) => a.employee_id === matchedEmployee.id || a.assigned_to_user_id === matchedEmployee.id
-          );
-
-          if (userAssets.length === 0) return record;
-
-          // Lấy asset đầu tiên hoặc asset khớp hostname
-          const asset = userAssets.find(a => a.hostname && record.hostname && a.hostname.toLowerCase() === record.hostname.toLowerCase()) || userAssets[0];
-
-          // Phân tách notes để lấy trạng thái bản quyền
-          let winStatus = record.winStatus || "Chưa kiểm tra";
-          let winKey = record.winKey || "";
-          let officeStatus = record.officeStatus || "Chưa kiểm tra";
-          let officeKey = record.officeKey || "";
-          let checkDate = record.checkDate || "";
-          let notes = asset.notes || "";
-
-          // Cố gắng phân tách từ tag "[Bản quyền IT - Cập nhật ...] Windows: ... | Office: ..."
-          if (notes.includes("[Bản quyền IT - Cập nhật")) {
-            const lines = notes.split("\n");
-            // Tìm dòng chứa tag bản quyền gần nhất (thường là dòng đầu tiên)
-            const auditLine = lines.find(l => l.includes("[Bản quyền IT - Cập nhật"));
-            if (auditLine) {
-              const content = auditLine.replace(/\[Bản quyền IT - Cập nhật [^\]]+\]\s*/, "");
-              const parts = content.split(" | ");
-              
-              const winPart = parts.find(p => p.startsWith("Windows:"));
-              if (winPart) {
-                let winStr = winPart.replace("Windows:", "").trim();
-                const keyMatch = winStr.match(/\(Key:\s*([^)]+)\)/);
-                if (keyMatch) {
-                  winKey = keyMatch[1].trim();
-                  winStr = winStr.replace(keyMatch[0], "").trim();
-                }
-                winStatus = winStr;
-              }
-
-              const officePart = parts.find(p => p.startsWith("Office:"));
-              if (officePart) {
-                let officeStr = officePart.replace("Office:", "").trim();
-                const keyMatch = officeStr.match(/\(Key:\s*([^)]+)\)/);
-                if (keyMatch) {
-                  officeKey = keyMatch[1].trim();
-                  officeStr = officeStr.replace(keyMatch[0], "").trim();
-                }
-                officeStatus = officeStr;
-              }
-
-              const dateMatch = auditLine.match(/Cập nhật\s*([^\]]+)/);
-              if (dateMatch) {
-                const dParts = dateMatch[1].trim().split("/");
-                if (dParts.length === 3) {
-                  checkDate = `${dParts[2]}-${dParts[1]}-${dParts[0]}`;
-                }
-              }
-              
-              notes = lines.filter(l => !l.includes("[Bản quyền IT - Cập nhật") && l.trim() !== "---").join("\n").trim();
-            }
-          }
-
-          return {
-            ...record,
-            hostname: asset.hostname || record.hostname || "",
-            deviceType: asset.device_type || record.deviceType || "Laptop",
-            serialNumber: asset.serial_number || record.serialNumber || "",
-            cpu: asset.cpu || record.cpu || "",
-            ram: asset.ram || record.ram || "",
-            disk: asset.storage || record.disk || "",
-            windows: asset.os || record.windows || "",
-            winVersion: asset.os_version || record.winVersion || "",
-            winStatus,
-            winKey,
-            officeStatus,
-            officeKey,
-            checkDate,
-            notes,
-            checker: "Đồng bộ CSDL"
-          };
-        });
-
-        return updated;
+      // Tạo map dữ liệu kiểm định hiện tại để bảo toàn các kết quả audit đã có
+      const existingMap = new Map<string, LicenseRecord>();
+      initialLicenseData.forEach((rec) => {
+        if (rec.user) existingMap.set(cleanName(rec.user), rec);
+        if (rec.hostname) existingMap.set(rec.hostname.toLowerCase(), rec);
       });
+      data.forEach((rec) => {
+        if (rec.user) existingMap.set(cleanName(rec.user), rec);
+        if (rec.hostname) existingMap.set(rec.hostname.toLowerCase(), rec);
+      });
+
+      const mergedList: LicenseRecord[] = [];
+      const processedAssetIds = new Set<string>();
+      let sttCounter = 1;
+
+      // 3. Quét qua toàn bộ 62 nhân viên trong doanh nghiệp
+      for (const emp of dbEmployees) {
+        const cleanEmpName = cleanName(emp.full_name);
+
+        // Tìm các assets được gán cho nhân viên này theo ID hoặc theo tên
+        const userAssets = compAssets.filter(
+          (a) => a.employee_id === emp.id || a.assigned_to_user_id === emp.id
+        );
+
+        if (userAssets.length === 0) {
+          // Nhân viên chưa có máy tính gán trong bảng assets
+          const fallback = existingMap.get(cleanEmpName);
+          mergedList.push({
+            stt: sttCounter++,
+            hostname: fallback?.hostname || "",
+            deviceType: fallback?.deviceType || "",
+            user: emp.full_name,
+            department: emp.department || fallback?.department || "",
+            windows: fallback?.windows || "",
+            winVersion: fallback?.winVersion || "",
+            winStatus: fallback?.winStatus || "Chưa kiểm tra",
+            winKey: fallback?.winKey || "",
+            officeInstalled: fallback?.officeInstalled || "",
+            officeVersion: fallback?.officeVersion || "",
+            officeStatus: fallback?.officeStatus || "Chưa kiểm tra",
+            officeKey: fallback?.officeKey || "",
+            checkDate: fallback?.checkDate || "",
+            checker: fallback?.checker || "",
+            needsPurchase: fallback?.needsPurchase || "",
+            estimatedCost: fallback?.estimatedCost || 0,
+            notes: fallback?.notes || "",
+            cpu: fallback?.cpu || "",
+            ram: fallback?.ram || "",
+            disk: fallback?.disk || "",
+            model: fallback?.model || "",
+            serialNumber: fallback?.serialNumber || "",
+            windowsChannel: fallback?.windowsChannel || "",
+            officeChannel: fallback?.officeChannel || "",
+            crackTools: fallback?.crackTools || "",
+            suspiciousTasks: fallback?.suspiciousTasks || "",
+            oemKeyInFirmware: fallback?.oemKeyInFirmware || "",
+            reinstallVerification: fallback?.reinstallVerification || "",
+            employeeId: emp.id,
+          });
+        } else {
+          // Nhân viên có 1 hoặc nhiều máy gán
+          userAssets.forEach((asset, idx) => {
+            processedAssetIds.add(asset.id);
+            const parsed = parseAuditNote(asset.notes);
+            const fallback =
+              existingMap.get(cleanEmpName) ||
+              (asset.hostname ? existingMap.get(asset.hostname.toLowerCase()) : undefined);
+
+            const winStatus =
+              (parsed.winStatus !== "Chưa kiểm tra" ? parsed.winStatus : fallback?.winStatus) ||
+              "Chưa kiểm tra";
+            const winKey = parsed.winKey || fallback?.winKey || "";
+            const officeStatus =
+              (parsed.officeStatus !== "Chưa kiểm tra"
+                ? parsed.officeStatus
+                : fallback?.officeStatus) || "Chưa kiểm tra";
+            const officeKey = parsed.officeKey || fallback?.officeKey || "";
+            const officeInstalled =
+              parsed.officeInstalled || fallback?.officeInstalled || "";
+            const checkDate = parsed.checkDate || fallback?.checkDate || "";
+
+            const isPc =
+              (asset.model || asset.asset_name || "").toLowerCase().includes("pc") ||
+              (asset.model || "").toLowerCase().includes("desktop") ||
+              (asset.device_type && asset.device_type.toLowerCase().includes("pc"));
+
+            mergedList.push({
+              stt: idx === 0 ? sttCounter++ : null,
+              hostname: asset.hostname || fallback?.hostname || asset.asset_code || "",
+              deviceType: isPc ? "PC" : fallback?.deviceType || "Laptop",
+              user: emp.full_name,
+              department: asset.department || emp.department || fallback?.department || "",
+              windows: asset.os || fallback?.windows || "",
+              winVersion: asset.os_version || fallback?.winVersion || "",
+              winStatus,
+              winKey,
+              officeInstalled,
+              officeVersion: fallback?.officeVersion || "",
+              officeStatus,
+              officeKey,
+              checkDate,
+              checker: fallback?.checker || "CSDL Supabase",
+              needsPurchase: fallback?.needsPurchase || "",
+              estimatedCost: fallback?.estimatedCost || 0,
+              notes: parsed.cleanNotes || fallback?.notes || "",
+              cpu: asset.cpu || fallback?.cpu || "",
+              ram: asset.ram || fallback?.ram || "",
+              disk: asset.storage || fallback?.disk || "",
+              model: asset.model || asset.asset_name || fallback?.model || "",
+              serialNumber: asset.serial_number || fallback?.serialNumber || "",
+              windowsChannel: fallback?.windowsChannel || "",
+              officeChannel: fallback?.officeChannel || "",
+              crackTools: fallback?.crackTools || "",
+              suspiciousTasks: fallback?.suspiciousTasks || "",
+              oemKeyInFirmware: fallback?.oemKeyInFirmware || "",
+              reinstallVerification: fallback?.reinstallVerification || "",
+              assetId: asset.id,
+              employeeId: emp.id,
+            });
+          });
+        }
+      }
+
+      // 4. Các tài sản máy tính trong kho chưa gán nhân sự (Unassigned)
+      const unassignedAssets = compAssets.filter((a) => !processedAssetIds.has(a.id));
+      for (const asset of unassignedAssets) {
+        const parsed = parseAuditNote(asset.notes);
+        const fallback = asset.hostname
+          ? existingMap.get(asset.hostname.toLowerCase())
+          : undefined;
+
+        const isPc =
+          (asset.model || asset.asset_name || "").toLowerCase().includes("pc") ||
+          (asset.model || "").toLowerCase().includes("desktop");
+
+        mergedList.push({
+          stt: sttCounter++,
+          hostname: asset.hostname || asset.asset_code || "",
+          deviceType: isPc ? "PC" : "Laptop",
+          user: `(Chưa gán) - ${asset.asset_name || asset.asset_code}`,
+          department: asset.department || "Kho IT",
+          windows: asset.os || fallback?.windows || "",
+          winVersion: asset.os_version || fallback?.winVersion || "",
+          winStatus:
+            parsed.winStatus !== "Chưa kiểm tra"
+              ? parsed.winStatus
+              : fallback?.winStatus || "Chưa kiểm tra",
+          winKey: parsed.winKey || fallback?.winKey || "",
+          officeInstalled: parsed.officeInstalled || fallback?.officeInstalled || "",
+          officeVersion: fallback?.officeVersion || "",
+          officeStatus:
+            parsed.officeStatus !== "Chưa kiểm tra"
+              ? parsed.officeStatus
+              : fallback?.officeStatus || "Chưa kiểm tra",
+          officeKey: parsed.officeKey || fallback?.officeKey || "",
+          checkDate: parsed.checkDate || fallback?.checkDate || "",
+          checker: fallback?.checker || "CSDL Supabase",
+          needsPurchase: "",
+          estimatedCost: 0,
+          notes: parsed.cleanNotes || asset.notes || "",
+          cpu: asset.cpu || fallback?.cpu || "",
+          ram: asset.ram || fallback?.ram || "",
+          disk: asset.storage || fallback?.disk || "",
+          model: asset.model || asset.asset_name || fallback?.model || "",
+          serialNumber: asset.serial_number || fallback?.serialNumber || "",
+          assetId: asset.id,
+        });
+      }
+
+      setData(mergedList);
+      localStorage.setItem("license-management-data", JSON.stringify(mergedList));
 
       toast({
         title: "Đồng bộ thành công!",
-        description: "Đã tải lại toàn bộ thông tin bản quyền và phần cứng từ cơ sở dữ liệu Supabase.",
+        description: `Đã nạp toàn diện ${mergedList.length} bản ghi máy tính và nhân viên trực tiếp từ CSDL Supabase.`,
       });
     } catch (err: any) {
       console.error("Lỗi đồng bộ từ CSDL:", err);
       toast({
         title: "Đồng bộ thất bại",
         description: err.message || "Đã xảy ra lỗi trong quá trình lấy dữ liệu từ Supabase.",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setIsSyncing(false);
@@ -717,9 +862,18 @@ export default function LicenseManagement() {
             officeNorm.includes("crack") || officeNorm.includes("vi pham") || officeNorm.includes("chua kich hoat") || officeNorm.includes("can kiem tra") ||
             isOfficeNonCompliant;
         } else if (statusFilter === "checked") {
-          matchStatus = winNorm !== "" && winNorm !== "chua kiem tra";
+          matchStatus =
+            (winNorm !== "" && winNorm !== "chua kiem tra") ||
+            (officeNorm !== "" && officeNorm !== "chua kiem tra") ||
+            Boolean(item.checkDate && item.checkDate.trim() !== "") ||
+            Boolean(item.checker && item.checker.trim() !== "") ||
+            Boolean(item.crackTools && item.crackTools.trim() !== "");
         } else if (statusFilter === "unchecked") {
-          matchStatus = winNorm === "" || winNorm === "chua kiem tra";
+          matchStatus =
+            (winNorm === "" || winNorm === "chua kiem tra") &&
+            (officeNorm === "" || officeNorm === "chua kiem tra") &&
+            (!item.checkDate || item.checkDate.trim() === "") &&
+            (!item.checker || item.checker.trim() === "");
         }
       }
 
@@ -2083,7 +2237,7 @@ export default function LicenseManagement() {
 
   const syncAssetSpecsWithDatabase = async (record: LicenseRecord) => {
     try {
-      if (!record.hostname || !record.user) return;
+      if (!record.hostname && !record.assetId && !record.user) return;
 
       const getDeviceNameFromSpecs = (rec: LicenseRecord) => {
         let name = rec.model?.trim() || "";
@@ -2105,30 +2259,24 @@ export default function LicenseManagement() {
         .from("employees")
         .select("id, full_name");
 
-      if (employeeError || !dbEmployees) {
-        console.error("Lỗi lấy danh sách nhân viên để đồng bộ tài sản:", employeeError?.message);
-        return;
+      let employeeId: string | null = null;
+      if (dbEmployees && !record.user.startsWith("(Chưa gán)")) {
+        const cleanRecordUser = cleanName(record.user.split("(")[0].trim());
+        const matchedEmployee = dbEmployees.find(e => {
+          if (!e.full_name) return false;
+          const cleanFullName = cleanName(e.full_name.split("(")[0].trim());
+          return cleanFullName === cleanRecordUser || 
+                 cleanFullName.includes(cleanRecordUser) || 
+                 cleanRecordUser.includes(cleanFullName);
+        });
+        employeeId = matchedEmployee?.id || null;
       }
 
-      const cleanRecordUser = cleanName(record.user.split("(")[0].trim());
-      const matchedEmployee = dbEmployees.find(e => {
-        if (!e.full_name) return false;
-        const cleanFullName = cleanName(e.full_name.split("(")[0].trim());
-        return cleanFullName === cleanRecordUser || 
-               cleanFullName.includes(cleanRecordUser) || 
-               cleanRecordUser.includes(cleanFullName);
-      });
-
-      if (!matchedEmployee) {
-        console.log(`Không tìm thấy nhân sự tương ứng cho ${record.user} trong CSDL employees.`);
-        return;
-      }
-
-      const employeeId = matchedEmployee.id;
       const auditTag = `[Bản quyền IT - Cập nhật ${new Date().toLocaleDateString("vi-VN")}] Windows: ${record.winStatus} (Key: ${record.winKey || "Không rõ"}) | Office: ${record.officeStatus} (Key: ${record.officeKey || "Không rõ"})`;
 
       // Hàm đồng bộ bảng user_resources để đảm bảo thông tin cấp phát tài nguyên luôn khớp 100%
       const syncUserResources = async (assetId: string) => {
+        if (!employeeId) return;
         try {
           const { data: existingAllocations, error: queryError } = await supabase
             .from("user_resources")
@@ -2192,14 +2340,23 @@ export default function LicenseManagement() {
         }
       };
 
-      // 1. Tìm xem thiết bị này đã tồn tại trong CSDL chưa (theo Serial Number hoặc Hostname)
+      // 1. Tìm xem thiết bị này đã tồn tại trong CSDL chưa (theo Asset ID, Serial Number hoặc Hostname)
       let assetToUpdate: any = null;
 
-      if (record.serialNumber && record.serialNumber.trim() !== "") {
+      if (record.assetId) {
+        const { data: matchedById } = await supabase
+          .from("assets")
+          .select("*")
+          .eq("id", record.assetId);
+        if (matchedById && matchedById.length > 0) {
+          assetToUpdate = matchedById[0];
+        }
+      }
+
+      if (!assetToUpdate && record.serialNumber && record.serialNumber.trim() !== "") {
         const { data: matchedSerialAssets } = await supabase
           .from("assets")
           .select("*")
-          .eq("asset_type", "hardware")
           .eq("serial_number", record.serialNumber);
         if (matchedSerialAssets && matchedSerialAssets.length > 0) {
           assetToUpdate = matchedSerialAssets[0];
@@ -2210,38 +2367,39 @@ export default function LicenseManagement() {
         const { data: matchedHostnameAssets } = await supabase
           .from("assets")
           .select("*")
-          .eq("asset_type", "hardware")
           .eq("hostname", record.hostname);
         if (matchedHostnameAssets && matchedHostnameAssets.length > 0) {
           assetToUpdate = matchedHostnameAssets[0];
         }
       }
 
-      // 2. Nếu không tìm thấy thiết bị nào khớp trong kho (theo Serial hoặc Hostname), tiến hành tạo mới tài sản
+      // 2. Nếu không tìm thấy thiết bị nào khớp trong kho, tiến hành tạo mới tài sản
       if (!assetToUpdate) {
-        console.log(`[LicenseSync] Không tìm thấy tài sản khớp cho ${record.hostname}. Tiến hành tạo mới tài sản...`);
+        console.log(`[LicenseSync] Không tìm thấy tài sản khớp cho ${record.hostname || record.user}. Tiến hành tạo mới tài sản...`);
         
         const deviceName = getDeviceNameFromSpecs(record);
         
         // Tạo asset mới
         const insertAssetPayload: any = {
-          asset_code: `HW-${record.hostname}`,
+          asset_code: `HW-${record.hostname || "COMP-" + Math.floor(1000 + Math.random() * 9000)}`,
           asset_name: deviceName,
+          asset_class: "PHYSICAL",
           asset_type: "hardware",
           category: "COMPUTER",
           department: record.department || "IT",
-          status: "ALLOCATED",
+          status: employeeId ? "ALLOCATED" : "AVAILABLE",
           quantity: 1,
-          quantity_allocated: 1,
+          quantity_allocated: employeeId ? 1 : 0,
           employee_id: employeeId,
+          assigned_to_user_id: employeeId,
           serial_number: record.serialNumber || "",
           cpu: record.cpu || "",
           ram: record.ram || "",
           storage: record.disk || "",
           os: record.windows || "",
           os_version: record.winVersion || "",
-          hostname: record.hostname,
-          notes: `[Bản quyền IT - Tự động tạo mới ${new Date().toLocaleDateString("vi-VN")}] Hostname: ${record.hostname} | Windows: ${record.winStatus} (Key: ${record.winKey || "Không rõ"}) | Office: ${record.officeStatus} (Key: ${record.officeKey || "Không rõ"})`,
+          hostname: record.hostname || "",
+          notes: `${auditTag}${record.notes ? `\n---\n${record.notes}` : ""}`,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         };
@@ -2259,12 +2417,15 @@ export default function LicenseManagement() {
 
         console.log(`[LicenseSync] Đã tạo thành công tài sản mới: ${deviceName} (${record.hostname})`);
         
-        // Tạo dòng tài nguyên tương ứng
+        // Cập nhật assetId vào state data
+        setData(prev => prev.map(r => (r.user === record.user && r.hostname === record.hostname ? { ...r, assetId: newAsset.id } : r)));
+
+        // Tạo dòng tài nguyên tương ứng nếu có nhân sự
         await syncUserResources(newAsset.id);
         
         toast({
-          title: "Tạo tài sản mới thành công!",
-          description: `Đã thêm mới thiết bị ${deviceName} và cấp phát cho nhân sự ${record.user}.`,
+          title: "Đã lưu vào CSDL Supabase!",
+          description: `Đã thêm mới thiết bị ${deviceName} và lưu kết quả kiểm định vào CSDL.`,
         });
         
         return;
@@ -2272,16 +2433,21 @@ export default function LicenseManagement() {
 
       // 3. Tiến hành cập nhật cấu hình cho thiết bị cũ
       const oldNotes = assetToUpdate.notes || "";
-      const finalNotes = oldNotes.trim() ? `${auditTag}\n---\n${oldNotes.trim()}` : auditTag;
+      const remainingNotes = oldNotes
+        .split("\n")
+        .filter((l: string) => !l.includes("[Bản quyền IT") && l.trim() !== "---")
+        .join("\n")
+        .trim();
+      const finalNotes = remainingNotes ? `${auditTag}\n---\n${remainingNotes}` : auditTag;
 
       const updatePayload: any = {
         hostname: record.hostname,
         notes: finalNotes,
-        assigned_to_user_id: null,
+        assigned_to_user_id: employeeId,
         employee_id: employeeId,
-        department: record.department || "IT",
-        status: "ALLOCATED",
-        quantity_allocated: 1,
+        department: record.department || assetToUpdate.department || "IT",
+        status: employeeId ? "ALLOCATED" : "AVAILABLE",
+        quantity_allocated: employeeId ? 1 : 0,
         updated_at: new Date().toISOString()
       };
 
@@ -2332,12 +2498,12 @@ export default function LicenseManagement() {
       } else {
         console.log(`Đã cập nhật cấu hình thiết bị ${record.hostname} trong CSDL.`);
         
-        // Đồng bộ bảng user_resources tương ứng
+        // Đồng bộ bảng user_resources tương ứng nếu có nhân sự
         await syncUserResources(assetToUpdate.id);
 
         toast({
-          title: "Cập nhật tài sản thành công!",
-          description: `Đã cập nhật cấu hình thiết bị ${record.hostname} cho nhân sự ${record.user}.`,
+          title: "Đã lưu vào CSDL Supabase!",
+          description: `Đã cập nhật bản quyền & cấu hình thiết bị ${record.hostname || record.user} vào CSDL.`,
         });
       }
     } catch (err) {
