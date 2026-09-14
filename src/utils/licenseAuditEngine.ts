@@ -541,12 +541,10 @@ export const calculateAuditStats = (
   let officeCost = 0;
 
   const totalNeedOffice = officeCrackCount + officeUnlicensedCount;
-  if (useSharedOffice) {
-    const familyPackages = Math.ceil(totalNeedOffice / officeSharedUsersCount);
-    officeCost = familyPackages * officeFamilyPrice;
-  } else {
-    officeCost = totalNeedOffice * officePrice;
-  }
+  const perMachineOfficeCost = useSharedOffice
+    ? Math.round(officeFamilyPrice / officeSharedUsersCount)
+    : officePrice;
+  officeCost = totalNeedOffice * perMachineOfficeCost;
 
   // Windows chỉ tính tiền những máy KHÔNG tái sử dụng được OEM Key BIOS
   const needBuyWinCount = (winCrackCount + winUnlicensedCount + winWrongEditionCount) - oemReusableCount;

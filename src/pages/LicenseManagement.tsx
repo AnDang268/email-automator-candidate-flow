@@ -988,9 +988,10 @@ export default function LicenseManagement() {
     setAuditPage(1);
   }, [searchTerm, deptFilter, statusFilter]);
 
-  // Thống kê số liệu
+  // Thống kê số liệu (Tính động theo bộ lọc & tìm kiếm hiện tại)
   const stats = useMemo(() => {
-    const total = data.filter((r) => !r.user.startsWith("(Ví dụ)")).length;
+    const recordsToCount = filteredData.filter((r) => !r.user.startsWith("(Ví dụ)"));
+    const total = recordsToCount.length;
     let checked = 0;
     
     let winGenuine = 0;
@@ -1025,9 +1026,7 @@ export default function LicenseManagement() {
 
     let oemReusableCount = 0;
 
-    data.forEach((r) => {
-      if (r.user.startsWith("(Ví dụ)")) return;
-
+    recordsToCount.forEach((r) => {
       const analyzed = analyzeLicenseRecord(r, {
         winPrice,
         officePrice,
@@ -1104,15 +1103,12 @@ export default function LicenseManagement() {
       }
     });
 
-    const needBuyWinCount = Math.max(0, totalNeedWin - oemReusableCount);
+    const needBuyWinCount = Math.max(0, (totalNeedWinCrack + totalNeedWinUnlicensed) - oemReusableCount);
     const winCost = needBuyWinCount * winPrice;
-    let officeCost = 0;
-    if (useSharedOffice) {
-      const familyPackages = Math.ceil(totalNeedOffice / officeSharedUsersCount);
-      officeCost = familyPackages * officeFamilyPrice;
-    } else {
-      officeCost = totalNeedOffice * officePrice;
-    }
+    const perMachineOfficeCost = useSharedOffice
+      ? Math.round(officeFamilyPrice / officeSharedUsersCount)
+      : officePrice;
+    const officeCost = (totalNeedOfficeCrack + totalNeedOfficeUnlicensed) * perMachineOfficeCost;
     const cost = winCost + officeCost;
 
     return {
@@ -1129,6 +1125,10 @@ export default function LicenseManagement() {
       officeManual,
       officeNotInstalled,
       cost,
+      winCost,
+      officeCost,
+      perMachineOfficeCost,
+      needBuyWinCount,
       purchaseDevicesCount,
       totalNeedWin,
       totalNeedOffice,
@@ -1141,8 +1141,11 @@ export default function LicenseManagement() {
       totalNeedOfficeCrack,
       totalNeedOfficeUnlicensed,
       totalNeedOfficeManual,
+      useSharedOffice,
+      officeSharedUsersCount,
+      officeFamilyPrice,
     };
-  }, [data, winPrice, officePrice, officeFamilyPrice, useSharedOffice, officeSharedUsersCount]);
+  }, [filteredData, winPrice, officePrice, officeFamilyPrice, useSharedOffice, officeSharedUsersCount]);
 
   // Render Badge Trạng thái
   const renderLicenseBadge = (status: string) => {
@@ -2605,7 +2608,7 @@ export default function LicenseManagement() {
                       {stats.cost.toLocaleString("vi-VN")} đ
                     </h3>
                     <p className="text-[10px] text-slate-500 font-medium">
-                      Tối ưu chi phí theo gói dùng chung Office Family
+                      Win: {stats.winCost.toLocaleString("vi-VN")} đ • Office: {stats.officeCost.toLocaleString("vi-VN")} đ {stats.useSharedOffice && `(~${stats.perMachineOfficeCost.toLocaleString("vi-VN")} đ/máy)`}
                     </p>
                   </div>
                   <div className="bg-red-50 p-2.5 rounded-lg border border-red-100 shrink-0">
