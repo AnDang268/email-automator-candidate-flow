@@ -53,6 +53,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader } from "@/components/ui/responsive-layout";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -178,7 +179,14 @@ export default function LicenseManagement() {
   const [data, setData] = useState<LicenseRecord[]>(() => {
     try {
       const stored = localStorage.getItem("license-management-data");
-      return stored ? JSON.parse(stored) : initialLicenseData;
+      if (stored) {
+        const parsed: LicenseRecord[] = JSON.parse(stored);
+        // Tự động loại bỏ các dòng nhân viên rỗng không có máy tính (hostname trống và chưa kiểm tra)
+        return parsed.filter(
+          (r) => Boolean(r.hostname && r.hostname.trim() !== "") || r.winStatus !== "Chưa kiểm tra"
+        );
+      }
+      return initialLicenseData;
     } catch {
       return initialLicenseData;
     }
@@ -277,6 +285,105 @@ export default function LicenseManagement() {
   const [pageSizeSelect, setPageSizeSelect] = useState("10");
   const [auditPageSizeSelect, setAuditPageSizeSelect] = useState("10");
 
+  // Quản lý chọn hàng loạt các dòng máy tính
+  const [selectedRowKeys, setSelectedRowKeys] = useState<Set<string>>(new Set());
+
+  const getRowKey = (row: LicenseRecord, idx: number) => {
+    if (row.hostname && row.hostname.trim() !== "") {
+      return `${row.hostname}__${row.user || ""}`;
+    }
+    return `idx_${idx}__${row.user || ""}`;
+  };
+
+  const isAllSelected = useMemo(() => {
+    if (!paginatedData || paginatedData.length === 0) return false;
+    return paginatedData.every((row) => selectedRowKeys.has(getRowKey(row, data.indexOf(row))));
+  }, [paginatedData, selectedRowKeys, data]);
+
+  const handleToggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedRowKeys((prev) => {
+        const next = new Set(prev);
+        paginatedData.forEach((row) => next.delete(getRowKey(row, data.indexOf(row))));
+        return next;
+      });
+    } else {
+      setSelectedRowKeys((prev) => {
+        const next = new Set(prev);
+        paginatedData.forEach((row) => next.add(getRowKey(row, data.indexOf(row))));
+        return next;
+      });
+    }
+  };
+
+  const handleToggleSelectRow = (row: LicenseRecord, idx: number) => {
+    const key = getRowKey(row, idx);
+    setSelectedRowKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  };
+
+  // Xóa các dòng đã chọn (Xóa hàng loạt)
+  const handleDeleteSelected = () => {
+    if (selectedRowKeys.size === 0) return;
+    if (!confirm(`Bạn có chắc chắn muốn xóa ${selectedRowKeys.size} máy tính đã chọn khỏi danh sách?`)) return;
+
+    const count = selectedRowKeys.size;
+    setData((prev) => {
+      const remaining = prev.filter((row, idx) => !selectedRowKeys.has(getRowKey(row, idx)));
+      localStorage.setItem("license-management-data", JSON.stringify(remaining));
+      return remaining;
+    });
+    setSelectedRowKeys(new Set());
+    toast({
+      title: "Đã xóa hàng loạt thành công!",
+      description: `Đã loại bỏ ${count} dòng máy tính khỏi danh sách kiểm tra.`,
+    });
+  };
+
+  // Dọn dẹp các dòng trống (nhân viên chưa có máy tính)
+  const handleCleanEmptyRows = () => {
+    const emptyRecords = data.filter((r) => (!r.hostname || r.hostname.trim() === "") && r.winStatus === "Chưa kiểm tra");
+    if (emptyRecords.length === 0) {
+      toast({
+        title: "Không có dòng trống",
+        description: "Danh sách hiện tại không có nhân viên nào bị trống máy tính.",
+      });
+      return;
+    }
+    if (!confirm(`Phát hiện ${emptyRecords.length} dòng nhân viên chưa có máy tính (không có Hostname). Bạn có muốn dọn sạch các dòng này để chỉ quản lý máy tính thực tế?`)) return;
+
+    setData((prev) => {
+      const cleaned = prev.filter((r) => Boolean(r.hostname && r.hostname.trim() !== "") || r.winStatus !== "Chưa kiểm tra");
+      localStorage.setItem("license-management-data", JSON.stringify(cleaned));
+      return cleaned;
+    });
+    setSelectedRowKeys(new Set());
+    toast({
+      title: "Đã dọn dẹp thành công!",
+      description: `Đã loại bỏ ${emptyRecords.length} dòng nhân viên không có máy tính.`,
+    });
+  };
+
+  // Xóa toàn bộ dữ liệu bảng để import mới từ file CSV
+  const handleClearAllData = () => {
+    if (!confirm("CẢNH BÁO: Bạn có chắc chắn muốn xóa TOÀN BỘ dữ liệu danh sách máy tính để chuẩn bị Import mới hoàn toàn từ file CSV?")) return;
+
+    setData([]);
+    localStorage.setItem("license-management-data", "[]");
+    setSelectedRowKeys(new Set());
+    toast({
+      title: "Đã làm trống bảng dữ liệu!",
+      description: "Bảng danh sách máy tính hiện đã sạch. Bạn có thể nhấn 'Nhập CSV' để nạp tệp kiểm tra mới.",
+    });
+  };
+
 
 
   // Drawer xem chi tiết
@@ -361,157 +468,62 @@ export default function LicenseManagement() {
       const processedAssetIds = new Set<string>();
       let sttCounter = 1;
 
-      // 3. Quét qua toàn bộ 62 nhân viên trong doanh nghiệp
-      for (const emp of dbEmployees) {
-        const cleanEmpName = cleanName(emp.full_name);
+      // 3. Chỉ đồng bộ các thiết bị máy tính thực tế từ CSDL assets (không tạo dòng rác cho nhân viên không có máy)
+      const empMap = new Map<string, any>();
+      dbEmployees.forEach((e) => empMap.set(e.id, e));
 
-        // Tìm các assets được gán cho nhân viên này theo ID hoặc theo tên
-        const userAssets = compAssets.filter(
-          (a) => a.employee_id === emp.id || a.assigned_to_user_id === emp.id
-        );
-
-        if (userAssets.length === 0) {
-          // Nhân viên chưa có máy tính gán trong bảng assets
-          const fallback = existingMap.get(cleanEmpName);
-          mergedList.push({
-            stt: sttCounter++,
-            hostname: fallback?.hostname || "",
-            deviceType: fallback?.deviceType || "",
-            user: emp.full_name,
-            department: emp.department || fallback?.department || "",
-            windows: fallback?.windows || "",
-            winVersion: fallback?.winVersion || "",
-            winStatus: fallback?.winStatus || "Chưa kiểm tra",
-            winKey: fallback?.winKey || "",
-            officeInstalled: fallback?.officeInstalled || "",
-            officeVersion: fallback?.officeVersion || "",
-            officeStatus: fallback?.officeStatus || "Chưa kiểm tra",
-            officeKey: fallback?.officeKey || "",
-            checkDate: fallback?.checkDate || "",
-            checker: fallback?.checker || "",
-            needsPurchase: fallback?.needsPurchase || "",
-            estimatedCost: fallback?.estimatedCost || 0,
-            notes: fallback?.notes || "",
-            cpu: fallback?.cpu || "",
-            ram: fallback?.ram || "",
-            disk: fallback?.disk || "",
-            model: fallback?.model || "",
-            serialNumber: fallback?.serialNumber || "",
-            windowsChannel: fallback?.windowsChannel || "",
-            officeChannel: fallback?.officeChannel || "",
-            crackTools: fallback?.crackTools || "",
-            suspiciousTasks: fallback?.suspiciousTasks || "",
-            oemKeyInFirmware: fallback?.oemKeyInFirmware || "",
-            reinstallVerification: fallback?.reinstallVerification || "",
-            employeeId: emp.id,
-          });
-        } else {
-          // Nhân viên có 1 hoặc nhiều máy gán
-          userAssets.forEach((asset, idx) => {
-            processedAssetIds.add(asset.id);
-            const parsed = parseAuditNote(asset.notes);
-            const fallback =
-              existingMap.get(cleanEmpName) ||
-              (asset.hostname ? existingMap.get(asset.hostname.toLowerCase()) : undefined);
-
-            const winStatus =
-              (parsed.winStatus !== "Chưa kiểm tra" ? parsed.winStatus : fallback?.winStatus) ||
-              "Chưa kiểm tra";
-            const winKey = parsed.winKey || fallback?.winKey || "";
-            const officeStatus =
-              (parsed.officeStatus !== "Chưa kiểm tra"
-                ? parsed.officeStatus
-                : fallback?.officeStatus) || "Chưa kiểm tra";
-            const officeKey = parsed.officeKey || fallback?.officeKey || "";
-            const officeInstalled =
-              parsed.officeInstalled || fallback?.officeInstalled || "";
-            const checkDate = parsed.checkDate || fallback?.checkDate || "";
-
-            const isPc =
-              (asset.model || asset.asset_name || "").toLowerCase().includes("pc") ||
-              (asset.model || "").toLowerCase().includes("desktop") ||
-              (asset.device_type && asset.device_type.toLowerCase().includes("pc"));
-
-            mergedList.push({
-              stt: idx === 0 ? sttCounter++ : null,
-              hostname: asset.hostname || fallback?.hostname || asset.asset_code || "",
-              deviceType: isPc ? "PC" : fallback?.deviceType || "Laptop",
-              user: emp.full_name,
-              department: asset.department || emp.department || fallback?.department || "",
-              windows: asset.os || fallback?.windows || "",
-              winVersion: asset.os_version || fallback?.winVersion || "",
-              winStatus,
-              winKey,
-              officeInstalled,
-              officeVersion: fallback?.officeVersion || "",
-              officeStatus,
-              officeKey,
-              checkDate,
-              checker: fallback?.checker || "CSDL Supabase",
-              needsPurchase: fallback?.needsPurchase || "",
-              estimatedCost: fallback?.estimatedCost || 0,
-              notes: parsed.cleanNotes || fallback?.notes || "",
-              cpu: asset.cpu || fallback?.cpu || "",
-              ram: asset.ram || fallback?.ram || "",
-              disk: asset.storage || fallback?.disk || "",
-              model: asset.model || asset.asset_name || fallback?.model || "",
-              serialNumber: asset.serial_number || fallback?.serialNumber || "",
-              windowsChannel: fallback?.windowsChannel || "",
-              officeChannel: fallback?.officeChannel || "",
-              crackTools: fallback?.crackTools || "",
-              suspiciousTasks: fallback?.suspiciousTasks || "",
-              oemKeyInFirmware: fallback?.oemKeyInFirmware || "",
-              reinstallVerification: fallback?.reinstallVerification || "",
-              assetId: asset.id,
-              employeeId: emp.id,
-            });
-          });
-        }
-      }
-
-      // 4. Các tài sản máy tính trong kho chưa gán nhân sự (Unassigned)
-      const unassignedAssets = compAssets.filter((a) => !processedAssetIds.has(a.id));
-      for (const asset of unassignedAssets) {
+      for (const asset of compAssets) {
+        processedAssetIds.add(asset.id);
         const parsed = parseAuditNote(asset.notes);
-        const fallback = asset.hostname
-          ? existingMap.get(asset.hostname.toLowerCase())
-          : undefined;
+        const fallback = asset.hostname ? existingMap.get(asset.hostname.toLowerCase()) : undefined;
 
-        const isPc =
-          (asset.model || asset.asset_name || "").toLowerCase().includes("pc") ||
-          (asset.model || "").toLowerCase().includes("desktop");
+        const assignedEmp = (asset.employee_id && empMap.get(asset.employee_id)) ||
+                            (asset.assigned_to_user_id && empMap.get(asset.assigned_to_user_id)) ||
+                            (fallback?.user ? dbEmployees.find(e => cleanName(e.full_name) === cleanName(fallback.user)) : undefined);
+
+        const winStatus = (parsed.winStatus !== "Chưa kiểm tra" ? parsed.winStatus : fallback?.winStatus) || "Chưa kiểm tra";
+        const winKey = parsed.winKey || fallback?.winKey || "";
+        const officeStatus = (parsed.officeStatus !== "Chưa kiểm tra" ? parsed.officeStatus : fallback?.officeStatus) || "Chưa kiểm tra";
+        const officeKey = parsed.officeKey || fallback?.officeKey || "";
+        const officeInstalled = parsed.officeInstalled || fallback?.officeInstalled || "";
+        const checkDate = parsed.checkDate || fallback?.checkDate || "";
+
+        const isPc = (asset.model || asset.asset_name || "").toLowerCase().includes("pc") ||
+                     (asset.model || "").toLowerCase().includes("desktop") ||
+                     (asset.device_type && asset.device_type.toLowerCase().includes("pc"));
 
         mergedList.push({
           stt: sttCounter++,
-          hostname: asset.hostname || asset.asset_code || "",
-          deviceType: isPc ? "PC" : "Laptop",
-          user: `(Chưa gán) - ${asset.asset_name || asset.asset_code}`,
-          department: asset.department || "Kho IT",
+          hostname: asset.hostname || fallback?.hostname || asset.asset_code || "",
+          deviceType: isPc ? "PC" : fallback?.deviceType || "Laptop",
+          user: assignedEmp ? assignedEmp.full_name : fallback?.user || `(Chưa gán) - ${asset.asset_name || asset.asset_code}`,
+          department: asset.department || assignedEmp?.department || fallback?.department || "Kho IT",
           windows: asset.os || fallback?.windows || "",
           winVersion: asset.os_version || fallback?.winVersion || "",
-          winStatus:
-            parsed.winStatus !== "Chưa kiểm tra"
-              ? parsed.winStatus
-              : fallback?.winStatus || "Chưa kiểm tra",
-          winKey: parsed.winKey || fallback?.winKey || "",
-          officeInstalled: parsed.officeInstalled || fallback?.officeInstalled || "",
+          winStatus,
+          winKey,
+          officeInstalled,
           officeVersion: fallback?.officeVersion || "",
-          officeStatus:
-            parsed.officeStatus !== "Chưa kiểm tra"
-              ? parsed.officeStatus
-              : fallback?.officeStatus || "Chưa kiểm tra",
-          officeKey: parsed.officeKey || fallback?.officeKey || "",
-          checkDate: parsed.checkDate || fallback?.checkDate || "",
+          officeStatus,
+          officeKey,
+          checkDate,
           checker: fallback?.checker || "CSDL Supabase",
-          needsPurchase: "",
-          estimatedCost: 0,
-          notes: parsed.cleanNotes || asset.notes || "",
+          needsPurchase: fallback?.needsPurchase || "",
+          estimatedCost: fallback?.estimatedCost || 0,
+          notes: parsed.cleanNotes || fallback?.notes || asset.notes || "",
           cpu: asset.cpu || fallback?.cpu || "",
           ram: asset.ram || fallback?.ram || "",
           disk: asset.storage || fallback?.disk || "",
           model: asset.model || asset.asset_name || fallback?.model || "",
           serialNumber: asset.serial_number || fallback?.serialNumber || "",
+          windowsChannel: fallback?.windowsChannel || "",
+          officeChannel: fallback?.officeChannel || "",
+          crackTools: fallback?.crackTools || "",
+          suspiciousTasks: fallback?.suspiciousTasks || "",
+          oemKeyInFirmware: fallback?.oemKeyInFirmware || "",
+          reinstallVerification: fallback?.reinstallVerification || "",
           assetId: asset.id,
+          employeeId: assignedEmp?.id,
         });
       }
 
@@ -549,8 +561,7 @@ export default function LicenseManagement() {
     };
     fetchEmployees();
     
-    // Tự động tải và đồng bộ dữ liệu bản quyền/phần cứng từ database lên giao diện
-    handleSyncFromDatabase();
+    // Không tự động đồng bộ để tránh nạp nhân viên không có máy tính
   }, []);
   const [isCreateMode, setIsCreateMode] = useState(false);
   const [editingRecord, setEditingRecord] = useState<LicenseRecord | null>(null);
@@ -1456,30 +1467,36 @@ export default function LicenseManagement() {
 
             if (lines.length >= 2) {
               const headers = lines[0].map(h => h.trim());
-              const values = lines[1].map(v => v.trim());
-              const csvMap: Record<string, string> = {};
-              headers.forEach((h, index) => {
-                csvMap[h] = values[index] || "";
-              });
+              for (let r = 1; r < lines.length; r++) {
+                const values = lines[r].map(v => (v !== undefined && v !== null ? String(v).trim() : ""));
+                if (values.every(v => v === "")) continue;
 
-              // Chuẩn hóa toàn bộ key để chống lỗi encoding font chữ tiếng Việt
-              const standardizedMap = standardizeCsvKeys(csvMap);
-              const stdHeaders = Object.keys(standardizedMap);
+                const csvMap: Record<string, string> = {};
+                headers.forEach((h, index) => {
+                  csvMap[h] = values[index] || "";
+                });
 
-              let isResultFile = stdHeaders.includes("Trạng thái bản quyền Windows") || 
-                                 stdHeaders.includes("Trang thai ban quyen Windows") || 
-                                 stdHeaders.includes("Người sử dụng") ||
-                                 stdHeaders.includes("Nguoi su dung");
-              let isTechFile = stdHeaders.includes("OEM Key co trong firmware") || 
-                               stdHeaders.includes("OEM Key co trong firmware") ||
-                               stdHeaders.includes("Windows Channel") ||
-                               stdHeaders.includes("Windows Build") ||
-                               stdHeaders.includes("RAM GB");
+                // Chuẩn hóa toàn bộ key để chống lỗi encoding font chữ tiếng Việt
+                const standardizedMap = standardizeCsvKeys(csvMap);
+                const stdHeaders = Object.keys(standardizedMap);
 
-              if (isResultFile) {
-                parsedFiles.push({ type: "result", data: standardizedMap, fileName: file.name });
-              } else if (isTechFile) {
-                parsedFiles.push({ type: "tech", data: standardizedMap, fileName: file.name });
+                let isResultFile = stdHeaders.includes("Trạng thái bản quyền Windows") || 
+                                   stdHeaders.includes("Trang thai ban quyen Windows") || 
+                                   stdHeaders.includes("Người sử dụng") ||
+                                   stdHeaders.includes("Nguoi su dung");
+                let isTechFile = stdHeaders.includes("OEM Key co trong firmware") || 
+                                 stdHeaders.includes("OEM Key có trong firmware") ||
+                                 stdHeaders.includes("Windows Channel") ||
+                                 stdHeaders.includes("Windows Build") ||
+                                 stdHeaders.includes("RAM GB");
+
+                if (isResultFile) {
+                  parsedFiles.push({ type: "result", data: standardizedMap, fileName: file.name });
+                } else if (isTechFile) {
+                  parsedFiles.push({ type: "tech", data: standardizedMap, fileName: file.name });
+                } else if (standardizedMap["Hostname"] || standardizedMap["Tên máy (Hostname)"]) {
+                  parsedFiles.push({ type: "result", data: standardizedMap, fileName: file.name });
+                }
               }
             }
           } catch (err) {
@@ -1516,130 +1533,148 @@ export default function LicenseManagement() {
 
     parsedFiles.forEach((item) => {
       if (item.type === "result") {
-        const hostname = item.data["Tên máy (Hostname)"] || "";
-        // Tìm dòng khớp Hostname (bắt buộc khớp Serial hoặc tên người dùng tương đối, không tự động gộp mò chỉ bằng Hostname)
-        const matchedIdx = currentData.findIndex(r => {
-          const matchHostname = (r.hostname || "").toLowerCase() === hostname.toLowerCase() && hostname !== "";
-          const hasNoHostname = !r.hostname || r.hostname.trim() === "";
+        const hostname = (item.data["Tên máy (Hostname)"] || item.data["Hostname"] || "").trim();
+        const csvUser = (item.data["Người sử dụng"] || "").trim();
+        const csvDept = (item.data["Phòng ban"] || "").trim();
 
-          if (!matchHostname && !hasNoHostname) return false;
+        // 1. Tìm máy trong currentData theo Hostname
+        let matchedIdx = currentData.findIndex(r => 
+          hostname !== "" && (r.hostname || "").toLowerCase() === hostname.toLowerCase()
+        );
 
-          const csvUser = (item.data["Người sử dụng"] || "").toLowerCase();
-          const cleanRecordUser = r.user.split("(")[0].trim().toLowerCase();
-
-          const cleanCsvUser = csvUser.split("\\").pop() || "";
+        // 2. Tìm nhân viên đối chiếu từ CSDL nhân viên
+        let matchedEmp = employees.find(e => 
+          csvUser && cleanName(e.full_name) === cleanName(csvUser)
+        );
+        if (!matchedEmp && csvUser) {
+          const cleanCsvU = cleanName(csvUser.split("\\").pop() || "");
           const genericUsers = ["admin", "administrator", "user", "pc", "client", "staff", "guest", "owner", "root", "desktop", "laptop", "workstation"];
-          const isGeneric = genericUsers.includes(cleanName(cleanCsvUser));
-
-          const isNameMatched = !isGeneric && (
-            csvUser.includes(cleanRecordUser) || cleanRecordUser.includes(csvUser) || 
-            csvUser.split("\\").some(part => {
-              const p = cleanName(part);
-              if (genericUsers.includes(p)) return false;
-              return cleanRecordUser.includes(part) || part.includes(cleanRecordUser);
-            }) ||
-            cleanName(cleanRecordUser).includes(cleanName(cleanCsvUser)) ||
-            cleanName(cleanCsvUser).includes(cleanName(cleanRecordUser))
-          );
-          const isSerialMatched = r.serialNumber && item.data["Serial Number"] && r.serialNumber === item.data["Serial Number"];
-
-          // Chỉ tự động gộp khi khớp tên người sử dụng hoặc khớp số serial
-          return isNameMatched || isSerialMatched;
-        });
+          if (!genericUsers.includes(cleanCsvU)) {
+            matchedEmp = employees.find(e => cleanName(e.full_name).includes(cleanCsvU) || cleanCsvU.includes(cleanName(e.full_name)));
+          }
+        }
 
         if (matchedIdx !== -1) {
           const record = currentData[matchedIdx];
-          
-          // Kiểm tra xem dòng này đã được điền dữ liệu kiểm tra trước đó chưa
-          const alreadyChecked = record.winStatus !== "Chưa kiểm tra" || record.checkDate !== "";
+          currentData[matchedIdx] = {
+            ...record,
+            hostname: hostname || record.hostname,
+            deviceType: item.data["Loại thiết bị"] || record.deviceType || "Laptop",
+            user: (record.user && !record.user.startsWith("(Chưa gán)") && record.user !== "") ? record.user : (matchedEmp ? matchedEmp.full_name : (csvUser || record.user || "(Chưa gán)")),
+            department: (record.department && record.department !== "Kho IT") ? record.department : (matchedEmp ? (matchedEmp.department || csvDept) : (csvDept || record.department || "")),
+            windows: item.data["Hệ điều hành (Windows)"] || record.windows,
+            winVersion: item.data["Phiên bản Windows"] || record.winVersion,
+            winStatus: item.data["Trạng thái bản quyền Windows"] || record.winStatus,
+            winKey: item.data["Product Key Windows (nếu có)"] || record.winKey,
+            officeInstalled: item.data["Office đã cài"] || record.officeInstalled,
+            officeVersion: item.data["Phiên bản Office"] || record.officeVersion,
+            officeStatus: item.data["Trạng thái bản quyền Office"] || record.officeStatus,
+            officeKey: item.data["Product Key Office (nếu có)"] || record.officeKey,
+            checkDate: item.data["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
+            checker: item.data["Người kiểm tra"] || "Hệ thống (Import CSV)",
+            needsPurchase: item.data["Cần mua bản quyền?"] || record.needsPurchase,
+            estimatedCost: parseFloat(item.data["Ước tính chi phí (VNĐ)"]) || 0,
+            notes: item.data["Ghi chú"] || record.notes,
+            employeeId: matchedEmp?.id || record.employeeId,
+          };
+          syncAssetSpecsWithDatabase(currentData[matchedIdx]);
+          successCount++;
+        } else {
+          // Thêm máy tính mới trực tiếp vào bảng!
+          const newRecord: LicenseRecord = {
+            stt: currentData.length + 1,
+            hostname: hostname,
+            deviceType: item.data["Loại thiết bị"] || "Laptop",
+            user: matchedEmp ? matchedEmp.full_name : (csvUser || "(Chưa gán)"),
+            department: matchedEmp ? (matchedEmp.department || csvDept) : (csvDept || ""),
+            windows: item.data["Hệ điều hành (Windows)"] || "",
+            winVersion: item.data["Phiên bản Windows"] || "",
+            winStatus: item.data["Trạng thái bản quyền Windows"] || "Chưa kiểm tra",
+            winKey: item.data["Product Key Windows (nếu có)"] || "",
+            officeInstalled: item.data["Office đã cài"] || "",
+            officeVersion: item.data["Phiên bản Office"] || "",
+            officeStatus: item.data["Trạng thái bản quyền Office"] || "Chưa kiểm tra",
+            officeKey: item.data["Product Key Office (nếu có)"] || "",
+            checkDate: item.data["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
+            checker: item.data["Người kiểm tra"] || "Hệ thống (Import CSV)",
+            needsPurchase: item.data["Cần mua bản quyền?"] || "",
+            estimatedCost: parseFloat(item.data["Ước tính chi phí (VNĐ)"]) || 0,
+            notes: item.data["Ghi chú"] || "",
+            employeeId: matchedEmp?.id,
+          };
+          currentData.push(newRecord);
+          syncAssetSpecsWithDatabase(newRecord);
+          successCount++;
+        }
+      } else if (item.type === "tech") {
+        const hostname = (item.data["Hostname"] || item.data["Tên máy (Hostname)"] || "").trim();
+        const serialNumber = (item.data["Serial Number"] || "").trim();
 
-          if (alreadyChecked) {
-            // Tự động nhân bản dòng (cloning) cho người dùng
-            const clonedRecord: LicenseRecord = {
-              ...record,
-              stt: null, // Đánh dấu dòng phụ
-              hostname: item.data["Tên máy (Hostname)"] || record.hostname,
-              deviceType: item.data["Loại thiết bị"] || record.deviceType || "Laptop",
-              windows: item.data["Hệ điều hành (Windows)"] || "",
-              winVersion: item.data["Phiên bản Windows"] || "",
-              winStatus: item.data["Trạng thái bản quyền Windows"] || "Chưa kiểm tra",
-              winKey: item.data["Product Key Windows (nếu có)"] || "",
-              officeInstalled: item.data["Office đã cài"] || "",
-              officeVersion: item.data["Phiên bản Office"] || "",
-              officeStatus: item.data["Trạng thái bản quyền Office"] || "Chưa kiểm tra",
-              officeKey: item.data["Product Key Office (nếu có)"] || "",
-              checkDate: item.data["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
-              checker: item.data["Người kiểm tra"] || "Hệ thống (Import hàng loạt)",
-              needsPurchase: item.data["Cần mua bản quyền?"] || "",
-              estimatedCost: parseFloat(item.data["Ước tính chi phí (VNĐ)"]) || 0,
-              notes: item.data["Ghi chú"] || "",
-              ram: "", cpu: "", gpu: "", disk: "", serialNumber: "", model: "", windowsChannel: "", officeChannel: "", crackTools: "", suspiciousTasks: "", oemKeyInFirmware: "", reinstallVerification: ""
-            };
-             currentData.push(clonedRecord);
-             syncAssetSpecsWithDatabase(clonedRecord);
-           } else {
-             // Chưa điền -> cập nhật trực tiếp vào dòng gốc
-             currentData[matchedIdx] = {
-               ...record,
-               hostname: item.data["Tên máy (Hostname)"] || record.hostname,
-               deviceType: item.data["Loại thiết bị"] || record.deviceType || "Laptop",
-               windows: item.data["Hệ điều hành (Windows)"] || record.windows,
-               winVersion: item.data["Phiên bản Windows"] || record.winVersion,
-               winStatus: item.data["Trạng thái bản quyền Windows"] || record.winStatus,
-               winKey: item.data["Product Key Windows (nếu có)"] || record.winKey,
-               officeInstalled: item.data["Office đã cài"] || record.officeInstalled,
-               officeVersion: item.data["Phiên bản Office"] || record.officeVersion,
-               officeStatus: item.data["Trạng thái bản quyền Office"] || record.officeStatus,
-               officeKey: item.data["Product Key Office (nếu có)"] || record.officeKey,
-               checkDate: item.data["Ngày kiểm tra"] || new Date().toISOString().split("T")[0],
-               checker: item.data["Người kiểm tra"] || "Hệ thống (Import CSV)",
-               needsPurchase: item.data["Cần mua bản quyền?"] || record.needsPurchase,
-               estimatedCost: parseFloat(item.data["Ước tính chi phí (VNĐ)"]) || 0,
-               notes: item.data["Ghi chú"] || record.notes,
-             };
-             syncAssetSpecsWithDatabase(currentData[matchedIdx]);
-           }
-           successCount++;
-         } else {
-           unmapped.push(item);
-         }
-       } else if (item.type === "tech") {
-         const hostname = item.data["Hostname"] || "";
-         const serialNumber = item.data["Serial Number"] || "";
- 
-         // 1. Tìm dòng khớp cả Hostname và Serial Number (nếu đã được map trước đó)
-         let matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && r.serialNumber === serialNumber && hostname !== "" && serialNumber !== "");
- 
-         // 2. Nếu không, tìm dòng khớp Hostname nhưng chưa có Serial Number
-         if (matchedIdx === -1) {
-           matchedIdx = currentData.findIndex(r => (r.hostname || "").toLowerCase() === hostname.toLowerCase() && (!r.serialNumber || r.serialNumber.trim() === "") && hostname !== "");
-         }
- 
-         if (matchedIdx !== -1) {
-           const record = currentData[matchedIdx];
-           currentData[matchedIdx] = {
-             ...record,
-             hostname: item.data["Hostname"] || record.hostname,
-             model: item.data["Model"] || record.model,
-             serialNumber: item.data["Serial Number"] || record.serialNumber,
-             cpu: item.data["CPU"] || record.cpu,
-             ram: item.data["RAM GB"] ? `${item.data["RAM GB"]} GB` : record.ram,
-             disk: item.data["O dia"] || record.disk,
-             gpu: item.data["GPU"] || record.gpu,
-             winVersion: item.data["Windows Build"] || record.winVersion,
-             windowsChannel: item.data["Windows Channel"] || record.windowsChannel,
-             officeChannel: item.data["Office Channel"] || record.officeChannel,
-             oemKeyInFirmware: item.data["OEM Key co trong firmware"] || record.oemKeyInFirmware,
-             reinstallVerification: item.data["Doi chieu OEM key vs Windows dang chay"] || record.reinstallVerification,
-             crackTools: item.data["Cong cu crack phat hien (chi tiet)"] || record.crackTools,
-             suspiciousTasks: item.data["Scheduled Task nghi ngo (chi tiet)"] || record.suspiciousTasks,
-           };
-           syncAssetSpecsWithDatabase(currentData[matchedIdx]);
-           successCount++;
-         } else {
-           unmapped.push(item);
-         }
-       }
+        let matchedIdx = currentData.findIndex(r => 
+          (hostname !== "" && (r.hostname || "").toLowerCase() === hostname.toLowerCase()) ||
+          (serialNumber !== "" && (r.serialNumber || "") === serialNumber)
+        );
+
+        if (matchedIdx !== -1) {
+          const record = currentData[matchedIdx];
+          currentData[matchedIdx] = {
+            ...record,
+            hostname: hostname || record.hostname,
+            model: item.data["Model"] || record.model,
+            serialNumber: serialNumber || record.serialNumber,
+            cpu: item.data["CPU"] || record.cpu,
+            ram: item.data["RAM GB"] ? `${item.data["RAM GB"]} GB` : record.ram,
+            disk: item.data["Ổ đĩa"] || item.data["O dia"] || record.disk,
+            gpu: item.data["GPU"] || record.gpu,
+            winVersion: item.data["Windows Build"] || record.winVersion,
+            windowsChannel: item.data["Windows Channel"] || record.windowsChannel,
+            officeChannel: item.data["Office Channel"] || record.officeChannel,
+            oemKeyInFirmware: item.data["OEM Key có trong firmware"] || item.data["OEM Key co trong firmware"] || record.oemKeyInFirmware,
+            reinstallVerification: item.data["Đối chiếu OEM key vs Windows đang chạy"] || item.data["Doi chieu OEM key vs Windows dang chay"] || record.reinstallVerification,
+            crackTools: item.data["Công cụ crack phát hiện (chi tiết)"] || item.data["Cong cu crack phat hien (chi tiet)"] || record.crackTools,
+            suspiciousTasks: item.data["Scheduled Task nghi ngờ (chi tiết)"] || item.data["Scheduled Task nghi ngo (chi tiet)"] || record.suspiciousTasks,
+          };
+          syncAssetSpecsWithDatabase(currentData[matchedIdx]);
+          successCount++;
+        } else {
+          // Thêm máy mới từ thông tin kỹ thuật
+          const newRecord: LicenseRecord = {
+            stt: currentData.length + 1,
+            hostname: hostname,
+            deviceType: (item.data["Model"] || "").toLowerCase().includes("pc") ? "PC" : "Laptop",
+            user: "(Chưa gán)",
+            department: "",
+            windows: "",
+            winVersion: item.data["Windows Build"] || "",
+            winStatus: "Chưa kiểm tra",
+            winKey: "",
+            officeInstalled: "",
+            officeVersion: "",
+            officeStatus: "Chưa kiểm tra",
+            officeKey: "",
+            checkDate: new Date().toISOString().split("T")[0],
+            checker: "Hệ thống (Import Tech CSV)",
+            needsPurchase: "",
+            estimatedCost: 0,
+            notes: "",
+            model: item.data["Model"] || "",
+            serialNumber: serialNumber || "",
+            cpu: item.data["CPU"] || "",
+            ram: item.data["RAM GB"] ? `${item.data["RAM GB"]} GB` : "",
+            disk: item.data["Ổ đĩa"] || item.data["O dia"] || "",
+            gpu: item.data["GPU"] || "",
+            windowsChannel: item.data["Windows Channel"] || "",
+            officeChannel: item.data["Office Channel"] || "",
+            oemKeyInFirmware: item.data["OEM Key có trong firmware"] || item.data["OEM Key co trong firmware"] || "",
+            reinstallVerification: item.data["Đối chiếu OEM key vs Windows đang chạy"] || item.data["Doi chieu OEM key vs Windows dang chay"] || "",
+            crackTools: item.data["Công cụ crack phát hiện (chi tiết)"] || item.data["Cong cu crack phat hien (chi tiet)"] || "",
+            suspiciousTasks: item.data["Scheduled Task nghi ngờ (chi tiết)"] || item.data["Scheduled Task nghi ngo (chi tiet)"] || "",
+          };
+          currentData.push(newRecord);
+          syncAssetSpecsWithDatabase(newRecord);
+          successCount++;
+        }
+      }
     });
 
     setData(currentData);
@@ -2796,6 +2831,42 @@ export default function LicenseManagement() {
                   {isSyncing ? "Đang đồng bộ..." : "Đồng bộ từ CSDL"}
                 </Button>
 
+                {/* Nút Dọn dẹp & Xóa hàng loạt */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-xs font-medium border-slate-200 bg-white hover:bg-slate-50 text-red-600 hover:text-red-700"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 mr-1 text-red-500" />
+                      Dọn dẹp & Xóa
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="text-xs w-64">
+                    <DropdownMenuItem
+                      disabled={selectedRowKeys.size === 0}
+                      onClick={handleDeleteSelected}
+                      className="text-red-600 font-medium cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 mr-2 text-red-500" />
+                      Xóa {selectedRowKeys.size > 0 ? `${selectedRowKeys.size} dòng đã chọn` : "các dòng đã chọn"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleCleanEmptyRows} className="cursor-pointer">
+                      <RefreshCw className="w-3.5 h-3.5 mr-2 text-amber-500" />
+                      Dọn dẹp dòng trống (Chưa có máy)
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={handleClearAllData}
+                      className="text-red-600 hover:bg-red-50 font-bold cursor-pointer"
+                    >
+                      <XCircle className="w-3.5 h-3.5 mr-2 text-red-600" />
+                      Xóa toàn bộ (Làm trống bảng để Import mới)
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
                 <Button
                   onClick={handleExportExcel}
                   variant="outline"
@@ -2855,10 +2926,52 @@ export default function LicenseManagement() {
             </div>
 
             {/* Table */}
+            {/* Thanh thông báo & Thao tác khi chọn hàng loạt */}
+            {selectedRowKeys.size > 0 && (
+              <div className="bg-red-50/90 border border-red-200/80 rounded-xl p-3 flex items-center justify-between gap-4 animate-in fade-in-50 duration-200">
+                <div className="flex items-center gap-2">
+                  <Badge variant="destructive" className="bg-red-600 text-white text-xs px-2.5 py-0.5 font-bold">
+                    {selectedRowKeys.size} máy tính đã chọn
+                  </Badge>
+                  <span className="text-xs text-red-900 font-medium">
+                    Bạn có thể xóa hàng loạt các máy này khỏi danh sách hoặc nhấn Bỏ chọn.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedRowKeys(new Set())}
+                    className="h-8 text-xs text-slate-600 hover:text-slate-900 hover:bg-red-100/50"
+                  >
+                    Bỏ chọn tất cả
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={handleDeleteSelected}
+                    className="h-8 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Xóa {selectedRowKeys.size} dòng đã chọn
+                  </Button>
+                </div>
+              </div>
+            )}
+
             <div className="border border-slate-200/70 rounded-xl bg-white overflow-hidden shadow-sm">
               <Table>
                 <TableHeader className="bg-slate-50/70">
                   <TableRow>
+                    <TableHead className="w-10 text-center p-0 select-none">
+                      <div className="flex items-center justify-center py-3">
+                        <Checkbox
+                          checked={isAllSelected}
+                          onCheckedChange={handleToggleSelectAll}
+                          aria-label="Chọn tất cả máy tính trên trang"
+                        />
+                      </div>
+                    </TableHead>
                     <TableHead style={{ width: mainColWidths.stt }} className="text-center font-bold text-slate-700 text-xs relative select-none">
                       STT
                       <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'stt')} />
@@ -2933,9 +3046,21 @@ export default function LicenseManagement() {
                   {paginatedData.length > 0 ? (
                     paginatedData.map((row, idx) => {
                       const sttIndex = (currentPage - 1) * pageSize + idx + 1;
+                      const globalIdx = data.indexOf(row);
+                      const rowKey = getRowKey(row, globalIdx);
+                      const isSelected = selectedRowKeys.has(rowKey);
                       
                       return (
-                        <TableRow key={idx} className="hover:bg-slate-50/50 transition-colors">
+                        <TableRow key={idx} className={`hover:bg-slate-50/50 transition-colors ${isSelected ? "bg-blue-50/40" : ""}`}>
+                          <TableCell className="w-10 text-center p-0">
+                            <div className="flex items-center justify-center py-2">
+                              <Checkbox
+                                checked={isSelected}
+                                onCheckedChange={() => handleToggleSelectRow(row, globalIdx)}
+                                aria-label={`Chọn máy ${row.hostname || row.user}`}
+                              />
+                            </div>
+                          </TableCell>
                           <TableCell className="text-center font-medium text-slate-500 text-xs">
                             {sttIndex}
                           </TableCell>
@@ -3123,7 +3248,7 @@ export default function LicenseManagement() {
                     })
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={8} className="h-24 text-center text-xs text-slate-400">
+                      <TableCell colSpan={9} className="h-24 text-center text-xs text-slate-400">
                         Không tìm thấy dữ liệu phù hợp.
                       </TableCell>
                     </TableRow>
