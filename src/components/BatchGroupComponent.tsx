@@ -12,7 +12,7 @@ import {
   MoreVertical,
 } from "lucide-react";
 import { cn } from "../lib/utils";
-import { fmtDate, InternalHandoverBadge } from "./ResourceHelpers";
+import { fmtDate, InternalHandoverBadge, InternalStatusBadge, InternalExpiryCell } from "./ResourceHelpers";
 import { UserResource } from "@/types/user-resource";
 import { ResourceRow } from "./ResourceRow";
 import {
@@ -91,6 +91,19 @@ export const BatchGroupComponent = memo(
       : isAnyInProgress
         ? "IN_PROGRESS"
         : "NOT_STARTED";
+
+    // Logic: determine batch-level resource status
+    const resourceStatuses = resources.map((r) => r.status || "ACTIVE");
+    const isAnyRevoked = resourceStatuses.some((s) => s === "REVOKED");
+    const isAnyExpired = resourceStatuses.some((s) => s === "EXPIRED");
+    const isAllActive = resourceStatuses.every((s) => s === "ACTIVE");
+    const batchResourceStatus = isAnyRevoked
+      ? "REVOKED"
+      : isAnyExpired
+        ? "EXPIRED"
+        : isAllActive
+          ? "ACTIVE"
+          : resourceStatuses[0] || "ACTIVE";
 
     // Format batch display code
     const displayCode =
@@ -176,9 +189,9 @@ export const BatchGroupComponent = memo(
             </span>
           </div>
 
-          {/* Column 6: Trạng thái (N/A for batch header) */}
-          <div className="text-[10px] text-slate-400 opacity-60 font-mono">
-            —
+          {/* Column 6: Trạng thái */}
+          <div>
+            <InternalStatusBadge status={batchResourceStatus} />
           </div>
 
           {/* Column 7: Bàn giao */}
@@ -236,9 +249,34 @@ export const BatchGroupComponent = memo(
             {fmtDate(firstItem.allocated_date)}
           </div>
 
-          {/* Column 9: Hạn dùng / Thu hồi (N/A for batch header) */}
-          <div className="text-[10px] text-slate-400 opacity-60 font-mono">
-            —
+          {/* Column 9: Hạn dùng / Thu hồi */}
+          <div>
+            {(() => {
+              const revoked = resources.find(
+                (r) => r.status === "REVOKED" && r.recall_date,
+              );
+              if (revoked) {
+                return (
+                  <div className="flex flex-col">
+                    <span className="text-[9px] text-red-500 font-bold uppercase">
+                      Đã thu hồi
+                    </span>
+                    <span className="text-[10px] font-mono text-red-600 font-bold">
+                      {fmtDate(revoked.recall_date)}
+                    </span>
+                  </div>
+                );
+              }
+              const expiring = resources.find((r) => r.expiry_date);
+              if (expiring) {
+                return <InternalExpiryCell date={expiring.expiry_date} />;
+              }
+              return (
+                <span className="text-[10px] text-slate-400 opacity-60 font-mono">
+                  —
+                </span>
+              );
+            })()}
           </div>
 
           {/* Column 10: Thao tác */}

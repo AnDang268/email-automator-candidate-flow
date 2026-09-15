@@ -1095,6 +1095,7 @@ export const UserResourcesManager = () => {
     expiryFilter,
     allocationYearFilter,
     employeeFilter,
+    activeTab,
   ]);
 
   const stats = useMemo(() => {
@@ -1116,17 +1117,25 @@ export const UserResourcesManager = () => {
     }
   };
 
-  // Apply client-side expiry filter
+  // Apply client-side expiry & activeTab filter
   const filteredResourcesByExpiry = useMemo(() => {
     let filtered = resources;
 
-    // Handle handover tab
+    // Handle active tab
     if (activeTab === "handover") {
       filtered = filtered.filter(
         (r) =>
           r.handover_status === "IN_PROGRESS" ||
           r.handover_status === "COMPLETED",
       );
+    } else if (activeTab === "active") {
+      filtered = filtered.filter((r) => r.status === "ACTIVE" || !r.status);
+    } else if (activeTab === "expiring") {
+      filtered = filtered.filter(
+        (r) => isExpiringSoon(r.expiry_date) || isExpiredDate(r.expiry_date),
+      );
+    } else if (activeTab === "expired") {
+      filtered = filtered.filter((r) => isExpiredDate(r.expiry_date));
     }
 
     // Handle expiry filter
@@ -3672,18 +3681,58 @@ export const UserResourcesManager = () => {
           </div>
 
           {/* Compact & Unified Toolbar Card */}
-          <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl p-3 flex flex-col gap-3.5">
-            {/* Row 1: Search & Filter Controls */}
+          <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl p-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 shadow-sm">
+            {/* Left Section: Search, Segmented Filters, Dropdown Filters */}
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-              {/* Search input with max-w-xs */}
-              <div className="relative w-full max-w-xs min-w-[200px]">
+              {/* Search input with defined width */}
+              <div className="relative w-56 sm:w-64 shrink-0">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                 <Input
                   placeholder={t("userResources.searchPlaceholder")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="h-8 text-[11px] pl-8 border-slate-200 shadow-none focus-visible:ring-0 bg-white"
+                  className="h-8 text-[11px] pl-8 border-slate-200 bg-white shadow-none focus-visible:ring-1 focus-visible:ring-primary/30"
                 />
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+              </div>
+
+              {/* Segmented Tab Filter */}
+              <div className="seg-styled shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("all")}
+                  className={cn("seg-btn-styled", activeTab === "all" && "on")}
+                >
+                  {t("userResources.tabAll", "Tất cả")}{" "}
+                  <span className="ml-1 text-[9px] opacity-70">({stats.total})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("active")}
+                  className={cn("seg-btn-styled", activeTab === "active" && "on")}
+                >
+                  {t("userResources.tabActive", "Đang dùng")}{" "}
+                  <span className="ml-1 text-[9px] opacity-70">({stats.active})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("handover")}
+                  className={cn("seg-btn-styled", activeTab === "handover" && "on")}
+                >
+                  {t("userResources.tabHandover", "Bàn giao")}{" "}
+                  <span className="ml-1 text-[9px] opacity-70">({stats.batches})</span>
+                </button>
+                {(stats.expiring > 0 || stats.expired > 0) && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("expiring")}
+                    className={cn("seg-btn-styled", activeTab === "expiring" && "on")}
+                  >
+                    {t("userResources.tabExpiring", "Sắp hết")}{" "}
+                    <span className="ml-1 text-[9px] opacity-70">
+                      ({stats.expiring + stats.expired})
+                    </span>
+                  </button>
+                )}
               </div>
 
               {/* Employee Filter Combobox */}
@@ -3696,10 +3745,10 @@ export const UserResourcesManager = () => {
                     variant="outline"
                     role="combobox"
                     aria-expanded={openEmployeeCombobox}
-                    className="h-8 w-[180px] justify-between text-[11px] font-normal border-slate-200 bg-white"
+                    className="h-8 w-[160px] sm:w-[170px] justify-between text-[11px] font-normal border-slate-200 bg-white shrink-0"
                   >
-                    <div className="flex items-center gap-2 truncate">
-                      <Users className="w-3.5 h-3.5 text-slate-400" />
+                    <div className="flex items-center gap-1.5 truncate">
+                      <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span className="truncate">
                         {employeeFilter !== "all"
                           ? employeesList.find(
@@ -3708,10 +3757,10 @@ export const UserResourcesManager = () => {
                           : t("userResources.allEmployees")}
                       </span>
                     </div>
-                    <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                    <ChevronsUpDown className="ml-1 h-3.5 w-3.5 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[180px] p-0">
+                <PopoverContent className="w-[200px] p-0" align="start">
                   <Command>
                     <CommandInput
                       placeholder={t("userResources.searchEmployees")}
@@ -3762,13 +3811,13 @@ export const UserResourcesManager = () => {
                                 employeeFilter === emp.id
                                   ? "opacity-100"
                                   : "opacity-0",
-                            )}
-                          />
+                              )}
+                            />
                             <div className="flex flex-col">
                               <span className="font-medium text-slate-800">
                                 {emp.full_name}
                               </span>
-                              <span className="text-[9px] text-slate-400">
+                              <span className="text-[9px] text-slate-400 font-mono">
                                 {emp.employee_code || "N/A"}
                               </span>
                             </div>
@@ -3783,7 +3832,7 @@ export const UserResourcesManager = () => {
               {/* Dropdown Filters */}
               <select
                 title={t("userResources.colDepartment")}
-                className="h-8 text-[11px] border border-slate-200 rounded px-2.5 bg-white min-w-[120px]"
+                className="h-8 text-[11px] border border-slate-200 rounded-md px-2 bg-white min-w-[110px] shrink-0"
                 value={departmentFilter}
                 onChange={(e) => setDepartmentFilter(e.target.value)}
               >
@@ -3803,7 +3852,7 @@ export const UserResourcesManager = () => {
 
               <select
                 title="Loại"
-                className="h-8 text-[11px] border border-slate-200 rounded px-2.5 bg-white min-w-[120px]"
+                className="h-8 text-[11px] border border-slate-200 rounded-md px-2 bg-white min-w-[110px] shrink-0"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
               >
@@ -3817,7 +3866,7 @@ export const UserResourcesManager = () => {
 
               <select
                 title="Năm"
-                className="h-8 text-[11px] border border-slate-200 rounded px-2.5 bg-white min-w-[90px]"
+                className="h-8 text-[11px] border border-slate-200 rounded-md px-2 bg-white min-w-[80px] shrink-0"
                 value={allocationYearFilter}
                 onChange={(e) => setAllocationYearFilter(e.target.value)}
               >
@@ -3832,29 +3881,39 @@ export const UserResourcesManager = () => {
                 })}
               </select>
 
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 text-[11px] text-slate-400 px-2.5"
-                onClick={() => {
-                  setSearchTerm("");
-                  setEmployeeFilter("all");
-                  setDepartmentFilter("all");
-                  setTypeFilter("all");
-                  setAllocationYearFilter("all");
-                  setExpiryFilter("all");
-                }}
-              >
-                {t("userResources.clearFilters")}
-              </Button>
+              {(searchTerm ||
+                employeeFilter !== "all" ||
+                departmentFilter !== "all" ||
+                typeFilter !== "all" ||
+                allocationYearFilter !== "all" ||
+                expiryFilter !== "all" ||
+                activeTab !== "all") && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-[11px] text-slate-400 hover:text-red-600 px-2 shrink-0"
+                  onClick={() => {
+                    setSearchTerm("");
+                    setEmployeeFilter("all");
+                    setDepartmentFilter("all");
+                    setTypeFilter("all");
+                    setAllocationYearFilter("all");
+                    setExpiryFilter("all");
+                    setActiveTab("all");
+                  }}
+                >
+                  {t("userResources.clearFilters")}
+                </Button>
+              )}
             </div>
 
-            <div className="flex items-center gap-2">
+            {/* Right Section: Actions */}
+            <div className="flex items-center gap-2 shrink-0">
               {can.addUserResource() && (
                 <Button
                   onClick={() => handleOpenDialog()}
                   variant="default"
-                  className="h-8 text-[11px] gap-1 px-3.5 font-bold shadow-sm transition-all active:scale-[0.98]"
+                  className="h-8 text-[11px] gap-1 px-3 font-bold shadow-sm transition-all active:scale-[0.98] shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />{" "}
                   {t("userResources.allocateBtn")}
@@ -3863,17 +3922,17 @@ export const UserResourcesManager = () => {
               <ImportButton
                 config={userResourcesImportConfig}
                 onImportComplete={() => loadResources()}
-                className="h-8 text-[11px] gap-1 px-3 border-slate-200 bg-white shadow-sm"
+                className="h-8 text-[11px] gap-1 px-2.5 border-slate-200 bg-white shadow-sm shrink-0"
               />
               <ExportButton
                 exportConfig={userResourcesExportConfig}
                 importConfig={userResourcesImportConfig}
-                className="h-8 text-[11px] gap-1 px-3 border-slate-200 bg-white shadow-sm"
+                className="h-8 text-[11px] gap-1 px-2.5 border-slate-200 bg-white shadow-sm shrink-0"
               />
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 text-[11px] gap-1 border-slate-200 bg-white shadow-sm px-3"
+                className="h-8 text-[11px] gap-1 border-slate-200 bg-white shadow-sm px-2.5 shrink-0"
                 onClick={handlePrintList}
               >
                 <Printer className="w-3.5 h-3.5" />{" "}
@@ -3882,10 +3941,11 @@ export const UserResourcesManager = () => {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-slate-400 hover:bg-slate-100"
+                className="h-8 w-8 text-slate-400 hover:bg-slate-100 shrink-0"
                 onClick={() => loadResources()}
+                title="Làm mới"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
               </Button>
             </div>
           </div>
