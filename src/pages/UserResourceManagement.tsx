@@ -33,8 +33,8 @@ export default function UserResourceManagement() {
         />
       </div>
 
-      <div className="page-body p-6 overflow-y-auto">
-        <div className="container mx-auto space-y-6">
+      <div className="page-body flex-1 overflow-y-auto p-4 lg:p-6">
+        <div className="w-full space-y-6">
           <UserResourcesManager />
         </div>
       </div>

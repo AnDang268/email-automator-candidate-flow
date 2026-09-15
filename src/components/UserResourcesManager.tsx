@@ -22,6 +22,7 @@ const NEW_UI_CSS = `
   --mono: 'JetBrains Mono', monospace;
   --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
   font-family: var(--font) !important;
+  width: 100%;
 }
 
 .dark .ur-page-container {
@@ -36,7 +37,7 @@ const NEW_UI_CSS = `
   --purp-bg: #2E1065; --purp-bd: #6D28D9; --purp-tx: #C4B5FD;
 }
 
-.ur-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.ur-body { padding: 0; display: flex; flex-direction: column; gap: 12px; width: 100%; }
 
 /* Stats */
 .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
