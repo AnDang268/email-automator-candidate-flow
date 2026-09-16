@@ -288,103 +288,6 @@ export default function LicenseManagement() {
   // Quản lý chọn hàng loạt các dòng máy tính
   const [selectedRowKeys, setSelectedRowKeys] = useState<Set<string>>(new Set());
 
-  const getRowKey = (row: LicenseRecord, idx: number) => {
-    if (row.hostname && row.hostname.trim() !== "") {
-      return `${row.hostname}__${row.user || ""}`;
-    }
-    return `idx_${idx}__${row.user || ""}`;
-  };
-
-  const isAllSelected = useMemo(() => {
-    if (!paginatedData || paginatedData.length === 0) return false;
-    return paginatedData.every((row) => selectedRowKeys.has(getRowKey(row, data.indexOf(row))));
-  }, [paginatedData, selectedRowKeys, data]);
-
-  const handleToggleSelectAll = () => {
-    if (isAllSelected) {
-      setSelectedRowKeys((prev) => {
-        const next = new Set(prev);
-        paginatedData.forEach((row) => next.delete(getRowKey(row, data.indexOf(row))));
-        return next;
-      });
-    } else {
-      setSelectedRowKeys((prev) => {
-        const next = new Set(prev);
-        paginatedData.forEach((row) => next.add(getRowKey(row, data.indexOf(row))));
-        return next;
-      });
-    }
-  };
-
-  const handleToggleSelectRow = (row: LicenseRecord, idx: number) => {
-    const key = getRowKey(row, idx);
-    setSelectedRowKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
-      return next;
-    });
-  };
-
-  // Xóa các dòng đã chọn (Xóa hàng loạt)
-  const handleDeleteSelected = () => {
-    if (selectedRowKeys.size === 0) return;
-    if (!confirm(`Bạn có chắc chắn muốn xóa ${selectedRowKeys.size} máy tính đã chọn khỏi danh sách?`)) return;
-
-    const count = selectedRowKeys.size;
-    setData((prev) => {
-      const remaining = prev.filter((row, idx) => !selectedRowKeys.has(getRowKey(row, idx)));
-      localStorage.setItem("license-management-data", JSON.stringify(remaining));
-      return remaining;
-    });
-    setSelectedRowKeys(new Set());
-    toast({
-      title: "Đã xóa hàng loạt thành công!",
-      description: `Đã loại bỏ ${count} dòng máy tính khỏi danh sách kiểm tra.`,
-    });
-  };
-
-  // Dọn dẹp các dòng trống (nhân viên chưa có máy tính)
-  const handleCleanEmptyRows = () => {
-    const emptyRecords = data.filter((r) => (!r.hostname || r.hostname.trim() === "") && r.winStatus === "Chưa kiểm tra");
-    if (emptyRecords.length === 0) {
-      toast({
-        title: "Không có dòng trống",
-        description: "Danh sách hiện tại không có nhân viên nào bị trống máy tính.",
-      });
-      return;
-    }
-    if (!confirm(`Phát hiện ${emptyRecords.length} dòng nhân viên chưa có máy tính (không có Hostname). Bạn có muốn dọn sạch các dòng này để chỉ quản lý máy tính thực tế?`)) return;
-
-    setData((prev) => {
-      const cleaned = prev.filter((r) => Boolean(r.hostname && r.hostname.trim() !== "") || r.winStatus !== "Chưa kiểm tra");
-      localStorage.setItem("license-management-data", JSON.stringify(cleaned));
-      return cleaned;
-    });
-    setSelectedRowKeys(new Set());
-    toast({
-      title: "Đã dọn dẹp thành công!",
-      description: `Đã loại bỏ ${emptyRecords.length} dòng nhân viên không có máy tính.`,
-    });
-  };
-
-  // Xóa toàn bộ dữ liệu bảng để import mới từ file CSV
-  const handleClearAllData = () => {
-    if (!confirm("CẢNH BÁO: Bạn có chắc chắn muốn xóa TOÀN BỘ dữ liệu danh sách máy tính để chuẩn bị Import mới hoàn toàn từ file CSV?")) return;
-
-    setData([]);
-    localStorage.setItem("license-management-data", "[]");
-    setSelectedRowKeys(new Set());
-    toast({
-      title: "Đã làm trống bảng dữ liệu!",
-      description: "Bảng danh sách máy tính hiện đã sạch. Bạn có thể nhấn 'Nhập CSV' để nạp tệp kiểm tra mới.",
-    });
-  };
-
-
 
   // Drawer xem chi tiết
   const [selectedRecord, setSelectedRecord] = useState<LicenseRecord | null>(null);
@@ -987,6 +890,104 @@ export default function LicenseManagement() {
   }, [sortedFilteredData, currentPage, pageSize, pageSizeSelect]);
 
   const totalPages = pageSizeSelect === "all" ? 1 : Math.ceil(filteredData.length / pageSize);
+
+  // Quản lý chọn hàng loạt & Xóa dữ liệu bảng
+const getRowKey = (row: LicenseRecord, idx: number) => {
+    if (row.hostname && row.hostname.trim() !== "") {
+      return `${row.hostname}__${row.user || ""}`;
+    }
+    return `idx_${idx}__${row.user || ""}`;
+  };
+
+  const isAllSelected = useMemo(() => {
+    if (!paginatedData || paginatedData.length === 0) return false;
+    return paginatedData.every((row) => selectedRowKeys.has(getRowKey(row, data.indexOf(row))));
+  }, [paginatedData, selectedRowKeys, data]);
+
+  const handleToggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedRowKeys((prev) => {
+        const next = new Set(prev);
+        paginatedData.forEach((row) => next.delete(getRowKey(row, data.indexOf(row))));
+        return next;
+      });
+    } else {
+      setSelectedRowKeys((prev) => {
+        const next = new Set(prev);
+        paginatedData.forEach((row) => next.add(getRowKey(row, data.indexOf(row))));
+        return next;
+      });
+    }
+  };
+
+  const handleToggleSelectRow = (row: LicenseRecord, idx: number) => {
+    const key = getRowKey(row, idx);
+    setSelectedRowKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  };
+
+  // Xóa các dòng đã chọn (Xóa hàng loạt)
+  const handleDeleteSelected = () => {
+    if (selectedRowKeys.size === 0) return;
+    if (!confirm(`Bạn có chắc chắn muốn xóa ${selectedRowKeys.size} máy tính đã chọn khỏi danh sách?`)) return;
+
+    const count = selectedRowKeys.size;
+    setData((prev) => {
+      const remaining = prev.filter((row, idx) => !selectedRowKeys.has(getRowKey(row, idx)));
+      localStorage.setItem("license-management-data", JSON.stringify(remaining));
+      return remaining;
+    });
+    setSelectedRowKeys(new Set());
+    toast({
+      title: "Đã xóa hàng loạt thành công!",
+      description: `Đã loại bỏ ${count} dòng máy tính khỏi danh sách kiểm tra.`,
+    });
+  };
+
+  // Dọn dẹp các dòng trống (nhân viên chưa có máy tính)
+  const handleCleanEmptyRows = () => {
+    const emptyRecords = data.filter((r) => (!r.hostname || r.hostname.trim() === "") && r.winStatus === "Chưa kiểm tra");
+    if (emptyRecords.length === 0) {
+      toast({
+        title: "Không có dòng trống",
+        description: "Danh sách hiện tại không có nhân viên nào bị trống máy tính.",
+      });
+      return;
+    }
+    if (!confirm(`Phát hiện ${emptyRecords.length} dòng nhân viên chưa có máy tính (không có Hostname). Bạn có muốn dọn sạch các dòng này để chỉ quản lý máy tính thực tế?`)) return;
+
+    setData((prev) => {
+      const cleaned = prev.filter((r) => Boolean(r.hostname && r.hostname.trim() !== "") || r.winStatus !== "Chưa kiểm tra");
+      localStorage.setItem("license-management-data", JSON.stringify(cleaned));
+      return cleaned;
+    });
+    setSelectedRowKeys(new Set());
+    toast({
+      title: "Đã dọn dẹp thành công!",
+      description: `Đã loại bỏ ${emptyRecords.length} dòng nhân viên không có máy tính.`,
+    });
+  };
+
+  // Xóa toàn bộ dữ liệu bảng để import mới từ file CSV
+  const handleClearAllData = () => {
+    if (!confirm("CẢNH BÁO: Bạn có chắc chắn muốn xóa TOÀN BỘ dữ liệu danh sách máy tính để chuẩn bị Import mới hoàn toàn từ file CSV?")) return;
+
+    setData([]);
+    localStorage.setItem("license-management-data", "[]");
+    setSelectedRowKeys(new Set());
+    toast({
+      title: "Đã làm trống bảng dữ liệu!",
+      description: "Bảng danh sách máy tính hiện đã sạch. Bạn có thể nhấn 'Nhập CSV' để nạp tệp kiểm tra mới.",
+    });
+  };
+
 
   const auditPageSize = useMemo(() => {
     if (auditPageSizeSelect === "all") return Math.max(sortedAuditData.length, 1);
