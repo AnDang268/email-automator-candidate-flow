@@ -346,22 +346,43 @@ export default function LicenseManagement() {
         throw new Error(assetError?.message || "Không thể tải danh sách tài sản");
       }
 
-      // Lọc các tài sản là máy tính (category COMPUTER, có hostname, os, cpu, hoặc mã HW-)
-      const compAssets = (allAssets || []).filter(
-        (a) =>
-          a.category === "COMPUTER" ||
-          Boolean(a.hostname) ||
-          Boolean(a.os) ||
-          Boolean(a.cpu) ||
-          (a.asset_code && a.asset_code.startsWith("HW-"))
-      );
+      // Lọc các tài sản là máy tính thực tế (loại trừ dịch vụ hosting, license office lẻ và dummy trống)
+      const compAssets = (allAssets || []).filter((a) => {
+        const nameLower = (a.asset_name || "").toLowerCase();
+        const codeLower = (a.asset_code || "").toLowerCase();
 
-      // Tạo map dữ liệu kiểm định hiện tại để bảo toàn các kết quả audit đã có
-      const existingMap = new Map<string, LicenseRecord>();
-      initialLicenseData.forEach((rec) => {
-        if (rec.user) existingMap.set(cleanName(rec.user), rec);
-        if (rec.hostname) existingMap.set(rec.hostname.toLowerCase(), rec);
+        // Loại trừ tuyệt đối các dịch vụ không phải máy tính
+        if (
+          nameLower.includes("hosting") ||
+          nameLower.includes("microsoft 365") ||
+          nameLower.includes("office 365") ||
+          codeLower === "ht01" ||
+          codeLower.startsWith("tf_") ||
+          nameLower.includes("bàn phím") ||
+          nameLower.includes("chuột") ||
+          nameLower.includes("màn hình")
+        ) {
+          return false;
+        }
+
+        // Bỏ qua các placeholder dummy rỗng không có hostname và không có specs
+        const hasHostname = Boolean(a.hostname && a.hostname.trim() !== "");
+        const hasHardwareSpecs = Boolean(a.os || a.cpu || a.ram || a.storage);
+        if (!hasHostname && !hasHardwareSpecs && codeLower.startsWith("hw-comp-")) {
+          return false;
+        }
+
+        return (
+          a.category === "COMPUTER" ||
+          hasHostname ||
+          hasHardwareSpecs ||
+          (a.asset_code && a.asset_code.startsWith("HW-"))
+        );
       });
+
+      // Tạo map dữ liệu kiểm định hiện tại để bảo toàn các kết quả audit đã có trong phiên
+      // TUYỆT ĐỐI KHÔNG DÙNG initialLicenseData làm fallback để tránh phục hồi dữ liệu cũ đã xóa
+      const existingMap = new Map<string, LicenseRecord>();
       data.forEach((rec) => {
         if (rec.user) existingMap.set(cleanName(rec.user), rec);
         if (rec.hostname) existingMap.set(rec.hostname.toLowerCase(), rec);
@@ -933,59 +954,208 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
     });
   };
 
-  // Xóa các dòng đã chọn (Xóa hàng loạt)
-  const handleDeleteSelected = () => {
-    if (selectedRowKeys.size === 0) return;
-    if (!confirm(`Bạn có chắc chắn muốn xóa ${selectedRowKeys.size} máy tính đã chọn khỏi danh sách?`)) return;
+  // Hàm xóa triệt để thiết bị và cấp phát tài nguyên khỏi CSDL Supabase
+  const deleteAssetsFromDatabase = async (records: LicenseRecord[]) => {
+    try {
+      if (!records || records.length === 0) return;
 
-    const count = selectedRowKeys.size;
+      const directAssetIds = records
+        .map((r) => r.assetId)
+        .filter((id): id is string => Boolean(id && id.trim() !== ""));
+
+      const hostnames = records
+        .map((r) => (r.hostname || "").trim())
+        .filter((h) => h !== "");
+
+      const serials = records
+        .map((r) => (r.serialNumber || "").trim())
+        .filter((s) => s !== "");
+
+      const targetAssetIds = new Set<string>(directAssetIds);
+
+      // Tra cứu thêm asset id trong Supabase theo hostname và serial nếu chưa có assetId
+      if (hostnames.length > 0) {
+        const { data: matchedHostAssets } = await supabase
+          .from("assets")
+          .select("id, hostname")
+          .in("hostname", hostnames);
+        if (matchedHostAssets) {
+          matchedHostAssets.forEach((a) => targetAssetIds.add(a.id));
+        }
+      }
+
+      if (serials.length > 0) {
+        const { data: matchedSerialAssets } = await supabase
+          .from("assets")
+          .select("id, serial_number")
+          .in("serial_number", serials);
+        if (matchedSerialAssets) {
+          matchedSerialAssets.forEach((a) => targetAssetIds.add(a.id));
+        }
+      }
+
+      const idList = Array.from(targetAssetIds);
+
+      if (idList.length > 0) {
+        // 1. Xóa trong bảng user_resources trước để tránh ràng buộc khóa ngoại
+        await supabase
+          .from("user_resources")
+          .delete()
+          .in("related_asset_id", idList);
+        await supabase
+          .from("user_resources")
+          .delete()
+          .in("asset_id", idList);
+
+        // 2. Xóa trong bảng assets
+        const { error: delError } = await supabase
+          .from("assets")
+          .delete()
+          .in("id", idList);
+
+        if (delError) {
+          console.error("Lỗi xóa assets theo id:", delError.message);
+        } else {
+          console.log(`[LicenseSync] Đã xóa thành công ${idList.length} thiết bị khỏi CSDL Supabase.`);
+        }
+      }
+
+      // 3. Xóa bổ sung theo hostname trực tiếp phòng trường hợp có bản ghi trùng hostname
+      if (hostnames.length > 0) {
+        await supabase.from("assets").delete().in("hostname", hostnames);
+      }
+    } catch (err: any) {
+      console.error("Lỗi xóa assets khỏi CSDL Supabase:", err);
+    }
+  };
+
+  // Xóa 1 dòng thiết bị đơn lẻ khỏi CSDL và giao diện
+  const handleDeleteRow = async (row: LicenseRecord) => {
+    if (!confirm(`Bạn có chắc chắn muốn xóa hoàn toàn thiết bị ${row.hostname || "(chưa rõ)"} của nhân viên ${row.user} khỏi danh sách và CSDL Supabase?`)) return;
+
+    await deleteAssetsFromDatabase([row]);
+
+    setData((prev) => {
+      const remaining = prev.filter((r) => r !== row && (r.hostname !== row.hostname || r.user !== row.user));
+      localStorage.setItem("license-management-data", JSON.stringify(remaining));
+      return remaining;
+    });
+
+    toast({
+      title: "Đã xóa thành công!",
+      description: `Đã xóa thiết bị ${row.hostname || row.user} khỏi danh sách và CSDL Supabase.`,
+    });
+  };
+
+  // Xóa các dòng đã chọn (Xóa hàng loạt khỏi CSDL và giao diện)
+  const handleDeleteSelected = async () => {
+    if (selectedRowKeys.size === 0) return;
+    if (!confirm(`Bạn có chắc chắn muốn xóa ${selectedRowKeys.size} máy tính đã chọn khỏi danh sách và CSDL Supabase?`)) return;
+
+    const selectedRows = data.filter((row, idx) => selectedRowKeys.has(getRowKey(row, idx)));
+    const count = selectedRows.length;
+
+    await deleteAssetsFromDatabase(selectedRows);
+
     setData((prev) => {
       const remaining = prev.filter((row, idx) => !selectedRowKeys.has(getRowKey(row, idx)));
       localStorage.setItem("license-management-data", JSON.stringify(remaining));
       return remaining;
     });
+
     setSelectedRowKeys(new Set());
     toast({
       title: "Đã xóa hàng loạt thành công!",
-      description: `Đã loại bỏ ${count} dòng máy tính khỏi danh sách kiểm tra.`,
+      description: `Đã loại bỏ ${count} máy tính khỏi danh sách và CSDL Supabase.`,
     });
   };
 
-  // Dọn dẹp các dòng trống (nhân viên chưa có máy tính)
-  const handleCleanEmptyRows = () => {
-    const emptyRecords = data.filter((r) => (!r.hostname || r.hostname.trim() === "") && r.winStatus === "Chưa kiểm tra");
-    if (emptyRecords.length === 0) {
+  // Dọn dẹp các dòng trống (nhân viên chưa có máy tính) trong cả bảng và CSDL Supabase
+  const handleCleanEmptyRows = async () => {
+    // 1. Lọc các dòng trong state không có hostname hoặc chưa kiểm tra
+    const emptyRecords = data.filter(
+      (r) => (!r.hostname || r.hostname.trim() === "") && (r.winStatus === "Chưa kiểm tra" || !r.winStatus)
+    );
+
+    // 2. Tra cứu trong Supabase các asset rỗng (mã HW-COMP- hoặc không có hostname và category COMPUTER)
+    const { data: dbEmptyAssets } = await supabase
+      .from("assets")
+      .select("id, asset_code, hostname, notes")
+      .or("asset_code.like.HW-COMP-%,and(hostname.is.null,category.eq.COMPUTER),and(hostname.eq.'',category.eq.COMPUTER)");
+
+    const totalEmptyCount = Math.max(emptyRecords.length, dbEmptyAssets?.length || 0);
+
+    if (totalEmptyCount === 0) {
       toast({
         title: "Không có dòng trống",
         description: "Danh sách hiện tại không có nhân viên nào bị trống máy tính.",
       });
       return;
     }
-    if (!confirm(`Phát hiện ${emptyRecords.length} dòng nhân viên chưa có máy tính (không có Hostname). Bạn có muốn dọn sạch các dòng này để chỉ quản lý máy tính thực tế?`)) return;
+
+    if (!confirm(`Phát hiện ${totalEmptyCount} dòng/bản ghi chưa có máy tính thực tế (không có Hostname). Bạn có muốn dọn sạch hoàn toàn khỏi bảng và CSDL Supabase?`)) return;
+
+    // Xóa từ CSDL Supabase
+    if (dbEmptyAssets && dbEmptyAssets.length > 0) {
+      const emptyIds = dbEmptyAssets.map((a) => a.id);
+      await supabase.from("user_resources").delete().in("related_asset_id", emptyIds);
+      await supabase.from("user_resources").delete().in("asset_id", emptyIds);
+      await supabase.from("assets").delete().in("id", emptyIds);
+    }
+    await deleteAssetsFromDatabase(emptyRecords);
 
     setData((prev) => {
-      const cleaned = prev.filter((r) => Boolean(r.hostname && r.hostname.trim() !== "") || r.winStatus !== "Chưa kiểm tra");
+      const cleaned = prev.filter(
+        (r) => Boolean(r.hostname && r.hostname.trim() !== "") && r.winStatus !== "Chưa kiểm tra"
+      );
       localStorage.setItem("license-management-data", JSON.stringify(cleaned));
       return cleaned;
     });
+
     setSelectedRowKeys(new Set());
     toast({
       title: "Đã dọn dẹp thành công!",
-      description: `Đã loại bỏ ${emptyRecords.length} dòng nhân viên không có máy tính.`,
+      description: "Đã dọn sạch các dòng trống khỏi danh sách và CSDL Supabase. Khi bấm 'Đồng bộ từ CSDL' sẽ không bị lấy lại các dòng này.",
     });
   };
 
-  // Xóa toàn bộ dữ liệu bảng để import mới từ file CSV
-  const handleClearAllData = () => {
-    if (!confirm("CẢNH BÁO: Bạn có chắc chắn muốn xóa TOÀN BỘ dữ liệu danh sách máy tính để chuẩn bị Import mới hoàn toàn từ file CSV?")) return;
+  // Xóa toàn bộ dữ liệu bảng và làm sạch CSDL Supabase để import mới từ file CSV
+  const handleClearAllData = async () => {
+    if (!confirm("CẢNH BÁO: Bạn có chắc chắn muốn xóa TOÀN BỘ dữ liệu máy tính trong bảng và CSDL Supabase để chuẩn bị Import mới hoàn toàn từ file CSV?")) return;
 
-    setData([]);
-    localStorage.setItem("license-management-data", "[]");
-    setSelectedRowKeys(new Set());
-    toast({
-      title: "Đã làm trống bảng dữ liệu!",
-      description: "Bảng danh sách máy tính hiện đã sạch. Bạn có thể nhấn 'Nhập CSV' để nạp tệp kiểm tra mới.",
-    });
+    try {
+      // 1. Xóa toàn bộ asset theo danh sách data hiện tại
+      await deleteAssetsFromDatabase(data);
+
+      // 2. Quét dọn toàn bộ assets là máy tính trong Supabase
+      const { data: compAssets } = await supabase
+        .from("assets")
+        .select("id")
+        .or("category.eq.COMPUTER,asset_code.like.HW-%");
+
+      if (compAssets && compAssets.length > 0) {
+        const ids = compAssets.map((c) => c.id);
+        await supabase.from("user_resources").delete().in("related_asset_id", ids);
+        await supabase.from("user_resources").delete().in("asset_id", ids);
+        await supabase.from("assets").delete().in("id", ids);
+      }
+
+      setData([]);
+      localStorage.setItem("license-management-data", "[]");
+      setSelectedRowKeys(new Set());
+
+      toast({
+        title: "Đã làm trống toàn bộ dữ liệu!",
+        description: "Toàn bộ máy tính đã được xóa sạch khỏi CSDL Supabase. Bạn có thể Import file CSV mới.",
+      });
+    } catch (err: any) {
+      console.error("Lỗi làm sạch toàn bộ CSDL:", err);
+      toast({
+        title: "Lỗi làm sạch",
+        description: err.message || "Không thể làm sạch toàn bộ CSDL.",
+        variant: "destructive",
+      });
+    }
   };
 
 
@@ -2146,24 +2316,24 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
     });
   };
 
-  const handleSaveEdit = (updatedRecord: LicenseRecord) => {
+  const handleSaveEdit = async (updatedRecord: LicenseRecord) => {
+    let nextData: LicenseRecord[] = [];
     setData((prev) => {
       if (isCreateMode) {
         // Chế độ thêm mới dòng bản ghi
         const newIdx = prev.findIndex(r => r.user === updatedRecord.user);
         if (newIdx !== -1 && prev[newIdx].winStatus === "Chưa kiểm tra" && prev[newIdx].checkDate === "") {
-          // Nếu nhân sự này đã tồn tại trong danh sách gốc nhưng chưa có máy,
-          // cập nhật trực tiếp vào dòng của họ thay vì tạo dòng mới
           const updated = [...prev];
           updated[newIdx] = {
             ...prev[newIdx],
             ...updatedRecord,
-            stt: prev[newIdx].stt // Giữ nguyên STT chính
+            stt: prev[newIdx].stt
           };
+          nextData = updated;
           return updated;
         } else {
-          // Thêm mới dòng phụ
-          return [...prev, updatedRecord];
+          nextData = [...prev, updatedRecord];
+          return nextData;
         }
       }
 
@@ -2172,15 +2342,10 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
 
       if (isUserChanged && editingRecord) {
         let updated = [...prev];
-
-        // 1. Tìm index dòng cũ
         const oldIdx = updated.findIndex(r => r.user === editingRecord.user && r.hostname === editingRecord.hostname);
-        
-        // 2. Tìm index nhân sự mới được chọn
         const newIdx = updated.findIndex(r => r.user === updatedRecord.user);
 
         if (newIdx !== -1) {
-          // Gán toàn bộ thông tin máy sang nhân sự mới
           const newEmpRecord = updated[newIdx];
           updated[newIdx] = {
             ...newEmpRecord,
@@ -2213,18 +2378,14 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
             suspiciousTasks: updatedRecord.suspiciousTasks,
           };
         } else {
-          // Nếu nhân sự mới không tìm thấy, push dòng mới
           updated.push(updatedRecord);
         }
 
-        // 3. Giải phóng dòng cũ
         if (oldIdx !== -1) {
           const oldRecord = updated[oldIdx];
           if (oldRecord.stt === null) {
-            // Nếu dòng cũ là dòng phụ (clone), xóa hoàn toàn dòng này khỏi bảng
             updated = updated.filter((_, i) => i !== oldIdx);
           } else {
-            // Nếu dòng cũ là dòng chính gốc, reset máy về trống
             updated[oldIdx] = {
               ...oldRecord,
               hostname: "",
@@ -2247,30 +2408,36 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
           }
         }
 
+        nextData = updated;
         return updated;
       } else {
-        // Không đổi nhân sự -> cập nhật bình thường trên dòng đó thông qua editingIndex
         const idx = editingIndex !== null ? editingIndex : prev.findIndex(r => r.user === editingRecord?.user && r.hostname === editingRecord?.hostname);
-        if (idx === -1) return prev;
+        if (idx === -1) {
+          nextData = prev;
+          return prev;
+        }
         const updated = [...prev];
         updated[idx] = updatedRecord;
+        nextData = updated;
         return updated;
       }
     });
 
+    localStorage.setItem("license-management-data", JSON.stringify(nextData));
+
     setIsEditOpen(false);
     setEditingRecord(null);
-    setEditingIndex(null); // Reset index
+    setEditingIndex(null);
     setIsCreateMode(false);
     
-    // Đồng bộ ngược specs phần cứng vào Supabase assets
-    syncAssetSpecsWithDatabase(updatedRecord);
+    // Đồng bộ ngược specs phần cứng vào Supabase assets và user_resources
+    await syncAssetSpecsWithDatabase(updatedRecord);
 
     toast({
       title: isCreateMode ? "Thêm mới thành công!" : "Cập nhật thành công!",
       description: isCreateMode 
-        ? `Đã thêm mới máy tính cho nhân viên ${updatedRecord.user}.`
-        : `Đã cập nhật thông tin máy tính của nhân viên ${updatedRecord.user}.`,
+        ? `Đã thêm mới máy tính và lưu vào CSDL cho nhân viên ${updatedRecord.user}.`
+        : `Đã cập nhật thông tin máy tính vào CSDL cho nhân viên ${updatedRecord.user}.`,
     });
   };
 
@@ -3225,20 +3392,11 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
                                   </DropdownMenuItem>
 
                                   <DropdownMenuItem
-                                    className="text-red-600 hover:text-red-700 hover:bg-red-50 font-medium"
-                                    onClick={() => {
-                                      if (confirm(`Bạn có chắc chắn muốn xóa hoàn toàn dòng bản ghi máy ${row.hostname || "(chưa rõ)"} của nhân viên ${row.user} khỏi danh sách?`)) {
-                                        setData(prev => {
-                                          const targetIdx = prev.indexOf(row);
-                                          if (targetIdx === -1) return prev;
-                                          return prev.filter((_, idx) => idx !== targetIdx);
-                                        });
-                                        toast({ title: "Đã xóa dòng khỏi danh sách!" });
-                                      }
-                                    }}
+                                    className="text-red-600 hover:text-red-700 hover:bg-red-50 font-medium cursor-pointer"
+                                    onClick={() => handleDeleteRow(row)}
                                   >
                                     <Trash2 className="w-3.5 h-3.5 mr-2 text-red-500" />
-                                    Xóa dòng bản ghi
+                                    Xóa máy tính này (và xóa trong CSDL)
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
                               </DropdownMenu>
