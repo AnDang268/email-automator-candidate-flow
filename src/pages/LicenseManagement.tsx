@@ -175,20 +175,19 @@ export default function LicenseManagement() {
   const { t } = useTranslation();
   const { toast } = useToast();
   
-  // State quản lý dữ liệu bản quyền
+  // State quản lý dữ liệu bản quyền - Đọc trực tiếp từ CSDL Supabase
   const [data, setData] = useState<LicenseRecord[]>(() => {
     try {
       const stored = localStorage.getItem("license-management-data");
       if (stored) {
         const parsed: LicenseRecord[] = JSON.parse(stored);
-        // Tự động loại bỏ các dòng nhân viên rỗng không có máy tính (hostname trống và chưa kiểm tra)
         return parsed.filter(
           (r) => Boolean(r.hostname && r.hostname.trim() !== "") || r.winStatus !== "Chưa kiểm tra"
         );
       }
-      return initialLicenseData;
+      return [];
     } catch {
-      return initialLicenseData;
+      return [];
     }
   });
 
@@ -455,13 +454,13 @@ export default function LicenseManagement() {
       localStorage.setItem("license-management-data", JSON.stringify(mergedList));
 
       toast({
-        title: "Đồng bộ thành công!",
-        description: `Đã nạp toàn diện ${mergedList.length} bản ghi máy tính và nhân viên trực tiếp từ CSDL Supabase.`,
+        title: "Đồng bộ CSDL thành công!",
+        description: `Đã đọc trực tiếp ${mergedList.length} máy tính từ CSDL Supabase.`,
       });
     } catch (err: any) {
-      console.error("Lỗi đồng bộ từ CSDL:", err);
+      console.error("Lỗi đọc CSDL:", err);
       toast({
-        title: "Đồng bộ thất bại",
+        title: "Không thể tải từ CSDL",
         description: err.message || "Đã xảy ra lỗi trong quá trình lấy dữ liệu từ Supabase.",
         variant: "destructive",
       });
@@ -469,6 +468,11 @@ export default function LicenseManagement() {
       setIsSyncing(false);
     }
   };
+
+  // Tự động đọc dữ liệu máy tính trực tiếp từ CSDL Supabase khi vào trang
+  useEffect(() => {
+    handleSyncFromDatabase();
+  }, []);
 
   useEffect(() => {
     const fetchEmployees = async () => {
@@ -1702,7 +1706,7 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
     const unmapped: Array<{ type: "result" | "tech"; data: Record<string, string>; fileName: string }> = [];
     let successCount = 0;
 
-    parsedFiles.forEach((item) => {
+    for (const item of parsedFiles) {
       if (item.type === "result") {
         const hostname = (item.data["Tên máy (Hostname)"] || item.data["Hostname"] || "").trim();
         const csvUser = (item.data["Người sử dụng"] || "").trim();
@@ -1748,7 +1752,7 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
             notes: item.data["Ghi chú"] || record.notes,
             employeeId: matchedEmp?.id || record.employeeId,
           };
-          syncAssetSpecsWithDatabase(currentData[matchedIdx]);
+          await syncAssetSpecsWithDatabase(currentData[matchedIdx]);
           successCount++;
         } else {
           // Thêm máy tính mới trực tiếp vào bảng!
@@ -1774,7 +1778,7 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
             employeeId: matchedEmp?.id,
           };
           currentData.push(newRecord);
-          syncAssetSpecsWithDatabase(newRecord);
+          await syncAssetSpecsWithDatabase(newRecord);
           successCount++;
         }
       } else if (item.type === "tech") {
@@ -1805,7 +1809,7 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
             crackTools: item.data["Công cụ crack phát hiện (chi tiết)"] || item.data["Cong cu crack phat hien (chi tiet)"] || record.crackTools,
             suspiciousTasks: item.data["Scheduled Task nghi ngờ (chi tiết)"] || item.data["Scheduled Task nghi ngo (chi tiet)"] || record.suspiciousTasks,
           };
-          syncAssetSpecsWithDatabase(currentData[matchedIdx]);
+          await syncAssetSpecsWithDatabase(currentData[matchedIdx]);
           successCount++;
         } else {
           // Thêm máy mới từ thông tin kỹ thuật
@@ -1842,13 +1846,14 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
             suspiciousTasks: item.data["Scheduled Task nghi ngờ (chi tiết)"] || item.data["Scheduled Task nghi ngo (chi tiet)"] || "",
           };
           currentData.push(newRecord);
-          syncAssetSpecsWithDatabase(newRecord);
+          await syncAssetSpecsWithDatabase(newRecord);
           successCount++;
         }
       }
-    });
+    }
 
     setData(currentData);
+    localStorage.setItem("license-management-data", JSON.stringify(currentData));
 
     console.log("=== handleAutoImportCsv ===");
     console.log("parsedFiles:", parsedFiles.map(f => ({ name: f.fileName, type: f.type, hostname: f.data["Tên máy (Hostname)"] || f.data["Hostname"] })));
@@ -2993,10 +2998,11 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
                   disabled={isSyncing}
                   variant="outline"
                   size="sm"
+                  title="Đọc dữ liệu mới nhất trực tiếp từ CSDL Supabase"
                   className="h-8 text-xs font-medium border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 mr-1 ${isSyncing ? "animate-spin" : ""}`} />
-                  {isSyncing ? "Đang đồng bộ..." : "Đồng bộ từ CSDL"}
+                  <RefreshCw className={`w-3.5 h-3.5 mr-1 ${isSyncing ? "animate-spin text-blue-600" : "text-slate-500"}`} />
+                  {isSyncing ? "Đang tải từ CSDL..." : "Đọc từ CSDL"}
                 </Button>
 
                 {/* Nút Dọn dẹp & Xóa hàng loạt */}
