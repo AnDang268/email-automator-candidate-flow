@@ -434,8 +434,8 @@ export const initialLicenseData: LicenseRecord[] = [
     "stt": 13,
     "hostname": "KTT-SALE08",
     "deviceType": "Laptop",
-    "user": "Ngụy Kim Thanh",
-    "department": "BOD",
+    "user": "Lê Văn Thành",
+    "department": "Sales Department",
     "windows": "Microsoft Windows 11 Pro",
     "winVersion": "25H2",
     "winStatus": "CHINH HANG (Genuine)",
@@ -461,7 +461,7 @@ export const initialLicenseData: LicenseRecord[] = [
     "reinstallVerification": "",
     "crackTools": "",
     "suspiciousTasks": "",
-    "employeeId": "5b600977-f7d8-432b-9e7e-fc3404913bd2"
+    "employeeId": "454eb5ce-e76c-41d4-8a1f-d356109d7b0f"
   },
   {
     "stt": 14,
