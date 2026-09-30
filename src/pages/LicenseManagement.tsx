@@ -642,13 +642,14 @@ export default function LicenseManagement() {
 
   // State độ rộng cột cho bảng chính (Main checklist)
   const [mainColWidths, setMainColWidths] = useState({
-    stt: 60,
-    employee: 180,
-    device: 150,
-    windows: 180,
-    office: 180,
-    cost: 120,
-    date: 110,
+    stt: 50,
+    employee: 170,
+    device: 140,
+    windows: 160,
+    office: 160,
+    cost: 110,
+    date: 95,
+    notes: 220,
     actions: 90
   });
 
@@ -758,6 +759,7 @@ export default function LicenseManagement() {
         item.user.toLowerCase().includes(searchLower) ||
         (item.hostname || "").toLowerCase().includes(searchLower) ||
         item.department.toLowerCase().includes(searchLower) ||
+        (item.notes || "").toLowerCase().includes(searchLower) ||
         empEmail.toLowerCase().includes(searchLower) ||
         empPhone.toLowerCase().includes(searchLower);
       
@@ -3210,6 +3212,16 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
                       </div>
                       <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'date')} />
                     </TableHead>
+                    <TableHead style={{ width: mainColWidths.notes }} className="p-0 font-bold text-slate-700 text-xs relative select-none">
+                      <div 
+                        className="group flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/80 px-4 py-3 h-full w-full"
+                        onClick={() => handleMainSort('notes')}
+                      >
+                        <span>Ghi chú & Thư mục</span>
+                        {renderSortIcon('notes', mainSort)}
+                      </div>
+                      <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'notes')} />
+                    </TableHead>
                     <TableHead style={{ width: mainColWidths.actions }} className="text-center font-bold text-slate-700 text-xs relative select-none">
                       Thao tác
                       <div className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-blue-400 select-none z-10" onMouseDown={(e) => handleMainColResize(e, 'actions')} />
@@ -3241,7 +3253,21 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
                           <TableCell>
                             <div>
                               <p className="font-semibold text-xs text-slate-900">{row.user}</p>
-                              <p className="text-[10px] text-slate-500 mt-0.5">{row.department}</p>
+                              <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                                <span className="text-[10px] text-slate-500">{row.department || "Chưa phân phòng"}</span>
+                                {(() => {
+                                  const folderMatch = (row.notes || "").match(/\[Thư mục:\s*([^\]]+)\]/);
+                                  return folderMatch ? (
+                                    <Badge 
+                                      variant="outline" 
+                                      className="bg-amber-50/90 text-amber-800 border-amber-200/80 hover:bg-amber-100 text-[9px] h-4 py-0 px-1 font-mono font-medium flex items-center gap-0.5"
+                                      title={`Thư mục scan gốc: ${folderMatch[1]}`}
+                                    >
+                                      📁 {folderMatch[1]}
+                                    </Badge>
+                                  ) : null;
+                                })()}
+                              </div>
                             </div>
                           </TableCell>
                           <TableCell className="text-xs text-slate-700">
@@ -3309,6 +3335,37 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
                           </TableCell>
                           <TableCell className="text-[11px] text-slate-600 font-medium">
                             {row.checkDate || "-"}
+                          </TableCell>
+                          <TableCell className="text-xs text-slate-600">
+                            {(() => {
+                              const folderMatch = (row.notes || "").match(/\[Thư mục:\s*([^\]]+)\]/);
+                              const folderName = folderMatch ? folderMatch[1] : "";
+                              const cleanNote = (row.notes || "")
+                                .replace(/\[Thư mục:\s*[^\]]+\]\s*\|?\s*/, "")
+                                .trim();
+
+                              return (
+                                <div className="space-y-1">
+                                  {folderName && (
+                                    <div className="flex items-center gap-1">
+                                      <Badge 
+                                        variant="outline"
+                                        className="bg-amber-50/90 text-amber-800 border-amber-200/80 hover:bg-amber-100 text-[10px] font-mono font-semibold py-0.5 px-1.5 flex items-center gap-1"
+                                      >
+                                        📁 {folderName}
+                                      </Badge>
+                                    </div>
+                                  )}
+                                  {cleanNote ? (
+                                    <p className="text-[10px] text-slate-600 line-clamp-2 leading-relaxed" title={cleanNote}>
+                                      {cleanNote}
+                                    </p>
+                                  ) : !folderName ? (
+                                    <span className="text-[10px] text-slate-400 italic">-</span>
+                                  ) : null}
+                                </div>
+                              );
+                            })()}
                           </TableCell>
                           <TableCell className="text-center">
                             <div className="flex items-center justify-center gap-1">
@@ -3413,7 +3470,7 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
                     })
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={9} className="h-24 text-center text-xs text-slate-400">
+                      <TableCell colSpan={10} className="h-24 text-center text-xs text-slate-400">
                         Không tìm thấy dữ liệu phù hợp.
                       </TableCell>
                     </TableRow>
@@ -4036,7 +4093,21 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
                             <TableCell className="text-center font-mono text-[11px] text-slate-500">{sttIndex}</TableCell>
                             <TableCell className="py-2">
                               <span className="font-semibold text-slate-800 text-xs block">{row.user}</span>
-                              <span className="text-[10px] text-slate-400 block mt-0.5">{row.department || "Chưa phân phòng"}</span>
+                              <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                                <span className="text-[10px] text-slate-400 block">{row.department || "Chưa phân phòng"}</span>
+                                {(() => {
+                                  const folderMatch = (row.notes || "").match(/\[Thư mục:\s*([^\]]+)\]/);
+                                  return folderMatch ? (
+                                    <Badge 
+                                      variant="outline" 
+                                      className="bg-amber-50/90 text-amber-800 border-amber-200/80 hover:bg-amber-100 text-[9px] h-4 py-0 px-1 font-mono font-medium flex items-center gap-0.5"
+                                      title={`Thư mục scan gốc: ${folderMatch[1]}`}
+                                    >
+                                      📁 {folderMatch[1]}
+                                    </Badge>
+                                  ) : null;
+                                })()}
+                              </div>
                             </TableCell>
                             <TableCell>
                               {renderDeviceCell(row)}
