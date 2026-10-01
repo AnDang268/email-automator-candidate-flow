@@ -139,54 +139,68 @@ export const fetchHandoverData = async (
   try {
     let hData = null;
     if (firstResource.batch_id) {
-      // First look for any SIGNED handover in the batch
-      const { data: signedData } = await supabase
+      // First look for any SIGNED handover in the batch for this specific employee
+      let signedQuery = supabase
         .from("asset_handovers")
-        .select("status, signature_url")
+        .select("status, signature_url, employee_id")
         .eq("batch_id", firstResource.batch_id)
         .eq("status", "SIGNED")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .order("created_at", { ascending: false });
 
+      if (employeeId) {
+        signedQuery = signedQuery.eq("employee_id", employeeId);
+      }
+
+      const { data: signedData } = await signedQuery.limit(1).maybeSingle();
       hData = signedData;
 
       // If not found, look for PENDING
       if (!hData) {
-        const { data: pendingData } = await supabase
+        let pendingQuery = supabase
           .from("asset_handovers")
-          .select("status, signature_url")
+          .select("status, signature_url, employee_id")
           .eq("batch_id", firstResource.batch_id)
           .eq("status", "PENDING")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
+          .order("created_at", { ascending: false });
+
+        if (employeeId) {
+          pendingQuery = pendingQuery.eq("employee_id", employeeId);
+        }
+
+        const { data: pendingData } = await pendingQuery.limit(1).maybeSingle();
         hData = pendingData;
       }
     }
 
-    if (!hData) {
-      // Try to find a SIGNED handover first by resource ID
-      const { data: signedData } = await supabase
+    if (!hData && firstResource.id) {
+      // Try to find a SIGNED handover first by resource ID and employee
+      let signedResQuery = supabase
         .from("asset_handovers")
-        .select("status, signature_url")
+        .select("status, signature_url, employee_id")
         .filter("resources", "cs", JSON.stringify([{ id: firstResource.id }]))
         .eq("status", "SIGNED")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .order("created_at", { ascending: false });
 
+      if (employeeId) {
+        signedResQuery = signedResQuery.eq("employee_id", employeeId);
+      }
+
+      const { data: signedData } = await signedResQuery.limit(1).maybeSingle();
       hData = signedData;
 
       // Fallback to PENDING
       if (!hData) {
-        const { data: pendingData } = await supabase
+        let pendingResQuery = supabase
           .from("asset_handovers")
-          .select("status, signature_url")
+          .select("status, signature_url, employee_id")
           .filter("resources", "cs", JSON.stringify([{ id: firstResource.id }]))
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
+          .order("created_at", { ascending: false });
+
+        if (employeeId) {
+          pendingResQuery = pendingResQuery.eq("employee_id", employeeId);
+        }
+
+        const { data: pendingData } = await pendingResQuery.limit(1).maybeSingle();
         hData = pendingData;
       }
     }
@@ -248,26 +262,34 @@ export const fetchHandoverData = async (
 
 export const generateBatchId = async (supabase: any): Promise<string> => {
   try {
-    const { data, error } = await supabase
-      .from("user_resources")
-      .select("batch_id")
-      .ilike("batch_id", "BBBG-%")
-      .order("batch_id", { ascending: false })
-      .limit(1);
+    const [{ data: urData }, { data: ahData }] = await Promise.all([
+      supabase
+        .from("user_resources")
+        .select("batch_id")
+        .ilike("batch_id", "BBBG-%"),
+      supabase
+        .from("asset_handovers")
+        .select("batch_id")
+        .ilike("batch_id", "BBBG-%"),
+    ]);
 
-    if (error) throw error;
+    let maxNum = 0;
+    const allBatches = [
+      ...(urData || []).map((r: any) => r.batch_id),
+      ...(ahData || []).map((r: any) => r.batch_id),
+    ];
 
-    if (!data || data.length === 0) {
-      return "BBBG-00001";
+    for (const b of allBatches) {
+      if (!b) continue;
+      const match = b.match(/BBBG-(\d+)/i);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxNum) maxNum = num;
+      }
     }
 
-    const lastId = data[0].batch_id || "";
-    const match = lastId.match(/BBBG-(\d+)/);
-    if (match) {
-      const nextNum = parseInt(match[1]) + 1;
-      return `BBBG-${nextNum.toString().padStart(5, "0")}`;
-    }
-    return "BBBG-00001";
+    const nextNum = maxNum + 1;
+    return `BBBG-${nextNum.toString().padStart(5, "0")}`;
   } catch (err) {
     console.error("Error generating batch ID:", err);
     return `BBBG-${Math.floor(Math.random() * 90000) + 10000}`;

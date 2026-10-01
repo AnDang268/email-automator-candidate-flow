@@ -526,6 +526,7 @@ export const UserResourcesManager = () => {
   );
   const [openCloneRecipientCombobox, setOpenCloneRecipientCombobox] =
     useState(false);
+  const [cloneCreateSignLink, setCloneCreateSignLink] = useState(true);
 
   // Dropdown options state - MOVED TO TOP to fix ReferenceError
   const [profiles, setProfiles] = useState<
@@ -2704,6 +2705,7 @@ export const UserResourcesManager = () => {
       setCloneItDelivererId(firstItem?.it_user_id || itRep?.id || "");
       setCloneHrDelivererId(firstItem?.sender_user_id || hrRep?.id || "");
       setCloneHandoverDate(new Date().toISOString().split("T")[0]);
+      setCloneCreateSignLink(true);
       setShowCloneDialog(true);
     },
     [itRep, hrRep],
@@ -2742,14 +2744,46 @@ export const UserResourcesManager = () => {
         (e) => e.id === cloneHrDelivererId,
       );
 
-      // Generate new batch ID
+      // Generate new batch ID (checks both user_resources and asset_handovers)
       const newBatchId = await generateNextBatchId();
+
+      // Find old employee for cleanup comparison
+      const firstOldItem = cloningResources[0];
+      const oldRecipient = firstOldItem
+        ? employeesList.find(
+            (e) =>
+              e.id === firstOldItem.employee_id ||
+              (e as any).user_id === firstOldItem.user_id,
+          )
+        : null;
 
       // Prepare list of new resources to insert
       const newResourcesToInsert = cloningResources.map((original) => {
         const originalDetails = original.details || {};
+
+        // Strip ALL old signature and old recipient trace properties
+        const cleanDetails: Record<string, any> = { ...originalDetails };
+        delete cleanDetails.signature_url;
+        delete cleanDetails.signature_data;
+        delete cleanDetails.signed_at;
+        delete cleanDetails.signed;
+        delete cleanDetails.digital_signature;
+        delete cleanDetails.token;
+        delete cleanDetails.handover_id;
+        delete cleanDetails.receiver_signature;
+        delete cleanDetails.deliverer_signature;
+        delete cleanDetails.employee_id_legacy;
+
+        // If registered_email in details belongs to old employee, update with new recipient email
+        if (
+          oldRecipient?.email &&
+          cleanDetails.registered_email === oldRecipient.email
+        ) {
+          cleanDetails.registered_email = newRecipient.email || null;
+        }
+
         const mergedDetails = {
-          ...originalDetails,
+          ...cleanDetails,
           condition: originalDetails.condition || "Tốt",
           _employee_name: newRecipient.full_name,
           _employee_dept: newRecipient.department,
@@ -2758,6 +2792,26 @@ export const UserResourcesManager = () => {
           _selected_from: "employees",
         };
 
+        // Clean notes of any automated signing stamps (e.g., "[2026-09-28] Đã ký nhận bàn giao.")
+        let cleanedNotes = original.notes || null;
+        if (cleanedNotes) {
+          cleanedNotes = cleanedNotes
+            .replace(/\\n\[\d{4}-\d{2}-\d{2}\] Đã ký nhận bàn giao\./g, "")
+            .replace(/\[\d{4}-\d{2}-\d{2}\] Đã ký nhận bàn giao\./g, "")
+            .trim();
+          if (cleanedNotes === "") cleanedNotes = null;
+        }
+
+        // Check if username was the old recipient's email/username
+        let newUsername = original.username || null;
+        if (
+          oldRecipient?.email &&
+          original.username === oldRecipient.email &&
+          newRecipient.email
+        ) {
+          newUsername = newRecipient.email;
+        }
+
         const clonedResource: any = {
           employee_id: cloneNewRecipientId,
           user_id: (newRecipient as any).user_id || null,
@@ -2765,7 +2819,7 @@ export const UserResourcesManager = () => {
           resource_type: original.resource_type,
           resource_name: original.resource_name,
           resource_description: original.resource_description || null,
-          username: original.username || null,
+          username: newUsername,
           password: original.password || null,
           license_key: original.license_key || null,
           quantity: original.quantity || 1,
@@ -2779,9 +2833,11 @@ export const UserResourcesManager = () => {
           batch_id: newBatchId,
           allocated_date: cloneHandoverDate,
           handover_date: cloneHandoverDate,
+          handover_notes: null,
+          notes: cleanedNotes,
 
           status: "ACTIVE",
-          handover_status: "COMPLETED",
+          handover_status: "NOT_STARTED", // Fresh state so new recipient can sign
           receiver_confirmed: false,
 
           it_user_id: cloneItDelivererId || null,
@@ -2837,11 +2893,18 @@ export const UserResourcesManager = () => {
 
       toast({
         title: "Nhân bản thành công",
-        description: `Đã tạo đợt bàn giao mới ${newBatchId} cho ${newRecipient.full_name} với ${newResourcesToInsert.length} tài nguyên.`,
+        description: `Đã tạo đợt bàn giao mới ${newBatchId} cho ${newRecipient.full_name} với ${newResourcesToInsert.length} tài nguyên. Trạng thái: Chờ ký nhận.`,
       });
 
       setShowCloneDialog(false);
       await loadResources();
+
+      // If user chose to create signing link immediately
+      if (cloneCreateSignLink) {
+        setTimeout(() => {
+          handleCreateBatchSigningLink(newBatchId);
+        }, 300);
+      }
     } catch (error: any) {
       console.error("Error cloning batch:", error);
       toast({
@@ -3145,12 +3208,22 @@ export const UserResourcesManager = () => {
             ? selectedBatchResources
             : batchResourcesList;
 
-        // Fetch all signed handovers for this batch to find out which resources are ACTUALLY signed
-        const { data: signedHandovers } = await supabase
+        const targetEmployeeId =
+          baseTargetResources[0]?.employee_id ||
+          baseTargetResources[0]?.user_id;
+
+        // Fetch all signed handovers for this batch to find out which resources are ACTUALLY signed for this employee
+        let signedQuery = supabase
           .from("asset_handovers")
-          .select("resources")
+          .select("resources, employee_id")
           .eq("batch_id", batchId)
           .eq("status", "SIGNED");
+
+        if (targetEmployeeId) {
+          signedQuery = signedQuery.eq("employee_id", targetEmployeeId);
+        }
+
+        const { data: signedHandovers } = await signedQuery;
 
         const signedResourceIds = new Set<string>();
         if (signedHandovers) {
@@ -3172,13 +3245,22 @@ export const UserResourcesManager = () => {
         );
 
         if (unsignedResources.length === 0) {
-          // All targeted resources are already signed. Check for an existing signed batch handover.
-          const { data: existingSignedBatches } = await supabase
+          // All targeted resources are already signed. Check for an existing signed batch handover for THIS employee.
+          let existingSignedQuery = supabase
             .from("asset_handovers")
-            .select("token, status, resources, created_at")
+            .select("token, status, resources, created_at, employee_id")
             .eq("batch_id", batchId)
             .eq("status", "SIGNED")
             .order("created_at", { ascending: false });
+
+          if (targetEmployeeId) {
+            existingSignedQuery = existingSignedQuery.eq(
+              "employee_id",
+              targetEmployeeId,
+            );
+          }
+
+          const { data: existingSignedBatches } = await existingSignedQuery;
 
           if (existingSignedBatches && existingSignedBatches.length > 0) {
             if (existingSignedBatches.length > 1) {
@@ -3229,13 +3311,19 @@ export const UserResourcesManager = () => {
           return;
         }
 
-        // Check for an existing PENDING batch handover to potentially update it
-        const { data: existingPendingBatch } = await supabase
+        // Check for an existing PENDING batch handover for this employee to potentially update it
+        let pendingQuery = supabase
           .from("asset_handovers")
-          .select("token, status")
+          .select("token, status, employee_id")
           .eq("batch_id", batchId)
           .eq("status", "PENDING")
-          .order("created_at", { ascending: false })
+          .order("created_at", { ascending: false });
+
+        if (employeeId) {
+          pendingQuery = pendingQuery.eq("employee_id", employeeId);
+        }
+
+        const { data: existingPendingBatch } = await pendingQuery
           .limit(1)
           .maybeSingle();
 
@@ -3326,14 +3414,22 @@ export const UserResourcesManager = () => {
 
   const handleCreateSigningLink = useCallback(
     async (resource: UserResource) => {
-      // If resource is already completed/signed, find the signed handover record for this resource
-      if (resource.handover_status === "COMPLETED") {
+      // If it has a batch_id, delegate to batch signing for consistent batch-level handling
+      if (resource.batch_id) {
+        return handleCreateBatchSigningLink(resource.batch_id);
+      }
+
+      const empId = resource.employee_id || resource.user_id;
+
+      // If resource is already completed/signed, find the signed handover record for this resource and employee
+      if (resource.handover_status === "COMPLETED" && empId) {
         try {
           // Search in nested resources format
           let { data: existingHandover } = await supabase
             .from("asset_handovers")
-            .select("token, status")
+            .select("token, status, employee_id")
             .contains("resources", { resources: [{ id: resource.id }] })
+            .eq("employee_id", empId)
             .eq("status", "SIGNED")
             .order("created_at", { ascending: false })
             .limit(1)
@@ -3343,8 +3439,9 @@ export const UserResourcesManager = () => {
           if (!existingHandover) {
             const { data: arrayFormatHandover } = await supabase
               .from("asset_handovers")
-              .select("token, status")
+              .select("token, status, employee_id")
               .contains("resources", [{ id: resource.id }])
+              .eq("employee_id", empId)
               .eq("status", "SIGNED")
               .order("created_at", { ascending: false })
               .limit(1)
@@ -3366,30 +3463,6 @@ export const UserResourcesManager = () => {
             });
             return;
           }
-
-          // If not found by resource ID, try checking by batch_id if it exists
-          if (resource.batch_id) {
-            const { data: existingBatch } = await supabase
-              .from("asset_handovers")
-              .select("token, status")
-              .eq("batch_id", resource.batch_id)
-              .eq("status", "SIGNED")
-              .order("created_at", { ascending: false })
-              .limit(1)
-              .maybeSingle();
-
-            if (existingBatch) {
-              const link = `${window.location.origin}/handover/sign/${existingBatch.token}`;
-              setHandoverLink(link);
-              setHandoverLinks([]); // Clear links list
-              setShowHandoverDialog(true);
-              toast({
-                title: "Đã ký",
-                description: "Đợt này đã được ký biên bản.",
-              });
-              return;
-            }
-          }
         } catch (err) {
           console.error(
             "Error looking up signed handover for completed resource:",
@@ -3398,16 +3471,11 @@ export const UserResourcesManager = () => {
         }
       }
 
-      // If it has a batch_id, delegate to batch signing
-      if (resource.batch_id) {
-        return handleCreateBatchSigningLink(resource.batch_id);
-      }
       try {
         const data = await prepareHandoverData(resource);
         if (!data) return;
 
         // Ensure we have a valid employee_id (UUID)
-        const empId = resource.employee_id;
         if (!empId) {
           toast({
             title: "Thiếu thông tin nhân viên",
@@ -3418,11 +3486,12 @@ export const UserResourcesManager = () => {
           return;
         }
 
-        // 1. Check for existing PENDING or SIGNED handover for this resource
+        // 1. Check for existing PENDING or SIGNED handover for this resource and employee
         let { data: existingHandover } = await supabase
           .from("asset_handovers")
-          .select("token, status")
+          .select("token, status, employee_id")
           .contains("resources", { resources: [{ id: resource.id }] })
+          .eq("employee_id", empId)
           .order("status", { ascending: false }) // 'SIGNED' first
           .order("created_at", { ascending: false })
           .limit(1)
@@ -3431,8 +3500,9 @@ export const UserResourcesManager = () => {
         if (!existingHandover) {
           const { data: arrayFormatHandover } = await supabase
             .from("asset_handovers")
-            .select("token, status")
+            .select("token, status, employee_id")
             .contains("resources", [{ id: resource.id }])
+            .eq("employee_id", empId)
             .order("status", { ascending: false })
             .order("created_at", { ascending: false })
             .limit(1)
@@ -4891,6 +4961,23 @@ export const UserResourcesManager = () => {
                       </div>
                     ))}
                   </div>
+                </div>
+
+                {/* 5. Create signing link immediately option */}
+                <div className="flex items-center space-x-2 pt-2 border-t border-slate-100">
+                  <input
+                    type="checkbox"
+                    id="cloneCreateSignLink"
+                    checked={cloneCreateSignLink}
+                    onChange={(e) => setCloneCreateSignLink(e.target.checked)}
+                    className="h-4 w-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
+                  />
+                  <Label
+                    htmlFor="cloneCreateSignLink"
+                    className="text-xs font-medium text-slate-700 cursor-pointer select-none"
+                  >
+                    Tạo link ký online ngay sau khi nhân bản
+                  </Label>
                 </div>
               </div>
 
