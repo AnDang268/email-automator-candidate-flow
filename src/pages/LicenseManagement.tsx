@@ -2600,7 +2600,7 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
           asset_type: "hardware",
           category: "COMPUTER",
           department: record.department || "IT",
-          status: employeeId ? "ALLOCATED" : "AVAILABLE",
+          status: employeeId ? "ALLOCATED" : "ACTIVE",
           quantity: 1,
           quantity_allocated: employeeId ? 1 : 0,
           employee_id: employeeId,
@@ -2659,8 +2659,8 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
         assigned_to_user_id: employeeId,
         employee_id: employeeId,
         department: record.department || assetToUpdate.department || "IT",
-        status: employeeId ? "ALLOCATED" : "AVAILABLE",
-        quantity_allocated: employeeId ? 1 : 0,
+        status: employeeId ? "ALLOCATED" : (assetToUpdate.status || "ACTIVE"),
+        quantity_allocated: employeeId ? 1 : (assetToUpdate.quantity_allocated || 0),
         updated_at: new Date().toISOString()
       };
 
