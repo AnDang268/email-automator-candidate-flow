@@ -2518,34 +2518,78 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
               console.log(`Đã cập nhật cấp phát tài nguyên user_resources ${resourceId} cho ${record.user}.`);
             }
           } else {
-            const insertPayload: any = {
-              employee_id: employeeId,
-              related_asset_id: assetId,
-              asset_id: assetId,
-              resource_type: "HARDWARE_DEVICE",
-              resource_name: getDeviceNameFromSpecs(record),
-              status: "ACTIVE",
-              handover_status: "COMPLETED",
-              details: {
-                hostname: record.hostname,
-                serial_number: record.serialNumber || "",
-                cpu: record.cpu || "",
-                ram: record.ram || "",
-                disk: record.disk || "",
-                os: record.windows || ""
-              },
-              updated_at: new Date().toISOString(),
-              created_at: new Date().toISOString()
-            };
-
-            const { error: insertResError } = await supabase
+            // Kiểm tra xem nhân viên đã có sẵn máy tính trong BBBG nào chưa để tránh đúp 2 máy
+            const { data: empResources } = await supabase
               .from("user_resources")
-              .insert([insertPayload]);
+              .select("id, batch_id, resource_name, resource_type, status")
+              .eq("employee_id", employeeId)
+              .neq("status", "REVOKED");
 
-            if (insertResError) {
-              console.error(`Lỗi tự động thêm user_resources cho asset ${assetId}:`, insertResError.message);
+            const existingComputer = (empResources || []).find((r) => {
+              const name = (r.resource_name || "").toLowerCase();
+              return (
+                name.includes("laptop") ||
+                name.includes("lenovo") ||
+                name.includes("dell") ||
+                name.includes("hp") ||
+                name.includes("acer") ||
+                name.includes("asus") ||
+                r.resource_type === "HARDWARE"
+              );
+            });
+
+            if (existingComputer) {
+              // Đã có máy tính từ trước -> Cập nhật liên kết asset_id, không tạo thêm dòng mới
+              await supabase
+                .from("user_resources")
+                .update({
+                  asset_id: assetId,
+                  related_asset_id: assetId,
+                  updated_at: new Date().toISOString()
+                })
+                .eq("id", existingComputer.id);
+              console.log(`Đã liên kết máy ${assetId} vào biên bản ${existingComputer.batch_id} có sẵn của ${record.user}.`);
             } else {
-              console.log(`Đã tự động thêm mới cấp phát user_resources cho asset ${assetId} của nhân sự ${record.user}.`);
+              // Chưa có máy tính -> Gán vào mã BBBG có sẵn của nhân viên hoặc sinh mã mới
+              const existingBatch = (empResources || []).find((r) => Boolean(r.batch_id))?.batch_id;
+              let targetBatch = existingBatch;
+
+              if (!targetBatch) {
+                targetBatch = `BBBG-${String(Date.now()).slice(-5)}`;
+              }
+
+              const insertPayload: any = {
+                employee_id: employeeId,
+                related_asset_id: assetId,
+                asset_id: assetId,
+                resource_type: "HARDWARE_DEVICE",
+                resource_name: getDeviceNameFromSpecs(record),
+                batch_id: targetBatch,
+                status: "ACTIVE",
+                handover_status: "COMPLETED",
+                handover_date: new Date().toISOString().split("T")[0],
+                assigned_at: new Date().toISOString(),
+                details: {
+                  hostname: record.hostname,
+                  serial_number: record.serialNumber || "",
+                  cpu: record.cpu || "",
+                  ram: record.ram || "",
+                  disk: record.disk || "",
+                  os: record.windows || ""
+                },
+                updated_at: new Date().toISOString(),
+                created_at: new Date().toISOString()
+              };
+
+              const { error: insertResError } = await supabase
+                .from("user_resources")
+                .insert([insertPayload]);
+
+              if (insertResError) {
+                console.error(`Lỗi tự động thêm user_resources cho asset ${assetId}:`, insertResError.message);
+              } else {
+                console.log(`Đã cấp phát máy ${assetId} vào đợt [${targetBatch}] cho nhân sự ${record.user}.`);
+              }
             }
           }
         } catch (resErr) {
