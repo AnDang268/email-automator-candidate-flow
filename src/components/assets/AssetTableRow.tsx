@@ -13,6 +13,7 @@ import {
   History,
   FileText,
   MoreVertical,
+  Folder,
 } from "lucide-react";
 import {
   AlertDialog,
@@ -122,15 +123,35 @@ export const AssetTableRow = ({
         />
       </TableCell>
       <TableCell style={{ width: `${columnWidths.asset_name || 220}px` }}>
-        <div>
-          <div className="font-medium truncate">{asset.asset_name}</div>
-          {asset.employee_id && (
+        <div className="flex flex-col gap-0.5">
+          <div className="font-medium truncate" title={asset.asset_name}>
+            {asset.asset_name}
+          </div>
+          {asset.employee_id ? (
             <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
               <User className="h-3 w-3 flex-shrink-0" />
               {employees.find((e) => e.id === asset.employee_id)?.full_name ||
                 "N/A"}
             </div>
-          )}
+          ) : null}
+          {(() => {
+            const folderMatch = asset.notes?.match(/\[Thư mục:\s*([^\]]+)\]/i);
+            const folderName = folderMatch ? folderMatch[1].trim() : null;
+            if (folderName) {
+              return (
+                <div className="flex items-center gap-1 mt-0.5">
+                  <span
+                    className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200/70 px-1.5 py-0.5 rounded text-[11px] font-medium max-w-[200px] truncate"
+                    title={`Thư mục lưu trữ: ${folderName}`}
+                  >
+                    <Folder className="h-3 w-3 text-amber-600 shrink-0" />
+                    <span className="truncate">{folderName}</span>
+                  </span>
+                </div>
+              );
+            }
+            return null;
+          })()}
         </div>
       </TableCell>
       <TableCell style={{ width: `${columnWidths.category || 120}px` }}>
