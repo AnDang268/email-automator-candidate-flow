@@ -113,6 +113,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
   );
   const [tflexLogoUrl, setTflexLogoUrl] = useState("");
   const [delivererSignatureUrl, setDelivererSignatureUrl] = useState("");
+  const [receiverSignatureUrl, setReceiverSignatureUrl] = useState("");
 
   useEffect(() => {
     if (open) {
@@ -127,6 +128,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
 
       // Reset signature when re-opened
       setDelivererSignatureUrl("");
+      setReceiverSignatureUrl("");
     }
   }, [open]);
 
@@ -141,6 +143,33 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
       .maybeSingle()
       .then(({ data: emp }) => {
         if (emp?.signature_url) setDelivererSignatureUrl(emp.signature_url);
+      });
+  }, [open, data]);
+
+  // Fetch or sync the recipient's signature if not directly present in data
+  useEffect(() => {
+    if (!open || !data) return;
+    if (data.signature_url) {
+      setReceiverSignatureUrl(data.signature_url);
+      return;
+    }
+    if (!data.employee_name && !data.employee_code) return;
+
+    let query = supabase.from("employees").select("signature_url");
+    if (data.employee_code) {
+      query = query.or(
+        `employee_code.eq.${data.employee_code},full_name.ilike.${data.employee_name}`,
+      );
+    } else {
+      query = query.ilike("full_name", data.employee_name);
+    }
+
+    query
+      .not("signature_url", "is", null)
+      .limit(1)
+      .maybeSingle()
+      .then(({ data: emp }) => {
+        if (emp?.signature_url) setReceiverSignatureUrl(emp.signature_url);
       });
   }, [open, data]);
 
@@ -198,13 +227,16 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
         ? `<img src="${delivererSignatureUrl}" width="120" height="60" style="width: 90pt; height: 45pt; object-fit: contain;" />`
         : `<div style="font-style: italic; font-size: 9pt; color: #888; text-align: center;">(Xác nhận bởi hệ thống)</div>`;
 
+      const effectiveReceiverSig = data.signature_url || receiverSignatureUrl;
+      const isReceiverSigned = data.status === "SIGNED" || !!effectiveReceiverSig;
+
       const receiverSig =
-        data.status === "SIGNED" && data.signature_url
-          ? `<img src="${data.signature_url}" width="120" height="60" style="width: 90pt; height: 45pt; object-fit: contain;" />`
+        isReceiverSigned && effectiveReceiverSig
+          ? `<img src="${effectiveReceiverSig}" width="120" height="60" style="width: 90pt; height: 45pt; object-fit: contain;" />`
           : `<div style="color: #ccc; text-align: center;">................................</div>`;
 
       const digitalSignInfo =
-        data.status === "SIGNED"
+        isReceiverSigned
           ? `<div style="font-size: 8.5pt; color: #16a34a; font-weight: bold; margin-top: 4px; text-align: center;">✓ ĐÃ KÝ DIGITAL ${dateStr}</div>`
           : "";
 
@@ -1414,38 +1446,47 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                         textAlign: "center",
                       }}
                     >
-                      {data.status === "SIGNED" && data.signature_url ? (
-                        <>
-                          <img
-                            src={data.signature_url}
-                            alt="Signature"
-                            height="70"
-                            style={{
-                              height: "70px",
-                              maxWidth: "180px",
-                              objectFit: "contain",
-                              display: "block",
-                              margin: "0 auto",
-                            }}
-                          />
+                      {(() => {
+                        const effectiveSig =
+                          data.signature_url || receiverSignatureUrl;
+                        const isSigned =
+                          data.status === "SIGNED" || !!effectiveSig;
+                        if (isSigned && effectiveSig) {
+                          return (
+                            <>
+                              <img
+                                src={effectiveSig}
+                                alt="Signature"
+                                height="70"
+                                style={{
+                                  height: "70px",
+                                  maxWidth: "180px",
+                                  objectFit: "contain",
+                                  display: "block",
+                                  margin: "0 auto",
+                                }}
+                              />
+                              <div
+                                style={{
+                                  fontSize: "8pt",
+                                  color: "#16a34a",
+                                  fontWeight: "bold",
+                                  marginTop: 4,
+                                }}
+                              >
+                                ✓ ĐÃ KÝ DIGITAL {dateStr}
+                              </div>
+                            </>
+                          );
+                        }
+                        return (
                           <div
-                            style={{
-                              fontSize: "8pt",
-                              color: "#16a34a",
-                              fontWeight: "bold",
-                              marginTop: 4,
-                            }}
+                            style={{ height: 70, color: "#ccc", paddingTop: 30 }}
                           >
-                            ✓ ĐÃ KÝ DIGITAL {dateStr}
+                            ................................
                           </div>
-                        </>
-                      ) : (
-                        <div
-                          style={{ height: 70, color: "#ccc", paddingTop: 30 }}
-                        >
-                          ................................
-                        </div>
-                      )}
+                        );
+                      })()}
                     </div>
                     <div style={{ fontSize: theme.sizes.subtitle, fontWeight: "bold" }}>
                       {data.employee_name}

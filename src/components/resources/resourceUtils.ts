@@ -205,6 +205,32 @@ export const fetchHandoverData = async (
       }
     }
 
+    // Fallback: If no signature was found yet, check if this employee has ANY signed handover in asset_handovers
+    if ((!hData || !hData.signature_url) && employeeId) {
+      const { data: empSignedData } = await supabase
+        .from("asset_handovers")
+        .select("status, signature_url, employee_id, signed_at")
+        .eq("employee_id", employeeId)
+        .eq("status", "SIGNED")
+        .not("signature_url", "is", null)
+        .order("signed_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (empSignedData?.signature_url) {
+        hData = empSignedData;
+      }
+    }
+
+    // Fallback: Check employee's signature_url in employees table
+    if ((!hData || !hData.signature_url) && emp?.signature_url) {
+      hData = {
+        status: "SIGNED",
+        signature_url: emp.signature_url,
+        employee_id: employeeId,
+      };
+    }
+
     if (hData) {
       existingStatus = hData.status;
       existingSigUrl = hData.signature_url;
