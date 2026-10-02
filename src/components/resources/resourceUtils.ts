@@ -256,13 +256,26 @@ export const fetchHandoverData = async (
     revokedResources.map((r) => (r as any).recall_date).filter(Boolean)[0] ||
     "";
 
+  // Intelligently determine the authentic handover / document date:
+  // 1. If we found a signed handover record (hData) with signed_at or created_at, prioritize it
+  // 2. Otherwise, find the earliest authentic date among the resources in the batch (avoiding later added/merged items taking over)
+  const validDates = resources
+    .map((r: any) => r.handover_date || r.allocated_date || r.assigned_at)
+    .filter(Boolean)
+    .sort();
+
+  const effectiveHandoverDate =
+    (hData as any)?.signed_at ||
+    (hData as any)?.created_at ||
+    validDates[0] ||
+    (firstResource as any).handover_date ||
+    (firstResource as any).allocated_date ||
+    new Date().toISOString();
+
   return {
     id: displayBatchId,
-    created_at:
-      (firstResource as any).handover_date ||
-      (firstResource as any).assigned_at ||
-      (firstResource as any).allocated_date ||
-      new Date().toISOString(),
+    created_at: effectiveHandoverDate,
+    signed_at: (hData as any)?.signed_at,
     status: existingStatus,
     signature_url: existingSigUrl,
     employee_code:

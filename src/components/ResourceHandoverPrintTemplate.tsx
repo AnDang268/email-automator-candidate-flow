@@ -214,6 +214,11 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
   const dateObj = new Date(activeDateStr || new Date());
   const dateStr = `${String(dateObj.getDate()).padStart(2, "0")}/${String(dateObj.getMonth() + 1).padStart(2, "0")}/${dateObj.getFullYear()}`;
 
+  const signDateObj = (data as any)?.signed_at
+    ? new Date((data as any).signed_at)
+    : dateObj;
+  const signDateStr = `${String(signDateObj.getDate()).padStart(2, "0")}/${String(signDateObj.getMonth() + 1).padStart(2, "0")}/${signDateObj.getFullYear()}`;
+
   const handleDownloadWord = () => {
     const theme = getPrintTheme();
     if (!data) return;
@@ -237,7 +242,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
 
       const digitalSignInfo =
         isReceiverSigned
-          ? `<div style="font-size: 8.5pt; color: #16a34a; font-weight: bold; margin-top: 4px; text-align: center;">✓ ĐÃ KÝ DIGITAL ${dateStr}</div>`
+          ? `<div style="font-size: 8.5pt; color: #16a34a; font-weight: bold; margin-top: 4px; text-align: center;">✓ ĐÃ KÝ DIGITAL ${signDateStr}</div>`
           : "";
 
       const resources = data.resources || [];
@@ -1474,7 +1479,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                                   marginTop: 4,
                                 }}
                               >
-                                ✓ ĐÃ KÝ DIGITAL {dateStr}
+                                ✓ ĐÃ KÝ DIGITAL {signDateStr}
                               </div>
                             </>
                           );
