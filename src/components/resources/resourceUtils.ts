@@ -135,9 +135,9 @@ export const fetchHandoverData = async (
 
   let existingStatus = "PENDING";
   let existingSigUrl = undefined;
+  let hData: any = null;
 
   try {
-    let hData = null;
     if (firstResource.batch_id) {
       // First look for any SIGNED handover in the batch for this specific employee
       let signedQuery = supabase
