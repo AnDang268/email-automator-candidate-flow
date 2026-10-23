@@ -231,7 +231,6 @@ const defaultFormData: FormData = {
 };
 
 const defaultCategoryOptions = [
-  { value: "IT", label: "IT Equipment", icon: "💻" },
   { value: "COMPUTER", label: "Computer", icon: "💻" },
   { value: "SERVER", label: "Server", icon: "🖥️" },
   { value: "MOBILE", label: "Mobile Device", icon: "📱" },
@@ -240,7 +239,7 @@ const defaultCategoryOptions = [
   { value: "MEETING_EQUIPMENT", label: "Meeting Equipment", icon: "📽️" },
   { value: "SOFTWARE", label: "Software", icon: "💿" },
   { value: "CABLE", label: "Cable", icon: "🔌" },
-  { value: "ACCESSORY", label: "Accessory", icon: "⌨️" },
+  { value: "ACCESSORY", label: "Accessory / CCDC", icon: "⌨️" },
   { value: "OTHER", label: "Other", icon: "📦" },
 ];
 
@@ -1181,6 +1180,27 @@ export const BasicAssetsManager = () => {
         updated_at: new Date().toISOString(),
       };
 
+      // Defensively sanitize category to strictly comply with Postgres CHECK constraint:
+      // CHECK (category IN ('COMPUTER', 'SERVER', 'MOBILE', 'PRINTER', 'CAMERA', 'MEETING_EQUIPMENT', 'SOFTWARE', 'CABLE', 'ACCESSORY', 'OTHER'))
+      const ALLOWED_ASSET_CATEGORIES = [
+        "COMPUTER",
+        "SERVER",
+        "MOBILE",
+        "PRINTER",
+        "CAMERA",
+        "MEETING_EQUIPMENT",
+        "SOFTWARE",
+        "CABLE",
+        "ACCESSORY",
+        "OTHER",
+      ];
+      if (finalPayload.category && !ALLOWED_ASSET_CATEGORIES.includes(finalPayload.category)) {
+        if (!finalPayload.subcategory) {
+          finalPayload.subcategory = finalPayload.category;
+        }
+        finalPayload.category = "OTHER";
+      }
+
       if (editingAsset) {
         // Update existing asset - STRIP immutable fields (id, created_at, created_by)
         const { id, created_at, created_by, ...updatePayload } = finalPayload;
@@ -1678,6 +1698,29 @@ export const BasicAssetsManager = () => {
     }
     setIsDialogOpen(true);
   };
+
+  // Auto-open edit dialog if URL has ?editId=...
+  useEffect(() => {
+    const editId = searchParams.get("editId");
+    if (editId) {
+      const openTargetAsset = async () => {
+        const found = assets.find((a) => a.id === editId);
+        if (found) {
+          handleOpenDialog(found);
+        } else {
+          const { data, error } = await supabase
+            .from("assets")
+            .select("*")
+            .eq("id", editId)
+            .maybeSingle();
+          if (data && !error) {
+            handleOpenDialog(data);
+          }
+        }
+      };
+      openTargetAsset();
+    }
+  }, [searchParams, assets]);
 
   const handleCloseDialog = () => {
     setIsDialogOpen(false);

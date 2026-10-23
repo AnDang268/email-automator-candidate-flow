@@ -2382,6 +2382,29 @@ export const UserResourcesManager = () => {
     [itRep, hrRep],
   );
 
+  // Auto-open edit dialog if URL has ?editId=...
+  useEffect(() => {
+    const editId = searchParams.get("editId");
+    if (editId) {
+      const openTarget = async () => {
+        const found = resources.find((r) => r.id === editId);
+        if (found) {
+          handleOpenDialog(found);
+        } else {
+          const { data, error } = await supabase
+            .from("user_resources")
+            .select("*")
+            .eq("id", editId)
+            .maybeSingle();
+          if (data && !error) {
+            handleOpenDialog(data);
+          }
+        }
+      };
+      openTarget();
+    }
+  }, [searchParams, resources, handleOpenDialog]);
+
   // Handlers for Select changes to work with both ID types
   // handleEmployeeSelect removed
 

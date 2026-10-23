@@ -693,6 +693,29 @@ export const ContractsManager = () => {
     setIsDialogOpen(true);
   };
 
+  // Auto-open edit dialog if URL has ?editId=...
+  useEffect(() => {
+    const editId = searchParams.get("editId");
+    if (editId) {
+      const openTarget = async () => {
+        const found = contracts.find((c) => c.id === editId);
+        if (found) {
+          handleOpenDialog(found);
+        } else {
+          const { data, error } = await supabase
+            .from("contracts")
+            .select("*")
+            .eq("id", editId)
+            .maybeSingle();
+          if (data && !error) {
+            handleOpenDialog(data);
+          }
+        }
+      };
+      openTarget();
+    }
+  }, [searchParams, contracts]);
+
   const handleCloseDialog = () => {
     setIsDialogOpen(false);
     setEditingContract(null);

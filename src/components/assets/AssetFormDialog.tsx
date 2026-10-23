@@ -506,6 +506,45 @@ export const AssetFormDialog = ({
                     </PopoverContent>
                   </Popover>
                 </div>
+
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <Label className="text-sm font-bold flex items-center gap-2 text-slate-700 min-h-[1.5rem]">
+                    <CircleDollarSign className="w-4 h-4 text-emerald-600 shrink-0" />{" "}
+                    Khoản mục ngân sách (Dự toán chi phí)
+                  </Label>
+                  <Select
+                    value={formData.budget_item_id || "none"}
+                    onValueChange={(value) =>
+                      setFormData({
+                        ...formData,
+                        budget_item_id: value === "none" ? null : value,
+                      })
+                    }
+                  >
+                    <SelectTrigger className="h-10 rounded-lg border-slate-200 bg-white">
+                      <SelectValue placeholder="Chọn khoản mục ngân sách liên kết..." />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-slate-200 shadow-xl max-h-[300px]">
+                      <SelectItem value="none">
+                        <span className="text-slate-400">Không liên kết ngân sách</span>
+                      </SelectItem>
+                      {budgetItems.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          <div className="flex flex-col text-left">
+                            <span className="font-semibold text-slate-800">{item.name}</span>
+                            <span className="text-[10px] text-muted-foreground">
+                              📁 {item.parent_category || item.category || "Ngân sách"} | Năm {item.year} |{" "}
+                              {Number(item.planned_amount || item.amount || 0).toLocaleString("vi-VN")} đ
+                            </span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[10px] text-zinc-500 italic">
+                    Gắn tài sản này vào hạng mục ngân sách để hệ thống tự động tính Thực chi cho ngân sách IT.
+                  </p>
+                </div>
               </TabsContent>
 
               <TabsContent

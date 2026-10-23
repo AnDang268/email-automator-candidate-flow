@@ -13,6 +13,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFooter,
 } from "@/components/ui/table";
 import {
   Dialog,
@@ -56,6 +57,7 @@ import {
   ChevronsUp,
   Upload,
   Lock,
+  ExternalLink,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -671,6 +673,14 @@ export function BudgetManager() {
       .filter((i) => i.name.toLowerCase().includes(searchTerm.toLowerCase()))
       .sort((a, b) => (a.priority || 0) - (b.priority || 0));
   }, [filteredCostGroupItems, searchTerm]);
+
+  const totalPlannedSum = useMemo(() => {
+    return filteredItems.reduce((sum, i) => sum + (i.planned_amount || 0), 0);
+  }, [filteredItems]);
+
+  const totalActualSum = useMemo(() => {
+    return filteredItems.reduce((sum, i) => sum + (i.actual_spent || 0), 0);
+  }, [filteredItems]);
 
   const groupTree = useMemo(() => {
     const roots = dbGroups.filter((g) => !g.parent_id);
@@ -2391,6 +2401,26 @@ export function BudgetManager() {
                         );
                       })}
                     </TableBody>
+                    <TableFooter className="bg-slate-100/90 font-bold border-t-2 border-slate-300">
+                      <TableRow className="hover:bg-slate-100">
+                        <TableCell colSpan={6} className="text-right uppercase text-xs tracking-wider text-slate-700 py-3">
+                          Tổng cộng ({filteredItems.length} hạng mục):
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs font-bold text-slate-900 py-3">
+                          {formatCurrency(totalPlannedSum)}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs font-bold text-[#1A6B3C] py-3">
+                          {formatCurrency(totalActualSum)}
+                        </TableCell>
+                        <TableCell colSpan={2} className="text-left text-[11px] text-slate-500 py-3">
+                          {totalPlannedSum > 0 ? (
+                            <span className="font-semibold text-slate-600">
+                              Đã chi: {((totalActualSum / totalPlannedSum) * 100).toFixed(1)}%
+                            </span>
+                          ) : null}
+                        </TableCell>
+                      </TableRow>
+                    </TableFooter>
                   </Table>
                 </div>
                 <PaginationControls />
@@ -2591,6 +2621,26 @@ export function BudgetManager() {
                         );
                       })}
                     </TableBody>
+                    <TableFooter className="bg-slate-100/90 font-bold border-t-2 border-slate-300">
+                      <TableRow className="hover:bg-slate-100">
+                        <TableCell colSpan={3} className="text-right uppercase text-xs tracking-wider text-slate-700 py-3">
+                          Tổng cộng ({filteredItems.length} hạng mục):
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs font-bold text-slate-900 py-3">
+                          {formatCurrency(totalPlannedSum)}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs font-bold text-[#1A6B3C] py-3">
+                          {formatCurrency(totalActualSum)}
+                        </TableCell>
+                        <TableCell colSpan={2} className="text-center text-[11px] text-slate-500 py-3">
+                          {totalPlannedSum > 0 ? (
+                            <span className="font-semibold text-slate-600">
+                              Đã chi: {((totalActualSum / totalPlannedSum) * 100).toFixed(1)}%
+                            </span>
+                          ) : null}
+                        </TableCell>
+                      </TableRow>
+                    </TableFooter>
                   </Table>
                 </div>
                 <PaginationControls />
@@ -3260,6 +3310,7 @@ export function BudgetManager() {
                       <TableHead className="text-right text-xs font-semibold w-28">Đơn giá</TableHead>
                       <TableHead className="text-right text-xs font-semibold w-32">Thành tiền</TableHead>
                       <TableHead className="text-center text-xs font-semibold w-28">Ngày phát sinh</TableHead>
+                      <TableHead className="text-center text-xs font-semibold w-24">Thao tác</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -3312,6 +3363,33 @@ export function BudgetManager() {
                         </TableCell>
                         <TableCell className="text-center text-[11px] text-slate-500 font-mono">
                           {tx.created_at ? new Date(tx.created_at).toLocaleDateString("vi-VN") : "—"}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs text-blue-600 border-blue-200 hover:bg-blue-50 hover:text-blue-700 font-semibold gap-1 px-2.5 shadow-none"
+                            onClick={() => {
+                              let targetUrl = "";
+                              if (tx.type === "ASSET") {
+                                targetUrl = `/assets?editId=${tx.id}`;
+                              } else if (tx.type === "RESOURCE") {
+                                targetUrl = `/user-resources?editId=${tx.id}`;
+                              } else if (tx.type === "CONTRACT") {
+                                targetUrl = `/contracts?editId=${tx.id}`;
+                              } else if (tx.type === "PR") {
+                                targetUrl = `/purchase-requests?search=${encodeURIComponent(tx.id)}`;
+                              } else if (tx.type === "MAINTENANCE") {
+                                targetUrl = `/assets?tab=maintenance`;
+                              }
+                              if (targetUrl) {
+                                window.open(targetUrl, "_blank");
+                              }
+                            }}
+                            title="Mở form chi tiết trên màn hình này"
+                          >
+                            <ExternalLink className="w-3 h-3" /> Mở Form
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
