@@ -73,6 +73,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
   // Fetch full report data including tasks
   const { data: report, isLoading } = useQuery({
     queryKey: ["bod-report-detail", reportId],
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bod_quarterly_reports")
@@ -321,23 +322,46 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
 
   useEffect(() => {
     if (report) {
-      setReportData({
-        summary: report.summary || "",
-        challenges: report.challenges || "",
-        solutions: report.solutions || "",
+      // 1. Kiểm tra bản nháp chưa lưu từ localStorage (phòng ngừa rủi ro mất dữ liệu)
+      let localDraft: any = null;
+      try {
+        const saved = localStorage.getItem(`bod_report_draft_${reportId}`);
+        if (saved) localDraft = JSON.parse(saved);
+      } catch (e) {
+        console.warn("Failed to parse local draft", e);
+      }
+
+      setReportData((prev: any) => {
+        // Nếu người dùng đã gõ nội dung trong phiên hiện tại, không ghi đè mất
+        if (prev && (prev.summary || prev.challenges || prev.solutions)) {
+          return prev;
+        }
+        return {
+          summary: report.summary || localDraft?.summary || "",
+          challenges: report.challenges || localDraft?.challenges || "",
+          solutions: report.solutions || localDraft?.solutions || "",
+        };
       });
     }
-  }, [report]);
+  }, [report, reportId]);
 
   // Mutation to update report details
   const updateMutation = useMutation({
     mutationFn: async (updatedFields: any) => {
       try {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from("bod_quarterly_reports")
           .update(updatedFields)
-          .eq("id", reportId);
+          .eq("id", reportId)
+          .select();
         if (error) throw error;
+        if (!data || data.length === 0) {
+          throw new Error("Không thể lưu bản ghi vào hệ thống. Vui lòng kiểm tra quyền truy cập!");
+        }
+        try {
+          localStorage.removeItem(`bod_report_draft_${reportId}`);
+        } catch {}
+        return data[0];
       } catch (err: any) {
         console.error("Error updating report:", err);
         throw err;
@@ -346,6 +370,9 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["bod-report-detail", reportId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["manager-bod-reports"],
       });
       toast({
         title: t("common.success"),
@@ -547,10 +574,14 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                   id="summary"
                   placeholder={t("bodReport.mainActivitySummaryPlaceholder")}
                   className="min-h-[150px] resize-none focus:ring-blue-500"
-                  value={reportData?.summary}
-                  onChange={(e) =>
-                    setReportData({ ...reportData, summary: e.target.value })
-                  }
+                  value={reportData?.summary || ""}
+                  onChange={(e) => {
+                    const updated = { ...reportData, summary: e.target.value };
+                    setReportData(updated);
+                    try {
+                      localStorage.setItem(`bod_report_draft_${reportId}`, JSON.stringify(updated));
+                    } catch {}
+                  }}
                 />
               </div>
 
@@ -566,13 +597,17 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                     id="challenges"
                     placeholder={t("bodReport.challengesPlaceholder")}
                     className="min-h-[120px] resize-none border-orange-100 focus:ring-orange-500"
-                    value={reportData?.challenges}
-                    onChange={(e) =>
-                      setReportData({
+                    value={reportData?.challenges || ""}
+                    onChange={(e) => {
+                      const updated = {
                         ...reportData,
                         challenges: e.target.value,
-                      })
-                    }
+                      };
+                      setReportData(updated);
+                      try {
+                        localStorage.setItem(`bod_report_draft_${reportId}`, JSON.stringify(updated));
+                      } catch {}
+                    }}
                   />
                 </div>
                 <div className="space-y-2">
@@ -586,13 +621,17 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                     id="solutions"
                     placeholder={t("bodReport.solutionsPlaceholder")}
                     className="min-h-[120px] resize-none border-green-100 focus:ring-green-500"
-                    value={reportData?.solutions}
-                    onChange={(e) =>
-                      setReportData({
+                    value={reportData?.solutions || ""}
+                    onChange={(e) => {
+                      const updated = {
                         ...reportData,
                         solutions: e.target.value,
-                      })
-                    }
+                      };
+                      setReportData(updated);
+                      try {
+                        localStorage.setItem(`bod_report_draft_${reportId}`, JSON.stringify(updated));
+                      } catch {}
+                    }}
                   />
                 </div>
               </div>
@@ -1178,17 +1217,30 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                                                     Kỳ thực hiện WBS
                                                   </label>
                                                   <select
-                                                    defaultValue={
-                                                      task.period || "Q2"
+                                                    value={
+                                                      task.quarter
+                                                        ? `Q${task.quarter}`
+                                                        : report?.quarter
+                                                          ? `Q${report.quarter}`
+                                                          : "Q3"
                                                     }
                                                     className="h-7 text-xs border border-slate-200 dark:border-slate-800 bg-surface/50 rounded-lg px-2 w-full text-slate-800 dark:text-slate-200 focus:outline-none dark:bg-slate-900"
                                                     onChange={(e) => {
+                                                      const qNum =
+                                                        parseInt(
+                                                          e.target.value.replace(
+                                                            "Q",
+                                                            "",
+                                                          ),
+                                                          10,
+                                                        ) ||
+                                                        report?.quarter ||
+                                                        3;
                                                       updateTaskMutation.mutate(
                                                         {
                                                           taskId: task.id,
                                                           updates: {
-                                                            period:
-                                                              e.target.value,
+                                                            quarter: qNum,
                                                           },
                                                         },
                                                       );
