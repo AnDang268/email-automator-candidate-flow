@@ -17,7 +17,14 @@ import {
   DollarSign,
   Users,
   MessageSquare,
+  ListPlus,
+  Trash2,
+  Plus,
+  Layers,
+  Loader2,
+  Check,
 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { FALLBACK_KPI_DEFINITIONS, MOCK_TASKS } from "./kpiConstants";
 import { fetchDynamicBudgetData } from "./budgetHelper";
@@ -396,6 +403,130 @@ export const ActionPlanDashboard = ({
       toast({
         title: "Lỗi",
         description: "Không thể lưu kế hoạch hành động.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // States & handlers for converting recovery plan into WBS tasks
+  const [wbsModalOpen, setWbsModalOpen] = useState(false);
+  const [wbsModalKpi, setWbsModalKpi] = useState<any>(null);
+  const [wbsModalQuarter, setWbsModalQuarter] = useState<number>(3);
+  const [wbsModalTasks, setWbsModalTasks] = useState<
+    { id: string; title: string; selected: boolean }[]
+  >([]);
+  const [newTaskInput, setNewTaskInput] = useState<string>("");
+
+  const handleOpenWbsModal = (kpi: any, recoveryPlanText: string) => {
+    const rawLines = (recoveryPlanText || "")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+
+    const cleanedLines = rawLines
+      .map((line) =>
+        line
+          .replace(/^[-*•]\s*/, "")
+          .replace(/^\d+[\.\)]\s*/, "")
+          .trim(),
+      )
+      .filter((line) => line.length > 3);
+
+    let defaultQ = 3;
+    if (selectedPeriod === "Q3") {
+      defaultQ = 4;
+    } else if (selectedPeriod === "Q1") {
+      defaultQ = 2;
+    }
+
+    setWbsModalKpi(kpi);
+    setWbsModalQuarter(defaultQ);
+    setWbsModalTasks(
+      cleanedLines.map((t, idx) => ({
+        id: `task-${Date.now()}-${idx}`,
+        title: t,
+        selected: true,
+      })),
+    );
+    setNewTaskInput("");
+    setWbsModalOpen(true);
+  };
+
+  const createWbsMutation = useMutation({
+    mutationFn: async () => {
+      if (!wbsModalKpi) return [];
+      const selectedTasks = wbsModalTasks.filter(
+        (t) => t.selected && t.title.trim().length > 0,
+      );
+      if (selectedTasks.length === 0) {
+        throw new Error("Vui lòng chọn ít nhất 1 đầu việc để tạo WBS.");
+      }
+
+      const deptId =
+        !selectedDept || selectedDept === "CTY" ? "IT" : selectedDept;
+
+      // Find target quarterly report
+      let targetReport = reports?.find(
+        (r: any) =>
+          r.quarter === wbsModalQuarter &&
+          r.year === parseInt(selectedYear) &&
+          (r.department_id === deptId || selectedDept === "CTY"),
+      );
+
+      // If report doesn't exist, create it
+      if (!targetReport) {
+        const { data: newReport, error: repError } = await supabase
+          .from("bod_quarterly_reports")
+          .insert([
+            {
+              year: parseInt(selectedYear),
+              quarter: wbsModalQuarter,
+              department_id: deptId,
+              status: "DRAFT",
+              executive_summary: "",
+            },
+          ])
+          .select()
+          .single();
+
+        if (repError) throw repError;
+        targetReport = newReport;
+      }
+
+      const tasksToInsert = selectedTasks.map((t) => ({
+        report_id: targetReport.id,
+        quarter: wbsModalQuarter,
+        title: t.title.trim(),
+        status: "TODO",
+        progress: 0,
+        kpi_id: wbsModalKpi.id,
+        description: `Kế hoạch khôi phục hành động từ chỉ số ${wbsModalKpi.code}: ${wbsModalKpi.name}`,
+      }));
+
+      const { data, error } = await supabase
+        .from("bod_quarterly_tasks")
+        .insert(tasksToInsert)
+        .select();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({
+        queryKey: ["bod-quarterly-dashboard-reports"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["bod-reports"] });
+      queryClient.invalidateQueries({ queryKey: ["bod-report-detail"] });
+      toast({
+        title: "Tạo WBS thành công!",
+        description: `Đã thêm ${data?.length || 0} nhiệm vụ WBS con vào Quý ${wbsModalQuarter} cho chỉ số ${wbsModalKpi?.code}.`,
+      });
+      setWbsModalOpen(false);
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Lỗi tạo WBS",
+        description: err.message || "Không thể tạo nhiệm vụ WBS.",
         variant: "destructive",
       });
     },
@@ -1013,7 +1144,7 @@ export const ActionPlanDashboard = ({
                               )}
 
                               {!expandedMode && (
-                                <div className="w-full mt-0.5 flex justify-start">
+                                <div className="w-full mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800/60 pt-2">
                                   <Dialog>
                                     <DialogTrigger asChild>
                                       <button
@@ -1077,6 +1208,20 @@ export const ActionPlanDashboard = ({
                                       </DialogFooter>
                                     </DialogContent>
                                   </Dialog>
+
+                                  {recoveryPlan && recoveryPlan.trim() && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleOpenWbsModal(kpi, recoveryPlan)
+                                      }
+                                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm hover:shadow cursor-pointer"
+                                      title="Tự động bóc tách các gạch đầu dòng giải pháp thành công việc WBS cho Quý 3/4"
+                                    >
+                                      <ListPlus className="h-3.5 w-3.5" />
+                                      Tạo WBS Quý 3/4 từ giải pháp này
+                                    </button>
+                                  )}
                                 </div>
                               )}
                             </div>
@@ -1288,6 +1433,218 @@ export const ActionPlanDashboard = ({
           </div>
         </div>
       )}
+
+      {/* DIALOG: Tự động chuyển giải pháp thành WBS */}
+      <Dialog open={wbsModalOpen} onOpenChange={setWbsModalOpen}>
+        <DialogContent className="sm:max-w-xl bg-surface border border-border p-6 rounded-xl font-sans text-left max-h-[90vh] flex flex-col">
+          <DialogHeader>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="px-2 py-0.5 rounded text-xs font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                {wbsModalKpi?.code}
+              </span>
+              <span className="text-xs font-semibold text-muted-foreground truncate">
+                {wbsModalKpi?.name}
+              </span>
+            </div>
+            <DialogTitle className="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <ListPlus className="h-5 w-5 text-emerald-600" />
+              Chuyển Giải Pháp Thành WBS Con
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Các gạch đầu dòng giải pháp đã được tự động bóc tách thành công việc con. Bạn có thể chọn quý, chỉnh sửa nội dung hoặc tick chọn các công việc cần tạo.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex-1 overflow-y-auto space-y-4 py-2 pr-1">
+            {/* Chọn quý mục tiêu */}
+            <div className="bg-slate-50 dark:bg-slate-900/40 p-3 rounded-lg border border-border flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                Tạo công việc cho:
+              </label>
+              <div className="flex items-center gap-1.5">
+                {[2, 3, 4].map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => setWbsModalQuarter(q)}
+                    className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
+                      wbsModalQuarter === q
+                        ? "bg-emerald-600 text-white shadow-sm"
+                        : "bg-surface hover:bg-slate-200 text-slate-600 border border-border"
+                    }`}
+                  >
+                    Quý {q}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Danh sách nhiệm vụ trích xuất */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
+                <span>
+                  Danh sách nhiệm vụ (
+                  {wbsModalTasks.filter((t) => t.selected).length}/
+                  {wbsModalTasks.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const allSelected = wbsModalTasks.every((t) => t.selected);
+                    setWbsModalTasks((prev) =>
+                      prev.map((t) => ({ ...t, selected: !allSelected })),
+                    );
+                  }}
+                  className="text-xs text-emerald-600 hover:underline cursor-pointer"
+                >
+                  {wbsModalTasks.every((t) => t.selected)
+                    ? "Bỏ chọn tất cả"
+                    : "Chọn tất cả"}
+                </button>
+              </div>
+
+              {wbsModalTasks.length === 0 ? (
+                <div className="p-4 text-center text-xs text-muted-foreground border border-dashed rounded-lg">
+                  Không tìm thấy gạch đầu dòng nào trong giải pháp. Bạn có thể thêm thủ công bên dưới.
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+                  {wbsModalTasks.map((task) => (
+                    <div
+                      key={task.id}
+                      className={`flex items-start gap-2.5 p-2.5 rounded-lg border transition-all ${
+                        task.selected
+                          ? "bg-emerald-500/5 border-emerald-500/30"
+                          : "bg-surface border-border opacity-60"
+                      }`}
+                    >
+                      <Checkbox
+                        checked={task.selected}
+                        onCheckedChange={(checked) => {
+                          setWbsModalTasks((prev) =>
+                            prev.map((t) =>
+                              t.id === task.id
+                                ? { ...t, selected: !!checked }
+                                : t,
+                            ),
+                          );
+                        }}
+                        className="mt-1"
+                      />
+                      <input
+                        type="text"
+                        value={task.title}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setWbsModalTasks((prev) =>
+                            prev.map((t) =>
+                              t.id === task.id ? { ...t, title: val } : t,
+                            ),
+                          );
+                        }}
+                        className="flex-1 text-xs font-semibold bg-transparent border-none focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded px-1.5 py-0.5 text-slate-800 dark:text-slate-200"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWbsModalTasks((prev) =>
+                            prev.filter((t) => t.id !== task.id),
+                          );
+                        }}
+                        className="text-slate-400 hover:text-rose-500 p-1 cursor-pointer"
+                        title="Xóa dòng này"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Thêm nhanh một nhiệm vụ mới */}
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="text"
+                  placeholder="+ Thêm đầu việc nhanh..."
+                  value={newTaskInput}
+                  onChange={(e) => setNewTaskInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && newTaskInput.trim()) {
+                      e.preventDefault();
+                      setWbsModalTasks((prev) => [
+                        ...prev,
+                        {
+                          id: `task-${Date.now()}`,
+                          title: newTaskInput.trim(),
+                          selected: true,
+                        },
+                      ]);
+                      setNewTaskInput("");
+                    }
+                  }}
+                  className="flex-1 text-xs px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-1 focus:ring-emerald-500 text-slate-800 dark:text-slate-200"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (newTaskInput.trim()) {
+                      setWbsModalTasks((prev) => [
+                        ...prev,
+                        {
+                          id: `task-${Date.now()}`,
+                          title: newTaskInput.trim(),
+                          selected: true,
+                        },
+                      ]);
+                      setNewTaskInput("");
+                    }
+                  }}
+                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition-all cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="sm:justify-end gap-2 border-t border-border pt-4">
+            <button
+              type="button"
+              onClick={() => setWbsModalOpen(false)}
+              className="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              disabled={
+                createWbsMutation.isPending ||
+                wbsModalTasks.filter((t) => t.selected && t.title.trim())
+                  .length === 0
+              }
+              onClick={() => createWbsMutation.mutate()}
+              className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow disabled:opacity-50 cursor-pointer"
+            >
+              {createWbsMutation.isPending ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Đang tạo WBS...
+                </>
+              ) : (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  Xác nhận tạo{" "}
+                  {
+                    wbsModalTasks.filter((t) => t.selected && t.title.trim())
+                      .length
+                  }{" "}
+                  WBS vào Quý {wbsModalQuarter}
+                </>
+              )}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
