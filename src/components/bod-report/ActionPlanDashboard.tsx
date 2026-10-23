@@ -96,7 +96,11 @@ export const ActionPlanDashboard = ({
   useEffect(() => {
     if (selectedPeriod === "Q1") {
       setSelectedQuarterFilter("2");
-    } else if (selectedPeriod === "Q2" || selectedPeriod === "H1") {
+    } else if (
+      selectedPeriod === "Q2" ||
+      selectedPeriod === "H1" ||
+      selectedPeriod === "Q1_Q2"
+    ) {
       setSelectedQuarterFilter("3");
     } else if (selectedPeriod === "Q3") {
       setSelectedQuarterFilter("4");
@@ -197,7 +201,11 @@ export const ActionPlanDashboard = ({
   };
 
   const getDefaultImprovementNotes = () => {
-    if (selectedPeriod === "Q2" || selectedPeriod === "H1") {
+    if (
+      selectedPeriod === "Q2" ||
+      selectedPeriod === "H1" ||
+      selectedPeriod === "Q1_Q2"
+    ) {
       return "Ưu tiên tối đa giải pháp App Kho & LotNo để go-live trong tháng 7. Đối với CRM, bám sát hỗ trợ từ Misa để giải quyết dứt điểm đồng bộ. Team IT phân công 1 nhân sự hỗ trợ thu thập flow nghiệp vụ để triển khai n8n trong Q3. Ban Điều Hành phê duyệt thuê ngoài đối tác thiết kế 2 luồng quy trình tự động hóa phức tạp.";
     }
     return "";
@@ -403,7 +411,7 @@ export const ActionPlanDashboard = ({
         ...(MOCK_TASKS.IT.Q3 || []),
         ...(MOCK_TASKS.IT.Q4 || []),
       );
-    } else if (selectedPeriod === "H1") {
+    } else if (selectedPeriod === "H1" || selectedPeriod === "Q1_Q2") {
       fallbackTasksList.push(
         ...(MOCK_TASKS.IT.Q1 || []),
         ...(MOCK_TASKS.IT.Q2 || []),
@@ -421,7 +429,8 @@ export const ActionPlanDashboard = ({
     if (reports) {
       reports.forEach((r) => {
         const matchesH1 =
-          selectedPeriod === "H1" && (r.quarter === 1 || r.quarter === 2);
+          (selectedPeriod === "H1" || selectedPeriod === "Q1_Q2") &&
+          (r.quarter === 1 || r.quarter === 2);
         const matchesH2 =
           selectedPeriod === "H2" && (r.quarter === 3 || r.quarter === 4);
         const matchesYear = selectedPeriod === "YEAR";
@@ -737,7 +746,11 @@ export const ActionPlanDashboard = ({
         { value: "4", label: "Quý 4" },
         { value: "ALL", label: "Tất cả quý tới" },
       ];
-    } else if (selectedPeriod === "Q2" || selectedPeriod === "H1") {
+    } else if (
+      selectedPeriod === "Q2" ||
+      selectedPeriod === "H1" ||
+      selectedPeriod === "Q1_Q2"
+    ) {
       return [
         { value: "3", label: "Quý 3 (Gần nhất)" },
         { value: "4", label: "Quý 4" },
