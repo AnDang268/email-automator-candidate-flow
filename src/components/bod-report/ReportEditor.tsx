@@ -30,7 +30,19 @@ import {
   MessageSquare,
   AlertTriangle,
   FileText,
+  Copy,
+  ArrowRight,
+  CheckSquare,
+  Square,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { fetchDynamicBudgetData } from "./budgetHelper";
 
@@ -53,6 +65,8 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
   const queryClient = useQueryClient();
   const [reportData, setReportData] = useState<any>(null);
   const [localTasks, setLocalTasks] = useState<any[]>([]);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [selectedTaskIdsToImport, setSelectedTaskIdsToImport] = useState<string[]>([]);
 
   // 1. QUERY: Fetch dynamic KPI definitions from app_config (Database driven)
   const { data: configData } = useQuery({
@@ -482,6 +496,81 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
     },
   });
 
+  const prevQuarterNum = (report?.quarter || 1) - 1;
+  const { data: previousReportData } = useQuery({
+    queryKey: [
+      "bod-previous-quarter-tasks",
+      report?.department_id,
+      report?.year,
+      prevQuarterNum,
+    ],
+    enabled: !!report?.department_id && !!report?.year && prevQuarterNum >= 1,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("bod_quarterly_reports")
+        .select(`
+          id, quarter, year, status,
+          tasks:bod_quarterly_tasks(*)
+        `)
+        .eq("department_id", report.department_id)
+        .eq("year", report.year)
+        .eq("quarter", prevQuarterNum)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const importTasksMutation = useMutation({
+    mutationFn: async (taskIds: string[]) => {
+      const prevTasks = previousReportData?.tasks || [];
+      const tasksToCopy = prevTasks.filter((t: any) => taskIds.includes(t.id));
+
+      if (tasksToCopy.length === 0) return [];
+
+      const newTasks = tasksToCopy.map((t: any) => ({
+        report_id: reportId,
+        title: t.title,
+        description: t.description || "",
+        progress: t.progress || 0,
+        status: t.status === "COMPLETED" ? "TODO" : (t.status || "TODO"),
+        kpi_id: t.kpi_id || null,
+        owner_id: t.owner_id || null,
+        quarter: report?.quarter || 3,
+        priority: t.priority || "MEDIUM",
+      }));
+
+      const { data, error } = await supabase
+        .from("bod_quarterly_tasks")
+        .insert(newTasks)
+        .select();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({
+        queryKey: ["bod-report-detail", reportId],
+      });
+      queryClient.invalidateQueries({ queryKey: ["bod-reports"] });
+      setIsImportModalOpen(false);
+      setSelectedTaskIdsToImport([]);
+      toast({
+        title: t("common.success"),
+        description: `Đã kế thừa thành công ${data?.length || 0} nhiệm vụ từ Quý ${prevQuarterNum} sang Quý ${report?.quarter || 3}!`,
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: t("common.error"),
+        description: `Không thể sao chép nhiệm vụ: ${err.message}`,
+        variant: "destructive",
+      });
+    },
+  });
+
   if (isLoading)
     return (
       <div className="h-64 flex items-center justify-center animate-pulse">
@@ -639,7 +728,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
           </Card>
           {/* KPI và Nhiệm vụ WBS Section */}
           <div className="space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-250 dark:border-slate-800 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-250 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 font-heading">
                   <LayoutList className="h-5 w-5 text-accent" />
@@ -650,6 +739,34 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                   (WBS) tương ứng.
                 </p>
               </div>
+
+              {prevQuarterNum >= 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const prevTasks = previousReportData?.tasks || [];
+                    // Mặc định chọn các task chưa hoàn thành (progress < 100% hoặc status != COMPLETED)
+                    const incompleteIds = prevTasks
+                      .filter(
+                        (t: any) =>
+                          t.status !== "COMPLETED" || (t.progress || 0) < 100,
+                      )
+                      .map((t: any) => t.id);
+                    setSelectedTaskIdsToImport(
+                      incompleteIds.length > 0
+                        ? incompleteIds
+                        : prevTasks.map((t: any) => t.id),
+                    );
+                    setIsImportModalOpen(true);
+                  }}
+                  className="h-8 text-xs font-semibold gap-1.5 border-dashed border-accent/60 text-accent hover:bg-accent/10 shrink-0 font-sans"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Kế thừa nhiệm vụ từ Quý {prevQuarterNum}
+                </Button>
+              )}
             </div>
 
             <div className="space-y-8">
@@ -1724,6 +1841,145 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
           </Card>
         </div>
       </div>
+
+      {/* Modal kế thừa nhiệm vụ từ Quý trước */}
+      <Dialog open={isImportModalOpen} onOpenChange={setIsImportModalOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-6">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold font-heading flex items-center gap-2 text-primary">
+              <Copy className="h-5 w-5 text-accent" />
+              Kế thừa công việc / Action Plan từ Quý {prevQuarterNum} sang Quý {report?.quarter || 3}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Chọn các đầu việc từ Quý {prevQuarterNum} cần tiếp tục theo dõi, hoàn thiện hoặc chuyển tiếp sang Quý {report?.quarter || 3}.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex-1 overflow-y-auto space-y-3 py-2 pr-1">
+            {!previousReportData?.tasks || previousReportData.tasks.length === 0 ? (
+              <div className="py-8 text-center text-xs text-muted-foreground italic">
+                Chưa có nhiệm vụ nào được ghi nhận ở Quý {prevQuarterNum}.
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between text-xs pb-2 border-b border-border/80 text-muted-foreground">
+                  <span>
+                    Tổng cộng: <b>{previousReportData.tasks.length}</b> nhiệm vụ ở Quý {prevQuarterNum} (Đã chọn: <b>{selectedTaskIdsToImport.length}</b>)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 text-[11px] px-2"
+                      onClick={() =>
+                        setSelectedTaskIdsToImport(
+                          previousReportData.tasks.map((t: any) => t.id),
+                        )
+                      }
+                    >
+                      Chọn tất cả
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 text-[11px] px-2 text-muted-foreground"
+                      onClick={() => setSelectedTaskIdsToImport([])}
+                    >
+                      Bỏ chọn
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="divide-y divide-border/60 border rounded-lg bg-surface/50 max-h-[45vh] overflow-y-auto">
+                  {previousReportData.tasks.map((t: any) => {
+                    const isSelected = selectedTaskIdsToImport.includes(t.id);
+                    return (
+                      <div
+                        key={t.id}
+                        onClick={() => {
+                          setSelectedTaskIdsToImport((prev) =>
+                            isSelected
+                              ? prev.filter((id) => id !== t.id)
+                              : [...prev, t.id],
+                          );
+                        }}
+                        className={`p-3 text-xs flex items-start gap-3 cursor-pointer transition-colors ${
+                          isSelected
+                            ? "bg-accent/5 dark:bg-accent/10"
+                            : "hover:bg-slate-50 dark:hover:bg-slate-900/40"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => {}}
+                          className="mt-0.5 rounded border-slate-300 text-accent focus:ring-accent h-4 w-4 shrink-0 pointer-events-none"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-primary">{t.title}</span>
+                            <Badge
+                              variant="outline"
+                              className={`text-[10px] px-1.5 py-0 ${
+                                t.status === "COMPLETED"
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  : t.status === "IN_PROGRESS"
+                                    ? "bg-amber-50 text-amber-700 border-amber-200"
+                                    : "bg-slate-50 text-slate-600 border-slate-200"
+                              }`}
+                            >
+                              {t.status} • {t.progress || 0}%
+                            </Badge>
+                          </div>
+                          {t.description && (
+                            <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+                              {t.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+
+          <DialogFooter className="pt-3 border-t border-border flex items-center justify-between sm:justify-between">
+            <span className="text-[11px] text-muted-foreground italic">
+              * Nhiệm vụ khi sao chép sang sẽ được đặt kỳ thực hiện là Quý {report?.quarter || 3}.
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsImportModalOpen(false)}
+                className="h-8 text-xs"
+              >
+                Hủy
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={
+                  selectedTaskIdsToImport.length === 0 ||
+                  importTasksMutation.isPending
+                }
+                onClick={() =>
+                  importTasksMutation.mutate(selectedTaskIdsToImport)
+                }
+                className="h-8 text-xs gradient-navy text-white-force font-semibold gap-1.5"
+              >
+                <ArrowRight className="h-3.5 w-3.5" />
+                Sao chép {selectedTaskIdsToImport.length} việc vào Quý {report?.quarter || 3}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
