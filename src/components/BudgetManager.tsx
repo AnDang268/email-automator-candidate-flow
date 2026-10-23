@@ -84,6 +84,7 @@ export interface BudgetTransaction {
   type: "PR" | "ASSET" | "RESOURCE" | "MAINTENANCE" | "CONTRACT";
   requester_name?: string;
   quantity?: number;
+  unit_price?: number;
 }
 
 type TabType = "overview" | "edit" | "reports" | "print" | "compare";
@@ -200,6 +201,10 @@ export function BudgetManager() {
   const [groupSearch, setGroupSearch] = useState("");
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupParentId, setNewGroupParentId] = useState<string | null>(null);
+  const [editingGroup, setEditingGroup] = useState<AppCategory | null>(null);
+  const [editGroupName, setEditGroupName] = useState("");
+  const [editGroupParentId, setEditGroupParentId] = useState<string | null>(null);
+  const [viewingLinkedItem, setViewingLinkedItem] = useState<BudgetItem | null>(null);
   const [editingGroupName, setEditingGroupName] = useState<string | null>(null);
   const [editingCell, setEditingCell] = useState<{
     id: string;
@@ -348,7 +353,7 @@ export function BudgetManager() {
           supabase
             .from("assets")
             .select(
-              "id, asset_name, purchase_price, quantity, created_at, purchase_date, budget_item_id",
+              "id, asset_code, asset_name, purchase_price, quantity, created_at, purchase_date, budget_item_id",
             )
             .in("budget_item_id", itemIds),
           supabase
@@ -360,7 +365,7 @@ export function BudgetManager() {
           supabase
             .from("asset_maintenance_logs")
             .select(
-              "id, maintenance_type, cost, maintenance_date, budget_item_id, assets(asset_name)",
+              "id, maintenance_type, cost, maintenance_date, budget_item_id, assets(asset_name, asset_code)",
             )
             .in("budget_item_id", itemIds),
           supabase
@@ -384,37 +389,48 @@ export function BudgetManager() {
           })),
           ...(assetRes.data || []).map((a) => ({
             id: a.id,
-            title: `[Hardware] ${a.asset_name}`,
+            title: `[Hardware] ${a.asset_name}${a.asset_code ? ` (${a.asset_code})` : ""}`,
             amount: (a.purchase_price || 0) * (a.quantity || 1),
+            unit_price: a.purchase_price || 0,
             status: "COMPLETED",
             created_at: a.purchase_date || a.created_at,
             budget_item_id: a.budget_item_id,
             type: "ASSET" as const,
-            quantity: a.quantity,
+            quantity: a.quantity || 1,
           })),
           ...(resRes.data || []).map((r) => ({
             id: r.id,
             title: `[Resource] ${r.resource_name}`,
             amount: (r.purchase_price || 0) * (r.quantity || 1),
+            unit_price: r.purchase_price || 0,
             status: "COMPLETED",
             created_at: (r as any).allocated_date || r.created_at,
             budget_item_id: r.budget_item_id,
             type: "RESOURCE" as const,
-            quantity: r.quantity,
+            quantity: r.quantity || 1,
           })),
-          ...(maintRes.data || []).map((m) => ({
-            id: m.id,
-            title: `[Maintenance] ${m.maintenance_type}: ${(m as any).assets?.asset_name || "Thiết bị"}`,
-            amount: m.cost || 0,
-            status: "COMPLETED",
-            created_at: m.maintenance_date,
-            budget_item_id: m.budget_item_id,
-            type: "MAINTENANCE" as const,
-          })),
+          ...(maintRes.data || []).map((m) => {
+            const assetInfo = (m as any).assets;
+            const assetName = assetInfo?.asset_name || "Thiết bị";
+            const assetCode = assetInfo?.asset_code ? ` (${assetInfo.asset_code})` : "";
+            return {
+              id: m.id,
+              title: `[Bảo trì] ${m.maintenance_type}: ${assetName}${assetCode}`,
+              amount: m.cost || 0,
+              unit_price: m.cost || 0,
+              quantity: 1,
+              status: "COMPLETED",
+              created_at: m.maintenance_date,
+              budget_item_id: m.budget_item_id,
+              type: "MAINTENANCE" as const,
+            };
+          }),
           ...(contractRes.data || []).map((c) => ({
             id: c.id,
             title: `[Hợp đồng] ${c.contract_title} (${c.contract_number})`,
             amount: c.contract_value || 0,
+            unit_price: c.contract_value || 0,
+            quantity: 1,
             status: c.status === "ACTIVE" || c.status === "COMPLETED" ? "COMPLETED" : "PENDING",
             created_at: c.start_date || c.created_at,
             budget_item_id: c.budget_item_id,
@@ -462,6 +478,11 @@ export function BudgetManager() {
   const isEditingItemLinked = Boolean(
     editingItem && (linkedItemsCountMap[editingItem.id]?.count || 0) > 0,
   );
+
+  const viewingLinkedTransactions = useMemo(() => {
+    if (!viewingLinkedItem) return [];
+    return transactions.filter((t) => t.budget_item_id === viewingLinkedItem.id);
+  }, [viewingLinkedItem, transactions]);
 
   const openAddDialog = () => {
     setEditingItem(null);
@@ -814,6 +835,88 @@ export function BudgetManager() {
       loadBudgetData();
       loadCategories();
       window.dispatchEvent(new CustomEvent("budget-categories-updated"));
+    } catch (err: any) {
+      toast({
+        title: t("budget.updateError"),
+        description: err.message,
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const getDescendantIds = (groupId: string): Set<string> => {
+    const descendants = new Set<string>();
+    const addChildren = (id: string) => {
+      dbGroups
+        .filter((g) => g.parent_id === id)
+        .forEach((child) => {
+          descendants.add(child.id);
+          addChildren(child.id);
+        });
+    };
+    addChildren(groupId);
+    return descendants;
+  };
+
+  const startEditGroup = (cat: AppCategory) => {
+    setEditingGroup(cat);
+    setEditGroupName(cat.name);
+    setEditGroupParentId(cat.parent_id || null);
+  };
+
+  const handleSaveGroupModal = async () => {
+    if (!editingGroup || !editGroupName.trim()) return;
+    try {
+      setSubmitting(true);
+      const oldName = editingGroup.name;
+      const newName = editGroupName.trim();
+      const parentId = editGroupParentId;
+
+      if (parentId === editingGroup.id) {
+        toast({
+          title: "Lỗi cấu trúc nhóm",
+          description: "Không thể chọn nhóm cha là chính nó.",
+          variant: "destructive",
+        });
+        return;
+      }
+      const descendantIds = getDescendantIds(editingGroup.id);
+      if (parentId && descendantIds.has(parentId)) {
+        toast({
+          title: "Lỗi cấu trúc nhóm",
+          description: "Không thể chọn nhóm con/cháu làm nhóm cha (nguy cơ lặp vòng tròn).",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const { error } = await supabase
+        .from("app_categories")
+        .update({
+          name: newName,
+          code: newName.toUpperCase().replace(/\s+/g, "_"),
+          parent_id: parentId,
+        })
+        .eq("id", editingGroup.id);
+      if (error) throw error;
+
+      if (oldName !== newName) {
+        const { error: updateItemsErr } = await supabase
+          .from("budget_items")
+          .update({ parent_category: newName })
+          .eq("parent_category", oldName);
+        if (updateItemsErr) throw updateItemsErr;
+      }
+
+      toast({
+        title: t("common.success"),
+        description: `Đã cập nhật cấu trúc nhóm "${newName}".`,
+      });
+      setEditingGroup(null);
+      loadBudgetData();
+      loadCategories();
       window.dispatchEvent(new CustomEvent("budget-categories-updated"));
     } catch (err: any) {
       toast({
@@ -2235,7 +2338,12 @@ export function BudgetManager() {
                                   {isLinked ? (
                                     <Badge
                                       variant="outline"
-                                      className="text-[9px] px-1 py-0 h-4 bg-blue-50/70 border-blue-200 text-blue-700 font-medium inline-flex items-center gap-0.5"
+                                      className="text-[9px] px-1 py-0 h-4 bg-blue-50/70 border-blue-200 text-blue-700 font-medium inline-flex items-center gap-0.5 cursor-pointer hover:bg-blue-100 hover:border-blue-400 hover:shadow-sm transition-all"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setViewingLinkedItem(item);
+                                      }}
+                                      title={`Click để xem chi tiết ${linkedInfo.count} bản ghi liên kết (${linkedInfo.types.join(", ")})`}
                                     >
                                       <Lock className="w-2.5 h-2.5" />
                                       <span>{linkedInfo.count}</span>
@@ -2256,15 +2364,28 @@ export function BudgetManager() {
                               {item.note}
                             </TableCell>
                             <TableCell className="text-center">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-7 w-7 text-slate-500 hover:text-[#1A6B3C]"
-                                onClick={() => openEditDialog(item)}
-                                title="Sửa hạng mục"
-                              >
-                                <Edit className="w-3.5 h-3.5" />
-                              </Button>
+                              <div className="flex items-center justify-center gap-1">
+                                {isLinked && (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                                    onClick={() => setViewingLinkedItem(item)}
+                                    title={`Xem chi tiết ${linkedInfo.count} nguồn liên kết`}
+                                  >
+                                    <Lock className="w-3.5 h-3.5" />
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-slate-500 hover:text-[#1A6B3C]"
+                                  onClick={() => openEditDialog(item)}
+                                  title="Sửa hạng mục"
+                                >
+                                  <Edit className="w-3.5 h-3.5" />
+                                </Button>
+                              </div>
                             </TableCell>
                           </TableRow>
                         );
@@ -2417,7 +2538,9 @@ export function BudgetManager() {
                               {isLinked ? (
                                 <Badge
                                   variant="outline"
-                                  className="text-[10px] bg-blue-50/70 border-blue-200 text-blue-700 font-medium inline-flex items-center gap-1"
+                                  className="text-[10px] bg-blue-50/70 border-blue-200 text-blue-700 font-medium inline-flex items-center gap-1 cursor-pointer hover:bg-blue-100 hover:border-blue-400 hover:shadow-sm transition-all"
+                                  onClick={() => setViewingLinkedItem(item)}
+                                  title={`Click để xem chi tiết ${linkedInfo.count} bản ghi liên kết (${linkedInfo.types.join(", ")})`}
                                 >
                                   <Lock className="w-3 h-3" />
                                   Tự động ({linkedInfo.count})
@@ -2432,7 +2555,18 @@ export function BudgetManager() {
                               )}
                             </TableCell>
                             <TableCell>
-                              <div className="flex gap-1 justify-center">
+                              <div className="flex gap-1 justify-center items-center">
+                                {isLinked && (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                                    onClick={() => setViewingLinkedItem(item)}
+                                    title={`Xem chi tiết ${linkedInfo.count} nguồn liên kết`}
+                                  >
+                                    <Lock className="w-3.5 h-3.5" />
+                                  </Button>
+                                )}
                                 <Button
                                   variant="ghost"
                                   size="icon"
@@ -2889,15 +3023,19 @@ export function BudgetManager() {
                   <SelectTrigger>
                     <SelectValue placeholder="Nhóm cha (tùy chọn)" />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Cấp cao nhất</SelectItem>
-                    {groupTree
-                      .filter((g) => g.depth < 2)
-                      .map((g: any) => (
+                  <SelectContent className="max-h-[250px]">
+                    <SelectItem value="none">
+                      <span className="font-semibold text-[#1A6B3C]">📁 Cấp cao nhất (Gốc)</span>
+                    </SelectItem>
+                    {groupTree.map((g: any) => {
+                      const indent = "\u00A0".repeat(g.depth * 3);
+                      const prefix = g.depth > 0 ? "↳ " : "";
+                      return (
                         <SelectItem key={g.id} value={g.id}>
-                          {g.name}
+                          {indent}{prefix}{g.name}
                         </SelectItem>
-                      ))}
+                      );
+                    })}
                   </SelectContent>
                 </Select>
               </div>
@@ -2923,88 +3061,70 @@ export function BudgetManager() {
                     .filter((g) =>
                       g.name.toLowerCase().includes(groupSearch.toLowerCase()),
                     )
-                    .map((cat) => (
-                      <TableRow
-                        key={cat.id}
-                        className="group hover:bg-[#1A6B3C]/5 border-zinc-100 transition-colors"
-                      >
-                        <TableCell
-                          className="py-3"
-                          style={{ paddingLeft: `${cat.depth * 28 + 24}px` }}
+                    .map((cat) => {
+                      const parentGroup = dbGroups.find((p) => p.id === cat.parent_id);
+                      return (
+                        <TableRow
+                          key={cat.id}
+                          className="group hover:bg-[#1A6B3C]/5 border-zinc-100 transition-colors"
                         >
-                          {editingGroupName === cat.id ? (
-                            <div className="flex items-center gap-2">
-                              <Input
-                                className="h-8 text-xs font-bold w-[200px] border-[#1A6B3C]"
-                                defaultValue={cat.name}
-                                autoFocus
-                                onBlur={(e) =>
-                                  handleRenameGroup(cat.name, e.target.value)
-                                }
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter")
-                                    handleRenameGroup(
-                                      cat.name,
-                                      e.currentTarget.value,
-                                    );
-                                  if (e.key === "Escape")
-                                    setEditingGroupName(null);
-                                }}
-                              />
-                              <Button
-                                size="sm"
-                                onClick={() => setEditingGroupName(null)}
-                                variant="ghost"
-                                className="h-8 w-8 p-0 text-zinc-400"
-                              >
-                                ×
-                              </Button>
-                            </div>
-                          ) : (
+                          <TableCell
+                            className="py-3"
+                            style={{ paddingLeft: `${cat.depth * 24 + 18}px` }}
+                          >
                             <div className="flex items-center gap-2">
                               <div
                                 className={cn(
                                   "w-2 h-2 rounded-full",
                                   cat.depth === 0
                                     ? "bg-[#1A6B3C]"
-                                    : "bg-zinc-200",
+                                    : cat.depth === 1
+                                    ? "bg-emerald-500"
+                                    : "bg-zinc-300",
                                 )}
                               />
                               <span
                                 className={cn(
                                   cat.depth === 0
                                     ? "font-black text-zinc-800 uppercase tracking-tighter"
-                                    : "font-bold text-zinc-500",
+                                    : "font-bold text-zinc-600",
                                   "text-xs",
                                 )}
                               >
                                 {cat.name}
                               </span>
+                              {cat.depth > 0 && parentGroup && (
+                                <span className="text-[10px] text-slate-400 font-normal">
+                                  (↳ thuộc: {parentGroup.name})
+                                </span>
+                              )}
                             </div>
-                          )}
-                        </TableCell>
-                        <TableCell className="w-32 text-right pr-6">
-                          <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setEditingGroupName(cat.id)}
-                              className="h-8 w-8 text-zinc-400 hover:text-[#1A6B3C] hover:bg-white shadow-sm"
-                            >
-                              <Edit className="w-3.5 h-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDeleteGroup(cat.name)}
-                              className="h-8 w-8 text-red-300 hover:text-red-500 hover:bg-white shadow-sm"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                          </TableCell>
+                          <TableCell className="w-32 text-right pr-6">
+                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => startEditGroup(cat)}
+                                title="Chỉnh sửa tên và cấu trúc nhóm cha"
+                                className="h-8 w-8 text-zinc-400 hover:text-[#1A6B3C] hover:bg-white shadow-sm"
+                              >
+                                <Edit className="w-3.5 h-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteGroup(cat.name)}
+                                title="Xóa nhóm"
+                                className="h-8 w-8 text-red-300 hover:text-red-500 hover:bg-white shadow-sm"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                 </TableBody>
               </Table>
             </div>
@@ -3016,6 +3136,193 @@ export function BudgetManager() {
               onClick={() => setShowGroupDialog(false)}
               disabled={submitting}
             >
+              Đóng
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Group Modal (Allows changing parent / re-parenting) */}
+      <Dialog open={Boolean(editingGroup)} onOpenChange={(open) => !open && setEditingGroup(null)}>
+        <DialogContent className="sm:max-w-[480px] font-['Be_Vietnam_Pro'] p-6 rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-800">
+              <Layers className="w-5 h-5 text-[#1A6B3C]" />
+              Chỉnh sửa Cấu trúc Nhóm
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-700">Tên nhóm *</Label>
+              <Input
+                value={editGroupName}
+                onChange={(e) => setEditGroupName(e.target.value)}
+                placeholder="Nhập tên nhóm..."
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-700">Nhóm cha trực thuộc</Label>
+              <Select
+                value={editGroupParentId || "none"}
+                onValueChange={(val) => setEditGroupParentId(val === "none" ? null : val)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Chọn nhóm cha..." />
+                </SelectTrigger>
+                <SelectContent className="max-h-[250px]">
+                  <SelectItem value="none">
+                    <span className="font-bold text-[#1A6B3C]">📁 Cấp cao nhất (Gốc - Root)</span>
+                  </SelectItem>
+                  {groupTree
+                    .filter((g: any) => {
+                      if (!editingGroup) return true;
+                      if (g.id === editingGroup.id) return false;
+                      const descendantIds = getDescendantIds(editingGroup.id);
+                      return !descendantIds.has(g.id);
+                    })
+                    .map((g: any) => {
+                      const indent = "\u00A0".repeat(g.depth * 3);
+                      const prefix = g.depth > 0 ? "↳ " : "";
+                      return (
+                        <SelectItem key={g.id} value={g.id}>
+                          {indent}{prefix}{g.name}
+                        </SelectItem>
+                      );
+                    })}
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-slate-500">
+                Cho phép di chuyển nhóm này làm cây con của một nhóm khác hoặc đưa lên cấp cao nhất.
+              </p>
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditingGroup(null)}
+              disabled={submitting}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              className="bg-[#1A6B3C] hover:bg-[#155730] text-white"
+              onClick={handleSaveGroupModal}
+              disabled={submitting || !editGroupName.trim()}
+            >
+              Lưu thay đổi
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Linked Cost Source Transactions Dialog */}
+      <Dialog open={Boolean(viewingLinkedItem)} onOpenChange={(open) => !open && setViewingLinkedItem(null)}>
+        <DialogContent className="sm:max-w-[750px] font-['Be_Vietnam_Pro'] p-0 overflow-hidden rounded-2xl border-none shadow-2xl">
+          <DialogHeader className="px-6 py-4 bg-slate-50 border-b">
+            <div className="flex items-center justify-between w-full pr-6">
+              <div>
+                <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-800">
+                  <Lock className="w-4 h-4 text-blue-600" />
+                  Nguồn Chi phí Thực tế Liên kết Tự động
+                </DialogTitle>
+                <p className="text-xs text-slate-500 mt-1">
+                  Hạng mục: <span className="font-bold text-slate-800">{viewingLinkedItem?.name}</span>
+                  {viewingLinkedItem?.parent_category && (
+                    <> • Nhóm: <span className="font-semibold text-[#1A6B3C]">{viewingLinkedItem?.parent_category}</span></>
+                  )}
+                </p>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Tổng thực chi</span>
+                <span className="text-base font-bold font-mono text-[#1A6B3C]">
+                  {formatCurrency(viewingLinkedItem?.actual_spent || 0)}
+                </span>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <div className="p-6 max-h-[460px] overflow-y-auto custom-scrollbar">
+            {viewingLinkedTransactions.length === 0 ? (
+              <div className="text-center py-12 text-slate-400 text-sm">
+                Không tìm thấy bản ghi liên kết chi tiết nào.
+              </div>
+            ) : (
+              <div className="border rounded-xl overflow-hidden shadow-sm bg-white">
+                <Table>
+                  <TableHeader className="bg-slate-50/90">
+                    <TableRow>
+                      <TableHead className="w-12 text-center text-xs font-semibold">STT</TableHead>
+                      <TableHead className="w-40 text-xs font-semibold">Nguồn phát sinh</TableHead>
+                      <TableHead className="text-xs font-semibold">Tên thiết bị / Hạng mục</TableHead>
+                      <TableHead className="text-center text-xs font-semibold w-16">SL</TableHead>
+                      <TableHead className="text-right text-xs font-semibold w-28">Đơn giá</TableHead>
+                      <TableHead className="text-right text-xs font-semibold w-32">Thành tiền</TableHead>
+                      <TableHead className="text-center text-xs font-semibold w-28">Ngày phát sinh</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {viewingLinkedTransactions.map((tx, idx) => (
+                      <TableRow key={tx.id} className="hover:bg-slate-50/60 transition-colors">
+                        <TableCell className="text-center text-xs text-slate-500 font-medium">
+                          {idx + 1}
+                        </TableCell>
+                        <TableCell>
+                          {tx.type === "ASSET" && (
+                            <Badge variant="outline" className="text-[10px] bg-blue-50 text-blue-700 border-blue-200">
+                              💻 Phần cứng (Asset)
+                            </Badge>
+                          )}
+                          {tx.type === "RESOURCE" && (
+                            <Badge variant="outline" className="text-[10px] bg-purple-50 text-purple-700 border-purple-200">
+                              🔑 Tài nguyên License
+                            </Badge>
+                          )}
+                          {tx.type === "MAINTENANCE" && (
+                            <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200">
+                              🔧 Bảo trì, sửa chữa
+                            </Badge>
+                          )}
+                          {tx.type === "CONTRACT" && (
+                            <Badge variant="outline" className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200">
+                              📑 Hợp đồng
+                            </Badge>
+                          )}
+                          {tx.type === "PR" && (
+                            <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200">
+                              🛒 Yêu cầu mua sắm (PR)
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="font-medium text-xs text-slate-800">
+                          <div>{tx.title}</div>
+                          {tx.requester_name && (
+                            <div className="text-[10px] text-slate-400">Yêu cầu bởi: {tx.requester_name}</div>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-center text-xs font-mono">
+                          {tx.quantity || 1}
+                        </TableCell>
+                        <TableCell className="text-right text-xs font-mono text-slate-600">
+                          {formatCurrency(tx.unit_price || tx.amount || 0)}
+                        </TableCell>
+                        <TableCell className="text-right text-xs font-mono font-bold text-[#1A6B3C]">
+                          {formatCurrency(tx.amount || 0)}
+                        </TableCell>
+                        <TableCell className="text-center text-[11px] text-slate-500 font-mono">
+                          {tx.created_at ? new Date(tx.created_at).toLocaleDateString("vi-VN") : "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="px-6 py-3 bg-slate-50 border-t">
+            <Button variant="outline" onClick={() => setViewingLinkedItem(null)}>
               Đóng
             </Button>
           </DialogFooter>
@@ -3050,13 +3357,17 @@ export function BudgetManager() {
                   <SelectTrigger>
                     <SelectValue placeholder="Chọn nhóm" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="max-h-[250px]">
                     <SelectItem value="none">Không có</SelectItem>
-                    {groupTree.map((g: any) => (
-                      <SelectItem key={g.id} value={g.name}>
-                        {g.name}
-                      </SelectItem>
-                    ))}
+                    {groupTree.map((g: any) => {
+                      const indent = "\u00A0".repeat(g.depth * 3);
+                      const prefix = g.depth > 0 ? "↳ " : "";
+                      return (
+                        <SelectItem key={g.id} value={g.name}>
+                          {indent}{prefix}{g.name}
+                        </SelectItem>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
               </div>
