@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { FALLBACK_KPI_DEFINITIONS, MOCK_TASKS } from "./kpiConstants";
+import { fetchDynamicBudgetData } from "./budgetHelper";
 import {
   Dialog,
   DialogTrigger,
@@ -257,7 +258,7 @@ export const ActionPlanDashboard = ({
     },
   });
 
-  // 2. QUERY: Fetch budget items & calculate spend dynamically
+  // 2. QUERY: Fetch budget items & calculate spend dynamically (5 nguồn chi phí, lọc theo kỳ)
   const { data: budgetData } = useQuery({
     queryKey: [
       "bod-dashboard-budget-summary-action",
@@ -265,90 +266,7 @@ export const ActionPlanDashboard = ({
       selectedPeriod,
     ],
     refetchOnWindowFocus: false,
-    queryFn: async () => {
-      const { data: configRecord } = await supabase
-        .from("app_config")
-        .select("value")
-        .eq("key", "bsc.budget.override")
-        .maybeSingle();
-
-      let overridePlan = null;
-      let overrideSpent = null;
-      if (configRecord && configRecord.value) {
-        const val =
-          typeof configRecord.value === "string"
-            ? JSON.parse(configRecord.value)
-            : configRecord.value;
-        if (val && val[selectedYear]) {
-          const yearVal = val[selectedYear];
-          if (yearVal[selectedPeriod]) {
-            overridePlan = yearVal[selectedPeriod].planned;
-            overrideSpent = yearVal[selectedPeriod].spent;
-          } else if (
-            yearVal.planned !== undefined &&
-            yearVal.spent !== undefined
-          ) {
-            if (selectedPeriod === "YEAR" || selectedPeriod === "ALL") {
-              overridePlan = yearVal.planned;
-              overrideSpent = yearVal.spent;
-            }
-          }
-        }
-      }
-
-      const { data: items } = await supabase
-        .from("budget_items")
-        .select("*")
-        .eq("year", parseInt(selectedYear));
-
-      let dbPlanned = 0;
-      let dbSpent = 0;
-
-      if (items && items.length > 0) {
-        const itemIds = items.map((i) => i.id);
-        const [prRes, assetRes, resRes, maintRes] = await Promise.all([
-          supabase
-            .from("purchase_requests")
-            .select("total_estimated_cost, status, budget_item_id")
-            .in("budget_item_id", itemIds),
-          supabase
-            .from("assets")
-            .select("purchase_price, quantity, budget_item_id")
-            .in("budget_item_id", itemIds),
-          supabase
-            .from("user_resources")
-            .select("purchase_price, quantity, budget_item_id")
-            .in("budget_item_id", itemIds),
-          supabase
-            .from("asset_maintenance_logs")
-            .select("cost, budget_item_id")
-            .in("budget_item_id", itemIds),
-        ]);
-
-        dbPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
-        const prSpent = (prRes.data || [])
-          .filter((pr) => pr.status === "COMPLETED" || pr.status === "APPROVED")
-          .reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
-        const assetSpent = (assetRes.data || []).reduce(
-          (acc, a) => acc + (a.purchase_price || 0) * (a.quantity || 1),
-          0,
-        );
-        const resSpent = (resRes.data || []).reduce(
-          (acc, r) => acc + (r.purchase_price || 0) * (r.quantity || 1),
-          0,
-        );
-        const maintSpent = (maintRes.data || []).reduce(
-          (acc, m) => acc + (m.cost || 0),
-          0,
-        );
-        dbSpent = prSpent + assetSpent + resSpent + maintSpent;
-      }
-
-      return {
-        totalPlanned: overridePlan !== null ? overridePlan : dbPlanned,
-        actualSpent: overrideSpent !== null ? overrideSpent : dbSpent,
-      };
-    },
+    queryFn: () => fetchDynamicBudgetData(selectedYear, selectedPeriod),
   });
 
   // 3. QUERY: Fetch quarterly reports & tasks dynamically

@@ -32,6 +32,7 @@ import {
   FileText,
 } from "lucide-react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { fetchDynamicBudgetData } from "./budgetHelper";
 
 interface ReportEditorProps {
   reportId: string;
@@ -242,32 +243,13 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
           },
         ];
 
-  // Fetch budget data for IT-1 progress calculation
+  // Fetch budget data for IT-1 progress calculation (5 nguồn chi phí, lọc theo quý của báo cáo)
   const { data: budgetData } = useQuery({
-    queryKey: ["bsc-budget-summary-editor", report?.year],
+    queryKey: ["bsc-budget-summary-editor", report?.year, report?.quarter],
     enabled: !!report?.year,
     refetchOnWindowFocus: false,
-    queryFn: async () => {
-      const { data: items, error } = await supabase
-        .from("budget_items")
-        .select("*")
-        .eq("year", report.year)
-        .eq("department_id", "IT");
-
-      if (error) throw error;
-
-      const totalPlanned = (items || []).reduce(
-        (sum, item) => sum + (item.planned_amount || 0),
-        0,
-      );
-      const actualSpent = (items || []).reduce(
-        (sum, item) => sum + (item.actual_spent || 0),
-        0,
-      );
-      const overspent = Math.max(0, actualSpent - totalPlanned);
-
-      return { totalPlanned, actualSpent, overspent };
-    },
+    queryFn: () =>
+      fetchDynamicBudgetData(report.year, `Q${report.quarter || 1}`),
   });
 
   // Fetch reports of this department for other quarters

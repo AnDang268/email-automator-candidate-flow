@@ -6,6 +6,7 @@ import {
   ExportReportData,
   getExportDateStr,
 } from "@/utils/reportExportHelper";
+import { fetchDynamicBudgetData } from "./budgetHelper";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -423,199 +424,11 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     },
   });
 
-  // 3. QUERY: Fetch budget items & calculate spend dynamically
-  // 3. QUERY: Fetch budget items & calculate spend dynamically
+  // 3. QUERY: Fetch budget items & calculate spend dynamically (5 nguồn chi phí)
   const { data: budgetData } = useQuery({
     queryKey: ["bod-dashboard-budget-summary", selectedYear, selectedPeriod],
     refetchOnWindowFocus: false,
-    queryFn: async () => {
-      // Fetch manual overrides if any
-      const { data: configRecord } = await supabase
-        .from("app_config")
-        .select("value")
-        .eq("key", "bsc.budget.override")
-        .maybeSingle();
-
-      let overridePlan = null;
-      let overrideSpent = null;
-      if (configRecord && configRecord.value) {
-        const val =
-          typeof configRecord.value === "string"
-            ? JSON.parse(configRecord.value)
-            : configRecord.value;
-        if (val && val[selectedYear]) {
-          const yearVal = val[selectedYear];
-          if (yearVal[selectedPeriod]) {
-            overridePlan = yearVal[selectedPeriod].planned;
-            overrideSpent = yearVal[selectedPeriod].spent;
-          } else if (
-            yearVal.planned !== undefined &&
-            yearVal.spent !== undefined
-          ) {
-            if (selectedPeriod === "YEAR" || selectedPeriod === "ALL") {
-              overridePlan = yearVal.planned;
-              overrideSpent = yearVal.spent;
-            }
-          }
-        }
-      }
-
-      const { start, end } = getQuarterRange(selectedPeriod);
-      const yearInt = parseInt(selectedYear);
-      const startDate = new Date(yearInt, (start - 1) * 3, 1);
-      const endDate = new Date(yearInt, end * 3, 0, 23, 59, 59, 999);
-
-      const { data: items } = await supabase
-        .from("budget_items")
-        .select("*")
-        .eq("year", yearInt);
-
-      let dbPlanned = 0;
-      let dbSpent = 0;
-      let itemsList = [] as any[];
-
-      if (items && items.length > 0) {
-        const itemIds = items.map((i) => i.id);
-        const [prRes, assetRes, resRes, maintRes] = await Promise.all([
-          supabase
-            .from("purchase_requests")
-            .select(
-              "total_estimated_cost, status, budget_item_id, created_at, updated_at",
-            )
-            .in("budget_item_id", itemIds),
-          supabase
-            .from("assets")
-            .select("purchase_price, quantity, budget_item_id, created_at")
-            .in("budget_item_id", itemIds),
-          supabase
-            .from("user_resources")
-            .select("purchase_price, quantity, budget_item_id, created_at")
-            .in("budget_item_id", itemIds),
-          supabase
-            .from("asset_maintenance_logs")
-            .select("cost, budget_item_id, created_at")
-            .in("budget_item_id", itemIds),
-        ]);
-
-        dbPlanned = items.reduce((acc, i) => acc + (i.planned_amount || 0), 0);
-
-        const prSpent = (prRes.data || [])
-          .filter((pr) => {
-            if (pr.status !== "COMPLETED" && pr.status !== "APPROVED")
-              return false;
-            const d = new Date(pr.created_at || pr.updated_at);
-            return d >= startDate && d <= endDate;
-          })
-          .reduce((acc, pr) => acc + (pr.total_estimated_cost || 0), 0);
-
-        const assetSpent = (assetRes.data || [])
-          .filter((a) => {
-            const d = new Date(a.created_at);
-            return d >= startDate && d <= endDate;
-          })
-          .reduce(
-            (acc, a) => acc + (a.purchase_price || 0) * (a.quantity || 1),
-            0,
-          );
-
-        const resSpent = (resRes.data || [])
-          .filter((r) => {
-            const d = new Date(r.created_at);
-            return d >= startDate && d <= endDate;
-          })
-          .reduce(
-            (acc, r) => acc + (r.purchase_price || 0) * (r.quantity || 1),
-            0,
-          );
-
-        const maintSpent = (maintRes.data || [])
-          .filter((m) => {
-            const d = new Date(m.created_at);
-            return d >= startDate && d <= endDate;
-          })
-          .reduce((acc, m) => acc + (m.cost || 0), 0);
-
-        dbSpent = prSpent + assetSpent + resSpent + maintSpent;
-
-        itemsList = items.map((item) => {
-          const prs = (prRes.data || []).filter((pr) => {
-            if (pr.budget_item_id !== item.id) return false;
-            if (pr.status !== "COMPLETED" && pr.status !== "APPROVED")
-              return false;
-            const d = new Date(pr.created_at || pr.updated_at);
-            return d >= startDate && d <= endDate;
-          });
-          const assets = (assetRes.data || []).filter((a) => {
-            if (a.budget_item_id !== item.id) return false;
-            const d = new Date(a.created_at);
-            return d >= startDate && d <= endDate;
-          });
-          const resources = (resRes.data || []).filter((r) => {
-            if (r.budget_item_id !== item.id) return false;
-            const d = new Date(r.created_at);
-            return d >= startDate && d <= endDate;
-          });
-          const maints = (maintRes.data || []).filter((m) => {
-            if (m.budget_item_id !== item.id) return false;
-            const d = new Date(m.created_at);
-            return d >= startDate && d <= endDate;
-          });
-          const spent =
-            prs.reduce((acc, p) => acc + (p.total_estimated_cost || 0), 0) +
-            assets.reduce(
-              (acc, a) => acc + (a.purchase_price || 0) * (a.quantity || 1),
-              0,
-            ) +
-            resources.reduce(
-              (acc, r) => acc + (r.purchase_price || 0) * (r.quantity || 1),
-              0,
-            ) +
-            maints.reduce((acc, m) => acc + (m.cost || 0), 0);
-          return {
-            name: item.name,
-            planned: item.planned_amount || 0,
-            spent: spent,
-          };
-        });
-      }
-
-      let totalPlanned = dbPlanned > 0 ? dbPlanned : 683605598;
-      let actualSpent = 0;
-
-      const quarterBudgetsSpent: Record<number, number> = {
-        1: 95500000,
-        2: 114929533,
-        3: 0,
-        4: 0,
-      };
-
-      if (dbPlanned > 0) {
-        actualSpent = dbSpent;
-      } else {
-        for (let q = 1; q <= end; q++) {
-          actualSpent += quarterBudgetsSpent[q];
-        }
-      }
-
-      // Apply overrides if any
-      if (overridePlan !== null) totalPlanned = overridePlan;
-      if (overrideSpent !== null) actualSpent = overrideSpent;
-
-      return {
-        totalPlanned,
-        actualSpent,
-        items:
-          itemsList.length > 0
-            ? itemsList
-            : [
-                {
-                  name: "Chi phi IT van hanh (uoc tinh)",
-                  planned: totalPlanned,
-                  spent: actualSpent,
-                },
-              ],
-      };
-    },
+    queryFn: () => fetchDynamicBudgetData(selectedYear, selectedPeriod),
   });
 
   // Lightbox Modal state
@@ -1680,7 +1493,10 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             {
               code: "IT-1",
               label: "Kiểm soát chi phí IT",
-              note: "Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.",
+              note:
+                budgetData && budgetData.totalPlanned > 0
+                  ? `Ngân sách còn dư ${((budgetData.totalPlanned - budgetData.actualSpent) / 1000000).toFixed(1)}M — ${budgetData.actualSpent <= budgetData.totalPlanned ? "Đạt trong ngân sách kỳ" : "Cảnh báo vượt ngân sách kỳ"}.`
+                  : "Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.",
             },
             {
               code: "IT-2",

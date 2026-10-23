@@ -73,6 +73,7 @@ import { QuarterlyDashboard } from "@/components/bod-report/QuarterlyDashboard";
 import { ManagerReportView } from "@/components/bod-report/ManagerReportView";
 import { BscInteractiveDashboard } from "@/components/bod-report/BscInteractiveDashboard";
 import { ActionPlanDashboard } from "@/components/bod-report/ActionPlanDashboard";
+import { fetchDynamicBudgetData } from "@/components/bod-report/budgetHelper";
 import {
   exportMergedToPdf,
   getExportDateStr,
@@ -716,11 +717,16 @@ export default function BODReport() {
       const periodActionData =
         actionNotesVal?.[selectedYear]?.[selectedPeriod] || {};
 
-      // 3. Fetch budget data
-      const { data: budgetItems } = await supabase
-        .from("budget_items")
-        .select("*")
-        .eq("year", parseInt(selectedYear));
+      // 3. Fetch dynamic budget data (5 nguồn chi phí, lọc theo kỳ và ghi đè)
+      const dynamicBudget = await fetchDynamicBudgetData(
+        selectedYear,
+        selectedPeriod,
+      );
+      const totalPlanned = dynamicBudget.totalPlanned;
+      const actualSpent = dynamicBudget.actualSpent;
+      const overspent = dynamicBudget.overspent;
+      const overspentRate = totalPlanned > 0 ? overspent / totalPlanned : 0;
+      const isBudgetOk = overspentRate <= 0.05;
 
       // 4. Fetch quarterly reports and tasks
       const { data: reports } = await supabase
@@ -733,45 +739,6 @@ export default function BODReport() {
         )
         .eq("department_id", "IT")
         .eq("year", parseInt(selectedYear));
-
-      // Calculate ranges
-      const { start, end } = getQuarterRangeLocal(selectedPeriod);
-
-      // Calculate budget
-      const quarterBudgets: Record<number, { planned: number; spent: number }> =
-        {
-          1: { planned: 150000000, spent: 95500000 },
-          2: { planned: 150000000, spent: 115800000 },
-          3: { planned: 183600000, spent: 0 },
-          4: { planned: 200000000, spent: 0 },
-        };
-
-      let totalPlanned = 0;
-      let actualSpent = 0;
-      for (let q = start; q <= end; q++) {
-        totalPlanned += quarterBudgets[q].planned;
-        actualSpent += quarterBudgets[q].spent;
-      }
-
-      const dbPlanned = budgetItems
-        ? budgetItems.reduce((acc, i) => acc + (i.planned_amount || 0), 0)
-        : 0;
-      if (start === 1 && end === 4 && dbPlanned > 0) {
-        totalPlanned = dbPlanned;
-      }
-
-      // Check overrides
-      if (budgetOverride && budgetOverride[selectedYear]) {
-        const yearVal = budgetOverride[selectedYear];
-        if (yearVal[selectedPeriod]) {
-          totalPlanned = yearVal[selectedPeriod].planned ?? totalPlanned;
-          actualSpent = yearVal[selectedPeriod].spent ?? actualSpent;
-        }
-      }
-
-      const overspent = Math.max(0, actualSpent - totalPlanned);
-      const overspentRate = totalPlanned > 0 ? overspent / totalPlanned : 0;
-      const isBudgetOk = overspentRate <= 0.05;
 
       // Map WBS tasks
       const dbTasks: any[] = [];
