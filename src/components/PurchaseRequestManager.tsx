@@ -103,6 +103,14 @@ export function PurchaseRequestManager() {
   useEffect(() => {
     loadUserAndRequests();
     loadBudgetItems();
+
+    const handleBudgetUpdate = () => {
+      loadBudgetItems();
+    };
+    window.addEventListener("budget-categories-updated", handleBudgetUpdate);
+    return () => {
+      window.removeEventListener("budget-categories-updated", handleBudgetUpdate);
+    };
   }, []);
 
   const loadBudgetItems = async () => {
@@ -111,7 +119,7 @@ export function PurchaseRequestManager() {
         .from("budget_items")
         .select("*")
         .eq("year", new Date().getFullYear())
-        .eq("status", "APPROVED");
+        .order("name", { ascending: true });
       if (error) throw error;
       setBudgetItems(data || []);
     } catch (err) {

@@ -251,7 +251,6 @@ export const ContractsManager = () => {
         const { data: budgetData } = await supabase
           .from("budget_items")
           .select("id, name, year, category, planned_amount")
-          .eq("status", "APPROVED")
           .order("year", { ascending: false })
           .order("name", { ascending: true });
         
@@ -442,6 +441,14 @@ export const ContractsManager = () => {
     };
 
     initializeData();
+
+    const handleBudgetUpdate = () => {
+      loadConfigurations();
+    };
+    window.addEventListener("budget-categories-updated", handleBudgetUpdate);
+    return () => {
+      window.removeEventListener("budget-categories-updated", handleBudgetUpdate);
+    };
   }, [loadConfigurations, loadContracts]);
 
   // Reset pagination and selection when filters change

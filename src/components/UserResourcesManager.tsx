@@ -1022,7 +1022,6 @@ export const UserResourcesManager = () => {
         .from("budget_items")
         .select("id, name, category, year")
         .eq("year", currentYear)
-        .eq("status", "APPROVED")
         .order("category");
 
       // Filter only available assets (consistency with AssetAssignmentWizard and BasicAssetsManager)
@@ -1083,6 +1082,14 @@ export const UserResourcesManager = () => {
   useEffect(() => {
     loadResources();
     loadDropdownOptions();
+
+    const handleBudgetUpdate = () => {
+      loadDropdownOptions();
+    };
+    window.addEventListener("budget-categories-updated", handleBudgetUpdate);
+    return () => {
+      window.removeEventListener("budget-categories-updated", handleBudgetUpdate);
+    };
   }, [loadResources, loadDropdownOptions]);
 
   // Reset pagination and selection when filters change

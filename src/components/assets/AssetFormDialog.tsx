@@ -854,11 +854,11 @@ export const AssetFormDialog = ({
                         </SelectItem>
                         {budgetItems.map((item) => (
                           <SelectItem key={item.id} value={item.id}>
-                            <div className="flex flex-col">
-                              <span className="font-medium">{item.name}</span>
+                            <div className="flex flex-col text-left">
+                              <span className="font-medium text-slate-800">{item.name}</span>
                               <span className="text-[10px] text-muted-foreground">
-                                {item.code} | {item.year} |{" "}
-                                {Number(item.amount).toLocaleString()} VNĐ
+                                {item.parent_category || item.category || "Ngân sách"} | Năm {item.year} |{" "}
+                                {Number(item.planned_amount || item.amount || 0).toLocaleString("vi-VN")} đ
                               </span>
                             </div>
                           </SelectItem>

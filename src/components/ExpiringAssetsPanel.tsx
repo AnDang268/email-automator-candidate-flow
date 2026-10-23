@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 import {
   Bell,
   AlertTriangle,
@@ -79,6 +80,7 @@ const parseExpiryDate = (name: string, note: string) => {
 
 export function ExpiringAssetsPanel() {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [expiringAssets, setExpiringAssets] = useState<ExpiringItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
@@ -105,6 +107,65 @@ export function ExpiringAssetsPanel() {
 
   const handleResetDismissed = () => {
     setDismissedIds([]);
+  };
+
+  const handleQuickRenew = async (item: ExpiringItem) => {
+    try {
+      const today = new Date();
+      const currentExpiry = new Date(item.end_date);
+      const baseDate = currentExpiry > today ? currentExpiry : today;
+      const newDate = new Date(baseDate);
+      newDate.setFullYear(newDate.getFullYear() + 1);
+      const newDateStr = newDate.toISOString().split("T")[0];
+
+      if (item.type.includes("Ngân sách")) {
+        const { error } = await supabase
+          .from("budget_items")
+          .update({
+            note: (item.name ? `[ĐÃ GIA HẠN ${newDate.getFullYear()}] ` : "") + (item.provider || ""),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", item.id);
+        if (error) throw error;
+      } else if (item.type.includes("Tài sản")) {
+        const isSubscription = item.type.includes("Thuê bao");
+        const updateField = isSubscription
+          ? { subscription_renew_date: newDateStr }
+          : { warranty_end_date: newDateStr };
+        const { error } = await supabase
+          .from("assets")
+          .update(updateField)
+          .eq("id", item.id);
+        if (error) throw error;
+      } else if (item.type.includes("Hợp đồng")) {
+        const { error } = await supabase
+          .from("contracts")
+          .update({ end_date: newDateStr })
+          .eq("id", item.id);
+        if (error) throw error;
+      } else if (item.type.includes("Tài nguyên")) {
+        const { error } = await supabase
+          .from("user_resources")
+          .update({ expiry_date: newDateStr })
+          .eq("id", item.id);
+        if (error) throw error;
+      }
+
+      toast({
+        title: "Đã gia hạn thành công!",
+        description: `Đã cập nhật gia hạn cho "${item.name}" đến ngày ${newDate.toLocaleDateString("vi-VN")}.`,
+      });
+
+      handleDismiss(item.id);
+      await fetchExpiring();
+    } catch (err: any) {
+      console.error("Failed to renew item:", err);
+      toast({
+        title: "Lỗi cập nhật gia hạn",
+        description: err.message,
+        variant: "destructive",
+      });
+    }
   };
 
   const fetchExpiring = async () => {
@@ -214,9 +275,9 @@ export function ExpiringAssetsPanel() {
             purchase_requests(id),
             assets(id),
             user_resources(id),
-            asset_maintenance_logs(id)
+            asset_maintenance_logs(id),
+            contracts(id)
           `)
-          .eq("status", "APPROVED")
           .eq("year", today.getFullYear());
 
         if (!budgetErr && budgetItems) {
@@ -230,7 +291,16 @@ export function ExpiringAssetsPanel() {
               const hasLinkedAsset = Array.isArray(item.assets) && item.assets.length > 0;
               const hasLinkedResource = Array.isArray(item.user_resources) && item.user_resources.length > 0;
               const hasLinkedMaint = Array.isArray(item.asset_maintenance_logs) && item.asset_maintenance_logs.length > 0;
-              const isExecuted = (item.actual_spent || 0) > 0 || hasLinkedPR || hasLinkedAsset || hasLinkedResource || hasLinkedMaint;
+              const hasLinkedContract = Array.isArray(item.contracts) && item.contracts.length > 0;
+              const isExecuted =
+                (item.actual_spent || 0) > 0 ||
+                hasLinkedPR ||
+                hasLinkedAsset ||
+                hasLinkedResource ||
+                hasLinkedMaint ||
+                hasLinkedContract ||
+                (item.note || "").toLowerCase().includes("[đã gia hạn]") ||
+                (item.note || "").toLowerCase().includes("đã gia hạn");
 
               if (isExecuted) return null;
 
@@ -460,29 +530,42 @@ export function ExpiringAssetsPanel() {
                           </div>
                         </div>
 
-                        <div className="mt-4 pt-3 border-t border-slate-50 flex justify-between items-center">
+                        <div className="mt-4 pt-3 border-t border-slate-50 flex flex-wrap justify-between items-center gap-2">
                           <Button
                             variant="ghost"
                             size="sm"
                             className="text-xs text-slate-400 hover:text-slate-600 font-medium h-8 px-2 flex items-center gap-1 hover:bg-slate-50"
                             onClick={() => handleDismiss(item.id)}
+                            title="Tạm ẩn cảnh báo này"
                           >
                             <Check className="w-3.5 h-3.5" />
                             Ẩn thông báo
                           </Button>
 
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-xs text-primary hover:text-primary/95 font-semibold h-8 px-2 flex items-center gap-1 hover:bg-slate-50"
-                            onClick={() => {
-                              setIsOpen(false);
-                              navigate(item.path);
-                            }}
-                          >
-                            Gia hạn ngay
-                            <ChevronRight className="w-3.5 h-3.5" />
-                          </Button>
+                          <div className="flex items-center gap-1.5 ml-auto">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-xs text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 font-semibold h-8 px-2.5 flex items-center gap-1 shadow-none"
+                              onClick={() => handleQuickRenew(item)}
+                              title="Cập nhật gia hạn thêm 1 năm và bỏ cảnh báo"
+                            >
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              Đã gia hạn (+1 năm)
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-xs text-primary hover:text-primary/95 font-semibold h-8 px-2 flex items-center gap-1 hover:bg-slate-50"
+                              onClick={() => {
+                                setIsOpen(false);
+                                navigate(item.path);
+                              }}
+                            >
+                              Chi tiết
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     );

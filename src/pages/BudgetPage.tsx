@@ -119,15 +119,15 @@ const BudgetPage = () => {
 
       <div
         className={cn(
-          "page-body flex-1 flex flex-col overflow-hidden",
+          "page-body flex-1 flex flex-col overflow-hidden w-full",
           activeTab === "budget" ? "p-6 overflow-y-auto" : "p-0",
         )}
       >
         <div
           className={cn(
-            "animate-in fade-in duration-300 flex flex-col",
+            "animate-in fade-in duration-300 flex flex-col w-full flex-1",
             activeTab === "budget"
-              ? "container mx-auto"
+              ? "w-full"
               : "flex-1 h-full w-full",
           )}
         >

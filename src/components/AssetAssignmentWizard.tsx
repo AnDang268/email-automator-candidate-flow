@@ -155,6 +155,8 @@ interface Asset {
   quantity?: number; // ✅ Added for unit tracking
   created_at?: string;
   employee_id?: string | null;
+  budget_item_id?: string | null;
+  budget_items?: { name: string; year: number; planned_amount: number } | null;
 }
 
 export function AssetAssignmentWizard({
@@ -266,7 +268,7 @@ export function AssetAssignmentWizard({
       const { data, error } = await supabase
         .from("assets")
         .select(
-          "id, asset_code, label_asset_code, asset_name, category, status, employee_id, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, notes, seat_count, quantity, quantity_allocated, created_at",
+          "id, asset_code, label_asset_code, asset_name, category, status, employee_id, software_license_id, licensing_type, vendor_name, subscription_renew_date, condition, notes, seat_count, quantity, quantity_allocated, created_at, budget_item_id, budget_items(name, year, planned_amount)",
         )
         // Remove strict positive status filter, instead exclude definitively unavailable items
         .not("status", "in", "(RETIRED,DISPOSED,DAMAGED,LOST,MAINTENANCE)")
@@ -340,6 +342,18 @@ export function AssetAssignmentWizard({
     if (step === 2) {
       loadAssets();
     }
+  }, [step]);
+
+  useEffect(() => {
+    const handleBudgetUpdate = () => {
+      if (step === 2) {
+        loadAssets();
+      }
+    };
+    window.addEventListener("budget-categories-updated", handleBudgetUpdate);
+    return () => {
+      window.removeEventListener("budget-categories-updated", handleBudgetUpdate);
+    };
   }, [step]);
 
   useEffect(() => {
@@ -552,6 +566,7 @@ export function AssetAssignmentWizard({
           expiry_date: asset.subscription_renew_date,
           vendor_name: asset.vendor_name,
           related_asset_id: asset.id,
+          budget_item_id: (asset as any).budget_item_id || null,
           employee_id: selectedEmployee.id,
           allocated_date: format(assignmentDate, "yyyy-MM-dd"),
           notes: note,
@@ -1099,6 +1114,15 @@ export function AssetAssignmentWizard({
                                       🏷️ {asset.label_asset_code}
                                     </Badge>
                                   )}
+                                {asset.budget_items?.name && (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[9px] px-1.5 py-0 h-4 font-bold bg-emerald-50 text-emerald-700 border-emerald-200 truncate max-w-[150px]"
+                                    title={`Khoản mục ngân sách: ${asset.budget_items.name}`}
+                                  >
+                                    💰 {asset.budget_items.name}
+                                  </Badge>
+                                )}
                                 {asset.category?.toUpperCase() ===
                                 "SOFTWARE" ? (
                                   <Badge

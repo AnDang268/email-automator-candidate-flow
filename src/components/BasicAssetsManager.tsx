@@ -464,7 +464,7 @@ export const BasicAssetsManager = () => {
     }>
   >([]);
   const [departments, setDepartments] = useState<any[]>([]); // Array of department objects
-  const [categoryOptions] = useState(defaultCategoryOptions);
+  const [categoryOptions, setCategoryOptions] = useState(defaultCategoryOptions);
   const [loading, setLoading] = useState(true);
   const [searchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
@@ -773,15 +773,53 @@ export const BasicAssetsManager = () => {
 
   const loadBudgetItems = useCallback(async () => {
     try {
-      const { data, error } = await supabase
-        .from("budget_items")
-        .select("*")
-        .eq("status", "APPROVED")
-        .order("year", { ascending: false })
-        .order("name", { ascending: true });
+      const [budgetRes, catRes] = await Promise.all([
+        supabase
+          .from("budget_items")
+          .select("*")
+          .order("year", { ascending: false })
+          .order("name", { ascending: true }),
+        supabase
+          .from("app_categories")
+          .select("id, name, code, type")
+          .order("sort_order", { ascending: true }),
+      ]);
 
-      if (error) throw error;
-      setBudgetItems(data || []);
+      if (budgetRes.data) {
+        setBudgetItems(budgetRes.data);
+      }
+
+      // Collect all dynamic budget groups and categories:
+      // 1. From app_categories
+      const fromAppCategories = (catRes.data || []).map((c) => ({
+        value: c.code || c.name,
+        label: c.name,
+        icon: c.type === "BUDGET_GROUP" ? "📁" : "📦",
+      }));
+
+      // 2. From budget_items' parent_category & category
+      const fromBudgetItems = Array.from(
+        new Set(
+          (budgetRes.data || [])
+            .map((b) => b.parent_category || b.category)
+            .filter(Boolean),
+        ),
+      ).map((catName) => ({
+        value: catName,
+        label: catName,
+        icon: "💰",
+      }));
+
+      const existingValues = new Set(defaultCategoryOptions.map((o) => o.value));
+      const newCatsMap = new Map<string, { value: string; label: string; icon: string }>();
+
+      [...fromAppCategories, ...fromBudgetItems].forEach((c) => {
+        if (!existingValues.has(c.value) && !newCatsMap.has(c.value)) {
+          newCatsMap.set(c.value, c);
+        }
+      });
+
+      setCategoryOptions([...defaultCategoryOptions, ...Array.from(newCatsMap.values())]);
     } catch (error) {
       console.error("Error loading budget items:", error);
     }
@@ -791,6 +829,32 @@ export const BasicAssetsManager = () => {
     loadAssets();
     loadEmployeesAndDepartments();
     loadBudgetItems();
+
+    const handleBudgetUpdate = () => {
+      loadBudgetItems();
+      loadAssets();
+    };
+    window.addEventListener("budget-categories-updated", handleBudgetUpdate);
+
+    // Supabase Realtime channel for automatic sync across clients & tabs
+    const channel = supabase
+      .channel("basic-assets-budget-sync")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "budget_items" },
+        () => handleBudgetUpdate(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "app_categories" },
+        () => handleBudgetUpdate(),
+      )
+      .subscribe();
+
+    return () => {
+      window.removeEventListener("budget-categories-updated", handleBudgetUpdate);
+      supabase.removeChannel(channel);
+    };
   }, [loadAssets, loadEmployeesAndDepartments, loadBudgetItems]);
 
   // Reset to page 1 when filters change

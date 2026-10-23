@@ -2240,8 +2240,8 @@ export default function ITSummaryReport({
                           </TableCell>
                           <TableCell>
                             <div className="text-[11px] text-slate-600 space-y-0.5">
-                              {row.technicalEvidence.length > 0 ? (
-                                row.technicalEvidence.map((ev, eIdx) => (
+                              {(row.technicalEvidences || (row as any).technicalEvidence || []).length > 0 ? (
+                                (row.technicalEvidences || (row as any).technicalEvidence || []).map((ev: string, eIdx: number) => (
                                   <div key={eIdx} className="text-red-600 font-medium">
                                     • {ev}
                                   </div>

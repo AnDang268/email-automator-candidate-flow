@@ -144,6 +144,14 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
       setView("list");
       setEditingLogId(null);
     }
+
+    const handleBudgetUpdate = () => {
+      if (open) loadBudgetItems();
+    };
+    window.addEventListener("budget-categories-updated", handleBudgetUpdate);
+    return () => {
+      window.removeEventListener("budget-categories-updated", handleBudgetUpdate);
+    };
   }, [open, assetId]);
 
   const loadBudgetItems = async () => {
@@ -151,7 +159,6 @@ export const AssetMaintenanceDialog: React.FC<AssetMaintenanceDialogProps> = ({
       const { data, error } = await supabase
         .from("budget_items")
         .select("*")
-        .eq("status", "APPROVED")
         .order("year", { ascending: false })
         .order("name", { ascending: true });
       if (error) throw error;
