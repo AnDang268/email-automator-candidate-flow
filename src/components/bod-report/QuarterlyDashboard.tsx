@@ -1555,12 +1555,12 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               {
                 code: "IT-2",
                 label: "Cải tiến CRM",
-                note: "Thử nghiệm cổng đại lý tự đặt hàng & tra cứu tồn cho Khách hàng mới thay thế Kami; tiếp tục phối hợp MISA đối soát công nợ CTT.",
+                note: "Thử nghiệm thay thế Kami cho Khách hàng mới. Về đồng bộ công nợ CTT với MISA: Hiện chưa có phương án khả thi, cần bổ sung resource để mapping nguồn dữ liệu CRM - Kế toán (có thể phải xóa/reset số liệu cũ) và kiểm thử từng test case cụ thể tránh sai lệch số liệu.",
               },
               {
                 code: "IT-3",
                 label: "App Kho & Vận hành",
-                note: "Chuẩn hóa quy trình 1 điểm nhập LotNo, scan QR và tiếp tục mở rộng Mobile App Kho cho kênh bán lẻ.",
+                note: "Quy trình 1 điểm nhập LotNo đạt 85%, Mobile App bán lẻ đạt 60%. Q4 nhờ Quản lý kho đánh giá tính hiệu quả & phù hợp vận hành khi dùng Mobile App cho kênh đại lý; chủ động phối hợp PP rà soát hiện trạng LotNo & bao bì NCC (hiện chưa nắm rõ tiến độ đi đến đâu).",
               },
               {
                 code: "IT-4",

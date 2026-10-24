@@ -150,19 +150,19 @@ export const ActionPlanDashboard = ({
         },
         "it-kpi-2": {
           root_cause:
-            "Lệch đối soát công nợ cổng đại lý CTT do kế toán chưa kế thừa đơn hàng CRM; Kami ngưng hoạt động vào cuối năm cần phương án thay thế cấp bách.",
+            "Chưa có phương án kỹ thuật khả thi để tự động đối soát công nợ cổng CTT với MISA do kế toán chỉ hạch toán từ phiếu xuất kho; nguy cơ lệch dữ liệu cũ cao, có thể phải xóa/reset số liệu.",
           recovery_plan:
-            "- Thử nghiệm cổng đại lý tự đặt hàng và tra cứu tồn cho Khách hàng mới thay thế Kami trong Q3.\n- Phối hợp MISA và Kế toán làm sạch dữ liệu công nợ, bật rule chặn nợ quá hạn trong Q4.",
+            "- Thử nghiệm cổng đặt hàng cho Khách hàng mới thay thế Kami trong Q3.\n- Bổ sung resource phối hợp rà soát mapping nguồn dữ liệu CRM - Kế toán, kiểm thử chi tiết theo từng test case cụ thể trong Q4 để thực tế không sai số liệu.",
           action_note:
-            "Ưu tiên giải pháp thay thế Kami cho Khách hàng mới và chuẩn hóa đối soát công nợ CTT.",
+            "Cần bổ sung resource làm việc theo từng test case cụ thể đối soát công nợ CTT; ưu tiên giải pháp Kami cho Khách hàng mới.",
         },
         "it-kpi-3": {
           root_cause:
-            "Sai lệch dữ liệu LotNo thực tế kiểm kho so với hệ thống do quy trình nhập liệu và thao tác scan QR chưa chuẩn hóa.",
+            "Quy trình 1 điểm nhập LotNo đạt 85%, Mobile App bán lẻ đạt 60%; hiện tại IT đang không nắm rõ tiến độ chuẩn hóa bao bì và LotNo với NCC đi đến đâu do thiếu kết nối từ bộ phận PP.",
           recovery_plan:
-            "- Thiết lập quy tắc 1 điểm nhập LotNo duy nhất và chuẩn hóa thao tác scan QR trên App Kho.\n- Tiếp tục triển khai Mobile App Kho cho kênh bán lẻ và nghiệm thu toàn hệ thống trong Q4.",
+            "- Q4: Nhờ Quản lý kho trực tiếp đánh giá tính hiệu quả và mức độ phù hợp vận hành khi dùng Mobile App cho kênh đại lý.\n- Chủ động phối hợp Bộ phận Phân phối (PP) và các bên liên quan rà soát hiện trạng LotNo & chuẩn hóa bao bì với NCC.\n- Tiếp tục hoàn thiện tính năng tồn kho tối đa tối thiểu.",
           action_note:
-            "Ưu tiên chuẩn hóa luồng LotNo Kho C ↔ Kho A và mở rộng Mobile App bán lẻ.",
+            "Nhờ Quản lý kho thẩm định vận hành Mobile App cho kênh đại lý và phối hợp PP làm rõ tiến độ LotNo NCC.",
         },
         "it-kpi-4": {
           root_cause:
