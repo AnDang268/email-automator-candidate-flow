@@ -790,11 +790,12 @@ export default function BODReport() {
           } else if (desc.includes("[kpi 1")) {
             kpiId = "it-kpi-1";
           } else {
-            if (code.startsWith("1.")) kpiId = "it-kpi-4";
-            else if (code.startsWith("2.")) kpiId = "it-kpi-3";
-            else if (code.startsWith("3.")) kpiId = "it-kpi-2";
-            else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+            if (code.startsWith("1.")) kpiId = "it-kpi-1";
+            else if (code.startsWith("2.")) kpiId = "it-kpi-2";
+            else if (code.startsWith("3.")) kpiId = "it-kpi-3";
+            else if (code.startsWith("4.")) kpiId = "it-kpi-4";
             else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+            else if (code.startsWith("6.")) kpiId = "it-kpi-6";
           }
         }
         return { ...t, kpiId, code, progress: t.progress || 0 };
