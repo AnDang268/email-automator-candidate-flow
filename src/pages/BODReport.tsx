@@ -1082,9 +1082,12 @@ ${activeTasks
   })
   .join("\n")}
 
-### 4.2 Kế hoạch hành động trọng tâm Quý 4 (Dồn lực hoàn thành các KPI chưa đạt):
-*Ghi chú: Bỏ qua kế hoạch Q4 cho các mục tiêu đã đạt trên 80% (Chi phí, App Kho, Đào tạo LDP); tập trung toàn lực vào 3 mục tiêu trọng tâm còn lại:*
-${q4Tasks.length > 0 ? q4Tasks.map((t: any) => `- **[Q4] ${t.title}** (Sản phẩm bàn giao: ${t.description || t.deliverable || "N/A"})`).join("\n") : "- Không có nhiệm vụ phát sinh thêm trong Q4."}
+### 4.2 Kế hoạch hành động trọng tâm Quý 4 (Tiếp nối các WBS Quý 3 chưa hoàn tất):
+*Ghi chú: Tiếp tục hành động cho các nhiệm vụ WBS Quý 3 chưa hoàn thành; dồn toàn lực vào 4 mục tiêu trọng tâm (CRM/Kênh đại lý Kami, Đánh giá lại Mobile App Kho cho kênh đại lý, Tham vấn mua hàng PP, và Chuẩn hóa luồng Automation):*
+${q4Tasks.length > 0 ? q4Tasks.map((t: any) => {
+  const kpiCode = t.kpi_id ? t.kpi_id.replace("it-kpi-", "IT-").toUpperCase() : "IT";
+  return `- **[${kpiCode}] Quý 4 - ${t.title}** (Sản phẩm bàn giao: ${t.description || t.deliverable || "N/A"})`;
+}).join("\n") : "- Không có nhiệm vụ phát sinh thêm trong Q4."}
 
 ---
 

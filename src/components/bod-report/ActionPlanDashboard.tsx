@@ -282,7 +282,7 @@ export const ActionPlanDashboard = ({
     ) {
       return "Ưu tiên tối đa giải pháp App Kho & LotNo để go-live trong tháng 7. Đối với CRM, bám sát hỗ trợ từ Misa để giải quyết dứt điểm đồng bộ. Team IT phân công 1 nhân sự hỗ trợ thu thập flow nghiệp vụ để triển khai n8n trong Q3. Ban Điều Hành phê duyệt thuê ngoài đối tác thiết kế 2 luồng quy trình tự động hóa phức tạp.";
     } else if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") {
-      return "Quý 4 tập trung toàn lực vào các KPI chưa hoàn thành: Bỏ qua việc đo lường thời gian tiết kiệm sau đào tạo AI do tính khả thi và đo lường định lượng rất khó làm; dồn nguồn lực IT phối hợp cùng team Kinh doanh và Phân phối tập trung hỗ trợ cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami. Các KPI đã đạt trên 80% (Chi phí, App Kho, Đào tạo LDP) duy trì ổn định vận hành, không phát sinh thêm nhiệm vụ mới trong Q4.";
+      return "Quý 4 tập trung vào các KPI chưa hoàn thành và nhiệm vụ trọng tâm: Bỏ qua việc đo lường thời gian tiết kiệm sau đào tạo AI do tính khả thi và đo lường định lượng rất khó làm; dồn nguồn lực IT phối hợp cùng team Kinh doanh và Phân phối tập trung hỗ trợ cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami. Với App Kho, làm việc với Quản lý kho để đánh giá lại tính hiệu quả và sự phù hợp vận hành khi dùng Mobile App cho kênh đại lý có nên triển khai hay không.";
     }
     return "";
   };
