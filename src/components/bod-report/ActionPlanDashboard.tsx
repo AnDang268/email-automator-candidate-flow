@@ -127,6 +127,73 @@ export const ActionPlanDashboard = ({
 
   // Comprehensive default values for IT KPIs
   const getKpiDefaults = (kpiId: string) => {
+    const isQ3OrLater =
+      selectedPeriod === "Q3" ||
+      selectedPeriod === "Q1_Q3" ||
+      selectedPeriod === "Q4" ||
+      selectedPeriod === "Q3_Q4" ||
+      selectedPeriod === "Q1_Q4" ||
+      selectedPeriod === "YEAR";
+
+    if (isQ3OrLater) {
+      const q3Defaults: Record<
+        string,
+        { root_cause: string; recovery_plan: string; action_note: string }
+      > = {
+        "it-kpi-1": {
+          root_cause:
+            "Chi phí bản quyền tài sản số (Office, Windows, Cloud Server) cần được rà soát và tối ưu định kỳ; trình BOD phê duyệt phương án bản quyền dài hạn.",
+          recovery_plan:
+            "- Rà soát toàn bộ tài sản số và trình tờ trình xin chỉ thị BOD trong Q3.\n- Tổng kết quyết toán thực chi ngân sách năm 2026 và lập dự toán 2027 trong Q4.",
+          action_note:
+            "Kiểm soát chặt chẽ ngân sách không vượt trần cho phép và tối ưu hóa chi phí bản quyền.",
+        },
+        "it-kpi-2": {
+          root_cause:
+            "Lệch đối soát công nợ cổng đại lý CTT do kế toán chưa kế thừa đơn hàng CRM; Kami ngưng hoạt động vào cuối năm cần phương án thay thế cấp bách.",
+          recovery_plan:
+            "- Thử nghiệm cổng đại lý tự đặt hàng và tra cứu tồn cho Khách hàng mới thay thế Kami trong Q3.\n- Phối hợp MISA và Kế toán làm sạch dữ liệu công nợ, bật rule chặn nợ quá hạn trong Q4.",
+          action_note:
+            "Ưu tiên giải pháp thay thế Kami cho Khách hàng mới và chuẩn hóa đối soát công nợ CTT.",
+        },
+        "it-kpi-3": {
+          root_cause:
+            "Sai lệch dữ liệu LotNo thực tế kiểm kho so với hệ thống do quy trình nhập liệu và thao tác scan QR chưa chuẩn hóa.",
+          recovery_plan:
+            "- Thiết lập quy tắc 1 điểm nhập LotNo duy nhất và chuẩn hóa thao tác scan QR trên App Kho.\n- Tiếp tục triển khai Mobile App Kho cho kênh bán lẻ và nghiệm thu toàn hệ thống trong Q4.",
+          action_note:
+            "Ưu tiên chuẩn hóa luồng LotNo Kho C ↔ Kho A và mở rộng Mobile App bán lẻ.",
+        },
+        "it-kpi-4": {
+          root_cause:
+            "BOD thay đổi định hướng tiếp cận: Tạm dừng phát triển ứng dụng Forecast Mua hàng độc lập để chuyển sang tìm kiếm giải pháp chuyên dụng từ nhà cung cấp bên ngoài.",
+          recovery_plan:
+            "- Tạm dừng phát triển in-house từ Q3 theo chỉ đạo.\n- Đóng vai trò tham vấn chuyên môn kỹ thuật, hỗ trợ phòng Mua hàng khảo sát và đánh giá năng lực tích hợp của các bên vendor nếu có nhu cầu trong Q4.",
+          action_note:
+            "Giữ vai trò tham vấn chuyên môn kỹ thuật cho phòng Mua hàng, không phát triển ứng dụng riêng.",
+        },
+        "it-kpi-5": {
+          root_cause:
+            "Tạm dừng tự nghiên cứu Machine Learning do công ty đã tuyển dụng nhân sự chuyên trách; chuyển dịch trọng tâm sang huấn luyện LDP của Trưởng bộ phận và kèm cặp AI 1-1 cho nhân sự nội bộ.",
+          recovery_plan:
+            "- Trưởng bộ phận hoàn thành khóa huấn luyện nâng cao kỹ năng LDP trong Q3.\n- Coaching 1-1 cho nhân sự Tuấn ứng dụng chuyên sâu AI trong IT và nghiệm thu kết quả trong Q4.",
+          action_note:
+            "Tập trung nâng cao năng lực LDP và kèm cặp thực chiến AI cho nhân sự nội bộ.",
+        },
+        "it-kpi-6": {
+          root_cause:
+            "Khảo sát thực tế cho thấy đào tạo n8n khó khả thi với số đông nhân sự phi kỹ thuật; chuyển hướng sang đào tạo ứng dụng các công cụ AI trực quan, dễ tiếp cận hơn.",
+          recovery_plan:
+            "- Hoàn thành chuỗi 3 buổi đào tạo nội bộ ứng dụng AI cho các phòng ban trong Q3.\n- Mở rộng tự động hóa liên thông Quy trình ➔ Giao việc ➔ Kho hàng và đánh giá hiệu quả trong Q4.",
+          action_note:
+            "Tổ chức thành công 3 buổi đào tạo AI và hoàn thiện liên thông tự động hóa quy trình công việc.",
+        },
+      };
+      return (
+        q3Defaults[kpiId] || { root_cause: "", recovery_plan: "", action_note: "" }
+      );
+    }
+
     const defaults: Record<
       string,
       { root_cause: string; recovery_plan: string; action_note: string }
@@ -537,6 +604,7 @@ export const ActionPlanDashboard = ({
   // Calculate KPI progress dynamically based on selectedYear and selectedPeriod
   const getKpiChartData = () => {
     const fallbackTasksList: any[] = [];
+    const { start, end } = getQuarterRange(selectedPeriod);
     if (selectedPeriod === "YEAR") {
       fallbackTasksList.push(
         ...(MOCK_TASKS.IT.Q1 || []),
@@ -544,9 +612,10 @@ export const ActionPlanDashboard = ({
         ...(MOCK_TASKS.IT.Q3 || []),
         ...(MOCK_TASKS.IT.Q4 || []),
       );
-    const { start, end } = getQuarterRange(selectedPeriod);
-    for (let q = start; q <= end; q++) {
-      fallbackTasksList.push(...(MOCK_TASKS.IT[`Q${q}`] || []));
+    } else {
+      for (let q = start; q <= end; q++) {
+        fallbackTasksList.push(...(MOCK_TASKS.IT[`Q${q}`] || []));
+      }
     }
 
     let dbTasksThisPeriod: any[] = [];
@@ -847,11 +916,11 @@ export const ActionPlanDashboard = ({
             taskKpiId = "it-kpi-6";
           else if (title.includes("machine learning") || title.includes("ml") || title.includes("ldp"))
             taskKpiId = "it-kpi-5";
-          else if (title.includes("app kho") || title.includes("qr") || title.includes("kho c"))
+          else if (title.includes("app kho") || title.includes("qr") || title.includes("kho c") || (title.includes("bán lẻ") && title.includes("kho")) || (title.includes("bán lẻ") && title.includes("app")))
             taskKpiId = "it-kpi-3";
           else if (title.includes("forecast") || title.includes("mua hàng"))
             taskKpiId = "it-kpi-4";
-          else if (title.includes("crm") || title.includes("npp") || title.includes("kami") || title.includes("bán lẻ"))
+          else if (title.includes("crm") || title.includes("npp") || title.includes("kami"))
             taskKpiId = "it-kpi-2";
           else if (title.includes("bản quyền") || title.includes("chi phí"))
             taskKpiId = "it-kpi-1";
@@ -913,11 +982,11 @@ export const ActionPlanDashboard = ({
           mappedKpiId = "it-kpi-6";
         else if (title.includes("machine learning") || title.includes("ml") || title.includes("ldp"))
           mappedKpiId = "it-kpi-5";
-        else if (title.includes("app kho") || title.includes("qr") || title.includes("kho c"))
+        else if (title.includes("app kho") || title.includes("qr") || title.includes("kho c") || (title.includes("bán lẻ") && title.includes("kho")) || (title.includes("bán lẻ") && title.includes("app")))
           mappedKpiId = "it-kpi-3";
         else if (title.includes("forecast") || title.includes("mua hàng"))
           mappedKpiId = "it-kpi-4";
-        else if (title.includes("crm") || title.includes("npp") || title.includes("kami") || title.includes("bán lẻ"))
+        else if (title.includes("crm") || title.includes("npp") || title.includes("kami"))
           mappedKpiId = "it-kpi-2";
         else if (title.includes("bản quyền") || title.includes("chi phí"))
           mappedKpiId = "it-kpi-1";

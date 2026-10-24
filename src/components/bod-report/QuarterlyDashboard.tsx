@@ -93,6 +93,7 @@ const getQuarterRange = (p: string) => {
 
 const getPeriodDisplayName = (p: string) => {
   if (p === "H1" || p === "Q1_Q2") return "6 tháng đầu năm (H1)";
+  if (p === "Q1_Q3") return "9 tháng đầu năm (Q1 ➔ Q3)";
   if (p === "H2" || p === "Q3_Q4") return "6 tháng cuối năm (H2)";
   if (p === "YEAR" || p === "ALL" || p === "Q1_Q4") return "Cả năm";
   if (p.includes("_")) {
@@ -778,11 +779,12 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         } else if (desc.includes("[kpi 1")) {
           kpiId = "it-kpi-1";
         } else {
-          if (code.startsWith("1.")) kpiId = "it-kpi-4";
-          else if (code.startsWith("2.")) kpiId = "it-kpi-3";
-          else if (code.startsWith("3.")) kpiId = "it-kpi-2";
-          else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+          if (code.startsWith("1.")) kpiId = "it-kpi-1";
+          else if (code.startsWith("2.")) kpiId = "it-kpi-2";
+          else if (code.startsWith("3.")) kpiId = "it-kpi-3";
+          else if (code.startsWith("4.")) kpiId = "it-kpi-4";
           else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+          else if (code.startsWith("6.")) kpiId = "it-kpi-6";
         }
       }
 
@@ -1196,11 +1198,12 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           const match = t.title.match(/^(\d+\.\d+)/);
           const code = match ? match[1] : "";
           if (code) {
-            if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
-            else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
-            else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
-            else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+            if (code.startsWith("1.")) taskKpiId = "it-kpi-1";
+            else if (code.startsWith("2.")) taskKpiId = "it-kpi-2";
+            else if (code.startsWith("3.")) taskKpiId = "it-kpi-3";
+            else if (code.startsWith("4.")) taskKpiId = "it-kpi-4";
             else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+            else if (code.startsWith("6.")) taskKpiId = "it-kpi-6";
           }
         }
       }
@@ -1389,30 +1392,72 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     blockerText = `${blockerCount} chỉ số cần cải thiện tiến độ`;
     blockerSubText = "Cần tăng cường hỗ trợ liên phòng ban";
   } else if (selectedDept === "IT") {
-    const it3 = kpiChartData.find((k) => k.id === "it-kpi-3");
-    highlightTitle =
-      it3 && it3.progress !== null
-        ? it3.name
-        : "Launching APP kho đúng thời hạn";
-    highlightValue = it3 && it3.progress !== null ? it3.progress : 0;
-    highlightKpiCode = "IT-3";
-    highlightWeight = "20%";
+    const isQ3OrLater =
+      selectedPeriod === "Q3" ||
+      selectedPeriod === "Q1_Q3" ||
+      selectedPeriod === "Q4" ||
+      selectedPeriod === "Q3_Q4" ||
+      selectedPeriod === "Q1_Q4" ||
+      selectedPeriod === "YEAR";
 
-    const it6 = kpiChartData.find((k) => k.id === "it-kpi-6");
-    riskTitle =
-      it6 && it6.progress !== null
-        ? it6.name
-        : "Tổ chức đào tạo N8N & triển khai Automation";
-    riskValue = it6 && it6.progress !== null ? it6.progress : 0;
-    riskKpiCode = "IT-6";
-    riskWeight = "25%";
-    riskGap = 100 - riskValue;
+    if (isQ3OrLater) {
+      // Dynamic computation for IT
+      const validKpis = kpiChartData.filter((k: any) => k.progress !== null);
+      const sortedByProgress = [...validKpis].sort((a, b) => b.progress! - a.progress!);
+      const sortedByWeightedGap = [...validKpis].sort(
+        (a, b) => (100 - b.progress!) * b.weight - (100 - a.progress!) * a.weight
+      );
 
-    blockerCount = kpiChartData.filter(
-      (k: any) => k.progress !== null && k.progress < 70,
-    ).length;
-    blockerText = `${blockerCount} KPI cần cải thiện hoặc điều chỉnh`;
-    blockerSubText = "Cần rà soát và hỗ trợ tháo gỡ";
+      if (sortedByProgress.length > 0) {
+        const topKpi = sortedByProgress[0];
+        highlightTitle = topKpi.objective || topKpi.name;
+        highlightValue = topKpi.progress || 0;
+        const kpiIndex = kpiChartData.findIndex((k) => k.id === topKpi.id) + 1;
+        highlightKpiCode = `IT-${kpiIndex}`;
+        highlightWeight = `${(topKpi.weight * 100).toFixed(0)}%`;
+      }
+
+      if (sortedByWeightedGap.length > 0) {
+        const worstKpi = sortedByWeightedGap[0];
+        riskTitle = worstKpi.objective || worstKpi.name;
+        riskValue = worstKpi.progress || 0;
+        const kpiIndex = kpiChartData.findIndex((k) => k.id === worstKpi.id) + 1;
+        riskKpiCode = `IT-${kpiIndex}`;
+        riskWeight = `${(worstKpi.weight * 100).toFixed(0)}%`;
+        riskGap = 100 - riskValue;
+      }
+
+      blockerCount = kpiChartData.filter(
+        (k: any) => k.progress !== null && k.progress < 70,
+      ).length;
+      blockerText = `${blockerCount} KPI cần cải thiện hoặc điều chỉnh`;
+      blockerSubText = "Cần rà soát và hỗ trợ tháo gỡ";
+    } else {
+      const it3 = kpiChartData.find((k) => k.id === "it-kpi-3");
+      highlightTitle =
+        it3 && it3.progress !== null
+          ? it3.name
+          : "Launching APP kho đúng thời hạn";
+      highlightValue = it3 && it3.progress !== null ? it3.progress : 0;
+      highlightKpiCode = "IT-3";
+      highlightWeight = "20%";
+
+      const it6 = kpiChartData.find((k) => k.id === "it-kpi-6");
+      riskTitle =
+        it6 && it6.progress !== null
+          ? it6.name
+          : "Tổ chức đào tạo AI ứng dụng cho CBNV & triển khai Automation";
+      riskValue = it6 && it6.progress !== null ? it6.progress : 0;
+      riskKpiCode = "IT-6";
+      riskWeight = "25%";
+      riskGap = 100 - riskValue;
+
+      blockerCount = kpiChartData.filter(
+        (k: any) => k.progress !== null && k.progress < 70,
+      ).length;
+      blockerText = `${blockerCount} KPI cần cải thiện hoặc điều chỉnh`;
+      blockerSubText = "Cần rà soát và hỗ trợ tháo gỡ";
+    }
   } else {
     // Generic adaptive logic for other departments (HR, SALES, etc.)
     const sortedByProgress = [...kpiChartData]
@@ -1454,6 +1499,14 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         : "Tiến độ đạt yêu cầu";
   }
 
+  const isQ3OrLater =
+    selectedPeriod === "Q3" ||
+    selectedPeriod === "Q1_Q3" ||
+    selectedPeriod === "Q4" ||
+    selectedPeriod === "Q3_Q4" ||
+    selectedPeriod === "Q1_Q4" ||
+    selectedPeriod === "YEAR";
+
   const executiveNotes =
     selectedDept === "CTY"
       ? [
@@ -1489,41 +1542,77 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           },
         ]
       : selectedDept === "IT"
-        ? [
-            {
-              code: "IT-1",
-              label: "Kiểm soát chi phí IT",
-              note:
-                budgetData && budgetData.totalPlanned > 0
-                  ? `Ngân sách còn dư ${((budgetData.totalPlanned - budgetData.actualSpent) / 1000000).toFixed(1)}M — ${budgetData.actualSpent <= budgetData.totalPlanned ? "Đạt trong ngân sách kỳ" : "Cảnh báo vượt ngân sách kỳ"}.`
-                  : "Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.",
-            },
-            {
-              code: "IT-2",
-              label: "Cải tiến CRM",
-              note: "Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.",
-            },
-            {
-              code: "IT-3",
-              label: "App Kho & Vận hành",
-              note: "Cần Kho phối hợp UAT bản mobile để đóng KPI.",
-            },
-            {
-              code: "IT-4",
-              label: "App dự báo mua hàng",
-              note: "Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm.",
-            },
-            {
-              code: "IT-5",
-              label: "Phân tích data/ML",
-              note: "Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.",
-            },
-            {
-              code: "IT-6",
-              label: "Tự động hóa & N8N",
-              note: "Rủi ro lớn nhất — trọng số 25% nhưng mới 20%. Quyết định dời kế hoạch triển khai và đào tạo tập trung sang Q3.",
-            },
-          ]
+        ? isQ3OrLater
+          ? [
+              {
+                code: "IT-1",
+                label: "Kiểm soát chi phí IT",
+                note:
+                  budgetData && budgetData.totalPlanned > 0
+                    ? `Ngân sách còn dư ${((budgetData.totalPlanned - budgetData.actualSpent) / 1000000).toFixed(1)}M — ${budgetData.actualSpent <= budgetData.totalPlanned ? "Đạt trong ngân sách kỳ" : "Cảnh báo vượt ngân sách kỳ"}; đã rà soát bản quyền tài sản số trình BOD.`
+                    : "Đạt trong ngân sách kỳ; đã rà soát bản quyền tài sản số (Office, Windows, Cloud) và trình phương án xin chỉ thị BOD.",
+              },
+              {
+                code: "IT-2",
+                label: "Cải tiến CRM",
+                note: "Thử nghiệm cổng đại lý tự đặt hàng & tra cứu tồn cho Khách hàng mới thay thế Kami; tiếp tục phối hợp MISA đối soát công nợ CTT.",
+              },
+              {
+                code: "IT-3",
+                label: "App Kho & Vận hành",
+                note: "Chuẩn hóa quy trình 1 điểm nhập LotNo, scan QR và tiếp tục mở rộng Mobile App Kho cho kênh bán lẻ.",
+              },
+              {
+                code: "IT-4",
+                label: "App dự báo mua hàng",
+                note: "Scope change: Tạm dừng phát triển in-house theo định hướng BOD, chuyển sang hỗ trợ tham vấn chuyên môn và đánh giá giải pháp từ vendor.",
+              },
+              {
+                code: "IT-5",
+                label: "LDP & Kèm cặp AI",
+                note: "Trưởng bộ phận hoàn thành khóa huấn luyện LDP; kèm cặp 1-1 cho nhân sự Tuấn ứng dụng AI chuyên sâu trong IT.",
+              },
+              {
+                code: "IT-6",
+                label: "Đào tạo AI & Tự động hóa",
+                note: "Hoàn thành 100% chuỗi 3 buổi đào tạo AI ứng dụng cho CBNV các phòng ban; mở rộng tự động hóa liên thông Quy trình ➔ Giao việc ➔ Kho.",
+              },
+            ]
+          : [
+              {
+                code: "IT-1",
+                label: "Kiểm soát chi phí IT",
+                note:
+                  budgetData && budgetData.totalPlanned > 0
+                    ? `Ngân sách còn dư ${((budgetData.totalPlanned - budgetData.actualSpent) / 1000000).toFixed(1)}M — ${budgetData.actualSpent <= budgetData.totalPlanned ? "Đạt trong ngân sách kỳ" : "Cảnh báo vượt ngân sách kỳ"}.`
+                    : "Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.",
+              },
+              {
+                code: "IT-2",
+                label: "Cải tiến CRM",
+                note: "Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.",
+              },
+              {
+                code: "IT-3",
+                label: "App Kho & Vận hành",
+                note: "Cần Kho phối hợp UAT bản mobile để đóng KPI.",
+              },
+              {
+                code: "IT-4",
+                label: "App dự báo mua hàng",
+                note: "Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm.",
+              },
+              {
+                code: "IT-5",
+                label: "Phân tích data/ML",
+                note: "Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.",
+              },
+              {
+                code: "IT-6",
+                label: "Tự động hóa & N8N",
+                note: "Rủi ro lớn nhất — trọng số 25% nhưng mới 20%. Quyết định dời kế hoạch triển khai và đào tạo tập trung sang Q3.",
+              },
+            ]
         : kpiChartData.map((k: any, idx: number) => {
             return {
               code: `${selectedDept}-${k.stt || idx + 1}`,

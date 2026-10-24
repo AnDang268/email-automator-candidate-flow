@@ -840,11 +840,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           } else if (desc.includes("[kpi 1")) {
             taskKpiId = "it-kpi-1";
           } else if (code) {
-            if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
-            else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
-            else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
-            else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+            if (code.startsWith("1.")) taskKpiId = "it-kpi-1";
+            else if (code.startsWith("2.")) taskKpiId = "it-kpi-2";
+            else if (code.startsWith("3.")) taskKpiId = "it-kpi-3";
+            else if (code.startsWith("4.")) taskKpiId = "it-kpi-4";
             else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+            else if (code.startsWith("6.")) taskKpiId = "it-kpi-6";
           }
         } else {
           if (code.startsWith("1.")) taskKpiId = "cty-kpi-1";
@@ -896,11 +897,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           } else if (desc.includes("[kpi 1")) {
             taskKpiId = "it-kpi-1";
           } else if (code) {
-            if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
-            else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
-            else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
-            else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+            if (code.startsWith("1.")) taskKpiId = "it-kpi-1";
+            else if (code.startsWith("2.")) taskKpiId = "it-kpi-2";
+            else if (code.startsWith("3.")) taskKpiId = "it-kpi-3";
+            else if (code.startsWith("4.")) taskKpiId = "it-kpi-4";
             else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+            else if (code.startsWith("6.")) taskKpiId = "it-kpi-6";
           }
         }
         return {
@@ -2356,12 +2358,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           else if (mtRecord?.Q4?.some((m: any) => m.id === t.id)) q = 4;
           else {
             if (selectedPeriod === "Q1") q = 1;
-            else if (selectedPeriod === "Q2" || selectedPeriod === "H1") q = 2;
-            else if (selectedPeriod === "Q3") q = 3;
+            else if (selectedPeriod === "Q2" || selectedPeriod === "H1" || selectedPeriod === "Q1_Q2") q = 2;
+            else if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") q = 3;
             else if (
               selectedPeriod === "Q4" ||
               selectedPeriod === "H2" ||
-              selectedPeriod === "YEAR"
+              selectedPeriod === "Q3_Q4" ||
+              selectedPeriod === "YEAR" ||
+              selectedPeriod === "Q1_Q4"
             )
               q = 4;
           }
@@ -2569,12 +2573,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         else if (mtRecord?.Q4?.some((m: any) => m.id === taskId)) q = 4;
         else {
           if (selectedPeriod === "Q1") q = 1;
-          else if (selectedPeriod === "Q2" || selectedPeriod === "H1") q = 2;
-          else if (selectedPeriod === "Q3") q = 3;
+          else if (selectedPeriod === "Q2" || selectedPeriod === "H1" || selectedPeriod === "Q1_Q2") q = 2;
+          else if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") q = 3;
           else if (
             selectedPeriod === "Q4" ||
             selectedPeriod === "H2" ||
-            selectedPeriod === "YEAR"
+            selectedPeriod === "Q3_Q4" ||
+            selectedPeriod === "YEAR" ||
+            selectedPeriod === "Q1_Q4"
           )
             q = 4;
         }

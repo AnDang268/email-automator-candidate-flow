@@ -405,7 +405,14 @@ export default function BODReport() {
   // Shared filter states lifted to parent for print synchronization
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [isKpiAttachmentOpen, setIsKpiAttachmentOpen] = useState(false);
-  const [selectedPeriod, setSelectedPeriod] = useState<string>("Q1_Q2");
+  const [selectedPeriod, setSelectedPeriod] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const p = params.get("period");
+      if (p) return p;
+    }
+    return "Q1_Q3";
+  });
   const [selectedDept, setSelectedDept] = useState<string>("IT");
   const [isExportingMerged, setIsExportingMerged] = useState(false);
   const [mergedPdfPageSize, setMergedPdfPageSize] =
@@ -678,6 +685,7 @@ export default function BODReport() {
 
     const getPeriodDisplayNameLocal = (p: string) => {
       if (p === "H1" || p === "Q1_Q2") return "6 tháng đầu năm (H1)";
+      if (p === "Q1_Q3") return "9 tháng đầu năm (Q1 ➔ Q3)";
       if (p === "H2" || p === "Q3_Q4") return "6 tháng cuối năm (H2)";
       if (p === "YEAR" || p === "ALL" || p === "Q1_Q4") return "Cả năm";
       if (p.includes("_")) {
