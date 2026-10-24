@@ -700,6 +700,8 @@ export default function BODReport() {
     };
 
     try {
+      const { start, end } = getQuarterRangeLocal(selectedPeriod);
+
       // 1. Fetch KPI definitions
       const { data: configKpis } = await supabase
         .from("app_config")
@@ -751,6 +753,14 @@ export default function BODReport() {
         )
         .eq("department_id", "IT")
         .eq("year", parseInt(selectedYear));
+
+      // Executive Summary from current quarter
+      const activeReport =
+        reports?.find((r: any) => r.quarter === end) || reports?.[0];
+      const executiveSummary =
+        activeReport?.summary ||
+        periodActionData.improvement_notes ||
+        "Bám sát các mục tiêu và giải pháp trọng tâm.";
 
       // Map WBS tasks
       const dbTasks: any[] = [];
@@ -862,15 +872,22 @@ export default function BODReport() {
         if (progress >= 85) status = "achieved";
         else if (progress >= 70) status = "warning";
 
+        const code =
+          kpi.code ||
+          (kpi.id
+            ? kpi.id.replace("it-kpi-", "IT-").toUpperCase()
+            : "IT");
+
         return {
           ...kpi,
+          code,
           progress,
           status,
         };
       });
 
       const totalBscScore = kpisChartData.reduce(
-        (acc, k) => acc + k.progress * k.weight,
+        (acc, k) => acc + k.progress * (k.weight || 0),
         0,
       );
       let totalBscStatus = "danger";
@@ -891,17 +908,37 @@ export default function BODReport() {
   - Số chỉ số Đạt (>= 85%): ${kpisChartData.filter((k) => k.status === "achieved").length} chỉ số
   - Số chỉ số Cảnh báo (70% - 84%): ${kpisChartData.filter((k) => k.status === "warning").length} chỉ số
   - Số chỉ số Chưa đạt (< 70%): ${kpisChartData.filter((k) => k.status === "danger").length} chỉ số
-- **Ngân sách Kỳ báo cáo**:
+- **Ngân sách Kỳ báo cáo (Cây KTT)**:
   - Ngân sách Kế hoạch: ${(totalPlanned / 1000000).toFixed(1)}M VNĐ
   - Thực chi: ${(actualSpent / 1000000).toFixed(1)}M VNĐ
-  - Hiệu quả chi phí: ${isBudgetOk ? `Tiết kiệm ${(((totalPlanned - actualSpent) / totalPlanned) * 100).toFixed(1)}%` : `Vượt chi ${(((actualSpent - totalPlanned) / totalPlanned) * 100).toFixed(1)}%`}
+  - Hiệu quả chi phí: ${isBudgetOk ? `Tiết kiệm ${(((totalPlanned - actualSpent) / (totalPlanned || 1)) * 100).toFixed(1)}%` : `Vượt chi ${(((actualSpent - totalPlanned) / (totalPlanned || 1)) * 100).toFixed(1)}%`}
+
+### Tóm tắt ý kiến & chỉ đạo của Quản lý IT (Executive Summary):
+${executiveSummary}
 
 ---
 
 ## 2. BẢN ĐỒ CHIẾN LƯỢC BSC & KPI CHI TIẾT (DỮ LIỆU SLIDE 2 - 5: VIỄN CẢNH)
-Bảng điểm phân chia chi tiết theo 4 viễn cảnh chiến lược:
 
-### VIỄN CẢNH TÀI CHÍNH (FINANCIAL PERSPECTIVE)
+### 2.1 Bảng điểm BSC & KPI tổng hợp (${getPeriodDisplayNameLocal(selectedPeriod)} / Năm ${selectedYear})
+
+| STT | Mã KPI | Viễn cảnh | Mục tiêu chiến lược | Chỉ số đo lường | Trọng số | Chỉ tiêu | Kết quả | Trạng thái RAG |
+| :-: | :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
+${kpisChartData
+  .map((k, idx) => {
+    const ragLabel =
+      k.status === "achieved"
+        ? "🟢 ĐẠT"
+        : k.status === "warning"
+          ? "🟡 CẢNH BÁO"
+          : "🔴 CHƯA ĐẠT";
+    return `| ${idx + 1} | **${k.code}** | ${k.perspective || "Nội bộ"} | ${k.objective || ""} | ${k.name || ""} | ${((k.weight || 0) * 100).toFixed(0)}% | ${k.targetText || k.target || "100%"} | **${k.progress.toFixed(0)}%** | ${ragLabel} |`;
+  })
+  .join("\n")}
+
+### 2.2 Chi tiết theo 4 Viễn cảnh Chiến lược
+
+#### VIỄN CẢNH TÀI CHÍNH (FINANCIAL PERSPECTIVE)
 ${kpisChartData
   .filter((k) => k.perspective === "FINANCIAL" || k.id === "it-kpi-1")
   .map(
@@ -918,34 +955,42 @@ ${kpisChartData
   )
   .join("\n")}
 
-### VIỄN CẢNH KHÁCH HÀNG (CUSTOMER PERSPECTIVE)
+#### VIỄN CẢNH KHÁCH HÀNG (CUSTOMER PERSPECTIVE)
 ${kpisChartData
-  .filter((k) => k.perspective === "CUSTOMER" || k.id === "it-kpi-2")
+  .filter(
+    (k) =>
+      k.perspective?.toLowerCase().includes("khách hàng") ||
+      k.perspective?.toUpperCase() === "CUSTOMER" ||
+      k.id === "it-kpi-2",
+  )
   .map(
     (k) => `
-#### ${k.code || "IT-2"}: ${k.objective}
+##### ${k.code || "IT-2"}: ${k.objective}
 - **Chỉ số đo lường**: ${k.name}
-- **Trọng số**: ${(k.weight * 100).toFixed(0)}%
+- **Trọng số**: ${((k.weight || 0) * 100).toFixed(0)}%
 - **Chỉ tiêu**: ${k.targetText || "Đạt mục tiêu"}
 - **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
 - **Trạng thái**: ${k.status.toUpperCase()}
 - **Ghi chú & Định hướng điều hành**:
-  ${k.notes || "- Tách thay thế Kami: Thử nghiệm cổng đại lý tự đặt hàng & tra cứu tồn cho Khách hàng mới.\n- Đối soát công nợ CTT với MISA: Cần bổ sung resource để kiểm thử theo test case cụ thể tránh sai lệch số liệu."}
+  ${k.notes || "- Tách thay thế Kami: Thử nghiệm cổng đại lý tự đặt hàng & tra cứu tồn cho Khách hàng mới.\n- Đối soát công nợ CTT với MISA: Cần bổ sung resource để kiểm thử theo test case cụ thể tránh sai lệch số liệu.\n- ZNS gửi thông báo đơn hàng và đồng bộ số bao/số thùng: Chưa triển khai do chưa đánh giá được nhu cầu từ Sale/Kho/Kế toán; IT sẽ phối hợp khi các bộ phận nghiệp vụ có nhu cầu đầu ra rõ ràng."}
 `,
   )
   .join("\n")}
 
-### VIỄN CẢNH QUY TRÌNH NỘI BỘ (INTERNAL PROCESS PERSPECTIVE)
+#### VIỄN CẢNH QUY TRÌNH NỘI BỘ (INTERNAL PROCESS PERSPECTIVE)
 ${kpisChartData
   .filter(
     (k) =>
-      k.perspective === "PROCESS" || k.id === "it-kpi-3" || k.id === "it-kpi-4",
+      k.perspective?.toLowerCase().includes("quy trình") ||
+      k.perspective?.toUpperCase() === "PROCESS" ||
+      k.id === "it-kpi-3" ||
+      k.id === "it-kpi-4",
   )
   .map(
     (k) => `
-#### ${k.code || (k.id === "it-kpi-3" ? "IT-3" : "IT-4")}: ${k.objective}
+##### ${k.code || (k.id === "it-kpi-3" ? "IT-3" : "IT-4")}: ${k.objective}
 - **Chỉ số đo lường**: ${k.name}
-- **Trọng số**: ${(k.weight * 100).toFixed(0)}%
+- **Trọng số**: ${((k.weight || 0) * 100).toFixed(0)}%
 - **Chỉ tiêu**: ${k.targetText || "Đạt mục tiêu"}
 - **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
 - **Trạng thái**: ${k.status.toUpperCase()}
@@ -955,24 +1000,25 @@ ${kpisChartData
   )
   .join("\n")}
 
-### VIỄN CẢNH HỌC HỎI & PHÁT TRIỂN (LEARNING & GROWTH PERSPECTIVE)
+#### VIỄN CẢNH HỌC HỎI & PHÁT TRIỂN (LEARNING & GROWTH PERSPECTIVE)
 ${kpisChartData
   .filter(
     (k) =>
-      k.perspective === "LEARNING" ||
+      k.perspective?.toLowerCase().includes("học hỏi") ||
+      k.perspective?.toUpperCase() === "LEARNING" ||
       k.id === "it-kpi-5" ||
       k.id === "it-kpi-6",
   )
   .map(
     (k) => `
-#### ${k.code || (k.id === "it-kpi-5" ? "IT-5" : "IT-6")}: ${k.objective}
+##### ${k.code || (k.id === "it-kpi-5" ? "IT-5" : "IT-6")}: ${k.objective}
 - **Chỉ số đo lường**: ${k.name}
-- **Trọng số**: ${(k.weight * 100).toFixed(0)}%
+- **Trọng số**: ${((k.weight || 0) * 100).toFixed(0)}%
 - **Chỉ tiêu**: ${k.targetText || "Đạt mục tiêu"}
 - **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
 - **Trạng thái**: ${k.status.toUpperCase()}
 - **Ghi chú & Định hướng điều hành**:
-  ${k.notes || (k.id === "it-kpi-5" ? "- Tạm dừng học Machine Learning chuyên sâu do công ty đã tuyển dụng nhân sự chuyên trách; chủ yếu trang bị kiến thức cá nhân.\n- Trưởng bộ phận hoàn thành khóa đào tạo Lãnh đạo LDP và kèm cặp AI 1-1 cho nhân sự nội bộ." : "- Chuyển đổi từ đào tạo N8N sang tổ chức chuỗi 3 buổi đào tạo AI ứng dụng thực chiến (do N8N khó khả thi với số đông CBNV phi kỹ thuật).\n- Triển khai các luồng tự động hóa công việc liên thông.")}
+  ${k.notes || (k.id === "it-kpi-5" ? "- Tạm dừng học Machine Learning chuyên sâu do công ty đã tuyển dụng nhân sự chuyên trách; chủ yếu trang bị kiến thức cá nhân.\n- Trưởng bộ phận hoàn thành khóa đào tạo Lãnh đạo LDP và kèm cặp AI 1-1 cho nhân sự nội bộ." : "- Tổ chức chuỗi 3 buổi đào tạo AI ứng dụng thực chiến.\n- Triển khai các luồng tự động hóa công việc liên thông (1/6 quy trình cho chính team IT và lưu trữ).")}
 `,
   )
   .join("\n")}
@@ -982,22 +1028,26 @@ ${kpisChartData
 ## 3. PHÂN TÍCH KHOẢNG LỆCH & KẾ HOẠCH CỨU VÃN (DỮ LIỆU SLIDE 6 - 8: LAGGING KPIS)
 Chi tiết nguyên nhân & giải pháp cho các chỉ số Lagging KPIs (< 70%):
 
-${kpisChartData
-  .filter((k) => k.progress < 70)
-  .map((k) => {
-    const rootCause =
-      periodActionData.kpi_details?.[k.id]?.root_cause ||
-      "Chưa ghi nhận nguyên nhân chính.";
-    const recoveryPlan =
-      periodActionData.kpi_details?.[k.id]?.recovery_plan ||
-      "Chưa ghi nhận kế hoạch cứu vãn.";
-    const actionNote =
-      periodActionData.kpi_notes?.[k.id] ||
-      "Chưa có ý kiến chỉ đạo hành động cụ thể từ BOD.";
-    return `
+${(() => {
+  const lagging = kpisChartData.filter((k) => k.progress < 70);
+  if (lagging.length === 0) {
+    return "*Tất cả các chỉ số KPI đều duy trì tiến độ khả quan (>= 70%).*";
+  }
+  return lagging
+    .map((k) => {
+      const rootCause =
+        periodActionData.kpi_details?.[k.id]?.root_cause ||
+        "Chưa ghi nhận nguyên nhân chính.";
+      const recoveryPlan =
+        periodActionData.kpi_details?.[k.id]?.recovery_plan ||
+        "Chưa ghi nhận kế hoạch cứu vãn.";
+      const actionNote =
+        periodActionData.kpi_notes?.[k.id] ||
+        "Chưa có ý kiến chỉ đạo hành động cụ thể từ BOD.";
+      return `
 ### ${k.code}: ${k.objective} (Hiệu suất hiện tại: ${k.progress.toFixed(0)}%)
-- **Trọng số**: ${(k.weight * 100).toFixed(0)}%
-- **Điểm hụt BSC**: ${(k.weight * (100 - k.progress)).toFixed(1)} điểm
+- **Trọng số**: ${((k.weight || 0) * 100).toFixed(0)}%
+- **Điểm hụt BSC**: ${((k.weight || 0) * (100 - k.progress)).toFixed(1)} điểm
 - **Nguyên nhân chính (Root Cause)**:
   ${rootCause}
 - **Kế hoạch khôi phục hành động (Recovery Action Plan)**:
@@ -1005,8 +1055,9 @@ ${kpisChartData
 - **Ý kiến chỉ đạo cứu vãn từ Ban điều hành (BOD Action Note)**:
   ${actionNote}
 `;
-  })
-  .join("\n")}
+    })
+    .join("\n");
+})()}
 
 ### Kết luận chỉ đạo chiến lược chung:
 ${periodActionData.improvement_notes || "Tập trung tối đa nguồn lực hoàn thành các mục tiêu trễ hạn."}
@@ -1017,8 +1068,10 @@ ${periodActionData.improvement_notes || "Tập trung tối đa nguồn lực ho�
 Danh sách các công việc thực hiện trong kỳ:
 ${activeTasks
   .map((t) => {
-    let mappedKpiId = t.kpiId || "";
-    const kpiCode = mappedKpiId.replace("it-kpi-", "IT-").toUpperCase();
+    let mappedKpiId = t.kpiId || t.kpi_id || "";
+    const kpiCode = mappedKpiId
+      ? mappedKpiId.replace("it-kpi-", "IT-").toUpperCase()
+      : "IT";
     return `- **[${kpiCode}] Quý ${t.quarter} - ${t.title}** (Phụ trách: ${t.owner || "IT"}, Sản phẩm bàn giao: ${t.description || t.deliverable || "N/A"}, Tiến độ: ${t.progress || 0}%)`;
   })
   .join("\n")}

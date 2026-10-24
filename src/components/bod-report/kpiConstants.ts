@@ -102,7 +102,7 @@ export const FALLBACK_KPI_DEFINITIONS = {
       targetQ4: "1 App (Vendor)",
       responsibility: "IT & PP",
       notes:
-        "- Tạm dừng phát triển ứng dụng Forecast Mua hàng độc lập in-house (do công ty thay đổi định hướng tiếp cận).\n- Chuyển sang hướng tiếp cận mới: Hỗ trợ team Phân phối (PP) tham vấn các giải pháp hệ thống mua hàng từ nhà cung cấp bên ngoài, đánh giá năng lực tích hợp và tính khả thi để đưa vào vận hành.",
+        "- Hoàn thành 70% phạm vi ban đầu đối với ứng dụng dự báo độc lập.\n- BOD thay đổi định hướng tiếp cận: Dừng phát triển in-house để cùng team Phân phối (PP) tham vấn các giải pháp hệ thống mua hàng từ nhà cung cấp bên ngoài, đánh giá năng lực tích hợp và tính khả thi để đưa vào vận hành.",
     },
     {
       id: "it-kpi-5",

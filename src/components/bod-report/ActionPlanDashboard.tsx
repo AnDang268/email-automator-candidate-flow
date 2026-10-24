@@ -783,11 +783,7 @@ export const ActionPlanDashboard = ({
   };
 
   const currentKpiChartData = getKpiChartData();
-  const laggingKpis = showAllSectionsForPrint
-    ? currentKpiChartData.filter(
-        (k: any) => k.progress < 85 || Boolean(getRecoveryPlan(k.id)),
-      )
-    : currentKpiChartData.filter((k: any) => k.progress < 70);
+  const laggingKpis = currentKpiChartData.filter((k: any) => k.progress < 70);
 
   // Group lagging KPIs by perspective
   const groupLaggingKpisByPerspective = () => {

@@ -1675,7 +1675,13 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
 
 // 3. Export all evidence attachments to a ZIP file
 export async function exportEvidenceToZip(
-  kpis: Array<{ id: string; name?: string; title?: string; evidence?: Array<{ src: string; title?: string }> }>,
+  kpis: Array<{
+    id: string;
+    code?: string;
+    name?: string;
+    title?: string;
+    evidence?: Array<{ src: string; caption?: string; title?: string }>;
+  }>,
   zipFileName: string = "Minh_chung_BSC_IT_2026.zip",
   onProgress?: (current: number, total: number) => void,
 ) {
@@ -1694,10 +1700,16 @@ export async function exportEvidenceToZip(
     const evList = kpi.evidence || [];
     if (evList.length === 0) continue;
 
-    const kpiName = (kpi.name || kpi.title || kpi.id)
+    const kpiCode =
+      kpi.code ||
+      (kpi.id
+        ? kpi.id.replace(/^([a-z]+)-kpi-/, "$1-").toUpperCase()
+        : "KPI");
+    const kpiNameClean = (kpi.name || kpi.title || kpi.id)
       .replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF]/g, "_")
+      .replace(/_+/g, "_")
       .substring(0, 30);
-    const folderName = `${kpi.id.toUpperCase()}_${kpiName}`;
+    const folderName = `${kpiCode}_${kpiNameClean}`;
     const folder = zip.folder(folderName);
 
     for (let i = 0; i < evList.length; i++) {
@@ -1708,7 +1720,12 @@ export async function exportEvidenceToZip(
         if (!response.ok) continue;
         const blob = await response.blob();
         const ext = ev.src.split(".").pop()?.split("?")[0] || "png";
-        const fileName = `Minh_chung_${i + 1}_${ev.title ? ev.title.replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF]/g, "_") : ""}.${ext}`;
+        const captionRaw = ev.caption || ev.title || "";
+        const captionClean = captionRaw
+          ? `_${captionRaw.replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF]/g, "_").replace(/_+/g, "_")}`
+          : "";
+        const indexStr = String(i + 1).padStart(2, "0");
+        const fileName = `${kpiCode}_MinhChung_${indexStr}${captionClean}.${ext}`;
         folder?.file(fileName, blob);
       } catch (err) {
         console.warn(`Lỗi tải ảnh minh chứng ${ev.src}:`, err);
