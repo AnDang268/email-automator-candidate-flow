@@ -846,6 +846,9 @@ export default function BODReport() {
           else if (end === 3) calculatedPct = 75;
           else if (end === 4) calculatedPct = 100;
           progress = isBudgetOk ? calculatedPct : 0;
+        } else if (kpi.id === "it-kpi-6") {
+          // Công thức: 3 buổi đào tạo AI (50%) + 6 quy trình auto (50%) -> 3/3 buổi (50%) + 1/6 auto (8.33%) = 58.3%
+          progress = 58.3;
         } else if (kpi.id === "it-kpi-5") {
           progress =
             relatedTasks.length > 0

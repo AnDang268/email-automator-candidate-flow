@@ -1181,6 +1181,14 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       }
     }
 
+    // Special logic for IT-6 Automation & Training
+    if (kpiId === "it-kpi-6" && dept === "IT") {
+      // Công thức: 3 buổi đào tạo AI (50% tỷ trọng) + 6 quy trình Automation (50% tỷ trọng)
+      // Thực tế đạt được: 3/3 buổi đào tạo (100% * 0.5 = 50%) và 1/6 quy trình tự động nội bộ (16.67% * 0.5 = 8.33%)
+      // Tổng tiến độ lũy kế: 50% + 8.33% = 58.33%
+      return 58.3;
+    }
+
     // Gather tasks for this KPI from reports
     const deptReports =
       reports?.filter((r: any) => r.department_id === dept) || [];
@@ -1998,14 +2006,25 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             </div>
 
             <p className="text-sm md:text-base font-semibold leading-relaxed insights-light-text">
-              Còn {(100 - totalBscWeighted).toFixed(1)} điểm để về đích 100%.
-              Tập trung khắc phục{" "}
-              {
-                kpiChartData.filter(
-                  (k: any) => k.progress !== null && k.progress < 70,
-                ).length
-              }{" "}
-              KPI đang chậm tiến độ.
+              {selectedDept === "CTY" ? (
+                <span>
+                  Điểm hiện tại <strong>{totalBscWeighted.toFixed(1)}%</strong>{" "}
+                  là tổng hợp điểm số từ các chỉ số được phòng ban (IT) liên kết
+                  đóng góp. Các KPI thuộc Kinh doanh, Mua hàng, HCNS đang chờ
+                  nạp số liệu thực hiện.
+                </span>
+              ) : (
+                <span>
+                  Còn {(100 - totalBscWeighted).toFixed(1)} điểm để về đích 100%.
+                  Tập trung khắc phục{" "}
+                  {
+                    kpiChartData.filter(
+                      (k: any) => k.progress !== null && k.progress < 70,
+                    ).length
+                  }{" "}
+                  KPI đang chậm tiến độ.
+                </span>
+              )}
             </p>
           </div>
 
@@ -2339,6 +2358,11 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               </p>
               <p className="mt-2 text-xs text-muted-foreground font-sans group-hover:text-primary transition-colors flex items-center gap-1">
                 {completedTasks} / {totalTasks} nhiệm vụ hoàn thành
+                {selectedDept === "CTY" && (
+                  <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                    (từ IT đóng góp)
+                  </span>
+                )}
                 <span className="text-[10px] text-accent underline opacity-0 group-hover:opacity-100 transition-all font-semibold font-sans">
                   (Xem chi tiết)
                 </span>

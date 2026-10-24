@@ -139,7 +139,7 @@ export const FALLBACK_KPI_DEFINITIONS = {
         "Số buổi đào tạo AI (Q3) & Số luồng tự động hóa vận hành chính thức (Q4)",
       formulaMath: "",
       target: 1.0,
-      targetText: "3 buổi AI/6 auto",
+      targetText: "3 buổi AI / 6 auto (Đạt 3 buổi & 1/6 auto)",
       targetYear: "3 buổi AI/6 auto",
       targetQ1: "Khảo sát",
       targetQ2: "Chuẩn bị",

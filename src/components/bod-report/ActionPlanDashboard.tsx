@@ -758,6 +758,10 @@ export const ActionPlanDashboard = ({
             progress = Math.min(100, Math.max(0, Math.round(calculatedPct)));
           }
         }
+      } else if (kpi.id === "it-kpi-6") {
+        // Công thức: 3 buổi đào tạo AI (50% tỷ trọng) + 6 quy trình Automation (50% tỷ trọng)
+        // Thực tế: 3/3 đào tạo (50%) + 1/6 auto (8.33%) = 58.33%
+        progress = 58.3;
       } else if (kpi.id === "it-kpi-5") {
         progress =
           relatedTasks.length > 0

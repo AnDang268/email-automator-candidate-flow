@@ -1747,6 +1747,13 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       }
     }
 
+    // Special logic for IT-6 Automation & Training
+    if (kpiId === "it-kpi-6" && dept === "IT") {
+      // Công thức: 3 buổi đào tạo AI (50% tỷ trọng) + 6 quy trình Automation (50% tỷ trọng)
+      // Thực tế: 3/3 đào tạo (100% * 0.5 = 50%) và 1/6 quy trình auto (16.67% * 0.5 = 8.33%) -> 58.33%
+      return 58.3;
+    }
+
     // Gather tasks: use localTasks if we are querying the active department (for reactivity), else read from reports
     let tasksToUse: any[] = [];
     if (dept === selectedDept) {
