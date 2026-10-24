@@ -1217,7 +1217,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         (acc: number, t: any) => acc + (t.progress || 0),
         0,
       );
-      return Math.round(sum / relatedTasks.length);
+      return sum / relatedTasks.length;
     }
 
     return 0;
