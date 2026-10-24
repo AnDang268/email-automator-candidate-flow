@@ -819,10 +819,41 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     );
   };
 
-  const handleTaskProgressCommit = (taskId: string, progress: number) => {
+  const handleTaskProgressCommit = async (taskId: string, progress: number) => {
     setLocalTasks((prev) =>
       prev.map((t) => (t.id === taskId ? { ...t, progress } : t)),
     );
+
+    try {
+      const dbStatus =
+        progress === 100 ? "COMPLETED" : progress > 0 ? "IN_PROGRESS" : "TODO";
+
+      if (!taskId.startsWith("mock-")) {
+        const { error } = await supabase
+          .from("bod_quarterly_tasks")
+          .update({ progress, status: dbStatus })
+          .eq("id", taskId);
+        if (error) throw error;
+
+        queryClient.invalidateQueries({
+          queryKey: ["bod-quarterly-dashboard-reports"],
+        });
+        queryClient.invalidateQueries({ queryKey: ["bod-reports"] });
+        queryClient.invalidateQueries({ queryKey: ["manager-bod-reports"] });
+
+        toast({
+          title: "Đã cập nhật tiến độ",
+          description: `Nhiệm vụ đã được lưu: ${progress}%`,
+          duration: 2000,
+        });
+      }
+    } catch (err: any) {
+      toast({
+        title: "Lỗi cập nhật tiến độ",
+        description: err.message || "Không thể tự động lưu tiến độ.",
+        variant: "destructive",
+      });
+    }
   };
 
   const syncMutation = useMutation({

@@ -2431,6 +2431,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       queryClient.invalidateQueries({
         queryKey: ["bod-quarterly-dashboard-reports"],
       });
+      queryClient.invalidateQueries({ queryKey: ["manager-bod-reports"] });
+      queryClient.invalidateQueries({ queryKey: ["bod-report-detail"] });
       toast({
         title: "Đã lưu tiến độ",
         description: "Tất cả tiến độ công việc đã được lưu và đồng bộ.",
@@ -2674,6 +2676,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       queryClient.invalidateQueries({
         queryKey: ["bod-quarterly-dashboard-reports"],
       });
+      queryClient.invalidateQueries({ queryKey: ["manager-bod-reports"] });
+      queryClient.invalidateQueries({ queryKey: ["bod-report-detail"] });
 
       toast({
         title: "Tự động lưu thành công",

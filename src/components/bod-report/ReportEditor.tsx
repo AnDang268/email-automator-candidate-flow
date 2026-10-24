@@ -285,43 +285,36 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
 
   const getKpiProgress = (kpiId: string, kpiTasks: any[]) => {
     if (kpiId === "it-kpi-1") {
-      const overspent = budgetData
-        ? Math.max(0, budgetData.actualSpent - budgetData.totalPlanned)
-        : 0;
-      const overspentRate = budgetData
-        ? overspent / (budgetData.totalPlanned || 1)
-        : 0;
-      const isOk = overspentRate <= 0.05;
+      const plan = budgetData?.totalPlanned;
+      const spt = budgetData?.actualSpent;
+      const q = report?.quarter || 3;
+      const basePct = q === 1 ? 25 : q === 2 ? 50 : q === 3 ? 75 : 100;
 
-      const now = new Date();
-      const currentYear = now.getFullYear();
-      const currentMonth = now.getMonth() + 1;
-      const selYear = report?.year || 2026;
-
-      let calculatedPct = 0;
-      if (selYear < currentYear) {
-        if (report?.quarter === 1) calculatedPct = 25;
-        else if (report?.quarter === 2) calculatedPct = 50;
-        else if (report?.quarter === 3) calculatedPct = 75;
-        else calculatedPct = 100;
-      } else if (selYear === currentYear) {
-        const isQ1Completed = currentMonth > 3;
-        const isQ2Completed = currentMonth > 6;
-        const isQ3Completed = currentMonth > 9;
-
-        if (report?.quarter === 1) calculatedPct = isQ1Completed ? 25 : 0;
-        else if (report?.quarter === 2) calculatedPct = isQ2Completed ? 50 : 0;
-        else if (report?.quarter === 3) calculatedPct = isQ3Completed ? 75 : 0;
-        else if (report?.quarter === 4) calculatedPct = 0;
+      if (plan === undefined || plan === 0) {
+        return basePct;
       }
 
-      return isOk ? calculatedPct : 0;
+      const overspent = Math.max(0, spt - plan);
+      const overspentRate = overspent / plan;
+      if (overspentRate > 0.05) return 0;
+
+      const savingsRate = (plan - spt) / plan;
+      const calculatedPct = basePct + savingsRate * 100 * (basePct / 100);
+      return Math.min(100, Math.max(0, Math.round(calculatedPct)));
     }
 
     if (kpiTasks.length === 0) return 0;
     return Math.round(
       kpiTasks.reduce((sum, t) => sum + (t.progress || 0), 0) / kpiTasks.length,
     );
+  };
+
+  const invalidateAllReportQueries = () => {
+    queryClient.invalidateQueries({ queryKey: ["bod-report-detail", reportId] });
+    queryClient.invalidateQueries({ queryKey: ["bod-reports"] });
+    queryClient.invalidateQueries({ queryKey: ["bod-quarterly-dashboard-reports"] });
+    queryClient.invalidateQueries({ queryKey: ["manager-bod-reports"] });
+    queryClient.invalidateQueries({ queryKey: ["bod-department-reports"] });
   };
 
   useEffect(() => {
@@ -382,12 +375,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["bod-report-detail", reportId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["manager-bod-reports"],
-      });
+      invalidateAllReportQueries();
       toast({
         title: t("common.success"),
         description: t("bodReport.successReportSaved"),
@@ -424,10 +412,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["bod-report-detail", reportId],
-      });
-      queryClient.invalidateQueries({ queryKey: ["bod-reports"] });
+      invalidateAllReportQueries();
     },
     onError: (error: any) => {
       toast({
@@ -447,10 +432,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["bod-report-detail", reportId],
-      });
-      queryClient.invalidateQueries({ queryKey: ["bod-reports"] });
+      invalidateAllReportQueries();
       toast({
         title: t("common.success"),
         description: t("bodReport.successTaskDeleted"),
@@ -482,10 +464,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["bod-report-detail", reportId],
-      });
-      queryClient.invalidateQueries({ queryKey: ["bod-reports"] });
+      invalidateAllReportQueries();
     },
     onError: (error: any) => {
       toast({
@@ -551,10 +530,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
       return data;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({
-        queryKey: ["bod-report-detail", reportId],
-      });
-      queryClient.invalidateQueries({ queryKey: ["bod-reports"] });
+      invalidateAllReportQueries();
       setIsImportModalOpen(false);
       setSelectedTaskIdsToImport([]);
       toast({

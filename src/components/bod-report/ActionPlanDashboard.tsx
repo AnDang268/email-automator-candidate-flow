@@ -586,6 +586,7 @@ export const ActionPlanDashboard = ({
       });
       queryClient.invalidateQueries({ queryKey: ["bod-reports"] });
       queryClient.invalidateQueries({ queryKey: ["bod-report-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["manager-bod-reports"] });
       toast({
         title: "Tạo WBS thành công!",
         description: `Đã thêm ${data?.length || 0} nhiệm vụ WBS con vào Quý ${wbsModalQuarter} cho chỉ số ${wbsModalKpi?.code}.`,
