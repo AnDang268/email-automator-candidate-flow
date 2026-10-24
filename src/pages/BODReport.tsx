@@ -1718,7 +1718,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                       : { count: 0, pageSize: "A4_LANDSCAPE" as const }
                   }
                   exportPptxTrigger={
-                    activeTab === "dashboard" ? exportPptxTrigger : 0
+                    activeTab !== "bsc" ? exportPptxTrigger : 0
                   }
                   selectedYear={selectedYear}
                   setSelectedYear={setSelectedYear}

@@ -1644,28 +1644,28 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
 
   const conclusionBullets = [
     {
-      text: `Tập trung hoàn thành ${data.metrics.kpiTotal - data.metrics.kpiAchieved} chỉ số KPI đang ở mức Cảnh báo/Chưa đạt.`,
+      text: "Tài chính (IT-1): Kiểm soát chi phí ngoài ngân sách ≤ 5%. Thực thi kế hoạch mua bổ sung ổ cứng cho hệ thống Server vào tháng 11.",
     },
     {
-      text: `Nâng cao hiệu quả đào tạo chuyên môn và nghiệp vụ cho đội ngũ IT (Mục tiêu IT-5).`,
+      text: "Khách hàng (IT-2): Đề xuất bổ sung resource mapping dữ liệu CRM - Kế toán & kiểm thử đối soát công nợ CTT - MISA. Thử nghiệm cổng đại lý tự đặt hàng.",
     },
     {
-      text: `Đẩy mạnh giải ngân và nghiệm thu các hạng mục ngân sách CNTT còn lại đúng hạn.`,
+      text: "Quy trình nội bộ (IT-3 & IT-4): Q4 nhờ Quản lý kho trực tiếp đánh giá hiệu quả vận hành Mobile App. Hỗ trợ team PP tham vấn giải pháp phần mềm mua hàng từ nhà cung cấp.",
     },
     {
-      text: `Duy trì tiến độ hoàn thành các Task WBS nhằm đảm bảo mốc kế hoạch cuối năm.`,
+      text: "Học hỏi & Phát triển (IT-5 & IT-6): Hoàn tất 3 buổi đào tạo AI cho CBNV & coaching AI 1-1. Tự động hóa nội bộ IT & lưu trữ hoàn thành 1/6 quy trình; sẵn sàng phối hợp khi các phòng ban có nhu cầu.",
     },
   ];
 
   slide5.addText(conclusionBullets, {
     x: 0.9,
-    y: 2.8,
-    w: 10.5,
-    h: 3.5,
-    fontSize: 16,
+    y: 2.7,
+    w: 11.5,
+    h: 3.8,
+    fontSize: 14,
     color: "E4EAF3",
     bullet: true,
-    lineSpacing: 32,
+    lineSpacing: 26,
   });
 
   // Save the presentation
