@@ -27,7 +27,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { FALLBACK_KPI_DEFINITIONS, MOCK_TASKS } from "./kpiConstants";
-import { fetchDynamicBudgetData } from "./budgetHelper";
+import { fetchDynamicBudgetData, getQuarterRange } from "./budgetHelper";
 import {
   Dialog,
   DialogTrigger,
@@ -109,7 +109,7 @@ export const ActionPlanDashboard = ({
       selectedPeriod === "Q1_Q2"
     ) {
       setSelectedQuarterFilter("3");
-    } else if (selectedPeriod === "Q3") {
+    } else if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") {
       setSelectedQuarterFilter("4");
     } else {
       setSelectedQuarterFilter("4");
@@ -214,6 +214,8 @@ export const ActionPlanDashboard = ({
       selectedPeriod === "Q1_Q2"
     ) {
       return "Ưu tiên tối đa giải pháp App Kho & LotNo để go-live trong tháng 7. Đối với CRM, bám sát hỗ trợ từ Misa để giải quyết dứt điểm đồng bộ. Team IT phân công 1 nhân sự hỗ trợ thu thập flow nghiệp vụ để triển khai n8n trong Q3. Ban Điều Hành phê duyệt thuê ngoài đối tác thiết kế 2 luồng quy trình tự động hóa phức tạp.";
+    } else if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") {
+      return "Tập trung chuẩn hóa quy trình 1 điểm nhập LotNo và scan QR trên App Kho. Phối hợp MISA và Kế toán đối soát công nợ cổng CTT và chuẩn hóa để kích hoạt rule chặn nợ quá hạn. Mở rộng thử nghiệm cổng đại lý tự đặt hàng cho Khách hàng mới thay thế Kami. Tổ chức chuỗi 3 buổi đào tạo ứng dụng AI cho các phòng ban.";
     }
     return "";
   };
@@ -433,7 +435,7 @@ export const ActionPlanDashboard = ({
       .filter((line) => line.length > 3);
 
     let defaultQ = 3;
-    if (selectedPeriod === "Q3") {
+    if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") {
       defaultQ = 4;
     } else if (selectedPeriod === "Q1") {
       defaultQ = 2;
@@ -542,35 +544,15 @@ export const ActionPlanDashboard = ({
         ...(MOCK_TASKS.IT.Q3 || []),
         ...(MOCK_TASKS.IT.Q4 || []),
       );
-    } else if (selectedPeriod === "H1" || selectedPeriod === "Q1_Q2") {
-      fallbackTasksList.push(
-        ...(MOCK_TASKS.IT.Q1 || []),
-        ...(MOCK_TASKS.IT.Q2 || []),
-      );
-    } else if (selectedPeriod === "H2") {
-      fallbackTasksList.push(
-        ...(MOCK_TASKS.IT.Q3 || []),
-        ...(MOCK_TASKS.IT.Q4 || []),
-      );
-    } else {
-      fallbackTasksList.push(...(MOCK_TASKS.IT[selectedPeriod] || []));
+    const { start, end } = getQuarterRange(selectedPeriod);
+    for (let q = start; q <= end; q++) {
+      fallbackTasksList.push(...(MOCK_TASKS.IT[`Q${q}`] || []));
     }
 
     let dbTasksThisPeriod: any[] = [];
     if (reports) {
       reports.forEach((r) => {
-        const matchesH1 =
-          (selectedPeriod === "H1" || selectedPeriod === "Q1_Q2") &&
-          (r.quarter === 1 || r.quarter === 2);
-        const matchesH2 =
-          selectedPeriod === "H2" && (r.quarter === 3 || r.quarter === 4);
-        const matchesYear = selectedPeriod === "YEAR";
-        const matchesQuarter = selectedPeriod === `Q${r.quarter}`;
-
-        if (
-          (matchesH1 || matchesH2 || matchesYear || matchesQuarter) &&
-          r.tasks
-        ) {
+        if (r.quarter >= start && r.quarter <= end && r.tasks) {
           r.tasks.forEach((t: any) => {
             dbTasksThisPeriod.push({
               ...t,
@@ -677,7 +659,7 @@ export const ActionPlanDashboard = ({
         if (plan === undefined || plan === 0) {
           let calculatedPct = 50;
           if (selectedPeriod === "Q1") calculatedPct = 25;
-          else if (selectedPeriod === "Q3") calculatedPct = 75;
+          else if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") calculatedPct = 75;
           else if (
             selectedPeriod === "Q4" ||
             selectedPeriod === "H2" ||
@@ -693,7 +675,7 @@ export const ActionPlanDashboard = ({
           } else {
             let basePct = 50;
             if (selectedPeriod === "Q1") basePct = 25;
-            else if (selectedPeriod === "Q3") basePct = 75;
+            else if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") basePct = 75;
             else if (
               selectedPeriod === "Q4" ||
               selectedPeriod === "H2" ||
@@ -902,7 +884,7 @@ export const ActionPlanDashboard = ({
         { value: "4", label: "Quý 4" },
         { value: "ALL", label: "Cả Q3 & Q4" },
       ];
-    } else if (selectedPeriod === "Q3") {
+    } else if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") {
       return [{ value: "4", label: "Quý 4 (Gần nhất)" }];
     } else {
       return [{ value: "4", label: "Quý 4" }];

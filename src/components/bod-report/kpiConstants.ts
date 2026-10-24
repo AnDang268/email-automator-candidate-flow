@@ -128,15 +128,15 @@ export const FALLBACK_KPI_DEFINITIONS = {
       perspective: "Học hỏi & Phát triển",
       stt: 6,
       objective: "Nâng cao năng lực ứng dụng Automation cho đội ngũ",
-      name: "Tổ chức đào tạo N8N & triển khai Automation",
+      name: "Tổ chức đào tạo AI ứng dụng cho CBNV & triển khai Automation",
       unit: "Số lượng",
       weight: 0.25,
       direction: "higher_better",
       formula:
-        "- Tổ chức >=3 sessions đào tạo N8N trong 2026\n- Số lượng Automation được triển khai trong năm 2026",
+        "- Tổ chức >=3 buổi đào tạo ứng dụng AI cho các phòng ban\n- Số lượng Automation được triển khai trong năm 2026",
       formulaMath: "",
       target: 6.0,
-      targetText: "3 sessions/6 auto",
+      targetText: "3 buổi AI/6 auto",
       targetYear: "3\n6",
       targetQ1: "3",
       targetQ2: "6",
@@ -144,7 +144,7 @@ export const FALLBACK_KPI_DEFINITIONS = {
       targetQ4: "—",
       responsibility: "IT & HR",
       notes:
-        "- IT không chịu trách nhiệm thay thế hoặc thực hiện nghiệp vụ thay cho phòng ban.\n- Yêu cầu các bộ phận phối hợp test/nghiệm thu.",
+        "- Đào tạo tập trung ứng dụng AI cho số đông (thay thế N8N do khó tiếp cận với người không chuyên CNTT).\n- IT chủ trì thiết kế và vận hành các luồng tự động hóa liên thông.",
     },
   ],
   CTY: [
