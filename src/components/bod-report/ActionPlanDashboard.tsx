@@ -782,7 +782,11 @@ export const ActionPlanDashboard = ({
   };
 
   const currentKpiChartData = getKpiChartData();
-  const laggingKpis = currentKpiChartData.filter((k: any) => k.progress < 70);
+  const laggingKpis = showAllSectionsForPrint
+    ? currentKpiChartData.filter(
+        (k: any) => k.progress < 85 || Boolean(getRecoveryPlan(k.id)),
+      )
+    : currentKpiChartData.filter((k: any) => k.progress < 70);
 
   // Group lagging KPIs by perspective
   const groupLaggingKpisByPerspective = () => {
@@ -1059,9 +1063,8 @@ export const ActionPlanDashboard = ({
         </div>
       )}
 
-      {(showAllSectionsForPrint || activeSubTab === "gaps") &&
-        (laggingKpis.length > 0 || !showAllSectionsForPrint) && (
-          /* SECTION 1: LAGGING KPIS & GAPS ACCORDION */
+      {(showAllSectionsForPrint || activeSubTab === "gaps") && (
+        /* SECTION 1: LAGGING KPIS & GAPS ACCORDION */
           <div className="card-executive p-6 bg-surface border border-border rounded-xl">
             <div className="flex items-start justify-between border-b border-border pb-3">
               <div className="text-left font-sans">

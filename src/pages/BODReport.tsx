@@ -611,9 +611,10 @@ export default function BODReport() {
     setIsExportingMerged(true);
 
     toast({
-      title: "Đang chuẩn bị xuất báo cáo gộp...",
-      description: "Hệ thống đang tải dữ liệu và dựng hình ảnh báo cáo.",
-      duration: 5000,
+      title: "Đang chuẩn bị xuất báo cáo toàn diện 3 Tab...",
+      description:
+        "Hệ thống đang tổng hợp đầy đủ: Tổng quát, Bảng điểm BSC & KPI, và Kế hoạch hành động (2 phần).",
+      duration: 6000,
     });
 
     setTimeout(async () => {
@@ -629,21 +630,22 @@ export default function BODReport() {
               mergedBscRef.current,
               mergedActionPlanRef.current,
             ],
-            `[IT].Bao cao gop_${getExportDateStr()}.pdf`,
-            `IT - ${selectedPeriod} ${selectedYear}`,
+            `[${selectedDept}].Bao cao toan dien 3 Tab_${getExportDateStr()}.pdf`,
+            `${selectedDept} - ${selectedPeriod} ${selectedYear}`,
             pageSize,
           );
 
           toast({
-            title: "Xuất báo cáo gộp thành công!",
-            description: "File PDF báo cáo gộp đã được tải xuống.",
+            title: "Xuất báo cáo toàn diện thành công!",
+            description:
+              "File PDF đã được tải xuống với đầy đủ 3 Tab (Tổng quát + BSC & KPI + Kế hoạch hành động 2 phần).",
             variant: "default",
           });
         } catch (error) {
           console.error("Export merged PDF error:", error);
           toast({
             title: "Lỗi xuất báo cáo!",
-            description: "Không thể tạo file báo cáo gộp. Vui lòng thử lại.",
+            description: "Không thể tạo file báo cáo. Vui lòng thử lại.",
             variant: "destructive",
           });
         } finally {
@@ -657,7 +659,7 @@ export default function BODReport() {
           variant: "destructive",
         });
       }
-    }, 1000);
+    }, 1800);
   };
 
   const triggerNotebookLMExport = async () => {
@@ -1533,23 +1535,33 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
                       align="end"
-                      className="w-64 bg-surface border border-border rounded-lg shadow-md p-1 z-50 font-sans"
+                      className="w-72 bg-surface border border-border rounded-lg shadow-md p-1.5 z-50 font-sans"
                     >
-                      <div className="px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground uppercase border-b border-border/80 mb-1">
-                        Xuất định dạng PDF (Chuẩn A3 Ngang)
+                      <div className="px-2.5 py-1.5 text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-wider border-b border-border/80 mb-1 flex items-center justify-between">
+                        <span>Báo cáo toàn diện (Đủ 3 Tab)</span>
+                        <span className="bg-blue-100 text-blue-700 text-[9px] px-1.5 py-0.2 rounded font-bold">
+                          Khuyên dùng
+                        </span>
                       </div>
                       <DropdownMenuItem
-                        onClick={() =>
-                          setExportPdfTrigger((prev) => ({
-                            count: prev.count + 1,
-                            pageSize: "AUTO_FIT",
-                          }))
-                        }
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                        onClick={() => triggerMergedPdf("A3_LANDSCAPE")}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-md hover:bg-secondary cursor-pointer text-slate-800 dark:text-slate-100"
                       >
-                        <FileText className="h-4 w-4 text-rose-500 shrink-0" />
-                        A3 Ngang (1 trang cuộn - Vừa khít)
+                        <FileText className="h-4 w-4 text-blue-600 shrink-0" />
+                        A3 Ngang (Nhiều trang - Đủ 3 Tab)
                       </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => triggerMergedPdf("AUTO_FIT")}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-md hover:bg-secondary cursor-pointer text-slate-800 dark:text-slate-100"
+                      >
+                        <FileText className="h-4 w-4 text-blue-600 shrink-0" />
+                        A3 Ngang (Trang cuộn liên tục - Đủ 3 Tab)
+                      </DropdownMenuItem>
+
+                      <div className="border-t border-border mt-1.5 pt-1"></div>
+                      <div className="px-2.5 py-1 text-[10px] font-bold text-muted-foreground uppercase">
+                        Chỉ xuất Tab đang xem (Đơn lẻ)
+                      </div>
                       <DropdownMenuItem
                         onClick={() =>
                           setExportPdfTrigger((prev) => ({
@@ -1557,36 +1569,34 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                             pageSize: "A3_LANDSCAPE",
                           }))
                         }
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                        className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md hover:bg-secondary cursor-pointer text-slate-600 dark:text-slate-300"
                       >
-                        <FileText className="h-4 w-4 text-rose-500 shrink-0" />
-                        A3 Ngang (Nhiều trang)
+                        <FileText className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        Tab hiện tại (Nhiều trang)
                       </DropdownMenuItem>
-                      <div className="border-t border-border mt-1 pt-1"></div>
-                      <div className="px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground uppercase border-b border-border/80 mb-1">
-                        Báo cáo gộp (Tổng quan + BSC + Kế hoạch)
+                      <DropdownMenuItem
+                        onClick={() =>
+                          setExportPdfTrigger((prev) => ({
+                            count: prev.count + 1,
+                            pageSize: "AUTO_FIT",
+                          }))
+                        }
+                        className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md hover:bg-secondary cursor-pointer text-slate-600 dark:text-slate-300"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        Tab hiện tại (1 trang cuộn)
+                      </DropdownMenuItem>
+
+                      <div className="border-t border-border mt-1.5 pt-1"></div>
+                      <div className="px-2.5 py-1 text-[10px] font-bold text-muted-foreground uppercase">
+                        Định dạng thuyết trình & AI
                       </div>
-                      <DropdownMenuItem
-                        onClick={() => triggerMergedPdf("AUTO_FIT")}
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
-                      >
-                        <FileText className="h-4 w-4 text-blue-500 shrink-0" />
-                        Gộp A3 Ngang (1 trang cuộn - Vừa khít)
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => triggerMergedPdf("A3_LANDSCAPE")}
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
-                      >
-                        <FileText className="h-4 w-4 text-blue-500 shrink-0" />
-                        Gộp A3 Ngang (Nhiều trang)
-                      </DropdownMenuItem>
-                      <div className="border-t border-border mt-1 pt-1"></div>
                       <DropdownMenuItem
                         onClick={() => setExportPptxTrigger((prev) => prev + 1)}
                         className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
                       >
                         <Presentation className="h-4 w-4 text-orange-500 shrink-0" />
-                        Xuất PowerPoint (.pptx)
+                        Xuất PowerPoint (.pptx - Đủ nội dung)
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => triggerNotebookLMExport()}
@@ -2199,13 +2209,13 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
 
       <div
         style={{
-          position: "absolute",
-          top: isExportingMerged ? "0px" : "-9999px",
-          left: isExportingMerged ? "0px" : "-9999px",
+          position: "fixed",
+          top: "0px",
+          left: isExportingMerged ? "0px" : "-99999px",
           width: "1920px",
-          backgroundColor: "white",
+          backgroundColor: "#ffffff",
           pointerEvents: "none",
-          zIndex: isExportingMerged ? -9999 : "auto",
+          zIndex: -9999,
         }}
       >
         <div ref={mergedOverviewRef} className="w-full">
