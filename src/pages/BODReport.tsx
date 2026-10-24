@@ -774,6 +774,9 @@ export default function BODReport() {
         });
       }
 
+      const q4Report = reports?.find((r: any) => r.quarter === 4);
+      const q4Tasks: any[] = q4Report?.tasks || [];
+
       const fallbackTasksList: any[] = [];
       for (let q = start; q <= end; q++) {
         const qTasks = MOCK_TASKS.IT[`Q${q}`] || [];
@@ -1068,7 +1071,7 @@ ${periodActionData.improvement_notes || "Tập trung tối đa nguồn lực ho�
 ---
 
 ## 4. LỘ TRÌNH CHI TIẾT NHIỆM VỤ WBS (DỮ LIỆU SLIDE 9: WBS ROADMAP)
-Danh sách các công việc thực hiện trong kỳ:
+### 4.1 Danh sách các công việc thực hiện trong kỳ:
 ${activeTasks
   .map((t) => {
     let mappedKpiId = t.kpiId || t.kpi_id || "";
@@ -1078,6 +1081,10 @@ ${activeTasks
     return `- **[${kpiCode}] Quý ${t.quarter} - ${t.title}** (Phụ trách: ${t.owner || "IT"}, Sản phẩm bàn giao: ${t.description || t.deliverable || "N/A"}, Tiến độ: ${t.progress || 0}%)`;
   })
   .join("\n")}
+
+### 4.2 Kế hoạch hành động trọng tâm Quý 4 (Dồn lực hoàn thành các KPI chưa đạt):
+*Ghi chú: Bỏ qua kế hoạch Q4 cho các mục tiêu đã đạt trên 80% (Chi phí, App Kho, Đào tạo LDP); tập trung toàn lực vào 3 mục tiêu trọng tâm còn lại:*
+${q4Tasks.length > 0 ? q4Tasks.map((t: any) => `- **[Q4] ${t.title}** (Sản phẩm bàn giao: ${t.description || t.deliverable || "N/A"})`).join("\n") : "- Không có nhiệm vụ phát sinh thêm trong Q4."}
 
 ---
 

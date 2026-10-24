@@ -182,11 +182,11 @@ export const ActionPlanDashboard = ({
         },
         "it-kpi-6": {
           root_cause:
-            "Khảo sát thực tế cho thấy đào tạo n8n khó khả thi với số đông nhân sự phi kỹ thuật; chuyển hướng sang đào tạo ứng dụng các công cụ AI trực quan, dễ tiếp cận hơn.",
+            "Khảo sát thực tế cho thấy đào tạo n8n khó khả thi với số đông nhân sự phi kỹ thuật; chuyển hướng sang đào tạo ứng dụng các công cụ AI trực quan, dễ tiếp cận hơn. Việc đo lường định lượng thời gian tiết kiệm của các phòng ban sau đào tạo AI rất khó triển khai và khó đo lường chính xác.",
           recovery_plan:
-            "- Hoàn thành chuỗi 3 buổi đào tạo nội bộ ứng dụng AI cho các phòng ban trong Q3.\n- Mở rộng tự động hóa liên thông Quy trình ➔ Giao việc ➔ Kho hàng và đánh giá hiệu quả trong Q4.",
+            "- Hoàn thành chuỗi 3 buổi đào tạo nội bộ ứng dụng AI cho các phòng ban trong Q3 (đạt 50% chỉ tiêu KPI).\n- Quý 4: Bỏ qua phần đo lường thời gian tiết kiệm sau đào tạo AI; dồn toàn bộ nguồn lực tập trung hỗ trợ kỹ thuật và chuẩn hóa luồng cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami; hoàn thiện các luồng tự động hóa liên thông.",
           action_note:
-            "Tổ chức thành công 3 buổi đào tạo AI và hoàn thiện liên thông tự động hóa quy trình công việc.",
+            "Bỏ qua việc đo lường thời gian tiết kiệm sau đào tạo AI; Quý 4 dồn toàn lực hỗ trợ kênh đại lý chuyển sang đặt hàng trực tiếp thay thế Kami và chuẩn hóa luồng automation liên thông.",
         },
       };
       return (
@@ -282,7 +282,7 @@ export const ActionPlanDashboard = ({
     ) {
       return "Ưu tiên tối đa giải pháp App Kho & LotNo để go-live trong tháng 7. Đối với CRM, bám sát hỗ trợ từ Misa để giải quyết dứt điểm đồng bộ. Team IT phân công 1 nhân sự hỗ trợ thu thập flow nghiệp vụ để triển khai n8n trong Q3. Ban Điều Hành phê duyệt thuê ngoài đối tác thiết kế 2 luồng quy trình tự động hóa phức tạp.";
     } else if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") {
-      return "Tập trung chuẩn hóa quy trình 1 điểm nhập LotNo và scan QR trên App Kho. Phối hợp MISA và Kế toán đối soát công nợ cổng CTT và chuẩn hóa để kích hoạt rule chặn nợ quá hạn. Mở rộng thử nghiệm cổng đại lý tự đặt hàng cho Khách hàng mới thay thế Kami. Tổ chức chuỗi 3 buổi đào tạo ứng dụng AI cho các phòng ban.";
+      return "Quý 4 tập trung toàn lực vào các KPI chưa hoàn thành: Bỏ qua việc đo lường thời gian tiết kiệm sau đào tạo AI do tính khả thi và đo lường định lượng rất khó làm; dồn nguồn lực IT phối hợp cùng team Kinh doanh và Phân phối tập trung hỗ trợ cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami. Các KPI đã đạt trên 80% (Chi phí, App Kho, Đào tạo LDP) duy trì ổn định vận hành, không phát sinh thêm nhiệm vụ mới trong Q4.";
     }
     return "";
   };
@@ -1329,11 +1329,14 @@ export const ActionPlanDashboard = ({
                 Kế hoạch tương lai
               </span>
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mt-1 font-heading">
-                Lộ trình nhiệm vụ WBS còn lại (Quý 3 & Quý 4)
+                {selectedQuarterFilter === "4"
+                  ? "Lộ trình nhiệm vụ WBS Quý 4 (Trọng tâm hoàn thành các mục tiêu còn lại)"
+                  : "Lộ trình nhiệm vụ WBS còn lại (Quý 3 & Quý 4)"}
               </h3>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Danh sách chi tiết các công việc tương lai được đồng bộ trực
-                tiếp từ cơ sở dữ liệu WBS phòng IT.
+                {selectedQuarterFilter === "4"
+                  ? "Danh sách các công việc trọng tâm Quý 4 (bỏ qua các chỉ số đã đạt ≥ 80%, dồn lực hoàn thành các KPI còn lại)."
+                  : "Danh sách chi tiết các công việc tương lai được đồng bộ trực tiếp từ cơ sở dữ liệu WBS phòng IT."}
               </p>
             </div>
 
