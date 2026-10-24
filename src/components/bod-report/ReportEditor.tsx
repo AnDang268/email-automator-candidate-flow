@@ -791,74 +791,31 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                         // Filter WBS tasks for this KPI
                         const kpiTasks = localTasks.filter((t: any) => {
                           const taskKpiId = t.kpi_id || t.kpiId;
-                          if (taskKpiId === kpi.id) return true;
+                          // If task has explicit kpi_id, strictly match by kpi_id to prevent duplicate display across KPIs:
+                          if (taskKpiId) return taskKpiId === kpi.id;
 
-                          const match = t.title.match(/^(\d+\.\d+)/);
-                          const codeStr = match ? match[1] : "";
-                          if (report?.department_id === "CTY") {
-                            const kpiNumMatch = kpi.id.match(/\d+/);
-                            const kpiNum = kpi.code
-                              ? kpi.code.split("-")[1]
-                              : kpiNumMatch
-                                ? kpiNumMatch[0]
-                                : "";
-                            if (kpiNum && codeStr.startsWith(`${kpiNum}.`))
-                              return true;
-                          } else {
-                            if (
-                              kpi.id === "it-kpi-4" &&
-                              codeStr.startsWith("1.")
-                            )
-                              return true;
-                            if (
-                              kpi.id === "it-kpi-3" &&
-                              codeStr.startsWith("2.")
-                            )
-                              return true;
-                            if (
-                              kpi.id === "it-kpi-2" &&
-                              codeStr.startsWith("3.")
-                            )
-                              return true;
-                            if (
-                              kpi.id === "it-kpi-5" &&
-                              codeStr.startsWith("5.")
-                            )
-                              return true;
-                            if (
-                              kpi.id === "it-kpi-6" &&
-                              codeStr.startsWith("4.")
-                            )
-                              return true;
-                          }
+                          // Fallback only if task does NOT have kpi_id:
+                          const match = t.title.match(/^(\d+)\.\d+/);
+                          const codePrefix = match ? match[1] : "";
+                          const kpiNumMatch = kpi.code
+                            ? kpi.code.match(/\d+/)
+                            : kpi.id.match(/\d+/);
+                          const kpiNum = String(
+                            kpi.stt || (kpiNumMatch ? kpiNumMatch[0] : ""),
+                          );
+                          if (kpiNum && codePrefix === kpiNum) return true;
+
                           return false;
                         });
 
                         // Calculate next task index for title prefix
                         const nextNum = kpiTasks.length + 1;
-                        let taskPrefix = "";
-                        if (report?.department_id === "CTY") {
-                          const kpiNumMatch = kpi.id.match(/\d+/);
-                          const kpiNum = kpi.code
-                            ? kpi.code.split("-")[1]
-                            : kpiNumMatch
-                              ? kpiNumMatch[0]
-                              : "";
-                          taskPrefix = kpiNum ? `${kpiNum}.${nextNum}` : "";
-                        } else {
-                          taskPrefix =
-                            kpi.id === "it-kpi-4"
-                              ? `1.${nextNum}`
-                              : kpi.id === "it-kpi-3"
-                                ? `2.${nextNum}`
-                                : kpi.id === "it-kpi-2"
-                                  ? `3.${nextNum}`
-                                  : kpi.id === "it-kpi-6"
-                                    ? `4.${nextNum}`
-                                    : kpi.id === "it-kpi-5"
-                                      ? `5.${nextNum}`
-                                      : "";
-                        }
+                        const kpiNumMatch = kpi.code
+                          ? kpi.code.match(/\d+/)
+                          : kpi.id.match(/\d+/);
+                        const kpiNum =
+                          kpi.stt || (kpiNumMatch ? kpiNumMatch[0] : "");
+                        const taskPrefix = kpiNum ? `${kpiNum}.${nextNum}` : "";
 
                         // Calculate progress of this KPI
                         const kpiProgress = getKpiProgress(kpi.id, kpiTasks);
@@ -1573,16 +1530,14 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                                   } else if (desc.includes("[kpi 1")) {
                                     taskKpiId = "it-kpi-1";
                                   } else if (taskCode) {
-                                    if (taskCode.startsWith("1."))
-                                      taskKpiId = "it-kpi-4";
-                                    else if (taskCode.startsWith("2."))
-                                      taskKpiId = "it-kpi-3";
-                                    else if (taskCode.startsWith("3."))
-                                      taskKpiId = "it-kpi-2";
-                                    else if (taskCode.startsWith("4."))
-                                      taskKpiId = "it-kpi-6";
-                                    else if (taskCode.startsWith("5."))
-                                      taskKpiId = "it-kpi-5";
+                                    const pMatch = taskCode.match(/^(\d+)\./);
+                                    const p = pMatch ? pMatch[1] : "";
+                                    if (p === "1") taskKpiId = "it-kpi-1";
+                                    else if (p === "2") taskKpiId = "it-kpi-2";
+                                    else if (p === "3") taskKpiId = "it-kpi-3";
+                                    else if (p === "4") taskKpiId = "it-kpi-4";
+                                    else if (p === "5") taskKpiId = "it-kpi-5";
+                                    else if (p === "6") taskKpiId = "it-kpi-6";
                                   }
                                 }
                                 if (!taskKpiId) {
@@ -1608,9 +1563,27 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                                             const newTitle = newCode
                                               ? `${newCode} ${cleanTitle}`
                                               : cleanTitle;
+
+                                            // Automatically update kpi_id if prefix matches a KPI STT/code
+                                            const pMatch = newCode.match(/^(\d+)\./);
+                                            const p = pMatch ? pMatch[1] : "";
+                                            let updatedKpiId = task.kpi_id;
+                                            if (p) {
+                                              const matchedKpi = resolvedKpis.find(
+                                                (k) =>
+                                                  String(k.stt) === p ||
+                                                  (k.code && k.code.endsWith(`-${p}`)) ||
+                                                  k.id.endsWith(`-${p}`)
+                                              );
+                                              if (matchedKpi) updatedKpiId = matchedKpi.id;
+                                            }
+
                                             updateTaskMutation.mutate({
                                               taskId: task.id,
-                                              updates: { title: newTitle },
+                                              updates: {
+                                                title: newTitle,
+                                                kpi_id: updatedKpiId,
+                                              },
                                             });
                                           }
                                         }}
@@ -1635,27 +1608,11 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
                                             ? codeMatch[2]
                                             : "1";
 
-                                          let prefix = "";
-                                          if (report?.department_id === "CTY") {
-                                            const kpiNumMatch =
-                                              targetKpiId.match(/\d+/);
-                                            const kpiNum = kpiNumMatch
-                                              ? kpiNumMatch[0]
-                                              : "";
-                                            prefix = kpiNum || "1";
-                                          } else {
-                                            if (targetKpiId === "it-kpi-4")
-                                              prefix = "1";
-                                            else if (targetKpiId === "it-kpi-3")
-                                              prefix = "2";
-                                            else if (targetKpiId === "it-kpi-2")
-                                              prefix = "3";
-                                            else if (targetKpiId === "it-kpi-6")
-                                              prefix = "4";
-                                            else if (targetKpiId === "it-kpi-5")
-                                              prefix = "5";
-                                            else prefix = "1";
-                                          }
+                                          const targetKpi = resolvedKpis.find((k) => k.id === targetKpiId);
+                                          const kpiNumMatch = targetKpi?.code
+                                            ? targetKpi.code.match(/\d+/)
+                                            : targetKpiId.match(/\d+/);
+                                          const prefix = targetKpi?.stt || (kpiNumMatch ? kpiNumMatch[0] : "1");
 
                                           const newTitle = prefix
                                             ? `${prefix}.${subCode} ${cleanTitle}`

@@ -614,11 +614,12 @@ export const ActionPlanDashboard = ({
         } else if (desc.includes("[kpi 1")) {
           kpiId = "it-kpi-1";
         } else {
-          if (code.startsWith("1.")) kpiId = "it-kpi-4";
-          else if (code.startsWith("2.")) kpiId = "it-kpi-3";
-          else if (code.startsWith("3.")) kpiId = "it-kpi-2";
-          else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+          if (code.startsWith("1.")) kpiId = "it-kpi-1";
+          else if (code.startsWith("2.")) kpiId = "it-kpi-2";
+          else if (code.startsWith("3.")) kpiId = "it-kpi-3";
+          else if (code.startsWith("4.")) kpiId = "it-kpi-4";
           else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+          else if (code.startsWith("6.")) kpiId = "it-kpi-6";
         }
       }
 
@@ -847,17 +848,31 @@ export const ActionPlanDashboard = ({
       } else {
         let taskKpiId = t.kpi_id || t.kpiId;
         if (!taskKpiId) {
+          const match = (t.title || "").match(/^(\d+)\./);
+          if (match) {
+            const p = match[1];
+            if (p === "1") taskKpiId = "it-kpi-1";
+            else if (p === "2") taskKpiId = "it-kpi-2";
+            else if (p === "3") taskKpiId = "it-kpi-3";
+            else if (p === "4") taskKpiId = "it-kpi-4";
+            else if (p === "5") taskKpiId = "it-kpi-5";
+            else if (p === "6") taskKpiId = "it-kpi-6";
+          }
+        }
+        if (!taskKpiId) {
           const title = (t.title || "").toLowerCase();
           if (title.includes("n8n") || title.includes("automation"))
             taskKpiId = "it-kpi-6";
-          else if (title.includes("machine learning") || title.includes("ml"))
+          else if (title.includes("machine learning") || title.includes("ml") || title.includes("ldp"))
             taskKpiId = "it-kpi-5";
-          else if (title.includes("app kho") || title.includes("qr"))
+          else if (title.includes("app kho") || title.includes("qr") || title.includes("kho c"))
             taskKpiId = "it-kpi-3";
           else if (title.includes("forecast") || title.includes("mua hàng"))
             taskKpiId = "it-kpi-4";
-          else if (title.includes("crm") || title.includes("npp"))
+          else if (title.includes("crm") || title.includes("npp") || title.includes("kami") || title.includes("bán lẻ"))
             taskKpiId = "it-kpi-2";
+          else if (title.includes("bản quyền") || title.includes("chi phí"))
+            taskKpiId = "it-kpi-1";
         }
         matchesKpi = taskKpiId === selectedKpiFilter;
       }
@@ -899,17 +914,31 @@ export const ActionPlanDashboard = ({
     tasksList.forEach((t) => {
       let mappedKpiId = t.kpi_id || t.kpiId;
       if (!mappedKpiId) {
+        const match = (t.title || "").match(/^(\d+)\./);
+        if (match) {
+          const p = match[1];
+          if (p === "1") mappedKpiId = "it-kpi-1";
+          else if (p === "2") mappedKpiId = "it-kpi-2";
+          else if (p === "3") mappedKpiId = "it-kpi-3";
+          else if (p === "4") mappedKpiId = "it-kpi-4";
+          else if (p === "5") mappedKpiId = "it-kpi-5";
+          else if (p === "6") mappedKpiId = "it-kpi-6";
+        }
+      }
+      if (!mappedKpiId) {
         const title = (t.title || "").toLowerCase();
         if (title.includes("n8n") || title.includes("automation"))
           mappedKpiId = "it-kpi-6";
-        else if (title.includes("machine learning") || title.includes("ml"))
+        else if (title.includes("machine learning") || title.includes("ml") || title.includes("ldp"))
           mappedKpiId = "it-kpi-5";
-        else if (title.includes("app kho") || title.includes("qr"))
+        else if (title.includes("app kho") || title.includes("qr") || title.includes("kho c"))
           mappedKpiId = "it-kpi-3";
         else if (title.includes("forecast") || title.includes("mua hàng"))
           mappedKpiId = "it-kpi-4";
-        else if (title.includes("crm") || title.includes("npp"))
+        else if (title.includes("crm") || title.includes("npp") || title.includes("kami") || title.includes("bán lẻ"))
           mappedKpiId = "it-kpi-2";
+        else if (title.includes("bản quyền") || title.includes("chi phí"))
+          mappedKpiId = "it-kpi-1";
       }
       const kpiKey = mappedKpiId || "other";
       if (!groups[kpiKey]) groups[kpiKey] = [];
