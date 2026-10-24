@@ -671,6 +671,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   // State local lists & settings
   const [expandedKpi, setExpandedKpi] = useState<string | null>(null);
   const [localTasks, setLocalTasks] = useState<any[]>([]);
+  const [wbsQuarterFilter, setWbsQuarterFilter] = useState<
+    Record<string, number | "ALL">
+  >({});
 
   // 1. QUERY: Fetch dynamic KPI definitions and mappings from app_config (Database driven)
   const { data: configData } = useQuery({
@@ -1025,6 +1028,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             progress: Math.round(k.pct) || 0,
             score: k.score || 0,
             status: k.status || "missed",
+            notes: k.notes || "",
           })),
           budgetItems: budgetData
             ? budgetData.items.map((item: any) => ({
@@ -2861,17 +2865,17 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             <p className="mt-1 text-muted-foreground whitespace-pre-line leading-relaxed font-semibold">
               {kpi.notes ||
                 (kpi.id === "it-kpi-1"
-                  ? "tách: ổn định + đầu tư mới"
+                  ? "Tách 2 phần: Duy trì ổn định + Đầu tư mới.\nKế hoạch tháng 11 thực thi mua bổ sung ổ cứng cho máy chủ do dung lượng sắp đầy."
                   : kpi.id === "it-kpi-2"
-                    ? "- ZNS gửi thông báo qua Zalo cho khách hàng\n- Cổng thông tin đặt hàng trên CRM dành cho NPP\n- Email marketing / Tự động gửi Email/SMS chăm sóc KH\n- Báo cáo hiệu quả chăm sóc KH"
+                    ? "- Tách thay thế Kami: Thử nghiệm cổng đại lý tự đặt hàng & tra cứu tồn cho Khách hàng mới.\n- Đối soát công nợ CTT với MISA: Chưa có phương án khả thi, có thể phải xóa số liệu, mapping nguồn dữ liệu CRM - Kế toán; đề xuất bổ sung resource để kiểm thử theo từng test case cụ thể tránh sai lệch số liệu.\n- ZNS gửi thông báo đơn hàng và đồng bộ số bao/số thùng."
                     : kpi.id === "it-kpi-3"
-                      ? "Launching APP kho đúng thời hạn"
+                      ? "- Tiếp tục triển khai Mobile App cho bán lẻ; Q4 nhờ Quản lý kho trực tiếp đánh giá tính hiệu quả và mức độ phù hợp vận hành khi dùng Mobile App cho kênh đại lý.\n- Mục LotNo & chuẩn hóa bao bì với NCC: Phối hợp bộ phận Phân phối (PP) và các bên liên quan làm rõ hiện trạng."
                       : kpi.id === "it-kpi-4"
-                        ? "Chi phí APP"
+                        ? "- Tạm dừng phát triển ứng dụng Forecast Mua hàng độc lập in-house (do công ty thay đổi định hướng tiếp cận).\n- Chuyển sang hướng tiếp cận mới: Hỗ trợ team Phân phối (PP) tham vấn các giải pháp hệ thống mua hàng từ nhà cung cấp bên ngoài, đánh giá năng lực tích hợp và tính khả thi để đưa vào vận hành."
                         : kpi.id === "it-kpi-5"
-                          ? "Chi phí khóa học (nếu có)\nDùng để phân tích APP và phân tích project"
+                          ? "- Tạm dừng học Machine Learning chuyên sâu do công ty đã tuyển dụng nhân sự chuyên trách mảng này; chủ yếu trang bị kiến thức cá nhân.\n- Trưởng bộ phận tập trung hoàn thành khóa đào tạo Lãnh đạo LDP và kèm cặp AI 1-1 cho nhân sự nội bộ trong Q3-Q4."
                           : kpi.id === "it-kpi-6"
-                            ? "- IT không chịu trách nhiệm thay thế hoặc thực hiện nghiệp vụ thay cho phòng ban.\n- Yêu cầu các bộ phận phối hợp test/nghiệm thu."
+                            ? "- Chuyển đổi từ đào tạo N8N sang tổ chức chuỗi 3 buổi đào tạo AI ứng dụng thực chiến (do N8N khó khả thi với số đông CBNV phi kỹ thuật).\n- Triển khai các luồng tự động hóa công việc liên thông Quy trình ➔ Giao việc ➔ Vận hành."
                             : "N/A")}
             </p>
           </div>
@@ -2880,20 +2884,20 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         <div
           onPaste={(e) => handleEvidencePaste(kpi.id, e)}
           tabIndex={0}
-          className="flex flex-col gap-2 bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans focus-within:border-accent/40 focus:outline-none focus:bg-accent-soft/5 transition-all cursor-pointer group/evidence"
+          className="flex flex-col gap-2 bg-slate-50/70 p-4 rounded-xl border border-slate-200/80 font-sans focus-within:border-blue-500/50 focus:outline-none focus:bg-blue-50/20 transition-all cursor-pointer group/evidence"
           title="Nhấp vào vùng này rồi nhấn Ctrl+V để dán ảnh minh chứng"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5 font-heading">
-              <FolderGit2 className="h-4 w-4 text-accent" />
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5 font-heading">
+              <FolderGit2 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               Thư mục minh chứng ({kpi.evidence?.length || 0})
-              <span className="text-xs text-slate-400 font-normal normal-case border border-slate-200/60 bg-slate-100 px-1.5 py-0.5 rounded ml-2 group-focus-within/evidence:border-accent/30 group-focus-within/evidence:text-accent select-none transition-colors">
+              <span className="text-[11px] text-slate-500 font-medium normal-case border border-slate-200 bg-white dark:bg-slate-800 px-2 py-0.5 rounded-md ml-2 group-focus-within/evidence:border-blue-400 group-focus-within/evidence:text-blue-600 select-none transition-colors shadow-2xs">
                 Ctrl + V để dán
               </span>
             </span>
 
-            <label className="text-xs font-extrabold text-accent hover:text-accent-hover cursor-pointer flex items-center gap-1 border border-accent/20 bg-accent-soft/30 hover:bg-accent-soft/60 px-3 py-1 rounded-lg transition-all shadow-sm shrink-0 font-heading">
-              <Plus className="h-3.5 w-3.5" />
+            <label className="text-xs font-bold text-blue-700 hover:text-blue-800 dark:text-blue-300 cursor-pointer flex items-center gap-1.5 border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 px-3 py-1 rounded-lg transition-all shadow-2xs shrink-0 font-heading">
+              <Plus className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
               Thêm minh chứng
               <input
                 type="file"
@@ -2909,15 +2913,15 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
               {kpi.evidence.map((ev: any, idx: number) => (
                 <div
                   key={idx}
-                  className="relative group h-14 w-24 rounded-lg overflow-hidden border border-border bg-surface shrink-0 cursor-pointer shadow-sm"
+                  className="relative group h-14 w-24 rounded-lg overflow-hidden border border-border bg-surface shrink-0 cursor-pointer shadow-sm hover:ring-2 hover:ring-blue-500/40 transition-all"
                   onClick={() =>
                     openLightbox(kpi.objective, kpi.evidence, idx, kpi.id)
                   }
-                  title={`${ev.caption} (Đăng bởi: ${ev.author})`}
+                  title={`${ev.caption || "Minh chứng"} (Đăng bởi: ${ev.author || "IT"})`}
                 >
                   <img
                     src={ev.src}
-                    alt={ev.caption}
+                    alt={ev.caption || "Minh chứng"}
                     className="h-full w-full object-cover transition-transform group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs text-white font-bold">
@@ -2928,8 +2932,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             </div>
           ) : (
             <p className="text-xs text-muted-foreground italic font-medium mt-1">
-              Chưa có hình ảnh minh chứng được tải lên. Sao chép ảnh và Ctrl+V
-              vào vùng này để dán.
+              Chưa có hình ảnh minh chứng. Sao chép ảnh và bấm <span className="font-bold text-slate-700 dark:text-slate-300">Ctrl + V</span> vào vùng này, hoặc bấm <span className="font-bold text-blue-600 dark:text-blue-400">+ Thêm minh chứng</span> để đính kèm.
             </p>
           )}
         </div>
@@ -3027,83 +3030,211 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           </div>
         )}
 
-        {hasTasks && (
-          <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-2 font-heading">
-              <span className="text-xs font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
-                <ClipboardCheck className="h-4 w-4 text-accent" />
-                Bảng phân rã công việc WBS ({kpiTasks.length} nhiệm vụ)
-              </span>
-              <Badge
-                variant="outline"
-                className="text-xs bg-background font-bold border-border text-muted-foreground px-2 py-0.5"
-              >
-                Kỳ {selectedPeriod}
-              </Badge>
-            </div>
+        {hasTasks && (() => {
+          const getTaskQuarter = (task: any): number | null => {
+            if (task.quarter) {
+              const q = parseInt(String(task.quarter).replace(/\D/g, ""));
+              if (!isNaN(q) && q > 0) return q;
+            }
+            const parentReport = reports?.find((r) => r.id === task.report_id);
+            if (parentReport?.quarter) return parentReport.quarter;
+            return null;
+          };
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {kpiTasks.map((task: any) => {
-                const parentReport = reports?.find(
-                  (r) => r.id === task.report_id,
-                );
-                const quarterText = parentReport
-                  ? `Quý ${parentReport.quarter}`
-                  : "";
+          const getQuarterBadgeStyle = (q: number | null) => {
+            switch (q) {
+              case 1:
+                return "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800";
+              case 2:
+                return "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800";
+              case 3:
+                return "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800";
+              case 4:
+                return "bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800";
+              default:
+                return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300";
+            }
+          };
 
-                return (
-                  <div
-                    key={task.id}
-                    className="bg-surface border border-border p-3.5 rounded-xl shadow-xs flex flex-col justify-between space-y-2.5"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="text-left font-sans">
-                        <div className="flex items-center gap-2">
-                          <span className="bg-slate-100 text-slate-700 font-extrabold text-xs px-1.5 py-0.5 rounded-md font-heading">
-                            {task.code}
+          const sortedKpiTasks = [...kpiTasks].sort((a, b) => {
+            const qa = getTaskQuarter(a) || 99;
+            const qb = getTaskQuarter(b) || 99;
+            if (qa !== qb) return qa - qb;
+            const codeA = a.code || a.title?.match(/^(\d+\.\d+)/)?.[1] || "";
+            const codeB = b.code || b.title?.match(/^(\d+\.\d+)/)?.[1] || "";
+            if (codeA && codeB)
+              return codeA.localeCompare(codeB, undefined, { numeric: true });
+            return (a.title || "").localeCompare(b.title || "");
+          });
+
+          const availableQuarters = Array.from(
+            new Set(
+              sortedKpiTasks
+                .map((t) => getTaskQuarter(t))
+                .filter((q): q is number => q !== null),
+            ),
+          ).sort((a, b) => a - b);
+
+          const activeFilter = wbsQuarterFilter[kpi.id] ?? "ALL";
+          const displayedTasks = sortedKpiTasks.filter((t) => {
+            if (activeFilter === "ALL") return true;
+            return getTaskQuarter(t) === activeFilter;
+          });
+
+          return (
+            <div className="space-y-3.5 text-left bg-slate-50/50 p-4 rounded-xl border border-slate-100 font-sans mt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5 font-heading">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-extrabold text-slate-700 dark:text-slate-200 uppercase tracking-widest flex items-center gap-1.5">
+                    <ClipboardCheck className="h-4 w-4 text-primary" />
+                    Bảng phân rã công việc WBS ({displayedTasks.length}/
+                    {kpiTasks.length} nhiệm vụ)
+                  </span>
+                </div>
+
+                {/* Filter pills if multiple quarters exist */}
+                {availableQuarters.length > 1 && (
+                  <div className="flex items-center gap-1 bg-white dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200/80 shadow-2xs">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setWbsQuarterFilter((prev) => ({
+                          ...prev,
+                          [kpi.id]: "ALL",
+                        }))
+                      }
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded transition-all ${
+                        activeFilter === "ALL"
+                          ? "bg-primary text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                      }`}
+                    >
+                      Tất cả ({kpiTasks.length})
+                    </button>
+                    {availableQuarters.map((q) => {
+                      const count = sortedKpiTasks.filter(
+                        (t) => getTaskQuarter(t) === q,
+                      ).length;
+                      const isActive = activeFilter === q;
+                      return (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() =>
+                            setWbsQuarterFilter((prev) => ({
+                              ...prev,
+                              [kpi.id]: q,
+                            }))
+                          }
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded transition-all flex items-center gap-1 ${
+                            isActive
+                              ? "bg-primary text-white shadow-xs"
+                              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                          }`}
+                        >
+                          Quý {q}
+                          <span
+                            className={`text-[10px] px-1 py-0.2 rounded-full ${
+                              isActive
+                                ? "bg-white/20 text-white"
+                                : "bg-slate-100 text-slate-500"
+                            }`}
+                          >
+                            {count}
                           </span>
-                          {quarterText && (
-                            <span className="bg-accent-soft text-accent font-extrabold text-xs px-1.5 py-0.5 rounded-md font-heading">
-                              {quarterText}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <Badge
+                  variant="outline"
+                  className="text-xs bg-background font-bold border-border text-muted-foreground px-2 py-0.5"
+                >
+                  Kỳ {selectedPeriod}
+                </Badge>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {displayedTasks.map((task: any) => {
+                  const quarterNum = getTaskQuarter(task);
+                  const code =
+                    task.code || task.title?.match(/^(\d+\.\d+)/)?.[1] || "";
+                  const displayTitle =
+                    code && task.title?.startsWith(code)
+                      ? task.title.replace(new RegExp(`^${code}\\s*`), "")
+                      : task.title;
+
+                  return (
+                    <div
+                      key={task.id}
+                      className="bg-surface border border-border p-3.5 rounded-xl shadow-xs flex flex-col justify-between space-y-2.5 hover:border-slate-300 transition-colors"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="text-left font-sans">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {quarterNum && (
+                              <span
+                                className={`font-extrabold text-[11px] px-2 py-0.5 rounded-md border font-heading shadow-2xs ${getQuarterBadgeStyle(
+                                  quarterNum,
+                                )}`}
+                              >
+                                Quý {quarterNum}
+                              </span>
+                            )}
+                            {code && (
+                              <span className="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 font-extrabold text-[11px] px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 font-mono">
+                                {code}
+                              </span>
+                            )}
+                            <span className="text-sm font-bold text-primary">
+                              {displayTitle}
                             </span>
+                          </div>
+                          {task.deliverable && (
+                            <p className="text-xs text-muted-foreground mt-1.5 font-semibold">
+                              Sản phẩm bàn giao: {task.deliverable}
+                            </p>
                           )}
-                          <span className="text-sm font-bold text-primary">
-                            {task.title}
-                          </span>
+                          {task.description && !task.deliverable && (
+                            <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2">
+                              {task.description}
+                            </p>
+                          )}
+                          {task.owner && (
+                            <p className="text-xs text-muted-foreground/80 mt-0.5">
+                              Phụ trách: {task.owner}
+                            </p>
+                          )}
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1.5 font-semibold">
-                          Sản phẩm bàn giao: {task.deliverable}
-                        </p>
-                        <p className="text-xs text-muted-foreground/80 mt-0.5">
-                          Phụ trách: {task.owner}
-                        </p>
+                      </div>
+
+                      <div className="flex items-center space-x-3 w-60">
+                        <Slider
+                          value={[task.progress]}
+                          min={0}
+                          max={100}
+                          step={5}
+                          onValueChange={(vals) =>
+                            handleTaskProgressChange(task.id, vals[0])
+                          }
+                          onValueCommit={(vals) =>
+                            handleTaskProgressCommit(task.id, vals[0])
+                          }
+                          className="flex-1"
+                        />
+                        <span className="text-xs font-mono font-bold text-primary w-8 text-right font-heading">
+                          {task.progress}%
+                        </span>
                       </div>
                     </div>
-
-                    <div className="flex items-center space-x-3 w-60">
-                      <Slider
-                        value={[task.progress]}
-                        min={0}
-                        max={100}
-                        step={5}
-                        onValueChange={(vals) =>
-                          handleTaskProgressChange(task.id, vals[0])
-                        }
-                        onValueCommit={(vals) =>
-                          handleTaskProgressCommit(task.id, vals[0])
-                        }
-                        className="flex-1 accent-accent"
-                      />
-                      <span className="text-xs font-mono font-bold text-accent w-8 text-right font-heading">
-                        {task.progress}%
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
     );
   };

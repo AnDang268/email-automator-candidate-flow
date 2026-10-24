@@ -141,12 +141,7 @@ export default defineConfig(({ mode }) => ({
             "./src/services/voting/voteScoringService.ts",
           ],
         },
-        chunkFileNames: (chunkInfo) => {
-          if (chunkInfo.name.includes("vendor")) {
-            return "assets/vendor/[name]-[hash].js";
-          }
-          return "assets/chunks/[name]-[hash].js";
-        },
+        chunkFileNames: "assets/chunks/[name]-[hash].js",
         assetFileNames: (assetInfo) => {
           if (assetInfo.name?.endsWith(".css")) {
             return "assets/styles/[name]-[hash].css";

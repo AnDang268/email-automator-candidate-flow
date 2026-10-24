@@ -124,16 +124,17 @@ const getKpiQuarterlyResults = (kpiId: string, period: string) => {
 
 const KPI_NOTES: Record<string, string> = {
   "it-kpi-1":
-    "Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.",
+    "Tách ổn định & đầu tư mới. Kế hoạch tháng 11 thực thi mua bổ sung ổ cứng cho máy chủ do dung lượng sắp đầy.",
   "it-kpi-2":
-    "Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.",
-  "it-kpi-3": "Cần Kho phối hợp UAT bản mobile để đóng KPI.",
+    "Tách thay thế Kami thử nghiệm cổng NPP. Đối soát công nợ CTT với MISA: đề xuất bổ sung resource kiểm thử theo từng test case cụ thể tránh sai số liệu.",
+  "it-kpi-3":
+    "Tiếp tục Mobile App bán lẻ; Q4 nhờ Quản lý kho đánh giá tính hiệu quả vận hành. Phối hợp PP làm rõ hiện trạng LotNo & bao bì NCC.",
   "it-kpi-4":
-    "Chuyển hướng: Hỗ trợ team PP tham vấn giải pháp hệ thống mua hàng từ NCC và đánh giá khả thi vận hành.",
+    "Dừng phát triển ứng dụng Forecast Mua hàng in-house. Chuyển sang tiếp cận mới: Hỗ trợ team PP tham vấn giải pháp hệ thống mua hàng từ NCC và thẩm định khả thi vận hành.",
   "it-kpi-5":
-    "Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.",
+    "Dừng học ML chuyên sâu (cty đã có nhân sự chuyên trách, chủ yếu trang bị kiến thức cá nhân). Trưởng bộ phận hoàn thành khóa LDP & kèm cặp AI 1-1 cho nhân sự nội bộ.",
   "it-kpi-6":
-    "Chậm trễ trong Q2. Đã chuyển toàn bộ kế hoạch đào tạo và triển khai tập trung sang Q3 để bứt phá.",
+    "Chuyển đổi từ đào tạo N8N sang tổ chức chuỗi 3 buổi đào tạo AI ứng dụng thực chiến cho CBNV. Mở rộng tự động hóa liên thông các quy trình.",
 };
 
 const KPI_METADATA = [
@@ -1061,6 +1062,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             progress: k.progress || 0,
             score: k.score || 0,
             status: k.status || "missed",
+            notes: KPI_NOTES[k.id] || k.notes || "",
           })),
           budgetItems: budgetData
             ? budgetData.items.map((item: any) => ({

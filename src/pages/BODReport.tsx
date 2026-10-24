@@ -902,14 +902,14 @@ ${kpisChartData
   .filter((k) => k.perspective === "FINANCIAL" || k.id === "it-kpi-1")
   .map(
     (k) => `
-#### ${k.code}: ${k.objective}
+#### ${k.code || "IT-1"}: ${k.objective}
 - **Chỉ số đo lường**: ${k.name}
 - **Trọng số**: ${(k.weight * 100).toFixed(0)}%
 - **Chỉ tiêu**: ${k.targetText || "Giám sát chặt chẽ ngân sách"}
 - **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
 - **Trạng thái**: ${k.status.toUpperCase()}
-- **Ghi nhận kết quả**:
-  - Ngân sách và thực chi thực tế được tối ưu hóa trong kỳ báo cáo.
+- **Ghi chú & Định hướng điều hành**:
+  ${k.notes || "Tách 2 phần: Duy trì ổn định + Đầu tư mới. Kế hoạch tháng 11 thực thi mua bổ sung ổ cứng cho máy chủ do dung lượng sắp đầy."}
 `,
   )
   .join("\n")}
@@ -919,12 +919,14 @@ ${kpisChartData
   .filter((k) => k.perspective === "CUSTOMER" || k.id === "it-kpi-2")
   .map(
     (k) => `
-#### ${k.code}: ${k.objective}
+#### ${k.code || "IT-2"}: ${k.objective}
 - **Chỉ số đo lường**: ${k.name}
 - **Trọng số**: ${(k.weight * 100).toFixed(0)}%
 - **Chỉ tiêu**: ${k.targetText || "Đạt mục tiêu"}
 - **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
 - **Trạng thái**: ${k.status.toUpperCase()}
+- **Ghi chú & Định hướng điều hành**:
+  ${k.notes || "- Tách thay thế Kami: Thử nghiệm cổng đại lý tự đặt hàng & tra cứu tồn cho Khách hàng mới.\n- Đối soát công nợ CTT với MISA: Cần bổ sung resource để kiểm thử theo test case cụ thể tránh sai lệch số liệu."}
 `,
   )
   .join("\n")}
@@ -937,12 +939,14 @@ ${kpisChartData
   )
   .map(
     (k) => `
-#### ${k.code}: ${k.objective}
+#### ${k.code || (k.id === "it-kpi-3" ? "IT-3" : "IT-4")}: ${k.objective}
 - **Chỉ số đo lường**: ${k.name}
 - **Trọng số**: ${(k.weight * 100).toFixed(0)}%
 - **Chỉ tiêu**: ${k.targetText || "Đạt mục tiêu"}
 - **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
 - **Trạng thái**: ${k.status.toUpperCase()}
+- **Ghi chú & Định hướng điều hành**:
+  ${k.notes || (k.id === "it-kpi-4" ? "- Tạm dừng phát triển ứng dụng Forecast Mua hàng độc lập in-house (do công ty thay đổi định hướng tiếp cận).\n- Chuyển sang hướng tiếp cận mới: Hỗ trợ team Phân phối (PP) tham vấn các giải pháp hệ thống mua hàng từ nhà cung cấp bên ngoài, đánh giá năng lực tích hợp và tính khả thi để đưa vào vận hành." : "- Tiếp tục triển khai Mobile App cho bán lẻ; Q4 nhờ Quản lý kho đánh giá tính hiệu quả khi dùng cho kênh đại lý.\n- Mục LotNo & chuẩn hóa bao bì với NCC: Phối hợp bộ phận PP làm rõ hiện trạng.")}
 `,
   )
   .join("\n")}
@@ -957,12 +961,14 @@ ${kpisChartData
   )
   .map(
     (k) => `
-#### ${k.code}: ${k.objective}
+#### ${k.code || (k.id === "it-kpi-5" ? "IT-5" : "IT-6")}: ${k.objective}
 - **Chỉ số đo lường**: ${k.name}
 - **Trọng số**: ${(k.weight * 100).toFixed(0)}%
 - **Chỉ tiêu**: ${k.targetText || "Đạt mục tiêu"}
 - **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
 - **Trạng thái**: ${k.status.toUpperCase()}
+- **Ghi chú & Định hướng điều hành**:
+  ${k.notes || (k.id === "it-kpi-5" ? "- Tạm dừng học Machine Learning chuyên sâu do công ty đã tuyển dụng nhân sự chuyên trách; chủ yếu trang bị kiến thức cá nhân.\n- Trưởng bộ phận hoàn thành khóa đào tạo Lãnh đạo LDP và kèm cặp AI 1-1 cho nhân sự nội bộ." : "- Chuyển đổi từ đào tạo N8N sang tổ chức chuỗi 3 buổi đào tạo AI ứng dụng thực chiến (do N8N khó khả thi với số đông CBNV phi kỹ thuật).\n- Triển khai các luồng tự động hóa công việc liên thông.")}
 `,
   )
   .join("\n")}

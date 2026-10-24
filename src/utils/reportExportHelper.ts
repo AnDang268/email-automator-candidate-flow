@@ -894,6 +894,7 @@ export interface ExportReportData {
     progress: number;
     score: number;
     status: "achieved" | "warning" | "missed";
+    notes?: string;
   }>;
   budgetItems: Array<{
     name: string;
@@ -1510,7 +1511,94 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
     fontFace: "Calibri",
   });
 
-  // --- SLIDE 5: Conclusions & Directives (Dark Theme) ---
+  // --- SLIDE 5: Executive Notes & Action Plans ---
+  const slideNotes = pptx.addSlide();
+  applySlideBoilerplate(
+    slideNotes,
+    "Ghi chú điều hành & Định hướng chỉ tiêu theo KPI",
+  );
+
+  const kpisWithNotes = data.kpis.filter((k) => k.notes);
+  const itemsToRender = kpisWithNotes.length > 0 ? kpisWithNotes : data.kpis;
+
+  const notesHeaders = [
+    {
+      text: "Mã & Tên chỉ số KPI",
+      options: {
+        bold: true,
+        color: WHITE,
+        fill: { color: NAVY },
+        fontSize: 10,
+        valign: "middle",
+      },
+    },
+    {
+      text: "Tiến độ",
+      options: {
+        bold: true,
+        color: WHITE,
+        fill: { color: NAVY },
+        fontSize: 10,
+        align: "center",
+        valign: "middle",
+      },
+    },
+    {
+      text: "Ghi chú điều hành, thay đổi phạm vi & Kế hoạch hành động",
+      options: {
+        bold: true,
+        color: WHITE,
+        fill: { color: NAVY },
+        fontSize: 10,
+        valign: "middle",
+      },
+    },
+  ];
+
+  const notesRows = [
+    notesHeaders,
+    ...itemsToRender.map((kpi) => [
+      {
+        text: `${kpi.code}: ${kpi.title}`,
+        options: {
+          bold: true,
+          color: NAVY,
+          fontSize: 9,
+          valign: "middle",
+        },
+      },
+      {
+        text: `${kpi.progress}% (${getStatusLabel(kpi.status)})`,
+        options: {
+          bold: true,
+          fontSize: 8.5,
+          color: getStatusColor(kpi.status),
+          align: "center",
+          valign: "middle",
+        },
+      },
+      {
+        text: kpi.notes || "—",
+        options: {
+          fontSize: 8.5,
+          color: "333333",
+          valign: "middle",
+        },
+      },
+    ]),
+  ];
+
+  slideNotes.addTable(notesRows, {
+    x: 0.5,
+    y: 1.3,
+    w: 12.3,
+    colW: [3.6, 1.8, 6.9],
+    rowH: 0.55,
+    border: { type: "solid", color: BORDER_GREY, pt: 1 },
+    fontFace: "Calibri",
+  });
+
+  // --- SLIDE 6: Conclusions & Directives (Dark Theme) ---
   const slide5 = pptx.addSlide();
   slide5.background = { color: NAVY };
   slide5.addShape("rect", {

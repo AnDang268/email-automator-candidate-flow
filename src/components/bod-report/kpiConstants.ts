@@ -35,7 +35,8 @@ export const FALLBACK_KPI_DEFINITIONS = {
       targetQ3: "≤ 5%",
       targetQ4: "≤ 5%",
       responsibility: "IT",
-      notes: "tách: ổn định + đầu tư mới",
+      notes:
+        "Tách 2 phần: Duy trì ổn định + Đầu tư mới.\nKế hoạch tháng 11 thực thi mua bổ sung ổ cứng cho máy chủ do dung lượng sắp đầy.",
     },
     {
       id: "it-kpi-2",
@@ -57,7 +58,7 @@ export const FALLBACK_KPI_DEFINITIONS = {
       targetQ4: "100%",
       responsibility: "IT & MKT & KD",
       notes:
-        "- ZNS gửi thông báo qua Zalo cho khách hàng\n- Cổng thông tin đặt hàng trên CRM dành cho NPP\n- Email marketing / Tự động gửi Email/SMS chăm sóc KH\n- Báo cáo hiệu quả chăm sóc KH",
+        "- Tách thay thế Kami: Thử nghiệm cổng đại lý tự đặt hàng & tra cứu tồn cho Khách hàng mới.\n- Đối soát công nợ CTT với MISA: Chưa có phương án khả thi, có thể phải xóa số liệu, mapping nguồn dữ liệu CRM - Kế toán; đề xuất bổ sung resource để kiểm thử theo từng test case cụ thể tránh sai lệch số liệu.\n- ZNS gửi thông báo đơn hàng và đồng bộ số bao/số thùng.",
     },
     {
       id: "it-kpi-3",
@@ -78,7 +79,8 @@ export const FALLBACK_KPI_DEFINITIONS = {
       targetQ3: "LotNo & QR",
       targetQ4: "Nghiệm thu",
       responsibility: "IT & KHO",
-      notes: "Launching APP kho đúng thời hạn",
+      notes:
+        "- Tiếp tục triển khai Mobile App cho bán lẻ; Q4 nhờ Quản lý kho trực tiếp đánh giá tính hiệu quả và mức độ phù hợp vận hành khi dùng Mobile App cho kênh đại lý.\n- Mục LotNo & chuẩn hóa bao bì với NCC: Phối hợp bộ phận Phân phối (PP) và các bên liên quan làm rõ hiện trạng.",
     },
     {
       id: "it-kpi-4",
@@ -99,7 +101,8 @@ export const FALLBACK_KPI_DEFINITIONS = {
       targetQ3: "Tạm dừng",
       targetQ4: "1 App (Vendor)",
       responsibility: "IT & PP",
-      notes: "Chi phí APP",
+      notes:
+        "- Tạm dừng phát triển ứng dụng Forecast Mua hàng độc lập in-house (do công ty thay đổi định hướng tiếp cận).\n- Chuyển sang hướng tiếp cận mới: Hỗ trợ team Phân phối (PP) tham vấn các giải pháp hệ thống mua hàng từ nhà cung cấp bên ngoài, đánh giá năng lực tích hợp và tính khả thi để đưa vào vận hành.",
     },
     {
       id: "it-kpi-5",
@@ -121,7 +124,7 @@ export const FALLBACK_KPI_DEFINITIONS = {
       targetQ4: "Đánh giá AI",
       responsibility: "IT",
       notes:
-        "Chi phí khóa học (nếu có)\nDùng để phân tích APP và phân tích project",
+        "- Tạm dừng học Machine Learning chuyên sâu do công ty đã tuyển dụng nhân sự chuyên trách mảng này; chủ yếu trang bị kiến thức cá nhân.\n- Trưởng bộ phận tập trung hoàn thành khóa đào tạo Lãnh đạo LDP và kèm cặp AI 1-1 cho nhân sự nội bộ trong Q3-Q4.",
     },
     {
       id: "it-kpi-6",
@@ -133,9 +136,9 @@ export const FALLBACK_KPI_DEFINITIONS = {
       weight: 0.25,
       direction: "higher_better",
       formula:
-        "- Tổ chức >=3 buổi đào tạo ứng dụng AI cho các phòng ban\n- Số lượng Automation được triển khai trong năm 2026",
+        "Số buổi đào tạo AI (Q3) & Số luồng tự động hóa vận hành chính thức (Q4)",
       formulaMath: "",
-      target: 6.0,
+      target: 1.0,
       targetText: "3 buổi AI/6 auto",
       targetYear: "3 buổi AI/6 auto",
       targetQ1: "Khảo sát",
@@ -144,7 +147,7 @@ export const FALLBACK_KPI_DEFINITIONS = {
       targetQ4: "6 auto",
       responsibility: "IT & HR",
       notes:
-        "- Đào tạo tập trung ứng dụng AI cho số đông (thay thế N8N do khó tiếp cận với người không chuyên CNTT).\n- IT chủ trì thiết kế và vận hành các luồng tự động hóa liên thông.",
+        "- Chuyển đổi từ đào tạo N8N sang tổ chức chuỗi 3 buổi đào tạo AI ứng dụng thực chiến (do N8N khó khả thi với số đông CBNV phi kỹ thuật).\n- Triển khai các luồng tự động hóa công việc liên thông Quy trình ➔ Giao việc ➔ Vận hành.",
     },
   ],
   CTY: [
