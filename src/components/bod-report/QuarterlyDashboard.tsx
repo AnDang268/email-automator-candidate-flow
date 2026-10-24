@@ -126,7 +126,7 @@ const KPI_NOTES: Record<string, string> = {
   "it-kpi-1":
     "Tách ổn định & đầu tư mới. Kế hoạch tháng 11 thực thi mua bổ sung ổ cứng cho máy chủ do dung lượng sắp đầy.",
   "it-kpi-2":
-    "Tách thay thế Kami thử nghiệm cổng NPP. Đối soát công nợ CTT với MISA: đề xuất bổ sung resource kiểm thử theo từng test case cụ thể tránh sai số liệu.",
+    "Tách thay thế Kami thử nghiệm cổng NPP. Đối soát công nợ CTT với MISA: đề xuất bổ sung resource kiểm thử. ZNS & đồng bộ bao/thùng: chưa thực hiện do chưa rõ nhu cầu, cần đầu ra từ Sale/Kho/Kế toán.",
   "it-kpi-3":
     "Tiếp tục Mobile App bán lẻ; Q4 nhờ Quản lý kho đánh giá tính hiệu quả vận hành. Phối hợp PP làm rõ hiện trạng LotNo & bao bì NCC.",
   "it-kpi-4":

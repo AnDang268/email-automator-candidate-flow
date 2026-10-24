@@ -2867,7 +2867,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                 (kpi.id === "it-kpi-1"
                   ? "Tách 2 phần: Duy trì ổn định + Đầu tư mới.\nKế hoạch tháng 11 thực thi mua bổ sung ổ cứng cho máy chủ do dung lượng sắp đầy."
                   : kpi.id === "it-kpi-2"
-                    ? "- Tách thay thế Kami: Thử nghiệm cổng đại lý tự đặt hàng & tra cứu tồn cho Khách hàng mới.\n- Đối soát công nợ CTT với MISA: Chưa có phương án khả thi, có thể phải xóa số liệu, mapping nguồn dữ liệu CRM - Kế toán; đề xuất bổ sung resource để kiểm thử theo từng test case cụ thể tránh sai lệch số liệu.\n- ZNS gửi thông báo đơn hàng và đồng bộ số bao/số thùng."
+                    ? "- Tách thay thế Kami: Thử nghiệm cổng đại lý tự đặt hàng & tra cứu tồn cho Khách hàng mới.\n- Đối soát công nợ CTT với MISA: Chưa có phương án khả thi, có thể phải xóa số liệu, mapping nguồn dữ liệu CRM - Kế toán; đề xuất bổ sung resource để kiểm thử theo từng test case cụ thể tránh sai lệch số liệu.\n- ZNS gửi thông báo đơn hàng và đồng bộ số bao/số thùng: Chưa thực hiện do chưa đánh giá được nhu cầu có nên làm hay không (cần đầu ra từ Sale, Kho hoặc Kế toán để gửi Zalo OA; team nào cần mục tiêu này thì chủ động phối hợp)."
                     : kpi.id === "it-kpi-3"
                       ? "- Tiếp tục triển khai Mobile App cho bán lẻ; Q4 nhờ Quản lý kho trực tiếp đánh giá tính hiệu quả và mức độ phù hợp vận hành khi dùng Mobile App cho kênh đại lý.\n- Mục LotNo & chuẩn hóa bao bì với NCC: Phối hợp bộ phận Phân phối (PP) và các bên liên quan làm rõ hiện trạng."
                       : kpi.id === "it-kpi-4"
