@@ -1549,8 +1549,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 label: "Kiểm soát chi phí IT",
                 note:
                   budgetData && budgetData.totalPlanned > 0
-                    ? `Ngân sách còn dư ${((budgetData.totalPlanned - budgetData.actualSpent) / 1000000).toFixed(1)}M — ${budgetData.actualSpent <= budgetData.totalPlanned ? "Đạt trong ngân sách kỳ" : "Cảnh báo vượt ngân sách kỳ"}; đã rà soát bản quyền tài sản số trình BOD.`
-                    : "Đạt trong ngân sách kỳ; đã rà soát bản quyền tài sản số (Office, Windows, Cloud) và trình phương án xin chỉ thị BOD.",
+                    ? `Ngân sách còn dư ${((budgetData.totalPlanned - budgetData.actualSpent) / 1000000).toFixed(1)}M — ${budgetData.actualSpent <= budgetData.totalPlanned ? "Đạt trong ngân sách kỳ" : "Cảnh báo vượt ngân sách kỳ"}; đã rà soát bản quyền tài sản số trình BOD và dự toán mua sắm ổ cứng Server vào tháng 11.`
+                    : "Đạt trong ngân sách kỳ; đã rà soát bản quyền tài sản số trình BOD và lên kế hoạch mua sắm ổ cứng Server vào tháng 11 do dung lượng sắp hết.",
               },
               {
                 code: "IT-2",

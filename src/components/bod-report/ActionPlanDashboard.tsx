@@ -142,11 +142,11 @@ export const ActionPlanDashboard = ({
       > = {
         "it-kpi-1": {
           root_cause:
-            "Chi phí bản quyền tài sản số (Office, Windows, Cloud Server) cần được rà soát và tối ưu định kỳ; trình BOD phê duyệt phương án bản quyền dài hạn.",
+            "Chi phí bản quyền tài sản số cần được rà soát tối ưu định kỳ; đồng thời dung lượng ổ cứng lưu trữ Server nội bộ sắp chạm ngưỡng cảnh báo cần bổ sung.",
           recovery_plan:
-            "- Rà soát toàn bộ tài sản số và trình tờ trình xin chỉ thị BOD trong Q3.\n- Tổng kết quyết toán thực chi ngân sách năm 2026 và lập dự toán 2027 trong Q4.",
+            "- Rà soát toàn bộ tài sản số và trình tờ trình xin chỉ thị BOD trong Q3.\n- Hoàn tất thủ tục dự toán và thực thi mua sắm, lắp đặt bổ sung ổ cứng cho hệ thống Server vào tháng 11.\n- Tổng kết quyết toán thực chi ngân sách năm 2026 trong Q4.",
           action_note:
-            "Kiểm soát chặt chẽ ngân sách không vượt trần cho phép và tối ưu hóa chi phí bản quyền.",
+            "Kiểm soát ngân sách không vượt trần cho phép và ưu tiên mua sắm ổ cứng Server vào tháng 11 đảm bảo an toàn dữ liệu.",
         },
         "it-kpi-2": {
           root_cause:
