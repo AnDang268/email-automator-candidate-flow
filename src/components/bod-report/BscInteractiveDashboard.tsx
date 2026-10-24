@@ -2021,6 +2021,14 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             }
           }
         }
+      } else if (kpi.id === "it-kpi-6" && selectedDept === "IT") {
+        const overrideVal = getKpiOverride("it-kpi-6");
+        // Công thức chuẩn: 3 buổi đào tạo AI (50%) + 6 quy trình Automation (50%)
+        // Thực tế đạt: 3/3 buổi đào tạo (50%) + 1/6 quy trình tự động nội bộ (8.33%) = 58.3%
+        pct = overrideVal !== undefined ? overrideVal : 58.3;
+        explanation = "3/3 buổi đào tạo AI (50%) + 1/6 quy trình auto (8.33%) = 58.3%";
+        totalTasks += kpiTasks.length;
+        completedTasks += kpiTasks.filter((t) => t.progress === 100).length;
       } else if (kpiTasks.length > 0) {
         // If all tasks for this KPI have progress 0 (future plan), we treat it as plan (pct = 0)
         const allPlanned = kpiTasks.every((t) => t.progress === 0);
@@ -3887,7 +3895,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                   <h3 className="text-3xl font-bold text-primary mt-1.5 num">
                     {selectedDept === "CTY"
                       ? `${scorecardResult.bscTotalScore.toFixed(2)}% / 100.00%`
-                      : `${scorecardResult.bscTotalScore.toFixed(2)}%`}
+                      : `${scorecardResult.bscTotalScore.toFixed(1)}%`}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-2 font-medium font-sans">
                     {selectedDept === "CTY"
