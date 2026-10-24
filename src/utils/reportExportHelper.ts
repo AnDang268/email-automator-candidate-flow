@@ -1,6 +1,7 @@
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import pptxgen from "pptxgenjs";
+import JSZip from "jszip";
 import { KTT_LOGO_BASE64 } from "./logoBase64";
 
 // 1. PDF Export using html2canvas & jsPDF with Print-optimized margins, headers, footers & Logo
@@ -1670,4 +1671,60 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
 
   // Save the presentation
   await pptx.writeFile({ fileName: filename });
+}
+
+// 3. Export all evidence attachments to a ZIP file
+export async function exportEvidenceToZip(
+  kpis: Array<{ id: string; name?: string; title?: string; evidence?: Array<{ src: string; title?: string }> }>,
+  zipFileName: string = "Minh_chung_BSC_IT_2026.zip",
+  onProgress?: (current: number, total: number) => void,
+) {
+  const zip = new JSZip();
+  let totalImages = 0;
+  kpis.forEach((k) => {
+    totalImages += (k.evidence || []).length;
+  });
+
+  if (totalImages === 0) {
+    throw new Error("Không tìm thấy hình ảnh minh chứng nào để tải về.");
+  }
+
+  let downloaded = 0;
+  for (const kpi of kpis) {
+    const evList = kpi.evidence || [];
+    if (evList.length === 0) continue;
+
+    const kpiName = (kpi.name || kpi.title || kpi.id)
+      .replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF]/g, "_")
+      .substring(0, 30);
+    const folderName = `${kpi.id.toUpperCase()}_${kpiName}`;
+    const folder = zip.folder(folderName);
+
+    for (let i = 0; i < evList.length; i++) {
+      const ev = evList[i];
+      if (!ev.src) continue;
+      try {
+        const response = await fetch(ev.src);
+        if (!response.ok) continue;
+        const blob = await response.blob();
+        const ext = ev.src.split(".").pop()?.split("?")[0] || "png";
+        const fileName = `Minh_chung_${i + 1}_${ev.title ? ev.title.replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF]/g, "_") : ""}.${ext}`;
+        folder?.file(fileName, blob);
+      } catch (err) {
+        console.warn(`Lỗi tải ảnh minh chứng ${ev.src}:`, err);
+      }
+      downloaded++;
+      if (onProgress) onProgress(downloaded, totalImages);
+    }
+  }
+
+  const content = await zip.generateAsync({ type: "blob" });
+  const downloadUrl = URL.createObjectURL(content);
+  const link = document.createElement("a");
+  link.href = downloadUrl;
+  link.download = zipFileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(downloadUrl);
 }

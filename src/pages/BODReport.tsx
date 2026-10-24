@@ -66,6 +66,7 @@ import {
   Sparkles,
   GripHorizontal,
   X,
+  Archive,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -77,6 +78,7 @@ import { fetchDynamicBudgetData } from "@/components/bod-report/budgetHelper";
 import {
   exportMergedToPdf,
   getExportDateStr,
+  exportEvidenceToZip,
 } from "@/utils/reportExportHelper";
 import { KpiAttachmentDialog } from "@/components/bod-report/KpiAttachmentDialog";
 import {
@@ -1089,6 +1091,47 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
     }
   };
 
+  const handleExportEvidenceZip = async () => {
+    try {
+      toast({
+        title: "Đang nén minh chứng...",
+        description: "Hệ thống đang tải và đóng gói toàn bộ file ảnh minh chứng.",
+        duration: 3000,
+      });
+
+      const { data: configKpis } = await supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", "bsc.kpis.definitions")
+        .maybeSingle();
+
+      const kpisDef = configKpis?.value
+        ? typeof configKpis.value === "string"
+          ? JSON.parse(configKpis.value)
+          : configKpis.value
+        : null;
+      const deptKpis =
+        kpisDef?.[selectedDept] || FALLBACK_KPI_DEFINITIONS[selectedDept] || [];
+
+      await exportEvidenceToZip(
+        deptKpis,
+        `Minh_chung_BSC_${selectedDept}_${selectedYear}_${selectedPeriod}.zip`,
+      );
+
+      toast({
+        title: "Tải thành công!",
+        description: "Đã trích xuất toàn bộ ảnh minh chứng về máy.",
+        duration: 3000,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Lỗi trích xuất minh chứng",
+        description: err.message || "Không thể tải ảnh minh chứng.",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Determine available tabs based on permissions
   const showDashboard = can.viewBODReport() || can.manageBODFeedback();
   const showManagerView = can.addBODReport() || can.editBODReport();
@@ -1597,6 +1640,13 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                       >
                         <Presentation className="h-4 w-4 text-orange-500 shrink-0" />
                         Xuất PowerPoint (.pptx - Đủ nội dung)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => handleExportEvidenceZip()}
+                        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-md hover:bg-secondary cursor-pointer text-slate-700 dark:text-slate-200"
+                      >
+                        <Archive className="h-4 w-4 text-emerald-500 shrink-0" />
+                        Tải trọn bộ ảnh minh chứng (.zip)
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => triggerNotebookLMExport()}

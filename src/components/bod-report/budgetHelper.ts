@@ -97,8 +97,8 @@ export async function fetchDynamicBudgetData(
   const startDate = new Date(yearInt, (start - 1) * 3, 1, 0, 0, 0, 0);
   const endDate = new Date(yearInt, end * 3, 0, 23, 59, 59, 999);
 
-  // 3. Lấy danh sách danh mục ngân sách đã duyệt theo năm
-  const { data: items, error: itemsError } = await supabase
+  // 3. Lấy danh sách danh mục ngân sách đã duyệt theo năm (Chỉ lấy cây KTT - Kiên Thanh Tín)
+  const { data: rawItems, error: itemsError } = await supabase
     .from("budget_items")
     .select("*")
     .eq("year", yearInt);
@@ -106,6 +106,17 @@ export async function fetchDynamicBudgetData(
   if (itemsError) {
     console.warn("Lỗi khi lấy budget_items:", itemsError);
   }
+
+  // Lọc chỉ lấy cây ngân sách KTT (loại bỏ các hạng mục thuộc TFLEXVN theo yêu cầu BOD)
+  const items = (rawItems || []).filter((item) => {
+    const parent = (item.parent_category || "").toUpperCase();
+    const cat = (item.category || "").toUpperCase();
+    const name = (item.name || "").toLowerCase();
+
+    if (parent === "TFLEXVN" || cat === "TFLEXVN") return false;
+    if (name.includes("tflexvn") || name.includes("tffexnvn")) return false;
+    return true;
+  });
 
   let dbPlanned = 0;
   let dbSpent = 0;
