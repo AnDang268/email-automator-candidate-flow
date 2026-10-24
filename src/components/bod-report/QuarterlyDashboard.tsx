@@ -129,7 +129,7 @@ const KPI_NOTES: Record<string, string> = {
     "Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.",
   "it-kpi-3": "Cần Kho phối hợp UAT bản mobile để đóng KPI.",
   "it-kpi-4":
-    "Scope change: BOD chuyển hướng sang dự án AI phân tích — IT không phát triển thêm.",
+    "Chuyển hướng: Hỗ trợ team PP tham vấn giải pháp hệ thống mua hàng từ NCC và đánh giá khả thi vận hành.",
   "it-kpi-5":
     "Scope change: Cty đổi hướng tiếp cận — IT chuyển thành task tự nghiên cứu cá nhân.",
   "it-kpi-6":

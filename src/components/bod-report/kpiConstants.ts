@@ -628,6 +628,17 @@ export const MOCK_TASKS: Record<string, Record<string, any[]>> = {
     ],
     Q3: [
       {
+        id: "mock-it4-q3",
+        kpiId: "it-kpi-4",
+        code: "4.1",
+        title:
+          "4.1 Hỗ trợ team PP tham vấn hệ thống mua hàng, đánh giá khả thi để đưa vào vận hành",
+        description:
+          "[KPI 4 - Mua hàng] Hỗ trợ team Phân phối (PP) tham vấn các giải pháp hệ thống mua hàng từ NCC và đánh giá khả thi vận hành. Phụ trách: IT & PP.",
+        owner: "IT & PP",
+        progress: 50,
+      },
+      {
         id: "mock-18",
         kpiId: "it-kpi-5",
         code: "5.2",

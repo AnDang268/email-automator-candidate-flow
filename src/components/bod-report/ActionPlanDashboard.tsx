@@ -168,9 +168,9 @@ export const ActionPlanDashboard = ({
           root_cause:
             "BOD thay đổi định hướng tiếp cận: Tạm dừng phát triển ứng dụng Forecast Mua hàng độc lập để chuyển sang tìm kiếm giải pháp chuyên dụng từ nhà cung cấp bên ngoài.",
           recovery_plan:
-            "- Tạm dừng phát triển in-house từ Q3 theo chỉ đạo.\n- Đóng vai trò tham vấn chuyên môn kỹ thuật, hỗ trợ phòng Mua hàng khảo sát và đánh giá năng lực tích hợp của các bên vendor nếu có nhu cầu trong Q4.",
+            "- Q3: Hỗ trợ team Phân phối (PP) tham vấn các giải pháp hệ thống mua hàng từ nhà cung cấp, đánh giá khả thi để đưa vào vận hành.\n- Q4: Phối hợp team PP và Nhà cung cấp đánh giá thử nghiệm tính khả thi giải pháp mua hàng để chuẩn bị đưa vào vận hành.",
           action_note:
-            "Giữ vai trò tham vấn chuyên môn kỹ thuật cho phòng Mua hàng, không phát triển ứng dụng riêng.",
+            "Hỗ trợ team PP tham vấn hệ thống mua hàng, đánh giá tính khả thi kỹ thuật và vận hành.",
         },
         "it-kpi-5": {
           root_cause:
