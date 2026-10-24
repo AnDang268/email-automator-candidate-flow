@@ -134,7 +134,7 @@ const KPI_NOTES: Record<string, string> = {
   "it-kpi-5":
     "Dừng học ML chuyên sâu (cty đã có nhân sự chuyên trách, chủ yếu trang bị kiến thức cá nhân). Trưởng bộ phận hoàn thành khóa LDP & kèm cặp AI 1-1 cho nhân sự nội bộ.",
   "it-kpi-6":
-    "Chuyển đổi từ đào tạo N8N sang tổ chức chuỗi 3 buổi đào tạo AI ứng dụng thực chiến cho CBNV. Mở rộng tự động hóa liên thông các quy trình.",
+    "Đào tạo: Hoàn tất 3 buổi đào tạo AI cho CBNV. Tự động hóa: Chưa có đề xuất từ phòng ban, IT chủ động làm tự động hóa nội bộ team (ngân sách, tài sản, phòng họp) và luồng CRM - Công việc - Quy trình (tính 1/6 quy trình).",
 };
 
 const KPI_METADATA = [

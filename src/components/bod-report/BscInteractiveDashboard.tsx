@@ -2879,7 +2879,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                         : kpi.id === "it-kpi-5"
                           ? "- Tạm dừng học Machine Learning chuyên sâu do công ty đã tuyển dụng nhân sự chuyên trách mảng này; chủ yếu trang bị kiến thức cá nhân.\n- Trưởng bộ phận tập trung hoàn thành khóa đào tạo Lãnh đạo LDP và kèm cặp AI 1-1 cho nhân sự nội bộ trong Q3-Q4."
                           : kpi.id === "it-kpi-6"
-                            ? "- Chuyển đổi từ đào tạo N8N sang tổ chức chuỗi 3 buổi đào tạo AI ứng dụng thực chiến (do N8N khó khả thi với số đông CBNV phi kỹ thuật).\n- Triển khai các luồng tự động hóa công việc liên thông Quy trình ➔ Giao việc ➔ Vận hành."
+                            ? "- Đào tạo: Đã hoàn thành tổ chức chuỗi 3 buổi đào tạo AI ứng dụng thực chiến tối ưu công việc cho các phòng ban (thay thế N8N do khó khả thi với CBNV phi kỹ thuật).\n- Về 6 quy trình tự động hóa (Automation): Chưa có quy trình nào từ các phòng ban đề xuất IT hỗ trợ tự động hóa. Do đó, IT chủ động phát triển tự động hóa cho chính team mình và hỗ trợ các luồng tự động kết nối giữa các ứng dụng CRM, Công việc, Quy trình, Lưu trữ số liệu.\n- Kết quả thực hiện: Ghi nhận hoàn thành 1/6 quy trình tự động hóa (quy trình nội bộ IT & lưu trữ dữ liệu)."
                             : "N/A")}
             </p>
           </div>
