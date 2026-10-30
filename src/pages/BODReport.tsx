@@ -1024,7 +1024,7 @@ ${kpisChartData
 - **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
 - **Trạng thái**: ${k.status.toUpperCase()}
 - **Ghi chú & Định hướng điều hành**:
-  ${k.notes || (k.id === "it-kpi-5" ? "- Tạm dừng học Machine Learning chuyên sâu do công ty đã tuyển dụng nhân sự chuyên trách; chủ yếu trang bị kiến thức cá nhân.\n- Trưởng bộ phận hoàn thành khóa đào tạo Lãnh đạo LDP và kèm cặp AI 1-1 cho nhân sự nội bộ." : "- Tổ chức chuỗi 3 buổi đào tạo AI ứng dụng thực chiến.\n- Triển khai các luồng tự động hóa công việc liên thông (1/6 quy trình cho chính team IT và lưu trữ).")}
+  ${k.notes || (k.id === "it-kpi-5" ? "- Tạm dừng học Machine Learning chuyên sâu do công ty đã tuyển dụng nhân sự chuyên trách; chủ yếu trang bị kiến thức cá nhân.\n- IT Hoàn thành khóa huấn luyện LDP; kèm cặp 1-1 cho bạn Tuấn ứng dụng AI chuyên sâu cách làm dự án với AI." : "- Hoàn thành 100% chuỗi 3 buổi đào tạo AI ứng dụng cho CBNV các phòng ban.\n- Tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán (đạt 1/6 quy trình).")}
 `,
   )
   .join("\n")}

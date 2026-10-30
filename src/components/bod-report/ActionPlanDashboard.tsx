@@ -174,19 +174,19 @@ export const ActionPlanDashboard = ({
         },
         "it-kpi-5": {
           root_cause:
-            "Tạm dừng tự nghiên cứu Machine Learning do công ty đã tuyển dụng nhân sự chuyên trách; chuyển dịch trọng tâm sang huấn luyện LDP của Trưởng bộ phận và kèm cặp AI 1-1 cho nhân sự nội bộ.",
+            "Tạm dừng tự nghiên cứu Machine Learning do công ty đã tuyển dụng nhân sự chuyên trách; chuyển dịch trọng tâm sang IT Hoàn thành khóa huấn luyện LDP; kèm cặp 1-1 cho bạn Tuấn ứng dụng AI chuyên sâu cách làm dự án với AI.",
           recovery_plan:
-            "- Trưởng bộ phận hoàn thành khóa huấn luyện nâng cao kỹ năng LDP trong Q3.\n- Coaching 1-1 cho nhân sự Tuấn ứng dụng chuyên sâu AI trong IT và nghiệm thu kết quả trong Q4.",
+            "- IT Hoàn thành khóa huấn luyện nâng cao kỹ năng LDP trong Q3.\n- Kèm cặp 1-1 cho bạn Tuấn ứng dụng AI chuyên sâu cách làm dự án với AI.",
           action_note:
-            "Tập trung nâng cao năng lực LDP và kèm cặp thực chiến AI cho nhân sự nội bộ.",
+            "IT Hoàn thành khóa huấn luyện LDP; kèm cặp 1-1 cho bạn Tuấn ứng dụng AI chuyên sâu cách làm dự án với AI.",
         },
         "it-kpi-6": {
           root_cause:
             "Khảo sát thực tế cho thấy đào tạo n8n khó khả thi với số đông nhân sự phi kỹ thuật; chuyển hướng sang đào tạo ứng dụng các công cụ AI trực quan, dễ tiếp cận hơn. Việc đo lường định lượng thời gian tiết kiệm của các phòng ban sau đào tạo AI rất khó triển khai và khó đo lường chính xác.",
           recovery_plan:
-            "- Hoàn thành chuỗi 3 buổi đào tạo nội bộ ứng dụng AI cho các phòng ban trong Q3 (đạt 50% chỉ tiêu KPI).\n- Quý 4: Bỏ qua phần đo lường thời gian tiết kiệm sau đào tạo AI; dồn toàn bộ nguồn lực tập trung hỗ trợ kỹ thuật và chuẩn hóa luồng cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami; hoàn thiện các luồng tự động hóa liên thông.",
+            "- Hoàn thành 100% chuỗi 3 buổi đào tạo AI ứng dụng cho CBNV các phòng ban (đạt 50% chỉ tiêu KPI).\n- Quý 4: Bỏ qua phần đo lường thời gian tiết kiệm sau đào tạo AI; dồn toàn bộ nguồn lực tập trung hỗ trợ kỹ thuật và chuẩn hóa luồng cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami; tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán.",
           action_note:
-            "Bỏ qua việc đo lường thời gian tiết kiệm sau đào tạo AI; Quý 4 dồn toàn lực hỗ trợ kênh đại lý chuyển sang đặt hàng trực tiếp thay thế Kami và chuẩn hóa luồng automation liên thông.",
+            "Hoàn thành 100% chuỗi 3 buổi đào tạo AI ứng dụng cho CBNV các phòng ban; Tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán.",
         },
       };
       return (

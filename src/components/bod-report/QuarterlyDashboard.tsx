@@ -132,9 +132,9 @@ const KPI_NOTES: Record<string, string> = {
   "it-kpi-4":
     "Dừng phát triển ứng dụng Forecast Mua hàng in-house. Chuyển sang tiếp cận mới: Hỗ trợ team PP tham vấn giải pháp hệ thống mua hàng từ NCC và thẩm định khả thi vận hành.",
   "it-kpi-5":
-    "Dừng học ML chuyên sâu (cty đã có nhân sự chuyên trách, chủ yếu trang bị kiến thức cá nhân). Trưởng bộ phận hoàn thành khóa LDP & kèm cặp AI 1-1 cho nhân sự nội bộ.",
+    "Dừng học ML chuyên sâu (cty đã có nhân sự chuyên trách, chủ yếu trang bị kiến thức cá nhân). IT Hoàn thành khóa huấn luyện LDP; kèm cặp 1-1 cho bạn Tuấn ứng dụng AI chuyên sâu cách làm dự án với AI.",
   "it-kpi-6":
-    "Đào tạo: Hoàn tất 3 buổi đào tạo AI cho CBNV. Tự động hóa: Chưa có đề xuất từ phòng ban, IT chủ động làm tự động hóa nội bộ team (ngân sách, tài sản, phòng họp) và luồng CRM - Công việc - Quy trình (tính 1/6 quy trình).",
+    "Đào tạo: Hoàn thành 100% chuỗi 3 buổi đào tạo AI ứng dụng cho CBNV các phòng ban; Tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán (quy trình nội bộ IT & lưu trữ dữ liệu đạt 1/6).",
 };
 
 const KPI_METADATA = [
@@ -1611,12 +1611,12 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               {
                 code: "IT-5",
                 label: "LDP & Kèm cặp AI",
-                note: "Trưởng bộ phận hoàn thành khóa huấn luyện LDP; kèm cặp 1-1 cho nhân sự Tuấn ứng dụng AI chuyên sâu trong IT.",
+                note: "IT Hoàn thành khóa huấn luyện LDP; kèm cặp 1-1 cho bạn Tuấn ứng dụng AI chuyên sâu cách làm dự án với AI.",
               },
               {
                 code: "IT-6",
                 label: "Đào tạo AI & Tự động hóa",
-                note: "Hoàn thành 100% chuỗi 3 buổi đào tạo AI ứng dụng cho CBNV các phòng ban; mở rộng tự động hóa liên thông Quy trình ➔ Giao việc ➔ Kho.",
+                note: "Hoàn thành 100% chuỗi 3 buổi đào tạo AI ứng dụng cho CBNV các phòng ban; Tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán.",
               },
             ]
           : [
