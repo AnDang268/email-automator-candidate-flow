@@ -129,14 +129,19 @@ const PRINT_CSS = `
   }
 `;
 
-function getSplitPoints(element: HTMLElement, pageHeightPx: number): number[] {
+function getSplitPoints(element: HTMLElement, pageHeightCssPx: number): number[] {
   const rect = element.getBoundingClientRect();
-  const totalHeight = rect.height;
+  const totalHeight = Math.max(
+    element.scrollHeight,
+    element.offsetHeight,
+    Math.round(rect.height),
+  );
 
   const selectors = [
     ".card",
     ".card-executive",
     ".grid > div",
+    "tbody > tr",
     "tr",
     "section",
     '[class*="Card"]',
@@ -157,15 +162,15 @@ function getSplitPoints(element: HTMLElement, pageHeightPx: number): number[] {
       const elms = element.querySelectorAll(selector);
       elms.forEach((el) => {
         const r = el.getBoundingClientRect();
-        const top = r.top - rect.top;
-        const bottom = r.bottom - rect.top;
-        const height = r.height;
+        const top = Math.round(r.top - rect.top);
+        const bottom = Math.round(r.bottom - rect.top);
+        const height = Math.round(r.height);
 
         if (
           top >= 0 &&
           bottom <= totalHeight &&
-          height > 30 &&
-          height < pageHeightPx * 0.95
+          height > 20 &&
+          height < pageHeightCssPx * 0.95
         ) {
           candidates.push({ top, bottom, height });
         }
@@ -178,8 +183,8 @@ function getSplitPoints(element: HTMLElement, pageHeightPx: number): number[] {
   const splitPoints: number[] = [0];
   let currentY = 0;
 
-  while (currentY + pageHeightPx < totalHeight) {
-    const targetY = currentY + pageHeightPx;
+  while (currentY + pageHeightCssPx < totalHeight) {
+    const targetY = currentY + pageHeightCssPx;
     let bestSplit = targetY;
 
     const crossingCandidates = candidates.filter(
@@ -351,7 +356,6 @@ export async function exportToPdf(
     let pageHeight: number;
     let contentWidth: number;
     let contentHeight: number;
-    let scaleRatio: number;
     let splitPoints: number[] = [];
     let totalPages = 1;
 
@@ -361,9 +365,19 @@ export async function exportToPdf(
     contentWidth = pageWidth - margin * 2;
     contentHeight = pageHeight - headerHeight - footerHeight;
 
+    const elementRect = element.getBoundingClientRect();
+    const elementWidth = elementRect.width || 1920;
+    const elementHeight = Math.max(
+      element.scrollHeight,
+      element.offsetHeight,
+      Math.round(elementRect.height),
+    );
+
+    const mmPerCssPx = contentWidth / elementWidth;
+    const pageHeightCssPx = contentHeight / mmPerCssPx;
+
     if (autoHeight) {
-      scaleRatio = contentWidth / canvas.width;
-      const totalScaledHeight = canvas.height * scaleRatio;
+      const totalScaledHeight = elementHeight * mmPerCssPx;
       pageHeight = totalScaledHeight + headerHeight + footerHeight;
       contentHeight = totalScaledHeight;
 
@@ -372,69 +386,86 @@ export async function exportToPdf(
         pageHeight,
       ]);
       totalPages = 1;
-      splitPoints = [0, canvas.height];
-    } else if (forceSinglePage) {
-      const widthRatio = contentWidth / canvas.width;
-      const heightRatio = contentHeight / canvas.height;
-      scaleRatio = Math.min(widthRatio, heightRatio);
+      splitPoints = [0, elementHeight];
+    } else if (forceSinglePage || elementHeight <= pageHeightCssPx * 1.08) {
       totalPages = 1;
-      splitPoints = [0, canvas.height];
+      splitPoints = [0, elementHeight];
     } else {
-      scaleRatio = contentWidth / canvas.width;
-      const pageHeightPx = contentHeight / scaleRatio;
-      splitPoints = getSplitPoints(element, pageHeightPx);
+      splitPoints = getSplitPoints(element, pageHeightCssPx);
       totalPages = splitPoints.length - 1;
     }
 
     const periodText = reportPeriod ? ` - ${reportPeriod}` : "";
+    const canvasScaleY = canvas.height / elementHeight;
 
     for (let i = 0; i < totalPages; i++) {
       if (i > 0) {
         pdf.addPage(pdfFormat, pdfOrientation);
       }
 
-      const yStart = splitPoints[i];
-      const yEnd = splitPoints[i + 1];
-      const sliceHeightPx = yEnd - yStart;
-      const sliceHeightMm = sliceHeightPx * scaleRatio;
-      const yOffset = headerHeight - yStart * scaleRatio;
+      const yStartCss = splitPoints[i];
+      const yEndCss = splitPoints[i + 1];
+      const sliceHeightCss = yEndCss - yStartCss;
 
-      let drawY = yOffset;
-      let drawX = margin;
-      if (forceSinglePage && !autoHeight) {
-        const drawWidth = canvas.width * scaleRatio;
-        const extraWidth = contentWidth - drawWidth;
-        if (extraWidth > 0) {
-          drawX = margin + extraWidth / 2;
-        }
-        const totalScaledHeight = canvas.height * scaleRatio;
-        const extraSpace = contentHeight - totalScaledHeight;
-        if (extraSpace > 0) {
-          drawY = headerHeight + extraSpace / 2;
-        }
+      let drawWidthMm = contentWidth;
+      let drawHeightMm = sliceHeightCss * mmPerCssPx;
+      let drawXMm = margin;
+      let drawYMm = headerHeight;
+
+      if (autoHeight) {
+        drawHeightMm = contentHeight;
+      } else if (forceSinglePage || (totalPages === 1 && elementHeight <= pageHeightCssPx * 1.08)) {
+        const widthRatio = contentWidth / elementWidth;
+        const heightRatio = contentHeight / elementHeight;
+        const fitScale = Math.min(widthRatio, heightRatio);
+        drawWidthMm = elementWidth * fitScale;
+        drawHeightMm = elementHeight * fitScale;
+        drawXMm = margin + (contentWidth - drawWidthMm) / 2;
+        drawYMm = headerHeight + (contentHeight - drawHeightMm) / 2;
       }
 
-      pdf.addImage(
-        imgData,
-        "JPEG",
-        drawX,
-        drawY,
-        canvas.width * scaleRatio,
-        canvas.height * scaleRatio,
+      const canvasYStart = Math.max(0, Math.round(yStartCss * canvasScaleY));
+      const canvasSliceHeight = Math.min(
+        Math.round(sliceHeightCss * canvasScaleY),
+        canvas.height - canvasYStart,
       );
+
+      if (canvasSliceHeight > 0) {
+        const sliceCanvas = document.createElement("canvas");
+        sliceCanvas.width = canvas.width;
+        sliceCanvas.height = canvasSliceHeight;
+        const sCtx = sliceCanvas.getContext("2d");
+        if (sCtx) {
+          sCtx.fillStyle = "#ffffff";
+          sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+          sCtx.drawImage(
+            canvas,
+            0,
+            canvasYStart,
+            canvas.width,
+            canvasSliceHeight,
+            0,
+            0,
+            canvas.width,
+            canvasSliceHeight,
+          );
+        }
+
+        const sliceImgData = sliceCanvas.toDataURL("image/jpeg", 0.95);
+
+        pdf.addImage(
+          sliceImgData,
+          "JPEG",
+          drawXMm,
+          drawYMm,
+          drawWidthMm,
+          drawHeightMm,
+        );
+      }
 
       pdf.setFillColor(255, 255, 255);
       pdf.rect(0, 0, margin, pageHeight, "F");
       pdf.rect(pageWidth - margin, 0, margin, pageHeight, "F");
-
-      if (!forceSinglePage && !autoHeight) {
-        const coverY = headerHeight + sliceHeightMm;
-        const coverHeight = pageHeight - footerHeight - coverY;
-        if (coverHeight > 0) {
-          pdf.setFillColor(255, 255, 255);
-          pdf.rect(0, coverY, pageWidth, coverHeight, "F");
-        }
-      }
 
       pdf.setFillColor(15, 27, 61);
       pdf.rect(0, 0, pageWidth, headerHeight, "F");
@@ -655,7 +686,6 @@ export async function exportMergedToPdf(
         let pageHeight: number;
         let contentWidth: number;
         let contentHeight: number;
-        let scaleRatio: number;
         let splitPoints: number[] = [];
         let totalPages = 1;
 
@@ -669,23 +699,28 @@ export async function exportMergedToPdf(
         contentWidth = pageWidth - margin * 2;
         contentHeight = pageHeight - headerHeight - footerHeight;
 
+        const elementRect = element.getBoundingClientRect();
+        const elementWidth = elementRect.width || 1920;
+        const elementHeight = Math.max(
+          element.scrollHeight,
+          element.offsetHeight,
+          Math.round(elementRect.height),
+        );
+
+        const mmPerCssPx = contentWidth / elementWidth;
+        const pageHeightCssPx = contentHeight / mmPerCssPx;
+
         if (autoHeight) {
-          scaleRatio = contentWidth / canvas.width;
-          const totalScaledHeight = canvas.height * scaleRatio;
+          const totalScaledHeight = elementHeight * mmPerCssPx;
           pageHeight = totalScaledHeight + headerHeight + footerHeight;
           contentHeight = totalScaledHeight;
           totalPages = 1;
-          splitPoints = [0, canvas.height];
-        } else if (forceSinglePage) {
-          const widthRatio = contentWidth / canvas.width;
-          const heightRatio = contentHeight / canvas.height;
-          scaleRatio = Math.min(widthRatio, heightRatio);
+          splitPoints = [0, elementHeight];
+        } else if (forceSinglePage || elementHeight <= pageHeightCssPx * 1.08) {
           totalPages = 1;
-          splitPoints = [0, canvas.height];
+          splitPoints = [0, elementHeight];
         } else {
-          scaleRatio = contentWidth / canvas.width;
-          const pageHeightPx = contentHeight / scaleRatio;
-          splitPoints = getSplitPoints(element, pageHeightPx);
+          splitPoints = getSplitPoints(element, pageHeightCssPx);
           totalPages = splitPoints.length - 1;
         }
 
@@ -702,6 +737,7 @@ export async function exportMergedToPdf(
         }
 
         const periodText = reportPeriod ? ` - ${reportPeriod}` : "";
+        const canvasScaleY = canvas.height / elementHeight;
 
         for (let i = 0; i < totalPages; i++) {
           if (!isFirstPage) {
@@ -716,48 +752,69 @@ export async function exportMergedToPdf(
           }
           isFirstPage = false;
 
-          const yStart = splitPoints[i];
-          const yEnd = splitPoints[i + 1];
-          const sliceHeightPx = yEnd - yStart;
-          const sliceHeightMm = sliceHeightPx * scaleRatio;
-          const yOffset = headerHeight - yStart * scaleRatio;
+          const yStartCss = splitPoints[i];
+          const yEndCss = splitPoints[i + 1];
+          const sliceHeightCss = yEndCss - yStartCss;
 
-          let drawY = yOffset;
-          let drawX = margin;
-          if (forceSinglePage && !autoHeight) {
-            const drawWidth = canvas.width * scaleRatio;
-            const extraWidth = contentWidth - drawWidth;
-            if (extraWidth > 0) {
-              drawX = margin + extraWidth / 2;
-            }
-            const totalScaledHeight = canvas.height * scaleRatio;
-            const extraSpace = contentHeight - totalScaledHeight;
-            if (extraSpace > 0) {
-              drawY = headerHeight + extraSpace / 2;
-            }
+          let drawWidthMm = contentWidth;
+          let drawHeightMm = sliceHeightCss * mmPerCssPx;
+          let drawXMm = margin;
+          let drawYMm = headerHeight;
+
+          if (autoHeight) {
+            drawHeightMm = contentHeight;
+          } else if (forceSinglePage || (totalPages === 1 && elementHeight <= pageHeightCssPx * 1.08)) {
+            const widthRatio = contentWidth / elementWidth;
+            const heightRatio = contentHeight / elementHeight;
+            const fitScale = Math.min(widthRatio, heightRatio);
+            drawWidthMm = elementWidth * fitScale;
+            drawHeightMm = elementHeight * fitScale;
+            drawXMm = margin + (contentWidth - drawWidthMm) / 2;
+            drawYMm = headerHeight + (contentHeight - drawHeightMm) / 2;
           }
 
-          pdf.addImage(
-            imgData,
-            "JPEG",
-            drawX,
-            drawY,
-            canvas.width * scaleRatio,
-            canvas.height * scaleRatio,
+          const canvasYStart = Math.max(0, Math.round(yStartCss * canvasScaleY));
+          const canvasSliceHeight = Math.min(
+            Math.round(sliceHeightCss * canvasScaleY),
+            canvas.height - canvasYStart,
           );
+
+          if (canvasSliceHeight > 0) {
+            const sliceCanvas = document.createElement("canvas");
+            sliceCanvas.width = canvas.width;
+            sliceCanvas.height = canvasSliceHeight;
+            const sCtx = sliceCanvas.getContext("2d");
+            if (sCtx) {
+              sCtx.fillStyle = "#ffffff";
+              sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+              sCtx.drawImage(
+                canvas,
+                0,
+                canvasYStart,
+                canvas.width,
+                canvasSliceHeight,
+                0,
+                0,
+                canvas.width,
+                canvasSliceHeight,
+              );
+            }
+
+            const sliceImgData = sliceCanvas.toDataURL("image/jpeg", 0.95);
+
+            pdf.addImage(
+              sliceImgData,
+              "JPEG",
+              drawXMm,
+              drawYMm,
+              drawWidthMm,
+              drawHeightMm,
+            );
+          }
 
           pdf.setFillColor(255, 255, 255);
           pdf.rect(0, 0, margin, pageHeight, "F");
           pdf.rect(pageWidth - margin, 0, margin, pageHeight, "F");
-
-          if (!forceSinglePage && !autoHeight) {
-            const coverY = headerHeight + sliceHeightMm;
-            const coverHeight = pageHeight - footerHeight - coverY;
-            if (coverHeight > 0) {
-              pdf.setFillColor(255, 255, 255);
-              pdf.rect(0, coverY, pageWidth, coverHeight, "F");
-            }
-          }
 
           pdf.setFillColor(15, 27, 61);
           pdf.rect(0, 0, pageWidth, headerHeight, "F");
@@ -834,9 +891,13 @@ export async function exportMergedToPdf(
             margin + 2,
             pageHeight - 5,
           );
+          const pageStr =
+            totalPages > 1
+              ? `Trang ${i + 1} / ${totalPages} (Phan ${eIdx + 1})`
+              : `Trang 1 (Phan ${eIdx + 1})`;
           pdf.text(
-            `Trang ${i + 1} (Phan ${eIdx + 1})`,
-            pageWidth - margin - 20,
+            pageStr,
+            pageWidth - margin - 28,
             pageHeight - 5,
           );
         }
