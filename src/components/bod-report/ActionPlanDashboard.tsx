@@ -182,9 +182,9 @@ export const ActionPlanDashboard = ({
         },
         "it-kpi-6": {
           root_cause:
-            "Khảo sát thực tế cho thấy đào tạo n8n khó khả thi với số đông nhân sự phi kỹ thuật; chuyển hướng sang đào tạo ứng dụng các công cụ AI trực quan, dễ tiếp cận hơn. Việc đo lường định lượng thời gian tiết kiệm của các phòng ban sau đào tạo AI rất khó triển khai và khó đo lường chính xác.",
+            "Khảo sát thực tế cho thấy nhu cầu ứng dụng thực tế của CBNV cần các công cụ trực quan, dễ áp dụng ngay; IT đã chuyển dịch trọng tâm từ tự động hóa chuyên sâu sang chuỗi 3 buổi đào tạo AI ứng dụng thực tế cho CBNV các phòng ban.",
           recovery_plan:
-            "- Hoàn thành 100% chuỗi 3 buổi đào tạo AI ứng dụng cho CBNV các phòng ban (đạt 50% chỉ tiêu KPI).\n- Quý 4: Bỏ qua phần đo lường thời gian tiết kiệm sau đào tạo AI; dồn toàn bộ nguồn lực tập trung hỗ trợ kỹ thuật và chuẩn hóa luồng cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami; tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán.",
+            "- Đã hoàn thành 100% chuỗi 3 buổi đào tạo AI ứng dụng cho CBNV các phòng ban.\n- Quý 4: Dồn toàn bộ nguồn lực tập trung hỗ trợ kỹ thuật và chuẩn hóa luồng cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami; Tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán.",
           action_note:
             "Hoàn thành 100% chuỗi 3 buổi đào tạo AI ứng dụng cho CBNV các phòng ban; Tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán.",
         },
@@ -282,7 +282,7 @@ export const ActionPlanDashboard = ({
     ) {
       return "Ưu tiên tối đa giải pháp App Kho & LotNo để go-live trong tháng 7. Đối với CRM, bám sát hỗ trợ từ Misa để giải quyết dứt điểm đồng bộ. Team IT phân công 1 nhân sự hỗ trợ thu thập flow nghiệp vụ để triển khai n8n trong Q3. Ban Điều Hành phê duyệt thuê ngoài đối tác thiết kế 2 luồng quy trình tự động hóa phức tạp.";
     } else if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") {
-      return "Quý 4 tập trung vào các KPI chưa hoàn thành và nhiệm vụ trọng tâm: Bỏ qua việc đo lường thời gian tiết kiệm sau đào tạo AI do tính khả thi và đo lường định lượng rất khó làm; dồn nguồn lực IT phối hợp cùng team Kinh doanh và Phân phối tập trung hỗ trợ cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami. Với App Kho, làm việc với Quản lý kho để đánh giá lại tính hiệu quả và sự phù hợp vận hành khi dùng Mobile App cho kênh đại lý có nên triển khai hay không.";
+      return "Quý 4 tập trung vào các KPI chưa hoàn thành và nhiệm vụ trọng tâm: Dồn nguồn lực IT phối hợp cùng team Kinh doanh và Phân phối tập trung hỗ trợ cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami; Tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán. Với App Kho, làm việc với Quản lý kho để đánh giá lại tính hiệu quả và sự phù hợp vận hành khi dùng Mobile App cho kênh đại lý có nên triển khai hay không.";
     }
     return "";
   };
