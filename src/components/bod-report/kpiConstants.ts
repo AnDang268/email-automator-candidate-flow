@@ -2,7 +2,7 @@
 
 export const KPI_NOTES: Record<string, string> = {
   "it-kpi-1":
-    "Ngân sách còn dư 415.9M (Thực chi 194.7M / 610.6M) — rà soát bản quyền tài sản số, dự toán mua sắm ổ cứng Server tháng 11 và đánh giá & rà soát an toàn thông tin hệ thống KTT.",
+    "Ngân sách còn dư 351.9M (Thực chi 194.7M / 546.6M · giải ngân 35.6%) — rà soát bản quyền tài sản số, dự toán mua sắm ổ cứng Server tháng 11 và đánh giá & rà soát an toàn thông tin hệ thống KTT.",
   "it-kpi-2":
     "Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.",
   "it-kpi-3": "Cần Kho phối hợp UAT bản mobile để đóng KPI.",

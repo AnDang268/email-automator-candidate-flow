@@ -320,43 +320,29 @@ export async function fetchDynamicBudgetData(
   let totalPlanned = 0;
   let actualSpent = 0;
 
-  const totalBaselinePlanned =
-    quarterBudgetsPlanned[1] +
-    quarterBudgetsPlanned[2] +
-    quarterBudgetsPlanned[3] +
-    quarterBudgetsPlanned[4];
-
   const recordedSpentFromItems = items.reduce(
     (acc, i) => acc + (i.actual_spent || 0),
     0,
   );
 
+  // Nếu có dữ liệu danh mục ngân sách đã duyệt từ database:
+  // Luôn lấy động 100% theo tổng dự toán đã duyệt (dbPlanned) và tổng thực chi ghi nhận (actualSpent)
   if (dbPlanned > 0) {
-    if (start === 1 && end === 4) {
-      totalPlanned = dbPlanned;
-    } else {
-      // Phân bổ ngân sách kế hoạch theo số quý được chọn
-      let baselineQuarterPlanned = 0;
-      for (let q = start; q <= end; q++) {
-        baselineQuarterPlanned += quarterBudgetsPlanned[q] || 152650000;
-      }
-      // Tỷ lệ chuẩn hóa theo tổng ngân sách cả năm của cây KTT
-      totalPlanned = Math.round(
-        baselineQuarterPlanned * (dbPlanned / (totalBaselinePlanned || dbPlanned)),
-      );
-    }
-    actualSpent = dbSpent > 0 ? dbSpent : recordedSpentFromItems;
+    totalPlanned = dbPlanned;
+    actualSpent = recordedSpentFromItems > 0 ? recordedSpentFromItems : dbSpent;
   } else {
-    // Dùng mốc chuẩn phân bổ theo quý
+    // Fallback chuẩn nếu chưa nạp danh mục ngân sách
     for (let q = start; q <= end; q++) {
-      totalPlanned += quarterBudgetsPlanned[q] || 152650000;
+      totalPlanned += quarterBudgetsPlanned[q] || 150000000;
       actualSpent += quarterBudgetsSpent[q] || 0;
     }
   }
 
-  // 6. Ưu tiên cấu hình override thủ công nếu có
-  if (overridePlan !== null) totalPlanned = overridePlan;
-  if (overrideSpent !== null) actualSpent = overrideSpent;
+  // Cấu hình override thủ công chỉ kích hoạt khi DB chưa có danh mục ngân sách duyệt (dbPlanned === 0)
+  if (dbPlanned === 0) {
+    if (overridePlan !== null) totalPlanned = overridePlan;
+    if (overrideSpent !== null) actualSpent = overrideSpent;
+  }
 
   const overspent = Math.max(0, actualSpent - totalPlanned);
 
