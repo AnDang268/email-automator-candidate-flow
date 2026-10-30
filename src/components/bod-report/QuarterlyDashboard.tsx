@@ -124,7 +124,7 @@ const getKpiQuarterlyResults = (kpiId: string, period: string) => {
 
 const KPI_NOTES: Record<string, string> = {
   "it-kpi-1":
-    "Tách ổn định & đầu tư mới. Kế hoạch tháng 11 thực thi mua bổ sung ổ cứng cho máy chủ do dung lượng sắp đầy.",
+    "Tách ổn định & đầu tư mới. Kế hoạch tháng 11 thực thi mua bổ sung ổ cứng máy chủ; Đánh giá & rà soát bảo mật hệ thống thông tin công ty KTT, đề xuất phương án cho an toàn thông tin.",
   "it-kpi-2":
     "Tách thay thế Kami thử nghiệm cổng NPP. Đối soát công nợ CTT với MISA: đề xuất bổ sung resource kiểm thử. ZNS & đồng bộ bao/thùng: chưa thực hiện do chưa rõ nhu cầu, cần đầu ra từ Sale/Kho/Kế toán.",
   "it-kpi-3":
@@ -1590,8 +1590,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 label: "Kiểm soát chi phí IT",
                 note:
                   budgetData && budgetData.totalPlanned > 0
-                    ? `Ngân sách còn dư ${((budgetData.totalPlanned - budgetData.actualSpent) / 1000000).toFixed(1)}M — ${budgetData.actualSpent <= budgetData.totalPlanned ? "Đạt trong ngân sách kỳ" : "Cảnh báo vượt ngân sách kỳ"}; đã rà soát bản quyền tài sản số trình BOD và dự toán mua sắm ổ cứng Server vào tháng 11.`
-                    : "Đạt trong ngân sách kỳ; đã rà soát bản quyền tài sản số trình BOD và lên kế hoạch mua sắm ổ cứng Server vào tháng 11 do dung lượng sắp hết.",
+                    ? `Ngân sách còn dư ${((budgetData.totalPlanned - budgetData.actualSpent) / 1000000).toFixed(1)}M — ${budgetData.actualSpent <= budgetData.totalPlanned ? "Đạt trong ngân sách kỳ" : "Cảnh báo vượt ngân sách kỳ"}; đã rà soát bản quyền tài sản số trình BOD, dự toán mua sắm ổ cứng Server vào tháng 11 và đánh giá, rà soát an toàn thông tin hệ thống KTT.`
+                    : "Đạt trong ngân sách kỳ; đã rà soát bản quyền tài sản số trình BOD, lên kế hoạch mua sắm ổ cứng Server vào tháng 11 và đánh giá an toàn thông tin hệ thống KTT.",
               },
               {
                 code: "IT-2",

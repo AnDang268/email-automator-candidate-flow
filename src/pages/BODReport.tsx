@@ -1083,7 +1083,7 @@ ${activeTasks
   .join("\n")}
 
 ### 4.2 Kế hoạch hành động trọng tâm Quý 4 (Tiếp nối các WBS Quý 3 chưa hoàn tất & Mua sắm hạ tầng):
-*Ghi chú: Tiếp tục hành động cho các nhiệm vụ WBS Quý 3 chưa hoàn thành và triển khai hạ tầng trọng yếu (Bổ sung ổ cứng Server vào tháng 11, CRM/Kênh đại lý Kami, Đánh giá lại Mobile App Kho cho kênh đại lý, Tham vấn mua hàng PP, và Chuẩn hóa luồng Automation):*
+*Ghi chú: Tiếp tục hành động cho các nhiệm vụ WBS Quý 3 chưa hoàn thành và triển khai hạ tầng & an toàn thông tin trọng yếu (Bổ sung ổ cứng Server vào tháng 11, Đánh giá & rà soát bảo mật hệ thống thông tin KTT, CRM/Kênh đại lý Kami, Đánh giá lại Mobile App Kho cho kênh đại lý, Tham vấn mua hàng PP, và Chuẩn hóa luồng Automation):*
 ${q4Tasks.length > 0 ? q4Tasks.map((t: any) => {
   const kpiCode = t.kpi_id ? t.kpi_id.replace("it-kpi-", "IT-").toUpperCase() : "IT";
   return `- **[${kpiCode}] Quý 4 - ${t.title}** (Sản phẩm bàn giao: ${t.description || t.deliverable || "N/A"})`;

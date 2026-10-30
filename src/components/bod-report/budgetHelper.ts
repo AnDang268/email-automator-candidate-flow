@@ -97,23 +97,39 @@ export async function fetchDynamicBudgetData(
   const startDate = new Date(yearInt, (start - 1) * 3, 1, 0, 0, 0, 0);
   const endDate = new Date(yearInt, end * 3, 0, 23, 59, 59, 999);
 
-  // 3. Lấy danh sách danh mục ngân sách đã duyệt theo năm (Chỉ lấy cây KTT - Kiên Thanh Tín)
-  const { data: rawItems, error: itemsError } = await supabase
-    .from("budget_items")
-    .select("*")
-    .eq("year", yearInt);
+  // 3. Lấy danh sách danh mục ngân sách đã duyệt theo năm cùng cây app_categories để lọc chính xác theo cấu trúc cây
+  const [{ data: rawItems, error: itemsError }, { data: rawCategories, error: catsError }] = await Promise.all([
+    supabase.from("budget_items").select("*").eq("year", yearInt),
+    supabase.from("app_categories").select("id, name, parent_id, type").eq("type", "BUDGET_GROUP"),
+  ]);
 
   if (itemsError) {
     console.warn("Lỗi khi lấy budget_items:", itemsError);
   }
+  if (catsError) {
+    console.warn("Lỗi khi lấy app_categories:", catsError);
+  }
 
-  // Lọc chỉ lấy cây ngân sách KTT (loại bỏ các hạng mục thuộc TFLEXVN theo yêu cầu BOD)
+  const dbGroups = rawCategories || [];
+  const isDescendantOrSelf = (groupName: string | null, targetRootName: string): boolean => {
+    if (!groupName) return false;
+    let currentName: string | null = groupName;
+    while (currentName) {
+      if (currentName === targetRootName) return true;
+      const currentGroup = dbGroups.find((g) => g.name === currentName);
+      if (!currentGroup || !currentGroup.parent_id) break;
+      const parent = dbGroups.find((g) => g.id === currentGroup.parent_id);
+      currentName = parent ? parent.name : null;
+    }
+    return false;
+  };
+
+  // Lọc chỉ lấy cây ngân sách KTT (tự động loại bỏ bất kỳ nhóm con nào thuộc cây TFLEXVN như KTT_NNS)
   const items = (rawItems || []).filter((item) => {
-    const parent = (item.parent_category || "").toUpperCase();
-    const cat = (item.category || "").toUpperCase();
+    const parent = item.parent_category;
+    if (isDescendantOrSelf(parent, "TFLEXVN")) return false;
+    if (parent === "TFLEXVN" || item.category === "TFLEXVN") return false;
     const name = (item.name || "").toLowerCase();
-
-    if (parent === "TFLEXVN" || cat === "TFLEXVN") return false;
     if (name.includes("tflexvn") || name.includes("tffexnvn")) return false;
     return true;
   });
@@ -304,6 +320,17 @@ export async function fetchDynamicBudgetData(
   let totalPlanned = 0;
   let actualSpent = 0;
 
+  const totalBaselinePlanned =
+    quarterBudgetsPlanned[1] +
+    quarterBudgetsPlanned[2] +
+    quarterBudgetsPlanned[3] +
+    quarterBudgetsPlanned[4];
+
+  const recordedSpentFromItems = items.reduce(
+    (acc, i) => acc + (i.actual_spent || 0),
+    0,
+  );
+
   if (dbPlanned > 0) {
     if (start === 1 && end === 4) {
       totalPlanned = dbPlanned;
@@ -311,16 +338,18 @@ export async function fetchDynamicBudgetData(
       // Phân bổ ngân sách kế hoạch theo số quý được chọn
       let baselineQuarterPlanned = 0;
       for (let q = start; q <= end; q++) {
-        baselineQuarterPlanned += quarterBudgetsPlanned[q] || 170900000;
+        baselineQuarterPlanned += quarterBudgetsPlanned[q] || 152650000;
       }
-      // Tỷ lệ chuẩn hóa theo tổng ngân sách cả năm
-      totalPlanned = Math.round(baselineQuarterPlanned * (dbPlanned / 683600000));
+      // Tỷ lệ chuẩn hóa theo tổng ngân sách cả năm của cây KTT
+      totalPlanned = Math.round(
+        baselineQuarterPlanned * (dbPlanned / (totalBaselinePlanned || dbPlanned)),
+      );
     }
-    actualSpent = dbSpent;
+    actualSpent = dbSpent > 0 ? dbSpent : recordedSpentFromItems;
   } else {
-    // Dùng mốc chuẩn 683.6M phân bổ theo quý
+    // Dùng mốc chuẩn phân bổ theo quý
     for (let q = start; q <= end; q++) {
-      totalPlanned += quarterBudgetsPlanned[q] || 170900000;
+      totalPlanned += quarterBudgetsPlanned[q] || 152650000;
       actualSpent += quarterBudgetsSpent[q] || 0;
     }
   }

@@ -2127,8 +2127,9 @@ export function BudgetManager() {
                     label: t("budget.kpis.approvedBudget"),
                     value: stats.totalApproved,
                     sub: t("budget.kpis.approvedBudgetSub", {
-                      count: items.filter((i) => i.status === "APPROVED")
-                        .length,
+                      count: filteredCostGroupItems.filter(
+                        (i) => i.status === "APPROVED",
+                      ).length,
                     }),
                     color: "blue",
                   },

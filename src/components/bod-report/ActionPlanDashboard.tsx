@@ -142,11 +142,11 @@ export const ActionPlanDashboard = ({
       > = {
         "it-kpi-1": {
           root_cause:
-            "Chi phí bản quyền tài sản số cần được rà soát tối ưu định kỳ; đồng thời dung lượng ổ cứng lưu trữ Server nội bộ sắp chạm ngưỡng cảnh báo cần bổ sung.",
+            "Chi phí bản quyền tài sản số cần được rà soát tối ưu định kỳ; đồng thời dung lượng ổ cứng lưu trữ Server nội bộ sắp chạm ngưỡng cảnh báo cần bổ sung; cần rà soát an toàn thông tin toàn hệ thống.",
           recovery_plan:
-            "- Rà soát toàn bộ tài sản số và trình tờ trình xin chỉ thị BOD trong Q3.\n- Hoàn tất thủ tục dự toán và thực thi mua sắm, lắp đặt bổ sung ổ cứng cho hệ thống Server vào tháng 11.\n- Tổng kết quyết toán thực chi ngân sách năm 2026 trong Q4.",
+            "- Rà soát toàn bộ tài sản số và trình tờ trình xin chỉ thị BOD trong Q3.\n- Hoàn tất thủ tục dự toán và thực thi mua sắm, lắp đặt bổ sung ổ cứng cho hệ thống Server vào tháng 11.\n- Đánh giá & rà soát bảo mật hệ thống thông tin công ty KTT, đề xuất phương án cho bảo mật, an toàn thông tin.\n- Tổng kết quyết toán thực chi ngân sách năm 2026 trong Q4.",
           action_note:
-            "Kiểm soát ngân sách không vượt trần cho phép và ưu tiên mua sắm ổ cứng Server vào tháng 11 đảm bảo an toàn dữ liệu.",
+            "Kiểm soát ngân sách không vượt trần cho phép; ưu tiên mua sắm ổ cứng Server vào tháng 11 đảm bảo an toàn dữ liệu và thực hiện đánh giá & rà soát bảo mật hệ thống thông tin công ty KTT, đề xuất phương án cho bảo mật, an toàn thông tin.",
         },
         "it-kpi-2": {
           root_cause:

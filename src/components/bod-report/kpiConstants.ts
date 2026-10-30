@@ -2,7 +2,7 @@
 
 export const KPI_NOTES: Record<string, string> = {
   "it-kpi-1":
-    "Ngân sách còn dư 472.3M — cần rà soát các hạng mục Cloud, Camera, Zoom.",
+    "Ngân sách còn dư 415.9M (Thực chi 194.7M / 610.6M) — rà soát bản quyền tài sản số, dự toán mua sắm ổ cứng Server tháng 11 và đánh giá & rà soát an toàn thông tin hệ thống KTT.",
   "it-kpi-2":
     "Blocker: chờ Misa phát triển trường số bao/số thùng để đồng bộ Kho ↔ CRM.",
   "it-kpi-3": "Cần Kho phối hợp UAT bản mobile để đóng KPI.",
@@ -36,7 +36,7 @@ export const FALLBACK_KPI_DEFINITIONS = {
       targetQ4: "≤ 5%",
       responsibility: "IT",
       notes:
-        "Tách 2 phần: Duy trì ổn định + Đầu tư mới.\nKế hoạch tháng 11 thực thi mua bổ sung ổ cứng cho máy chủ do dung lượng sắp đầy.",
+        "Tách 2 phần: Duy trì ổn định + Đầu tư mới.\nKế hoạch tháng 11 thực thi mua bổ sung ổ cứng cho máy chủ do dung lượng sắp đầy.\nĐánh giá & rà soát bảo mật hệ thống thông tin công ty KTT, đề xuất phương án cho bảo mật, an toàn thông tin.",
     },
     {
       id: "it-kpi-2",
