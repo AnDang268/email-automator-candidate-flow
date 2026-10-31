@@ -284,6 +284,12 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
   });
 
   const getKpiProgress = (kpiId: string, kpiTasks: any[]) => {
+    if (kpiTasks.length > 0) {
+      return Math.round(
+        kpiTasks.reduce((sum, t) => sum + (t.progress || 0), 0) / kpiTasks.length,
+      );
+    }
+
     if (kpiId === "it-kpi-1") {
       const plan = budgetData?.totalPlanned;
       const spt = budgetData?.actualSpent;
@@ -303,10 +309,7 @@ const ReportEditorContent = ({ reportId, onBack }: ReportEditorProps) => {
       return Math.min(100, Math.max(0, Math.round(calculatedPct)));
     }
 
-    if (kpiTasks.length === 0) return 0;
-    return Math.round(
-      kpiTasks.reduce((sum, t) => sum + (t.progress || 0), 0) / kpiTasks.length,
-    );
+    return 0;
   };
 
   const invalidateAllReportQueries = () => {

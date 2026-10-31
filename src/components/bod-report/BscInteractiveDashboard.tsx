@@ -1716,44 +1716,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       }
     }
 
-    // Special logic for IT-1 budget if it-kpi-1
-    if (kpiId === "it-kpi-1" && dept === "IT") {
-      const plan = budgetData?.totalPlanned;
-      const spt = budgetData?.actualSpent;
-
-      if (plan === undefined || plan === 0) {
-        const { end } = getQuarterRange(selectedPeriod);
-        let calculatedPct = 50;
-        if (end === 1) calculatedPct = 25;
-        else if (end === 2) calculatedPct = 50;
-        else if (end === 3) calculatedPct = 75;
-        else if (end === 4) calculatedPct = 100;
-        return calculatedPct;
-      } else {
-        const os = Math.max(0, spt - plan);
-        const osRate = os / plan;
-        if (osRate > 0.05) return 0;
-
-        const { end } = getQuarterRange(selectedPeriod);
-        let basePct = 50;
-        if (end === 1) basePct = 25;
-        else if (end === 2) basePct = 50;
-        else if (end === 3) basePct = 75;
-        else if (end === 4) basePct = 100;
-
-        const savingsRate = (plan - spt) / plan;
-        const calculatedPct = basePct + savingsRate * 100 * (basePct / 100);
-        return Math.min(100, Math.max(0, Math.round(calculatedPct)));
-      }
-    }
-
-    // Special logic for IT-6 Automation & Training
-    if (kpiId === "it-kpi-6" && dept === "IT") {
-      // Công thức: 3 buổi đào tạo AI (50% tỷ trọng) + 6 quy trình Automation (50% tỷ trọng)
-      // Thực tế: 3/3 đào tạo (100% * 0.5 = 50%) và 1/6 quy trình auto (16.67% * 0.5 = 8.33%) -> 58.33%
-      return 58.3;
-    }
-
     // Gather tasks: use localTasks if we are querying the active department (for reactivity), else read from reports
     let tasksToUse: any[] = [];
     if (dept === selectedDept) {
@@ -1814,11 +1776,12 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             } else if (desc.includes("[kpi 1")) {
               taskKpiId = "it-kpi-1";
             } else if (code) {
-              if (code.startsWith("1.")) taskKpiId = "it-kpi-4";
-              else if (code.startsWith("2.")) taskKpiId = "it-kpi-3";
-              else if (code.startsWith("3.")) taskKpiId = "it-kpi-2";
-              else if (code.startsWith("4.")) taskKpiId = "it-kpi-6";
+              if (code.startsWith("1.")) taskKpiId = "it-kpi-1";
+              else if (code.startsWith("2.")) taskKpiId = "it-kpi-2";
+              else if (code.startsWith("3.")) taskKpiId = "it-kpi-3";
+              else if (code.startsWith("4.")) taskKpiId = "it-kpi-4";
               else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+              else if (code.startsWith("6.")) taskKpiId = "it-kpi-6";
             }
           } else {
             if (code.startsWith("1.")) taskKpiId = "cty-kpi-1";
@@ -1841,6 +1804,37 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
         if (allPlanned) return 0;
         const sum = kpiTasks.reduce((acc, t) => acc + (t.progress || 0), 0);
         return sum / kpiTasks.length;
+      }
+    }
+
+    // Dynamic fallback for IT-1 budget if no tasks exist
+    if (kpiId === "it-kpi-1" && dept === "IT") {
+      const plan = budgetData?.totalPlanned;
+      const spt = budgetData?.actualSpent;
+
+      if (plan === undefined || plan === 0) {
+        const { end } = getQuarterRange(selectedPeriod);
+        let calculatedPct = 50;
+        if (end === 1) calculatedPct = 25;
+        else if (end === 2) calculatedPct = 50;
+        else if (end === 3) calculatedPct = 75;
+        else if (end === 4) calculatedPct = 100;
+        return calculatedPct;
+      } else {
+        const os = Math.max(0, spt - plan);
+        const osRate = os / plan;
+        if (osRate > 0.05) return 0;
+
+        const { end } = getQuarterRange(selectedPeriod);
+        let basePct = 50;
+        if (end === 1) basePct = 25;
+        else if (end === 2) basePct = 50;
+        else if (end === 3) basePct = 75;
+        else if (end === 4) basePct = 100;
+
+        const savingsRate = (plan - spt) / plan;
+        const calculatedPct = basePct + savingsRate * 100 * (basePct / 100);
+        return Math.min(100, Math.max(0, Math.round(calculatedPct)));
       }
     }
 
@@ -1985,6 +1979,17 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             pct = null;
           }
         }
+      } else if (kpiTasks.length > 0) {
+        // If all tasks for this KPI have progress 0 (future plan), we treat it as plan (pct = 0)
+        const allPlanned = kpiTasks.every((t) => t.progress === 0);
+        if (allPlanned) {
+          pct = 0;
+        } else {
+          const sum = kpiTasks.reduce((acc, t) => acc + t.progress, 0);
+          pct = sum / kpiTasks.length;
+        }
+        totalTasks += kpiTasks.length;
+        completedTasks += kpiTasks.filter((t) => t.progress === 100).length;
       } else if (kpi.id === "it-kpi-1" && selectedDept === "IT") {
         const overrideVal = getKpiOverride("it-kpi-1");
         if (overrideVal !== undefined) {
@@ -2021,25 +2026,6 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             }
           }
         }
-      } else if (kpi.id === "it-kpi-6" && selectedDept === "IT") {
-        const overrideVal = getKpiOverride("it-kpi-6");
-        // Công thức chuẩn: 3 buổi đào tạo AI (50%) + 6 quy trình Automation (50%)
-        // Thực tế đạt: 3/3 buổi đào tạo (50%) + 1/6 quy trình tự động nội bộ (8.33%) = 58.3%
-        pct = overrideVal !== undefined ? overrideVal : 58.3;
-        explanation = "3/3 buổi đào tạo AI (50%) + 1/6 quy trình auto (8.33%) = 58.3%";
-        totalTasks += kpiTasks.length;
-        completedTasks += kpiTasks.filter((t) => t.progress === 100).length;
-      } else if (kpiTasks.length > 0) {
-        // If all tasks for this KPI have progress 0 (future plan), we treat it as plan (pct = 0)
-        const allPlanned = kpiTasks.every((t) => t.progress === 0);
-        if (allPlanned) {
-          pct = 0;
-        } else {
-          const sum = kpiTasks.reduce((acc, t) => acc + t.progress, 0);
-          pct = sum / kpiTasks.length;
-        }
-        totalTasks += kpiTasks.length;
-        completedTasks += kpiTasks.filter((t) => t.progress === 100).length;
       } else {
         const scoreEntry = manualScores[kpi.id];
         if (scoreEntry && scoreEntry.actual !== null) {

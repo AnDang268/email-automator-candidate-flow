@@ -842,26 +842,17 @@ export default function BODReport() {
         let progress = 0;
         const isBudgetKpi = kpi.id === "it-kpi-1";
 
-        if (isBudgetKpi) {
+        if (relatedTasks.length > 0) {
+          progress =
+            relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) /
+            relatedTasks.length;
+        } else if (isBudgetKpi) {
           let calculatedPct = 50;
           if (end === 1) calculatedPct = 25;
           else if (end === 2) calculatedPct = 50;
           else if (end === 3) calculatedPct = 75;
           else if (end === 4) calculatedPct = 100;
           progress = isBudgetOk ? calculatedPct : 0;
-        } else if (kpi.id === "it-kpi-6") {
-          // Công thức: 3 buổi đào tạo AI (50%) + 6 quy trình auto (50%) -> 3/3 buổi (50%) + 1/6 auto (8.33%) = 58.3%
-          progress = 58.3;
-        } else if (kpi.id === "it-kpi-5") {
-          progress =
-            relatedTasks.length > 0
-              ? relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) /
-                relatedTasks.length
-              : 0;
-        } else if (relatedTasks.length > 0) {
-          progress =
-            relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) /
-            relatedTasks.length;
         } else {
           const defaultPcts: Record<string, number> = {
             "it-kpi-1": 50,
@@ -1306,17 +1297,29 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
             title.includes("n8n") ||
             title.includes("automation")
           )
-            return "it-kpi-6";
-          if (
+            taskKpiId = "it-kpi-6";
+          else if (
             desc.includes("[kpi 5") ||
             title.includes("machine learning") ||
             title.includes("ml")
           )
-            return "it-kpi-5";
-          if (desc.includes("[kpi 4")) return "it-kpi-4";
-          if (desc.includes("[kpi 3")) return "it-kpi-3";
-          if (desc.includes("[kpi 2")) return "it-kpi-2";
-          if (desc.includes("[kpi 1")) return "it-kpi-1";
+            taskKpiId = "it-kpi-5";
+          else if (desc.includes("[kpi 4")) taskKpiId = "it-kpi-4";
+          else if (desc.includes("[kpi 3")) taskKpiId = "it-kpi-3";
+          else if (desc.includes("[kpi 2")) taskKpiId = "it-kpi-2";
+          else if (desc.includes("[kpi 1")) taskKpiId = "it-kpi-1";
+          else {
+            const match = t.title.match(/^(\d+\.\d+)/);
+            const code = match ? match[1] : "";
+            if (code) {
+              if (code.startsWith("1.")) taskKpiId = "it-kpi-1";
+              else if (code.startsWith("2.")) taskKpiId = "it-kpi-2";
+              else if (code.startsWith("3.")) taskKpiId = "it-kpi-3";
+              else if (code.startsWith("4.")) taskKpiId = "it-kpi-4";
+              else if (code.startsWith("5.")) taskKpiId = "it-kpi-5";
+              else if (code.startsWith("6.")) taskKpiId = "it-kpi-6";
+            }
+          }
         }
         return taskKpiId === kpiId;
       });

@@ -722,6 +722,10 @@ export const ActionPlanDashboard = ({
       const overrideVal = getKpiOverride(kpi.id);
       if (overrideVal !== undefined) {
         progress = overrideVal;
+      } else if (relatedTasks.length > 0) {
+        progress =
+          relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) /
+          relatedTasks.length;
       } else if (isBudgetKpi) {
         const plan = budgetData?.totalPlanned;
         const spt = budgetData?.actualSpent;
@@ -758,20 +762,6 @@ export const ActionPlanDashboard = ({
             progress = Math.min(100, Math.max(0, Math.round(calculatedPct)));
           }
         }
-      } else if (kpi.id === "it-kpi-6") {
-        // Công thức: 3 buổi đào tạo AI (50% tỷ trọng) + 6 quy trình Automation (50% tỷ trọng)
-        // Thực tế: 3/3 đào tạo (50%) + 1/6 auto (8.33%) = 58.33%
-        progress = 58.3;
-      } else if (kpi.id === "it-kpi-5") {
-        progress =
-          relatedTasks.length > 0
-            ? relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) /
-              relatedTasks.length
-            : 0;
-      } else if (relatedTasks.length > 0) {
-        progress =
-          relatedTasks.reduce((acc, t) => acc + (t.progress || 0), 0) /
-          relatedTasks.length;
       }
 
       return {

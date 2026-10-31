@@ -322,11 +322,12 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         const code = match ? match[1] : "";
         let kpiId = task.kpiId || task.kpi_id || "";
         if (!kpiId && code) {
-          if (code.startsWith("1.")) kpiId = "it-kpi-4";
-          else if (code.startsWith("2.")) kpiId = "it-kpi-3";
-          else if (code.startsWith("3.")) kpiId = "it-kpi-2";
-          else if (code.startsWith("4.")) kpiId = "it-kpi-6";
+          if (code.startsWith("1.")) kpiId = "it-kpi-1";
+          else if (code.startsWith("2.")) kpiId = "it-kpi-2";
+          else if (code.startsWith("3.")) kpiId = "it-kpi-3";
+          else if (code.startsWith("4.")) kpiId = "it-kpi-4";
           else if (code.startsWith("5.")) kpiId = "it-kpi-5";
+          else if (code.startsWith("6.")) kpiId = "it-kpi-6";
         }
         const kpiName = kpiNameMap[kpiId] || "Chỉ số khác / Chưa phân loại";
         if (!groups[kpiName]) groups[kpiName] = [];
@@ -1157,38 +1158,6 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     const overrideVal = getKpiOverride(kpiId);
     if (overrideVal !== undefined) return overrideVal;
 
-    // Special logic for IT-1 budget if it-kpi-1
-    if (kpiId === "it-kpi-1" && dept === "IT") {
-      const plan = budgetData?.totalPlanned;
-      const spt = budgetData?.actualSpent;
-      if (plan === undefined || plan === 0) {
-        const { end } = getQuarterRange(selectedPeriod);
-        return end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
-      } else {
-        const os = Math.max(0, spt - plan);
-        const osRate = os / plan;
-        if (osRate > 0.05) return 0;
-        const { end } = getQuarterRange(selectedPeriod);
-        const basePct = end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
-        const savingsRate = (plan - spt) / plan;
-        return Math.min(
-          100,
-          Math.max(
-            0,
-            Math.round(basePct + savingsRate * 100 * (basePct / 100)),
-          ),
-        );
-      }
-    }
-
-    // Special logic for IT-6 Automation & Training
-    if (kpiId === "it-kpi-6" && dept === "IT") {
-      // Công thức: 3 buổi đào tạo AI (50% tỷ trọng) + 6 quy trình Automation (50% tỷ trọng)
-      // Thực tế đạt được: 3/3 buổi đào tạo (100% * 0.5 = 50%) và 1/6 quy trình tự động nội bộ (16.67% * 0.5 = 8.33%)
-      // Tổng tiến độ lũy kế: 50% + 8.33% = 58.33%
-      return 58.3;
-    }
-
     // Gather tasks for this KPI from reports
     const deptReports =
       reports?.filter((r: any) => r.department_id === dept) || [];
@@ -1257,6 +1226,30 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         0,
       );
       return sum / relatedTasks.length;
+    }
+
+    // Dynamic fallback for IT-1 budget if no tasks exist
+    if (kpiId === "it-kpi-1" && dept === "IT") {
+      const plan = budgetData?.totalPlanned;
+      const spt = budgetData?.actualSpent;
+      if (plan === undefined || plan === 0) {
+        const { end } = getQuarterRange(selectedPeriod);
+        return end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
+      } else {
+        const os = Math.max(0, spt - plan);
+        const osRate = os / plan;
+        if (osRate > 0.05) return 0;
+        const { end } = getQuarterRange(selectedPeriod);
+        const basePct = end === 1 ? 25 : end === 2 ? 50 : end === 3 ? 75 : 100;
+        const savingsRate = (plan - spt) / plan;
+        return Math.min(
+          100,
+          Math.max(
+            0,
+            Math.round(basePct + savingsRate * 100 * (basePct / 100)),
+          ),
+        );
+      }
     }
 
     return 0;
