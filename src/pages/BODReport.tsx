@@ -1856,6 +1856,11 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                 selectedPeriod={selectedPeriod}
                 expandedMode={expandedMode}
                 selectedDept={selectedDept}
+                exportPdfTrigger={
+                  activeTab === "action-plan"
+                    ? exportPdfTrigger
+                    : { count: 0, pageSize: "A3_LANDSCAPE" }
+                }
               />
             </TabsContent>
 
@@ -2298,6 +2303,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
       </Tabs>
 
       <div
+        className="bod-report-theme-root"
         style={{
           position: "fixed",
           top: "0px",
@@ -2306,9 +2312,14 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
           backgroundColor: "#ffffff",
           pointerEvents: "none",
           zIndex: -9999,
+          ...getThemeStyles(themeConfig),
         }}
       >
-        <div ref={mergedOverviewRef} className="w-full">
+        <div
+          ref={mergedOverviewRef}
+          className="w-full bod-report-theme-root bg-slate-50/40 p-6"
+          style={{ width: "1920px", ...getThemeStyles(themeConfig) }}
+        >
           <QuarterlyDashboard
             searchQuery=""
             exportPdfTrigger={{ count: 0, pageSize: "A4_LANDSCAPE" }}
@@ -2320,7 +2331,11 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
             selectedDept={selectedDept}
           />
         </div>
-        <div ref={mergedBscRef} className="w-full">
+        <div
+          ref={mergedBscRef}
+          className="w-full bod-report-theme-root bg-slate-50/40 p-6"
+          style={{ width: "1920px", ...getThemeStyles(themeConfig) }}
+        >
           <BscInteractiveDashboard
             searchQuery=""
             exportPdfTrigger={{ count: 0, pageSize: "A3_LANDSCAPE" }}
@@ -2336,11 +2351,15 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
             kpiViewMode="table"
           />
         </div>
-        <div ref={mergedActionPlanRef} className="w-full">
+        <div
+          ref={mergedActionPlanRef}
+          className="w-full bod-report-theme-root bg-slate-50/40 p-6"
+          style={{ width: "1920px", ...getThemeStyles(themeConfig) }}
+        >
           <ActionPlanDashboard
             selectedYear={selectedYear}
             selectedPeriod={selectedPeriod}
-            expandedMode={true}
+            expandedMode={false}
             showAllSectionsForPrint={true}
             selectedDept={selectedDept}
           />

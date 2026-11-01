@@ -1017,12 +1017,12 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     if (triggerCount > 0 && dashboardRef.current) {
       exportToPdf(
         dashboardRef.current,
-        `[IT].Bao cao tong quan_${getExportDateStr()}.pdf`,
-        `IT - ${selectedPeriod} ${selectedYear}`,
+        `[${selectedDept}].Bao cao tong quan_${getExportDateStr()}.pdf`,
+        `${selectedDept === "CTY" ? "Cong ty" : selectedDept} - ${getPeriodDisplayName(selectedPeriod)} ${selectedYear}`,
         pageSize as any,
       );
     }
-  }, [exportPdfTrigger]);
+  }, [exportPdfTrigger, selectedDept, selectedPeriod, selectedYear]);
 
   // Listen to parent PPTX export trigger
   useEffect(() => {

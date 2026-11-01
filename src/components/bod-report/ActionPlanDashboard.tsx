@@ -28,6 +28,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { FALLBACK_KPI_DEFINITIONS, MOCK_TASKS } from "./kpiConstants";
 import { fetchDynamicBudgetData, getQuarterRange } from "./budgetHelper";
+import { exportToPdf, getExportDateStr } from "@/utils/reportExportHelper";
 import {
   Dialog,
   DialogTrigger,
@@ -45,6 +46,7 @@ interface ActionPlanDashboardProps {
   expandedMode?: boolean;
   showAllSectionsForPrint?: boolean;
   selectedDept?: string;
+  exportPdfTrigger?: number | { count: number; pageSize: string };
 }
 
 const AutoResizeTextarea = ({
@@ -91,7 +93,9 @@ export const ActionPlanDashboard = ({
   expandedMode = false,
   showAllSectionsForPrint = false,
   selectedDept = "IT",
+  exportPdfTrigger = 0,
 }: ActionPlanDashboardProps) => {
+  const dashboardRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedQuarterFilter, setSelectedQuarterFilter] =
@@ -116,7 +120,26 @@ export const ActionPlanDashboard = ({
     }
   }, [selectedPeriod]);
 
-  // States for interactive action plan builder notes
+  // Listen to parent PDF export trigger
+  useEffect(() => {
+    const triggerCount =
+      typeof exportPdfTrigger === "number"
+        ? exportPdfTrigger
+        : exportPdfTrigger?.count;
+    const pageSize =
+      typeof exportPdfTrigger === "number"
+        ? "A4_LANDSCAPE"
+        : exportPdfTrigger?.pageSize;
+
+    if (triggerCount && triggerCount > 0 && dashboardRef.current) {
+      exportToPdf(
+        dashboardRef.current,
+        `[${selectedDept}].Ke hoach hanh dong_${getExportDateStr()}.pdf`,
+        `${selectedDept === "CTY" ? "Cong ty" : selectedDept} - ${selectedPeriod} ${selectedYear}`,
+        pageSize as any,
+      );
+    }
+  }, [exportPdfTrigger, selectedDept, selectedPeriod, selectedYear]);
   const [improvementNotes, setImprovementNotes] = useState<string>("");
   const [kpiRescueNotes, setKpiRescueNotes] = useState<Record<string, string>>(
     {},
@@ -1023,7 +1046,7 @@ export const ActionPlanDashboard = ({
   const groupedTasks = groupTasksByKpi(filteredFutureTasks);
 
   return (
-    <div className="space-y-6 text-left">
+    <div ref={dashboardRef} className="space-y-6 text-left">
       {/* Sub tabs switcher - Hidden during PDF export */}
       {!showAllSectionsForPrint && (
         <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3 print-hidden">

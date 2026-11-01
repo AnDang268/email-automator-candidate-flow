@@ -58,36 +58,58 @@ const PRINT_CSS = `
     overflow: visible !important;
     max-height: none !important;
   }
-  .pdf-print-mode .text-xs, 
-  .pdf-print-mode [class*="text-xs"], 
-  .pdf-print-mode td, 
-  .pdf-print-mode th {
-    font-size: 14px !important;
+
+  /* Lock in crisp desktop grid multi-column layouts across all dashboard sections */
+  .pdf-print-mode .grid {
+    display: grid !important;
   }
-  .pdf-print-mode .text-sm, 
-  .pdf-print-mode [class*="text-sm"] {
-    font-size: 16px !important;
+  .pdf-print-mode [class*="lg:grid-cols-12"] {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
   }
-  .pdf-print-mode .text-base, 
-  .pdf-print-mode [class*="text-base"] {
-    font-size: 18.5px !important;
+  .pdf-print-mode [class*="lg:col-span-5"] {
+    grid-column: span 5 / span 5 !important;
   }
-  .pdf-print-mode .text-lg, 
-  .pdf-print-mode [class*="text-lg"] {
-    font-size: 21px !important;
+  .pdf-print-mode [class*="lg:col-span-7"] {
+    grid-column: span 7 / span 7 !important;
   }
-  .pdf-print-mode .text-xl, 
-  .pdf-print-mode [class*="text-xl"] {
-    font-size: 24px !important;
+  .pdf-print-mode [class*="md:grid-cols-3"],
+  .pdf-print-mode [class*="lg:grid-cols-3"],
+  .pdf-print-mode [class*="xl:grid-cols-3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
-  .pdf-print-mode .text-2xl, 
-  .pdf-print-mode [class*="text-2xl"] {
-    font-size: 28px !important;
+  .pdf-print-mode [class*="md:grid-cols-2"],
+  .pdf-print-mode [class*="sm:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
-  .pdf-print-mode .text-3xl, 
-  .pdf-print-mode [class*="text-3xl"] {
-    font-size: 36px !important;
+  .pdf-print-mode [class*="lg:grid-cols-4"],
+  .pdf-print-mode [class*="xl:grid-cols-4"],
+  .pdf-print-mode [class*="md:grid-cols-4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   }
+  .pdf-print-mode [class*="xl:grid-cols-5"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+  .pdf-print-mode [class*="xl:col-span-2"] {
+    grid-column: span 2 / span 2 !important;
+  }
+  .pdf-print-mode [class*="xl:col-span-3"] {
+    grid-column: span 3 / span 3 !important;
+  }
+
+  /* Ensure hero banner has proper contrast in PDF mode */
+  .pdf-print-mode .insights-white-text {
+    color: var(--insights-text-white, #ffffff) !important;
+  }
+  .pdf-print-mode .insights-light-text {
+    color: var(--insights-text-light, #f8fafc) !important;
+  }
+  .pdf-print-mode .insights-muted-text {
+    color: var(--insights-text-muted, #cbd5e1) !important;
+  }
+  .pdf-print-mode .insights-dimmed-text {
+    color: var(--insights-text-dimmed, #94a3b8) !important;
+  }
+
   .pdf-print-mode body, 
   .pdf-print-mode p, 
   .pdf-print-mode span, 
@@ -102,7 +124,6 @@ const PRINT_CSS = `
     line-height: 1.45 !important;
   }
   .pdf-print-mode button, 
-  .pdf-print-mode label, 
   .pdf-print-mode input, 
   .pdf-print-mode select, 
   .pdf-print-mode svg.lucide-trash2, 
@@ -310,6 +331,14 @@ export async function exportToPdf(
       backgroundColor: "#ffffff",
       useCORS: true,
       logging: false,
+      windowWidth: 1920,
+      onclone: (clonedDoc: Document, clonedEl: HTMLElement) => {
+        clonedDoc.documentElement.style.width = "1920px";
+        clonedDoc.body.style.width = "1920px";
+        if (clonedEl) {
+          clonedEl.style.width = "1920px";
+        }
+      },
     });
 
     const imgData = canvas.toDataURL("image/jpeg", 0.95);
@@ -641,6 +670,13 @@ export async function exportMergedToPdf(
           useCORS: true,
           logging: false,
           windowWidth: 1920,
+          onclone: (clonedDoc: Document, clonedEl: HTMLElement) => {
+            clonedDoc.documentElement.style.width = "1920px";
+            clonedDoc.body.style.width = "1920px";
+            if (clonedEl) {
+              clonedEl.style.width = "1920px";
+            }
+          },
         });
 
         const imgData = canvas.toDataURL("image/jpeg", 0.95);
