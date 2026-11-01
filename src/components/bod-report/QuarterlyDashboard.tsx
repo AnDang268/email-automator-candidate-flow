@@ -156,6 +156,7 @@ export const QuarterlyDashboard = (props: QuarterlyDashboardProps) => {
 
 interface QuarterlyDashboardProps {
   searchQuery?: string;
+  expandedMode?: boolean;
   presentationMode?: boolean;
   setPresentationMode?: (val: boolean) => void;
   exportPdfTrigger?: number | { count: number; pageSize: string };
@@ -223,6 +224,7 @@ const getTaskDeliverable = (
 const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
   const {
     searchQuery = "",
+    expandedMode = false,
     presentationMode = false,
     setPresentationMode = () => {},
     exportPdfTrigger = 0,
@@ -1863,7 +1865,9 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
   return (
     <div
       ref={dashboardRef}
-      className="space-y-6 transition-all duration-300 min-h-screen bg-background p-6 rounded-2xl border border-border shadow-sm text-foreground"
+      className={`space-y-6 transition-all duration-300 min-h-screen bg-background border border-border shadow-sm text-foreground ${
+        expandedMode || presentationMode ? "p-3 sm:p-4 pt-2.5 rounded-xl" : "p-6 rounded-2xl"
+      }`}
     >
       {/* Sticky minimal Filter Bar */}
       <div className="card-executive p-3.5 flex flex-wrap items-center gap-6 text-foreground bg-surface border border-border rounded-xl shadow-sm print-hidden">
@@ -3355,20 +3359,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               });
             }
 
-            // 3. CẦN THEO DÕI: Lowest performing perspective
-            const sortedPerspectives = [...perspectives].sort(
-              (a, b) => (a.progressRate || 0) - (b.progressRate || 0),
-            );
-            if (sortedPerspectives.length > 0) {
-              const lowestPers = sortedPerspectives[0];
-              insightsList.push({
-                tag: "watch",
-                title: "CẦN THEO DÕI",
-                text: `Ngữ cảnh ${lowestPers.name} đạt hiệu suất trung bình thấp nhất (${(lowestPers.progressRate || 0).toFixed(1)}%) do các chỉ số thành phần chưa đạt tiến độ dự kiến.`,
-              });
-            }
-
-            // 4. CẦN THEO DÕI: Identify other KPIs with specific notes (Scope Change, Blocker, etc.)
+            // 3. CẦN THEO DÕI: Identify other KPIs with specific notes (Scope Change, Blocker, etc.)
             const otherWatchKpis = kpiChartData.filter((k: any) => {
               if (riskKpi && k.id === riskKpi.id) return false;
               if (winKpis.length > 0 && k.id === winKpis[0].id) return false;
