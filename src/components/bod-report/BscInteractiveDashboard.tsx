@@ -4266,36 +4266,49 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                       {kpi.name}
                                     </p>
 
-                                    {/* Metadata Row for easy reference during presentation */}
-                                    <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400 font-sans font-medium">
-                                      <span>
-                                        Đơn vị tính:{" "}
+                                    {/* Metadata Row for easy reference during presentation - aligned column grid */}
+                                    <div
+                                      className={`mt-2.5 flex items-start gap-x-5 gap-y-1.5 text-xs text-slate-400 font-sans font-medium ${
+                                        expandedMode
+                                          ? "flex-nowrap"
+                                          : "flex-wrap xl:flex-nowrap"
+                                      }`}
+                                    >
+                                      <div className="w-[115px] xl:w-[125px] shrink-0">
+                                        <span className="text-slate-400">Đơn vị tính: </span>
                                         <strong className="text-slate-600 dark:text-slate-300">
                                           {kpi.unit}
                                         </strong>
-                                      </span>
-                                      <span>
-                                        Công thức:{" "}
+                                      </div>
+                                      <div
+                                        className="w-[280px] xl:w-[320px] 2xl:w-[350px] shrink-0 leading-relaxed"
+                                        title={kpi.formula}
+                                      >
+                                        <span className="text-slate-400">Công thức: </span>
                                         <strong className="text-slate-600 dark:text-slate-300">
                                           {kpi.formula}
                                         </strong>
-                                      </span>
-                                      <span>
-                                        Trách nhiệm:{" "}
+                                      </div>
+                                      <div className="w-[110px] xl:w-[130px] shrink-0">
+                                        <span className="text-slate-400">Trách nhiệm: </span>
                                         <strong className="text-slate-600 dark:text-slate-300">
                                           {kpi.responsibility || "IT"}
                                         </strong>
-                                      </span>
-                                      {kpi.notes && (
-                                        <span
-                                          className="max-w-[320px] lg:max-w-[450px] whitespace-normal break-words"
+                                      </div>
+                                      {kpi.notes ? (
+                                        <div
+                                          className="flex-1 min-w-[260px] text-slate-500 font-sans font-medium leading-relaxed"
                                           title={kpi.notes}
                                         >
-                                          Ghi chú:{" "}
-                                          <strong className="text-slate-600 dark:text-slate-300">
-                                            {kpi.notes.replace(/\n/g, " | ")}
+                                          <span className="text-slate-400 font-semibold">Ghi chú: </span>
+                                          <strong className="text-slate-600 dark:text-slate-300 font-medium">
+                                            {kpi.notes
+                                              .replace(/\\n|\n/g, " | ")
+                                              .replace(/\s*\|\s*/g, " | ")}
                                           </strong>
-                                        </span>
+                                        </div>
+                                      ) : (
+                                        <div className="flex-1 min-w-[100px]" />
                                       )}
                                     </div>
 
