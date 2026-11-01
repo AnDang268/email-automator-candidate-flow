@@ -69,6 +69,11 @@ import {
 } from "@/components/ui/enhanced-dialog";
 import { HelpTooltip } from "@/components/ui/help-tooltip";
 import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -593,6 +598,92 @@ interface BscDashboardProps {
   kpiViewMode?: "card" | "table";
   onKpiViewModeChange?: (mode: "card" | "table") => void;
 }
+
+
+const KpiNoteCell = ({
+  notes,
+  formulaMath,
+}: {
+  notes?: string;
+  formulaMath?: string;
+}) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const isLong = Boolean(notes && (notes.length > 70 || notes.includes("\n")));
+
+  if (!notes && !formulaMath) {
+    return <span className="text-slate-400 font-medium">—</span>;
+  }
+
+  return (
+    <div className="space-y-1 text-left">
+      {formulaMath && (
+        <div className="font-mono text-[10px] text-rose-600 dark:text-rose-400 font-semibold mb-1">
+          {formulaMath}
+        </div>
+      )}
+      {notes && (
+        <div>
+          <div
+            className={`text-[10px] font-semibold leading-relaxed transition-all ${
+              isExpanded
+                ? "whitespace-pre-line text-slate-700 dark:text-slate-300"
+                : "line-clamp-2 text-slate-500"
+            }`}
+            title={!isExpanded ? notes : undefined}
+          >
+            {notes}
+          </div>
+          {isLong && (
+            <div className="flex items-center gap-1.5 mt-1.5 print-hidden">
+              <button
+                type="button"
+                onClick={() => setIsExpanded(!isExpanded)}
+                className="text-[9.5px] font-bold text-primary hover:text-primary/80 transition-colors inline-flex items-center gap-0.5 cursor-pointer select-none bg-primary/5 hover:bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20"
+              >
+                {isExpanded ? (
+                  <>
+                    <span>Thu gọn</span>
+                    <ChevronDown className="w-2.5 h-2.5 rotate-180 transition-transform" />
+                  </>
+                ) : (
+                  <>
+                    <span>Xem thêm</span>
+                    <ChevronDown className="w-2.5 h-2.5 transition-transform" />
+                  </>
+                )}
+              </button>
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    title="Xem toàn văn ghi chú trong khung nổi"
+                    className="text-[9.5px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors inline-flex items-center gap-0.5 cursor-pointer select-none bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700"
+                  >
+                    <FileText className="w-2.5 h-2.5 text-blue-500" />
+                    <span>Chi tiết</span>
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-80 p-3 text-xs shadow-xl bg-surface border border-border rounded-xl z-50 font-sans text-left"
+                >
+                  <div className="flex items-center gap-1.5 font-bold text-primary mb-1.5 border-b border-border/80 pb-1 text-[11px] uppercase tracking-wider font-heading">
+                    <FileText className="w-3.5 h-3.5 text-amber-500" />
+                    Ghi chú điều hành KPI
+                  </div>
+                  <div className="whitespace-pre-line text-slate-700 dark:text-slate-300 leading-relaxed text-[11px] font-medium max-h-60 overflow-y-auto">
+                    {notes}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   const {
@@ -3466,15 +3557,8 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                       <td className="p-3 text-center border-r border-border font-medium text-slate-600 dark:text-slate-400">
                         {kpi.responsibility || "IT"}
                       </td>
-                      <td className="p-3 border-r border-border text-slate-500 font-medium leading-relaxed max-w-[200px] break-words">
-                        {kpi.formulaMath && (
-                          <div className="font-mono text-[10px] text-rose-600 dark:text-rose-400 mb-1 font-semibold">
-                            {kpi.formulaMath}
-                          </div>
-                        )}
-                        <div className="whitespace-pre-line text-[10px] font-semibold">
-                          {kpi.notes}
-                        </div>
+                      <td className="p-3 border-r border-border text-slate-500 font-medium leading-relaxed max-w-[220px] break-words">
+                        <KpiNoteCell notes={kpi.notes} formulaMath={kpi.formulaMath} />
                       </td>
                       <td className="p-3 border-r border-border leading-relaxed min-w-[220px]">
                         {kpi.pct === null ? (
