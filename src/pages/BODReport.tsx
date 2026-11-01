@@ -869,7 +869,7 @@ export default function BODReport() {
       else if (totalBscScore >= 70) totalBscStatus = "warning";
 
       // Build Markdown Content
-      const mdContent = `# BÁO CÁO TOÀN DIỆN BAN ĐIỀU HÀNH (BOD PRESENTATION SOURCE)
+      const mdContent = `# BÁO CÁO TOÀN DIỆN BSC & KPI (BOD PRESENTATION SOURCE)
 **Thời gian kỳ báo cáo**: ${getPeriodDisplayNameLocal(selectedPeriod)} / Năm ${selectedYear}
 **Bộ phận thực hiện**: Phòng Công nghệ thông tin (IT Department)
 **Trạng thái BSC toàn diện**: ${totalBscScore.toFixed(1)}% (${totalBscStatus === "achieved" ? "ĐẠT CHỈ TIÊU" : totalBscStatus === "warning" ? "CẢNH BÁO" : "CHƯA ĐẠT"})
@@ -923,7 +923,7 @@ ${kpisChartData
 - **Chỉ tiêu**: ${k.targetText || "Giám sát chặt chẽ ngân sách"}
 - **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
 - **Trạng thái**: ${k.status.toUpperCase()}
-- **Ghi chú & Định hướng điều hành**:
+- **Ghi chú & Định hướng triển khai**:
   ${k.notes || "Tách 2 phần: Duy trì ổn định + Đầu tư mới. Kế hoạch tháng 11 thực thi mua bổ sung ổ cứng cho máy chủ do dung lượng sắp đầy."}
 `,
   )
@@ -945,7 +945,7 @@ ${kpisChartData
 - **Chỉ tiêu**: ${k.targetText || "Đạt mục tiêu"}
 - **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
 - **Trạng thái**: ${k.status.toUpperCase()}
-- **Ghi chú & Định hướng điều hành**:
+- **Ghi chú & Định hướng triển khai**:
   ${k.notes || "- Tách thay thế Kami: Thử nghiệm cổng đại lý tự đặt hàng & tra cứu tồn cho Khách hàng mới.\n- Đối soát công nợ CTT với MISA: Cần bổ sung resource để kiểm thử theo test case cụ thể tránh sai lệch số liệu.\n- ZNS gửi thông báo đơn hàng và đồng bộ số bao/số thùng: Chưa triển khai do chưa đánh giá được nhu cầu từ Sale/Kho/Kế toán; IT sẽ phối hợp khi các bộ phận nghiệp vụ có nhu cầu đầu ra rõ ràng."}
 `,
   )
@@ -968,7 +968,7 @@ ${kpisChartData
 - **Chỉ tiêu**: ${k.targetText || "Đạt mục tiêu"}
 - **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
 - **Trạng thái**: ${k.status.toUpperCase()}
-- **Ghi chú & Định hướng điều hành**:
+- **Ghi chú & Định hướng triển khai**:
   ${k.notes || (k.id === "it-kpi-4" ? "- Tạm dừng phát triển ứng dụng Forecast Mua hàng độc lập in-house (do công ty thay đổi định hướng tiếp cận).\n- Chuyển sang hướng tiếp cận mới: Hỗ trợ team Phân phối (PP) tham vấn các giải pháp hệ thống mua hàng từ nhà cung cấp bên ngoài, đánh giá năng lực tích hợp và tính khả thi để đưa vào vận hành." : "- Tiếp tục triển khai Mobile App cho bán lẻ; Q4 nhờ Quản lý kho đánh giá tính hiệu quả khi dùng cho kênh đại lý.\n- Mục LotNo & chuẩn hóa bao bì với NCC: Phối hợp bộ phận PP làm rõ hiện trạng.")}
 `,
   )
@@ -991,7 +991,7 @@ ${kpisChartData
 - **Chỉ tiêu**: ${k.targetText || "Đạt mục tiêu"}
 - **Tiến độ thực tế**: ${k.progress.toFixed(0)}%
 - **Trạng thái**: ${k.status.toUpperCase()}
-- **Ghi chú & Định hướng điều hành**:
+- **Ghi chú & Định hướng triển khai**:
   ${k.notes || (k.id === "it-kpi-5" ? "- Tạm dừng học Machine Learning chuyên sâu do công ty đã tuyển dụng nhân sự chuyên trách; chủ yếu trang bị kiến thức cá nhân.\n- IT Hoàn thành khóa huấn luyện LDP; kèm cặp 1-1 cho bạn Tuấn ứng dụng AI chuyên sâu cách làm dự án với AI." : "- Hoàn thành 100% chuỗi 3 buổi đào tạo AI ứng dụng cho CBNV các phòng ban.\n- Tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán (đạt 1/6 quy trình).")}
 `,
   )
@@ -1026,7 +1026,7 @@ ${(() => {
   ${rootCause}
 - **Kế hoạch khôi phục hành động (Recovery Action Plan)**:
   ${recoveryPlan}
-- **Ý kiến chỉ đạo cứu vãn từ Ban điều hành (BOD Action Note)**:
+- **Ý kiến chỉ đạo từ BOD (Action Note)**:
   ${actionNote}
 `;
     })
@@ -1063,7 +1063,7 @@ ${q4Tasks.length > 0 ? q4Tasks.map((t: any) => {
 *Hướng dẫn phong cách thiết kế slide chuẩn mực Executive Navy để NotebookLM dựng cấu trúc bài thuyết trình khớp phong cách dự án:*
 
 - **Bảng màu chủ đạo (Color Palette)**:
-  - **Màu nền chính (Background)**: Navy đậm cao cấp (\`#0B192C\`) - Tạo chiều sâu và phong thái chuyên nghiệp của Ban Điều Hành.
+  - **Màu nền chính (Background)**: Navy đậm cao cấp (\`#0B192C\`) - Tạo chiều sâu và phong cách chuyên nghiệp chuẩn BOD.
   - **Màu nền thẻ (Card Background)**: Navy sáng kết hợp kính mờ (\`#152A4A\` / \`rgba(21, 42, 74, 0.7)\`) - Bo tròn góc 12px, có viền nét mảnh màu xám thép (\`#1E293B\`).
   - **Màu nhấn mạnh (Accent Color)**: Xanh dương hoàng gia sáng (\`#2B59FF\`) - Dùng cho các tiêu đề chính hoặc chỉ số nổi bật.
   - **Màu trạng thái Đạt (Achieved)**: Ngọc lục bảo (\`#10B981\` / \`rgba(16, 185, 129, 0.1)\` cho nền thẻ) - Chữ màu xanh lục đậm.

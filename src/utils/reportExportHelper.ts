@@ -885,7 +885,7 @@ export async function exportMergedToPdf(
           );
           pdf.setTextColor(201, 168, 76);
 
-          let sectionTitle = "PHAN 1: TONG QUAN DIEU HANH";
+          let sectionTitle = "PHAN 1: TONG QUAN BSC & KPI";
           if (eIdx === 1) {
             sectionTitle = "PHAN 2: BANG DIEM BSC & KPI CHI TIET";
           } else if (eIdx === 2) {
@@ -1163,7 +1163,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
 
   // --- SLIDE 2: Executive Summary (KPI summary cards) ---
   const slide2 = pptx.addSlide();
-  applySlideBoilerplate(slide2, "Tổng quan điều hành - BSC & KPI");
+  applySlideBoilerplate(slide2, "Tổng quan BSC & KPI");
 
   const cardsData = [
     {
@@ -1613,7 +1613,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
   const slideNotes = pptx.addSlide();
   applySlideBoilerplate(
     slideNotes,
-    "Ghi chú điều hành & Định hướng chỉ tiêu theo KPI",
+    "Ghi chú & Định hướng chỉ tiêu theo KPI",
   );
 
   const kpisWithNotes = data.kpis.filter((k) => k.notes);
@@ -1642,7 +1642,7 @@ export async function exportToPptx(data: ExportReportData, filename: string) {
       },
     },
     {
-      text: "Ghi chú điều hành, thay đổi phạm vi & Kế hoạch hành động",
+      text: "Ghi chú, thay đổi phạm vi & Kế hoạch hành động",
       options: {
         bold: true,
         color: WHITE,

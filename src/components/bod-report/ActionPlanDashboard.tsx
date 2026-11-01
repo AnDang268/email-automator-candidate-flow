@@ -303,7 +303,7 @@ export const ActionPlanDashboard = ({
       selectedPeriod === "H1" ||
       selectedPeriod === "Q1_Q2"
     ) {
-      return "Ưu tiên tối đa giải pháp App Kho & LotNo để go-live trong tháng 7. Đối với CRM, bám sát hỗ trợ từ Misa để giải quyết dứt điểm đồng bộ. Team IT phân công 1 nhân sự hỗ trợ thu thập flow nghiệp vụ để triển khai n8n trong Q3. Ban Điều Hành phê duyệt thuê ngoài đối tác thiết kế 2 luồng quy trình tự động hóa phức tạp.";
+      return "Ưu tiên tối đa giải pháp App Kho & LotNo để go-live trong tháng 7. Đối với CRM, bám sát hỗ trợ từ Misa để giải quyết dứt điểm đồng bộ. Team IT phân công 1 nhân sự hỗ trợ thu thập flow nghiệp vụ để triển khai n8n trong Q3. BOD phê duyệt thuê ngoài đối tác thiết kế 2 luồng quy trình tự động hóa phức tạp.";
     } else if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") {
       return "Quý 4 tập trung vào các KPI chưa hoàn thành và nhiệm vụ trọng tâm: Dồn nguồn lực IT phối hợp cùng team Kinh doanh và Phân phối tập trung hỗ trợ cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami; Tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán. Với App Kho, làm việc với Quản lý kho để đánh giá lại tính hiệu quả và sự phù hợp vận hành khi dùng Mobile App cho kênh đại lý có nên triển khai hay không.";
     }
@@ -1231,7 +1231,7 @@ export const ActionPlanDashboard = ({
                               {expandedMode && kpiNote && kpiNote.trim() && (
                                 <div className="w-full bg-amber-500/5 dark:bg-amber-500/[0.02] border-l-2 border-l-amber-500/70 p-3.5 rounded-r-lg mt-2 text-left animate-fade-in">
                                   <label className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest mb-1.5">
-                                    Ghi chú chỉ đạo của Ban điều hành / Action
+                                    Ý kiến chỉ đạo & Hành động (BOD / Action
                                     Notes:
                                   </label>
                                   <div className="text-sm font-semibold text-slate-755 dark:text-slate-300 min-h-[40px] leading-relaxed whitespace-pre-line font-medium">
@@ -1268,7 +1268,7 @@ export const ActionPlanDashboard = ({
                                         </DialogTitle>
                                         <DialogDescription className="text-xs text-muted-foreground mt-1">
                                           Nhập ý kiến chỉ đạo và hành động cụ
-                                          thể từ Ban điều hành (BOD) cho mục
+                                          thể từ BOD cho mục
                                           tiêu này.
                                         </DialogDescription>
                                       </DialogHeader>

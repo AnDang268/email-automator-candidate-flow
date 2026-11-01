@@ -670,7 +670,7 @@ const KpiNoteCell = ({
                 >
                   <div className="flex items-center gap-1.5 font-bold text-primary mb-1.5 border-b border-border/80 pb-1 text-[11px] uppercase tracking-wider font-heading">
                     <FileText className="w-3.5 h-3.5 text-amber-500" />
-                    Ghi chú điều hành KPI
+                    Ghi chú chi tiết KPI
                   </div>
                   <div className="whitespace-pre-line text-slate-700 dark:text-slate-300 leading-relaxed text-[11px] font-medium max-h-60 overflow-y-auto">
                     {notes}

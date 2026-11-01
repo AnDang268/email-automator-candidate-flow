@@ -1953,7 +1953,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           <div className="lg:col-span-5 space-y-4">
             <span className="text-xs md:text-sm font-bold tracking-widest uppercase flex items-center gap-2 font-heading insights-white-text">
               <Sparkles className="h-4 w-4 text-amber-400" />
-              Bảng điểm điều hành BSC & KPI
+              Bảng điểm BSC & KPI
             </span>
             <div className="flex items-baseline gap-4">
               <span className="text-6xl md:text-7xl font-black tracking-tighter num block font-heading insights-white-text">
@@ -2106,7 +2106,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             style={{ color: "#fbbf24" }}
           >
             <AlertTriangle className="h-4.5 w-4.5 text-amber-400" />
-            Ghi chú điều hành & Blocker chi tiết
+            Ghi chú & Blocker chi tiết
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3.5 text-xs md:text-sm font-semibold insights-muted-text">
             {executiveNotes.map((note) => (
@@ -3289,7 +3289,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       <div className="card-executive p-6 bg-surface border border-border rounded-xl space-y-4 text-left font-sans">
         <div className="flex items-center justify-between border-b border-border pb-3">
           <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider font-heading">
-            Insight cho Ban điều hành
+            Phân tích chuyên sâu & Khuyến nghị (Insights)
           </h3>
           <span className="text-xs text-muted-foreground font-medium font-sans">
             Tự động phân tích từ số liệu KPI thực tế

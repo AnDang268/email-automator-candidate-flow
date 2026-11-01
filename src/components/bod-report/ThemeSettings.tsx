@@ -1748,7 +1748,7 @@ export function ThemeSettings({ onThemeChange }: ThemeSettingsProps) {
                           <div className="absolute top-0 right-0 w-32 h-32 bg-accent/5 rounded-full blur-xl pointer-events-none"></div>
                           <div className="flex justify-between items-start z-10">
                             <span className="text-[9px] font-bold tracking-widest uppercase">
-                              ★ BẢNG ĐIỂM ĐIỀU HÀNH BSC
+                              ★ BẢNG ĐIỂM BSC & KPI
                             </span>
                             <span
                               className="px-2 py-0.5 rounded-full text-[8px] font-black tracking-wider uppercase border"
