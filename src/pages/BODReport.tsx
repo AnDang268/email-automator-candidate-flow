@@ -568,29 +568,6 @@ export default function BODReport() {
     };
   };
 
-  const [scale, setScale] = useState(1);
-  const baseWidth = 1920;
-  const baseHeight = 1080;
-
-  useEffect(() => {
-    if (!expandedMode) return;
-    const handleResize = () => {
-      const width = window.innerWidth;
-      if (width >= 3840) {
-        setScale(2.2);
-      } else if (width >= 2560) {
-        setScale(1.5);
-      } else if (width >= 1920) {
-        setScale(1.25);
-      } else {
-        setScale(1.0);
-      }
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [expandedMode]);
-
   useEffect(() => {
     if (!expandedMode) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -1443,7 +1420,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                       }
                     : {
                         position: "fixed",
-                        top: "24px",
+                        top: "8px",
                         left: "50%",
                         transform: "translateX(-50%)",
                       }
@@ -1814,22 +1791,19 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
         {/* Content Container inside Scroll Area */}
         <div className="flex-1 overflow-y-auto page-scroll-container">
           <div
-            className="mx-auto max-w-full w-full px-6 pb-8"
-            style={
-              expandedMode
-                ? {
-                    paddingTop: "6.5rem",
-                    transform: `scale(${scale})`,
-                    transformOrigin: "top center",
-                    width: `${100 / scale}%`,
-                    margin: "0 auto",
-                  }
-                : { paddingTop: "1.5rem" }
-            }
+            className={`mx-auto max-w-full w-full ${expandedMode ? "px-2 sm:px-4 pb-4" : "px-6 pb-8"}`}
+            style={{
+              paddingTop: expandedMode
+                ? showMenu && !menuPosition
+                  ? "2.75rem"
+                  : "0.5rem"
+                : "1.5rem",
+            }}
           >
             <TabsContent value="dashboard" className="mt-0">
               {showDashboard ? (
                 <QuarterlyDashboard
+                  expandedMode={expandedMode}
                   searchQuery={searchQuery}
                   exportPdfTrigger={
                     activeTab === "dashboard"
@@ -1860,6 +1834,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
 
             <TabsContent value="bsc" className="mt-0">
               <BscInteractiveDashboard
+                expandedMode={expandedMode}
                 searchQuery={searchQuery}
                 exportPdfTrigger={
                   activeTab === "bsc"
