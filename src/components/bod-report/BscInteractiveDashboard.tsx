@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { FormattedBulletList } from "./FormattedBulletList";
 import {
   FALLBACK_KPI_DEFINITIONS,
   KPI_NOTES,

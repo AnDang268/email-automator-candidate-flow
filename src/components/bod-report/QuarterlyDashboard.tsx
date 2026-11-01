@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, Fragment } from "react";
+import { FormattedBulletList } from "./FormattedBulletList";
 import { createPortal } from "react-dom";
 import {
   exportToPdf,
@@ -3341,7 +3342,9 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               insightsList.push({
                 tag: "risk",
                 title: "RỦI RO LỚN NHẤT",
-                text: `${code} ${riskKpi.objective || riskKpi.name} chỉ mới đạt ${(riskKpi.progress || 0).toFixed(0)}% so với chỉ tiêu nhưng có trọng số lớn (${(riskKpi.weight * 100).toFixed(0)}%) — tương đương hụt ${shortfallPoints.toFixed(1)} điểm BSC, chiếm ${shortfallPercent.toFixed(0)}% tổng số điểm còn thiếu toàn phòng.${note ? ` Đã ghi nhận: ${note}` : ""}`,
+                headline: `${code} ${riskKpi.objective || riskKpi.name} chỉ mới đạt ${(riskKpi.progress || 0).toFixed(0)}% so với chỉ tiêu nhưng có trọng số lớn (${(riskKpi.weight * 100).toFixed(0)}%) — tương đương hụt ${shortfallPoints.toFixed(1)} điểm BSC, chiếm ${shortfallPercent.toFixed(0)}% tổng số điểm còn thiếu toàn phòng.`,
+                text: `${code} ${riskKpi.objective || riskKpi.name} chỉ mới đạt ${(riskKpi.progress || 0).toFixed(0)}%`,
+                note: note || undefined,
               });
             }
 
@@ -3360,7 +3363,9 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               insightsList.push({
                 tag: "win",
                 title: "ĐIỂM SÁNG LỚN",
-                text: `${code} ${winKpi.objective || winKpi.name} đạt ${(winKpi.progress || 0).toFixed(0)}% tiến độ thực tế${note ? ` — ${note}` : " — bám sát kế hoạch đề ra."}`,
+                headline: `${code} ${winKpi.objective || winKpi.name} đạt ${(winKpi.progress || 0).toFixed(0)}% tiến độ thực tế:`,
+                text: `${code} ${winKpi.objective || winKpi.name} đạt ${(winKpi.progress || 0).toFixed(0)}% tiến độ thực tế`,
+                note: note || "Bám sát kế hoạch đề ra.",
               });
             }
 
@@ -3387,7 +3392,9 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               insightsList.push({
                 tag: "watch",
                 title: "CẦN THEO DÕI",
-                text: `${code} ${k.objective || k.name}: ${note}`,
+                headline: `${code} ${k.objective || k.name}`,
+                text: `${code} ${k.objective || k.name}`,
+                note: note || undefined,
               });
             });
 
@@ -3409,6 +3416,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                   insightsList.push({
                     tag: "watch",
                     title: "CẦN THEO DÕI",
+                    headline: `${code} ${k.objective || k.name} hiện đạt ${(k.progress || 0).toFixed(0)}%, cần thúc đẩy tiến độ hoàn thành.`,
                     text: `${code} ${k.objective || k.name} hiện đạt ${(k.progress || 0).toFixed(0)}%, cần thúc đẩy tiến độ hoàn thành.`,
                   });
                 });
@@ -3433,7 +3441,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               </span>
               <div className="text-xs text-slate-650 dark:text-slate-350 leading-relaxed font-medium flex-1">
                 <div className="font-semibold text-slate-800 dark:text-slate-200">
-                  {insight.headline}
+                  {insight.headline || insight.text}
                 </div>
                 {insight.note && (
                   <div className="mt-1">
