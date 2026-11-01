@@ -577,6 +577,7 @@ const MOCK_TASKS = {
 
 interface BscDashboardProps {
   searchQuery?: string;
+  expandedMode?: boolean;
   presentationMode?: boolean;
   setPresentationMode?: (val: boolean) => void;
   exportPdfTrigger?: number | { count: number; pageSize: string };
@@ -596,6 +597,7 @@ interface BscDashboardProps {
 export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   const {
     searchQuery = "",
+    expandedMode = false,
     presentationMode = false,
     setPresentationMode = () => {},
     exportPdfTrigger = 0,
@@ -3626,7 +3628,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
   return (
     <div
       ref={dashboardRef}
-      className="space-y-6 transition-all duration-300 min-h-screen bg-background p-6 rounded-2xl border border-border shadow-sm text-foreground"
+      className={`space-y-6 transition-all duration-300 min-h-screen bg-background border border-border shadow-sm text-foreground ${
+        expandedMode || presentationMode ? "p-2 sm:p-3 pt-1.5 rounded-xl" : "p-6 rounded-2xl"
+      }`}
     >
       {/* Sticky Filter Bar (departmental and period filters) */}
       <div className="card-executive p-3.5 flex flex-wrap items-center justify-between gap-4 text-foreground bg-surface border border-border rounded-xl shadow-sm print-hidden">

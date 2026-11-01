@@ -1420,7 +1420,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                       }
                     : {
                         position: "fixed",
-                        top: "8px",
+                        top: "6px",
                         left: "50%",
                         transform: "translateX(-50%)",
                       }
@@ -1791,13 +1791,9 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
         {/* Content Container inside Scroll Area */}
         <div className="flex-1 overflow-y-auto page-scroll-container">
           <div
-            className={`mx-auto max-w-full w-full ${expandedMode ? "px-2 sm:px-4 pb-4" : "px-6 pb-8"}`}
+            className={`mx-auto max-w-full w-full ${expandedMode ? "px-2 sm:px-3 pb-3" : "px-6 pb-8"}`}
             style={{
-              paddingTop: expandedMode
-                ? showMenu && !menuPosition
-                  ? "2.75rem"
-                  : "0.5rem"
-                : "1.5rem",
+              paddingTop: expandedMode ? "0.25rem" : "1.5rem",
             }}
           >
             <TabsContent value="dashboard" className="mt-0">

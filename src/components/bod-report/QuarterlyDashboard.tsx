@@ -1866,7 +1866,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     <div
       ref={dashboardRef}
       className={`space-y-6 transition-all duration-300 min-h-screen bg-background border border-border shadow-sm text-foreground ${
-        expandedMode || presentationMode ? "p-3 sm:p-4 pt-2.5 rounded-xl" : "p-6 rounded-2xl"
+        expandedMode || presentationMode ? "p-2 sm:p-3 pt-1.5 rounded-xl" : "p-6 rounded-2xl"
       }`}
     >
       {/* Sticky minimal Filter Bar */}
