@@ -1688,7 +1688,12 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         fill,
       };
     })
-    .sort((a, b) => b.gap - a.gap);
+    .sort((a, b) => {
+      const numA = parseInt(a.code.replace(/\D/g, "") || "0", 10);
+      const numB = parseInt(b.code.replace(/\D/g, "") || "0", 10);
+      if (numA !== numB) return numA - numB;
+      return a.code.localeCompare(b.code, undefined, { numeric: true });
+    });
 
   // Radar Chart Data: Relative performance per perspective
   const radarChartData = perspectives.map((p) => ({
