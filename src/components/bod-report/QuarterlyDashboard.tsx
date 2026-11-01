@@ -1423,7 +1423,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     riskGap = 30 - riskValue;
 
     blockerCount = kpiChartData.filter(
-      (k: any) => k.progress !== null && k.progress < 70,
+      (k: any) => k.progress !== null && k.progress < 85,
     ).length;
     blockerText = `${blockerCount} chỉ số cần cải thiện tiến độ`;
     blockerSubText = "Cần tăng cường hỗ trợ liên phòng ban";
@@ -1464,7 +1464,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       }
 
       blockerCount = kpiChartData.filter(
-        (k: any) => k.progress !== null && k.progress < 70,
+        (k: any) => k.progress !== null && k.progress < 85,
       ).length;
       blockerText = `${blockerCount} KPI cần cải thiện hoặc điều chỉnh`;
       blockerSubText = "Cần rà soát và hỗ trợ tháo gỡ";
@@ -1489,7 +1489,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       riskGap = 100 - riskValue;
 
       blockerCount = kpiChartData.filter(
-        (k: any) => k.progress !== null && k.progress < 70,
+        (k: any) => k.progress !== null && k.progress < 85,
       ).length;
       blockerText = `${blockerCount} KPI cần cải thiện hoặc điều chỉnh`;
       blockerSubText = "Cần rà soát và hỗ trợ tháo gỡ";
@@ -1523,7 +1523,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
     }
 
     blockerCount = kpiChartData.filter(
-      (k: any) => k.progress !== null && k.progress < 70,
+      (k: any) => k.progress !== null && k.progress < 85,
     ).length;
     blockerText =
       blockerCount > 0
@@ -2021,7 +2021,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                   Tập trung khắc phục{" "}
                   {
                     kpiChartData.filter(
-                      (k: any) => k.progress !== null && k.progress < 70,
+                      (k: any) => k.progress !== null && k.progress < 85,
                     ).length
                   }{" "}
                   KPI đang chậm tiến độ.
@@ -3317,7 +3317,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
             // 1. RỦI RO LỚN NHẤT: Find KPI with progress < 70% and highest weighted shortfall
             const riskKpi = [...kpiChartData]
-              .filter((k: any) => k.progress !== null && k.progress < 70)
+              .filter((k: any) => k.progress !== null && k.progress < 85)
               .sort((a, b) => {
                 const shortfallA = (1 - (a.progress || 0) / 100) * a.weight;
                 const shortfallB = (1 - (b.progress || 0) / 100) * b.weight;
@@ -3397,7 +3397,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 .filter(
                   (k: any) =>
                     k.progress !== null &&
-                    k.progress < 70 &&
+                    k.progress < 85 &&
                     k.id !== (riskKpi?.id || ""),
                 )
                 .slice(0, 2)

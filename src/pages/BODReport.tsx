@@ -1000,12 +1000,12 @@ ${kpisChartData
 ---
 
 ## 3. PHÂN TÍCH KHOẢNG LỆCH & KẾ HOẠCH CỨU VÃN (DỮ LIỆU SLIDE 6 - 8: LAGGING KPIS)
-Chi tiết nguyên nhân & giải pháp cho các chỉ số Lagging KPIs (< 70%):
+Chi tiết nguyên nhân & giải pháp cho các chỉ số Lagging & Cần cải thiện (< 85%):
 
 ${(() => {
-  const lagging = kpisChartData.filter((k) => k.progress < 70);
+  const lagging = kpisChartData.filter((k) => k.progress < 85);
   if (lagging.length === 0) {
-    return "*Tất cả các chỉ số KPI đều duy trì tiến độ khả quan (>= 70%).*";
+    return "*Tất cả các chỉ số KPI đều duy trì tiến độ đạt mục tiêu (>= 85%).*";
   }
   return lagging
     .map((k) => {

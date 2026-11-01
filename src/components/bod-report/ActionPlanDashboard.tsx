@@ -800,7 +800,7 @@ export const ActionPlanDashboard = ({
   };
 
   const currentKpiChartData = getKpiChartData();
-  const laggingKpis = currentKpiChartData.filter((k: any) => k.progress < 70);
+  const laggingKpis = currentKpiChartData.filter((k: any) => k.progress < 85);
 
   // Group lagging KPIs by perspective
   const groupLaggingKpisByPerspective = () => {
@@ -1104,7 +1104,7 @@ export const ActionPlanDashboard = ({
             <div className="mt-5 space-y-6.5 font-sans">
               {Object.keys(groupedLaggingKpis).length === 0 ? (
                 <div className="text-center py-10 bg-slate-50/50 dark:bg-slate-900/10 border border-border border-dashed rounded-xl text-sm text-muted-foreground italic">
-                  Không có chỉ số lagging KPI nào dưới 70% trong kỳ này. Hiệu
+                  Không có chỉ số lagging KPI nào dưới 85% trong kỳ này. Hiệu
                   suất rất tốt!
                 </div>
               ) : (
