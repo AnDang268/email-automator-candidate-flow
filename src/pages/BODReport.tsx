@@ -1364,9 +1364,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
         themeConfig.animations === "Tối giản" ? "reduced-motion" : ""
       } ${
         expandedMode
-          ? `fixed inset-y-0 right-0 z-50 h-screen bg-slate-50 dark:bg-[#060D17] text-slate-900 dark:text-slate-100 transition-all duration-300 !w-auto ${
-              sidebarExpanded ? "left-72" : "left-16"
-            }`
+          ? "fixed inset-0 z-[120] h-screen w-screen bg-slate-50 dark:bg-[#060D17] text-slate-900 dark:text-slate-100 transition-all duration-300"
           : "h-screen"
       }`}
       style={getThemeStyles(themeConfig)}
@@ -1381,7 +1379,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
           <>
             {/* 1. When the dock is collapsed/hidden: show a small floating trigger pill in the top-center */}
             {!showMenu && (
-              <div className="fixed right-0 top-[20%] -translate-y-1/2 z-[100] print-hidden animate-in fade-in slide-in-from-right-4 duration-300">
+              <div className="fixed right-0 top-[20%] -translate-y-1/2 z-[130] print-hidden animate-in fade-in slide-in-from-right-4 duration-300">
                 <div className="flex flex-col items-center gap-2 bg-slate-950/95 text-white border border-r-0 border-slate-800/80 pl-1.5 pr-2 py-2.5 rounded-l-xl shadow-2xl backdrop-blur-md">
                   <button
                     type="button"
@@ -1407,7 +1405,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
             {/* 2. When the dock is expanded: show the full macOS-style floating pill in the top-center */}
             {showMenu && (
               <div
-                className={`presentation-dock print-hidden animate-in fade-in slide-in-from-top-6 duration-300 w-fit max-w-[90vw] z-[100] ${
+                className={`presentation-dock print-hidden animate-in fade-in slide-in-from-top-6 duration-300 w-fit max-w-[90vw] z-[130] ${
                   isDragging ? "cursor-grabbing select-none" : ""
                 }`}
                 style={
