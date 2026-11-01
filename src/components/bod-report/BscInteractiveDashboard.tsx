@@ -4297,15 +4297,15 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                       </div>
                                       {kpi.notes ? (
                                         <div
-                                          className="flex-1 min-w-[260px] text-slate-500 font-sans font-medium leading-relaxed"
-                                          title={kpi.notes}
+                                          className="flex-1 min-w-[280px] text-slate-600 dark:text-slate-300 font-sans font-medium text-xs leading-relaxed"
                                         >
-                                          <span className="text-slate-400 font-semibold">Ghi chú: </span>
-                                          <strong className="text-slate-600 dark:text-slate-300 font-medium">
-                                            {kpi.notes
-                                              .replace(/\\n|\n/g, " | ")
-                                              .replace(/\s*\|\s*/g, " | ")}
-                                          </strong>
+                                          <span className="text-slate-400 font-semibold block mb-0.5">
+                                            Ghi chú:
+                                          </span>
+                                          <FormattedBulletList
+                                            text={kpi.notes}
+                                            bulletClassName="text-slate-400"
+                                          />
                                         </div>
                                       ) : (
                                         <div className="flex-1 min-w-[100px]" />

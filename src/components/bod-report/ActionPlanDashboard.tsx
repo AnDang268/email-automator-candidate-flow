@@ -27,6 +27,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { FALLBACK_KPI_DEFINITIONS, MOCK_TASKS } from "./kpiConstants";
+import { FormattedBulletList } from "./FormattedBulletList";
 import { fetchDynamicBudgetData, getQuarterRange } from "./budgetHelper";
 import { exportToPdf, getExportDateStr } from "@/utils/reportExportHelper";
 import {
@@ -197,11 +198,11 @@ export const ActionPlanDashboard = ({
         },
         "it-kpi-5": {
           root_cause:
-            "Tạm dừng tự nghiên cứu Machine Learning do công ty đã tuyển dụng nhân sự chuyên trách; chuyển dịch trọng tâm sang IT Hoàn thành khóa huấn luyện LDP; kèm cặp 1-1 cho bạn Tuấn ứng dụng AI chuyên sâu cách làm dự án với AI.",
+            "- Tạm dừng tự nghiên cứu Machine Learning do công ty đã tuyển dụng nhân sự chuyên trách.\n- Chuyển dịch trọng tâm sang: IT Hoàn thành khóa huấn luyện LDP; kèm cặp 1-1 cho bạn Tuấn ứng dụng AI chuyên sâu cách làm dự án với AI.",
           recovery_plan:
             "- IT Hoàn thành khóa huấn luyện nâng cao kỹ năng LDP trong Q3.\n- Kèm cặp 1-1 cho bạn Tuấn ứng dụng AI chuyên sâu cách làm dự án với AI.",
           action_note:
-            "IT Hoàn thành khóa huấn luyện LDP; kèm cặp 1-1 cho bạn Tuấn ứng dụng AI chuyên sâu cách làm dự án với AI.",
+            "- IT Hoàn thành khóa huấn luyện LDP.\n- Kèm cặp 1-1 cho bạn Tuấn ứng dụng AI chuyên sâu cách làm dự án với AI.",
         },
         "it-kpi-6": {
           root_cause:
@@ -305,7 +306,7 @@ export const ActionPlanDashboard = ({
     ) {
       return "Ưu tiên tối đa giải pháp App Kho & LotNo để go-live trong tháng 7. Đối với CRM, bám sát hỗ trợ từ Misa để giải quyết dứt điểm đồng bộ. Team IT phân công 1 nhân sự hỗ trợ thu thập flow nghiệp vụ để triển khai n8n trong Q3. BOD phê duyệt thuê ngoài đối tác thiết kế 2 luồng quy trình tự động hóa phức tạp.";
     } else if (selectedPeriod === "Q3" || selectedPeriod === "Q1_Q3") {
-      return "Quý 4 tập trung vào các KPI chưa hoàn thành và nhiệm vụ trọng tâm: Dồn nguồn lực IT phối hợp cùng team Kinh doanh và Phân phối tập trung hỗ trợ cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami; Tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán. Với App Kho, làm việc với Quản lý kho để đánh giá lại tính hiệu quả và sự phù hợp vận hành khi dùng Mobile App cho kênh đại lý có nên triển khai hay không.";
+      return "Quý 4 tập trung vào các KPI chưa hoàn thành và nhiệm vụ trọng tâm:\n- Dồn nguồn lực IT phối hợp cùng team Kinh doanh và Phân phối tập trung hỗ trợ cho kênh đại lý khi chuyển sang dùng nhập trực tiếp thay vì Kami.\n- Tối ưu và cải tiến các quy trình vận hành liên quan đến các bộ phận Kinh Doanh - Kho - Kế toán.\n- Với App Kho, làm việc với Quản lý kho để đánh giá lại tính hiệu quả và sự phù hợp vận hành khi dùng Mobile App cho kênh đại lý có nên triển khai hay không.";
     }
     return "";
   };
@@ -1179,8 +1180,8 @@ export const ActionPlanDashboard = ({
                                       : "Nguyên nhân chính (Nhấp để sửa):"}
                                   </label>
                                   {expandedMode ? (
-                                    <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-355 min-h-[90px] leading-relaxed whitespace-pre-line text-left">
-                                      {rootCause}
+                                    <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-355 min-h-[90px] leading-relaxed text-left">
+                                      <FormattedBulletList text={rootCause} />
                                     </div>
                                   ) : (
                                     <AutoResizeTextarea
@@ -1206,8 +1207,8 @@ export const ActionPlanDashboard = ({
                                       : "Kế hoạch khôi phục hành động (Q3 & Q4 - Nhấp để sửa):"}
                                   </label>
                                   {expandedMode ? (
-                                    <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-355 min-h-[90px] leading-relaxed whitespace-pre-line text-left">
-                                      {recoveryPlan}
+                                    <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-355 min-h-[90px] leading-relaxed text-left">
+                                      <FormattedBulletList text={recoveryPlan} bulletClassName="text-accent" />
                                     </div>
                                   ) : (
                                     <AutoResizeTextarea
@@ -1234,8 +1235,8 @@ export const ActionPlanDashboard = ({
                                     Ý kiến chỉ đạo & Hành động (BOD / Action
                                     Notes:
                                   </label>
-                                  <div className="text-sm font-semibold text-slate-755 dark:text-slate-300 min-h-[40px] leading-relaxed whitespace-pre-line font-medium">
-                                    {kpiNote}
+                                  <div className="text-sm font-semibold text-slate-755 dark:text-slate-300 min-h-[40px] leading-relaxed font-medium">
+                                    <FormattedBulletList text={kpiNote} bulletClassName="text-amber-500" />
                                   </div>
                                 </div>
                               )}
@@ -1516,10 +1517,15 @@ export const ActionPlanDashboard = ({
               )}
             </div>
             {expandedMode ? (
-              <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border/80 bg-slate-100/40 dark:bg-slate-900/25 min-h-[120px] leading-relaxed whitespace-pre-line text-left">
-                {improvementNotes ||
-                  getDefaultImprovementNotes() ||
-                  "Chưa có kết luận chỉ đạo chiến lược cho kỳ này."}
+              <div className="w-full text-sm font-semibold text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-border/80 bg-slate-100/40 dark:bg-slate-900/25 min-h-[120px] leading-relaxed text-left">
+                <FormattedBulletList
+                  text={
+                    improvementNotes ||
+                    getDefaultImprovementNotes() ||
+                    "Chưa có kết luận chỉ đạo chiến lược cho kỳ này."
+                  }
+                  bulletClassName="text-slate-500"
+                />
               </div>
             ) : (
               <AutoResizeTextarea

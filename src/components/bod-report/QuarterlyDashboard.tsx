@@ -3418,7 +3418,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           })().map((insight, idx) => (
             <div
               key={idx}
-              className="py-4 first:pt-0 last:pb-0 flex items-start gap-4"
+              className="py-4 first:pt-0 last:pb-0 flex items-start gap-4 text-left"
             >
               <span
                 className={`text-xs font-extrabold tracking-wider px-2.5 py-1 rounded-lg border uppercase shrink-0 font-heading ${
@@ -3431,9 +3431,19 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
               >
                 {insight.title}
               </span>
-              <p className="text-xs text-slate-650 dark:text-slate-350 leading-relaxed font-medium">
-                {insight.text}
-              </p>
+              <div className="text-xs text-slate-650 dark:text-slate-350 leading-relaxed font-medium flex-1">
+                <div className="font-semibold text-slate-800 dark:text-slate-200">
+                  {insight.headline}
+                </div>
+                {insight.note && (
+                  <div className="mt-1">
+                    <FormattedBulletList
+                      text={insight.note}
+                      bulletClassName="text-amber-500/70"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
           ))}
         </div>

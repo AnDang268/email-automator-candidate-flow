@@ -36,7 +36,7 @@ export const FALLBACK_KPI_DEFINITIONS = {
       targetQ4: "≤ 5%",
       responsibility: "IT",
       notes:
-        "Tách 2 phần: Duy trì ổn định + Đầu tư mới.\nKế hoạch tháng 11 thực thi mua bổ sung ổ cứng cho máy chủ do dung lượng sắp đầy.\nĐánh giá & rà soát bảo mật hệ thống thông tin công ty KTT, đề xuất phương án cho bảo mật, an toàn thông tin.",
+        "- Tách 2 phần: Duy trì ổn định + Đầu tư mới.\n- Kế hoạch tháng 11 thực thi mua bổ sung ổ cứng cho máy chủ do dung lượng sắp đầy.\n- Đánh giá & rà soát bảo mật hệ thống thông tin công ty KTT, đề xuất phương án cho bảo mật, an toàn thông tin.",
     },
     {
       id: "it-kpi-2",
