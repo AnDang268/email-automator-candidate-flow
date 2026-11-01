@@ -61,3 +61,11 @@ Always apply the following layout, space optimization, and design standards when
   ```
 
 - **Searchable Combobox for Dynamic Lists**: **Luôn luôn** sử dụng bộ chọn hỗ trợ tìm kiếm (`Popover` + `Command` / Combobox) đối với tất cả các trường chọn liên kết dữ liệu động hoặc có số lượng bản ghi dài (như Danh sách nhân viên, Danh sách máy tính, Phòng ban) thay vì dùng `<Select>` tĩnh của Shadcn. Điều này giúp IT có thể gõ tìm nhanh họ tên/email/phòng ban của nhân viên trên mọi form/dialog.
+
+## 7. Zero Hardcoding & 100% Dynamic Aggregation (Tuyệt đối Không Hardcode & Tính toán Động)
+
+- **TUYỆT ĐỐI KHÔNG HARDCODE** bất kỳ chỉ số tiến độ KPI, giá trị ngân sách hay tỷ lệ hoàn thành nào trong mã nguồn giao diện, dashboard hay file xuất báo cáo.
+- **Tính toán theo phân rã công việc (WBS Roll-up)**:
+  - Tiến độ của KPI cha phải **luôn luôn** được tính toán tự động bằng giá trị trung bình cộng (hoặc có trọng số) từ các đầu việc/task con thuộc quý tương ứng trong cơ sở dữ liệu (`bod_quarterly_tasks`).
+  - Khi cập nhật tiến độ ở bất kỳ task con nào, KPI cha và toàn bộ các dashboard liên quan (ReportEditor, QuarterlyDashboard, BscInteractiveDashboard, ActionPlanDashboard, BODReport) phải tự động phản ánh tiến độ mới ngay lập tức.
+  - Các ánh xạ mã WBS sang KPI cha phải tuân thủ chuẩn tự nhiên: nhóm `1.x -> IT-1`, `2.x -> IT-2`, `3.x -> IT-3`, `4.x -> IT-4`, `5.x -> IT-5`, `6.x -> IT-6`. Không được đảo lộn mã WBS hoặc gán cố định giá trị dự phòng (fallback value).
