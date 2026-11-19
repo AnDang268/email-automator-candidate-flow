@@ -112,6 +112,38 @@ const cleanName = (str: string) => {
     .trim();
 };
 
+const nonBlank = (value: unknown): string => {
+  if (typeof value !== "string") return "";
+  return value.trim();
+};
+
+const repairConfirmedMojibake = (value: unknown): string => {
+  const text = nonBlank(value);
+  if (!text) return "";
+
+  // Only repair strings that contain strong mojibake signatures. Ordinary ASCII
+  // and correctly encoded Vietnamese text are left untouched.
+  if (/Ã.|Ä.|áº|Tá»|Â.|â€/.test(text)) {
+    try {
+      const bytes = Uint8Array.from(Array.from(text, (char) => char.charCodeAt(0)));
+      const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      return decoded.normalize("NFC").trim();
+    } catch {
+      return text.normalize("NFC").trim();
+    }
+  }
+
+  return text.normalize("NFC").trim();
+};
+
+const firstNonBlank = (...values: unknown[]): string => {
+  for (const value of values) {
+    const text = repairConfirmedMojibake(value);
+    if (text) return text;
+  }
+  return "";
+};
+
 const parseAuditNote = (notes: string | null | undefined) => {
   let winStatus = "Chưa kiểm tra";
   let winKey = "";
@@ -345,6 +377,18 @@ export default function LicenseManagement() {
         throw new Error(assetError?.message || "Không thể tải danh sách tài sản");
       }
 
+      // Cấp phát tài nguyên là nguồn quan hệ người-máy mạnh nhất. Chỉ đọc các
+      // dòng ACTIVE và ưu tiên liên kết trực tiếp theo asset ID / serial.
+      const { data: activeResources, error: resourceError } = await supabase
+        .from("user_resources")
+        .select("*")
+        .eq("status", "ACTIVE")
+        .limit(1000);
+
+      if (resourceError) {
+        throw new Error(resourceError.message || "Không thể tải danh sách cấp phát tài nguyên");
+      }
+
       // Lọc các tài sản là máy tính thực tế (loại trừ dịch vụ hosting, license office lẻ và dummy trống)
       const compAssets = (allAssets || []).filter((a) => {
         const nameLower = (a.asset_name || "").toLowerCase();
@@ -383,8 +427,15 @@ export default function LicenseManagement() {
       // TUYỆT ĐỐI KHÔNG DÙNG initialLicenseData làm fallback để tránh phục hồi dữ liệu cũ đã xóa
       const existingMap = new Map<string, LicenseRecord>();
       data.forEach((rec) => {
-        if (rec.user) existingMap.set(cleanName(rec.user), rec);
-        if (rec.hostname) existingMap.set(rec.hostname.toLowerCase(), rec);
+        if (rec.hostname) {
+          existingMap.set(repairConfirmedMojibake(rec.hostname).toLowerCase(), rec);
+        }
+        if (rec.assetId) {
+          existingMap.set(`asset:${rec.assetId}`, rec);
+        }
+        if (rec.serialNumber) {
+          existingMap.set(`serial:${cleanName(rec.serialNumber)}`, rec);
+        }
       });
 
       const mergedList: LicenseRecord[] = [];
@@ -398,11 +449,39 @@ export default function LicenseManagement() {
       for (const asset of compAssets) {
         processedAssetIds.add(asset.id);
         const parsed = parseAuditNote(asset.notes);
-        const fallback = asset.hostname ? existingMap.get(asset.hostname.toLowerCase()) : undefined;
+        const hostnameKey = repairConfirmedMojibake(asset.hostname).toLowerCase();
+        const serialKey = cleanName(asset.serial_number);
+        const fallback =
+          (asset.id ? existingMap.get(`asset:${asset.id}`) : undefined) ||
+          (hostnameKey ? existingMap.get(hostnameKey) : undefined) ||
+          (serialKey ? existingMap.get(`serial:${serialKey}`) : undefined);
 
-        const assignedEmp = (asset.employee_id && empMap.get(asset.employee_id)) ||
-                            (asset.assigned_to_user_id && empMap.get(asset.assigned_to_user_id)) ||
-                            (fallback?.user ? dbEmployees.find(e => cleanName(e.full_name) === cleanName(fallback.user)) : undefined);
+        const allocation = (activeResources || []).find((resource) =>
+          resource.related_asset_id === asset.id ||
+          resource.asset_id === asset.id ||
+          (nonBlank(asset.asset_code) && nonBlank(resource.device_serial) &&
+            cleanName(resource.device_serial) === cleanName(asset.asset_code)) ||
+          (serialKey && nonBlank(resource.device_serial) &&
+            cleanName(resource.device_serial) === serialKey)
+        );
+
+        const assignedEmp =
+          (allocation?.employee_id && empMap.get(allocation.employee_id)) ||
+          (asset.employee_id && empMap.get(asset.employee_id)) ||
+          undefined;
+
+        const assignedUser = firstNonBlank(
+          assignedEmp?.full_name,
+          allocation?.employee_name,
+          fallback?.user,
+        );
+
+        const assignedDepartment = firstNonBlank(
+          allocation?.department,
+          assignedEmp?.department,
+          asset.department,
+          fallback?.department,
+        );
 
         const winStatus = (parsed.winStatus !== "Chưa kiểm tra" ? parsed.winStatus : fallback?.winStatus) || "Chưa kiểm tra";
         const winKey = parsed.winKey || fallback?.winKey || "";
@@ -417,12 +496,12 @@ export default function LicenseManagement() {
 
         mergedList.push({
           stt: sttCounter++,
-          hostname: asset.hostname || fallback?.hostname || asset.asset_code || "",
-          deviceType: isPc ? "PC" : fallback?.deviceType || "Laptop",
-          user: assignedEmp ? assignedEmp.full_name : fallback?.user || `(Chưa gán) - ${asset.asset_name || asset.asset_code}`,
-          department: asset.department || assignedEmp?.department || fallback?.department || "Kho IT",
-          windows: asset.os || fallback?.windows || "",
-          winVersion: asset.os_version || fallback?.winVersion || "",
+          hostname: firstNonBlank(asset.hostname, fallback?.hostname, asset.asset_code),
+          deviceType: repairConfirmedMojibake(isPc ? "PC" : (fallback?.deviceType || "Laptop")),
+          user: assignedUser || `(Chưa gán) - ${repairConfirmedMojibake(asset.asset_name || asset.asset_code)}`,
+          department: assignedDepartment || "Kho IT",
+          windows: firstNonBlank(asset.os, fallback?.windows),
+          winVersion: firstNonBlank(asset.os_version, fallback?.winVersion),
           winStatus,
           winKey,
           officeInstalled,
@@ -433,12 +512,12 @@ export default function LicenseManagement() {
           checker: fallback?.checker || "CSDL Supabase",
           needsPurchase: fallback?.needsPurchase || "",
           estimatedCost: fallback?.estimatedCost || 0,
-          notes: parsed.cleanNotes || fallback?.notes || asset.notes || "",
-          cpu: asset.cpu || fallback?.cpu || "",
-          ram: asset.ram || fallback?.ram || "",
-          disk: asset.storage || fallback?.disk || "",
-          model: asset.model || asset.asset_name || fallback?.model || "",
-          serialNumber: asset.serial_number || fallback?.serialNumber || "",
+          notes: repairConfirmedMojibake(parsed.cleanNotes || fallback?.notes || asset.notes || ""),
+          cpu: firstNonBlank(asset.cpu, fallback?.cpu),
+          ram: firstNonBlank(asset.ram, fallback?.ram),
+          disk: firstNonBlank(asset.storage, fallback?.disk),
+          model: repairConfirmedMojibake(firstNonBlank(asset.model, asset.asset_name, fallback?.model)),
+          serialNumber: firstNonBlank(asset.serial_number, fallback?.serialNumber),
           windowsChannel: fallback?.windowsChannel || "",
           officeChannel: fallback?.officeChannel || "",
           crackTools: fallback?.crackTools || "",
@@ -1737,7 +1816,9 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
             ...record,
             hostname: hostname || record.hostname,
             deviceType: item.data["Loại thiết bị"] || record.deviceType || "Laptop",
-            user: (record.user && !record.user.startsWith("(Chưa gán)") && record.user !== "") ? record.user : (matchedEmp ? matchedEmp.full_name : (csvUser || record.user || "(Chưa gán)")),
+            user: (record.user && !record.user.startsWith("(Chưa gán)") && record.user !== "")
+              ? record.user
+              : (matchedEmp ? matchedEmp.full_name : record.user || "(Chưa gán)"),
             department: (record.department && record.department !== "Kho IT") ? record.department : (matchedEmp ? (matchedEmp.department || csvDept) : (csvDept || record.department || "")),
             windows: item.data["Hệ điều hành (Windows)"] || record.windows,
             winVersion: item.data["Phiên bản Windows"] || record.winVersion,
@@ -1762,7 +1843,7 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
             stt: currentData.length + 1,
             hostname: hostname,
             deviceType: item.data["Loại thiết bị"] || "Laptop",
-            user: matchedEmp ? matchedEmp.full_name : (csvUser || "(Chưa gán)"),
+            user: matchedEmp ? matchedEmp.full_name : "(Chưa gán)",
             department: matchedEmp ? (matchedEmp.department || csvDept) : (csvDept || ""),
             windows: item.data["Hệ điều hành (Windows)"] || "",
             winVersion: item.data["Phiên bản Windows"] || "",
@@ -2470,17 +2551,19 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
 
       const { data: dbEmployees, error: employeeError } = await supabase
         .from("employees")
-        .select("id, full_name");
+        .select("id, full_name, department");
 
       let employeeId: string | null = null;
-      if (dbEmployees && !record.user.startsWith("(Chưa gán)")) {
+      if (record.employeeId) {
+        employeeId = dbEmployees?.some((employee) => employee.id === record.employeeId)
+          ? record.employeeId
+          : null;
+      } else if (dbEmployees && !record.user.startsWith("(Chưa gán)")) {
         const cleanRecordUser = cleanName(record.user.split("(")[0].trim());
         const matchedEmployee = dbEmployees.find(e => {
           if (!e.full_name) return false;
           const cleanFullName = cleanName(e.full_name.split("(")[0].trim());
-          return cleanFullName === cleanRecordUser || 
-                 cleanFullName.includes(cleanRecordUser) || 
-                 cleanRecordUser.includes(cleanFullName);
+          return cleanFullName === cleanRecordUser;
         });
         employeeId = matchedEmployee?.id || null;
       }
@@ -2504,9 +2587,13 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
 
           if (existingAllocations && existingAllocations.length > 0) {
             const resourceId = existingAllocations[0].id;
+            const matchedEmployee = dbEmployees?.find((employee) => employee.id === employeeId);
             const { error: updateResError } = await supabase
               .from("user_resources")
               .update({
+                employee_id: employeeId,
+                employee_name: matchedEmployee?.full_name || record.user,
+                department: matchedEmployee?.department || nonBlank(record.department) || undefined,
                 status: "ACTIVE",
                 updated_at: new Date().toISOString()
               })
@@ -2518,78 +2605,50 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
               console.log(`Đã cập nhật cấp phát tài nguyên user_resources ${resourceId} cho ${record.user}.`);
             }
           } else {
-            // Kiểm tra xem nhân viên đã có sẵn máy tính trong BBBG nào chưa để tránh đúp 2 máy
+            // Không đoán quan hệ bằng tên/mẫu máy. Chỉ tạo allocation mới khi
+            // employee_id đã được xác nhận trực tiếp.
             const { data: empResources } = await supabase
               .from("user_resources")
               .select("id, batch_id, resource_name, resource_type, status")
               .eq("employee_id", employeeId)
               .neq("status", "REVOKED");
 
-            const existingComputer = (empResources || []).find((r) => {
-              const name = (r.resource_name || "").toLowerCase();
-              return (
-                name.includes("laptop") ||
-                name.includes("lenovo") ||
-                name.includes("dell") ||
-                name.includes("hp") ||
-                name.includes("acer") ||
-                name.includes("asus") ||
-                r.resource_type === "HARDWARE"
-              );
-            });
+            const existingBatch = (empResources || []).find((r) => Boolean(r.batch_id))?.batch_id;
+            const targetBatch = existingBatch || `BBBG-${String(Date.now()).slice(-5)}`;
+            const matchedEmployee = dbEmployees?.find((employee) => employee.id === employeeId);
+            const insertPayload: any = {
+              employee_id: employeeId,
+              employee_name: matchedEmployee?.full_name || record.user,
+              department: matchedEmployee?.department || nonBlank(record.department) || "IT",
+              related_asset_id: assetId,
+              asset_id: assetId,
+              resource_type: "HARDWARE_DEVICE",
+              resource_name: getDeviceNameFromSpecs(record),
+              batch_id: targetBatch,
+              status: "ACTIVE",
+              handover_status: "COMPLETED",
+              handover_date: new Date().toISOString().split("T")[0],
+              assigned_at: new Date().toISOString(),
+              details: {
+                hostname: record.hostname,
+                serial_number: record.serialNumber || "",
+                cpu: record.cpu || "",
+                ram: record.ram || "",
+                disk: record.disk || "",
+                os: record.windows || ""
+              },
+              updated_at: new Date().toISOString(),
+              created_at: new Date().toISOString()
+            };
 
-            if (existingComputer) {
-              // Đã có máy tính từ trước -> Cập nhật liên kết asset_id, không tạo thêm dòng mới
-              await supabase
-                .from("user_resources")
-                .update({
-                  asset_id: assetId,
-                  related_asset_id: assetId,
-                  updated_at: new Date().toISOString()
-                })
-                .eq("id", existingComputer.id);
-              console.log(`Đã liên kết máy ${assetId} vào biên bản ${existingComputer.batch_id} có sẵn của ${record.user}.`);
+            const { error: insertResError } = await supabase
+              .from("user_resources")
+              .insert([insertPayload]);
+
+            if (insertResError) {
+              console.error(`Lỗi tự động thêm user_resources cho asset ${assetId}:`, insertResError.message);
             } else {
-              // Chưa có máy tính -> Gán vào mã BBBG có sẵn của nhân viên hoặc sinh mã mới
-              const existingBatch = (empResources || []).find((r) => Boolean(r.batch_id))?.batch_id;
-              let targetBatch = existingBatch;
-
-              if (!targetBatch) {
-                targetBatch = `BBBG-${String(Date.now()).slice(-5)}`;
-              }
-
-              const insertPayload: any = {
-                employee_id: employeeId,
-                related_asset_id: assetId,
-                asset_id: assetId,
-                resource_type: "HARDWARE_DEVICE",
-                resource_name: getDeviceNameFromSpecs(record),
-                batch_id: targetBatch,
-                status: "ACTIVE",
-                handover_status: "COMPLETED",
-                handover_date: new Date().toISOString().split("T")[0],
-                assigned_at: new Date().toISOString(),
-                details: {
-                  hostname: record.hostname,
-                  serial_number: record.serialNumber || "",
-                  cpu: record.cpu || "",
-                  ram: record.ram || "",
-                  disk: record.disk || "",
-                  os: record.windows || ""
-                },
-                updated_at: new Date().toISOString(),
-                created_at: new Date().toISOString()
-              };
-
-              const { error: insertResError } = await supabase
-                .from("user_resources")
-                .insert([insertPayload]);
-
-              if (insertResError) {
-                console.error(`Lỗi tự động thêm user_resources cho asset ${assetId}:`, insertResError.message);
-              } else {
-                console.log(`Đã cấp phát máy ${assetId} vào đợt [${targetBatch}] cho nhân sự ${record.user}.`);
-              }
+              console.log(`Đã cấp phát máy ${assetId} vào đợt [${targetBatch}] cho nhân sự ${record.user}.`);
             }
           }
         } catch (resErr) {
@@ -2643,12 +2702,11 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
           asset_class: "PHYSICAL",
           asset_type: "hardware",
           category: "COMPUTER",
-          department: record.department || "IT",
+          department: nonBlank(record.department) || "IT",
           status: employeeId ? "ALLOCATED" : "ACTIVE",
           quantity: 1,
           quantity_allocated: employeeId ? 1 : 0,
           employee_id: employeeId,
-          assigned_to_user_id: employeeId,
           serial_number: record.serialNumber || "",
           cpu: record.cpu || "",
           ram: record.ram || "",
@@ -2700,9 +2758,8 @@ const getRowKey = (row: LicenseRecord, idx: number) => {
       const updatePayload: any = {
         hostname: record.hostname,
         notes: finalNotes,
-        assigned_to_user_id: employeeId,
         employee_id: employeeId,
-        department: record.department || assetToUpdate.department || "IT",
+        department: nonBlank(record.department) || nonBlank(assetToUpdate.department) || "IT",
         status: employeeId ? "ALLOCATED" : (assetToUpdate.status || "ACTIVE"),
         quantity_allocated: employeeId ? 1 : (assetToUpdate.quantity_allocated || 0),
         updated_at: new Date().toISOString()
