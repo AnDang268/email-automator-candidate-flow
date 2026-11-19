@@ -6,7 +6,9 @@
 DROP VIEW IF EXISTS public.v_email_queue_status;
 
 -- Create view for email queue status monitoring
-CREATE OR REPLACE VIEW public.v_email_queue_status AS
+-- Using SECURITY INVOKER to enforce RLS policies of the querying user
+CREATE OR REPLACE VIEW public.v_email_queue_status
+WITH (security_invoker=true) AS
 SELECT
   wq.id AS webhook_id,
   wq.created_at,

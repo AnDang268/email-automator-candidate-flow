@@ -5,7 +5,9 @@
 DROP VIEW IF EXISTS user_all_permissions;
 
 -- Create a simple permissions view based on existing roles table
-CREATE VIEW user_all_permissions AS
+-- Using SECURITY INVOKER to enforce RLS policies of the querying user
+CREATE VIEW user_all_permissions
+WITH (security_invoker=true) AS
 SELECT 
     p.id as user_id,
     p.email,
