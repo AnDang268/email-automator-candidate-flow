@@ -10,6 +10,7 @@
 4. [Status-Based Email Triggers](#status-based-email-triggers)
 5. [Email Flow](#email-flow)
 6. [Testing Guide](#testing-guide)
+7. [Security](#security)
 
 ---
 
@@ -40,6 +41,12 @@ const emailBody = replaceVariables(template.body_template, variables);
 - ✅ Audit trail (ai edit, khi nào)
 
 ---
+
+## Security
+
+- Email API requests require a Supabase Bearer session from an active HR/admin account. The public booking notification endpoint is limited to recently created events owned by the supplied active calendar link.
+- SMTP settings are loaded server-side. `SUPABASE_SERVICE_ROLE_KEY` and SMTP credentials must never be exposed to frontend code or logged.
+- Failed SMTP delivery returns an error; the backend must not report mock delivery as success.
 
 ## Email Templates
 

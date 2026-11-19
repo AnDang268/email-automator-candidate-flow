@@ -1,133 +1,168 @@
-// Definitive "Golden Copy" for stability
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const appRoles = ["user", "hr_staff", "hr_admin", "admin"] as const;
+type AppRole = (typeof appRoles)[number];
+
+const isAppRole = (value: unknown): value is AppRole =>
+  typeof value === "string" && appRoles.includes(value as AppRole);
+
 Deno.serve(async (req) => {
-  // 1. Handle CORS Preflight Loop immediately
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
+  if (req.method !== "POST") {
+    return jsonResponse({ success: false, message: "Method not allowed" }, 405);
+  }
+
+  const authorization = req.headers.get("authorization");
+  if (!authorization?.startsWith("Bearer ")) {
+    return jsonResponse({ success: false, message: "Unauthorized" }, 401);
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error("Supabase service configuration is missing");
+    return jsonResponse({ success: false, message: "Server configuration error" }, 500);
+  }
+
+  const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
   try {
-    // 2. Environment Check - CRITICAL
-    // If these are missing in the cloud, the function crashes silent-ish
-    const sbUrl = Deno.env.get("SUPABASE_URL");
-    const sbServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const accessToken = authorization.slice("Bearer ".length).trim();
+    const { data: authData, error: authError } =
+      await supabaseAdmin.auth.getUser(accessToken);
 
-    if (!sbUrl || !sbServiceKey) {
-      throw new Error(
-        `Configuration Error: Missing ${!sbUrl ? "SUPABASE_URL" : "SUPABASE_SERVICE_ROLE_KEY"}`,
-      );
+    if (authError || !authData.user) {
+      return jsonResponse({ success: false, message: "Unauthorized" }, 401);
     }
 
-    // 3. Request parsing
-    const { email, password, fullName, role, employeeCode, employeeId } =
-      await req.json();
+    const { data: callerProfile, error: profileLookupError } =
+      await supabaseAdmin
+        .from("profiles")
+        .select("role, role_code, is_active")
+        .eq("id", authData.user.id)
+        .maybeSingle();
 
-    if (!email || !password || !fullName || !role) {
-      return new Response(
-        JSON.stringify({
-          success: false,
-          message: "Missing required fields (email, password, fullName, role)",
-        }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+    if (profileLookupError) throw profileLookupError;
+    if (!callerProfile || callerProfile.is_active === false) {
+      return jsonResponse({ success: false, message: "Forbidden" }, 403);
     }
 
-    // 4. Admin Auth Context
-    // using service role key to bypass RLS
-    const supabaseAdmin = createClient(sbUrl, sbServiceKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    });
+    const callerIsAdmin =
+      callerProfile.role === "admin" ||
+      callerProfile.role === "super_admin" ||
+      callerProfile.role_code === "super_admin";
+    const callerIsHrAdmin =
+      callerIsAdmin ||
+      callerProfile.role === "hr_admin" ||
+      callerProfile.role_code === "hr_admin" ||
+      callerProfile.role_code === "super_admin";
 
-    // 5. Create User
-    const userMetadata: any = { full_name: fullName };
-    if (employeeCode) userMetadata.employee_code = employeeCode;
+    if (!callerIsHrAdmin) {
+      return jsonResponse({ success: false, message: "Forbidden" }, 403);
+    }
+
+    const body = await req.json();
+    const { email, password, fullName, role, employeeCode, employeeId } = body;
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      typeof fullName !== "string" ||
+      !email.trim() ||
+      !password ||
+      !fullName.trim() ||
+      !isAppRole(role) ||
+      (employeeCode !== undefined && typeof employeeCode !== "string") ||
+      (employeeId !== undefined && typeof employeeId !== "string")
+    ) {
+      return jsonResponse({ success: false, message: "Invalid request data" }, 400);
+    }
+
+    if ((role === "admin" || role === "hr_admin") && !callerIsAdmin) {
+      return jsonResponse(
+        { success: false, message: "Only an admin can assign privileged roles" },
+        403,
+      );
+    }
 
     const { data: userData, error: createError } =
       await supabaseAdmin.auth.admin.createUser({
-        email: email,
-        password: password,
+        email: email.trim(),
+        password,
         email_confirm: true,
-        user_metadata: userMetadata,
+        user_metadata: {
+          full_name: fullName.trim(),
+          ...(employeeCode ? { employee_code: employeeCode } : {}),
+        },
       });
 
     if (createError) throw createError;
-    if (!userData.user) throw new Error("User created but no object returned");
+    if (!userData.user) throw new Error("User creation returned no user");
 
-    const newUserId = userData.user.id;
-
-    // 6. DB Updates (Profile & Employee)
-    const profileData: any = {
-      full_name: fullName,
-      role: role,
-      role_code: role === "admin" ? "hr_admin" : "user",
+    const roleCode =
+      role === "admin"
+        ? "super_admin"
+        : role === "hr_admin"
+          ? "hr_admin"
+          : role === "hr_staff"
+            ? "hr_staff"
+            : "user";
+    const profileData = {
+      full_name: fullName.trim(),
+      role,
+      role_code: roleCode,
       is_system_user: true,
+      ...(employeeId ? { employee_id: employeeId } : {}),
     };
-    if (employeeId) profileData.employee_id = employeeId;
 
-    // Update Profile
-    const { error: profileError } = await supabaseAdmin
+    const { error: saveProfileError } = await supabaseAdmin
       .from("profiles")
-      .update(profileData)
-      .eq("id", newUserId);
-
-    // Fallback upsert if update missed
-    if (profileError) {
-      console.warn("Profile update failed, trying upsert", profileError);
-      await supabaseAdmin.from("profiles").upsert({
-        id: newUserId,
-        email: email,
+      .upsert({
+        id: userData.user.id,
+        email: email.trim(),
         ...profileData,
       });
-    }
+    if (saveProfileError) throw saveProfileError;
 
-    // Link Employee
     if (employeeId) {
-      await supabaseAdmin
+      const { error: employeeError } = await supabaseAdmin
         .from("employees")
-        .update({ user_id: newUserId })
+        .update({ user_id: userData.user.id })
         .eq("id", employeeId);
+      if (employeeError) throw employeeError;
     }
 
-    // 7. Success Response
-    return new Response(
-      JSON.stringify({
-        success: true,
-        message: "User created successfully",
-        user: userData.user,
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
+    return jsonResponse({
+      success: true,
+      message: "User created successfully",
+      userId: userData.user.id,
+    });
+  } catch (error) {
+    console.error(
+      "User creation failed:",
+      error instanceof Error ? error.message : "Unknown error",
     );
-  } catch (error: any) {
-    // 8. Catch-all Error Handler
-    // Returns 400 or 500 but WITH CORS headers so frontend can read the error
-    console.error("Critical Error:", error);
-
-    return new Response(
-      JSON.stringify({
-        success: false,
-        message: error.message || "Internal Server Error",
-        details: error,
-      }),
-      {
-        status: 500, // Client will see this status
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
+    return jsonResponse(
+      { success: false, message: "User creation failed" },
+      500,
     );
   }
 });
+
+function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}

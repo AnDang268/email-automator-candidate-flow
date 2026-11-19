@@ -4,7 +4,13 @@ on:
   schedule:
     # Chạy mỗi Chủ nhật lúc 00:00 UTC (7:00 sáng giờ Việt Nam)
     - cron: "0 0 * * 0"
-  workflow_dispatch: # Cho phép trigger thủ công
+  workflow_dispatch:
+    inputs:
+      confirm_vercel_deletion:
+        description: "Delete non-production Vercel deployments older than the cutoff"
+        required: true
+        type: boolean
+        default: false
 
 jobs:
   cleanup-workflow-runs:
@@ -31,27 +37,27 @@ jobs:
         run: echo "✅ Workflow runs cleanup completed"
 
   cleanup-git-branches:
-    name: 2. Cleanup Old Git Branches
+    name: 2. Audit Old Git Branches (Dry Run)
     runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     needs: cleanup-workflow-runs
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Delete old branches (before 1/10/2025)
+      - name: Report old branch candidates (before 1/10/2025)
         run: |
           CUTOFF_DATE="2025-10-01 00:00:00"
           CUTOFF_TIMESTAMP=$(date -d "$CUTOFF_DATE" +%s)
           PROTECTED_BRANCHES=("main" "master" "develop" "staging" "production")
 
           git fetch --all
-          DELETED=0
+          CANDIDATES=0
 
           for branch in $(git branch -r | grep -v HEAD | sed 's/origin\///'); do
             if [[ " ${PROTECTED_BRANCHES[@]} " =~ " ${branch} " ]]; then
@@ -61,15 +67,16 @@ jobs:
             LAST_COMMIT_TS=$(git log -1 --format="%ct" origin/$branch 2>/dev/null || echo "0")
 
             if [ "$LAST_COMMIT_TS" -lt "$CUTOFF_TIMESTAMP" ] && [ "$LAST_COMMIT_TS" -ne "0" ]; then
-              echo "🗑️  Deleting branch: $branch"
-              git push origin --delete $branch 2>/dev/null && DELETED=$((DELETED + 1)) || true
+              echo "⚠️ Review candidate: $branch"
+              CANDIDATES=$((CANDIDATES + 1))
             fi
           done
 
-          echo "✅ Deleted $DELETED old branches"
+          echo "📊 Branches requiring manual review: $CANDIDATES"
 
   cleanup-vercel-deployments:
     name: 3. Cleanup Old Vercel Deployments
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_vercel_deletion
     runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -99,7 +106,7 @@ jobs:
 
           CUTOFF_TIMESTAMP=1727740800000  # 2025-10-01 00:00:00 UTC
 
-          DEPLOYMENTS=$(vercel ls --token $VERCEL_TOKEN --scope $VERCEL_ORG_ID 2>/dev/null | tail -n +3 | awk '{print $1}' || echo "")
+          DEPLOYMENTS=$(vercel ls --token "$VERCEL_TOKEN" --scope "$VERCEL_ORG_ID" 2>/dev/null | tail -n +3 | awk '{print $1}' || echo "")
 
           if [ -z "$DEPLOYMENTS" ]; then
             echo "ℹ️  No deployments found"
@@ -109,7 +116,7 @@ jobs:
           DELETED=0
 
           for DEPLOYMENT_URL in $DEPLOYMENTS; do
-            DEPLOYMENT_INFO=$(vercel inspect $DEPLOYMENT_URL --token $VERCEL_TOKEN --scope $VERCEL_ORG_ID 2>/dev/null || echo "")
+            DEPLOYMENT_INFO=$(vercel inspect "$DEPLOYMENT_URL" --token "$VERCEL_TOKEN" --scope "$VERCEL_ORG_ID" 2>/dev/null || echo "")
 
             if [ -z "$DEPLOYMENT_INFO" ]; then
               continue
@@ -125,7 +132,7 @@ jobs:
 
             if [ "$DEPLOYMENT_TS_MS" -lt "$CUTOFF_TIMESTAMP" ] && [ "$DEPLOYMENT_TS_MS" -ne "0" ]; then
               echo "🗑️  Deleting deployment: $DEPLOYMENT_URL"
-              vercel rm $DEPLOYMENT_URL --yes --token $VERCEL_TOKEN --scope $VERCEL_ORG_ID 2>/dev/null && DELETED=$((DELETED + 1)) || true
+              vercel rm "$DEPLOYMENT_URL" --yes --token "$VERCEL_TOKEN" --scope "$VERCEL_ORG_ID" 2>/dev/null && DELETED=$((DELETED + 1)) || true
               sleep 1
             fi
           done
@@ -147,8 +154,8 @@ jobs:
           echo ""
           echo "📊 What was cleaned:"
           echo "  ✅ GitHub Actions workflow runs (older than 7 days)"
-          echo "  ✅ Git branches (last commit before 1/10/2025)"
-          echo "  ✅ Vercel deployments (created before 1/10/2025)"
+          echo "  ✅ Git branches audited (no branch deletion)"
+          echo "  ✅ Vercel deployments (manual run with explicit confirmation only)"
           echo ""
           echo "⏰ Cleanup time: $(date)"
           echo "🔄 Next cleanup: Chủ nhật tuần sau (00:00 UTC / 07:00 VN)"

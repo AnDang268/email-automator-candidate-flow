@@ -510,9 +510,7 @@ export class EmailConfigService {
         };
       }
 
-      console.log("📧 Sending REAL test email:", {
-        to: toEmail,
-        subject,
+      console.log("Sending SMTP configuration test email", {
         config: config.config_name,
         smtp_host: config.smtp_host,
         smtp_port: config.smtp_port,
@@ -529,15 +527,24 @@ export class EmailConfigService {
           <li><strong>Tên:</strong> ${config.config_name}</li>
           <li><strong>SMTP Host:</strong> ${config.smtp_host}:${config.smtp_port}</li>
           <li><strong>From Email:</strong> ${config.smtp_from_email}</li>
-          <li><strong>Username:</strong> ${config.smtp_username}</li>
         </ul>
         <p style="color: green; font-weight: bold;">✅ Email test sử dụng cấu hình từ database!</p>
       </div>`;
+
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!session?.access_token) {
+        throw new Error("Authentication is required to send a test email");
+      }
 
       const response = await fetch("/api/email", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
           to: toEmail,

@@ -8,19 +8,82 @@
 import express from "express";
 import nodemailer from "nodemailer";
 import cors from "cors";
+import dotenv from "dotenv";
+import { createClient } from "@supabase/supabase-js";
+
+dotenv.config();
 
 const app = express();
 const PORT = 3001;
+const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const supabaseKey =
+  process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error("Email server requires Supabase URL and anon key environment variables.");
+}
+const supabase = createClient(supabaseUrl, supabaseKey);
 
 // Middleware
-app.use(cors());
-app.use(express.json({ limit: "50mb" })); // Increase limit for large PDF files
-app.use(express.urlencoded({ limit: "50mb", extended: true }));
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN || "http://localhost:8080",
+  }),
+);
+app.use(express.json({ limit: "10mb" }));
 
-// Gmail SMTP config - use consistent credentials from .env
-let GMAIL_USER = process.env.GMAIL_EMAIL || "nhansu@kienthanhtin.com";
-let GMAIL_APP_PASSWORD =
-  process.env.GMAIL_APP_PASSWORD || "dywf pumi yofk tpbv";
+const requireHrUser = async (req, res, next) => {
+  const authorization = req.headers.authorization;
+  if (!authorization?.startsWith("Bearer ")) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+
+  try {
+    const accessToken = authorization.slice("Bearer ".length).trim();
+    const requestSupabase = createClient(supabaseUrl, supabaseKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { headers: { Authorization: authorization } },
+    });
+    const { data: authData, error: authError } =
+      await requestSupabase.auth.getUser(accessToken);
+    if (authError || !authData.user) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const { data: profile, error: profileError } = await requestSupabase
+      .from("profiles")
+      .select("role, role_code, is_active")
+      .eq("id", authData.user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+
+    const allowedRoles = ["admin", "super_admin", "hr_admin", "hr_staff"];
+    if (
+      !profile ||
+      profile.is_active === false ||
+      (!allowedRoles.includes(profile.role) &&
+        !allowedRoles.includes(profile.role_code))
+    ) {
+      return res.status(403).json({ success: false, message: "Forbidden" });
+    }
+    return next();
+  } catch (error) {
+    console.error("Email request authorization failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
+    return res
+      .status(500)
+      .json({ success: false, message: "Authorization check failed" });
+  }
+};
+
+const GMAIL_USER = process.env.GMAIL_EMAIL || process.env.GMAIL_USERNAME;
+const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD;
+
+if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
+  throw new Error(
+    "Email server requires GMAIL_EMAIL (or GMAIL_USERNAME) and GMAIL_APP_PASSWORD.",
+  );
+}
 
 // Tạo nodemailer transporter cho Google Workspace
 const transporter = nodemailer.createTransport({
@@ -31,22 +94,22 @@ const transporter = nodemailer.createTransport({
     user: GMAIL_USER,
     pass: GMAIL_APP_PASSWORD,
   },
-  tls: {
-    rejectUnauthorized: false, // Allow self-signed certificates for testing
-  },
 });
 
 // Test connection at startup
 transporter.verify((error, success) => {
   if (error) {
-    console.error("❌ SMTP Connection failed:", error);
+    console.error("SMTP connection failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      code: error?.code,
+    });
   } else {
-    console.log("✅ SMTP Server ready:", success);
+    console.log("SMTP server ready", { ready: success });
   }
 });
 
 // Email sending endpoint
-app.post("/send-email", async (req, res) => {
+app.post(["/send-email", "/email"], requireHrUser, async (req, res) => {
   try {
     const {
       to,
@@ -60,15 +123,45 @@ app.post("/send-email", async (req, res) => {
       attachments,
     } = req.body;
 
-    console.log("📧 Sending real email:", {
-      to,
-      subject,
-      hasHtml: !!htmlContent,
-      hasText: !!textContent,
-      template,
-      aiGenerate,
-      hasAttachments: !!(attachments && attachments.length),
-    });
+    if (
+      typeof to !== "string" ||
+      to.length > 320 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) ||
+      typeof subject !== "string" ||
+      subject.length > 200 ||
+      /[\r\n]/.test(subject) ||
+      (!htmlContent && !textContent) ||
+      (htmlContent !== undefined &&
+        (typeof htmlContent !== "string" || htmlContent.length > 8 * 1024 * 1024)) ||
+      (textContent !== undefined &&
+        (typeof textContent !== "string" || textContent.length > 8 * 1024 * 1024))
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid email request" });
+    }
+
+    if (
+      attachments !== undefined &&
+      (!Array.isArray(attachments) ||
+        attachments.length > 5 ||
+        attachments.some(
+          (attachment) =>
+            !attachment ||
+            typeof attachment.filename !== "string" ||
+            attachment.filename.length > 255 ||
+            /[\\/\r\n]/.test(attachment.filename) ||
+            typeof attachment.content !== "string" ||
+            attachment.content.length < 4 ||
+            attachment.content.length > 10 * 1024 * 1024 ||
+            !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
+              attachment.content,
+            ) ||
+            typeof attachment.contentType !== "string" ||
+            attachment.contentType.length > 127 ||
+            !/^[\w.+-]+\/[\w.+-]+$/.test(attachment.contentType)
+        ))
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid attachments" });
+    }
 
     // Tạo email options
     const mailOptions = {
@@ -77,36 +170,34 @@ app.post("/send-email", async (req, res) => {
       subject: subject,
       text: textContent,
       html: htmlContent,
-      attachments: attachments || undefined,
+      attachments: attachments?.map((attachment) => ({
+        filename: attachment.filename,
+        content: Buffer.from(attachment.content, "base64"),
+        contentType: attachment.contentType,
+      })),
     };
 
     // Gửi email thật
     const info = await transporter.sendMail(mailOptions);
 
-    console.log("✅ Email sent successfully:", {
-      messageId: info.messageId,
-      to: to,
-      response: info.response,
-    });
+    console.log("Email sent successfully", { messageId: info.messageId });
 
-    res.json({
+    return res.json({
       success: true,
-      message: `Email đã được gửi thành công tới ${to}`,
+      message: "Email sent successfully",
       data: {
         messageId: info.messageId,
-        to: to,
-        subject: subject,
         timestamp: new Date().toISOString(),
-        response: info.response,
       },
     });
   } catch (error) {
-    console.error("❌ Email sending error:", error);
-
-    res.status(500).json({
+    console.error("Email sending failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      code: error?.code,
+    });
+    return res.status(500).json({
       success: false,
-      message: error.message || "Failed to send email",
-      error: process.env.NODE_ENV === "development" ? error : undefined,
+      message: "Email delivery failed",
     });
   }
 });
@@ -180,9 +271,6 @@ app.get("/health", (req, res) => {
     status: "running",
     timestamp: new Date().toISOString(),
     smtp: {
-      user: GMAIL_USER
-        ? `${GMAIL_USER.substring(0, 3)}***@***`
-        : "not_configured",
       service: "gmail",
     },
     ocr: {
@@ -194,6 +282,5 @@ app.get("/health", (req, res) => {
 // Start server
 app.listen(PORT, () => {
   console.log(`🚀 Email Backend Server running on http://localhost:${PORT}`);
-  console.log(`📧 Using Gmail SMTP: ${GMAIL_USER?.substring(0, 3)}***@***`);
   console.log(`🔍 Health check: http://localhost:${PORT}/health`);
 });

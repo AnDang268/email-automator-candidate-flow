@@ -5,6 +5,7 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
 interface ParsedCandidate {
@@ -25,29 +26,75 @@ const handler = async (req: Request): Promise<Response> => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  if (req.method !== "POST") {
+    return jsonResponse(
+      { error: "Method not allowed", candidates: [], extractedText: "" },
+      405,
+    );
+  }
+
+  const authorization = req.headers.get("authorization");
+  if (!authorization?.startsWith("Bearer ")) {
+    return jsonResponse(
+      { error: "Unauthorized", candidates: [], extractedText: "" },
+      401,
+    );
+  }
+
   try {
     const { filePath } = await req.json();
 
-    if (!filePath) {
-      return new Response(
-        JSON.stringify({
-          error: "Missing filePath parameter",
-          candidates: [],
-          extractedText: "",
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 400,
-        },
+    if (
+      typeof filePath !== "string" ||
+      !filePath.trim() ||
+      filePath.length > 1024 ||
+      filePath.includes("..") ||
+      filePath.includes("\\") ||
+      filePath.startsWith("/")
+    ) {
+      return jsonResponse(
+        { error: "Invalid filePath parameter", candidates: [], extractedText: "" },
+        400,
       );
     }
 
-    console.log(`Processing CV file: ${filePath}`);
-
-    // Initialize Supabase client
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error("Supabase service configuration is missing");
+    }
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    const accessToken = authorization.slice("Bearer ".length).trim();
+    const { data: authData, error: authError } =
+      await supabase.auth.getUser(accessToken);
+    if (authError || !authData.user) {
+      return jsonResponse(
+        { error: "Unauthorized", candidates: [], extractedText: "" },
+        401,
+      );
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role, role_code, is_active")
+      .eq("id", authData.user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+
+    const authorizedRoles = ["admin", "super_admin", "hr_admin", "hr_staff"];
+    if (
+      !profile ||
+      profile.is_active === false ||
+      (!authorizedRoles.includes(profile.role) &&
+        !authorizedRoles.includes(profile.role_code) &&
+        profile.role_code !== "super_admin")
+    ) {
+      return jsonResponse(
+        { error: "Forbidden", candidates: [], extractedText: "" },
+        403,
+      );
+    }
 
     // Download the file from storage
     const { data: fileData, error: downloadError } = await supabase.storage
@@ -55,21 +102,19 @@ const handler = async (req: Request): Promise<Response> => {
       .download(filePath);
 
     if (downloadError) {
-      console.error("Download error:", downloadError);
-      return new Response(
-        JSON.stringify({
-          error: `Failed to download file: ${downloadError.message}`,
-          candidates: [],
-          extractedText: "",
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 400,
-        },
+      console.error("CV download failed");
+      return jsonResponse(
+        { error: "Failed to download CV", candidates: [], extractedText: "" },
+        400,
       );
     }
 
-    console.log("File downloaded successfully, size:", fileData.size);
+    if (fileData.size > 20 * 1024 * 1024) {
+      return jsonResponse(
+        { error: "CV file exceeds the 20 MB limit", candidates: [], extractedText: "" },
+        413,
+      );
+    }
 
     // Extract text from PDF
     const arrayBuffer = await fileData.arrayBuffer();
@@ -81,65 +126,56 @@ const handler = async (req: Request): Promise<Response> => {
     const candidate = await parseTextForCandidateInfo(extractedText, filePath);
 
     if (!candidate) {
-      return new Response(
-        JSON.stringify({
+      return jsonResponse(
+        {
           error: "Could not extract candidate information",
           candidates: [],
           extractedText,
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 400,
         },
+        400,
       );
     }
 
     // CRITICAL: Additional validation to reject garbage candidates
     if (isGarbageName(candidate.full_name)) {
-      console.warn(
-        `❌ Rejecting candidate with garbage name: "${candidate.full_name}"`,
-      );
-      return new Response(
-        JSON.stringify({
+      console.warn("Rejecting CV with an invalid extracted name");
+      return jsonResponse(
+        {
           error: `Extracted name appears to be PDF metadata: "${candidate.full_name}". Please use enhanced extraction mode for better results.`,
           candidates: [],
           extractedText,
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 400,
         },
+        400,
       );
     }
 
     // Return successful result
-    return new Response(
-      JSON.stringify({
+    return jsonResponse(
+      {
         candidates: [candidate],
         extractedText,
         success: true,
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
       },
+      200,
     );
   } catch (error) {
-    console.error("Handler error:", error);
-
-    return new Response(
-      JSON.stringify({
-        error: `Processing failed: ${error.message}`,
-        candidates: [],
-        extractedText: "",
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 500,
-      },
+    console.error(
+      "CV processing failed:",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return jsonResponse(
+      { error: "Processing failed", candidates: [], extractedText: "" },
+      500,
     );
   }
 };
+
+function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
 
 async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
   try {
@@ -236,7 +272,6 @@ Raw extraction sample: ${extractedText.substring(0, 100)}...`;
     console.log(
       `📄 PDF text extraction result: ${extractedText.length} characters`,
     );
-    console.log(`📝 First 200 chars: ${extractedText.substring(0, 200)}`);
 
     // Check if this might be an image-based PDF with more sophisticated detection
     const isImageBased = isImageBasedPDF(extractedText);
@@ -585,7 +620,6 @@ async function parseTextForCandidateInfo(
       emails: emails.length,
       phones: phones.length,
       linkedinUrls: linkedinUrls.length,
-      extractedName: fullName,
     });
 
     // Validate and clean email
@@ -635,7 +669,7 @@ async function parseTextForCandidateInfo(
       const filenameExtracted = extractNameFromFilename(filePath);
       if (filenameExtracted !== "Unknown Name") {
         fullName = filenameExtracted;
-        console.log(`📄 Using filename-based name: ${fullName}`);
+        console.log("Using filename-based name");
       }
     }
 
@@ -658,7 +692,7 @@ async function parseTextForCandidateInfo(
           emailBasedName.split(" ").length >= 2
         ) {
           fullName = emailBasedName;
-          console.log(`📧 Using email-based name: ${fullName}`);
+          console.log("Using email-based name");
         } else {
           fullName = "Unknown Name";
           console.warn(
@@ -681,11 +715,12 @@ async function parseTextForCandidateInfo(
       source: "cv_upload", // Using known valid source for Supabase function
     };
 
-    console.log("✅ Parsed candidate:", candidate);
-
     return candidate;
   } catch (error) {
-    console.error("❌ Error parsing candidate info:", error);
+    console.error(
+      "Candidate parsing failed:",
+      error instanceof Error ? error.name : "Unknown error",
+    );
     return null;
   }
 }
@@ -716,7 +751,6 @@ function extractVietnameseNameStrict(text: string): string {
           .trim();
 
         if (isStrictVietnameseName(cleanMatch)) {
-          console.log(`✅ Found labeled name: ${cleanMatch}`);
           return formatVietnameseName(cleanMatch);
         }
       }
@@ -734,7 +768,6 @@ function extractVietnameseNameStrict(text: string): string {
       /^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-Za-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{5,40})$/,
     );
     if (nameMatch && isStrictName(nameMatch[1])) {
-      console.log(`✅ Found name at line start: ${nameMatch[1]}`);
       return formatVietnameseName(nameMatch[1]);
     }
   }
@@ -807,7 +840,7 @@ function isGarbageName(name: string): boolean {
 
   for (const pattern of garbagePatterns) {
     if (pattern.test(trimmed)) {
-      console.warn(`⚠️ Detected garbage name pattern: "${trimmed}"`);
+      console.warn("Detected a garbage candidate-name pattern");
       return true;
     }
   }
@@ -821,7 +854,7 @@ function isGarbageName(name: string): boolean {
     const hasNumbers = /\d/.test(word);
 
     if (hasUpperCase && hasLowerCase && hasNumbers && word.length <= 8) {
-      console.warn(`⚠️ Detected alphanumeric garbage name: "${trimmed}"`);
+      console.warn("Detected an alphanumeric garbage candidate-name pattern");
       return true;
     }
   }
