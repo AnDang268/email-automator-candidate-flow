@@ -38,6 +38,12 @@ export default tseslint.config(
           ignoreRestArgs: true,
         },
       ],
+      "no-useless-escape": "warn",
+      "no-empty": "warn",
+      "prefer-const": "warn",
+      "no-constant-binary-expression": "warn",
+      "@typescript-eslint/ban-ts-comment": "warn",
+      "@typescript-eslint/no-require-imports": "warn",
     },
   },
 );
