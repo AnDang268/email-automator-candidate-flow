@@ -272,6 +272,26 @@ export const fetchHandoverData = async (
     (firstResource as any).allocated_date ||
     new Date().toISOString();
 
+  const isTflexTarget = Boolean(
+    emp?.employee_code?.toUpperCase().includes("TFLEX") ||
+    receiverDept?.toUpperCase().includes("TFLEX") ||
+    (firstResource as any).employee_code?.toUpperCase().includes("TFLEX") ||
+    (firstResource as any).department?.toUpperCase().includes("TFLEX")
+  );
+
+  const effectiveItName =
+    dbItRep?.full_name || (firstResource as any).it_name || "Đặng Hoàng Ân";
+  const effectiveItDept =
+    dbItRep?.department || (firstResource as any).it_dept || "IT Department";
+
+  const effectiveSenderName = isTflexTarget
+    ? effectiveItName
+    : (dbSenderRep?.full_name || (firstResource as any).sender_name || "");
+
+  const effectiveSenderDept = isTflexTarget
+    ? effectiveItDept
+    : (dbSenderRep?.department || (firstResource as any).sender_dept || "");
+
   return {
     id: displayBatchId,
     created_at: effectiveHandoverDate,
@@ -286,12 +306,10 @@ export const fetchHandoverData = async (
     employee_name: receiverName || "",
     department: receiverDept || "",
     position: emp?.position || (firstResource as any).profiles?.position || "",
-    senderName:
-      dbSenderRep?.full_name || (firstResource as any).sender_name || "",
-    senderDept:
-      dbSenderRep?.department || (firstResource as any).sender_dept || "",
-    itName: dbItRep?.full_name || (firstResource as any).it_name || "",
-    itDept: dbItRep?.department || (firstResource as any).it_dept || "",
+    senderName: effectiveSenderName,
+    senderDept: effectiveSenderDept,
+    itName: effectiveItName,
+    itDept: effectiveItDept,
     resources: handoverResources,
     isRecall,
     recallReason,

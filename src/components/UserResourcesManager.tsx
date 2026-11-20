@@ -3599,6 +3599,21 @@ export const UserResourcesManager = () => {
         recall_date: pendingSignData.recallDate || null,
       };
 
+      const isTflexTemplate =
+        selectedSignTemplate === "TFLEX" ||
+        selectedSignTemplate === "TFL" ||
+        Boolean(
+          pendingSignData.resources?.employee_code &&
+            pendingSignData.resources.employee_code.toUpperCase().includes("TFLEX"),
+        );
+
+      if (isTflexTemplate && payload.resources) {
+        payload.resources.itName = payload.resources.itName || "Đặng Hoàng Ân";
+        payload.resources.itDept = payload.resources.itDept || "IT Department";
+        payload.resources.senderName = payload.resources.itName;
+        payload.resources.senderDept = payload.resources.itDept;
+      }
+
       console.log(
         pendingSignData.existingHandoverId
           ? "Updating signing link..."

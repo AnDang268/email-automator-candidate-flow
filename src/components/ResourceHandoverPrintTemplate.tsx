@@ -173,10 +173,19 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
       });
   }, [open, data]);
 
-  const senderName = data?.senderName || "Trần Thúy Ngọc";
-  const senderDept = data?.senderDept || "Nhân sự";
+  const isTflexTemplate =
+    selectedTemplate === "TFLEX" ||
+    Boolean(data?.employee_code && data.employee_code.toUpperCase().includes("TFLEX")) ||
+    Boolean(data?.department && data.department.toUpperCase().includes("TFLEX"));
+
+  const senderName = isTflexTemplate
+    ? data?.itName || "Đặng Hoàng Ân"
+    : data?.senderName || "Trần Thúy Ngọc";
+  const senderDept = isTflexTemplate
+    ? data?.itDept || "IT Department"
+    : data?.senderDept || "Nhân sự";
   const itName = data?.itName || "Đặng Hoàng Ân";
-  const itDept = data?.itDept || "IT";
+  const itDept = data?.itDept || (isTflexTemplate ? "IT Department" : "IT");
 
   const templateConfig =
     selectedTemplate === "TFLEX"
@@ -429,7 +438,14 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
     <div style="margin-top: 15px; margin-bottom: 5px;">
         <div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-bottom: 8px;">I/ THÀNH PHẦN THAM DỰ:</div>
         <table style="width: 100%; border: none;" border="0" cellspacing="0" cellpadding="3">
-            <tr>
+            ${
+              isTflexTemplate
+                ? `<tr>
+                <td style="border: none; width: 25px; font-weight: bold; vertical-align: top;">1/</td>
+                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên A</span> - Người ${isRecall ? "nhận" : "bàn giao"}: <b>${itName}</b></td>
+                <td style="border: none; width: 250px; vertical-align: top;">Bộ phận: ${itDept}</td>
+            </tr>`
+                : `<tr>
                 <td style="border: none; width: 25px; font-weight: bold; vertical-align: top;">1/</td>
                 <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên A</span> - Người ${isRecall ? "nhận" : "bàn giao"}: <b>${senderName}</b></td>
                 <td style="border: none; width: 250px; vertical-align: top;">Bộ phận: ${senderDept}</td>
@@ -438,7 +454,8 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                 <td style="border: none; vertical-align: top;"></td>
                 <td style="border: none; vertical-align: top;">- Người ${isRecall ? "nhận" : "bàn giao"}: <b>${itName}</b></td>
                 <td style="border: none; vertical-align: top;">Bộ phận: ${itDept}</td>
-            </tr>
+            </tr>`
+            }
             <tr>
                 <td style="border: none; font-weight: bold; vertical-align: top;">2/</td>
                 <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên B</span> - Người ${isRecall ? "trả" : "nhận"}: <b>${data.employee_name} (${data.employee_code || "N/A"})</b></td>
@@ -895,32 +912,50 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
             </div>
             <div style={{ marginLeft: 15, lineHeight: 1.8, fontSize: theme.sizes.body }}>
               {/* Bên A - Grouped */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 280px",
-                  marginBottom: 4,
-                }}
-              >
-                <div>
-                  1/ Bên A - Người {isRecall ? "nhận" : "bàn giao"}:{" "}
-                  <strong>{senderName}</strong>
+              {isTflexTemplate ? (
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 280px",
+                    marginBottom: 8,
+                  }}
+                >
+                  <div>
+                    1/ Bên A - Người {isRecall ? "nhận" : "bàn giao"}:{" "}
+                    <strong>{itName}</strong>
+                  </div>
+                  <div style={{ paddingLeft: 10 }}>Bộ phận: {itDept}</div>
                 </div>
-                <div style={{ paddingLeft: 10 }}>Bộ phận: {senderDept}</div>
-              </div>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 280px",
-                  marginBottom: 8,
-                }}
-              >
-                <div style={{ paddingLeft: 18 }}>
-                  - Người {isRecall ? "nhận" : "bàn giao"}:{" "}
-                  <strong>{itName}</strong>
-                </div>
-                <div style={{ paddingLeft: 10 }}>Bộ phận: {itDept}</div>
-              </div>
+              ) : (
+                <>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 280px",
+                      marginBottom: 4,
+                    }}
+                  >
+                    <div>
+                      1/ Bên A - Người {isRecall ? "nhận" : "bàn giao"}:{" "}
+                      <strong>{senderName}</strong>
+                    </div>
+                    <div style={{ paddingLeft: 10 }}>Bộ phận: {senderDept}</div>
+                  </div>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 280px",
+                      marginBottom: 8,
+                    }}
+                  >
+                    <div style={{ paddingLeft: 18 }}>
+                      - Người {isRecall ? "nhận" : "bàn giao"}:{" "}
+                      <strong>{itName}</strong>
+                    </div>
+                    <div style={{ paddingLeft: 10 }}>Bộ phận: {itDept}</div>
+                  </div>
+                </>
+              )}
 
               {/* Bên B */}
               <div

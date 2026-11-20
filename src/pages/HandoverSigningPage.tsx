@@ -128,6 +128,7 @@ export default function HandoverSigningPage() {
         return;
       }
 
+      let compDataObj: any = null;
       // Fetch Branding Info based on template_type
       if (handover.template_type) {
         const { data: compData } = await supabase
@@ -139,6 +140,7 @@ export default function HandoverSigningPage() {
           .maybeSingle();
 
         if (compData) {
+          compDataObj = compData;
           setCompanyInfo(compData);
         } else {
           console.warn(
@@ -152,7 +154,10 @@ export default function HandoverSigningPage() {
           .select("*")
           .eq("is_default", true)
           .maybeSingle();
-        if (defaultComp) setCompanyInfo(defaultComp);
+        if (defaultComp) {
+          compDataObj = defaultComp;
+          setCompanyInfo(defaultComp);
+        }
       }
 
       // Fetch employee details separately to be robust
@@ -206,6 +211,40 @@ export default function HandoverSigningPage() {
         }
       } catch (err) {
         console.warn("Could not fetch dynamic sender details", err);
+      }
+
+      if (!handover.resources) handover.resources = {};
+
+      // Detect TFlex document / employee
+      const isRecordTFlex = Boolean(
+        handover.template_type === "TFLEX" ||
+          handover.template_type === "TFL" ||
+          compDataObj?.code === "TFLEX" ||
+          compDataObj?.code === "TFL" ||
+          compDataObj?.doc_prefix?.toUpperCase().includes("TFL") ||
+          compDataObj?.doc_prefix?.toUpperCase().includes("TFX") ||
+          compDataObj?.company_full_name?.toUpperCase().includes("FLEX") ||
+          (emp?.employee_code &&
+            emp.employee_code.toLowerCase().includes("tflex")) ||
+          (handover.employees?.employee_code &&
+            handover.employees.employee_code.toLowerCase().includes("tflex")) ||
+          (handover.resources?.employee_code &&
+            handover.resources.employee_code.toLowerCase().includes("tflex")) ||
+          (emp?.department &&
+            emp.department.toLowerCase().includes("tflex")) ||
+          (handover.employees?.department &&
+            handover.employees.department.toLowerCase().includes("tflex")),
+      );
+
+      // With TFlex, IT manager Dang Hoang An is the sole deliverer (no KTT HR Tran Thuy Ngoc)
+      if (isRecordTFlex) {
+        const itRepName = "Đặng Hoàng Ân";
+        const itRepDept = "IT Department";
+        handover.resources.itName = itRepName;
+        handover.resources.itDept = itRepDept;
+        handover.resources.senderName = itRepName;
+        handover.resources.senderDept = itRepDept;
+        handover.deliverer_name = itRepName;
       }
 
       setHandoverData(handover);
@@ -421,6 +460,22 @@ export default function HandoverSigningPage() {
             {(() => {
               const dateObj = new Date(displayDate);
               const dateStr = `${String(dateObj.getDate()).padStart(2, "0")}/${String(dateObj.getMonth() + 1).padStart(2, "0")}/${dateObj.getFullYear()}`;
+              const isTFlex = Boolean(
+                displayEmployeeCode?.toLowerCase().includes("tflex") ||
+                  department?.toLowerCase().includes("tflex") ||
+                  displayDepartment?.toLowerCase().includes("tflex") ||
+                  handoverData?.template_type === "TFLEX" ||
+                  handoverData?.template_type === "TFL" ||
+                  companyInfo?.code === "TFLEX" ||
+                  companyInfo?.code === "TFL" ||
+                  companyInfo?.doc_prefix?.toUpperCase().includes("TFL") ||
+                  companyInfo?.doc_prefix?.toUpperCase().includes("TFX") ||
+                  companyInfo?.company_full_name?.toUpperCase().includes("FLEX") ||
+                  (handoverData?.employees?.employee_code &&
+                    handoverData.employees.employee_code.toLowerCase().includes("tflex")) ||
+                  (handoverData?.resources?.employee_code &&
+                    handoverData.resources.employee_code.toLowerCase().includes("tflex")),
+              );
               const cell = (
                 extra: React.CSSProperties = {},
               ): React.CSSProperties => ({
@@ -609,39 +664,69 @@ export default function HandoverSigningPage() {
                     }}
                   >
                     {/* Bên A - Grouped */}
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 280px",
-                        marginBottom: 4,
-                      }}
-                    >
-                      <div>
-                        1/ Bên A - Người{" "}
-                        {handoverData.is_recall ? "nhận" : "bàn giao"}:{" "}
-                        <strong>
-                          {handoverData.resources?.senderName || ""}
-                        </strong>
+                    {isTFlex ? (
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 280px",
+                          marginBottom: 8,
+                        }}
+                      >
+                        <div>
+                          1/ Bên A - Người{" "}
+                          {handoverData.is_recall ? "nhận" : "bàn giao"}:{" "}
+                          <strong>
+                            {handoverData.resources?.itName ||
+                              handoverData.resources?.senderName ||
+                              "Đặng Hoàng Ân"}
+                          </strong>
+                        </div>
+                        <div style={{ paddingLeft: 10 }}>
+                          Bộ phận:{" "}
+                          {handoverData.resources?.itDept ||
+                            handoverData.resources?.senderDept ||
+                            "IT Department"}
+                        </div>
                       </div>
-                      <div style={{ paddingLeft: 10 }}>
-                        Bộ phận: {handoverData.resources?.senderDept || ""}
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 280px",
-                        marginBottom: 8,
-                      }}
-                    >
-                      <div style={{ paddingLeft: 18 }}>
-                        - Người {handoverData.is_recall ? "nhận" : "bàn giao"}:{" "}
-                        <strong>{handoverData.resources?.itName || ""}</strong>
-                      </div>
-                      <div style={{ paddingLeft: 10 }}>
-                        Bộ phận: {handoverData.resources?.itDept || ""}
-                      </div>
-                    </div>
+                    ) : (
+                      <>
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "1fr 280px",
+                            marginBottom: 4,
+                          }}
+                        >
+                          <div>
+                            1/ Bên A - Người{" "}
+                            {handoverData.is_recall ? "nhận" : "bàn giao"}:{" "}
+                            <strong>
+                              {handoverData.resources?.senderName || ""}
+                            </strong>
+                          </div>
+                          <div style={{ paddingLeft: 10 }}>
+                            Bộ phận: {handoverData.resources?.senderDept || ""}
+                          </div>
+                        </div>
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "1fr 280px",
+                            marginBottom: 8,
+                          }}
+                        >
+                          <div style={{ paddingLeft: 18 }}>
+                            - Người {handoverData.is_recall ? "nhận" : "bàn giao"}:{" "}
+                            <strong>
+                              {handoverData.resources?.itName || ""}
+                            </strong>
+                          </div>
+                          <div style={{ paddingLeft: 10 }}>
+                            Bộ phận: {handoverData.resources?.itDept || ""}
+                          </div>
+                        </div>
+                      </>
+                    )}
 
                     {/* Bên B */}
                     <div
@@ -1134,10 +1219,11 @@ export default function HandoverSigningPage() {
                                 marginTop: 10,
                               }}
                             >
-                              {handoverData.resources?.senderName ||
+                              {handoverData.resources?.itName ||
                                 handoverData.deliverer_name ||
-                                handoverData.resources?.itName ||
-                                ""}
+                                (isTFlex
+                                  ? "Đặng Hoàng Ân"
+                                  : (handoverData.resources?.senderName || "Đặng Hoàng Ân"))}
                             </div>
                           </div>
                         </td>

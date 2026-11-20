@@ -67,10 +67,16 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
     ? "BIÊN BẢN THU HỒI TÀI SẢN"
     : "BIÊN BẢN BÀN GIAO TÀI SẢN";
 
-  const partyAName = isReturn ? data.receiver_name : data.deliverer_name;
+  const partyAName = isReturn
+    ? data.receiver_name
+    : data.deliverer_name && data.deliverer_name !== "Trần Thúy Ngọc"
+      ? data.deliverer_name
+      : (data.it_name || "Đặng Hoàng Ân");
   const partyADept = isReturn
     ? data.receiver_department
-    : data.deliverer_department;
+    : data.deliverer_name && data.deliverer_name !== "Trần Thúy Ngọc"
+      ? (data.deliverer_department || "IT Department")
+      : (data.it_dept || "IT Department");
 
   const partyBName = isReturn ? data.deliverer_name : data.receiver_name;
   const partyBDept = isReturn
