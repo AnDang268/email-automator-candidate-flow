@@ -1766,49 +1766,49 @@ export function BudgetManager() {
         }
 
         /* Dynamic Theme color overrides for hardcoded green #1A6B3C */
-        .bg-\[\#1A6B3C\], 
-        .bg-\[var\(--primary\)\] {
+        .bg-\\[\\#1A6B3C\\], 
+        .bg-\\[var\\(--primary\\)\\] {
           background-color: hsl(var(--primary)) !important;
         }
-        .text-\[\#1A6B3C\] {
+        .text-\\[\\#1A6B3C\\] {
           color: hsl(var(--primary)) !important;
         }
-        .border-\[\#1A6B3C\] {
+        .border-\\[\\#1A6B3C\\] {
           border-color: hsl(var(--primary)) !important;
         }
-        .border-\[\#1A6B3C\]\/30 {
+        .border-\\[\\#1A6B3C\\]\\/30 {
           border-color: hsla(var(--primary), 0.3) !important;
         }
-        .border-\[\#1A6B3C\]\/10 {
+        .border-\\[\\#1A6B3C\\]\\/10 {
           border-color: hsla(var(--primary), 0.1) !important;
         }
-        .bg-\[\#1A6B3C\]\/10 {
+        .bg-\\[\\#1A6B3C\\]\\/10 {
           background-color: hsla(var(--primary), 0.1) !important;
         }
-        .bg-\[\#1A6B3C\]\/5 {
+        .bg-\\[\\#1A6B3C\\]\\/5 {
           background-color: hsla(var(--primary), 0.05) !important;
         }
-        .shadow-\[\#1A6B3C\]\/20 {
+        .shadow-\\[\\#1A6B3C\\]\\/20 {
           --tw-shadow-color: hsla(var(--primary), 0.2) !important;
           box-shadow: 0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color) !important;
         }
-        .hover\:bg-\[\#155730\]:hover {
+        .hover\\:bg-\\[\\#155730\\]:hover {
           background-color: hsl(var(--primary)) !important;
           opacity: 0.9 !important;
         }
-        .border-l-\[\#1A6B3C\] {
+        .border-l-\\[\\#1A6B3C\\] {
           border-left-color: hsl(var(--primary)) !important;
         }
-        .border-l-4.border-l-\[\#1A6B3C\] {
+        .border-l-4.border-l-\\[\\#1A6B3C\\] {
           border-left-color: hsl(var(--primary)) !important;
         }
-        .border-t-\[\#1A6B3C\] {
+        .border-t-\\[\\#1A6B3C\\] {
           border-top-color: hsl(var(--primary)) !important;
         }
-        .border-l-2.border-\[\#1A6B3C\]\/10 {
+        .border-l-2.border-\\[\\#1A6B3C\\]\\/10 {
           border-left-color: hsla(var(--primary), 0.1) !important;
         }
-        .hover\:bg-\[\#1A6B3C\]\/5:hover {
+        .hover\\:bg-\\[\\#1A6B3C\\]\\/5:hover {
           background-color: hsla(var(--primary), 0.05) !important;
         }
         /* Override specifically for the tab state text */

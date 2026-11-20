@@ -1,4 +1,4 @@
-name: Cleanup Old Git Commits and Branches
+name: Audit Old Git Branches (Dry Run)
 
 on:
   schedule:
@@ -14,7 +14,7 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     permissions:
-      contents: write # Cần quyền để xóa branches
+      contents: read
 
     steps:
       - name: Checkout code
@@ -30,55 +30,31 @@ jobs:
           CUTOFF_DATE="2025-10-01 00:00:00"
           CUTOFF_TIMESTAMP=$(date -d "$CUTOFF_DATE" +%s)
 
-          # Protected branches - KHÔNG xóa
-          PROTECTED_BRANCHES=("main" "master" "develop" "staging" "production")
-
           # Lấy tất cả remote branches
           git fetch --all
 
-          DELETED_COUNT=0
-          KEPT_COUNT=0
+          CANDIDATE_COUNT=0
 
-          # Duyệt qua tất cả remote branches
+          # Report candidates only. Branch deletion requires a human-reviewed action.
           for branch in $(git branch -r | grep -v HEAD | sed 's/origin\///'); do
-            # Skip protected branches
-            if [[ " ${PROTECTED_BRANCHES[@]} " =~ " ${branch} " ]]; then
-              echo "🔒 Protected: $branch (skipped)"
-              KEPT_COUNT=$((KEPT_COUNT + 1))
-              continue
-            fi
-
             # Lấy timestamp của commit cuối cùng
             LAST_COMMIT_TIMESTAMP=$(git log -1 --format="%ct" origin/$branch 2>/dev/null || echo "0")
 
             # So sánh với cutoff date
             if [ "$LAST_COMMIT_TIMESTAMP" -lt "$CUTOFF_TIMESTAMP" ] && [ "$LAST_COMMIT_TIMESTAMP" -ne "0" ]; then
               LAST_COMMIT_DATE=$(date -d @$LAST_COMMIT_TIMESTAMP +"%Y-%m-%d %H:%M:%S")
-              echo "🗑️  Deleting: $branch (last commit: $LAST_COMMIT_DATE)"
-
-              # Xóa remote branch
-              git push origin --delete $branch 2>/dev/null || echo "   ⚠️  Failed to delete $branch"
-
-              if [ $? -eq 0 ]; then
-                DELETED_COUNT=$((DELETED_COUNT + 1))
-              fi
+              echo "⚠️ Review candidate: $branch (last commit: $LAST_COMMIT_DATE)"
+              CANDIDATE_COUNT=$((CANDIDATE_COUNT + 1))
             else
-              LAST_COMMIT_DATE=$(date -d @$LAST_COMMIT_TIMESTAMP +"%Y-%m-%d %H:%M:%S")
-              echo "✅ Keeping: $branch (last commit: $LAST_COMMIT_DATE)"
-              KEPT_COUNT=$((KEPT_COUNT + 1))
+              echo "✅ Not a cleanup candidate: $branch"
             fi
           done
 
-          echo ""
-          echo "📊 Cleanup Summary:"
-          echo "  🗑️  Deleted: $DELETED_COUNT branches"
-          echo "  ✅ Kept: $KEPT_COUNT branches"
-          echo "  ⏰ Cleanup time: $(date)"
+          echo "📊 Branches requiring manual review: $CANDIDATE_COUNT"
 
       - name: Report status
         run: |
-          echo "✅ Đã hoàn tất dọn dẹp branches"
-          echo "🔄 Next cleanup: Chủ nhật tuần sau"
+          echo "✅ Branch audit completed; no branches were deleted."
 
   # NOTE: Không xóa commits trên main/master vì:
   # 1. Git history là immutable - xóa commits có thể phá vỡ history

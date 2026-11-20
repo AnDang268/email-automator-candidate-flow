@@ -67,17 +67,21 @@ npm install
 
 ### 2. Cài đặt biến môi trường
 
-Tạo file `.env.local` ở thư mục gốc của dự án:
+Tạo file `.env` ở thư mục gốc của dự án (không commit file này):
 
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key
-VITE_GEMINI_API_KEY=your-gemini-key
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=server-only-service-role-key
 
 # Gmail SMTP cho Server Gửi Email
 GMAIL_USERNAME=nhansu@kienthanhtin.com
-GMAIL_APP_PASSWORD=abcd efgh ijkl mnop
+GMAIL_APP_PASSWORD=your-gmail-app-password
 ```
+
+`SUPABASE_SERVICE_ROLE_KEY` and SMTP credentials are server-only. Never prefix them with `VITE_`.
 
 ### 3. Khởi chạy dự án ở Local
 

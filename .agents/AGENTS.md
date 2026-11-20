@@ -1,5 +1,22 @@
 # Workspace Rules - UI Design & Space Optimization Standards
 
+## Skill Routing
+
+Before specialized work, read the matching guide in `.agents/skills/` and follow its scope:
+
+- Use `cyber-security-expert` for authorized source security reviews and remediation; use `website-security-audit` for externally observable website security checks.
+- Use `harness-engineering` for agent-loop, orchestration, context-budget, verification, retry, or harness-readiness work.
+- Use `ktt-transcript-normalizer` and `meeting-note` for transcript cleanup and meeting minutes, respectively.
+- Use `mpp-project-reader` for Microsoft Project files and `vietnamese-spellcheck` for Vietnamese text or Unicode spelling checks.
+
+## Project References
+
+- Architecture and data flow: `docs/ARCHITECTURE.md`
+- Database schema and migrations: `docs/DATABASE.md`
+- Coding conventions and agent guardrails: `docs/DEVELOPMENT.md`
+- Security and RLS: `docs/SECURITY.md`
+- Email workflows: `docs/EMAIL_SYSTEM.md`
+
 Always apply the following layout, space optimization, and design standards when modifying or creating screens in this project:
 
 ## 1. Table Index (STT) Column Standard

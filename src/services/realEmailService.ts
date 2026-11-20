@@ -37,9 +37,8 @@ export class RealEmailService {
       const { data, error } = await supabase.rpc("get_email_config");
 
       if (error || !data || data.length === 0) {
-        console.warn("⚠️ Using fallback email config");
+        console.warn("⚠️ Email configuration could not be loaded");
         this.emailConfig = {
-          smtp_from_email: "nhansu@kienthanhtin.com",
           smtp_from_name: APP_INFO.DEFAULT_FROM_NAME,
         };
       } else {
@@ -49,9 +48,8 @@ export class RealEmailService {
 
       return this.emailConfig;
     } catch (error) {
-      console.error("❌ Error loading email config:", error);
+      console.error("❌ Error loading email config");
       return {
-        smtp_from_email: "nhansu@kienthanhtin.com",
         smtp_from_name: APP_INFO.DEFAULT_FROM_NAME,
       };
     }
@@ -63,13 +61,18 @@ export class RealEmailService {
   static async sendEmail(payload: RealEmailPayload): Promise<RealEmailResult> {
     try {
       const config = await this.getEmailConfig();
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) {
+        return {
+          success: false,
+          message: "Sign in with an HR account to send email.",
+        };
+      }
 
       console.log("📧 Sending real email via API endpoint:", {
-        to: payload.to,
-        subject: payload.subject,
         hasHtml: !!payload.htmlContent,
         hasText: !!payload.textContent,
-        fromConfig: config.smtp_from_email,
       });
 
       // Use configured email backend API (Vercel /api in production, localhost:3001 in dev)
@@ -89,6 +92,7 @@ export class RealEmailService {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionData.session.access_token}`,
         },
         body: JSON.stringify({
           to: payload.to,
@@ -110,7 +114,7 @@ export class RealEmailService {
         };
       }
 
-      console.log("✅ Email sent successfully via Nodemailer API:", data);
+      console.log("✅ Email sent successfully via Nodemailer API");
 
       return {
         success: true,
@@ -118,7 +122,7 @@ export class RealEmailService {
         messageId: data.messageId,
       };
     } catch (error) {
-      console.error("❌ Error in RealEmailService:", error);
+      console.error("❌ Error in RealEmailService");
 
       return {
         success: false,
@@ -185,12 +189,10 @@ export class RealEmailService {
 </html>`;
     }
 
-    console.log("📧 Sending email with full content:", {
-      to: email,
-      subject,
+    console.log("📧 Sending email with generated template:", {
       htmlLength: htmlContent.length,
       textLength: content.length,
-      templateCode,
+      hasTemplate: !!templateCode,
     });
 
     return this.sendEmail({
@@ -200,7 +202,7 @@ export class RealEmailService {
       textContent: content,
       from: {
         name: config.smtp_from_name || APP_INFO.DEFAULT_FROM_NAME,
-        email: config.smtp_from_email || "nhansu@kienthanhtin.com",
+        email: config.smtp_from_email,
       },
     });
   }

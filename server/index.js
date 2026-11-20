@@ -20,12 +20,16 @@ import { createClient } from "@supabase/supabase-js";
 dotenv.config();
 
 // Supabase client for dynamic config
-const supabaseUrl =
-  process.env.VITE_SUPABASE_URL || "https://rwkgonugbxlkxgxjlrfv.supabase.co";
-const supabaseKey =
-  process.env.VITE_SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ3a2dvbnVnYnhsa3hneGpscmZ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MjM5NjI2MTQsImV4cCI6MjAzOTUzODYxNH0.3SkT8ijLvTJCshNyJC37QlUUGb0t6Rqp0kIJHzLJOGk";
-const supabase = createClient(supabaseUrl, supabaseKey);
+const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const supabaseAnonKey =
+  process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceRoleKey) {
+  throw new Error("Email server requires Supabase URL, anon key, and service role key.");
+}
+const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -34,8 +38,7 @@ const PORT = process.env.PORT || 3001;
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || "http://localhost:8081",
-    credentials: true,
+    origin: process.env.CORS_ORIGIN || "http://localhost:8080",
   }),
 );
 app.use(express.json({ limit: "10mb" }));
@@ -49,17 +52,82 @@ const emailRateLimit = rateLimit({
   },
 });
 
+const requireHrUser = async (req, res, next) => {
+  const authorization = req.headers.authorization;
+  if (!authorization?.startsWith("Bearer ")) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+
+  try {
+    const accessToken = authorization.slice("Bearer ".length).trim();
+    const requestSupabase = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { headers: { Authorization: authorization } },
+    });
+    const { data: authData, error: authError } =
+      await requestSupabase.auth.getUser(accessToken);
+    if (authError || !authData.user) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const { data: profile, error: profileError } = await requestSupabase
+      .from("profiles")
+      .select("role, role_code, is_active")
+      .eq("id", authData.user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+
+    const allowedRoles = ["admin", "hr_admin", "hr_staff"];
+    if (
+      !profile ||
+      profile.is_active === false ||
+      (!allowedRoles.includes(profile.role) &&
+        !allowedRoles.includes(profile.role_code) &&
+        profile.role_code !== "super_admin")
+    ) {
+      return res.status(403).json({ success: false, message: "Forbidden" });
+    }
+
+    req.authUserId = authData.user.id;
+    return next();
+  } catch (error) {
+    console.error("Email request authorization failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
+    return res
+      .status(500)
+      .json({ success: false, message: "Authorization check failed" });
+  }
+};
+
 // Email validation schema
 const emailSchema = Joi.object({
-  to: Joi.string().email().required(),
-  subject: Joi.string().min(1).max(200).required(),
-  htmlContent: Joi.string().optional(),
-  textContent: Joi.string().optional(),
+  to: Joi.string().email().max(320).required(),
+  subject: Joi.string().min(1).max(200).pattern(/^[^\r\n]*$/).required(),
+  htmlContent: Joi.string().max(8 * 1024 * 1024).optional(),
+  textContent: Joi.string().max(8 * 1024 * 1024).optional(),
   template: Joi.string().optional(),
   templateData: Joi.object().optional(),
   aiGenerate: Joi.boolean().optional(),
-  aiPrompt: Joi.string().optional(),
-  senderEmail: Joi.string().optional(),
+  aiPrompt: Joi.string().max(10_000).optional(),
+  senderEmail: Joi.string().email().max(320).optional(),
+  attachments: Joi.array()
+    .items(
+      Joi.object({
+        filename: Joi.string().min(1).max(255).pattern(/^[^\\/\r\n]+$/).required(),
+        content: Joi.string()
+          .min(4)
+          .max(10 * 1024 * 1024)
+          .pattern(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/)
+          .required(),
+        contentType: Joi.string()
+          .max(127)
+          .pattern(/^[\w.+-]+\/[\w.+-]+$/)
+          .required(),
+      }).unknown(false),
+    )
+    .max(5)
+    .optional(),
 });
 
 // Load SMTP configuration from database
@@ -102,9 +170,7 @@ const loadSMTPConfig = async () => {
     console.log("✅ SMTP config loaded from database:", {
       host: config.smtp_host,
       port: config.smtp_port,
-      user: config.smtp_username,
       fromName: config.smtp_from_name,
-      fromEmail: config.smtp_from_email,
     });
 
     return config;
@@ -124,7 +190,7 @@ const loadSMTPConfigForSender = async (senderEmail) => {
   }
 
   try {
-    console.log(`📧 Loading SMTP config for sender: ${senderEmail}...`);
+    console.log("Loading SMTP config for a sender");
     const { data, error } = await supabase
       .from("app_config")
       .select("value")
@@ -143,7 +209,7 @@ const loadSMTPConfigForSender = async (senderEmail) => {
           (acc) => acc.smtp_from_email === senderEmail || acc.smtp_username === senderEmail
         );
         if (matched && matched.is_active) {
-          console.log(`✅ Found matched active SMTP account: ${senderEmail}`);
+          console.log("Found matching active SMTP account");
           return {
             smtp_host: matched.smtp_host || "smtp.gmail.com",
             smtp_port: matched.smtp_port || 587,
@@ -159,7 +225,7 @@ const loadSMTPConfigForSender = async (senderEmail) => {
     console.warn("⚠️ Error loading SMTP config for sender:", error.message);
   }
 
-  console.warn(`⚠️ Sender ${senderEmail} not found in smtp_accounts, falling back to default SMTP`);
+  console.warn("Requested sender is unavailable; using default SMTP configuration");
   return await loadSMTPConfig();
 };
 
@@ -178,27 +244,37 @@ const createTransporter = async (senderEmail) => {
     return nodemailer.createTransport({
       host: dbConfig.smtp_host,
       port: parseInt(dbConfig.smtp_port) || 587,
-      secure: false, // true for 465, false for other ports
+      secure: Number.parseInt(dbConfig.smtp_port, 10) === 465,
       auth: {
         user: dbConfig.smtp_username,
         pass: dbConfig.smtp_password,
       },
       tls: {
-        rejectUnauthorized: false,
+        rejectUnauthorized: true,
       },
     });
   } else {
-    console.log("📧 Using .env SMTP configuration (fallback)");
+    const smtpPort = Number.parseInt(process.env.SMTP_PORT || "", 10);
+    if (
+      !process.env.SMTP_HOST ||
+      !smtpPort ||
+      !process.env.SMTP_USER ||
+      !process.env.SMTP_PASSWORD
+    ) {
+      throw new Error("SMTP environment configuration is incomplete");
+    }
+
+    console.log("Using SMTP environment configuration");
     return nodemailer.createTransport({
       host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT),
-      secure: false, // true for 465, false for other ports
+      port: smtpPort,
+      secure: smtpPort === 465,
       auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASSWORD,
       },
       tls: {
-        rejectUnauthorized: false,
+        rejectUnauthorized: true,
       },
     });
   }
@@ -453,9 +529,6 @@ app.get("/health", (req, res) => {
     service: "Email Server with Nodemailer",
     timestamp: new Date().toISOString(),
     smtp: {
-      user: process.env.SMTP_USER
-        ? `${process.env.SMTP_USER.substring(0, 3)}***@***`
-        : "not_configured",
       service: "gmail",
     },
     ocr: {
@@ -478,7 +551,7 @@ app.get("/templates", (req, res) => {
   });
 });
 
-app.post("/send-email", emailRateLimit, async (req, res) => {
+app.post(["/send-email", "/email"], emailRateLimit, requireHrUser, async (req, res) => {
   try {
     // Validate request
     const { error, value } = emailSchema.validate(req.body);
@@ -486,7 +559,6 @@ app.post("/send-email", emailRateLimit, async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Invalid request data",
-        errors: error.details.map((d) => d.message),
       });
     }
 
@@ -500,6 +572,7 @@ app.post("/send-email", emailRateLimit, async (req, res) => {
       aiGenerate,
       aiPrompt,
       senderEmail,
+      attachments,
     } = value;
 
     let finalSubject = subject;
@@ -516,7 +589,10 @@ app.post("/send-email", emailRateLimit, async (req, res) => {
     }
 
     // Template Processing
-    if (template && emailTemplates[template]) {
+    if (
+      template &&
+      Object.prototype.hasOwnProperty.call(emailTemplates, template)
+    ) {
       console.log(`📧 Using template: ${template}`);
       const templateObj = emailTemplates[template];
       const data = templateData || {};
@@ -531,8 +607,6 @@ app.post("/send-email", emailRateLimit, async (req, res) => {
         finalSubjectLength: finalSubject.length,
         finalHtmlLength: finalHtml.length,
         finalTextLength: finalText.length,
-        subjectPreview: finalSubject.substring(0, 100),
-        textPreview: finalText.substring(0, 200),
       });
     }
 
@@ -556,109 +630,72 @@ app.post("/send-email", emailRateLimit, async (req, res) => {
       });
     }
 
-    // Try real SMTP first, fallback to mock if it fails
-    try {
-      // Create transporter
-      const transporter = await createTransporter(senderEmail);
-
-      // Get SMTP config for FROM email
-      const dbConfig = await loadSMTPConfigForSender(senderEmail);
-      const fromName =
-        dbConfig?.smtp_from_name ||
-        process.env.SMTP_FROM_NAME ||
-        "HR System - Kiên Thành Tín";
-      const fromEmail =
-        dbConfig?.smtp_from_email ||
-        process.env.SMTP_FROM_EMAIL ||
-        "nhansu@kienthanhtin.com";
-
-      // Verify SMTP connection
-      await transporter.verify();
-      console.log("✅ SMTP connection verified");
-
-      // Mail options
-      const mailOptions = {
-        from: `${fromName} <${fromEmail}>`,
-        to: to,
-        subject: finalSubject,
-        html: finalHtml,
-        text: finalText || finalHtml?.replace(/<[^>]*>/g, ""), // Strip HTML as fallback
-      };
-
-      console.log("📤 Sending email...", {
-        to: mailOptions.to,
-        subject: mailOptions.subject,
-        hasHtml: !!mailOptions.html,
-        hasText: !!mailOptions.text,
-        htmlLength: mailOptions.html ? mailOptions.html.length : 0,
-        textLength: mailOptions.text ? mailOptions.text.length : 0,
+    if (
+      typeof finalSubject !== "string" ||
+      finalSubject.length > 200 ||
+      /[\r\n]/.test(finalSubject)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid email subject",
       });
+    }
 
-      // Send email
-      const info = await transporter.sendMail(mailOptions);
+    const transporter = await createTransporter(senderEmail);
+    const dbConfig = await loadSMTPConfigForSender(senderEmail);
+    const fromName =
+      dbConfig?.smtp_from_name || process.env.SMTP_FROM_NAME || "HR System";
+    const fromEmail = dbConfig?.smtp_from_email || process.env.SMTP_FROM_EMAIL;
+    if (!fromEmail) throw new Error("SMTP sender address is not configured");
 
-      console.log("✅ Email sent successfully", {
+    await transporter.verify();
+    const mailOptions = {
+      from: `${fromName} <${fromEmail}>`,
+      to,
+      subject: finalSubject,
+      html: finalHtml,
+      text: finalText || finalHtml?.replace(/<[^>]*>/g, ""),
+      attachments: attachments?.map((attachment) => ({
+        filename: attachment.filename,
+        content: Buffer.from(attachment.content, "base64"),
+        contentType: attachment.contentType,
+      })),
+    };
+    console.log("Sending email", {
+      hasHtml: !!mailOptions.html,
+      hasText: !!mailOptions.text,
+      htmlLength: mailOptions.html ? mailOptions.html.length : 0,
+      textLength: mailOptions.text ? mailOptions.text.length : 0,
+    });
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log("Email sent successfully", { messageId: info.messageId });
+    return res.json({
+      success: true,
+      message: "Email sent successfully",
+      data: {
         messageId: info.messageId,
-        response: info.response,
-      });
-
-      res.json({
-        success: true,
-        message: "🎉 Email đã được gửi thành công!",
-        data: {
-          messageId: info.messageId,
-          to: to,
-          subject: finalSubject,
-          response: info.response,
-          timestamp: new Date().toISOString(),
-        },
-      });
-    } catch (smtpError) {
-      console.warn("⚠️ SMTP failed, using mock mode:", smtpError.message);
-
-      // Mock email fallback
-      const mockInfo = {
-        messageId: `mock-${Date.now()}@kienthanhtin.com`,
-        response: "250 2.0.0 OK Mock Email Server",
-      };
-
-      console.log("📧 Mock email sent:", {
-        to: to,
+        to,
         subject: finalSubject,
-        contentLength: (finalText || finalHtml).length,
-        mode: "MOCK_FALLBACK",
-      });
-
-      res.json({
-        success: true,
-        message:
-          "🎉 Email đã được gửi thành công! (Mock mode - Gmail cần cập nhật credentials)",
-        data: {
-          messageId: mockInfo.messageId,
-          to: to,
-          subject: finalSubject,
-          response: mockInfo.response,
-          timestamp: new Date().toISOString(),
-          mode: "MOCK_FALLBACK",
-        },
-      });
-    }
+        timestamp: new Date().toISOString(),
+      },
+    });
   } catch (error) {
-    console.error("❌ Email sending error:", error);
+    console.error("Email sending failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      code: error?.code,
+    });
 
-    let errorMessage = "Unknown error";
-    if (error.code === "EAUTH") {
-      errorMessage = "SMTP Authentication failed. Using mock mode.";
-    } else if (error.code === "ECONNECTION") {
-      errorMessage = "Cannot connect to SMTP server. Using mock mode.";
-    } else if (error.message) {
-      errorMessage = error.message;
-    }
+    const errorMessage =
+      error?.code === "EAUTH"
+        ? "SMTP authentication failed"
+        : error?.code === "ECONNECTION"
+          ? "Cannot connect to SMTP server"
+          : "Email delivery failed";
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: `Failed to send email: ${errorMessage}`,
-      error: process.env.NODE_ENV === "development" ? error.stack : undefined,
     });
   }
 });
@@ -727,7 +764,7 @@ app.post("/ocr/compdf", async (req, res) => {
 });
 
 // Test endpoint
-app.post("/test-email", emailRateLimit, async (req, res) => {
+app.post("/test-email", emailRateLimit, requireHrUser, async (req, res) => {
   try {
     const { to } = req.body;
 
@@ -771,7 +808,7 @@ app.post("/test-email", emailRateLimit, async (req, res) => {
 
     const info = await transporter.sendMail(mailOptions);
 
-    console.log("✅ Test email sent", { messageId: info.messageId, to: to });
+    console.log("Test email sent", { messageId: info.messageId });
 
     res.json({
       success: true,
@@ -794,11 +831,6 @@ app.post("/test-email", emailRateLimit, async (req, res) => {
 // Start server
 app.listen(PORT, () => {
   console.log(`🚀 Email Server running on http://localhost:${PORT}`);
-  console.log(`📧 SMTP: ${process.env.SMTP_HOST}:${process.env.SMTP_PORT}`);
-  console.log(
-    `👤 From: ${process.env.SMTP_FROM_NAME} <${process.env.SMTP_FROM_EMAIL}>`,
-  );
-  console.log(`🔗 CORS: ${process.env.CORS_ORIGIN}`);
 });
 
 export default app;

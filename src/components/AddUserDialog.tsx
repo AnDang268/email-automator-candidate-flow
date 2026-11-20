@@ -90,64 +90,30 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
         return;
       }
 
-      // Use secure Edge Function to create user
-      try {
-        const { data, error } = await supabase.functions.invoke(
-          "admin-create-user",
-          {
-            body: {
-              email: formData.email,
-              password: formData.password,
-              fullName: formData.full_name,
-              role: formData.role,
-              // No employeeId or employeeCode for manual creation
-            },
+      const { data, error } = await supabase.functions.invoke(
+        "admin-create-user",
+        {
+          body: {
+            email: formData.email,
+            password: formData.password,
+            fullName: formData.full_name,
+            role: formData.role,
           },
-        );
+        },
+      );
 
-        if (error) throw error;
-        if (data && !data.success)
-          throw new Error(data.message || "Unknown error");
-
-        toast.success("Tạo người dùng thành công");
-        setFormData({ email: "", full_name: "", role: "user", password: "" });
-        setOpen(false);
-
-        // Small delay to ensure database sync before refreshing
-        setTimeout(() => {
-          onUserAdded();
-        }, 500);
-      } catch (adminError) {
-        console.warn(
-          "Admin API not available, creating invite instead:",
-          adminError,
-        );
-
-        // Fallback: Send invitation email instead
-        const { error } = await supabase.auth.signInWithOtp({
-          email: formData.email,
-          options: {
-            shouldCreateUser: true,
-            data: {
-              full_name: formData.full_name,
-              role: formData.role,
-              role_code: "user",
-            },
-          },
-        });
-
-        if (error) {
-          throw error;
-        }
-
-        toast.success(
-          `Đã gửi email mời tham gia đến ${formData.email}. Họ sẽ cần kiểm tra email để thiết lập tài khoản.`,
-        );
-        setFormData({ email: "", full_name: "", role: "user", password: "" });
-        setOpen(false);
-
-        // Don't call onUserAdded since user isn't created yet
+      if (error) throw error;
+      if (data && !data.success) {
+        throw new Error(data.message || "Unknown error");
       }
+
+      toast.success("Tạo người dùng thành công");
+      setFormData({ email: "", full_name: "", role: "user", password: "" });
+      setOpen(false);
+
+      setTimeout(() => {
+        onUserAdded();
+      }, 500);
     } catch (error: unknown) {
       console.error("User creation error:", error);
       const errorMessage =

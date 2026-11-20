@@ -5,6 +5,7 @@
  * Hỗ trợ HTML/plaintext, AI content generation, templates
  */
 import type { EmailConfig } from "@/types/emailConfig";
+import { supabase } from "@/integrations/supabase/client";
 import { logger } from "@/utils/logger";
 
 export interface RealEmailPayload {
@@ -42,9 +43,16 @@ export class RealSMTPService {
     config?: EmailConfig,
   ): Promise<RealEmailResult> {
     try {
-      logger.info("Sending real email via Nodemailer API...", {
-        to: payload.to,
-      });
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) {
+        return {
+          success: false,
+          message: "Sign in with an HR account to send email.",
+        };
+      }
+
+      logger.info("Sending real email via Nodemailer API");
 
       // Use configured email backend API (Vercel /api in production, localhost:3001 in dev)
       let backendUrl =
@@ -63,6 +71,7 @@ export class RealSMTPService {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionData.session.access_token}`,
         },
         body: JSON.stringify({
           to: payload.to,
@@ -82,7 +91,7 @@ export class RealSMTPService {
           if (data.success) {
             return {
               success: true,
-              message: `✅ Email sent successfully to ${payload.to}!`,
+              message: "Email sent successfully.",
               messageId: data.messageId,
             };
           } else {

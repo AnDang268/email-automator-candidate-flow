@@ -54,19 +54,22 @@ Hệ thống yêu cầu các thành phần môi trường cài đặt sẵn:
 
 ## Environment Configuration
 
-Tạo file `.env.local` tại thư mục gốc của dự án. File này chứa toàn bộ cấu hình cho cả Frontend, Express Email Server và Express AI Proxy:
+Tạo file `.env` tại thư mục gốc của dự án. File này chứa cấu hình local; không commit file này:
 
 ```env
 # 1. Cấu hình Supabase kết nối Database & Storage
-VITE_SUPABASE_URL=https://gfsokdunlgahmjdarwaf.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=server-only-service-role-key
 
-# 2. Cấu hình Google Gemini API để phân tích CV
-VITE_GEMINI_API_KEY=AIzaSy...
+# 2. Cấu hình Google Gemini API cho server-side proxy
+GEMINI_API_KEY=server-only-gemini-api-key
 
 # 3. Cấu hình Gmail SMTP Server gửi mail Nodemailer (Express Server 3001)
 GMAIL_USERNAME=nhansu@kienthanhtin.com
-GMAIL_APP_PASSWORD=abcd efgh ijkl mnop
+GMAIL_APP_PASSWORD=your-gmail-app-password
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 
@@ -74,6 +77,8 @@ SMTP_PORT=587
 VITE_EMAIL_API_URL=http://localhost:3001
 VITE_AI_PROXY_URL=http://localhost:3002
 ```
+
+`SUPABASE_SERVICE_ROLE_KEY`, SMTP passwords, and AI provider keys must remain server-only; never use a `VITE_` prefix for secrets.
 
 ---
 

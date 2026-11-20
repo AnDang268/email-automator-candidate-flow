@@ -9,7 +9,7 @@ import multer from "multer";
 import { createRequire } from "module";
 import { createClient } from "@supabase/supabase-js";
 import fs from "fs";
-import path from "path";
+import os from "os";
 import dotenv from "dotenv";
 
 // Load environment variables
@@ -22,23 +22,65 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 // Supabase setup
-const supabaseUrl =
-  process.env.VITE_SUPABASE_URL || "https://gfsokdunlgahmjdarwaf.supabase.co";
-const supabaseKey =
-  process.env.VITE_SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTIxMzQ4NzIsImV4cCI6MjA2NzcxMDg3Mn0.5mPYAST4lkTVFhGkND6qb69VCw2Tw0hnXfssK6RtYbw";
-
-console.log("Supabase URL:", supabaseUrl);
-console.log("Supabase Key:", supabaseKey ? "Loaded" : "Missing");
-const supabase = createClient(supabaseUrl, supabaseKey);
-
+const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error("CV parser requires Supabase URL and anon key environment variables.");
+}
 // Middleware
-app.use(cors());
-app.use(express.json());
+app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:8080" }));
+app.use(express.json({ limit: "1mb" }));
+
+const requireHrUser = async (req, res, next) => {
+  const authorization = req.headers.authorization;
+  if (!authorization?.startsWith("Bearer ")) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+
+  try {
+    const requestSupabase = createClient(supabaseUrl, supabaseKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { headers: { Authorization: authorization } },
+    });
+    const accessToken = authorization.slice("Bearer ".length).trim();
+    const { data: authData, error: authError } =
+      await requestSupabase.auth.getUser(accessToken);
+    if (authError || !authData.user) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const { data: profile, error: profileError } = await requestSupabase
+      .from("profiles")
+      .select("role, role_code, is_active")
+      .eq("id", authData.user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+
+    const allowedRoles = ["admin", "super_admin", "hr_admin", "hr_staff"];
+    if (
+      !profile ||
+      profile.is_active === false ||
+      (!allowedRoles.includes(profile.role) &&
+        !allowedRoles.includes(profile.role_code))
+    ) {
+      return res.status(403).json({ success: false, message: "Forbidden" });
+    }
+
+    req.supabase = requestSupabase;
+    return next();
+  } catch (error) {
+    console.error("CV parser authorization failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
+    return res
+      .status(500)
+      .json({ success: false, message: "Authorization check failed" });
+  }
+};
 
 // Configure multer for file uploads
 const upload = multer({
-  dest: "uploads/",
+  dest: os.tmpdir(),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
   fileFilter: (req, file, cb) => {
     if (file.mimetype === "application/pdf") {
@@ -54,6 +96,9 @@ const upload = multer({
  */
 async function parseCV(filePath) {
   const buffer = fs.readFileSync(filePath);
+  if (!buffer.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
+    throw new Error("Uploaded file is not a valid PDF");
+  }
   const data = await pdfParse(buffer);
   // data.text chứa toàn bộ nội dung CV, cần parse các trường bên dưới
   return data.text;
@@ -128,10 +173,10 @@ function extractFields(text) {
 /**
  * 3. Insert vào Supabase
  */
-async function insertToSupabase(data) {
+async function insertToSupabase(data, client) {
   try {
     // Insert candidate
-    const { data: candidate, error: candidateError } = await supabase
+    const { data: candidate, error: candidateError } = await client
       .from("candidates")
       .insert([
         {
@@ -149,7 +194,7 @@ async function insertToSupabase(data) {
     if (candidateError) throw candidateError;
 
     // Insert candidate profile
-    const { error: profileError } = await supabase
+    const { error: profileError } = await client
       .from("candidate_profiles")
       .insert([
         {
@@ -161,7 +206,7 @@ async function insertToSupabase(data) {
         },
       ]);
 
-    if (profileError) console.warn("Profile insertion failed:", profileError);
+    if (profileError) console.warn("Candidate profile insertion failed");
 
     return candidate;
   } catch (error) {
@@ -173,10 +218,8 @@ async function insertToSupabase(data) {
 /**
  * 4. Luồng API End-to-End
  */
-app.post("/api/upload-cv", upload.single("cv"), async (req, res) => {
+app.post("/api/upload-cv", requireHrUser, upload.single("cv"), async (req, res) => {
   try {
-    console.log("📄 Processing PDF upload...");
-
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -185,44 +228,41 @@ app.post("/api/upload-cv", upload.single("cv"), async (req, res) => {
     }
 
     const file = req.file;
-    console.log(`📄 Processing file: ${file.originalname}`);
-
     // Step 1: Parse PDF using pdf-parse
     const text = await parseCV(file.path);
-    console.log(`📄 Extracted ${text.length} characters`);
 
     // Step 2: Extract fields using regex
     const info = extractFields(text);
-    console.log("📋 Extracted info:", info);
 
     // Step 3: Insert to Supabase
-    const candidate = await insertToSupabase(info);
-    console.log("✅ Candidate created:", candidate.id);
+    const candidate = await insertToSupabase(info, req.supabase);
 
     // Clean up uploaded file
     fs.unlinkSync(file.path);
 
-    res.json({
+    return res.json({
       success: true,
       info,
       candidateId: candidate.id,
       extractedText: text.substring(0, 500) + "...", // Preview
     });
   } catch (error) {
-    console.error("❌ CV processing failed:", error);
+    console.error("CV processing failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
 
     // Clean up file on error
     if (req.file) {
       try {
         fs.unlinkSync(req.file.path);
-      } catch (cleanupError) {
-        console.warn("Failed to cleanup file:", cleanupError);
+      } catch {
+        console.warn("Failed to clean up uploaded CV file");
       }
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      error: error.message,
+      error: "CV processing failed",
     });
   }
 });
@@ -230,17 +270,16 @@ app.post("/api/upload-cv", upload.single("cv"), async (req, res) => {
 /**
  * 5. Expand: OCR support for scanned PDFs
  */
-app.post("/api/upload-cv-ocr", upload.single("cv"), async (req, res) => {
+app.post("/api/upload-cv-ocr", requireHrUser, upload.single("cv"), async (req, res) => {
   try {
-    console.log("📄 Processing PDF with OCR fallback...");
-
     const file = req.file;
+    if (!file) {
+      return res.status(400).json({ success: false, error: "No PDF file uploaded" });
+    }
     let text = await parseCV(file.path);
 
     // Check if extracted text is too short (likely scanned PDF)
     if (text.length < 100) {
-      console.log("🔍 PDF appears to be scanned, attempting OCR...");
-
       // Here you would integrate Google Vision API or similar
       // For demo purposes, we'll just indicate OCR is needed
       text =
@@ -248,26 +287,32 @@ app.post("/api/upload-cv-ocr", upload.single("cv"), async (req, res) => {
     }
 
     const info = extractFields(text);
-    const candidate = await insertToSupabase(info);
+    const candidate = await insertToSupabase(info, req.supabase);
 
     fs.unlinkSync(file.path);
 
-    res.json({
+    return res.json({
       success: true,
       info,
       candidateId: candidate.id,
       requiresOCR: text.includes("OCR_NEEDED"),
     });
   } catch (error) {
-    console.error("❌ CV processing with OCR failed:", error);
+    console.error("CV processing with OCR failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
 
     if (req.file) {
-      fs.unlinkSync(req.file.path);
+      try {
+        fs.unlinkSync(req.file.path);
+      } catch {
+        console.warn("Failed to clean up uploaded CV file");
+      }
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      error: error.message,
+      error: "CV processing failed",
     });
   }
 });
@@ -294,14 +339,12 @@ app.use((error, req, res, next) => {
 
   res.status(500).json({
     success: false,
-    error: error.message,
+    error: "CV upload failed",
   });
 });
 
 app.listen(PORT, () => {
   console.log(`🚀 PDF CV Parser API server running on port ${PORT}`);
-  console.log(`📋 Compliance: Using pdf-parse library as specified`);
-  console.log(`🔗 Upload endpoint: http://localhost:${PORT}/api/upload-cv`);
 });
 
 export default app;

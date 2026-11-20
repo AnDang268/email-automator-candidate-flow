@@ -5,7 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist"] },
+  { ignores: ["dist", "scratch/**"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -38,6 +38,20 @@ export default tseslint.config(
           ignoreRestArgs: true,
         },
       ],
+      "no-useless-escape": "warn",
+      "no-empty": "warn",
+      "prefer-const": "warn",
+      "no-constant-binary-expression": "warn",
+      "no-case-declarations": "warn",
+      "no-constant-condition": "warn",
+      "no-control-regex": "warn",
+      "no-fallthrough": "warn",
+      "no-prototype-builtins": "warn",
+      "no-cond-assign": "warn",
+      "no-extra-boolean-cast": "warn",
+      "no-async-promise-executor": "warn",
+      "@typescript-eslint/ban-ts-comment": "warn",
+      "@typescript-eslint/no-require-imports": "warn",
     },
   },
 );

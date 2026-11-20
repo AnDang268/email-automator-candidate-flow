@@ -3,14 +3,18 @@ import { createClient } from "@supabase/supabase-js";
 
 // Initialize Supabase client for app_config (restored per project requirements)
 const supabaseUrl =
-  process.env.VITE_SUPABASE_URL ||
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://gfsokdunlgahmjdarwaf.supabase.co";
-const supabaseKey =
-  process.env.VITE_SUPABASE_ANON_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTIxMzQ4NzIsImV4cCI6MjA2NzcxMDg3Mn0.5mPYAST4lkTVFhGkND6qb69VCw2Tw0hnXfssK6RtYbw";
-const supabase = createClient(supabaseUrl, supabaseKey);
+  process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const supabaseAnonKey =
+  process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceRoleKey) {
+  throw new Error("Email API requires Supabase URL, anon key, and service role key.");
+}
+
+const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
 
 /**
  * Get email configuration for a specific sender from app_config (smtp_accounts)
@@ -21,7 +25,7 @@ async function getEmailConfigForSender(senderEmail) {
   }
 
   try {
-    console.log(`🔍 Fetching email config for sender: ${senderEmail}`);
+    console.log("Fetching email config for a sender");
     const { data, error } = await supabase
       .from("app_config")
       .select("value")
@@ -40,7 +44,7 @@ async function getEmailConfigForSender(senderEmail) {
           (acc) => acc.smtp_from_email === senderEmail || acc.smtp_username === senderEmail
         );
         if (matchedAccount && matchedAccount.is_active) {
-          console.log(`✅ Found matched active SMTP account: ${senderEmail}`);
+          console.log("Found matching active SMTP account");
           return {
             smtp_host: matchedAccount.smtp_host || "smtp.gmail.com",
             smtp_port: parseInt(matchedAccount.smtp_port) || 587,
@@ -58,7 +62,7 @@ async function getEmailConfigForSender(senderEmail) {
     console.error("💥 Error in getEmailConfigForSender:", error);
   }
 
-  console.warn(`⚠️ Sender ${senderEmail} not found or inactive in smtp_accounts, falling back to default SMTP`);
+  console.warn("Requested sender is unavailable; falling back to default SMTP");
   return await getEmailConfig();
 }
 
@@ -120,180 +124,25 @@ async function getEmailConfig() {
     smtp_secure: process.env.SMTP_SECURE === "true",
     smtp_username:
       process.env.SMTP_USER ||
-      process.env.GMAIL_USERNAME ||
-      "nhansu@kienthanhtin.com",
+      process.env.GMAIL_USERNAME,
     smtp_password:
-      process.env.SMTP_PASSWORD ||
-      process.env.GMAIL_APP_PASSWORD ||
-      "zkhc fsfr hpwi osrg",
+      process.env.SMTP_PASSWORD || process.env.GMAIL_APP_PASSWORD,
     smtp_from_email:
       process.env.SMTP_FROM_EMAIL ||
       process.env.SMTP_USER ||
-      "nhansu@kienthanhtin.com",
+      process.env.GMAIL_USERNAME,
     smtp_from_name: process.env.SMTP_FROM_NAME || "HR System - Kiên Thành Tín",
     config_name: "Environment Variables (Fallback)",
   };
 
+  if (!envConfig.smtp_username || !envConfig.smtp_password) {
+    throw new Error(
+      "SMTP configuration is missing. Configure email credentials in app_config or server environment variables.",
+    );
+  }
+
   return envConfig;
 
-  // OLD CODE (causing RLS issues):
-  try {
-    console.log("🔍 Fetching email config from database...");
-
-    // Get email configuration from app_config table
-    const { data, error } = null; // Disabled to avoid RLS
-
-    if (error) {
-      console.error("❌ Database error:", error);
-      throw error;
-    }
-
-    if (!data || data.length === 0) {
-      console.warn("⚠️ No email config found in app_config table");
-
-      // Debug environment variables
-      console.log("🔍 Debugging environment variables:");
-      console.log("SMTP_HOST:", process.env.SMTP_HOST);
-      console.log("SMTP_PORT:", process.env.SMTP_PORT);
-      console.log("SMTP_USERNAME:", process.env.SMTP_USERNAME);
-      console.log("GMAIL_USERNAME:", process.env.GMAIL_USERNAME);
-      console.log(
-        "GMAIL_APP_PASSWORD:",
-        process.env.GMAIL_APP_PASSWORD ? "***SET***" : "MISSING",
-      );
-
-      // Try to get from environment variables first
-      const envConfig = {
-        smtp_host: process.env.SMTP_HOST || "smtp.gmail.com",
-        smtp_port: parseInt(process.env.SMTP_PORT || "587"),
-        smtp_secure: process.env.SMTP_SECURE === "true",
-        smtp_username:
-          process.env.SMTP_USERNAME ||
-          process.env.GMAIL_USERNAME ||
-          "it@kienthanhtin.com",
-        smtp_password:
-          process.env.SMTP_PASSWORD ||
-          process.env.GMAIL_APP_PASSWORD ||
-          "dywf pumi yofk tpbv",
-        smtp_from_email:
-          process.env.SMTP_FROM_EMAIL ||
-          process.env.GMAIL_USERNAME ||
-          "it@kienthanhtin.com",
-        smtp_from_name:
-          process.env.SMTP_FROM_NAME || "HR Team - Kien Thanh Tin",
-        config_name: "Environment Variables",
-      };
-
-      console.log("🔧 Using env config:", {
-        smtp_host: envConfig.smtp_host,
-        smtp_port: envConfig.smtp_port,
-        smtp_username: envConfig.smtp_username,
-        smtp_from_email: envConfig.smtp_from_email,
-        smtp_password: envConfig.smtp_password ? "***SET***" : "MISSING",
-      });
-
-      // Fallback to hardcoded Gmail credentials as last resort
-      if (!envConfig.smtp_username || !envConfig.smtp_password) {
-        console.warn(
-          "⚠️ Environment variables not found, using hardcoded fallback",
-        );
-        envConfig.smtp_username = "it@kienthanhtin.com";
-        envConfig.smtp_password = "dywf pumi yofk tpbv";
-        envConfig.smtp_from_email = "it@kienthanhtin.com";
-        envConfig.config_name = "Hardcoded Fallback";
-      }
-
-      console.log("✅ Using SMTP config from environment variables");
-      return envConfig;
-    }
-
-    // Convert app_config array to object
-    const configObj = {};
-    data.forEach((item) => {
-      configObj[item.key] = item.value;
-    });
-
-    console.log("✅ Email config loaded from app_config");
-
-    // Validate required fields from database
-    if (!configObj.smtp_username || !configObj.smtp_password) {
-      console.warn(
-        "⚠️ Incomplete SMTP config in database, falling back to environment variables",
-      );
-
-      const envConfig = {
-        smtp_host:
-          process.env.SMTP_HOST || configObj.smtp_host || "smtp.gmail.com",
-        smtp_port: parseInt(
-          process.env.SMTP_PORT || configObj.smtp_port || "587",
-        ),
-        smtp_secure:
-          (process.env.SMTP_SECURE || configObj.smtp_secure) === "true",
-        smtp_username:
-          process.env.SMTP_USERNAME ||
-          process.env.GMAIL_USERNAME ||
-          configObj.smtp_username,
-        smtp_password:
-          process.env.SMTP_PASSWORD ||
-          process.env.GMAIL_APP_PASSWORD ||
-          configObj.smtp_password,
-        smtp_from_email:
-          process.env.SMTP_FROM_EMAIL ||
-          process.env.GMAIL_USERNAME ||
-          configObj.smtp_from_email,
-        smtp_from_name:
-          process.env.SMTP_FROM_NAME || configObj.smtp_from_name || "HR System",
-        config_name: "Mixed (Database + Environment)",
-      };
-
-      if (!envConfig.smtp_username || !envConfig.smtp_password) {
-        throw new Error(
-          "SMTP configuration incomplete. Please set up email configuration in app_config table or environment variables.",
-        );
-      }
-
-      return envConfig;
-    }
-
-    console.log("✅ Using complete SMTP config from database");
-    return {
-      smtp_host: configObj.smtp_host || "smtp.gmail.com",
-      smtp_port: parseInt(configObj.smtp_port) || 587,
-      smtp_secure: configObj.smtp_secure === "true",
-      smtp_username: configObj.smtp_username,
-      smtp_password: configObj.smtp_password,
-      smtp_from_email: configObj.smtp_from_email,
-      smtp_from_name: configObj.smtp_from_name || "HR System",
-      config_name: "Database Config (app_config)",
-    };
-  } catch (error) {
-    console.error("💥 Error fetching email config:", error);
-
-    // Try environment variables as ultimate fallback
-    console.log("🔄 Trying environment variables as ultimate fallback");
-    const envConfig = {
-      smtp_host: process.env.SMTP_HOST || "smtp.gmail.com",
-      smtp_port: parseInt(process.env.SMTP_PORT || "587"),
-      smtp_secure: process.env.SMTP_SECURE === "true",
-      smtp_username: process.env.SMTP_USERNAME || process.env.GMAIL_USERNAME,
-      smtp_password:
-        process.env.SMTP_PASSWORD || process.env.GMAIL_APP_PASSWORD,
-      smtp_from_email:
-        process.env.SMTP_FROM_EMAIL || process.env.GMAIL_USERNAME,
-      smtp_from_name: process.env.SMTP_FROM_NAME || "HR System",
-      config_name: "Environment Variables (Error Fallback)",
-    };
-
-    if (!envConfig.smtp_username || !envConfig.smtp_password) {
-      console.error("❌ No SMTP configuration available anywhere");
-      throw new Error(
-        "SMTP configuration not found. Please configure email settings in app_config table or set environment variables (GMAIL_USERNAME, GMAIL_APP_PASSWORD).",
-      );
-    }
-
-    console.log("✅ Using environment variables as fallback");
-    return envConfig;
-  }
 }
 
 /**
@@ -331,10 +180,8 @@ async function getEmailTemplate(templateCode) {
       data.body_template_text || data.textContent || data.body_template || "";
     const content = htmlContent || textContent;
 
-    console.log(`📝 Template subject: ${subject}`);
     console.log(`📝 HTML content length: ${htmlContent.length} chars`);
     console.log(`📝 Text content length: ${textContent.length} chars`);
-    console.log(`📝 Content preview: ${content.substring(0, 200)}...`);
 
     return {
       subject: subject,
@@ -361,14 +208,13 @@ const renderTemplate = (template, data) => {
 
   for (const [key, value] of Object.entries(data)) {
     const regex = new RegExp(`\\{\\{${key}\\}\\}`, "g");
-    const beforeReplace = result;
     result = result.replace(
       regex,
       value !== undefined && value !== null ? value : "",
     );
 
-    if (beforeReplace !== result) {
-      console.log(`✅ Replaced {{${key}}} with: "${value}"`);
+    if (result.includes(`{{${key}}}`)) {
+      console.warn(`Unresolved template variable: ${key}`);
     }
   }
 
@@ -581,7 +427,6 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-  res.setHeader("Access-Control-Allow-Credentials", "true");
 
   if (req.method === "OPTIONS") {
     return res.status(200).end();
@@ -595,7 +440,40 @@ export default async function handler(req, res) {
 
   try {
     console.log("📧 Processing email request...");
-    console.log("Request body:", JSON.stringify(req.body, null, 2));
+
+    const authorization = req.headers.authorization;
+    if (!authorization?.startsWith("Bearer ")) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const accessToken = authorization.slice("Bearer ".length).trim();
+    const requestSupabase = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { headers: { Authorization: authorization } },
+    });
+    const { data: authData, error: authError } =
+      await requestSupabase.auth.getUser(accessToken);
+    if (authError || !authData.user) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const { data: profile, error: profileError } = await requestSupabase
+      .from("profiles")
+      .select("role, role_code, is_active")
+      .eq("id", authData.user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+
+    const allowedRoles = ["admin", "hr_admin", "hr_staff"];
+    if (
+      !profile ||
+      profile.is_active === false ||
+      (!allowedRoles.includes(profile.role) &&
+        !allowedRoles.includes(profile.role_code) &&
+        profile.role_code !== "super_admin")
+    ) {
+      return res.status(403).json({ success: false, message: "Forbidden" });
+    }
 
     const {
       to,
@@ -608,12 +486,47 @@ export default async function handler(req, res) {
       attachments,
     } = req.body;
 
-    // Validation
-    if (!to) {
-      console.error("❌ No recipient email provided");
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (
+      typeof to !== "string" ||
+      to.length > 320 ||
+      !emailRegex.test(to) ||
+      typeof subject !== "string" ||
+      subject.length > 200 ||
+      /[\r\n]/.test(subject) ||
+      (htmlContent !== undefined &&
+        (typeof htmlContent !== "string" || htmlContent.length > 8 * 1024 * 1024)) ||
+      (textContent !== undefined &&
+        (typeof textContent !== "string" || textContent.length > 8 * 1024 * 1024))
+    ) {
       return res
         .status(400)
-        .json({ success: false, message: "Email recipient required" });
+        .json({ success: false, message: "Invalid email request" });
+    }
+
+    if (
+      attachments !== undefined &&
+      (!Array.isArray(attachments) ||
+        attachments.length > 5 ||
+        attachments.some(
+          (attachment) =>
+            !attachment ||
+            typeof attachment.filename !== "string" ||
+            attachment.filename.length < 1 ||
+            attachment.filename.length > 255 ||
+            /[\\/\r\n]/.test(attachment.filename) ||
+            typeof attachment.content !== "string" ||
+            attachment.content.length < 4 ||
+            attachment.content.length > 10 * 1024 * 1024 ||
+            !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)$/.test(
+              attachment.content,
+            ) ||
+            typeof attachment.contentType !== "string" ||
+            attachment.contentType.length > 127 ||
+            !/^[\w.+-]+\/[\w.+-]+$/.test(attachment.contentType)
+        ))
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid attachments" });
     }
 
     // Process template if provided
@@ -720,18 +633,9 @@ export default async function handler(req, res) {
         );
 
         console.log("📧 Template processing result:", {
-          templateCode: template,
-          inputData: data,
-          defaultDataKeys: Object.keys(defaultData),
-          startDateValue: defaultData.startDate,
-          originalContentLength: templateObj.content
-            ? templateObj.content.length
-            : 0,
           finalSubjectLength: finalSubject.length,
           finalHtmlLength: finalHtml.length,
           finalTextLength: finalText.length,
-          subjectPreview: finalSubject.substring(0, 100),
-          contentPreview: finalHtml.substring(0, 300) + "...",
         });
       } else {
         console.log(
@@ -810,13 +714,12 @@ Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.ki
       }
     }
 
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(to)) {
-      console.error("❌ Invalid email format:", to);
-      return res
-        .status(400)
-        .json({ success: false, message: "Invalid email format" });
+    if (
+      typeof finalSubject !== "string" ||
+      finalSubject.length > 200 ||
+      /[\r\n]/.test(finalSubject)
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid email subject" });
     }
 
     console.log("✅ Email validation passed");
@@ -836,7 +739,7 @@ Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.ki
         pass: emailConfig.smtp_password,
       },
       tls: {
-        rejectUnauthorized: false,
+        rejectUnauthorized: true,
       },
     });
 
@@ -847,12 +750,8 @@ Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.ki
 
     // Log final email content before sending
     console.log("📤 Final email content before sending:", {
-      to: to,
-      subject: finalSubject,
       textLength: finalText ? finalText.length : 0,
       htmlLength: finalHtml ? finalHtml.length : 0,
-      textPreview: finalText ? finalText.substring(0, 200) + "..." : "EMPTY",
-      htmlPreview: finalHtml ? finalHtml.substring(0, 200) + "..." : "EMPTY",
     });
 
     // Prepare email options with database config
@@ -876,11 +775,14 @@ Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.ki
           </p>
         </div>
       `,
-      attachments: attachments || undefined,
+      attachments: attachments?.map((attachment) => ({
+        filename: attachment.filename,
+        content: Buffer.from(attachment.content, "base64"),
+        contentType: attachment.contentType,
+      })),
     };
 
-    console.log("📤 Sending email to:", to);
-    console.log("📝 Subject:", subject);
+    console.log("Sending email");
 
     // Send email
     const info = await transporter.sendMail(mailOptions);
@@ -891,66 +793,29 @@ Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.ki
 
     return res.status(200).json({
       success: true,
-      message: `Email sent successfully to ${to}`,
+      message: "Email sent successfully",
       messageId: info.messageId,
       timestamp: new Date().toISOString(),
-      config: {
-        name: emailConfig.config_name,
-        host: emailConfig.smtp_host,
-        from: emailConfig.smtp_from_email,
-      },
     });
   } catch (error) {
-    console.error("❌ Email sending failed:", error);
-    console.error("Error details:", {
-      name: error.name,
-      message: error.message,
-      code: error.code,
-      command: error.command,
+    const errorCode = error?.code;
+    console.error("Email sending failed", {
+      code: errorCode,
+      name: error?.name,
     });
 
-    // If SMTP authentication fails, use mock mode as fallback
-    if (error.code === "EAUTH") {
-      console.warn("⚠️ SMTP authentication failed, using mock mode fallback");
-
-      // Return mock success response
-      const mockMessageId = `mock-${Date.now()}@kienthanhtin.com`;
-
-      console.log("📧 Mock email sent:", {
-        to: req.body.to,
-        subject: req.body.subject,
-        mode: "MOCK_FALLBACK",
-      });
-
-      return res.status(200).json({
-        success: true,
-        message: `Email sent successfully to ${req.body.to} (Mock mode - Gmail credentials need update)`,
-        messageId: mockMessageId,
-        timestamp: new Date().toISOString(),
-        mode: "MOCK_FALLBACK",
-        config: {
-          name: "Mock Email Server (Fallback)",
-          host: "mock.kienthanhtin.com",
-          from: "nhansu@kienthanhtin.com",
-        },
-      });
-    }
-
-    // Enhanced error messages for other errors
-    let errorMessage = error.message;
-    if (error.code === "ENOTFOUND") {
-      errorMessage = "SMTP server not found. Please check network connection.";
-    } else if (error.code === "ECONNECTION") {
-      errorMessage = "Failed to connect to SMTP server.";
-    }
+    const errorMessage =
+      errorCode === "EAUTH"
+        ? "Email provider authentication failed."
+        : errorCode === "ENOTFOUND"
+          ? "SMTP server not found."
+          : errorCode === "ECONNECTION"
+            ? "Failed to connect to SMTP server."
+            : "Internal server error.";
 
     return res.status(500).json({
       success: false,
       message: `Failed to send email: ${errorMessage}`,
-      error:
-        process.env.NODE_ENV === "development"
-          ? error.message
-          : "Internal server error",
       timestamp: new Date().toISOString(),
     });
   }

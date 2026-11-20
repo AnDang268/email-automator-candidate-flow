@@ -49,6 +49,7 @@ import { InterviewSchedulingService } from "@/services/interviewSchedulingServic
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { sanitizeWikiContent } from "@/utils/htmlSanitizer";
 
 interface EventDetailDialogProps {
   open: boolean;
@@ -372,7 +373,9 @@ export default function EventDetailDialog({
               <h4 className="font-medium mb-2">Mô tả</h4>
               <div
                 className="text-muted-foreground whitespace-pre-wrap prose prose-sm max-w-none"
-                dangerouslySetInnerHTML={{ __html: event.description }}
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeWikiContent(event.description),
+                }}
               />
             </div>
           )}

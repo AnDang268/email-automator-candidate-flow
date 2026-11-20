@@ -21,9 +21,16 @@ Supabase PostgreSQL được kích hoạt tính năng **Row Level Security (RLS)
 
 - **Bảng dữ liệu công cộng (Public read)**: Các bảng như `wiki_posts`, `company_info` cho phép truy cập đọc không cần xác thực (hoặc sử dụng mã token ký số). Tuy nhiên, các thao tác Thêm/Sửa/Xóa đều bị chặn nếu không có quyền admin.
 - **Bảng dữ liệu ứng viên & tài sản (Private data)**: Bảng `candidates`, `basic_assets`, `user_resources`, `contracts` yêu cầu xác thực JWT hợp lệ. Chỉ có tài khoản có vai trò quản trị (Admin) hoặc nhân sự sở hữu tài sản tương ứng mới được phép thao tác.
-- **Bảng cấu hình hệ thống (`app_config`)**: Bị chặn truy cập công cộng. Chỉ cho phép các hàm RPC hoặc tài khoản có role `super_admin` truy vấn và chỉnh sửa.
+- **Bảng cấu hình hệ thống (`app_config`)**: Client chỉ đọc được các giá trị không nhạy cảm; anonymous chỉ đọc được các hàng được đánh dấu public. Giá trị mã hóa, mật khẩu, token, API key và `smtp_accounts` chỉ đọc/chỉnh sửa được bởi tài khoản đang hoạt động có role `admin`, `hr_admin` hoặc `super_admin`.
+- **Email và CV**: API gửi email và parse CV xác thực Bearer JWT cùng role HR/admin. Public booking chỉ kích hoạt thông báo cho sự kiện mới thuộc calendar token tương ứng.
 
-### 1.2. Ví dụ về SQL RLS Policy (Cho bảng `basic_assets`)
+### 1.2. Bí mật và quyền máy chủ
+
+- `SUPABASE_SERVICE_ROLE_KEY` chỉ được đặt trong môi trường server/Vercel Functions, tuyệt đối không dùng tiền tố `VITE_` hoặc đưa vào frontend.
+- Các server-side API cần service-role access phải kiểm tra JWT/role trước khi trả lời yêu cầu; không dùng service role thay cho xác thực người gọi.
+- Không log mật khẩu SMTP, token, nội dung CV, địa chỉ người nhận hoặc nội dung email. Nếu bí mật từng được commit, cần rotate ngay; xóa file khỏi Git không xóa bí mật khỏi lịch sử commit.
+
+### 1.3. Ví dụ về SQL RLS Policy (Cho bảng `basic_assets`)
 
 ```sql
 -- Kích hoạt RLS

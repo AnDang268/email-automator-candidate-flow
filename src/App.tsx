@@ -209,7 +209,9 @@ const AppLayoutContent = ({ children }: { children: React.ReactNode }) => {
         const parsed = JSON.parse(stored);
         return parsed.sidebarPin || "Pinned";
       }
-    } catch {}
+    } catch {
+      // ignore JSON parse error and fallback to Pinned
+    }
     return "Pinned";
   });
 
@@ -315,11 +317,6 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
 
 // Root route handler with emergency fallback
 const RootRoute = () => {
-  // If running on native platform (Android App), always redirect to Wiki
-  if (Capacitor.isNativePlatform()) {
-    return <Navigate to="/wiki" replace />;
-  }
-
   const { user, loading } = useAuth();
   const [showEmergencyCheck, setShowEmergencyCheck] = useState(false);
 
@@ -333,6 +330,11 @@ const RootRoute = () => {
       return () => clearTimeout(timer);
     }
   }, [loading]);
+
+  // If running on native platform (Android App), always redirect to Wiki
+  if (Capacitor.isNativePlatform()) {
+    return <Navigate to="/wiki" replace />;
+  }
 
   if (loading && !showEmergencyCheck) {
     return (

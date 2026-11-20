@@ -40,6 +40,7 @@ import CreateEventDialog from "@/components/calendar/CreateEventDialog";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getEventTypeStyle } from "@/utils/calendarHelpers";
+import { sanitizeWikiContent } from "@/utils/htmlSanitizer";
 import { generateGoogleCalendarUrl, generateIcsContent } from "@/utils/calendarUtils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -675,7 +676,7 @@ export default function PublicCalendarPage() {
             headers: {
               "Content-Type": "application/json",
             },
-            body: JSON.stringify({ eventId: res.event_id }),
+            body: JSON.stringify({ eventId: res.event_id, calendarToken: token }),
           })
             .then((r) => r.json())
             .then((d) => console.log("Immediate email dispatch result:", d))
@@ -1048,7 +1049,9 @@ export default function PublicCalendarPage() {
                   </h4>
                   <div
                     className="text-slate-600 text-xs leading-relaxed bg-slate-50/60 p-4 rounded-xl border border-slate-200/60 font-normal whitespace-pre-wrap prose prose-sm max-w-none"
-                    dangerouslySetInnerHTML={{ __html: selectedEvent.description }}
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeWikiContent(selectedEvent.description),
+                    }}
                   />
                 </div>
               )}

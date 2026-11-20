@@ -23,6 +23,7 @@ import {
   FileText,
   AlertCircle,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface APIServerResponse {
   success: boolean;
@@ -99,6 +100,12 @@ export default function NodeJSPDFUpload({
     file: File,
     enhanced: boolean = false,
   ): Promise<APIServerResponse> => {
+    const { data: sessionData, error: sessionError } =
+      await supabase.auth.getSession();
+    if (sessionError || !sessionData.session?.access_token) {
+      throw new Error("Sign in with an HR account to upload CVs.");
+    }
+
     const formData = new FormData();
     formData.append("cv", file);
 
@@ -106,6 +113,9 @@ export default function NodeJSPDFUpload({
 
     const response = await fetch(`${apiServerUrl}${endpoint}`, {
       method: "POST",
+      headers: {
+        Authorization: `Bearer ${sessionData.session.access_token}`,
+      },
       body: formData,
     });
 
@@ -128,10 +138,6 @@ export default function NodeJSPDFUpload({
 
     for (let i = 0; i < selectedFiles.length; i++) {
       const file = selectedFiles[i];
-      console.log(
-        `📄 Uploading ${i + 1}/${selectedFiles.length}: ${file.name}`,
-      );
-
       try {
         const result = await uploadToNodeJSAPI(file, enhanced);
 
@@ -144,8 +150,8 @@ export default function NodeJSPDFUpload({
         if (result.success && result.candidateId && onCandidateCreated) {
           onCandidateCreated(result.candidateId);
         }
-      } catch (error) {
-        console.error(`❌ Upload failed for ${file.name}:`, error);
+      } catch {
+        console.error("CV upload failed");
         uploadResults.push({
           success: false,
           error: error instanceof Error ? error.message : "Unknown error",

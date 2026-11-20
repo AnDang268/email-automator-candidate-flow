@@ -3,10 +3,16 @@ import { createClient } from "@supabase/supabase-js";
 
 // Initialize Supabase with service role key to bypass RLS
 const supabaseUrl =
+  process.env.SUPABASE_URL ||
   process.env.VITE_SUPABASE_URL ||
   process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const supabase = createClient(supabaseUrl, supabaseKey);
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!supabaseUrl || !supabaseServiceRoleKey) {
+  throw new Error("Email dispatch requires Supabase URL and service role key.");
+}
+const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
 
 /**
  * Get active email configuration from database
@@ -36,16 +42,10 @@ async function getEmailConfig() {
       smtp_from_name: configObj.smtp_from_name || "Kiên Thành Tín",
     };
   } catch (error) {
-    console.error("❌ Error fetching default email config:", error);
-    return {
-      smtp_host: "smtp.gmail.com",
-      smtp_port: 587,
-      smtp_secure: false,
-      smtp_username: "",
-      smtp_password: "",
-      smtp_from_email: "",
-      smtp_from_name: "Kiên Thành Tín",
-    };
+    console.error("Email configuration lookup failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
+    throw new Error("Email configuration is unavailable");
   }
 }
 
@@ -86,7 +86,9 @@ async function getEmailConfigForSender(senderEmail) {
       }
     }
   } catch (error) {
-    console.error("💥 Error in getEmailConfigForSender:", error);
+    console.error("Sender email configuration lookup failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
   }
 
   return await getEmailConfig();
@@ -97,13 +99,47 @@ export default async function handler(req, res) {
     return res.status(405).json({ success: false, message: "Method not allowed" });
   }
 
-  const { eventId } = req.body;
-  if (!eventId) {
-    return res.status(400).json({ success: false, message: "Missing eventId" });
-  }
-
   try {
-    console.log(`📨 Dispatching pending notifications for event ID: ${eventId}`);
+    const { eventId, calendarToken } = req.body || {};
+    if (
+      typeof eventId !== "string" ||
+      !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(eventId)
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid eventId" });
+    }
+    if (
+      typeof calendarToken !== "string" ||
+      !/^[A-Za-z0-9._~-]+$/.test(calendarToken)
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid calendar token" });
+    }
+
+    const { data: link, error: linkError } = await supabase
+      .from("public_calendar_links")
+      .select("user_id")
+      .eq("token", calendarToken)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (linkError) throw linkError;
+    if (!link) return res.status(403).json({ success: false, message: "Forbidden" });
+
+    const { data: event, error: eventError } = await supabase
+      .from("calendar_events")
+      .select("created_at")
+      .eq("id", eventId)
+      .eq("created_by", link.user_id)
+      .maybeSingle();
+    if (eventError) throw eventError;
+    const createdAt = event?.created_at ? Date.parse(event.created_at) : NaN;
+    if (
+      !Number.isFinite(createdAt) ||
+      createdAt > Date.now() + 30_000 ||
+      Date.now() - createdAt > 5 * 60 * 1000
+    ) {
+      return res.status(403).json({ success: false, message: "Forbidden" });
+    }
+
+    console.log("Dispatching pending event notifications");
 
     // Query pending notifications for this event
     const { data: pending, error } = await supabase
@@ -111,7 +147,8 @@ export default async function handler(req, res) {
       .select("*")
       .eq("entity_type", "calendar_event")
       .eq("entity_id", eventId)
-      .eq("status", "PENDING");
+      .eq("status", "PENDING")
+      .limit(25);
 
     if (error) throw error;
 
@@ -146,10 +183,10 @@ export default async function handler(req, res) {
         };
 
         const info = await transporter.sendMail(mailOptions);
-        console.log(`Email sent successfully to ${email.recipient_email}: ${info.messageId}`);
+        console.log("Event notification sent", { messageId: info.messageId });
 
         // Update status in DB to SENT
-        await supabase
+        const { error: updateError } = await supabase
           .from("notification_queue")
           .update({
             status: "SENT",
@@ -157,21 +194,30 @@ export default async function handler(req, res) {
             error_message: null
           })
           .eq("id", email.id);
+        if (updateError) throw updateError;
 
-        results.push({ id: email.id, recipient: email.recipient_email, success: true });
+        results.push({ id: email.id, success: true });
       } catch (sendError) {
-        console.error(`Failed to send email to ${email.recipient_email}:`, sendError);
+        console.error("Event notification delivery failed", {
+          name: sendError instanceof Error ? sendError.name : "UnknownError",
+          code: sendError?.code,
+        });
 
         // Update status in DB to FAILED
-        await supabase
+        const { error: updateError } = await supabase
           .from("notification_queue")
           .update({
             status: "FAILED",
-            error_message: sendError.message
+            error_message: "Email delivery failed"
           })
           .eq("id", email.id);
+        if (updateError) {
+          console.error("Failed to update event notification status", {
+            name: updateError.name,
+          });
+        }
 
-        results.push({ id: email.id, recipient: email.recipient_email, success: false, error: sendError.message });
+        results.push({ id: email.id, success: false });
       }
     }
 
@@ -181,7 +227,10 @@ export default async function handler(req, res) {
       results
     });
   } catch (err) {
-    console.error("Error in dispatch endpoint:", err);
-    return res.status(500).json({ success: false, error: err.message });
+    console.error("Event notification dispatch failed", {
+      name: err instanceof Error ? err.name : "UnknownError",
+      code: err?.code,
+    });
+    return res.status(500).json({ success: false, message: "Dispatch failed" });
   }
 }
