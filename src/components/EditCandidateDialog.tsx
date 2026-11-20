@@ -264,7 +264,9 @@ export function EditCandidateDialog({
                   typeof c === "string" ? { name: c, issuer: "", date: "" } : c,
                 );
               }
-            } catch (e) {}
+            } catch {
+              // ignore json parse error
+            }
           }
           setCertificates(certData);
 
@@ -276,7 +278,9 @@ export function EditCandidateDialog({
               if (typeof raw === "string") raw = JSON.parse(raw);
               if (typeof raw === "object" && !Array.isArray(raw))
                 langData = raw as Record<string, string>;
-            } catch (e) {}
+            } catch {
+              // ignore json parse error
+            }
           }
           setLanguageSkills(langData);
         }

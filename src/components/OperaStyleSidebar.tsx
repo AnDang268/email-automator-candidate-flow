@@ -181,7 +181,9 @@ export function OperaStyleSidebar({
         const parsed = JSON.parse(stored);
         return parsed.sidebarPin || "Pinned";
       }
-    } catch {}
+    } catch {
+      // ignore json parse error
+    }
     return "Pinned";
   });
 

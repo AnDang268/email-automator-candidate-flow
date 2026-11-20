@@ -70,7 +70,9 @@ export default function SettingsPage() {
         } else {
           applyThemeConfigToDOM(DEFAULT_THEME_CONFIG);
         }
-      } catch {}
+      } catch {
+        // ignore theme cleanup error
+      }
     };
   }, []);
 

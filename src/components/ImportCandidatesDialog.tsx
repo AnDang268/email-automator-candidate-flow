@@ -1207,7 +1207,7 @@ export function ImportCandidatesDialog({
                       const phoneMatch = rawText.match(pattern);
                       if (phoneMatch && phoneMatch[1]) {
                         const cleanedPhone = phoneMatch[1].replace(
-                          /[\s\(\)\-]/g,
+                          /[\s()-]/g,
                           "",
                         );
                         // Validate: must start with 0 or +84, proper length
@@ -1343,7 +1343,7 @@ export function ImportCandidatesDialog({
                 // ✅ Store last imported candidate ID for profile overview (if available)
                 // @ts-expect-error - candidateId is optional extended property from importAICandidate
                 if (result.candidateId) {
-                  // @ts-expect-error
+                  // @ts-expect-error - setLastImportedCandidateId accepts string
                   setLastImportedCandidateId(result.candidateId);
                 }
 
@@ -1688,7 +1688,7 @@ export function ImportCandidatesDialog({
                                 ]
                               : null;
                           const phoneMatch =
-                            rawText.match(/[\d\s\(\)\+\-]{10,}/);
+                            rawText.match(/[\d\s()+-]{10,}/);
 
                           // 🎯 SMART NAME DETECTION (enhanced logic)
                           const lines = rawText
@@ -2159,7 +2159,7 @@ export function ImportCandidatesDialog({
                       const phoneMatch = rawText.match(pattern);
                       if (phoneMatch && phoneMatch[1]) {
                         const cleanedPhone = phoneMatch[1].replace(
-                          /[\s\(\)\-]/g,
+                          /[\s()-]/g,
                           "",
                         );
                         // Validate: must start with 0 or +84, length 10-12 digits
