@@ -30,7 +30,7 @@ async function run() {
 
   const { start, end } = getQuarterRange(selectedPeriod);
 
-  let dbTasks: any[] = [];
+  const dbTasks: any[] = [];
   reports.forEach((r) => {
     if (
       r.department_id === "IT" &&

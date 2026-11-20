@@ -110,7 +110,7 @@ async function testCalc() {
       return calculatedPct;
     }
 
-    let dbTasks: any[] = [];
+    const dbTasks: any[] = [];
     const { start, end } = getQuarterRange(selectedPeriod);
     if (reports && reports.length > 0) {
       reports.forEach((r) => {

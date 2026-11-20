@@ -49,7 +49,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
   const theme = getPrintTheme();
 
   const handlePrint = useReactToPrint({
-    // @ts-ignore
+    // @ts-expect-error - react-to-print types might be mismatched slightly in this env
     content: () => componentRef.current,
     documentTitle: `Bien_Ban_Ban_Giao_TFlex_${data.receiver_name}_${new Date(data.created_at).toISOString().split("T")[0]}`,
     onAfterPrint: () => onOpenChange(false),

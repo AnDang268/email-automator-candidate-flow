@@ -1341,9 +1341,9 @@ export function ImportCandidatesDialog({
                 );
 
                 // ✅ Store last imported candidate ID for profile overview (if available)
-                // @ts-ignore - candidateId is optional extended property from importAICandidate
+                // @ts-expect-error - candidateId is optional extended property from importAICandidate
                 if (result.candidateId) {
-                  // @ts-ignore
+                  // @ts-expect-error
                   setLastImportedCandidateId(result.candidateId);
                 }
 
