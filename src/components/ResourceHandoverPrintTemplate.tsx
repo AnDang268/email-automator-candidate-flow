@@ -178,14 +178,14 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
     Boolean(data?.employee_code && data.employee_code.toUpperCase().includes("TFLEX")) ||
     Boolean(data?.department && data.department.toUpperCase().includes("TFLEX"));
 
-  const senderName = isTflexTemplate
-    ? data?.itName || "Đặng Hoàng Ân"
-    : data?.senderName || "Trần Thúy Ngọc";
-  const senderDept = isTflexTemplate
-    ? data?.itDept || "IT Department"
-    : data?.senderDept || "Nhân sự";
+  const senderName = data?.senderName || "Trần Thúy Ngọc";
+  const senderDept = data?.senderDept || (isTflexTemplate ? "HR Department" : "Nhân sự");
   const itName = data?.itName || "Đặng Hoàng Ân";
   const itDept = data?.itDept || (isTflexTemplate ? "IT Department" : "IT");
+  const delivererSigner = data?.deliverer_name || data?.delivererName || itName || "Đặng Hoàng Ân";
+  const hasBothPartyA = Boolean(
+    senderName && itName && senderName.toLowerCase() !== itName.toLowerCase()
+  );
 
   const templateConfig =
     selectedTemplate === "TFLEX"
@@ -439,13 +439,8 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
         <div style="font-weight: bold; text-transform: uppercase; font-size: 11pt; margin-bottom: 8px;">I/ THÀNH PHẦN THAM DỰ:</div>
         <table style="width: 100%; border: none;" border="0" cellspacing="0" cellpadding="3">
             ${
-              isTflexTemplate
+              hasBothPartyA
                 ? `<tr>
-                <td style="border: none; width: 25px; font-weight: bold; vertical-align: top;">1/</td>
-                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên A</span> - Người ${isRecall ? "nhận" : "bàn giao"}: <b>${itName}</b></td>
-                <td style="border: none; width: 250px; vertical-align: top;">Bộ phận: ${itDept}</td>
-            </tr>`
-                : `<tr>
                 <td style="border: none; width: 25px; font-weight: bold; vertical-align: top;">1/</td>
                 <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên A</span> - Người ${isRecall ? "nhận" : "bàn giao"}: <b>${senderName}</b></td>
                 <td style="border: none; width: 250px; vertical-align: top;">Bộ phận: ${senderDept}</td>
@@ -454,6 +449,11 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                 <td style="border: none; vertical-align: top;"></td>
                 <td style="border: none; vertical-align: top;">- Người ${isRecall ? "nhận" : "bàn giao"}: <b>${itName}</b></td>
                 <td style="border: none; vertical-align: top;">Bộ phận: ${itDept}</td>
+            </tr>`
+                : `<tr>
+                <td style="border: none; width: 25px; font-weight: bold; vertical-align: top;">1/</td>
+                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên A</span> - Người ${isRecall ? "nhận" : "bàn giao"}: <b>${delivererSigner}</b></td>
+                <td style="border: none; width: 250px; vertical-align: top;">Bộ phận: ${itDept || senderDept}</td>
             </tr>`
             }
             <tr>
@@ -519,7 +519,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                 <div style="min-height: 70px; display: block; margin: 0 auto 5px auto; text-align: center;">
                     ${delivererSig}
                 </div>
-                <div style="font-weight: bold; font-size: 11pt; margin-top: 10px; text-align: center;">${itName}</div>
+                <div style="font-weight: bold; font-size: 11pt; margin-top: 10px; text-align: center;">${delivererSigner}</div>
             </td>
             <td width="350" style="width: 350px; text-align: center; border: none; vertical-align: top; padding: 10px;">
                 <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: 11pt; margin-bottom: 10px; text-align: center;">${isRecall ? "BÊN TRẢ (Bên B)" : "BÊN NHẬN (Bên B)"}</div>
@@ -912,21 +912,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
             </div>
             <div style={{ marginLeft: 15, lineHeight: 1.8, fontSize: theme.sizes.body }}>
               {/* Bên A - Grouped */}
-              {isTflexTemplate ? (
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 280px",
-                    marginBottom: 8,
-                  }}
-                >
-                  <div>
-                    1/ Bên A - Người {isRecall ? "nhận" : "bàn giao"}:{" "}
-                    <strong>{itName}</strong>
-                  </div>
-                  <div style={{ paddingLeft: 10 }}>Bộ phận: {itDept}</div>
-                </div>
-              ) : (
+              {hasBothPartyA ? (
                 <>
                   <div
                     style={{
@@ -955,6 +941,20 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                     <div style={{ paddingLeft: 10 }}>Bộ phận: {itDept}</div>
                   </div>
                 </>
+              ) : (
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 280px",
+                    marginBottom: 8,
+                  }}
+                >
+                  <div>
+                    1/ Bên A - Người {isRecall ? "nhận" : "bàn giao"}:{" "}
+                    <strong>{delivererSigner}</strong>
+                  </div>
+                  <div style={{ paddingLeft: 10 }}>Bộ phận: {itDept || senderDept}</div>
+                </div>
               )}
 
               {/* Bên B */}
@@ -1465,7 +1465,7 @@ export const ResourceHandoverPrintTemplate: React.FC<Props> = ({
                       )}
                     </div>
                     <div style={{ fontSize: theme.sizes.subtitle, fontWeight: "bold" }}>
-                      {itName}
+                      {delivererSigner}
                     </div>
                   </td>
                   <td

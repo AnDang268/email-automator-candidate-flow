@@ -489,6 +489,9 @@ export const UserResourcesManager = () => {
   // Template Selection for Signing
   const [showSignTemplateSelect, setShowSignTemplateSelect] = useState(false);
   const [selectedSignTemplate, setSelectedSignTemplate] = useState<string>("");
+  const [signHrRepId, setSignHrRepId] = useState<string>("");
+  const [signItRepId, setSignItRepId] = useState<string>("");
+  const [signDelivererId, setSignDelivererId] = useState<string>("");
   const [pendingSignData, setPendingSignData] = useState<{
     employeeId: string;
     resources: any;
@@ -2706,6 +2709,9 @@ export const UserResourcesManager = () => {
       });
 
       setSelectedSignTemplate("KTT");
+      setSignHrRepId(hrRep?.id || "");
+      setSignItRepId(itRep?.id || "");
+      setSignDelivererId(itRep?.id || hrRep?.id || "");
       setShowRecallDialog(false);
       setShowSignTemplateSelect(true);
     } catch (error: any) {
@@ -3359,7 +3365,22 @@ export const UserResourcesManager = () => {
 
         // Show template selection
         const defaultComp = companies.find((c) => c.is_default) || companies[0];
-        setSelectedSignTemplate(defaultComp?.code || defaultComp?.id || "");
+        const isTflexBatch = Boolean(
+          data?.employee_code?.toUpperCase().includes("TFLEX") ||
+          data?.department?.toUpperCase().includes("TFLEX")
+        );
+        setSelectedSignTemplate(isTflexBatch ? "TFLEX" : (defaultComp?.code || defaultComp?.id || ""));
+        const initialHrId =
+          employeesList.find((e) => e.full_name === data.senderName)?.id ||
+          hrRep?.id ||
+          "";
+        const initialItId =
+          employeesList.find((e) => e.full_name === data.itName)?.id ||
+          itRep?.id ||
+          "";
+        setSignHrRepId(initialHrId);
+        setSignItRepId(initialItId);
+        setSignDelivererId(initialItId || itRep?.id || initialHrId || "");
         setPendingSignData({
           employeeId: employeeId,
           resources: data,
@@ -3556,7 +3577,22 @@ export const UserResourcesManager = () => {
         }
 
         // Show template selection instead of creating immediately
-        setSelectedSignTemplate("KTT"); // Reset to default
+        const isTflexRes = Boolean(
+          data?.employee_code?.toUpperCase().includes("TFLEX") ||
+          data?.department?.toUpperCase().includes("TFLEX")
+        );
+        setSelectedSignTemplate(isTflexRes ? "TFLEX" : "KTT");
+        const initialHrId =
+          employeesList.find((e) => e.full_name === data.senderName)?.id ||
+          hrRep?.id ||
+          "";
+        const initialItId =
+          employeesList.find((e) => e.full_name === data.itName)?.id ||
+          itRep?.id ||
+          "";
+        setSignHrRepId(initialHrId);
+        setSignItRepId(initialItId);
+        setSignDelivererId(initialItId || itRep?.id || initialHrId || "");
         setPendingSignData({
           employeeId: empId,
           resources: data,
@@ -3599,19 +3635,46 @@ export const UserResourcesManager = () => {
         recall_date: pendingSignData.recallDate || null,
       };
 
-      const isTflexTemplate =
-        selectedSignTemplate === "TFLEX" ||
-        selectedSignTemplate === "TFL" ||
-        Boolean(
-          pendingSignData.resources?.employee_code &&
-            pendingSignData.resources.employee_code.toUpperCase().includes("TFLEX"),
-        );
+      const hrEmp = employeesList.find((e) => e.id === signHrRepId);
+      const itEmp = employeesList.find((e) => e.id === signItRepId);
+      const delivererEmp = employeesList.find((e) => e.id === signDelivererId);
 
-      if (isTflexTemplate && payload.resources) {
-        payload.resources.itName = payload.resources.itName || "Đặng Hoàng Ân";
-        payload.resources.itDept = payload.resources.itDept || "IT Department";
-        payload.resources.senderName = payload.resources.itName;
-        payload.resources.senderDept = payload.resources.itDept;
+      const delivererName =
+        delivererEmp?.full_name ||
+        itEmp?.full_name ||
+        hrEmp?.full_name ||
+        "Đặng Hoàng Ân";
+
+      const delivererSigUrl =
+        delivererEmp?.signature_url ||
+        (delivererName === "Đặng Hoàng Ân" ? itRep?.signature_url : undefined);
+
+      if (payload.resources) {
+        if (hrEmp) {
+          payload.resources.senderName = hrEmp.full_name;
+          payload.resources.senderDept = hrEmp.department || "HR Department";
+          payload.resources.sender_user_id = hrEmp.id;
+        } else if (signHrRepId === "none") {
+          payload.resources.senderName = "";
+          payload.resources.senderDept = "";
+          delete payload.resources.sender_user_id;
+        }
+
+        if (itEmp) {
+          payload.resources.itName = itEmp.full_name;
+          payload.resources.itDept = itEmp.department || "IT Department";
+          payload.resources.it_user_id = itEmp.id;
+        } else if (signItRepId === "none") {
+          payload.resources.itName = "";
+          payload.resources.itDept = "";
+          delete payload.resources.it_user_id;
+        }
+
+        payload.deliverer_name = delivererName;
+        payload.resources.deliverer_name = delivererName;
+        if (delivererSigUrl) {
+          payload.resources.deliverer_signature_url = delivererSigUrl;
+        }
       }
 
       console.log(
@@ -4580,87 +4643,158 @@ export const UserResourcesManager = () => {
             open={showSignTemplateSelect}
             onOpenChange={setShowSignTemplateSelect}
           >
-            <DialogContent className="sm:max-w-[450px]">
+            <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <LinkIcon className="h-5 w-5 text-blue-600" />
-                  {t("userResources.selectSignTemplate", "Chọn Mẫu Ký Online")}
+                  {t("userResources.selectSignTemplate", "Tạo Link Ký Online & Thiết Lập Bên Giao")}
                 </DialogTitle>
                 <DialogDescription>
                   {t(
                     "userResources.selectSignTemplateDesc",
-                    "Vui lòng chọn mẫu biên bản handover để tạo link ký online cho nhân viên.",
+                    "Chọn mẫu công ty và người đại diện bàn giao Bên A cho biên bản.",
                   )}
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-3 py-4">
-                <div className="flex flex-col gap-2">
-                  {(() => {
-                    const dbTemplates = Array.isArray(companies)
-                      ? companies
-                      : [];
-                    const staticTflex = {
-                      id: "TFLEX",
-                      company_name: "TFLEXVN",
-                      code: "TFLEX",
-                    };
+              <div className="grid gap-4 py-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    1. Mẫu công ty bàn giao:
+                  </Label>
+                  <div className="flex flex-col gap-2">
+                    {(() => {
+                      const dbTemplates = Array.isArray(companies)
+                        ? companies
+                        : [];
+                      const staticTflex = {
+                        id: "TFLEX",
+                        company_name: "TFLEXVN",
+                        code: "TFLEX",
+                      };
 
-                    // Merge and avoid double show if it already exists in DB
-                    const hasTflex = dbTemplates.some(
-                      (c) =>
-                        (c.company_name || c.name || "")
-                          .toUpperCase()
-                          .includes("TFLEX") ||
-                        (c.company_name || c.name || "")
-                          .toUpperCase()
-                          .includes("T-FLEX") ||
-                        (c.code || c.company_code || "").toUpperCase() ===
-                          "TFLEX" ||
-                        (c.code || c.company_code || "").toUpperCase() ===
-                          "TFL",
-                    );
+                      // Merge and avoid double show if it already exists in DB
+                      const hasTflex = dbTemplates.some(
+                        (c) =>
+                          (c.company_name || c.name || "")
+                            .toUpperCase()
+                            .includes("TFLEX") ||
+                          (c.company_name || c.name || "")
+                            .toUpperCase()
+                            .includes("T-FLEX") ||
+                          (c.code || c.company_code || "").toUpperCase() ===
+                            "TFLEX" ||
+                          (c.code || c.company_code || "").toUpperCase() ===
+                            "TFL",
+                      );
 
-                    const list = hasTflex
-                      ? dbTemplates
-                      : [...dbTemplates, staticTflex];
+                      const list = hasTflex
+                        ? dbTemplates
+                        : [...dbTemplates, staticTflex];
 
-                    return list.map((company) => (
-                      <div
-                        key={company.id}
-                        onClick={() =>
-                          setSelectedSignTemplate(
-                            company.code || company.company_code || company.id,
-                          )
-                        }
-                        className={cn(
-                          "flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all duration-200",
-                          selectedSignTemplate ===
-                            (company.code || company.company_code || company.id)
-                            ? "border-blue-600 bg-blue-50/50 shadow-sm"
-                            : "border-slate-100 hover:border-slate-200 hover:bg-slate-50",
-                        )}
-                      >
-                        <div className="flex flex-col">
-                          <span className="font-bold text-slate-800">
-                            {company.name ||
-                              company.company_name ||
-                              "Standard Template"}
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-mono uppercase tracking-widest">
-                            {company.code || company.company_code || "TEMPLATE"}
-                          </span>
-                        </div>
-                        {selectedSignTemplate ===
-                          (company.code ||
-                            company.company_code ||
-                            company.id) && (
-                          <div className="bg-blue-600 rounded-full p-1">
-                            <Check className="h-3 w-3 text-white" />
+                      return list.map((company) => (
+                        <div
+                          key={company.id}
+                          onClick={() =>
+                            setSelectedSignTemplate(
+                              company.code || company.company_code || company.id,
+                            )
+                          }
+                          className={cn(
+                            "flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all duration-200",
+                            selectedSignTemplate ===
+                              (company.code || company.company_code || company.id)
+                              ? "border-blue-600 bg-blue-50/50 shadow-sm"
+                              : "border-slate-100 hover:border-slate-200 hover:bg-slate-50",
+                          )}
+                        >
+                          <div className="flex flex-col">
+                            <span className="font-bold text-slate-800">
+                              {company.name ||
+                                company.company_name ||
+                                "Standard Template"}
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-mono uppercase tracking-widest">
+                              {company.code || company.company_code || "TEMPLATE"}
+                            </span>
                           </div>
-                        )}
-                      </div>
-                    ));
-                  })()}
+                          {selectedSignTemplate ===
+                            (company.code ||
+                              company.company_code ||
+                              company.id) && (
+                            <div className="bg-blue-600 rounded-full p-1">
+                              <Check className="h-3 w-3 text-white" />
+                            </div>
+                          )}
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                </div>
+
+                {/* 2. Cấu hình Bên Giao (Bên A) */}
+                <div className="flex flex-col gap-3 p-3 bg-slate-50/80 border border-slate-200/80 rounded-xl">
+                  <Label className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+                    2. Thành phần Bên Giao (Bên A):
+                  </Label>
+
+                  {/* Đại diện Nhân sự (HR) */}
+                  <div className="flex flex-col gap-1">
+                    <Label className="text-[11px] text-slate-600 font-medium">
+                      Đại diện Nhân sự (HR):
+                    </Label>
+                    <select
+                      value={signHrRepId}
+                      onChange={(e) => setSignHrRepId(e.target.value)}
+                      className="w-full text-xs p-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    >
+                      <option value="none">-- Không có đại diện HR --</option>
+                      {employeesList.map((emp) => (
+                        <option key={emp.id} value={emp.id}>
+                          {emp.full_name} ({emp.department || "Nhân sự"})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Đại diện Kỹ thuật (IT) */}
+                  <div className="flex flex-col gap-1">
+                    <Label className="text-[11px] text-slate-600 font-medium">
+                      Đại diện Kỹ thuật (IT):
+                    </Label>
+                    <select
+                      value={signItRepId}
+                      onChange={(e) => setSignItRepId(e.target.value)}
+                      className="w-full text-xs p-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    >
+                      <option value="none">-- Không có đại diện IT --</option>
+                      {employeesList.map((emp) => (
+                        <option key={emp.id} value={emp.id}>
+                          {emp.full_name} ({emp.department || "IT"})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Người ký xác nhận Bên Giao */}
+                  <div className="flex flex-col gap-1">
+                    <Label className="text-[11px] text-slate-600 font-medium">
+                      Người ký tên ở ô BÊN GIAO (Bên A):
+                    </Label>
+                    <select
+                      value={signDelivererId}
+                      onChange={(e) => setSignDelivererId(e.target.value)}
+                      className="w-full text-xs p-2 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 font-semibold text-blue-700"
+                    >
+                      {employeesList.map((emp) => (
+                        <option key={emp.id} value={emp.id}>
+                          {emp.full_name} - {emp.department || "Bên Giao"}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-[10px] text-slate-500 italic">
+                      Hệ thống sẽ tự động tải chữ ký mẫu của người ký này từ bảng nhân viên vào biên bản ký online.
+                    </span>
+                  </div>
                 </div>
               </div>
               <DialogFooter>

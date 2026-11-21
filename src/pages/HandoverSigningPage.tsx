@@ -214,68 +214,43 @@ export default function HandoverSigningPage() {
       }
 
       if (!handover.resources) handover.resources = {};
+      if (!handover.resources.itName) handover.resources.itName = "Đặng Hoàng Ân";
+      if (!handover.resources.itDept) handover.resources.itDept = "IT Department";
 
-      // Detect TFlex document / employee
-      const isRecordTFlex = Boolean(
-        handover.template_type === "TFLEX" ||
-          handover.template_type === "TFL" ||
-          compDataObj?.code === "TFLEX" ||
-          compDataObj?.code === "TFL" ||
-          compDataObj?.doc_prefix?.toUpperCase().includes("TFL") ||
-          compDataObj?.doc_prefix?.toUpperCase().includes("TFX") ||
-          compDataObj?.company_full_name?.toUpperCase().includes("FLEX") ||
-          (emp?.employee_code &&
-            emp.employee_code.toLowerCase().includes("tflex")) ||
-          (handover.employees?.employee_code &&
-            handover.employees.employee_code.toLowerCase().includes("tflex")) ||
-          (handover.resources?.employee_code &&
-            handover.resources.employee_code.toLowerCase().includes("tflex")) ||
-          (emp?.department &&
-            emp.department.toLowerCase().includes("tflex")) ||
-          (handover.employees?.department &&
-            handover.employees.department.toLowerCase().includes("tflex")),
-      );
-
-      // With TFlex, IT manager Dang Hoang An is the sole deliverer (no KTT HR Tran Thuy Ngoc)
-      if (isRecordTFlex) {
-        const itRepName = "Đặng Hoàng Ân";
-        const itRepDept = "IT Department";
-        handover.resources.itName = itRepName;
-        handover.resources.itDept = itRepDept;
-        handover.resources.senderName = itRepName;
-        handover.resources.senderDept = itRepDept;
-        handover.deliverer_name = itRepName;
-      }
-
-      // Fetch the deliverer's sample signature from employees table (Đặng Hoàng Ân)
+      // Fetch the deliverer's sample signature from employees table
       const delivererSigner =
-        handover.resources?.itName ||
         handover.deliverer_name ||
+        handover.resources?.deliverer_name ||
+        handover.resources?.itName ||
         "Đặng Hoàng Ân";
 
       try {
-        const { data: delivererEmp } = await supabase
-          .from("employees")
-          .select("signature_url")
-          .ilike("full_name", `%${delivererSigner}%`)
-          .not("signature_url", "is", null)
-          .limit(1)
-          .maybeSingle();
-
-        if (delivererEmp?.signature_url) {
-          handover.deliverer_signature_url = delivererEmp.signature_url;
+        if (handover.resources?.deliverer_signature_url) {
+          handover.deliverer_signature_url = handover.resources.deliverer_signature_url;
         } else {
-          // Fallback to Dang Hoang An's signature
-          const { data: defaultDeliverer } = await supabase
+          const { data: delivererEmp } = await supabase
             .from("employees")
             .select("signature_url")
-            .ilike("full_name", "%Đặng Hoàng Ân%")
+            .ilike("full_name", `%${delivererSigner}%`)
             .not("signature_url", "is", null)
             .limit(1)
             .maybeSingle();
 
-          if (defaultDeliverer?.signature_url) {
-            handover.deliverer_signature_url = defaultDeliverer.signature_url;
+          if (delivererEmp?.signature_url) {
+            handover.deliverer_signature_url = delivererEmp.signature_url;
+          } else {
+            // Fallback to Dang Hoang An's signature
+            const { data: defaultDeliverer } = await supabase
+              .from("employees")
+              .select("signature_url")
+              .ilike("full_name", "%Đặng Hoàng Ân%")
+              .not("signature_url", "is", null)
+              .limit(1)
+              .maybeSingle();
+
+            if (defaultDeliverer?.signature_url) {
+              handover.deliverer_signature_url = defaultDeliverer.signature_url;
+            }
           }
         }
       } catch (err) {
@@ -698,51 +673,69 @@ export default function HandoverSigningPage() {
                       fontSize: printTheme.sizes.body,
                     }}
                   >
-                    {/* Bên A - Grouped */}
-                    {isTFlex ? (
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "1fr 280px",
-                          marginBottom: 8,
-                        }}
-                      >
-                        <div>
-                          1/ Bên A - Người{" "}
-                          {handoverData.is_recall ? "nhận" : "bàn giao"}:{" "}
-                          <strong>
-                            {handoverData.resources?.itName ||
-                              handoverData.resources?.senderName ||
-                              "Đặng Hoàng Ân"}
-                          </strong>
-                        </div>
-                        <div style={{ paddingLeft: 10 }}>
-                          Bộ phận:{" "}
-                          {handoverData.resources?.itDept ||
-                            handoverData.resources?.senderDept ||
-                            "IT Department"}
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "1fr 280px",
-                            marginBottom: 4,
-                          }}
-                        >
-                          <div>
-                            1/ Bên A - Người{" "}
-                            {handoverData.is_recall ? "nhận" : "bàn giao"}:{" "}
-                            <strong>
-                              {handoverData.resources?.senderName || ""}
-                            </strong>
-                          </div>
-                          <div style={{ paddingLeft: 10 }}>
-                            Bộ phận: {handoverData.resources?.senderDept || ""}
-                          </div>
-                        </div>
+                    {/* Bên A - Dynamically show HR and IT if both exist */}
+                    {(() => {
+                      const hrName = (handoverData.resources?.senderName || "").trim();
+                      const hrDept = (handoverData.resources?.senderDept || "").trim();
+                      const itName = (handoverData.resources?.itName || "").trim();
+                      const itDept = (handoverData.resources?.itDept || "").trim();
+
+                      const hasHr = Boolean(hrName);
+                      const hasIt = Boolean(itName);
+                      const hasBoth =
+                        hasHr &&
+                        hasIt &&
+                        hrName.toLowerCase() !== itName.toLowerCase();
+
+                      if (hasBoth) {
+                        return (
+                          <>
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: "1fr 280px",
+                                marginBottom: 4,
+                              }}
+                            >
+                              <div>
+                                1/ Bên A - Người{" "}
+                                {handoverData.is_recall ? "nhận" : "bàn giao"}:{" "}
+                                <strong>{hrName}</strong>
+                              </div>
+                              <div style={{ paddingLeft: 10 }}>
+                                Bộ phận: {hrDept || "HR Department"}
+                              </div>
+                            </div>
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: "1fr 280px",
+                                marginBottom: 8,
+                              }}
+                            >
+                              <div style={{ paddingLeft: 18 }}>
+                                - Người{" "}
+                                {handoverData.is_recall ? "nhận" : "bàn giao"}:{" "}
+                                <strong>{itName}</strong>
+                              </div>
+                              <div style={{ paddingLeft: 10 }}>
+                                Bộ phận: {itDept || "IT Department"}
+                              </div>
+                            </div>
+                          </>
+                        );
+                      }
+
+                      // Only 1 person
+                      const singleName =
+                        itName ||
+                        hrName ||
+                        handoverData.deliverer_name ||
+                        "Đặng Hoàng Ân";
+                      const singleDept =
+                        (itName ? itDept : hrDept) || "IT Department";
+
+                      return (
                         <div
                           style={{
                             display: "grid",
@@ -750,18 +743,17 @@ export default function HandoverSigningPage() {
                             marginBottom: 8,
                           }}
                         >
-                          <div style={{ paddingLeft: 18 }}>
-                            - Người {handoverData.is_recall ? "nhận" : "bàn giao"}:{" "}
-                            <strong>
-                              {handoverData.resources?.itName || ""}
-                            </strong>
+                          <div>
+                            1/ Bên A - Người{" "}
+                            {handoverData.is_recall ? "nhận" : "bàn giao"}:{" "}
+                            <strong>{singleName}</strong>
                           </div>
                           <div style={{ paddingLeft: 10 }}>
-                            Bộ phận: {handoverData.resources?.itDept || ""}
+                            Bộ phận: {singleDept}
                           </div>
                         </div>
-                      </>
-                    )}
+                      );
+                    })()}
 
                     {/* Bên B */}
                     <div

@@ -105,20 +105,25 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
     ? "BIÊN BẢN THU HỒI TÀI SẢN"
     : "BIÊN BẢN BÀN GIAO TÀI SẢN";
 
-  const partyAName = isReturn
-    ? data.receiver_name
-    : data.deliverer_name && data.deliverer_name !== "Trần Thúy Ngọc"
-      ? data.deliverer_name
-      : (data.it_name || "Đặng Hoàng Ân");
-  const partyADept = isReturn
-    ? data.receiver_department
-    : data.deliverer_name && data.deliverer_name !== "Trần Thúy Ngọc"
-      ? (data.deliverer_department || "IT Department")
-      : (data.it_dept || "IT Department");
+  const hrRepName = (data.sender_name || data.senderName || "").trim();
+  const hrRepDept = (data.sender_department || data.senderDept || "HR Department").trim();
+  const itRepName = (data.it_name || data.itName || "Đặng Hoàng Ân").trim();
+  const itRepDept = (data.it_department || data.itDept || "IT Department").trim();
 
-  const partyBName = isReturn ? data.deliverer_name : data.receiver_name;
+  const hasHr = Boolean(hrRepName);
+  const hasIt = Boolean(itRepName);
+  const hasBothPartyA = hasHr && hasIt && hrRepName.toLowerCase() !== itRepName.toLowerCase();
+
+  const partyASignerName = isReturn
+    ? data.receiver_name
+    : data.deliverer_name || data.delivererName || itRepName || "Đặng Hoàng Ân";
+  const partyASignerDept = isReturn
+    ? data.receiver_department
+    : (partyASignerName === hrRepName ? hrRepDept : itRepDept);
+
+  const partyBName = isReturn ? (data.deliverer_name || itRepName) : data.receiver_name;
   const partyBDept = isReturn
-    ? data.deliverer_department
+    ? (data.deliverer_department || itRepDept)
     : data.receiver_department;
 
   const handleDownloadWord = () => {
@@ -250,16 +255,24 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
     <div style="margin-top: 15px; margin-bottom: 5px;">
         <div style="font-weight: bold; text-transform: uppercase; font-size: ${theme.sizes.subtitle}; margin-bottom: 8px;">I/ THÀNH PHẦN THAM DỰ:</div>
         <table style="width: 100%; border: none;" border="0" cellspacing="0" cellpadding="3">
+            ${hasBothPartyA ? `
             <tr>
                 <td style="border: none; width: 25px; font-weight: bold; vertical-align: top;">1/</td>
-                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên A</span> - Người bàn giao: <b>${partyAName}</b></td>
-                <td style="border: none; width: 220px; vertical-align: top;">Bộ phận: ${partyADept || ""}</td>
+                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên A</span> - Người ${isReturn ? "nhận" : "bàn giao"}: <b>${hrRepName}</b></td>
+                <td style="border: none; width: 220px; vertical-align: top;">Bộ phận: ${hrRepDept}</td>
             </tr>
             <tr>
                 <td style="border: none; vertical-align: top;"></td>
-                <td style="border: none; vertical-align: top;">- Người bàn giao: ________________________</td>
-                <td style="border: none; vertical-align: top;">Bộ phận: ....................</td>
+                <td style="border: none; vertical-align: top;">- Người ${isReturn ? "nhận" : "bàn giao"}: <b>${itRepName}</b></td>
+                <td style="border: none; vertical-align: top;">Bộ phận: ${itRepDept}</td>
             </tr>
+            ` : `
+            <tr>
+                <td style="border: none; width: 25px; font-weight: bold; vertical-align: top;">1/</td>
+                <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên A</span> - Người ${isReturn ? "nhận" : "bàn giao"}: <b>${partyASignerName}</b></td>
+                <td style="border: none; width: 220px; vertical-align: top;">Bộ phận: ${partyASignerDept}</td>
+            </tr>
+            `}
             <tr>
                 <td style="border: none; font-weight: bold; vertical-align: top;">2/</td>
                 <td style="border: none; vertical-align: top;"><span style="text-decoration: underline; font-weight: bold;">Bên B</span> - Người nhận bàn giao: <b>${partyBName}</b></td>
@@ -315,7 +328,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
                 <div style="min-height: 70px; display: block; margin: 0 auto 5px auto; text-align: center;">
                     ${delivererSig}
                 </div>
-                <div style="font-weight: bold; font-size: ${theme.sizes.subtitle}; margin-top: 10px; text-align: center;">${partyAName}</div>
+                <div style="font-weight: bold; font-size: ${theme.sizes.subtitle}; margin-top: 10px; text-align: center;">${partyASignerName}</div>
             </td>
             <td width="350" style="width: 350px; text-align: center; border: none; vertical-align: top; padding: 10px;">
                 <div style="font-weight: bold; text-transform: uppercase; text-decoration: underline; font-size: ${theme.sizes.subtitle}; margin-bottom: 10px; text-align: center;">BÊN NHẬN (Bên B)</div>
@@ -493,21 +506,29 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
                 }}
               >
                 {/* Party A */}
-                <div className="font-bold">1/</div>
-                <div style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-                  <span className="underline font-bold">Bên A</span> - Người bàn
-                  giao: {partyAName}
-                </div>
-                <div>Bộ phận: {partyADept || ""}</div>
+                {hasBothPartyA ? (
+                  <>
+                    <div className="font-bold">1/</div>
+                    <div style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <span className="underline font-bold">Bên A</span> - Người {isReturn ? "nhận" : "bàn giao"}: {hrRepName}
+                    </div>
+                    <div>Bộ phận: {hrRepDept}</div>
 
-                <div className="font-bold"></div>
-                <div style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-                  - Người bàn giao:{" "}
-                  <span className="inline-block border-b border-dotted border-black min-w-[150px]">
-                    &nbsp;
-                  </span>
-                </div>
-                <div>Bộ phận: ....................</div>
+                    <div className="font-bold"></div>
+                    <div style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                      - Người {isReturn ? "nhận" : "bàn giao"}: {itRepName}
+                    </div>
+                    <div>Bộ phận: {itRepDept}</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="font-bold">1/</div>
+                    <div style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <span className="underline font-bold">Bên A</span> - Người {isReturn ? "nhận" : "bàn giao"}: {partyASignerName}
+                    </div>
+                    <div>Bộ phận: {partyASignerDept}</div>
+                  </>
+                )}
 
                 {/* Party B */}
                 <div className="font-bold">2/</div>
@@ -648,7 +669,7 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
                     </div>
                   )}
                 </div>
-                <div className="font-bold">{partyAName}</div>
+                <div className="font-bold">{partyASignerName}</div>
               </div>
               <div className="text-center flex flex-col items-center">
                 <div className="mb-2 font-bold uppercase underline">
