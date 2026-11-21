@@ -1,5 +1,6 @@
-import React, { useRef } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import { useReactToPrint } from "react-to-print";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Printer, CheckCircle2, Download } from "lucide-react";
 import { toast } from "sonner";
@@ -47,6 +48,43 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
 > = ({ data, open, onOpenChange }) => {
   const componentRef = useRef<HTMLDivElement>(null);
   const theme = getPrintTheme();
+  const [delivererSigUrl, setDelivererSigUrl] = useState<string | null>(
+    data?.deliverer_signature_url || null,
+  );
+
+  useEffect(() => {
+    if (!open || !data) return;
+    if (data.deliverer_signature_url) {
+      setDelivererSigUrl(data.deliverer_signature_url);
+      return;
+    }
+    const delivererName =
+      data.it_name || data.deliverer_name || "Đặng Hoàng Ân";
+    supabase
+      .from("employees")
+      .select("signature_url")
+      .ilike("full_name", `%${delivererName}%`)
+      .not("signature_url", "is", null)
+      .limit(1)
+      .maybeSingle()
+      .then(({ data: emp }) => {
+        if (emp?.signature_url) {
+          setDelivererSigUrl(emp.signature_url);
+        } else {
+          // Fallback to Dang Hoang An's signature
+          supabase
+            .from("employees")
+            .select("signature_url")
+            .ilike("full_name", "%Đặng Hoàng Ân%")
+            .not("signature_url", "is", null)
+            .limit(1)
+            .maybeSingle()
+            .then(({ data: anEmp }) => {
+              if (anEmp?.signature_url) setDelivererSigUrl(anEmp.signature_url);
+            });
+        }
+      });
+  }, [open, data]);
 
   const handlePrint = useReactToPrint({
     // @ts-expect-error - react-to-print types might be mismatched slightly in this env
@@ -93,8 +131,9 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
         ? logoUrl
         : window.location.origin + logoUrl;
 
-      const delivererSig = data.deliverer_signature_url
-        ? `<img src="${data.deliverer_signature_url}" width="120" height="60" style="width: 90pt; height: 45pt; object-fit: contain;" />`
+      const activeDelivererSig = delivererSigUrl || data.deliverer_signature_url;
+      const delivererSig = activeDelivererSig
+        ? `<img src="${activeDelivererSig}" width="120" height="60" style="width: 90pt; height: 45pt; object-fit: contain;" />`
         : `<div style="font-style: italic; font-size: 9pt; color: #888; text-align: center;">(Xác nhận bởi hệ thống)</div>`;
 
       const receiverSig =
@@ -596,9 +635,9 @@ export const AssetHandoverPrintTemplateTFlex: React.FC<
                   CHỮ KÝ BÊN GIAO
                 </div>
                 <div className="h-20 flex items-center justify-center mb-1">
-                  {data.deliverer_signature_url ? (
+                  {(delivererSigUrl || data.deliverer_signature_url) ? (
                     <img
-                      src={data.deliverer_signature_url}
+                      src={(delivererSigUrl || data.deliverer_signature_url)!}
                       alt="Deliverer Signature"
                       className="h-16 object-contain"
                       crossOrigin="anonymous"

@@ -247,6 +247,41 @@ export default function HandoverSigningPage() {
         handover.deliverer_name = itRepName;
       }
 
+      // Fetch the deliverer's sample signature from employees table (Đặng Hoàng Ân)
+      const delivererSigner =
+        handover.resources?.itName ||
+        handover.deliverer_name ||
+        "Đặng Hoàng Ân";
+
+      try {
+        const { data: delivererEmp } = await supabase
+          .from("employees")
+          .select("signature_url")
+          .ilike("full_name", `%${delivererSigner}%`)
+          .not("signature_url", "is", null)
+          .limit(1)
+          .maybeSingle();
+
+        if (delivererEmp?.signature_url) {
+          handover.deliverer_signature_url = delivererEmp.signature_url;
+        } else {
+          // Fallback to Dang Hoang An's signature
+          const { data: defaultDeliverer } = await supabase
+            .from("employees")
+            .select("signature_url")
+            .ilike("full_name", "%Đặng Hoàng Ân%")
+            .not("signature_url", "is", null)
+            .limit(1)
+            .maybeSingle();
+
+          if (defaultDeliverer?.signature_url) {
+            handover.deliverer_signature_url = defaultDeliverer.signature_url;
+          }
+        }
+      } catch (err) {
+        console.warn("Could not fetch deliverer signature", err);
+      }
+
       setHandoverData(handover);
     } catch (err) {
       console.error("Critical error fetching handover data:", err);
@@ -1221,9 +1256,7 @@ export default function HandoverSigningPage() {
                             >
                               {handoverData.resources?.itName ||
                                 handoverData.deliverer_name ||
-                                (isTFlex
-                                  ? "Đặng Hoàng Ân"
-                                  : (handoverData.resources?.senderName || "Đặng Hoàng Ân"))}
+                                "Đặng Hoàng Ân"}
                             </div>
                           </div>
                         </td>
