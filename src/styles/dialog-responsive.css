@@ -10,27 +10,14 @@
   backdrop-filter: blur(4px);
 }
 
-/* Dialog Content - Responsive widths: default fallback only, allow Tailwind sm:max-w-* classes to take precedence */
+/* Dialog Content - Responsive widths: Clean reset, never override Radix fixed positioning and transform centering */
 [data-radix-dialog-content]:not([data-layout="full-screen"]),
 [role="dialog"]:not([data-layout="full-screen"]) {
-  /* Mobile: Full width with padding */
-  width: calc(100% - 32px);
-  margin: 16px;
-
   /* Remove fixed heights */
   max-height: calc(100vh - 64px);
 
   /* Border radius */
   border-radius: var(--radius, 12px);
-}
-
-/* Tablet & Desktop: Let component utility classes control max-width, fallback to auto */
-@media (min-width: 768px) {
-  [data-radix-dialog-content]:not([data-layout="full-screen"]),
-  [role="dialog"]:not([data-layout="full-screen"]) {
-    width: 100%;
-    margin: auto;
-  }
 }
 
 /* Desktop: Large dialogs for complex forms (only when explicitly set via data-size) */
