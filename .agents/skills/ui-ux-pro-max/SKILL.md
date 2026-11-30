@@ -132,3 +132,39 @@ export function CatalogStandardLayout() {
   );
 }
 ```
+
+---
+
+## 4. Bộ Quy Tắc Phòng Ngừa Lỗi UI/UX (Defensive UI Engineering & Anti-Bug Checklist)
+
+Để đảm bảo không bao giờ gặp lại các lỗi như **cuộn 2 lần (double scrollbar)**, **vỡ khung dialog**, hay **nút bấm đè lên nhau**, Agent bắt buộc phải kiểm tra 6 nguyên tắc phòng vệ CSS sau:
+
+### 1. Kiến Trúc Cuộn Đơn Duy Nhất (Single Scroll Container Rule)
+* **Tuyệt đối không lồng 2 cấp `overflow-y: auto`** trong cùng một Modal/Dialog.
+* **Nguyên tắc phân tầng**:
+  - Container ngoài (`DialogContent`): Phải luôn luôn mang thuộc tính `overflow-hidden flex flex-col`.
+  - Header & Footer (Nút Hủy / Lưu): Mang thuộc tính `shrink-0 bg-background` để luôn được ghim cố định ở 2 đầu.
+  - Phần thân Form (Body Content): Là **nơi duy nhất** được phép có `flex-1 min-h-0 overflow-y-auto`.
+
+### 2. Chiều Cao Động Thay Vì Ép Cứng Pixel (Dynamic Viewport Sizing)
+* **Không dùng pixel cố định cho chiều cao cuộn** (tránh `max-height: 300px` hay `max-height: 400px` làm form ngắn cũng bị hiện scrollbar giả).
+* **Chuẩn tính toán**: Sử dụng `max-h-[85vh]` hoặc `calc(85vh - [chiều_cao_header_footer])` để khung tự động co giãn theo mọi kích thước màn hình người dùng (từ laptop 13-inch đến màn hình 4K).
+
+### 3. Nguyên Tắc Chiều Rộng Theo Ngữ Cảnh (Content-Driven Modal Widths)
+* **Form đơn giản (3-5 trường)**: Dùng `sm:max-w-md` (448px) hoặc `sm:max-w-lg` (512px). Tuyệt đối không để `800px` gây loãng và trống hoác.
+* **Form trung bình (6-10 trường)**: Dùng `sm:max-w-xl` (576px) hoặc `sm:max-w-2xl` (672px).
+* **Form phức tạp / Bảng xem trước**: Dùng `sm:max-w-4xl` hoặc `max-w-5xl`.
+* **An toàn Mobile**: Bắt buộc kèm `w-full max-w-[95vw]` để tránh tràn viền trên thiết bị di động (Android Native Capacitor).
+
+### 4. Triệt Tiêu CSS Toàn Cục Tranh Chấp (Global Override Guard)
+* Không dùng `!important` trên các selector thẻ chung như `[role="dialog"] { padding: 32px !important; overflow-y: auto; }` vì sẽ phá vỡ toàn bộ cấu trúc Dialog con của hệ thống.
+* Sử dụng CSS Modules hoặc Tailwind class cục bộ trực tiếp trên component.
+
+### 5. Quy Tắc Bo Góc Đồng Nhất (Border-Radius Harmony)
+* Mọi form control (`Input`, `SelectTrigger`, `Button`, `Card`) trong cùng một Dialog bắt buộc cùng mang `rounded-lg` (hoặc `rounded-xl`).
+* Tránh trường hợp nút bấm hình viên thuốc (`rounded-full`) trong khi ô nhập liệu lại vuông sắc cạnh (`rounded-none`).
+
+### 6. Màu Sắc Ngữ Nghĩa & Trạng Thái Trực Quan (Semantic Feedback)
+* Nút Lưu (Submit) bắt buộc dùng màu chủ đạo hệ thống `bg-primary text-primary-foreground`. Không được dùng màu đỏ (`destructive`) cho hành động lưu dữ liệu.
+* Nút Hủy (Cancel) dùng `variant="outline"`.
+* Switch bật/tắt trạng thái luôn phải có nhãn giải thích trạng thái hiện tại (VD: *"Đang cho phép sử dụng"* vs *"Đang tạm ngừng"*).
