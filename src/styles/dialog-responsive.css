@@ -20,10 +20,6 @@
 
   /* Remove fixed heights */
   max-height: calc(100vh - 64px);
-  overflow-y: auto;
-
-  /* Vercel standard padding */
-  padding: 24px !important;
 
   /* Border radius */
   border-radius: var(--radius, 12px);
@@ -36,7 +32,6 @@
     width: auto !important;
     max-width: 600px !important;
     margin: auto;
-    padding: 32px !important;
   }
 }
 
@@ -318,14 +313,14 @@
 
 /* Scrollable areas in dialog */
 [role="dialog"] .dialog-scrollable {
-  max-height: 300px;
+  max-height: calc(85vh - 140px);
   overflow-y: auto;
   padding-right: 8px;
 }
 
 @media (min-width: 768px) {
   [role="dialog"] .dialog-scrollable {
-    max-height: 400px;
+    max-height: calc(85vh - 140px);
   }
 }
 

@@ -53,8 +53,8 @@ export function EnhancedDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "gap-0 max-h-[90vh] overflow-hidden flex flex-col",
-          "p-0 rounded-xl shadow-2xl border-0 w-[90vw]",
+          "gap-0 max-h-[90vh] !overflow-hidden flex flex-col !p-0",
+          "rounded-xl shadow-2xl border-0 w-[90vw]",
           maxWidthClasses[maxWidth],
         )}
       >
