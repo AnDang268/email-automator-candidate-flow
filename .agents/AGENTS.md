@@ -6,6 +6,7 @@ Before specialized work, read the matching guide in `.agents/skills/` and follow
 
 - Use `cyber-security-expert` for authorized source security reviews and remediation; use `website-security-audit` for externally observable website security checks.
 - Use `harness-engineering` for agent-loop, orchestration, context-budget, verification, retry, or harness-readiness work.
+- Use `graphify` for codebase structure analysis, call graphs, architecture visualization, dependency mapping, and topological queries before modifying complex multi-file features.
 - Use `ktt-transcript-normalizer` and `meeting-note` for transcript cleanup and meeting minutes, respectively.
 - Use `mpp-project-reader` for Microsoft Project files and `vietnamese-spellcheck` for Vietnamese text or Unicode spelling checks.
 

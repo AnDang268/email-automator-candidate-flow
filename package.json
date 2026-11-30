@@ -30,7 +30,9 @@
     "clean:install": "npm run clean && npm install",
     "audit:fix": "npm audit fix --force",
     "security:check": "npm audit && npm outdated",
-    "security:report": "npm audit --json > security-audit.json && echo 'Report saved to security-audit.json'"
+    "security:report": "npm audit --json > security-audit.json && echo 'Report saved to security-audit.json'",
+    "graph:update": "graphify update .",
+    "graph:report": "graphify cluster-only ."
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.24.3",
