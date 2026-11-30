@@ -566,7 +566,7 @@ const SimplePositionsManagement = () => {
                     />
                   </TableCell>
                   <TableCell className="text-center font-mono text-xs text-muted-foreground">
-                    {((currentPage - 1) * pageSize) + idx + 1}
+                    {((currentPage - 1) * itemsPerPage) + idx + 1}
                   </TableCell>
                   <TableCell className="font-mono text-xs">
                     {position.position_code}
