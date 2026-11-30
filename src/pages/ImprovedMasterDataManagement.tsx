@@ -4983,7 +4983,7 @@ const ImprovedMasterDataManagement = () => {
           onOpenChange={setIsContactDialogOpen}
           title={selectedContact ? "Edit Interviewer" : "Add New Interviewer"}
           description="Manage info for employees who can participate in interviews"
-          maxWidth="md"
+          maxWidth="sm"
         >
           <FormContainer
             onSubmit={(e) => {

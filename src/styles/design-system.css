@@ -301,7 +301,7 @@ h6 {
 @media (min-width: 768px) {
   [role="dialog"].dialog-max-sm,
   [data-radix-dialog-content].dialog-max-sm {
-    max-width: 450px !important;
+    max-width: 500px !important;
     width: 90vw !important;
   }
   [role="dialog"].dialog-max-md,
