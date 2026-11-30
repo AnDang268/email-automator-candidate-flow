@@ -4380,19 +4380,29 @@ const ImprovedMasterDataManagement = () => {
 
         {/* Gender Options Dialog */}
         <Dialog open={isGenderDialogOpen} onOpenChange={setIsGenderDialogOpen}>
-          <DialogContent className="w-full max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-xl">
-            <DialogHeader>
-              <DialogTitle>
-                {selectedGender ? "Edit Gender Option" : "Add Gender Option"}
+          <DialogContent className="w-full max-w-[95vw] sm:max-w-md max-h-[90vh] overflow-y-auto rounded-xl p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl">
+            <DialogHeader className="space-y-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <DialogTitle className="text-base font-semibold tracking-tight">
+                {selectedGender
+                  ? i18n.language === "vi"
+                    ? "Chỉnh sửa tùy chọn giới tính"
+                    : "Edit Gender Option"
+                  : i18n.language === "vi"
+                    ? "Thêm tùy chọn giới tính"
+                    : "Add Gender Option"}
               </DialogTitle>
-              <DialogDescription>
-                Enter information for gender option
+              <DialogDescription className="text-xs text-muted-foreground">
+                {i18n.language === "vi"
+                  ? "Nhập thông tin cho tùy chọn giới tính"
+                  : "Enter information for gender option"}
               </DialogDescription>
             </DialogHeader>
 
-            <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Label htmlFor="gender-code">Gender Code *</Label>
+            <div className="grid gap-3.5 py-4">
+              <div className="grid gap-1.5">
+                <Label htmlFor="gender-code" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {i18n.language === "vi" ? "Mã giới tính *" : "Gender Code *"}
+                </Label>
                 <Input
                   id="gender-code"
                   value={genderFormData.code || ""}
@@ -4403,12 +4413,14 @@ const ImprovedMasterDataManagement = () => {
                     }))
                   }
                   placeholder="male, female, other..."
-                  className="min-h-[44px] md:min-h-[40px]"
+                  className="h-9 text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50 focus:bg-white dark:focus:bg-slate-950"
                 />
               </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="gender-label">Display Name *</Label>
+              <div className="grid gap-1.5">
+                <Label htmlFor="gender-label" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {i18n.language === "vi" ? "Tên hiển thị *" : "Display Name *"}
+                </Label>
                 <Input
                   id="gender-label"
                   value={genderFormData.label || ""}
@@ -4419,12 +4431,14 @@ const ImprovedMasterDataManagement = () => {
                     }))
                   }
                   placeholder="Nam, Nữ, Khác..."
-                  className="min-h-[44px] md:min-h-[40px]"
+                  className="h-9 text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50 focus:bg-white dark:focus:bg-slate-950"
                 />
               </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="gender-sort">Sort Order</Label>
+              <div className="grid gap-1.5">
+                <Label htmlFor="gender-sort" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {i18n.language === "vi" ? "Thứ tự sắp xếp" : "Sort Order"}
+                </Label>
                 <Input
                   id="gender-sort"
                   type="number"
@@ -4436,10 +4450,21 @@ const ImprovedMasterDataManagement = () => {
                     }))
                   }
                   placeholder="1, 2, 3..."
+                  className="h-9 text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50 focus:bg-white dark:focus:bg-slate-950"
                 />
               </div>
 
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50/70 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800">
+                <div>
+                  <Label htmlFor="gender-active" className="text-xs font-medium cursor-pointer">
+                    {i18n.language === "vi" ? "Trạng thái hoạt động" : "Active Status"}
+                  </Label>
+                  <p className="text-[11px] text-muted-foreground">
+                    {genderFormData.is_active !== false
+                      ? i18n.language === "vi" ? "Đang cho phép sử dụng" : "Currently enabled"
+                      : i18n.language === "vi" ? "Đang tạm ngừng sử dụng" : "Currently disabled"}
+                  </p>
+                </div>
                 <Switch
                   id="gender-active"
                   checked={genderFormData.is_active !== false}
@@ -4450,25 +4475,37 @@ const ImprovedMasterDataManagement = () => {
                     }))
                   }
                 />
-                <Label htmlFor="gender-active">Activate</Label>
               </div>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
               <Button
                 variant="outline"
+                size="sm"
                 onClick={() => setIsGenderDialogOpen(false)}
+                className="h-8 px-3 text-xs rounded-lg"
               >
-                <X className="w-4 h-4 mr-2" />
-                Hủy
+                <X className="w-3.5 h-3.5 mr-1" />
+                {i18n.language === "vi" ? "Hủy" : "Cancel"}
               </Button>
-              <Button onClick={handleGenderSave} disabled={saving}>
+              <Button
+                onClick={handleGenderSave}
+                disabled={saving}
+                size="sm"
+                className="h-8 px-3 text-xs rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
+              >
                 {saving ? (
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+                  <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent mr-1" />
                 ) : (
-                  <Save className="w-4 h-4 mr-2" />
+                  <Save className="w-3.5 h-3.5 mr-1" />
                 )}
-                {saving ? "Đang lưu..." : "Lưu"}
+                {saving
+                  ? i18n.language === "vi"
+                    ? "Đang lưu..."
+                    : "Saving..."
+                  : i18n.language === "vi"
+                    ? "Lưu"
+                    : "Save"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -4479,19 +4516,29 @@ const ImprovedMasterDataManagement = () => {
           open={isLocationDialogOpen}
           onOpenChange={setIsLocationDialogOpen}
         >
-          <DialogContent className="w-full max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-xl">
-            <DialogHeader>
-              <DialogTitle>
-                {selectedLocation ? "Edit Location" : "Add Location"}
+          <DialogContent className="w-full max-w-[95vw] sm:max-w-md max-h-[90vh] overflow-y-auto rounded-xl p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl">
+            <DialogHeader className="space-y-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <DialogTitle className="text-base font-semibold tracking-tight">
+                {selectedLocation
+                  ? i18n.language === "vi"
+                    ? "Chỉnh sửa địa điểm"
+                    : "Edit Location"
+                  : i18n.language === "vi"
+                    ? "Thêm địa điểm mới"
+                    : "Add Location"}
               </DialogTitle>
-              <DialogDescription>
-                Enter information for location
+              <DialogDescription className="text-xs text-muted-foreground">
+                {i18n.language === "vi"
+                  ? "Nhập thông tin cho địa điểm làm việc"
+                  : "Enter information for location"}
               </DialogDescription>
             </DialogHeader>
 
-            <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Label htmlFor="location-code">Location Code *</Label>
+            <div className="grid gap-3.5 py-4">
+              <div className="grid gap-1.5">
+                <Label htmlFor="location-code" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {i18n.language === "vi" ? "Mã địa điểm *" : "Location Code *"}
+                </Label>
                 <Input
                   id="location-code"
                   value={locationFormData.code || ""}
@@ -4502,12 +4549,14 @@ const ImprovedMasterDataManagement = () => {
                     }))
                   }
                   placeholder="hanoi, hcm, danang..."
-                  className="min-h-[44px] md:min-h-[40px]"
+                  className="h-9 text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50 focus:bg-white dark:focus:bg-slate-950"
                 />
               </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="location-label">Display Name *</Label>
+              <div className="grid gap-1.5">
+                <Label htmlFor="location-label" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {i18n.language === "vi" ? "Tên hiển thị *" : "Display Name *"}
+                </Label>
                 <Input
                   id="location-label"
                   value={locationFormData.label || ""}
@@ -4518,12 +4567,14 @@ const ImprovedMasterDataManagement = () => {
                     }))
                   }
                   placeholder="Hanoi, Ho Chi Minh City..."
-                  className="min-h-[44px] md:min-h-[40px]"
+                  className="h-9 text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50 focus:bg-white dark:focus:bg-slate-950"
                 />
               </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="location-sort">Sort Order</Label>
+              <div className="grid gap-1.5">
+                <Label htmlFor="location-sort" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {i18n.language === "vi" ? "Thứ tự sắp xếp" : "Sort Order"}
+                </Label>
                 <Input
                   id="location-sort"
                   type="number"
@@ -4535,10 +4586,21 @@ const ImprovedMasterDataManagement = () => {
                     }))
                   }
                   placeholder="1, 2, 3..."
+                  className="h-9 text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50 focus:bg-white dark:focus:bg-slate-950"
                 />
               </div>
 
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50/70 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800">
+                <div>
+                  <Label htmlFor="location-active" className="text-xs font-medium cursor-pointer">
+                    {i18n.language === "vi" ? "Trạng thái hoạt động" : "Active Status"}
+                  </Label>
+                  <p className="text-[11px] text-muted-foreground">
+                    {locationFormData.is_active !== false
+                      ? i18n.language === "vi" ? "Đang cho phép sử dụng" : "Currently enabled"
+                      : i18n.language === "vi" ? "Đang tạm ngừng sử dụng" : "Currently disabled"}
+                  </p>
+                </div>
                 <Switch
                   id="location-active"
                   checked={locationFormData.is_active !== false}
@@ -4549,25 +4611,37 @@ const ImprovedMasterDataManagement = () => {
                     }))
                   }
                 />
-                <Label htmlFor="location-active">Activate</Label>
               </div>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
               <Button
                 variant="outline"
+                size="sm"
                 onClick={() => setIsLocationDialogOpen(false)}
+                className="h-8 px-3 text-xs rounded-lg"
               >
-                <X className="w-4 h-4 mr-2" />
-                Cancel
+                <X className="w-3.5 h-3.5 mr-1" />
+                {i18n.language === "vi" ? "Hủy" : "Cancel"}
               </Button>
-              <Button onClick={handleLocationSave} disabled={saving}>
+              <Button
+                onClick={handleLocationSave}
+                disabled={saving}
+                size="sm"
+                className="h-8 px-3 text-xs rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
+              >
                 {saving ? (
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+                  <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent mr-1" />
                 ) : (
-                  <Save className="w-4 h-4 mr-2" />
+                  <Save className="w-3.5 h-3.5 mr-1" />
                 )}
-                {saving ? "Saving..." : "Save"}
+                {saving
+                  ? i18n.language === "vi"
+                    ? "Đang lưu..."
+                    : "Saving..."
+                  : i18n.language === "vi"
+                    ? "Lưu"
+                    : "Save"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -4575,21 +4649,27 @@ const ImprovedMasterDataManagement = () => {
 
         {/* Candidate Sources Dialog */}
         <Dialog open={isSourceDialogOpen} onOpenChange={setIsSourceDialogOpen}>
-          <DialogContent className="w-full max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-xl">
-            <DialogHeader>
-              <DialogTitle>
+          <DialogContent className="w-full max-w-[95vw] sm:max-w-md max-h-[90vh] overflow-y-auto rounded-xl p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl">
+            <DialogHeader className="space-y-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <DialogTitle className="text-base font-semibold tracking-tight">
                 {selectedSource
-                  ? "Edit Candidate Source"
-                  : "Add Candidate Source"}
+                  ? i18n.language === "vi"
+                    ? "Chỉnh sửa nguồn ứng viên"
+                    : "Edit Candidate Source"
+                  : i18n.language === "vi"
+                    ? "Thêm nguồn ứng viên mới"
+                    : "Add Candidate Source"}
               </DialogTitle>
-              <DialogDescription>
-                Enter information for candidate source
+              <DialogDescription className="text-xs text-muted-foreground">
+                {i18n.language === "vi"
+                  ? "Nhập thông tin cho kênh / nguồn tuyển dụng"
+                  : "Enter information for candidate source"}
               </DialogDescription>
             </DialogHeader>
 
-            <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Label htmlFor="source-code">
+            <div className="grid gap-3.5 py-4">
+              <div className="grid gap-1.5">
+                <Label htmlFor="source-code" className="text-xs font-medium text-slate-700 dark:text-slate-300">
                   {i18n.language === "vi" ? "Mã nguồn *" : "Source Code *"}
                 </Label>
                 <Input
@@ -4601,12 +4681,15 @@ const ImprovedMasterDataManagement = () => {
                       code: e.target.value.toUpperCase(),
                     }))
                   }
-                  className="min-h-[44px] md:min-h-[40px]"
+                  placeholder="WEB, LINKEDIN, FB..."
+                  className="h-9 text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50 focus:bg-white dark:focus:bg-slate-950"
                 />
               </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="source-label">Display Name *</Label>
+              <div className="grid gap-1.5">
+                <Label htmlFor="source-label" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {i18n.language === "vi" ? "Tên hiển thị *" : "Display Name *"}
+                </Label>
                 <Input
                   id="source-label"
                   value={sourceFormData.label || ""}
@@ -4616,12 +4699,15 @@ const ImprovedMasterDataManagement = () => {
                       label: e.target.value,
                     }))
                   }
-                  placeholder="Website, LinkedIn, Referral..."
+                  placeholder="Website, LinkedIn, Giới thiệu..."
+                  className="h-9 text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50 focus:bg-white dark:focus:bg-slate-950"
                 />
               </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="source-description">Description</Label>
+              <div className="grid gap-1.5">
+                <Label htmlFor="source-description" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {i18n.language === "vi" ? "Mô tả nguồn" : "Description"}
+                </Label>
                 <Textarea
                   id="source-description"
                   value={sourceFormData.description || ""}
@@ -4631,13 +4717,20 @@ const ImprovedMasterDataManagement = () => {
                       description: e.target.value,
                     }))
                   }
-                  placeholder="Detailed description of candidate source..."
-                  rows={3}
+                  placeholder={
+                    i18n.language === "vi"
+                      ? "Mô tả chi tiết về kênh tuyển dụng này..."
+                      : "Detailed description of candidate source..."
+                  }
+                  rows={2}
+                  className="text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50 focus:bg-white dark:focus:bg-slate-950 resize-none"
                 />
               </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="source-sort">Sort Order</Label>
+              <div className="grid gap-1.5">
+                <Label htmlFor="source-sort" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {i18n.language === "vi" ? "Thứ tự sắp xếp" : "Sort Order"}
+                </Label>
                 <Input
                   id="source-sort"
                   type="number"
@@ -4649,10 +4742,21 @@ const ImprovedMasterDataManagement = () => {
                     }))
                   }
                   placeholder="1, 2, 3..."
+                  className="h-9 text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50 focus:bg-white dark:focus:bg-slate-950"
                 />
               </div>
 
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50/70 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800">
+                <div>
+                  <Label htmlFor="source-active" className="text-xs font-medium cursor-pointer">
+                    {i18n.language === "vi" ? "Trạng thái hoạt động" : "Active Status"}
+                  </Label>
+                  <p className="text-[11px] text-muted-foreground">
+                    {sourceFormData.is_active !== false
+                      ? i18n.language === "vi" ? "Đang cho phép sử dụng" : "Currently enabled"
+                      : i18n.language === "vi" ? "Đang tạm ngừng sử dụng" : "Currently disabled"}
+                  </p>
+                </div>
                 <Switch
                   id="source-active"
                   checked={sourceFormData.is_active !== false}
@@ -4663,25 +4767,37 @@ const ImprovedMasterDataManagement = () => {
                     }))
                   }
                 />
-                <Label htmlFor="source-active">Activate</Label>
               </div>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
               <Button
                 variant="outline"
+                size="sm"
                 onClick={() => setIsSourceDialogOpen(false)}
+                className="h-8 px-3 text-xs rounded-lg"
               >
-                <X className="w-4 h-4 mr-2" />
-                Cancel
+                <X className="w-3.5 h-3.5 mr-1" />
+                {i18n.language === "vi" ? "Hủy" : "Cancel"}
               </Button>
-              <Button onClick={handleSourceSave} disabled={saving}>
+              <Button
+                onClick={handleSourceSave}
+                disabled={saving}
+                size="sm"
+                className="h-8 px-3 text-xs rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
+              >
                 {saving ? (
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+                  <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent mr-1" />
                 ) : (
-                  <Save className="w-4 h-4 mr-2" />
+                  <Save className="w-3.5 h-3.5 mr-1" />
                 )}
-                {saving ? "Saving..." : "Save"}
+                {saving
+                  ? i18n.language === "vi"
+                    ? "Đang lưu..."
+                    : "Saving..."
+                  : i18n.language === "vi"
+                    ? "Lưu"
+                    : "Save"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -4692,17 +4808,29 @@ const ImprovedMasterDataManagement = () => {
           open={isDepartmentDialogOpen}
           onOpenChange={setIsDepartmentDialogOpen}
         >
-          <DialogContent className="w-full max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-xl">
-            <DialogHeader>
-              <DialogTitle>
-                {selectedDepartment ? "Edit Department" : "Add New Department"}
+          <DialogContent className="w-full max-w-[95vw] sm:max-w-md max-h-[90vh] overflow-y-auto rounded-xl p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl">
+            <DialogHeader className="space-y-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <DialogTitle className="text-base font-semibold tracking-tight">
+                {selectedDepartment
+                  ? i18n.language === "vi"
+                    ? "Chỉnh sửa phòng ban"
+                    : "Edit Department"
+                  : i18n.language === "vi"
+                    ? "Thêm phòng ban mới"
+                    : "Add New Department"}
               </DialogTitle>
-              <DialogDescription>Enter department info</DialogDescription>
+              <DialogDescription className="text-xs text-muted-foreground">
+                {i18n.language === "vi"
+                  ? "Nhập thông tin chi tiết của phòng ban"
+                  : "Enter department information"}
+              </DialogDescription>
             </DialogHeader>
 
-            <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Label htmlFor="dept-name">Department Name *</Label>
+            <div className="grid gap-3.5 py-4">
+              <div className="grid gap-1.5">
+                <Label htmlFor="dept-name" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {i18n.language === "vi" ? "Tên phòng ban *" : "Department Name *"}
+                </Label>
                 <Input
                   id="dept-name"
                   value={departmentFormData.name || ""}
@@ -4714,13 +4842,19 @@ const ImprovedMasterDataManagement = () => {
                       }),
                     )
                   }
-                  placeholder="Example: Sales Department, HR Department..."
-                  className="min-h-[44px] md:min-h-[40px]"
+                  placeholder={
+                    i18n.language === "vi"
+                      ? "VD: Phòng Kinh doanh, Phòng Nhân sự..."
+                      : "Example: Sales Department, HR Department..."
+                  }
+                  className="h-9 text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50 focus:bg-white dark:focus:bg-slate-950"
                 />
               </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="dept-company">Company</Label>
+              <div className="grid gap-1.5">
+                <Label htmlFor="dept-company" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {i18n.language === "vi" ? "Công ty trực thuộc" : "Company"}
+                </Label>
                 <Select
                   value={departmentFormData.company_id || ""}
                   onValueChange={(value) =>
@@ -4732,12 +4866,18 @@ const ImprovedMasterDataManagement = () => {
                     )
                   }
                 >
-                  <SelectTrigger id="dept-company">
-                    <SelectValue placeholder="Select company..." />
+                  <SelectTrigger id="dept-company" className="h-9 text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50">
+                    <SelectValue
+                      placeholder={
+                        i18n.language === "vi"
+                          ? "Chọn công ty..."
+                          : "Select company..."
+                      }
+                    />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="rounded-lg">
                     {(companyInfo || []).map((company: any) => (
-                      <SelectItem key={company.id} value={company.id}>
+                      <SelectItem key={company.id} value={company.id} className="text-xs">
                         {company.company_name}
                       </SelectItem>
                     ))}
@@ -4745,8 +4885,10 @@ const ImprovedMasterDataManagement = () => {
                 </Select>
               </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="dept-sort">Sort Order</Label>
+              <div className="grid gap-1.5">
+                <Label htmlFor="dept-sort" className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {i18n.language === "vi" ? "Thứ tự sắp xếp" : "Sort Order"}
+                </Label>
                 <Input
                   id="dept-sort"
                   type="number"
@@ -4760,10 +4902,21 @@ const ImprovedMasterDataManagement = () => {
                     )
                   }
                   placeholder="1, 2, 3..."
+                  className="h-9 text-xs rounded-lg bg-slate-50/50 dark:bg-slate-950/50 focus:bg-white dark:focus:bg-slate-950"
                 />
               </div>
 
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50/70 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800">
+                <div>
+                  <Label htmlFor="dept-active" className="text-xs font-medium cursor-pointer">
+                    {i18n.language === "vi" ? "Trạng thái hoạt động" : "Active Status"}
+                  </Label>
+                  <p className="text-[11px] text-muted-foreground">
+                    {departmentFormData.is_active !== false
+                      ? i18n.language === "vi" ? "Đang cho phép sử dụng" : "Currently enabled"
+                      : i18n.language === "vi" ? "Đang tạm ngừng sử dụng" : "Currently disabled"}
+                  </p>
+                </div>
                 <Switch
                   id="dept-active"
                   checked={departmentFormData.is_active !== false}
@@ -4776,25 +4929,37 @@ const ImprovedMasterDataManagement = () => {
                     )
                   }
                 />
-                <Label htmlFor="dept-active">Activate</Label>
               </div>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
               <Button
                 variant="outline"
+                size="sm"
                 onClick={() => setIsDepartmentDialogOpen(false)}
+                className="h-8 px-3 text-xs rounded-lg"
               >
-                <X className="w-4 h-4 mr-2" />
-                Cancel
+                <X className="w-3.5 h-3.5 mr-1" />
+                {i18n.language === "vi" ? "Hủy" : "Cancel"}
               </Button>
-              <Button onClick={handleDepartmentSave} disabled={saving}>
+              <Button
+                onClick={handleDepartmentSave}
+                disabled={saving}
+                size="sm"
+                className="h-8 px-3 text-xs rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
+              >
                 {saving ? (
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+                  <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent mr-1" />
                 ) : (
-                  <Save className="w-4 h-4 mr-2" />
+                  <Save className="w-3.5 h-3.5 mr-1" />
                 )}
-                {saving ? "Saving..." : "Save"}
+                {saving
+                  ? i18n.language === "vi"
+                    ? "Đang lưu..."
+                    : "Saving..."
+                  : i18n.language === "vi"
+                    ? "Lưu"
+                    : "Save"}
               </Button>
             </DialogFooter>
           </DialogContent>
