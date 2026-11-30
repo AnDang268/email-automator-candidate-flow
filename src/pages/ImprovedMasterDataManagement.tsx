@@ -2698,6 +2698,18 @@ const ImprovedMasterDataManagement = () => {
               👤 {t("masterData.tabs.sources")}
             </TabsTrigger>
             <TabsTrigger
+              value="locations"
+              className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
+            >
+              📍 {t("masterData.tabs.locations", "Địa điểm")}
+            </TabsTrigger>
+            <TabsTrigger
+              value="genders"
+              className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
+            >
+              ⚧️ {t("masterData.tabs.genders", "Giới tính")}
+            </TabsTrigger>
+            <TabsTrigger
               value="positions"
               className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-semibold transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-primary data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border-none shadow-none font-heading"
             >

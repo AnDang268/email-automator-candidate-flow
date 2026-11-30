@@ -421,11 +421,12 @@ const SimplePositionsManagement = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      {/* Header + Actions */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-semibold">Quản lý vị trí tuyển dụng</h3>
-          <p className="text-sm text-muted-foreground">
-            Quản lý các vị trí tuyển dụng cho email templates
+          <h3 className="text-lg font-semibold tracking-tight">Quản lý vị trí tuyển dụng</h3>
+          <p className="text-xs text-muted-foreground">
+            Quản lý các vị trí chức danh và yêu cầu tuyển dụng cho ứng viên & email templates
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -434,92 +435,92 @@ const SimplePositionsManagement = () => {
             size="sm"
             onClick={fetchPositions}
             disabled={loading}
+            className="h-8 gap-1.5 text-xs font-medium"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Làm mới
           </Button>
-          <Button onClick={handleAdd} className="min-h-[40px]">
-            <Plus className="h-4 w-4 mr-2" />
-            Thêm
+          <Button onClick={handleAdd} size="sm" className="h-8 gap-1.5 text-xs font-medium">
+            <Plus className="h-3.5 w-3.5" />
+            Thêm vị trí
           </Button>
         </div>
       </div>
 
-      {/* Search and Filters */}
-      <div className="flex flex-col md:flex-row gap-4 mb-6">
-        <div className="flex-1 relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Tìm kiếm vị trí..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder="Trạng thái" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">
-              Tất cả ({filteredPositions.length})
-            </SelectItem>
-            <SelectItem value="active">
-              Hoạt động (
-              {filteredPositions.filter((p) => p.status === "active").length})
-            </SelectItem>
-            <SelectItem value="inactive">
-              Không hoạt động (
-              {filteredPositions.filter((p) => p.status !== "active").length})
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Bulk Actions */}
-      {selectedPositions.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 p-3 bg-blue-50 rounded-lg border border-blue-200">
-          <div className="text-sm text-blue-700">
-            Đã chọn {selectedPositions.size} mục
+      {/* Single-row Filter & Actions Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800 rounded-xl">
+        <div className="flex flex-wrap items-center gap-2 flex-1">
+          <div className="relative w-full max-w-xs">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              placeholder="Tìm kiếm vị trí..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="h-8 pl-8 text-xs bg-white dark:bg-slate-950"
+            />
           </div>
-          <div className="flex gap-2 ml-auto">
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="h-8 w-36 text-xs bg-white dark:bg-slate-950">
+              <SelectValue placeholder="Trạng thái" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all" className="text-xs">
+                Tất cả ({filteredPositions.length})
+              </SelectItem>
+              <SelectItem value="active" className="text-xs">
+                Hoạt động ({filteredPositions.filter((p) => p.status === "active").length})
+              </SelectItem>
+              <SelectItem value="inactive" className="text-xs">
+                Không hoạt động ({filteredPositions.filter((p) => p.status !== "active").length})
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Bulk Actions */}
+        {selectedPositions.size > 0 && (
+          <div className="flex items-center gap-1.5 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 px-2.5 py-1 rounded-lg">
+            <span className="text-[11px] font-medium text-blue-700 dark:text-blue-300">
+              Đã chọn: {selectedPositions.size}
+            </span>
+            <div className="h-3.5 w-[1px] bg-blue-200 dark:bg-blue-800 mx-1" />
             <Button
               onClick={() => handleBulkEnable(true)}
+              variant="ghost"
               size="sm"
-              variant="outline"
-              className="min-h-[36px]"
+              className="h-6 px-2 text-[11px] text-blue-700 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-blue-900/50"
             >
-              <CheckCircle className="h-4 w-4 mr-1" />
-              Bật ({selectedPositions.size})
+              <CheckCircle className="h-3 w-3 mr-1" />
+              Bật
             </Button>
             <Button
               onClick={() => handleBulkEnable(false)}
+              variant="ghost"
               size="sm"
-              variant="outline"
-              className="min-h-[36px]"
+              className="h-6 px-2 text-[11px] text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800"
             >
-              <XCircle className="h-4 w-4 mr-1" />
-              Tắt ({selectedPositions.size})
+              <XCircle className="h-3 w-3 mr-1" />
+              Tắt
             </Button>
             <Button
               onClick={handleBulkDelete}
+              variant="ghost"
               size="sm"
-              variant="destructive"
-              className="min-h-[36px]"
+              className="h-6 px-2 text-[11px] text-red-600 hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-950/50"
             >
-              <Trash2 className="h-4 w-4 mr-1" />
-              Xóa ({selectedPositions.size})
+              <Trash2 className="h-3 w-3 mr-1" />
+              Xóa
             </Button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Positions Table */}
-      <div className="border rounded-lg">
+      <div className="overflow-x-auto rounded-lg border border-slate-200/80 dark:border-slate-800">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="w-[50px]">
+            <TableRow className="bg-slate-50/60 dark:bg-slate-900/60">
+              <TableHead className="w-10">
                 <Checkbox
                   checked={
                     paginatedPositions.length > 0 &&
@@ -529,33 +530,34 @@ const SimplePositionsManagement = () => {
                   aria-label="Chọn tất cả vị trí trang này"
                 />
               </TableHead>
+              <TableHead className="w-[55px] text-center font-medium">STT</TableHead>
               <TableHead>Mã vị trí</TableHead>
               <TableHead>Tên vị trí</TableHead>
               <TableHead>Phòng ban</TableHead>
-              <TableHead>Trạng thái</TableHead>
-              <TableHead className="text-right">Thao tác</TableHead>
+              <TableHead className="w-28 text-center">Trạng thái</TableHead>
+              <TableHead className="w-20 text-right">Thao tác</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-6">
-                  <RefreshCw className="h-6 w-6 animate-spin mx-auto" />
-                  <span className="ml-2">Đang tải...</span>
+                <TableCell colSpan={7} className="text-center py-6">
+                  <RefreshCw className="h-5 w-5 animate-spin mx-auto text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground mt-1 inline-block">Đang tải...</span>
                 </TableCell>
               </TableRow>
             ) : filteredPositions.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
-                  className="text-center py-6 text-muted-foreground"
+                  colSpan={7}
+                  className="text-center py-6 text-xs text-muted-foreground"
                 >
                   Không có vị trí nào
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedPositions.map((position) => (
-                <TableRow key={position.id}>
+              paginatedPositions.map((position, idx) => (
+                <TableRow key={position.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
                   <TableCell>
                     <Checkbox
                       checked={selectedPositions.has(position.id)}
@@ -563,23 +565,28 @@ const SimplePositionsManagement = () => {
                       aria-label={`Chọn ${position.position_name}`}
                     />
                   </TableCell>
-                  <TableCell className="font-mono text-sm">
+                  <TableCell className="text-center font-mono text-xs text-muted-foreground">
+                    {((currentPage - 1) * pageSize) + idx + 1}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">
                     {position.position_code}
                   </TableCell>
-                  <TableCell className="font-medium">
+                  <TableCell className="font-medium text-xs">
                     {position.position_name}
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {position.department_name || "Chưa có phòng ban"}
+                  <TableCell className="text-xs text-muted-foreground">
+                    {position.department_name || "—"}
                   </TableCell>
-                  <TableCell>{getStatusBadge(position.status)}</TableCell>
+                  <TableCell className="text-center">{getStatusBadge(position.status)}</TableCell>
                   <TableCell className="text-right">
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
                       onClick={() => handleEdit(position)}
+                      className="h-8 w-8 p-0"
+                      aria-label="Sửa vị trí"
                     >
-                      <Edit className="h-4 w-4" />
+                      <Edit className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300" />
                     </Button>
                   </TableCell>
                 </TableRow>
