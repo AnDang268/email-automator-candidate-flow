@@ -175,7 +175,7 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
           Thêm người dùng
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-full max-w-[95vw] sm:max-w-md max-h-[90vh] overflow-y-auto rounded-xl">
         <DialogHeader>
           <DialogTitle>Thêm người dùng mới</DialogTitle>
           <DialogDescription>

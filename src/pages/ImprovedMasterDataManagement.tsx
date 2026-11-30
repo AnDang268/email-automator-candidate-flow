@@ -4380,7 +4380,7 @@ const ImprovedMasterDataManagement = () => {
 
         {/* Gender Options Dialog */}
         <Dialog open={isGenderDialogOpen} onOpenChange={setIsGenderDialogOpen}>
-          <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+          <DialogContent className="w-full max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-xl">
             <DialogHeader>
               <DialogTitle>
                 {selectedGender ? "Edit Gender Option" : "Add Gender Option"}
@@ -4479,7 +4479,7 @@ const ImprovedMasterDataManagement = () => {
           open={isLocationDialogOpen}
           onOpenChange={setIsLocationDialogOpen}
         >
-          <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+          <DialogContent className="w-full max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-xl">
             <DialogHeader>
               <DialogTitle>
                 {selectedLocation ? "Edit Location" : "Add Location"}
@@ -4575,7 +4575,7 @@ const ImprovedMasterDataManagement = () => {
 
         {/* Candidate Sources Dialog */}
         <Dialog open={isSourceDialogOpen} onOpenChange={setIsSourceDialogOpen}>
-          <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+          <DialogContent className="w-full max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-xl">
             <DialogHeader>
               <DialogTitle>
                 {selectedSource
@@ -4692,7 +4692,7 @@ const ImprovedMasterDataManagement = () => {
           open={isDepartmentDialogOpen}
           onOpenChange={setIsDepartmentDialogOpen}
         >
-          <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+          <DialogContent className="w-full max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-xl">
             <DialogHeader>
               <DialogTitle>
                 {selectedDepartment ? "Edit Department" : "Add New Department"}
