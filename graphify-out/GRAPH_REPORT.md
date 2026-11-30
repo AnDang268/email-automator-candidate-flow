@@ -1,22 +1,22 @@
 # Graph Report - email-automator-candidate-flow  (2026-11-30)
 
 ## Corpus Check
-- 1610 files · ~2,021,123 words
+- 1613 files · ~2,023,554 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 160 file(s) not represented in the graph (top: .csv 112, (none) 17, .xml 10)
 
 ## Summary
-- 12711 nodes · 35474 edges · 536 communities (417 shown, 119 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 1524 edges (avg confidence: 0.86)
+- 12731 nodes · 35493 edges · 556 communities (425 shown, 131 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 1525 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2f45b671`
+- Built from commit: `a0a7163e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Button
+- usePermissions
 - usePermissions
 - routes-CwQgYSmz.js
 - Badge
@@ -24,7 +24,7 @@
 - Input
 - package.json
 - ServiceResult
-- AnalyticsDashboard.tsx
+- HRDashboard.tsx
 - index-Dn-yNvuf.js
 - BaseService.ts
 - ref_supabase_supabase_js
@@ -41,8 +41,8 @@
 - ref_fs
 - importExportService.ts
 - shareLinkParserService.ts
-- WikiDetail.tsx
-- i
+- WikiDetail
+- r
 - sidebar.tsx
 - BaseService
 - devDependencies
@@ -54,18 +54,18 @@
 - nc
 - aiPromptBasedExtractor.ts
 - unifiedEmailService.ts
-- t
+- n
 - CredentialVault.tsx
 - genericImportEngine.ts
-- dl
-- AutoCategorizationService
+- Pp
+- enhancedImportService.ts
 - CandidateWithApplication
 - server/package.json
 - _u
 - BarcodeScanner
 - pdfImportFix.ts
 - 🤖 AI Prompt Management System
-- genericImportEngine.ts
+- EnhancedEmailTemplateService
 - ✅ UI MIGRATION COMPLETED - Priority 1 Pages
 - j
 - harness/__init__.py
@@ -76,11 +76,11 @@
 - ImprovedMasterDataManagement
 - os
 - Weekly Cleanup Automation - Tự động dọn dẹp hàng tuần
-- PDFExtractionComparison
+- enhancedCVSolution.ts
 - 🤖 AI Agent Development Rules
 - Table Structure Analysis & Google Sheet Standardization
 - AI Coding Agent Instructions - Email Automator Candidate Flow
-- w
+- t
 - syncAssetSpecsWithDatabase
 - ai-proxy.js
 - Email Automation Flow Review
@@ -98,7 +98,7 @@
 - 🎨 KTT HR MANAGEMENT - DESIGN SYSTEM
 - with
 - UniversalAIManager.ts
-- OCRProviderHandlers.ts
+- dynamicOCRService.ts
 - act.py
 - 🏗️ Database Schema Analysis - Normalized Design
 - 🧠 CONFIGURATION MAPPING KNOWLEDGE BASE
@@ -154,9 +154,9 @@
 - 📊 Cấu trúc Sheet
 - 📧 HR Email Rules & Guidelines - Kiên Thành Tín
 - Email System Documentation
-- OCRService
+- WikiSigningPage
 - constructor
-- aiDocumentService.ts
+- aiService.ts
 - EvaluationService
 - re
 - AnthropicClient
@@ -175,7 +175,7 @@
 - ClientSidePDFParser
 - 📧 EMAIL TEMPLATE SYSTEM - COMPREHENSIVE VERIFICATION REPORT
 - cleanup
-- ConfigMigrationService
+- AIMappingConfig
 - ScheduledEmailWorkerService
 - UniversalCVExtractor
 - sys
@@ -193,10 +193,10 @@
 - PR_BODY.md
 - mc
 - ICalendarProvider
-- intelligentUpdateService.ts
-- defaultRenderItem
+- UserResourcesManager.tsx
+- toast
 - UserResourcesManager
-- fetchEvents
+- PublicCalendarPage
 - compilerOptions
 - 🎯 Enhanced Workflow Deployment Guide - Compatible Version
 - 🔧 Hướng dẫn sửa lỗi Master Data
@@ -204,7 +204,7 @@
 - routingTemplateService.ts
 - keyboard-navigable.tsx
 - WikiAdmin
-- get
+- DynamicFieldMapper
 - CalendarEventService
 - .getUserInstanceConfigs
 - cv-parser-server.js
@@ -213,11 +213,11 @@
 - cleanup-branches
 - lf
 - QuarterlyDashboardContent
-- menubar.tsx
+- ju
 - DatabaseSetupService
 - DynamicOCRService
 - PaymentService
-- PositionMappingService
+- AppConfigService
 - VoteScoringService
 - vercel.json
 - Kỹ thuật & Nghiệp vụ: Tính năng In Tem mã QR
@@ -237,7 +237,7 @@
 - Es
 - AIProviderStatusInline
 - ActionPlanDashboard
-- getEmailTemplateContent
+- EmailTemplateManager
 - AIEmailContentGenerator
 - GPTCrawlerService
 - Các tác vụ và cách thực hiện
@@ -250,7 +250,7 @@
 - ref_https
 - Các tác vụ và cách thực hiện
 - tableImport.ts
-- client.ts
+- scheduledEmailService.ts
 - EmployeeImportService
 - WebVitalsTracker
 - Executive BSC Design
@@ -273,13 +273,13 @@
 - ImportErrorRecoveryService
 - InterviewNotificationService
 - VoteActService
-- WikiList.tsx
+- Design System & UI/UX Standards (DESIGN.md)
 - 📊 Phân tích trường hợp: CV Import với AI Mode ON/OFF
 - 📋 Cách Import từng sheet
 - 📑 Core Modules (Các Phân hệ Hệ thống)
 - yy
 - run-database-migration.ts
-- ITSummaryReport.tsx
+- LicenseAuditReportModal.tsx
 - ShareLinkProcessor
 - EnhancedOCRService
 - ✅ Giải pháp
@@ -295,7 +295,7 @@
 - Security & Compliance Policies
 - reportExportHelper.ts
 - UI Taste Check
-- sidebar-config.ts
+- sidebar.tsx
 - context-menu.tsx
 - CreateRoutingTemplateDialog
 - AIDocumentService
@@ -307,25 +307,25 @@
 - ExampleInstrumentedTest.java
 - BASIC_ASSETS (8 sheets)
 - ✅ COMPLETED WORK
-- us
+- CVImportPreviewDialog.tsx
 - Cl
-- LanguageDetectionService
+- CVStorageService
 - form.tsx
 - HandoverSigningPage
 - EnhancedImportManager
-- WebPushService
+- BaseService
 - types/ocrConfig.ts
 - RuntimeHealthCheck
-- Workspace Rules - UI Design & Space Optimization Standards
+- test_history_calc.cjs
 - 2. Danh Bạ Nhân Sự & Bộ Phận Chuẩn Của Kiên Thành Tín (KTT)
 - 1. Khắc phục lỗi hướng trang in (Orientation) của jsPDF
 - universal.js
 - exceljs
 - apply_unassigned_fix.cjs
-- constructor
+- yk
 - update_i18n.cjs
 - loadProviders
-- database.ts
+- candidateProfileService.ts
 - htmlSanitizer.ts
 - chart.tsx
 - CVTableParser
@@ -336,30 +336,30 @@
 - 📋 HR Email Automation System - Codebase Review
 - 🚀 INSERT SECRETS - Copy/Paste Nhanh
 - confirm_vercel_deletion
-- EmailMethodSwitcher
+- LicenseAuditReportModal
 - Quy trình tạo báo cáo quý — làm theo đúng thứ tự
 - update_company_kpis.cjs
 - OCRProviderList
 - loadStatsAndLogs
 - error-states.tsx
 - createCompanyInfoAndInterviewers.ts
-- OCRService
-- Core Tables
+- OutlookCalendarService
+- WikiNotificationReadService
 - check_reports.cjs
 - contractImportService.ts
 - ServiceContainer
 - LocalStorageMigrationService
-- Ki
+- WikiNotificationService
 - send-direct-email/index.ts
 - ✅ Import System Setup Complete
 - 📚 Documentation Index
 - cleanup-vercel-deployments
-- WikiSigningPage
+- tesseract.js
 - check_storage_buckets.cjs
 - seed-mock-responses.js
 - update_kpi_evidence_db.cjs
 - UI Templates
-- getStrategicKpiProgress
+- BulkQrPrintingPage
 - safeSupabaseOperations.ts
 - enhanced-typography.tsx
 - WikiNotificationBell
@@ -372,13 +372,13 @@
 - Text Hierarchy
 - firebase-ai-example.js
 - cleanup-git-branches
-- 4. Bug Fixes
-- assign_bod_to_owner.cjs
+- CVTextNameExtractor
+- EnhancedPDFImportModal.tsx
 - input-otp.tsx
 - check_raw_row.cjs
-- check_reports_joined.cjs
+- BatchImportDialog
 - cleanup-deployments.js
-- export_notebooklm_detailed.cjs
+- EnhancedAIProviderManager
 - find_oe.cjs
 - testCalc
 - test_fetch.cjs
@@ -386,7 +386,7 @@
 - saveProviders
 - loadConfigurations
 - refreshConfigs
-- loadPosts
+- EnhancedAppConfigManager
 - CandidateSourceInitializer
 - securityConfig.ts
 - public-calendar-feed.js
@@ -402,17 +402,17 @@
 - UnifiedOCRAIExtractionService
 - compare_calcs.cjs
 - export_kpi_to_markdown.cjs
-- NotificationBell
+- EditRoutingTemplateDialog
 - fetchPositions
 - NewAIProviderService
-- 🖼️ LAYOUT PATTERNS
+- UserPermissionOverrideDialog
 - cvHelpers.ts
 - Voting System Tables
 - **2. Candidates & Applications (5 tables)**
 - 📥 PDF Import & Batch Import Workflow
 - Database Documentation
 - compare_calcs_fixed.cjs
-- Core Components
+- importConfigs.ts
 - loadPrompts
 - loadProviders
 - PushNotificationSettings
@@ -420,7 +420,7 @@
 - environment.ts
 - config/ocrConfig.ts
 - dispatch
-- 🚨 COMMON ISSUES & SOLUTIONS
+- assign_bod_role.cjs
 - emailTemplateGenerator.ts
 - MasterDataInitializer
 - admin-create-user/index.ts
@@ -431,26 +431,26 @@
 - check_departments.cjs
 - Cấu trúc dữ liệu BSC/KPI (trích từ file mẫu 08*IT_BSC*-\_KPI_2026.xlsx)
 - Scripts Index & Historical Context
-- 📋 PAGES STATUS
-- Functions Added
+- check_profiles_and_reports.cjs
+- rk
 - resizable.tsx
-- check_q2_kpis.cjs
-- 🎨 UI/UX Design
-- ErrorBoundary
-- 📈 Performance Considerations
+- TemplateAdmin
+- CVLayoutDetector
+- QuarterlyDashboard.tsx
+- tailwindcss
 - loadProviders
-- 🧪 Testing
+- find_oe.js
 - loadUserAndRequests
 - ShareLinkErrorBoundary
 - fetchEventTypes
 - handleOpenChange
-- 🗳️ Voting System Flow
-- handleSendEmails
+- KpiAttachmentDialog
+- DynamicSupabaseClient
 - fetchData
 - AIConfigSyncService
 - AuthDebugService
-- 📝 Files Changed
-- FilenameNameExtractor
+- PublicSurveyForm
+- CandidateSourceService
 - @capacitor/cli
 - Missing Database Columns Summary
 - Data Quality Issues (Summary)
@@ -462,26 +462,26 @@
 - 🔐 Authentication & Authorization
 - 🚀 Key Services
 - env
-- 🎯 Impact
+- test_user_resources.js
 - inspect_all_reports.cjs
-- print_overrides.cjs
-- simulate_render.cjs
+- aiAdminService.ts
+- databaseHealth.ts
 - loadShares
 - fetchExpiring
 - loadTemplates
 - fetchCompanyContacts
-- fetchWarehouses
+- check_db.js
 - fetchLogs
-- exportToPptx
-- 🎨 UI/UX Standards
+- sync_kpi_tasks_excel.cjs
+- MonthView
 - loadQueue
 - downloadCSV
-- 📊 Performance Guidelines
-- 🔧 ESLint and TypeScript Configuration
-- 🔒 Security & Permissions
-- 🔍 Search and Filter Flow
-- 📊 Candidate Management Flow
-- Sign In Process
+- WeekView
+- handleSubmit
+- EmergencyAuthChecker
+- loadEmployees
+- sanitizeWikiContent
+- OCRProviderSetupService
 - Supabase SQL Scripts
 - MainActivity.java
 - compdf.js
@@ -494,21 +494,41 @@
 - 📚 Key Dependencies
 - 🔄 Recent Updates
 - 🧪 Testing Strategy
-- @radix-ui/react-collapsible
+- main.tsx
 - setupAIConfiguration
 - @radix-ui/react-aspect-ratio
 - ImportExportToolbar.tsx
-- sonner.tsx
-- triggerNotebookLMExport
+- check_company_logos.cjs
+- fetchDynamicBudgetData
 - handleAuditColResize
 - handleMainColResize
 - MenuItem
+- check_db_rows.cjs
 - AIConfigMigration
+- check_task_codes.cjs
 - export-all-sheets.sh
 - setup-database.sh
 - snyk-code-security-rules.md
 - service-worker.js
+- simulate_bsc_calc.cjs
 - deno.json
+- sync_assets_db.js
+- update_budget_override.cjs
+- InterviewerMultiSelect
+- getItemsToProcess
+- loadProducts
+- databaseAIChecker.ts
+- PermissionSystemHealthChecker
+- shadcn
+- fetchCandidateSources
+- fetchDepartments
+- fetchGenderOptions
+- fetchLocationOptions
+- dynamicEmailService.ts
+- languageSpecificCVExtractor.ts
+- DebugRouting
+- handleOpenCandidateSelector
+- handleOpenEmployeeSelector
 
 ## God Nodes (most connected - your core abstractions)
 1. `Button` - 527 edges
@@ -531,225 +551,229 @@
   docs/archive/misc/SYSTEM_ADMIN_MODULE.md → src/services/aiConfigService.ts
 - `**RULE 1: EMAIL CONFIG CHUẨN**` --references--> `EmailConfigService`  [INFERRED]
   docs/archive/misc/CONFIG_RULES_FINAL.md → src/services/emailConfigService.ts
-- `5. Dynamic Print & Export Font Scaling (Quy định In ấn & Xuất Word động)` --references--> `getPrintTheme()`  [INFERRED]
-  .agents/AGENTS.md → src/utils/printTheme.ts
+- `6. Tiêu Chuẩn In Ấn & Xuất Tài Liệu (A4 / Word Export)` --references--> `getPrintTheme()`  [INFERRED]
+  DESIGN.md → src/utils/printTheme.ts
 
 ## Import Cycles
 - 2-file cycle: `src/services/emailConfigService.ts -> src/services/unifiedEmailService.ts -> src/services/emailConfigService.ts`
 
-## Communities (536 total, 119 thin omitted)
+## Communities (556 total, 131 thin omitted)
 
-### Community 0 - "Button"
-Cohesion: 0.02
-Nodes (142): lucide-react, react, react-dropzone, react-router-dom, react-signature-canvas, PROVIDER_INFO, AIConfigAlert(), AIConfigAlertProps (+134 more)
+### Community 0 - "usePermissions"
+Cohesion: 0.03
+Nodes (92): react-router-dom, @tanstack/react-query, AIProviderCardProps, AIProviderSelectorProps, PROVIDER_INFO, UsageStats, CandidateCard(), statusConfig (+84 more)
 
 ### Community 1 - "usePermissions"
 Cohesion: 0.02
-Nodes (178): AddCandidateDialog(), AIProviderSelectorProps, PROVIDER_INFO, AssetTableRow(), AssetTableRowProps, BulkDeleteDialog(), EventDetailDialog(), EventsList() (+170 more)
+Nodes (161): AIProviderManager(), AppConfig, categoryOptions, ConfigTable(), dataTypeOptions, defaultFormData, FormData, AssetRotationHistoryDialog() (+153 more)
 
 ### Community 2 - "routes-CwQgYSmz.js"
 Cohesion: 0.01
-Nodes (197): Bn(), clearInterval(), setInterval(), ./index.es-CZ_5uLX2.js, ac(), ad(), addAngleAxis(), addRadiusAxis() (+189 more)
+Nodes (185): Bn(), clearInterval(), setInterval(), ./index.es-CZ_5uLX2.js, ac(), ad(), addAngleAxis(), addRadiusAxis() (+177 more)
 
 ### Community 3 - "Badge"
 Cohesion: 0.02
-Nodes (233): recharts, @tanstack/react-query, AIProviderCard(), getStatusBadge(), AIProviderManagement(), getSystemStatusBadge(), handleMakeProviderActive(), loadConfigurations() (+225 more)
+Nodes (245): react-dropzone, react-signature-canvas, AIProviderCard(), getStatusBadge(), PROVIDER_INFO, AIProviderManagement(), getSystemStatusBadge(), handleMakeProviderActive() (+237 more)
 
 ### Community 4 - "Input"
 Cohesion: 0.02
-Nodes (177): date-fns, dompurify, @radix-ui/react-dialog, react-i18next, Asset, AssetAssignmentWizard(), handleAssign(), safeInsertUserResources() (+169 more)
+Nodes (168): react-i18next, Asset, AssetAssignmentWizard(), handleAssign(), safeInsertUserResources(), Employee, AssetDisposalReport(), AssetDisposalReportProps (+160 more)
 
 ### Community 5 - "Input"
 Cohesion: 0.02
-Nodes (258): sonner, AddCandidateDialogProps, candidateSchema, AddUserDialog(), AddUserDialogProps, AIProviderStatusInlineProps, ConfigFormData, FilterType (+250 more)
+Nodes (278): date-fns, lucide-react, react, sonner, AddCandidateDialogProps, candidateSchema, AddUserDialog(), AddUserDialogProps (+270 more)
 
 ### Community 6 - "package.json"
 Cohesion: 0.02
-Nodes (138): dependencies, ai@^6.0.203, @anthropic-ai/sdk@^0.24.3, @capacitor/android@^6.2.1, @capacitor/core@^6.2.1, clsx@^2.1.1, cmdk@^1.0.0, cors@^2.8.5 (+130 more)
+Nodes (139): dependencies, ai@^6.0.203, @capacitor/android@^6.2.1, @capacitor/core@^6.2.1, clsx@^2.1.1, cmdk@^1.0.0, cors@^2.8.5, csv-parser@^3.2.0 (+131 more)
 
 ### Community 7 - "ServiceResult"
 Cohesion: 0.02
-Nodes (17): AIProvidersTableService, AppConfigService, AuthEmailService, CandidateToEmployeeService, CompanyContactsService, ServiceResult, CVStorageService, DocSignService (+9 more)
+Nodes (17): AIProvidersTableService, CompanyContactsService, ServiceResult, DocSignService, Employee, EmployeeService, employeeService, InterviewersService (+9 more)
 
-### Community 8 - "AnalyticsDashboard.tsx"
-Cohesion: 0.18
-Nodes (7): AnalyticsDashboard(), getRoleLabel(), renderEvaluatorComparison(), EvaluatorPerformance, FunnelStage, RejectionReason, SourceQuality
+### Community 8 - "HRDashboard.tsx"
+Cohesion: 0.03
+Nodes (74): AddCandidateDialog(), BulkEmailDialog(), CandidateDetailDialog(), CVViewerDialog(), DeleteCandidateDialog(), EditCandidateDialog(), EmailLogWithCandidate, EmailSendDialog() (+66 more)
 
 ### Community 9 - "index-Dn-yNvuf.js"
 Cohesion: 0.03
-Nodes (89): add(), addObserver(), Al(), bf(), build(), cancel(), clear(), clearGcTimeout() (+81 more)
+Nodes (91): add(), addObserver(), Al(), build(), cancel(), clear(), clearGcTimeout(), continue() (+83 more)
 
 ### Community 10 - "BaseService.ts"
-Cohesion: 0.02
-Nodes (82): DynamicSupabaseClient, getDynamicSupabaseClient(), SupabaseConfig, aiConfigSync, AIProviderConfig, aiConfigManager, AIProviderSettings, AIProvider (+74 more)
+Cohesion: 0.03
+Nodes (68): ReviewContent, SupabaseConfig, aiConfigSync, AIProviderConfig, aiConfigManager, AIProviderSettings, aiEmailContentGenerator, EmailGenerationContext (+60 more)
 
 ### Community 11 - "ref_supabase_supabase_js"
 Cohesion: 0.02
-Nodes (63): getAvailableModels(), handler(), supabase, supabase, tables, { createClient }, supabase, { createClient } (+55 more)
+Nodes (55): getAvailableModels(), handler(), supabase, supabase, tables, { createClient }, supabase, { createClient } (+47 more)
 
 ### Community 12 - "xk"
 Cohesion: 0.09
 Nodes (103): Qn(), xk(), a(), ae(), an(), at(), b(), be() (+95 more)
 
 ### Community 13 - "carousel.tsx"
-Cohesion: 0.15
-Nodes (15): embla-carousel-react@^8.3.0, embla-carousel-react, Carousel, CarouselApi, CarouselContent, CarouselContext, CarouselContextProps, CarouselItem (+7 more)
+Cohesion: 0.17
+Nodes (13): Carousel, CarouselApi, CarouselContent, CarouselContext, CarouselContextProps, CarouselItem, CarouselNext, CarouselOptions (+5 more)
 
 ### Community 14 - "r"
 Cohesion: 0.07
-Nodes (100): n(), t(), H(), g(), o(), _s(), l(), u() (+92 more)
+Nodes (103): n(), t(), H(), g(), o(), s(), _s(), l() (+95 more)
 
 ### Community 15 - "ref_dotenv"
 Cohesion: 0.02
-Nodes (40): run(), supabase, supabase, supabase, { createClient }, dotenv, supabase, { createClient } (+32 more)
+Nodes (38): run(), supabase, supabase, supabase, { createClient }, dotenv, supabase, supabase (+30 more)
 
 ### Community 16 - "AIConfigService"
-Cohesion: 0.03
-Nodes (23): handleAIModeToggle(), AIConfigSyncService, AIConfigManager, AIConfig, AIConfigService, AIConfigValidation, AIProvider, LegacyAIConfig (+15 more)
+Cohesion: 0.04
+Nodes (26): AIConfigSyncService, AIConfigManager, AIConfig, AIConfigService, AIConfigValidation, AIProvider, LegacyAIConfig, MappedCVData (+18 more)
 
 ### Community 17 - "interfaces.ts"
 Cohesion: 0.03
-Nodes (21): ApplicationRow, CandidateInsert, CandidateRow, CandidateUpdate, FilterParams, IAIService, IAuthService, ICacheService (+13 more)
+Nodes (19): ApplicationRow, CandidateInsert, CandidateRow, CandidateUpdate, FilterParams, IAIService, IAuthService, ICacheService (+11 more)
 
 ### Community 18 - "BatchGroupComponent.tsx"
-Cohesion: 0.26
-Nodes (15): BatchGroupComponent, BatchGroupProps, fmtDate(), InternalExpiryCell(), InternalHandoverBadge(), InternalStatusBadge(), RESOURCE_TYPE_LABELS, ResourceRow (+7 more)
+Cohesion: 0.36
+Nodes (13): BatchGroupComponent, BatchGroupProps, fmtDate(), InternalExpiryCell(), InternalHandoverBadge(), InternalStatusBadge(), RESOURCE_TYPE_LABELS, ResourceRow (+5 more)
 
 ### Community 19 - "e"
 Cohesion: 0.04
-Nodes (75): ai(), ab(), add(), background(), bl(), bs(), ca(), cg() (+67 more)
+Nodes (85): ai(), ab(), add(), addSlide(), applyPatches(), background(), bl(), bs() (+77 more)
 
 ### Community 20 - "App.tsx"
 Cohesion: 0.04
-Nodes (75): AnalyticsDashboard, App(), AppLayout(), AppLayoutContent(), AssetDetailView, AssetMaintenanceReport, AssetManagement, Auth (+67 more)
+Nodes (76): AnalyticsDashboard, App(), AppLayout(), AssetDetailView, AssetMaintenanceReport, AssetManagement, Auth, BODReport (+68 more)
 
 ### Community 21 - "ref_url"
-Cohesion: 0.04
-Nodes (45): config, __dirname, __filename, config, __dirname, __filename, config, __dirname (+37 more)
+Cohesion: 0.03
+Nodes (47): config, __dirname, __filename, config, __dirname, __filename, config, __dirname (+39 more)
 
 ### Community 22 - "ref_fs"
 Cohesion: 0.02
 Nodes (67): supabase, content, filePath, fs, path, filesToUpdate, fs, path (+59 more)
 
 ### Community 23 - "importExportService.ts"
-Cohesion: 0.03
-Nodes (36): EnhancedBatchImportDialogProps, FileProgress, createCandidateProfile(), createDocumentRecord(), handleImport(), importAICandidate(), handleDownload(), AuthService (+28 more)
+Cohesion: 0.06
+Nodes (13): handleDownload(), AuthService, EnhancedOCRResult, ImagePreprocessingOptions, FileProcessingService, ParsedCandidate, RawRowData, ImportExportService (+5 more)
 
 ### Community 24 - "shareLinkParserService.ts"
-Cohesion: 0.04
-Nodes (48): ReviewContent, ShareLinkProcessorProps, ShareLinkHistory, useShareLink(), downloadDocument(), aiEmailContentGenerator, ContentExtractionResult, EmailGenerationContext (+40 more)
+Cohesion: 0.05
+Nodes (39): ShareLinkProcessorProps, ShareLinkHistory, useShareLink(), downloadDocument(), ContentExtractionResult, AIContentRequest, EmailContent, EmailSendRequest (+31 more)
 
-### Community 25 - "WikiDetail.tsx"
-Cohesion: 0.06
-Nodes (28): SignaturePad(), createEmptyPermissions(), useWikiPermission(), useWikiPermissions(), WikiPermissions, SendWikiEmailDialogProps, FormData, CATEGORY_COLORS (+20 more)
+### Community 25 - "WikiDetail"
+Cohesion: 0.12
+Nodes (7): SignaturePad(), isMobileView(), WikiDetail(), handleAcknowledge(), detectDevice(), DeviceInfo, getClientIP()
 
-### Community 26 - "i"
-Cohesion: 0.11
-Nodes (81): a(), ac(), an(), b(), bl(), C(), ce(), d() (+73 more)
+### Community 26 - "r"
+Cohesion: 0.14
+Nodes (49): a(), an(), bl(), C(), ce(), d(), dl(), E() (+41 more)
 
 ### Community 27 - "sidebar.tsx"
-Cohesion: 0.08
-Nodes (32): AppSidebar(), menuItems, ImprovedAppSidebar(), menuConfig, HelpTooltip(), HelpTooltipProps, Sidebar, SidebarContent (+24 more)
+Cohesion: 0.12
+Nodes (20): AppSidebar(), menuItems, ImprovedAppSidebar(), menuConfig, Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent (+12 more)
 
 ### Community 28 - "BaseService"
 Cohesion: 0.06
-Nodes (30): With Services:, handleSubmit(), syncApplicationStatus(), COMPANY_INFO, DEFAULT_HR_MANAGER, FALLBACK_COMPANY_INFO, generateCompanySignatureHtml(), generateCompanySignatureText() (+22 more)
+Nodes (32): 🎯 Integration Points, With Database Tables:, With Services:, handleSubmit(), syncApplicationStatus(), COMPANY_INFO, DEFAULT_HR_MANAGER, FALLBACK_COMPANY_INFO (+24 more)
 
 ### Community 29 - "devDependencies"
-Cohesion: 0.03
-Nodes (67): tailwindcss-animate@^1.0.7, devDependencies, autoprefixer@^10.4.20, buffer@^6.0.3, @capacitor/app@^6.0.0, @capacitor/assets@^3.0.5, concurrently@^9.2.1, dotenv@^17.2.3 (+59 more)
+Cohesion: 0.04
+Nodes (59): devDependencies, autoprefixer@^10.4.20, @capacitor/app@^6.0.0, @capacitor/assets@^3.0.5, concurrently@^9.2.1, dotenv@^17.2.3, eslint@^9.9.0, @eslint/js@^9.9.0 (+51 more)
 
 ### Community 30 - "xlsx"
 Cohesion: 0.05
-Nodes (28): xlsx, filePath, path, xlsx, filePath, path, xlsx, filePath (+20 more)
+Nodes (28): xlsx@^0.18.5, xlsx, filePath, path, xlsx, filePath, path, xlsx (+20 more)
 
 ### Community 31 - "x"
-Cohesion: 0.04
-Nodes (63): js(), a(), c(), i(), s(), ar(), at(), br() (+55 more)
+Cohesion: 0.05
+Nodes (55): ar(), at(), br(), ce(), dn(), En(), er(), et() (+47 more)
 
 ### Community 32 - "calendarEventService.ts"
-Cohesion: 0.08
-Nodes (24): CreateEventDialogProps, DayView(), DayViewProps, EventDetailDialogProps, EventsListProps, EventsListProps, MonthView(), formatDateLocal() (+16 more)
+Cohesion: 0.11
+Nodes (18): CreateEventDialogProps, DayView(), DayViewProps, EventDetailDialogProps, EventsListProps, EventsListProps, MonthViewProps, WeekViewProps (+10 more)
 
 ### Community 33 - "xo"
-Cohesion: 0.13
-Nodes (22): bo(), Do(), eo(), n(), mo(), Oi(), Oo(), ro() (+14 more)
+Cohesion: 0.12
+Nodes (21): bo(), Do(), eo(), n(), mo(), Oi(), Oo(), ro() (+13 more)
 
 ### Community 34 - "Pv"
-Cohesion: 0.03
-Nodes (99): ./html2canvas-CWWrMroA.js, ./purify.es-Bu4Grnl0.js, AV(), ay(), bc(), bh(), by(), Cd() (+91 more)
+Cohesion: 0.04
+Nodes (50): AV(), ay(), Bv(), by(), cy(), dy(), ey(), fy() (+42 more)
 
 ### Community 35 - "nc"
-Cohesion: 0.13
-Nodes (45): aa(), ba(), bi(), ca(), F(), fe(), gi(), Go() (+37 more)
+Cohesion: 0.10
+Nodes (55): _a(), ba(), bi(), ca(), Ea(), F(), fe(), ga() (+47 more)
 
 ### Community 36 - "aiPromptBasedExtractor.ts"
-Cohesion: 0.04
-Nodes (35): ✅ **Option A: Tích hợp ngay (RECOMMENDED)**, ⏸️ **Option B: Giữ song song**, 🛑 **Option C: Giữ nguyên**, 🚀 QUYẾT ĐỊNH, EditPromptFormProps, AIMappingConfigService, aiMappingConfigService, AIPromptBasedExtractor (+27 more)
+Cohesion: 0.06
+Nodes (20): ✅ **Option A: Tích hợp ngay (RECOMMENDED)**, ⏸️ **Option B: Giữ song song**, 🛑 **Option C: Giữ nguyên**, 🚀 QUYẾT ĐỊNH, EditPromptFormProps, AIErrorHandler, aiErrorHandler, AIErrorInfo (+12 more)
 
 ### Community 37 - "unifiedEmailService.ts"
-Cohesion: 0.04
-Nodes (36): 🎯 Frontend Components, AI Configuration, Email Configuration, 🔧 Service Integration, System Monitoring, EmailConfigFormProps, AuthEmailRequest, AuthEmailResult (+28 more)
+Cohesion: 0.06
+Nodes (18): 3. System Components, 🖥️ Backend Server (`server/index.js`), 🎯 Frontend Components, AI Configuration, Email Configuration, 🔧 Service Integration, System Monitoring, EmailConfigFormProps (+10 more)
 
-### Community 38 - "t"
-Cohesion: 0.11
-Nodes (30): bs(), Bt(), cancelQueries(), cf(), cl(), el(), fl(), Gt() (+22 more)
+### Community 38 - "n"
+Cohesion: 0.07
+Nodes (68): as(), async(), b(), bf(), Bo(), r(), bs(), cancelQueries() (+60 more)
 
 ### Community 39 - "CredentialVault.tsx"
 Cohesion: 0.11
 Nodes (20): calcOverallStrength(), calcStrength(), CRED_CATS, CRED_TEMPLATES, Credential, CredentialField, CredentialVault(), CredFormModal() (+12 more)
 
 ### Community 40 - "genericImportEngine.ts"
-Cohesion: 0.07
-Nodes (29): 2. Generic Import Engine (`src/services/genericImportEngine.ts`), 3. Setup UI (`src/pages/ImportConfigSetup.tsx`), Adding New Sheets, Architecture, Basic Assets (8 sheets), Benefits Over Hardcoded Approach, Configuration Structure, Contracts (4 sheets) (+21 more)
+Cohesion: 0.05
+Nodes (51): 1. Import Config Service (`src/services/importConfigService.ts`), 2. Generic Import Engine (`src/services/genericImportEngine.ts`), 3. Setup UI (`src/pages/ImportConfigSetup.tsx`), Adding New Sheets, Architecture, Basic Assets (8 sheets), Benefits Over Hardcoded Approach, Configuration Structure (+43 more)
 
-### Community 41 - "dl"
-Cohesion: 0.16
-Nodes (19): at(), cs(), dl(), ep(), ga(), hu(), jp(), kl() (+11 more)
+### Community 41 - "Pp"
+Cohesion: 0.29
+Nodes (10): ap(), at(), ep(), ip(), jp(), kp(), Pp(), t() (+2 more)
+
+### Community 42 - "enhancedImportService.ts"
+Cohesion: 0.06
+Nodes (22): ProfileData, EnhancedBatchImportDialogProps, FileProgress, AutoCategorizationService, CategorizationResult, CVCategory, CvImportManager, CVImportOutcome (+14 more)
 
 ### Community 43 - "CandidateWithApplication"
 Cohesion: 0.10
 Nodes (15): BulkDeleteDialogProps, BulkEmailDialogProps, SendResult, CandidateCardProps, CandidateDetailDialogProps, CandidateDisplay, DeleteCandidateDialogProps, EditCandidateDialogProps (+7 more)
 
 ### Community 44 - "server/package.json"
-Cohesion: 0.07
-Nodes (36): express-rate-limit, helmet, joi, author, dependencies, cors@^2.8.5, dotenv@^16.6.1, express@^4.21.2 (+28 more)
+Cohesion: 0.05
+Nodes (44): express-rate-limit, helmet, joi, app, createTransporter(), emailRateLimit, emailSchema, emailTemplates (+36 more)
 
 ### Community 45 - "_u"
-Cohesion: 0.05
-Nodes (87): ad(), Ae(), ap(), Au(), bu(), cd(), ci(), ct() (+79 more)
+Cohesion: 0.06
+Nodes (61): ad(), Ae(), Bt(), bu(), cd(), componentDidCatch(), ct(), dc() (+53 more)
 
 ### Community 46 - "BarcodeScanner"
-Cohesion: 0.53
-Nodes (4): BarcodeScanner(), restartScanner(), startScanner(), stopScanner()
+Cohesion: 0.27
+Nodes (8): BarcodeScanner(), restartScanner(), startScanner(), stopScanner(), MobileScannerPage(), handleForceSave(), handleScanSuccess(), processFinalData()
 
 ### Community 47 - "pdfImportFix.ts"
-Cohesion: 0.03
-Nodes (32): tesseract.js@^6.0.1, tesseract.js, CVImportPreviewProps, EditableField, BatchImportProgress, ExtractedCVData, DynamicOCRResult, EnhancedCVData (+24 more)
+Cohesion: 0.09
+Nodes (10): ExtractedCVData, CVLayoutDetectionResult, CVLayoutType, ParsedTableCV, TableEntry, PDFImportFixService, PDFErrorMessages, PDFProcessingConfig (+2 more)
 
 ### Community 48 - "🤖 AI Prompt Management System"
 Cohesion: 0.04
 Nodes (47): 1. **Danh sách Prompts**, 1. Setup Database, 1. Viết Prompt Template tốt:, 2. Luôn có Example Input/Output:, 2. **Thêm/Sửa Prompt**, 2. Truy cập UI, 3. Quản lý Prompts, 3. Sử dụng Validation Regex: (+39 more)
 
-### Community 49 - "genericImportEngine.ts"
-Cohesion: 0.15
-Nodes (22): 1. Import Config Service (`src/services/importConfigService.ts`), No configurations found, handleImport(), handleInitialize(), generateAssetName(), generateContractTitle(), generateResourceName(), getUniqueKeyField() (+14 more)
+### Community 49 - "EnhancedEmailTemplateService"
+Cohesion: 0.08
+Nodes (3): AuthEmailService, EnhancedEmailTemplateService, WebhookQueue
 
 ### Community 50 - "✅ UI MIGRATION COMPLETED - Priority 1 Pages"
 Cohesion: 0.04
 Nodes (46): 1. Dashboard.tsx ✅, 2. AssetManagement.tsx ✅, 3. ContractManagement.tsx ✅, 4. UserResourceManagement.tsx ✅, 5. NetworkInfrastructureManagement.tsx ✅, After, Before, Before/After Comparisons (+38 more)
 
 ### Community 51 - "j"
-Cohesion: 0.11
-Nodes (43): Ar(), bd(), br(), cr(), Dr(), Er(), Fa(), fn() (+35 more)
+Cohesion: 0.09
+Nodes (56): aa(), Ar(), bd(), br(), cr(), Da(), Dr(), Ei() (+48 more)
 
 ### Community 52 - "harness/__init__.py"
 Cohesion: 0.10
 Nodes (17): build(), fake_llm(), Actor, FileSource, Gatherer, ScriptedLLM, Harness, RetryPolicy (+9 more)
 
 ### Community 53 - "SurveyBuilder"
-Cohesion: 0.06
-Nodes (19): BrandingHeader(), checkIsNegativeMetric(), getRespondentDept(), getRespondentName(), getResponseAnswer(), isDuplicateQuestion(), parseBold(), renderMarkdown() (+11 more)
+Cohesion: 0.08
+Nodes (17): checkIsNegativeMetric(), getRespondentDept(), getRespondentName(), getResponseAnswer(), isDuplicateQuestion(), parseBold(), renderMarkdown(), SurveyBuilder() (+9 more)
 
 ### Community 54 - "4. Checklist theo miền"
 Cohesion: 0.04
@@ -760,16 +784,16 @@ Cohesion: 0.04
 Nodes (44): 1️⃣ CONTRACTS TABLE - Missing Columns, 2️⃣ USER_RESOURCES TABLE - Missing Columns, 3️⃣ BASIC_ASSETS TABLE - Missing Columns, 4️⃣ NETWORK_DEVICES TABLE - Missing Columns, Approval & Workflow:, Business Requirements (Senior Manager View):, Compliance:, Compliance & Legal: (+36 more)
 
 ### Community 56 - "m"
-Cohesion: 0.09
-Nodes (29): _b(), b_(), C_(), o(), cb(), db(), fb(), g_() (+21 more)
-
-### Community 57 - "ImprovedMasterDataManagement"
-Cohesion: 0.03
-Nodes (52): ActionPlanDashboardProps, BscDashboardProps, COMPANY_MAP_NODES, FALLBACK_STRATEGIC_MAPPINGS, KpiNoteCell(), MOCK_TASKS, BudgetItemSummary, DynamicBudgetResult (+44 more)
+Cohesion: 0.06
+Nodes (43): _b(), b_(), C_(), o(), cb(), ch(), d_(), db() (+35 more)
 
 ### Community 59 - "Weekly Cleanup Automation - Tự động dọn dẹp hàng tuần"
 Cohesion: 0.05
 Nodes (42): 1. **Weekly Cleanup All** ⭐ RECOMMENDED, 2. **Cleanup Old Workflow Runs**, 3. **Cleanup Old Git Branches**, 4. **Cleanup Old Vercel Deployments**, 🛡️ An toàn, 🧹 Các workflow cleanup, Cách 1: GitHub UI, Cách 2: GitHub CLI (+34 more)
+
+### Community 60 - "enhancedCVSolution.ts"
+Cohesion: 0.08
+Nodes (17): CVImportPreviewProps, EditableField, UploadValidationResult, cvImportEmailNotificationService, CVImportNotificationData, EmailNotificationConfig, EnhancedCVData, JSONPDFExtractor (+9 more)
 
 ### Community 61 - "🤖 AI Agent Development Rules"
 Cohesion: 0.05
@@ -783,17 +807,17 @@ Nodes (41): 1. BASIC_ASSETS Table, 2. USER_RESOURCES Table, 3. CONTRACTS Table, 
 Cohesion: 0.05
 Nodes (40): 1. Research Before Action (NON-NEGOTIABLE), 2. Backward Compatibility (CRITICAL), 3. Service Layer Pattern, 4. Configuration Management, 5. Security & RLS, 6. UI Standards - Vercel Design Compliance (MANDATORY), AI Coding Agent Instructions - Email Automator Candidate Flow, AI Provider System (+32 more)
 
-### Community 64 - "w"
-Cohesion: 0.60
-Nodes (5): Jg(), n_(), l(), w(), u()
+### Community 64 - "t"
+Cohesion: 0.05
+Nodes (49): ./html2canvas-CWWrMroA.js, bc(), bh(), cg(), dh(), displayable(), dj(), fh() (+41 more)
 
 ### Community 65 - "syncAssetSpecsWithDatabase"
 Cohesion: 0.18
 Nodes (14): cleanName(), firstNonBlank(), handleAutoImportCsv(), handleConfirmManualMapping(), handleImportTextSubmit(), handleSaveEdit(), handleSyncFromDatabase(), standardizeCsvKeys() (+6 more)
 
 ### Community 66 - "ai-proxy.js"
-Cohesion: 0.05
-Nodes (32): app, callClaudeAPI(), callGeminiAPI(), callOpenAIAPI(), processAIRequest(), supabase, convertPlaintextToHTML(), getEmailConfig() (+24 more)
+Cohesion: 0.06
+Nodes (24): app, callClaudeAPI(), callGeminiAPI(), callOpenAIAPI(), processAIRequest(), supabase, convertPlaintextToHTML(), getEmailConfig() (+16 more)
 
 ### Community 67 - "Email Automation Flow Review"
 Cohesion: 0.05
@@ -828,16 +852,16 @@ Cohesion: 0.05
 Nodes (37): 1. Database Monitoring, 1. Environment Variables, 1. Functionality Tests, 1. Initial Data Import, 2. Application Monitoring, 2. Data Sources, 2. Database Setup, 2. Performance Tests (+29 more)
 
 ### Community 75 - "eJ"
-Cohesion: 0.12
-Nodes (36): addShape(), aj(), Bj(), Bq(), cJ(), eJ(), h(), Gj() (+28 more)
+Cohesion: 0.08
+Nodes (56): ./purify.es-Bu4Grnl0.js, addShape(), aj(), Bj(), Bq(), cJ(), cr(), dr() (+48 more)
 
 ### Community 76 - "🚀 Batch Import System - Hướng dẫn sử dụng"
 Cohesion: 0.05
 Nodes (36): **1. Truy cập Batch Import**, **2. Chọn files**, **3. Quản lý files**, **4. Bắt đầu Import**, 🚀 Batch Import System - Hướng dẫn sử dụng, 🎯 Best Practices, **Common Errors & Solutions:**, **CORS Errors:** (+28 more)
 
 ### Community 77 - "🛠️ System Admin Module Documentation"
-Cohesion: 0.10
-Nodes (17): After (Centralized), Basic Navigation, Before (Scattered Configs), Extensibility, 🔄 Future Enhancements, 🔄 Migration từ Old System, 🎯 Navigation & Access, 📋 Overview (+9 more)
+Cohesion: 0.05
+Nodes (37): 1. SystemAdmin Page (`src/pages/SystemAdmin.tsx`), 2. SystemAdminService (`src/services/systemAdminService.ts`), 3. SystemConfigLink (`src/components/SystemConfigLink.tsx`), Admin Only Access, After (Centralized), Alert System, 🏗️ Architecture, Basic Navigation (+29 more)
 
 ### Community 78 - "Chi tiết phân loại từng Sheet"
 Cohesion: 0.06
@@ -845,7 +869,7 @@ Nodes (35): 1. `basic_assets` table, 2. `user_resources` table, 3. `contracts` t
 
 ### Community 79 - "🎨 KTT HR MANAGEMENT - DESIGN SYSTEM"
 Cohesion: 0.06
-Nodes (31): Application Status Colors, Asset Status Colors, Badge Component, Brand Red (Primary), 🎨 COLOR SYSTEM, Common Patterns, Component Files, 🎭 COMPONENT PATTERNS (+23 more)
+Nodes (36): Action Buttons in Header, Application Status Colors, Asset Status Colors, Badge Component, Brand Red (Primary), 🎨 COLOR SYSTEM, Common Patterns, Component Files (+28 more)
 
 ### Community 80 - "with"
 Cohesion: 0.06
@@ -855,9 +879,9 @@ Nodes (35): env, name, runs-on, steps, FORCE_JAVASCRIPT_ACTIONS_TO_NODE24, VERCE
 Cohesion: 0.11
 Nodes (9): AIProvider, AIRequest, AIResponse, BaseAIProvider, ClaudeProvider, GeminiProvider, OpenAIProvider, ProviderConfig (+1 more)
 
-### Community 82 - "OCRProviderHandlers.ts"
-Cohesion: 0.13
-Nodes (8): OCRHandler, CompDFHandler, GoogleVisionHandler, OCRSpaceHandler, TesseractHandler, PDFPageImage, PDFToImageOptions, PDFToImageService
+### Community 82 - "dynamicOCRService.ts"
+Cohesion: 0.06
+Nodes (15): OCRHandler, OCRHandlerRegistry, DynamicOCRResult, NewOCRConfigService, newOCRConfigService, OCRInstanceConfig, OCRProviderConfig, OCRProviderWithInstances (+7 more)
 
 ### Community 83 - "act.py"
 Cohesion: 0.10
@@ -884,24 +908,28 @@ Cohesion: 0.06
 Nodes (33): 1. **OCRService** (Modified), 1. **`performOCR(file)`**, 1. **Tesseract.js**, 2. **`getConfigSummary()`**, 2. **Import Flow**, 2. **OCR.space API**, 3. **Google Cloud Vision**, After: (+25 more)
 
 ### Community 89 - "ContractConfigService"
-Cohesion: 0.08
-Nodes (6): AlertRule, CalendarConfig, ContractConfigService, EmailNotificationConfig, GoogleSheetsConfig, PaymentScheduleOption
+Cohesion: 0.07
+Nodes (9): AlertRule, CalendarConfig, ContractConfigService, ContractTypeOption, DepartmentOption, EmailNotificationConfig, GoogleSheetsConfig, PaymentScheduleOption (+1 more)
 
 ### Community 90 - "🔄 Tên cột linh hoạt"
 Cohesion: 0.06
 Nodes (33): 1. **Email**, 2. **Điện thoại**, 3. **Ngày vào**, 4. **Bộ phận**, 5. **Trạng thái**, 6. **Mã nhân viên**, Bước 1: Chuẩn bị file, Bước 2: Import vào hệ thống (+25 more)
 
 ### Community 91 - "🔄 System Flows - Email Automator Candidate Flow"
-Cohesion: 0.10
-Nodes (20): Adaptive Layouts, 📊 Analytics and Reporting Flow, Batch Import Process, Cache Management, CV Processing Flow, Dashboard Statistics, 🔄 Data Synchronization Flow, 📧 Email Automation Flow (+12 more)
+Cohesion: 0.06
+Nodes (33): Adaptive Layouts, Advanced Filtering, 📊 Analytics and Reporting Flow, Batch Import Process, Cache Management, 📊 Candidate Management Flow, Candidate Search, Candidate Status Update Flow (+25 more)
 
 ### Community 92 - "✅ UI STANDARDIZATION SUMMARY"
-Cohesion: 0.07
-Nodes (28): Benefits, Buttons (MANDATORY), Colors (STRICT), 🎉 CONCLUSION, Created, 🎨 DESIGN RULES SUMMARY, 📚 FILES CHANGED, Functional Tests Required (+20 more)
+Cohesion: 0.06
+Nodes (33): Benefits, Buttons (MANDATORY), Colors (STRICT), 🎉 CONCLUSION, Created, 🎨 DESIGN RULES SUMMARY, 📚 FILES CHANGED, ✅ Foundation (Complete) (+25 more)
 
 ### Community 93 - "overrides"
 Cohesion: 0.06
 Nodes (33): overrides, ajv, brace-expansion, diff, dompurify, esbuild, flatted, form-data (+25 more)
+
+### Community 94 - "EnhancedPDFTextExtractor"
+Cohesion: 0.14
+Nodes (9): EnhancedPDFTextExtractor, PDFExtractionResult, CVLanguage, AUTO, ENGLISH, VIETNAMESE, LanguageConfig, LanguageDetectionResult (+1 more)
 
 ### Community 95 - "AssetImportService"
 Cohesion: 0.10
@@ -909,27 +937,27 @@ Nodes (8): AssetImportWizardProps, AssetData, AssetImportService, ColumnMapping,
 
 ### Community 96 - "ConfigService"
 Cohesion: 0.04
-Nodes (32): UploadValidationResult, AI_CONFIG, AI_MODELS, EMAIL, FILE_PROCESSING, NETWORK, PERFORMANCE, UI (+24 more)
+Nodes (29): AI_CONFIG, AI_MODELS, EMAIL, FILE_PROCESSING, NETWORK, PERFORMANCE, UI, VALIDATION (+21 more)
 
 ### Community 97 - "voting.ts"
 Cohesion: 0.07
-Nodes (29): DEFAULT_SCORING_CRITERIA, MAX_TOTAL_SCORE, SCORE_RANGES, VoteActForm, VoteActsResponse, VoteDetailedScore, VoteDetailedScoreInsert, VoteDetailedScoreUpdate (+21 more)
+Nodes (30): DEFAULT_SCORING_CRITERIA, MAX_TOTAL_SCORE, SCORE_RANGES, VoteActForm, VoteActsResponse, VoteDetailedScore, VoteDetailedScoreInsert, VoteDetailedScoreUpdate (+22 more)
 
 ### Community 98 - "✅ AI Mapping Config - HOÀN THÀNH"
 Cohesion: 0.06
 Nodes (31): 1. Migration, 2. Documentation, AI Extraction Result, 🤖 AI Features, ✅ AI Mapping Config - HOÀN THÀNH, AI Providers, Bước 1: Run Migration, Bước 2: Verify (+23 more)
 
 ### Community 99 - "📝 Code Conventions - Email Automator Candidate Flow"
-Cohesion: 0.09
-Nodes (23): Base Service Pattern, Code Comments, 📝 Code Conventions - Email Automator Candidate Flow, Component Structure, Component Testing, Custom Hooks, 🗄️ Database Conventions, Directory Organization (+15 more)
+Cohesion: 0.06
+Nodes (32): Base Service Pattern, Code Comments, 📝 Code Conventions - Email Automator Candidate Flow, Component Composition, Component Structure, Component Testing, Custom Hooks, 🗄️ Database Conventions (+24 more)
 
 ### Community 100 - "🔄 Integration Summary: GPT Crawler → ShareLink Processor"
 Cohesion: 0.06
 Nodes (31): **1. Enhanced ShareLink Processor**, **2. Database Integration**, **3. Extended Platform Support**, **A. Files Created/Modified**, **✅ Achievements**:, **B. Architecture**, **Batch Processing** (NEW):, **🗑️ Cleaned Up**: (+23 more)
 
 ### Community 101 - "📧 Real Email System Testing Guide"
-Cohesion: 0.06
-Nodes (30): 1. Gmail App Password Setup, 1. Simple HTML/Plaintext Emails, 2. AI-Generated Emails, 2. Start Both Servers, 3. Professional Templates, 3. System Components, Access Testing Interface, Backend Logs (+22 more)
+Cohesion: 0.07
+Nodes (28): 1. Gmail App Password Setup, 1. Simple HTML/Plaintext Emails, 2. AI-Generated Emails, 2. Start Both Servers, 3. Professional Templates, Access Testing Interface, Backend Logs, Backend Server Not Running (+20 more)
 
 ### Community 102 - "Template → Database Mapping"
 Cohesion: 0.06
@@ -940,32 +968,32 @@ Cohesion: 0.09
 Nodes (32): addFrameDataToCanvas(), decode(), decodeACTL(), decodeApng(), decodeApngChunk(), decodeApngImage(), decodeChunk(), decodeFCTL() (+24 more)
 
 ### Community 104 - "interviewSchedulingService.ts"
-Cohesion: 0.08
-Nodes (17): getEventDurationMinutes(), getGoogleCalendarLink(), handleDownloadIcs(), sanitizeTime(), CreateInterviewScheduleInput, FALLBACK_ROUTING_RULES, InterviewerOption, InterviewSchedule (+9 more)
+Cohesion: 0.09
+Nodes (13): CreateInterviewScheduleInput, FALLBACK_ROUTING_RULES, InterviewerOption, InterviewSchedule, InterviewSchedulingService, RoutingRule, ServiceResult, EvaluationStage (+5 more)
 
 ### Community 106 - "Auto Cleanup Workflow - Tự động dọn dẹp GitHub Actions"
 Cohesion: 0.06
 Nodes (30): 1. Trigger thủ công (ngay bây giờ), 2. Xem kết quả, ✅ An toàn:, Auto Cleanup Workflow - Tự động dọn dẹp GitHub Actions, 💡 Best practices:, 🚀 Cách sử dụng, 🎯 Cấu hình, ❌ Hạn chế: (+22 more)
 
 ### Community 107 - "🎨 UI MIGRATION GUIDE - Áp dụng Design System"
-Cohesion: 0.08
-Nodes (26): Accessibility Tests, Available Classes, 📋 CHECKLIST - Pages cần cập nhật, ✅ Completed, Completion Status, 🎨 CSS UTILITIES REFERENCE, 📝 DETAILED EXAMPLES, Example 1: Dashboard Page (+18 more)
+Cohesion: 0.06
+Nodes (31): Accessibility Tests, Available Classes, 📋 CHECKLIST - Pages cần cập nhật, 🚨 COMMON ISSUES & SOLUTIONS, ✅ Completed, Completion Status, 🎨 CSS UTILITIES REFERENCE, 📝 DETAILED EXAMPLES (+23 more)
 
 ### Community 108 - "enhancedImportManager.ts"
-Cohesion: 0.15
-Nodes (10): BatchImportDialogProps, BatchImportResult, BatchImportService, EnhancedImportResult, ImportOptions, ImportProgress, ImportError, RecoveryResult (+2 more)
+Cohesion: 0.11
+Nodes (12): BatchImportDialogProps, BatchImportProgress, BatchImportResult, BatchImportService, EnhancedImportResult, ImportOptions, ImportProgress, ImportError (+4 more)
 
 ### Community 109 - "getPrintTheme"
-Cohesion: 0.11
-Nodes (25): react-to-print@^3.2.0, react-to-print, AssetHandoverPrintTemplate(), handleDownloadWord(), AssetHandoverPrintTemplateProps, HandoverData, HandoverResource, AssetHandoverPrintTemplateTFlex() (+17 more)
+Cohesion: 0.07
+Nodes (29): 1. Table Index (STT) Column Standard, 2. Decluttering Table Actions (Thao tác), 3. Compact & Unified Dashboard Toolbars, 4. Theme & Layout Consistency, 5. Dynamic Print & Export Font Scaling (Quy định In ấn & Xuất Word động), 6. Uniform Form Controls Border-Radius (Đồng bộ Bo góc Form), 7. Zero Hardcoding & 100% Dynamic Aggregation (Tuyệt đối Không Hardcode & Tính toán Động), Project References (+21 more)
 
 ### Community 110 - "BscInteractiveDashboard"
-Cohesion: 0.14
-Nodes (14): BscInteractiveDashboard(), convertToBase64(), handleDeleteKpi(), handleEditSave(), handleEvidencePaste(), handleEvidenceUpload(), handleTaskProgressChange(), handleTaskProgressCommit() (+6 more)
+Cohesion: 0.10
+Nodes (22): BscInteractiveDashboard(), calculateScorecard(), convertToBase64(), getCompanyKpiReceivedProgress(), getProgress(), getConnectionLabel(), getKpiContributionProgress(), getStrategicKpiProgress() (+14 more)
 
 ### Community 111 - "ImportExport/csvUtils.ts"
-Cohesion: 0.08
-Nodes (27): downloadCSV(), exportToCSV(), generateCSVTemplate(), parseCSVFile(), parseDateString(), validateAndTransformData(), handleExportData(), handleExportTemplate() (+19 more)
+Cohesion: 0.18
+Nodes (17): downloadCSV(), exportToCSV(), generateCSVTemplate(), parseCSVFile(), parseDateString(), validateAndTransformData(), ExportButton(), handleExportData() (+9 more)
 
 ### Community 112 - "CheckResult"
 Cohesion: 0.12
@@ -976,24 +1004,24 @@ Cohesion: 0.07
 Nodes (29): **20 Positions đã tạo:**, 🚀 API ENDPOINTS SUGGESTED, 📊 **Bảng `company_contacts`**, 📊 **Bảng `positions`**, **Candidate Application Form:**, **Common Issues:**, **Company Contacts:**, 📋 DATA MAPPINGS (+21 more)
 
 ### Community 114 - "📁 KTT HR MANAGEMENT - PROJECT STRUCTURE"
-Cohesion: 0.09
-Nodes (22): 1. Candidate Management Flow, 2. Email Flow, 3. Asset Import Flow, Asset Management, Configuration Files, Contract Management, Core Modules, 🔄 DATA FLOW (+14 more)
+Cohesion: 0.07
+Nodes (30): 1. Candidate Management Flow, 2. Email Flow, 3. Asset Import Flow, Asset Management, Asset Management, Configuration, Configuration Files, Contract Management (+22 more)
 
 ### Community 115 - "BudgetManager"
-Cohesion: 0.11
-Nodes (20): BudgetManager(), commitCellEdit(), expandAll(), gatherIds(), formatCurrency(), getDescendantIds(), addChildren(), handleAddGroup() (+12 more)
+Cohesion: 0.10
+Nodes (21): BudgetManager(), commitCellEdit(), expandAll(), gatherIds(), formatCurrency(), getDescendantIds(), addChildren(), handleAddGroup() (+13 more)
 
 ### Community 116 - "InterviewerDashboard"
 Cohesion: 0.20
 Nodes (15): InterviewerDashboard(), confirmCancelInterview(), findCompanyContactAndLoadInterviews(), formatInterviewTime(), handleCancelInterview(), handleEvaluate(), handleEvaluationSaved(), handleRefresh() (+7 more)
 
 ### Community 117 - "loading-states.tsx"
-Cohesion: 0.27
-Nodes (11): ButtonLoading(), LoadingOverlay(), LoadingSpinner(), ProgressiveLoading(), SkeletonCandidateCard(), SkeletonForm(), SkeletonList(), SkeletonStats() (+3 more)
+Cohesion: 0.17
+Nodes (15): ButtonLoading(), LoadingOverlay(), LoadingSpinner(), PageLoading(), ProgressiveLoading(), SkeletonCandidateCard(), SkeletonCard(), SkeletonForm() (+7 more)
 
 ### Community 118 - "WikiDocComposer"
-Cohesion: 0.09
-Nodes (18): WikiDocComposerPage, WikiDocComposer(), clearCellFormatting(), closeTableContextMenu(), deleteColumn(), deleteRow(), formatHTML(), handleContentBlur() (+10 more)
+Cohesion: 0.11
+Nodes (16): WikiDocComposer(), clearCellFormatting(), closeTableContextMenu(), deleteColumn(), deleteRow(), formatHTML(), handleContentBlur(), handleNext() (+8 more)
 
 ### Community 119 - "🔄 Hardcode vs Config-Driven: Live Demo"
 Cohesion: 0.07
@@ -1004,12 +1032,12 @@ Cohesion: 0.07
 Nodes (28): 1. Real-time UI Updates, 1. Template Selection Dropdown, 1. Template Usage Chart, 2. Optimistic UI Updates, 2. Sending Method Distribution, 2. Template Variables Form, 3. AI Usage Tracking, 3. Form Validation (+20 more)
 
 ### Community 121 - "ExtractedData"
-Cohesion: 0.07
-Nodes (25): LiveLabelPreview(), LiveLabelPreviewProps, SAMPLE_PRODUCT, SingleLabelPreviewProps, ComparisonDialogProps, FilterValue, BulkQrPrintingPage(), getItemsToProcess() (+17 more)
+Cohesion: 0.09
+Nodes (20): LiveLabelPreview(), LiveLabelPreviewProps, SAMPLE_PRODUCT, SingleLabelPreviewProps, ComparisonDialogProps, MobileTicketDetail(), fetchTicketItems(), handleEditItem() (+12 more)
 
 ### Community 122 - "ThemeSettings.tsx"
-Cohesion: 0.07
-Nodes (27): 1. Kiến trúc cốt lõi (Core Architecture), 1. Sự kiện lưu cấu hình (Dispatcher) trong `ThemeSettings.tsx`:, 2. Các Bước Triển Khai (Step-by-Step Implementation), 2. Lắng nghe sự kiện (Receiver) trong `App.tsx` hoặc các Layout Component:, 3. Hướng Dẫn Áp Dụng Cho Dự Án Khác, Bước 1: Khai báo cấu hình `ThemeConfig` và Hằng số Mặc định, Bước 2: Viết Helper Chuyển Đổi Mã Màu HSL (`hexToHslStr`), Bước 3: Hàm Cập Nhật DOM & CSS Variables (`applyThemeConfigToDOM`) (+19 more)
+Cohesion: 0.06
+Nodes (34): 1. Kiến trúc cốt lõi (Core Architecture), 1. Sự kiện lưu cấu hình (Dispatcher) trong `ThemeSettings.tsx`:, 2. Các Bước Triển Khai (Step-by-Step Implementation), 2. Lắng nghe sự kiện (Receiver) trong `App.tsx` hoặc các Layout Component:, 3. Hướng Dẫn Áp Dụng Cho Dự Án Khác, Bước 1: Khai báo cấu hình `ThemeConfig` và Hằng số Mặc định, Bước 2: Viết Helper Chuyển Đổi Mã Màu HSL (`hexToHslStr`), Bước 3: Hàm Cập Nhật DOM & CSS Variables (`applyThemeConfigToDOM`) (+26 more)
 
 ### Community 123 - "Task"
 Cohesion: 0.13
@@ -1036,8 +1064,8 @@ Cohesion: 0.08
 Nodes (5): EvaluationReport(), cleanDuplicateEvaluations(), deleteEvaluation(), fetchEvaluations(), handleBatchDelete()
 
 ### Community 129 - "OutlookCalendarService"
-Cohesion: 0.16
-Nodes (9): OutlookCalendarEvent, OutlookCalendarService, CalendarAccountInfo, CalendarConfig, CalendarEvent, CalendarProviderType, EventResult, Result (+1 more)
+Cohesion: 0.27
+Nodes (8): OutlookCalendarEvent, CalendarAccountInfo, CalendarConfig, CalendarEvent, CalendarProviderType, EventResult, Result, TokenResult
 
 ### Community 132 - "Workflow"
 Cohesion: 0.07
@@ -1063,20 +1091,20 @@ Nodes (26): 🔄 **7 Template Types:**, 📋 **Bullet Points Formatting Rules:**
 Cohesion: 0.07
 Nodes (27): 7 Core Templates (Kiên Thành Tín), Code Example, Core Principle, Database Table: `email_templates`, Email Flow, Email Preview, Email Rules (See: `docs/HR_Email_Rules_KTT.md`), Email System Documentation (+19 more)
 
-### Community 138 - "OCRService"
-Cohesion: 0.20
-Nodes (5): HybridOCRResult, HybridOCRService, OCRSpaceResult, OCRSpaceService, OCRSpaceUsageStats
+### Community 138 - "WikiSigningPage"
+Cohesion: 0.08
+Nodes (13): pdfjs-dist@^5.4.149, pdfjs-dist, WikiSigningPage(), handleSign(), loadData(), renderPdfToImages(), renderSignatureBlock(), HybridOCRResult (+5 more)
 
 ### Community 139 - "constructor"
-Cohesion: 0.13
-Nodes (21): clearTimeout(), Cn(), constructor(), Dn(), et(), getParentContext(), getRouteBranch(), it() (+13 more)
+Cohesion: 0.10
+Nodes (29): Cn(), constructor(), Dn(), et(), getParentContext(), getRouteBranch(), gn(), Gt() (+21 more)
 
-### Community 140 - "aiDocumentService.ts"
-Cohesion: 0.07
-Nodes (21): @google/generative-ai, AIDocumentProcessorProps, ProcessingResult, aiDocumentService, AssetExtractionResult, CandidateExtractionResult, DocumentClassificationResult, AIErrorHandler (+13 more)
+### Community 140 - "aiService.ts"
+Cohesion: 0.06
+Nodes (19): AIDocumentProcessorProps, ProcessingResult, handleAIModeToggle(), aiDocumentService, AssetExtractionResult, CandidateExtractionResult, DocumentClassificationResult, AIExtractionResult (+11 more)
 
 ### Community 141 - "EvaluationService"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (12): EvaluationService, CandidateEvaluation, CreateEvaluationInput, EvaluationSummary, EvaluationType, EvaluatorRole, EvaluatorStatistics, STAGE_LABELS (+4 more)
 
 ### Community 142 - "re"
@@ -1108,8 +1136,8 @@ Cohesion: 0.17
 Nodes (25): assessTextQuality(), cleanPDFArtifacts(), corsHeaders, decodeVietnamesePDFText(), extractNameFromFilename(), extractTextFromPDF(), extractTextFromPDFString(), extractViaBTOperators() (+17 more)
 
 ### Community 149 - "📧 Complete Email Templates List"
-Cohesion: 0.08
-Nodes (23): 10. **TEMPLATE_FORGOT_PASSWORD** - Quên mật khẩu, 11. **ASSET_WARRANTY_EXPIRY** - Asset Warranty Expiring, 12. **CONTRACT_EXPIRY** - Contract Expiry Warning, 13. **USER_RESOURCE_EXPIRY** - User Resource Expiry, 1. **TEMPLATE_INTERVIEW_INVITATION** - Thư mời phỏng vấn, 2. **TEMPLATE_JOB_OFFER** - Thư mời nhận việc, 3. **TEMPLATE_POLITE_REJECTION** - Thư từ chối lịch sự, 4. **TEMPLATE_THANKS_AFTER_INTERVIEW** - Cảm ơn sau phỏng vấn - Từ chối lịch sự (+15 more)
+Cohesion: 0.09
+Nodes (21): 10. **TEMPLATE_FORGOT_PASSWORD** - Quên mật khẩu, 11. **ASSET_WARRANTY_EXPIRY** - Asset Warranty Expiring, 12. **CONTRACT_EXPIRY** - Contract Expiry Warning, 13. **USER_RESOURCE_EXPIRY** - User Resource Expiry, 1. **TEMPLATE_INTERVIEW_INVITATION** - Thư mời phỏng vấn, 2. **TEMPLATE_JOB_OFFER** - Thư mời nhận việc, 3. **TEMPLATE_POLITE_REJECTION** - Thư từ chối lịch sự, 4. **TEMPLATE_THANKS_AFTER_INTERVIEW** - Cảm ơn sau phỏng vấn - Từ chối lịch sự (+13 more)
 
 ### Community 150 - "CSV to Database Mapping Analysis"
 Cohesion: 0.08
@@ -1128,20 +1156,24 @@ Cohesion: 0.08
 Nodes (25): 1. Tuyển dụng & Ứng viên, 2. Quản lý Tài sản & Tài nguyên IT, 3. Cổng Wiki & Ký số Quy định, 4. Quản lý Kho & In Tem, 5. Hệ thống Phân quyền, 6. Hệ thống Bình chọn (Voting), 7. Tiện ích & Nhật ký Kiểm toán, **applications** - Hồ sơ ứng tuyển của ứng viên (+17 more)
 
 ### Community 154 - "toast.tsx"
-Cohesion: 0.24
-Nodes (12): @radix-ui/react-toast@^1.2.1, @radix-ui/react-toast, Toast, ToastAction, ToastActionElement, ToastClose, ToastDescription, ToastProps (+4 more)
+Cohesion: 0.29
+Nodes (10): Toast, ToastAction, ToastActionElement, ToastClose, ToastDescription, ToastProps, ToastTitle, toastVariants (+2 more)
 
 ### Community 155 - "CalendarPage"
 Cohesion: 0.15
 Nodes (13): loadData(), CalendarPage(), checkGoogleConnection(), formatDateLocal(), getDateRangeForView(), handleEventCreated(), handleEventDeleted(), handleEventUpdated() (+5 more)
 
 ### Community 157 - "📧 EMAIL TEMPLATE SYSTEM - COMPREHENSIVE VERIFICATION REPORT"
-Cohesion: 0.09
-Nodes (20): ✅ All Scenarios Covered:, Auth Email Testing:, ✅ AuthEmailService (Authentication), 🔐 **Authentication Templates** (4 templates), 📊 DATABASE FIELD CONSISTENCY, ✅ Database Schema, 🚀 EMAIL SENDING FLOW, 📧 EMAIL TEMPLATE SYSTEM - COMPREHENSIVE VERIFICATION REPORT (+12 more)
+Cohesion: 0.08
+Nodes (23): ✅ All Scenarios Covered:, Auth Email Testing:, ✅ AuthEmailService (Authentication), 🔐 **Authentication Templates** (4 templates), 📊 DATABASE FIELD CONSISTENCY, ✅ Database Schema, 🚀 EMAIL SENDING FLOW, 📧 EMAIL TEMPLATE SYSTEM - COMPREHENSIVE VERIFICATION REPORT (+15 more)
 
 ### Community 158 - "cleanup"
 Cohesion: 0.08
 Nodes (23): env, name, permissions, runs-on, steps, FORCE_JAVASCRIPT_ACTIONS_TO_NODE24, jobs, cleanup (+15 more)
+
+### Community 159 - "AIMappingConfig"
+Cohesion: 0.09
+Nodes (16): AIMappingConfigService, aiMappingConfigService, AITriggerContext, AITriggerDecisionService, AITriggerResult, dynamicFieldMapper, ExtractionContext, MappedData (+8 more)
 
 ### Community 162 - "sys"
 Cohesion: 0.12
@@ -1159,13 +1191,9 @@ Nodes (22): 1. Always Verify Schema First, 1. Field Name Errors, 2. Correct INSE
 Cohesion: 0.09
 Nodes (22): VITE_SUPABASE_ANON_KEY, VITE_SUPABASE_URL, jobs, validate, name, on, pull_request, push (+14 more)
 
-### Community 166 - "AIProviderService"
-Cohesion: 0.11
-Nodes (11): AIProviderCardProps, AIProviderSelector(), UsageStats, useAIProvider(), UseAIProviderReturn, AIProvider, AIProviderConfig, AIProviderService (+3 more)
-
 ### Community 167 - "enhancedDynamicOCRService.ts"
-Cohesion: 0.15
-Nodes (6): OCRHandlerRegistry, OCRInstanceConfig, OCRProviderConfig, EnhancedDynamicOCRService, EnhancedOCRResult, CVExtractionResult
+Cohesion: 0.16
+Nodes (4): DynamicOCRConfigService, OCRInstanceConfig, OCRProviderConfig, EnhancedDynamicOCRService
 
 ### Community 168 - "CVDataExtractorUtils"
 Cohesion: 0.14
@@ -1188,28 +1216,32 @@ Cohesion: 0.14
 Nodes (10): _bool(), _float(), init_mpxj(), load_project_data(), _str(), _bool(), _float(), init_mpxj() (+2 more)
 
 ### Community 174 - "PR_BODY.md"
-Cohesion: 0.22
-Nodes (8): ✅ Checklist, Database Testing, 📚 Documentation, Manual Testing, 🔄 Migration Notes, 👥 Related Issues, 🧪 Test Plan, 📋 Tổng quan
+Cohesion: 0.08
+Nodes (25): 1. Parent Checkbox Toggle (Cascading), 2. User-Level Permission Override System, 3. Consolidated Permission Management, ✅ Checklist, Database Schema, Database Testing, Deprecated Files, 📚 Documentation (+17 more)
 
 ### Community 175 - "mc"
-Cohesion: 0.12
-Nodes (36): ao(), Bc(), be(), co(), dc(), Ea(), fo(), ge() (+28 more)
+Cohesion: 0.11
+Nodes (51): ac(), af(), ao(), Bc(), be(), cc(), co(), deserialize() (+43 more)
 
 ### Community 176 - "ICalendarProvider"
 Cohesion: 0.14
 Nodes (6): handleConnect(), handleDisconnect(), loadProviders(), ProviderStatus, CalendarProviderFactory, ICalendarProvider
 
-### Community 178 - "defaultRenderItem"
-Cohesion: 0.40
-Nodes (6): defaultRenderItem(), handleBulkDelete(), handleSelectAll(), handleSelectToggle(), handleSingleDelete(), isProtected()
+### Community 177 - "UserResourcesManager.tsx"
+Cohesion: 0.11
+Nodes (16): ResourceHandoverData, fetchHandoverData(), formatResourceNotes(), handleOpenHandoverWindow(), AllocationItem, defaultFormData, FormData, userResourcesExportConfig (+8 more)
+
+### Community 178 - "toast"
+Cohesion: 0.14
+Nodes (22): loadEmailQueue(), BulkMasterDataList(), confirmBulkDelete(), confirmSingleDelete(), defaultRenderItem(), handleBulkDelete(), handleBulkEnable(), handleSelectAll() (+14 more)
 
 ### Community 179 - "UserResourcesManager"
 Cohesion: 0.14
 Nodes (18): daysUntilExp(), isExpiredDate(), isExpiringSoon(), generateBatchId(), UserResourcesManager(), formatResourceNotes(), generateNextBatchId(), handleBulkPrintHandover() (+10 more)
 
-### Community 180 - "fetchEvents"
-Cohesion: 0.25
-Nodes (8): fetchEvents(), formatDateLocal(), getCanModifyEvent(), getDateRangeForView(), handleBookingSubmit(), handleDeleteClick(), handleEditClick(), handleVerifyOtp()
+### Community 180 - "PublicCalendarPage"
+Cohesion: 0.14
+Nodes (13): PublicCalendarPage(), fetchEvents(), formatDateLocal(), getCanModifyEvent(), getDateRangeForView(), getEventDurationMinutes(), getGoogleCalendarLink(), handleBookingSubmit() (+5 more)
 
 ### Community 181 - "compilerOptions"
 Cohesion: 0.09
@@ -1236,16 +1268,12 @@ Cohesion: 0.12
 Nodes (15): AccessibleButton(), AccessibleButtonProps, FocusTrap(), FocusTrapProps, KeyboardHint(), KeyboardNavigableList(), KeyboardNavigableListProps, KeyboardNavigableMenu() (+7 more)
 
 ### Community 187 - "WikiAdmin"
-Cohesion: 0.15
-Nodes (3): WikiAdmin(), filteredAndSortedPosts(), paginatedPosts()
-
-### Community 188 - "get"
-Cohesion: 0.17
-Nodes (15): Ba(), deleteProperty(), get(), Ha(), has(), ia(), la(), QO() (+7 more)
+Cohesion: 0.13
+Nodes (10): WikiAdmin(), filteredAndSortedPosts(), handleBulkDelete(), handleBulkPublish(), handleCloseDialog(), handleDelete(), handleSave(), isProtected() (+2 more)
 
 ### Community 190 - ".getUserInstanceConfigs"
-Cohesion: 0.21
-Nodes (3): OCRConfigAppService, OCRProvider, OCRConfigCompatibilityService
+Cohesion: 0.16
+Nodes (6): ocrAppConfigService, OCRConfig, OCRConfigAppService, OCRProvider, OCRConfigCompatibilityService, ocrConfigCompatibilityService
 
 ### Community 191 - "cv-parser-server.js"
 Cohesion: 0.11
@@ -1264,16 +1292,20 @@ Cohesion: 0.10
 Nodes (19): env, name, permissions, runs-on, steps, FORCE_JAVASCRIPT_ACTIONS_TO_NODE24, jobs, cleanup-branches (+11 more)
 
 ### Community 195 - "lf"
-Cohesion: 0.19
-Nodes (22): af(), cc(), Da(), df(), ef(), If(), jf(), Jt() (+14 more)
+Cohesion: 0.20
+Nodes (19): clearTimeout(), df(), ef(), ff(), If(), jf(), Jt(), kf() (+11 more)
 
 ### Community 196 - "QuarterlyDashboardContent"
-Cohesion: 0.17
-Nodes (10): getKpiQuarterlyResults(), getPeriodDisplayName(), getQuarterRange(), QuarterlyDashboardContent(), convertToBase64(), getKpiOverride(), handleEvidencePaste(), handleEvidenceUpload() (+2 more)
+Cohesion: 0.18
+Nodes (9): getKpiQuarterlyResults(), getQuarterRange(), QuarterlyDashboardContent(), convertToBase64(), getKpiOverride(), handleEvidencePaste(), handleEvidenceUpload(), resolveKpiProgressFromDb() (+1 more)
 
-### Community 197 - "menubar.tsx"
-Cohesion: 0.14
-Nodes (13): @radix-ui/react-menubar@^1.1.1, @radix-ui/react-menubar, Menubar, MenubarCheckboxItem, MenubarContent, MenubarItem, MenubarLabel, MenubarRadioItem (+5 more)
+### Community 197 - "ju"
+Cohesion: 0.18
+Nodes (21): Au(), ci(), Cu(), Du(), Eu(), fi(), Fu(), Iu() (+13 more)
+
+### Community 198 - "DatabaseSetupService"
+Cohesion: 0.17
+Nodes (4): DatabaseSetupService, SetupResult, RpcResult, safeSupabaseRpc()
 
 ### Community 200 - "PaymentService"
 Cohesion: 0.14
@@ -1304,8 +1336,8 @@ Cohesion: 0.14
 Nodes (9): InterviewRoutingConfig(), addInterviewerToRound(), deleteRoute(), loadRoutes(), moveInterviewerInRound(), removeInterviewerFromRound(), saveRoute(), updateRound() (+1 more)
 
 ### Community 209 - "OCRProviderStatusInline"
-Cohesion: 0.10
-Nodes (29): loadEmailQueue(), confirmBulkDelete(), confirmSingleDelete(), handleBulkEnable(), OCRProviderStatusInline(), getDefaultConfig(), getDefaultEndpoint(), handleBulkDelete() (+21 more)
+Cohesion: 0.19
+Nodes (14): OCRProviderStatusInline(), getDefaultConfig(), getDefaultEndpoint(), handleBulkDelete(), handleBulkEnable(), handleConfigureProvider(), handleCreateDefaultConfigs(), handleProviderToggle() (+6 more)
 
 ### Community 210 - "UserResourceImportService"
 Cohesion: 0.17
@@ -1327,29 +1359,33 @@ Nodes (18): 1️⃣ **PDF HÌNH ẢNH (Scanned PDF)**, 2️⃣ **PDF TEXT-BASED 
 Cohesion: 0.11
 Nodes (18): 1. Components (`src/components/`), 2. Pages (`src/pages/`), 3. Services (`src/services/`), 4. Hooks (`src/hooks/`), 5. Types (`src/types/`), 6. Utilities (`src/utils/`), Admin Pages, Asset Management Pages (+10 more)
 
+### Community 215 - "EnhancedAIProviderService"
+Cohesion: 0.18
+Nodes (3): @google/generative-ai@^0.24.1, @google/generative-ai, EnhancedAIProviderService
+
 ### Community 216 - "jspdf"
 Cohesion: 0.40
 Nodes (5): html2canvas@^1.4.1, jspdf@^4.2.1, html2canvas, jspdf, handleExportPDF()
 
 ### Community 217 - "Yh"
-Cohesion: 0.10
-Nodes (24): ag(), brighter(), clamp(), darker(), eg(), formatHsl(), gg(), gh() (+16 more)
+Cohesion: 0.12
+Nodes (21): ag(), brighter(), clamp(), darker(), eg(), formatHsl(), gg(), Jh() (+13 more)
 
 ### Community 218 - "Es"
-Cohesion: 0.16
-Nodes (17): bx(), Cx(), DC(), Dp(), EC(), Es(), fi(), Fp() (+9 more)
+Cohesion: 0.15
+Nodes (18): bx(), Cx(), DC(), Dp(), EC(), Es(), fi(), Fp() (+10 more)
 
 ### Community 219 - "AIProviderStatusInline"
 Cohesion: 0.17
 Nodes (11): AIProviderStatusInline(), handleBulkDelete(), handleBulkEnable(), handleCreateProvider(), handleInitializeProviders(), handleProviderToggle(), handleRefresh(), handleSaveConfig() (+3 more)
 
 ### Community 220 - "ActionPlanDashboard"
-Cohesion: 0.13
-Nodes (7): ActionPlanDashboard(), getKpiChartData(), getKpiDefaults(), getKpiNote(), getRecoveryPlan(), getRootCause(), AutoResizeTextarea()
+Cohesion: 0.15
+Nodes (6): ActionPlanDashboard(), getKpiDefaults(), getKpiNote(), getRecoveryPlan(), getRootCause(), AutoResizeTextarea()
 
-### Community 221 - "getEmailTemplateContent"
-Cohesion: 0.36
-Nodes (8): convertHTMLToPlaintext(), convertPlaintextToHTML(), handleConvertToPlaintext(), handlePreviewHTML(), handleUpdateToHTML(), getEmailSubjectTemplate(), getEmailTemplateContent(), getEmailTemplateHTML()
+### Community 221 - "EmailTemplateManager"
+Cohesion: 0.16
+Nodes (9): convertHTMLToPlaintext(), convertPlaintextToHTML(), EmailTemplateManager(), handleConvertToPlaintext(), handlePreviewHTML(), handleUpdateToHTML(), getEmailSubjectTemplate(), getEmailTemplateContent() (+1 more)
 
 ### Community 224 - "Các tác vụ và cách thực hiện"
 Cohesion: 0.12
@@ -1391,13 +1427,13 @@ Nodes (16): 1. Hiển thị WBS & Danh sách Task, 2. Critical Path Analysis, 3.
 Cohesion: 0.18
 Nodes (16): handlePreview(), ImportDialogProps, TableActionButtonsProps, ImportColumn, ImportError, importFromCSV(), importFromExcel(), importFromJSON() (+8 more)
 
-### Community 234 - "client.ts"
-Cohesion: 0.03
-Nodes (57): BrandingHeaderProps, DebugRouting(), createPermissionsFromRoleCode(), EnhancedPermissions, useEnhancedPermissions(), fetchPermissions(), UserPermission, supabase (+49 more)
+### Community 234 - "scheduledEmailService.ts"
+Cohesion: 0.11
+Nodes (14): CandidateSourceData, EmailTemplate, EmailTemplateRendered, EmailStatistics, NotificationQueue, NotificationQueueInsert, NotificationQueueUpdate, ScheduledEmail (+6 more)
 
 ### Community 235 - "EmployeeImportService"
-Cohesion: 0.10
-Nodes (10): EmployeeManagement(), getStatusBadge(), handleBulkDelete(), handleDelete(), handleImport(), handleSave(), handleSort(), loadEmployees() (+2 more)
+Cohesion: 0.17
+Nodes (4): EmployeeData, EmployeeImportService, ImportError, ImportResult
 
 ### Community 237 - "Executive BSC Design"
 Cohesion: 0.12
@@ -1443,13 +1479,25 @@ Nodes (15): 1. Frontend & Mobile Wrapper, 2. Backend & Database, 3. Integration 
 Cohesion: 0.13
 Nodes (15): 1. Database Migrations, 2. Cấu hình Storage Buckets, Database & Storage Setup, Environment Configuration, Local Development, Lỗi build thất bại do Node Modules, Lỗi RLS khi truy vấn Supabase, Nodemailer SMTP Setup (+7 more)
 
+### Community 252 - "templateEmailSender.ts"
+Cohesion: 0.18
+Nodes (6): authEmailService, EmailTemplate, TemplateEmailRequest, TemplateEmailResult, TemplateEmailSender, templateEmailSender
+
+### Community 253 - "CVImportEmailNotificationService"
+Cohesion: 0.11
+Nodes (6): 4. Bug Fixes, CandidatesPermission, UserPermissions, CVImportEmailNotificationService, IntelligentUpdateService, ApplicationFormData
+
+### Community 255 - "InterviewNotificationService"
+Cohesion: 0.24
+Nodes (3): InterviewNotificationService, InterviewSchedule, NotificationResult
+
 ### Community 256 - "VoteActService"
 Cohesion: 0.21
 Nodes (5): VoteActService, VoteAct, VoteActInsert, VoteActUpdate, VoteActWithScores
 
-### Community 257 - "WikiList.tsx"
-Cohesion: 0.15
-Nodes (7): TemplateGallery(), CATEGORY_BORDER_COLORS, CATEGORY_COLORS, CATEGORY_LABELS, SortOption, WikiList(), wikiPortalService
+### Community 257 - "Design System & UI/UX Standards (DESIGN.md)"
+Cohesion: 0.12
+Nodes (15): 1. Quy Trình Thiết Kế & Code UI 3 Nhịp (3-Phase Execution), 2. Checklist Kiểm Toán Giao Diện Danh Mục (Master Data Heuristic Checklist), 3. Mẫu Khung Mã Nguồn Chuẩn (Golden Reference Template), Nhịp 1: Khóa Chuẩn (Lock Standards & Heuristic Analysis), Nhịp 2: Dựng Khung (Scaffolding with Shadcn & 8pt Grid), Nhịp 3: Nâng Cấp & Kiểm Thử Responsive (Polish & Responsiveness), UI/UX Pro Max Skill - Phân Tích & Thiết Kế Giao Diện Chuẩn Senior, 1. Triết lý Thiết kế (Design Philosophy) (+7 more)
 
 ### Community 258 - "📊 Phân tích trường hợp: CV Import với AI Mode ON/OFF"
 Cohesion: 0.14
@@ -1471,9 +1519,9 @@ Nodes (12): yy(), i(), r(), bY(), CY(), SY(), vY(), wY() (+4 more)
 Cohesion: 0.26
 Nodes (13): checkTableExists(), __dirname, dropRedundantTables(), executeSql(), __filename, getRecordCount(), MigrationStep, migrationSteps (+5 more)
 
-### Community 263 - "ITSummaryReport.tsx"
-Cohesion: 0.09
-Nodes (22): LicenseAuditReportModal(), handleExportExcel(), LicenseAuditReportModalProps, initialLicenseData, LicenseRecord, AssetData, BudgetItemData, COLORS (+14 more)
+### Community 263 - "LicenseAuditReportModal.tsx"
+Cohesion: 0.24
+Nodes (13): LicenseAuditReportModalProps, initialLicenseData, LicenseRecord, applyDefensiveRules(), handleExportExcel(), renderLicenseBadge(), AnalyzedLicenseRecord, analyzeLicenseRecord() (+5 more)
 
 ### Community 264 - "ShareLinkProcessor"
 Cohesion: 0.29
@@ -1524,16 +1572,16 @@ Cohesion: 0.15
 Nodes (13): 1.1. Nguyên tắc RLS trong hệ thống, 1.2. Bí mật và quyền máy chủ, 1.3. Ví dụ về SQL RLS Policy (Cho bảng `basic_assets`), 1. Row Level Security (Chính sách Bảo mật RLS), 2.1. Giải pháp mã hóa cơ sở dữ liệu, 2.2. Minh họa SQL Mã hóa / Giải mã, 2. Credentials Vault Encryption (Mã hóa Két sắt mật khẩu), 3. Access Rate Limits (Giới hạn Tần suất Truy cập) (+5 more)
 
 ### Community 277 - "reportExportHelper.ts"
-Cohesion: 0.31
-Nodes (7): handleExportEvidenceZip(), KTT_LOGO_BASE64, exportEvidenceToZip(), exportMergedToPdf(), exportToPdf(), getSplitPoints(), removeAccents()
+Cohesion: 0.17
+Nodes (10): handleExportEvidenceZip(), triggerMergedPdf(), KTT_LOGO_BASE64, exportEvidenceToZip(), exportMergedToPdf(), exportToPdf(), exportToPptx(), getExportDateStr() (+2 more)
 
 ### Community 278 - "UI Taste Check"
 Cohesion: 0.15
 Nodes (12): 1. Usability, 2. Accessibility, 3. Visual, 4. Originality, 5. Consistency, After building new UI (self-critique pass), Platform notes, Scoring and output format (+4 more)
 
-### Community 279 - "sidebar-config.ts"
-Cohesion: 0.11
-Nodes (14): DEFAULT_SIDEBAR_COOKIE_MAX_AGE, DEFAULT_SIDEBAR_COOKIE_NAME, DEFAULT_SIDEBAR_KEYBOARD_SHORTCUT, DEFAULT_SIDEBAR_WIDTH, DEFAULT_SIDEBAR_WIDTH_ICON, DEFAULT_SIDEBAR_WIDTH_MOBILE, SidebarConfig, useSidebarConfig() (+6 more)
+### Community 279 - "sidebar.tsx"
+Cohesion: 0.05
+Nodes (35): @radix-ui/react-tooltip@^1.1.4, @radix-ui/react-tooltip, HelpTooltip(), HelpTooltipProps, MobileTable(), DEFAULT_SIDEBAR_COOKIE_MAX_AGE, DEFAULT_SIDEBAR_COOKIE_NAME, DEFAULT_SIDEBAR_KEYBOARD_SHORTCUT (+27 more)
 
 ### Community 280 - "context-menu.tsx"
 Cohesion: 0.17
@@ -1567,29 +1615,29 @@ Nodes (12): BASIC_ASSETS (8 sheets), Sheet 03: Server → `basic_assets`, Sheet 
 Cohesion: 0.17
 Nodes (12): 1. Documentation Created, 2. Core Components Updated, 3. CSS Utilities Enhanced, 4. Documentation Links Updated, ✅ CLAUDE_CODE_RULES.md, ✅ COMPLETED WORK, 📘 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), ✅ HeaderActionButton Component (NEW) (+4 more)
 
-### Community 291 - "us"
-Cohesion: 0.16
-Nodes (17): _a(), as(), async(), Bo(), r(), ee(), is(), ls() (+9 more)
+### Community 291 - "CVImportPreviewDialog.tsx"
+Cohesion: 0.19
+Nodes (11): CVImportPreviewDialog(), getConfidenceBadge(), FieldStatus, validateAddress(), validateEducation(), validateEmail(), validateExperience(), validateLinkedIn() (+3 more)
 
 ### Community 292 - "Cl"
 Cohesion: 0.24
 Nodes (10): Cl(), c(), d(), f(), o(), p(), u(), Nl() (+2 more)
 
-### Community 293 - "LanguageDetectionService"
-Cohesion: 0.18
-Nodes (7): CVLanguage, AUTO, ENGLISH, VIETNAMESE, LanguageConfig, LanguageDetectionResult, LanguageDetectionService
-
 ### Community 294 - "form.tsx"
 Cohesion: 0.16
 Nodes (14): @radix-ui/react-label@^2.1.0, react-hook-form@^7.53.0, @radix-ui/react-label, react-hook-form, FormControl, FormDescription, FormFieldContext, FormFieldContextValue (+6 more)
+
+### Community 297 - "BaseService"
+Cohesion: 0.04
+Nodes (27): CandidateToEmployeeData, CandidateToEmployeeService, candidateToEmployeeService, ConversionResult, BaseService, EmployeeImportData, EmployeeImportResult, EmployeeUpsertService (+19 more)
 
 ### Community 298 - "types/ocrConfig.ts"
 Cohesion: 0.17
 Nodes (11): AIMappingConfig, AzureOCRConfig, CompDFConfig, GoogleVisionConfig, OCRConfig, OCRConfigFormData, OCRProviderConfig, OCRResult (+3 more)
 
-### Community 300 - "Workspace Rules - UI Design & Space Optimization Standards"
-Cohesion: 0.18
-Nodes (10): 1. Table Index (STT) Column Standard, 2. Decluttering Table Actions (Thao tác), 3. Compact & Unified Dashboard Toolbars, 4. Theme & Layout Consistency, 5. Dynamic Print & Export Font Scaling (Quy định In ấn & Xuất Word động), 6. Uniform Form Controls Border-Radius (Đồng bộ Bo góc Form), 7. Zero Hardcoding & 100% Dynamic Aggregation (Tuyệt đối Không Hardcode & Tính toán Động), Project References (+2 more)
+### Community 300 - "test_history_calc.cjs"
+Cohesion: 0.12
+Nodes (12): content, filePath, fs, path, crlfContent, env, envContent, envPath (+4 more)
 
 ### Community 301 - "2. Danh Bạ Nhân Sự & Bộ Phận Chuẩn Của Kiên Thành Tín (KTT)"
 Cohesion: 0.18
@@ -1600,20 +1648,20 @@ Cohesion: 0.18
 Nodes (10): 1. Khắc phục lỗi hướng trang in (Orientation) của jsPDF, 2. Khắc phục lỗi cắt cụt cột (Clipping) do Thuộc tính Cuộn (Overflow), 3. Thiết lập Môi trường vẽ in chất lượng cao (Print Canvas), Giải pháp:, Giải pháp (DOM Manipulation tạm thời):, Hướng dẫn xuất báo cáo PDF độ phân giải cao từ HTML/CSS, Nguyên nhân:, Nguyên nhân: (+2 more)
 
 ### Community 303 - "universal.js"
-Cohesion: 0.33
-Nodes (4): createProviderFunction(), getAIProviders(), handler(), mapProviderName()
+Cohesion: 0.29
+Nodes (6): createProviderFunction(), getAIProviders(), handler(), mapProviderName(), @anthropic-ai/sdk@^0.24.3, @anthropic-ai/sdk
 
 ### Community 304 - "exceljs"
-Cohesion: 0.13
-Nodes (8): exceljs@^4.4.0, exceljs, ExcelJS, path, EvaluationExportService, EvaluationWithCandidate, STAGE_LABELS, TYPE_LABELS
+Cohesion: 0.18
+Nodes (6): exceljs@^4.4.0, exceljs, EvaluationExportService, EvaluationWithCandidate, STAGE_LABELS, TYPE_LABELS
 
 ### Community 305 - "apply_unassigned_fix.cjs"
 Cohesion: 0.18
 Nodes (8): content, filePath, fs, normalizedContent, normalizedOldSelect, path, patternStr, regex
 
-### Community 306 - "constructor"
-Cohesion: 0.07
-Nodes (34): addSlide(), applyPatches(), bk(), constructor(), copy(), createDraft(), defineProperty(), Ea() (+26 more)
+### Community 306 - "yk"
+Cohesion: 0.21
+Nodes (10): bk(), gk(), _k(), setTimeout(), vk(), yk(), F(), I() (+2 more)
 
 ### Community 307 - "update_i18n.cjs"
 Cohesion: 0.18
@@ -1623,21 +1671,17 @@ Nodes (10): evalObj, fs, i18nContent, i18nPath, mergeDeep(), mergedResources, ne
 Cohesion: 0.40
 Nodes (5): handleBulkDelete(), handleCancelEdit(), handleDelete(), handleSave(), loadProviders()
 
-### Community 309 - "database.ts"
-Cohesion: 0.10
-Nodes (21): CandidateProfile, ProfileData, EmailLogWithCandidate, CandidateProfileService, ApplicationInsert, ApplicationStatus, ApplicationUpdate, Candidate (+13 more)
+### Community 309 - "candidateProfileService.ts"
+Cohesion: 0.36
+Nodes (4): CandidateProfileService, CandidateProfile, CandidateProfileInsert, CandidateProfileUpdate
 
 ### Community 310 - "htmlSanitizer.ts"
-Cohesion: 0.36
-Nodes (7): EmailTemplateHTML(), EmailTemplateHTMLProps, EmailTemplateProps, EmailTemplates(), InterviewInvitationTemplate(), RejectionTemplate(), sanitizeEmailHTML()
+Cohesion: 0.28
+Nodes (9): dompurify@^3.3.2, dompurify, EmailTemplateHTML(), EmailTemplateHTMLProps, EmailTemplateProps, EmailTemplates(), InterviewInvitationTemplate(), RejectionTemplate() (+1 more)
 
 ### Community 311 - "chart.tsx"
-Cohesion: 0.27
-Nodes (10): ChartConfig, ChartContainer, ChartContext, ChartContextProps, ChartLegendContent, ChartStyle(), ChartTooltipContent, getPayloadConfigFromPayload() (+2 more)
-
-### Community 312 - "CVTableParser"
-Cohesion: 0.12
-Nodes (6): CVLayoutDetectionResult, CVLayoutDetector, CVLayoutType, CVTableParser, ParsedTableCV, TableEntry
+Cohesion: 0.22
+Nodes (12): recharts@^2.12.7, recharts, ChartConfig, ChartContainer, ChartContext, ChartContextProps, ChartLegendContent, ChartStyle() (+4 more)
 
 ### Community 313 - "contract.ts"
 Cohesion: 0.18
@@ -1667,10 +1711,6 @@ Nodes (9): 📋 **Các bước:**, 🔑 **Insert 3 secrets (copy từng cái):**
 Cohesion: 0.20
 Nodes (10): default, description, required, type, confirm_vercel_deletion, on, schedule, workflow_dispatch (+2 more)
 
-### Community 320 - "EmailMethodSwitcher"
-Cohesion: 0.28
-Nodes (5): EmailMethodSwitcher(), createDefaultDirectConfig(), sendTestEmailMessage(), switchToMethod(), testEmailConnection()
-
 ### Community 321 - "Quy trình tạo báo cáo quý — làm theo đúng thứ tự"
 Cohesion: 0.20
 Nodes (9): Bước 1 — Xác định khung KPI (structure), Bước 2 — Thu thập kết quả thực tế của quý, Bước 3 — Tính điểm KPI, Bước 4 — Xuất báo cáo (luôn tạo cả 2 loại, trừ khi người dùng chỉ định 1 loại), Bước 5 — Đối chiếu số liệu, Bối cảnh dữ liệu (đã học từ file mẫu của công ty), Quarterly BSC/KPI Report, Quy trình tạo báo cáo quý — làm theo đúng thứ tự (+1 more)
@@ -1680,12 +1720,12 @@ Cohesion: 0.20
 Nodes (8): env, envContent, envPath, fs, headers, NEW_STRATEGIC_MAPPINGS, OFFICIAL_CTY_KPIS, path
 
 ### Community 323 - "OCRProviderList"
-Cohesion: 0.33
-Nodes (6): handleBulkEnable(), handleCancelEdit(), handleSave(), handleSetDefault(), handleToggle(), loadProviders()
+Cohesion: 0.31
+Nodes (7): OCRProviderList(), handleBulkEnable(), handleCancelEdit(), handleSave(), handleSetDefault(), handleToggle(), loadProviders()
 
 ### Community 324 - "loadStatsAndLogs"
-Cohesion: 0.25
-Nodes (11): ScheduledEmailWorkerSettings(), fetchQueue(), handleClearLogs(), handleDeleteQueueItem(), handleResetStats(), handleRunManually(), handleSaveConfig(), handleSendImmediately() (+3 more)
+Cohesion: 0.22
+Nodes (10): fetchQueue(), handleClearLogs(), handleDeleteQueueItem(), handleResetStats(), handleRunManually(), handleSaveConfig(), handleSendImmediately(), handleStartWorker() (+2 more)
 
 ### Community 325 - "error-states.tsx"
 Cohesion: 0.31
@@ -1695,10 +1735,6 @@ Nodes (9): DataError(), EmptyState(), ErrorState(), ErrorStateProps, InlineError
 Cohesion: 0.38
 Nodes (8): CompanyInfoMigration(), handleCreateCompanyInfo(), handleFullMigration(), handleMigrateInterviewers(), createCompanyInfoTable(), fullMigration(), interviewersData, migrateInterviewersToCompanyContacts()
 
-### Community 328 - "Core Tables"
-Cohesion: 0.25
-Nodes (8): Asset Management, Configuration, Core Tables, 🗄️ DATABASE STRUCTURE, Email System, HR Management, User Management, Voting System
-
 ### Community 329 - "check_reports.cjs"
 Cohesion: 0.25
 Nodes (6): env, envContent, envPath, fs, headers, path
@@ -1706,10 +1742,6 @@ Nodes (6): env, envContent, envPath, fs, headers, path
 ### Community 330 - "contractImportService.ts"
 Cohesion: 0.29
 Nodes (5): ContractImportService, GoogleSheetsContractRow, parseCSVToContracts(), TransformedContract, transformGoogleSheetsToContract()
-
-### Community 333 - "Ki"
-Cohesion: 0.36
-Nodes (8): en(), fd(), Ki(), Nd(), on(), Q(), Vt(), Xt()
 
 ### Community 334 - "send-direct-email/index.ts"
 Cohesion: 0.28
@@ -1727,13 +1759,13 @@ Nodes (9): Administration, 📖 Core Documentation (10 Files), 📚 Documentatio
 Cohesion: 0.22
 Nodes (9): env, env, if, name, needs, runs-on, FORCE_JAVASCRIPT_ACTIONS_TO_NODE24, cleanup-vercel-deployments (+1 more)
 
-### Community 338 - "WikiSigningPage"
-Cohesion: 0.13
-Nodes (9): pdfjs-dist@^5.4.149, pdfjs-dist, WikiSigningPage(), handleSign(), loadData(), renderPdfToImages(), renderSignatureBlock(), PDFOCRResult (+1 more)
+### Community 338 - "tesseract.js"
+Cohesion: 0.31
+Nodes (4): tesseract.js@^6.0.1, tesseract.js, PDFOCRResult, PDFToImageOCRService
 
 ### Community 339 - "check_storage_buckets.cjs"
-Cohesion: 0.06
-Nodes (23): content, filePath, fs, path, crlfContent, { createClient }, env, envContent (+15 more)
+Cohesion: 0.22
+Nodes (7): { createClient }, env, envContent, envPath, fs, path, supabase
 
 ### Community 340 - "seed-mock-responses.js"
 Cohesion: 0.25
@@ -1747,9 +1779,9 @@ Nodes (6): env, envContent, envPath, fs, headers, path
 Cohesion: 0.22
 Nodes (8): 1. ListViewTemplate, Available Templates, Creating New Templates, Design Principles, Related Documentation, Template Checklist, UI Templates, Version
 
-### Community 343 - "getStrategicKpiProgress"
-Cohesion: 0.29
-Nodes (7): calculateScorecard(), getCompanyKpiReceivedProgress(), getProgress(), getConnectionLabel(), getKpiContributionProgress(), getStrategicKpiProgress(), getQuarterRange()
+### Community 343 - "BulkQrPrintingPage"
+Cohesion: 0.20
+Nodes (3): BulkQrPrintingPage(), handleApplyTemplate(), handleApplyTemplateFromHistory()
 
 ### Community 344 - "safeSupabaseOperations.ts"
 Cohesion: 0.25
@@ -1760,8 +1792,8 @@ Cohesion: 0.25
 Nodes (7): applyEnhancedStyles, CardTitle, enhancedClasses, EnhancedTabTrigger, PageHeader(), SectionHeader, StatsCard()
 
 ### Community 346 - "WikiNotificationBell"
-Cohesion: 0.29
-Nodes (3): WikiNotificationBell(), handleMarkAllAsRead(), loadNotifications()
+Cohesion: 0.15
+Nodes (5): AIProviderSelector(), DropdownMenuLabel, WikiNotificationBell(), handleMarkAllAsRead(), loadNotifications()
 
 ### Community 347 - "deleteAssetsFromDatabase"
 Cohesion: 0.25
@@ -1787,13 +1819,9 @@ Nodes (5): app, FirebaseAIService, firebaseConfig, model, vertexAI
 Cohesion: 0.25
 Nodes (8): name, needs, permissions, runs-on, permissions, cleanup-git-branches, actions, contents
 
-### Community 358 - "4. Bug Fixes"
-Cohesion: 0.29
-Nodes (6): 1. Parent Checkbox Toggle (Cascading), 2. User-Level Permission Override System, 3. Consolidated Permission Management, 4. Bug Fixes, ✨ Tính năng mới, CandidatesPermission
-
-### Community 359 - "assign_bod_to_owner.cjs"
+### Community 359 - "EnhancedPDFImportModal.tsx"
 Cohesion: 0.25
-Nodes (6): env, envContent, envPath, fs, headers, path
+Nodes (5): EnhancedPDFImportModal(), createCandidateFromFixedData(), handleImport(), EnhancedPDFImportModalProps, ImportResult
 
 ### Community 360 - "input-otp.tsx"
 Cohesion: 0.29
@@ -1803,17 +1831,13 @@ Nodes (6): input-otp@^1.2.4, input-otp, InputOTP, InputOTPGroup, InputOTPSeparat
 Cohesion: 0.25
 Nodes (6): env, envContent, envPath, fs, headers, path
 
-### Community 362 - "check_reports_joined.cjs"
-Cohesion: 0.25
-Nodes (6): env, envContent, envPath, fs, headers, path
-
 ### Community 363 - "cleanup-deployments.js"
 Cohesion: 0.43
 Nodes (7): args, CUTOFF_DATE, CUTOFF_MS, delay(), deleteDeployment(), fetchAllDeployments(), main()
 
-### Community 364 - "export_notebooklm_detailed.cjs"
+### Community 364 - "EnhancedAIProviderManager"
 Cohesion: 0.25
-Nodes (6): { createClient }, FALLBACK_KPI_DEFINITIONS, fs, MOCK_TASKS, path, supabase
+Nodes (4): EnhancedAIProviderManager(), closeDialog(), getProviderStatusBadge(), handleSaveProvider()
 
 ### Community 365 - "find_oe.cjs"
 Cohesion: 0.29
@@ -1840,12 +1864,12 @@ Cohesion: 0.29
 Nodes (8): handleCreate(), handleDelete(), handleSetDefault(), handleToggleEnabled(), handleUpdate(), loadConfigurations(), openCreateDialog(), resetForm()
 
 ### Community 371 - "refreshConfigs"
-Cohesion: 0.33
-Nodes (7): checkMigrationStatus(), handleBulkDelete(), handleBulkTogglePublic(), isConfigProtected(), loadConfigs(), loadConfigSummary(), refreshConfigs()
-
-### Community 372 - "loadPosts"
 Cohesion: 0.29
-Nodes (7): handleBulkDelete(), handleBulkPublish(), handleCloseDialog(), handleDelete(), handleSave(), isProtected(), loadPosts()
+Nodes (8): checkMigrationStatus(), handleBulkDelete(), handleBulkTogglePublic(), isConfigProtected(), loadConfigs(), loadConfigSummary(), refreshConfigs(), saveConfig()
+
+### Community 372 - "EnhancedAppConfigManager"
+Cohesion: 0.28
+Nodes (4): EnhancedAppConfigManager(), handleDelete(), handleEdit(), renderConfigItem()
 
 ### Community 374 - "securityConfig.ts"
 Cohesion: 0.29
@@ -1891,6 +1915,10 @@ Nodes (6): csv-parse@^6.1.0, csv-parse, handleFileSelect(), parseCSV(), parseCSV
 Cohesion: 0.29
 Nodes (5): i18next@^26.3.1, i18next, i18next, resources, resources
 
+### Community 385 - "UnifiedOCRAIExtractionService"
+Cohesion: 0.24
+Nodes (4): getAIPromptExtractor(), EnhancedOCRResult, CVExtractionResult, UnifiedOCRAIExtractionService
+
 ### Community 386 - "compare_calcs.cjs"
 Cohesion: 0.29
 Nodes (5): { createClient }, FALLBACK_KPI_DEFINITIONS, run(), bscGetStrategicKpiProgress(), supabase
@@ -1899,17 +1927,17 @@ Nodes (5): { createClient }, FALLBACK_KPI_DEFINITIONS, run(), bscGetStrategicKpi
 Cohesion: 0.29
 Nodes (5): { createClient }, dotenv, fs, path, supabase
 
-### Community 388 - "NotificationBell"
-Cohesion: 0.40
-Nodes (3): NotificationBell(), generateExpiryNotifications(), loadNotifications()
+### Community 388 - "EditRoutingTemplateDialog"
+Cohesion: 0.31
+Nodes (5): EditRoutingTemplateDialog(), handleAddRound(), handleRemoveRound(), loadRounds(), moveRound()
 
 ### Community 389 - "fetchPositions"
 Cohesion: 0.33
 Nodes (6): fetchPositions(), handleAdd(), handleBulkDelete(), handleBulkEnable(), handleSave(), resetForm()
 
-### Community 391 - "🖼️ LAYOUT PATTERNS"
-Cohesion: 0.40
-Nodes (5): Action Buttons in Header, Data Tables/Cards, 🖼️ LAYOUT PATTERNS, Page Header (Standard), Stats Cards
+### Community 391 - "UserPermissionOverrideDialog"
+Cohesion: 0.28
+Nodes (5): UserPermissionOverrideDialog(), getPermissionBadge(), handleGrantPermission(), handleRemoveOverride(), loadOverrides()
 
 ### Community 392 - "cvHelpers.ts"
 Cohesion: 0.33
@@ -1935,13 +1963,13 @@ Nodes (6): 16 CSV Templates Mapping, Database Documentation, Schema Overview, S�
 Cohesion: 0.33
 Nodes (5): { createClient }, FALLBACK_KPI_DEFINITIONS, run(), getCorrectProgress(), supabase
 
-### Community 398 - "Core Components"
-Cohesion: 0.40
-Nodes (5): 1. SystemAdmin Page (`src/pages/SystemAdmin.tsx`), 2. SystemAdminService (`src/services/systemAdminService.ts`), 3. SystemConfigLink (`src/components/SystemConfigLink.tsx`), 🏗️ Architecture, Core Components
+### Community 398 - "importConfigs.ts"
+Cohesion: 0.22
+Nodes (7): domainContractImportConfig, emailAccountImportConfig, laptopImportConfig, mobileImportConfig, printerImportConfig, simCardImportConfig, softwareContractImportConfig
 
 ### Community 399 - "loadPrompts"
-Cohesion: 0.33
-Nodes (6): handleCancelEdit(), handleDelete(), handleMovePriority(), handleSave(), handleToggleActive(), loadPrompts()
+Cohesion: 0.36
+Nodes (7): AIPromptManager(), handleCancelEdit(), handleDelete(), handleMovePriority(), handleSave(), handleToggleActive(), loadPrompts()
 
 ### Community 400 - "loadProviders"
 Cohesion: 0.33
@@ -1959,9 +1987,9 @@ Nodes (5): ENVIRONMENT_CONFIGS, EnvironmentConfig, getBaseUrl(), getCurrentEnvir
 Cohesion: 0.40
 Nodes (5): addToRemoveQueue(), dispatch(), reducer(), dismiss(), update()
 
-### Community 406 - "🚨 COMMON ISSUES & SOLUTIONS"
-Cohesion: 0.40
-Nodes (5): 🚨 COMMON ISSUES & SOLUTIONS, Issue 1: Buttons still show old colors, Issue 2: Icons not showing red color, Issue 3: Header background not gradient, Issue 4: Mobile layout broken
+### Community 406 - "assign_bod_role.cjs"
+Cohesion: 0.25
+Nodes (6): env, envContent, envPath, fs, headers, path
 
 ### Community 408 - "emailTemplateGenerator.ts"
 Cohesion: 0.53
@@ -1999,37 +2027,37 @@ Nodes (4): Cấu trúc dữ liệu BSC/KPI (trích từ file mẫu 08*IT_BSC*-\_
 Cohesion: 0.40
 Nodes (4): Core Database & Migration Scripts (PRESERVED), Removed Sensitive Data, Removed Utility Scripts Summary, Scripts Index & Historical Context
 
-### Community 418 - "📋 PAGES STATUS"
-Cohesion: 0.40
-Nodes (5): ✅ Foundation (Complete), 📋 PAGES STATUS, ⏳ To Migrate (Priority 1), ⏳ To Migrate (Priority 2), ⏳ To Migrate (Priority 3)
+### Community 418 - "check_profiles_and_reports.cjs"
+Cohesion: 0.25
+Nodes (6): env, envContent, envPath, fs, headers, path
 
-### Community 419 - "Functions Added"
-Cohesion: 0.40
-Nodes (5): Database Schema, EnhancedPermissionManagement.tsx, Functions Added, PermissionManagement.tsx, 🔧 Technical Details
+### Community 419 - "rk"
+Cohesion: 0.29
+Nodes (8): ek(), ik(), kk(), nk(), rk(), sf(), tk(), wk()
 
 ### Community 420 - "resizable.tsx"
 Cohesion: 0.40
 Nodes (4): react-resizable-panels@^2.1.3, react-resizable-panels, ResizableHandle(), ResizablePanelGroup()
 
-### Community 421 - "check_q2_kpis.cjs"
-Cohesion: 0.40
-Nodes (3): { createClient }, dotenv, supabase
+### Community 421 - "TemplateAdmin"
+Cohesion: 0.32
+Nodes (4): TemplateAdmin(), handleDeleteTemplate(), handleSaveTemplate(), loadTemplates()
 
-### Community 422 - "🎨 UI/UX Design"
-Cohesion: 0.50
-Nodes (4): Alert System, Status Cards, Tab Interface, 🎨 UI/UX Design
+### Community 423 - "QuarterlyDashboard.tsx"
+Cohesion: 0.10
+Nodes (16): @radix-ui/react-slider@^1.2.0, @radix-ui/react-slider, FormattedBulletList(), FormattedBulletListProps, FALLBACK_KPI_DEFINITIONS, KPI_NOTES, KPI_RESULTS_BY_QUARTER, MOCK_TASKS (+8 more)
 
-### Community 424 - "📈 Performance Considerations"
-Cohesion: 0.50
-Nodes (4): Caching, Error Recovery, Loading States, 📈 Performance Considerations
+### Community 424 - "tailwindcss"
+Cohesion: 0.29
+Nodes (6): tailwindcss-animate@^1.0.7, tailwindcss@^3.4.11, @tailwindcss/typography@^0.5.15, tailwindcss, tailwindcss-animate, @tailwindcss/typography
 
 ### Community 425 - "loadProviders"
 Cohesion: 0.40
 Nodes (5): handleInit(), handleSave(), handleSetDefault(), handleToggle(), loadProviders()
 
-### Community 426 - "🧪 Testing"
-Cohesion: 0.50
-Nodes (4): Component Testing, Integration Testing, Service Testing, 🧪 Testing
+### Community 426 - "find_oe.js"
+Cohesion: 0.29
+Nodes (6): chunkPath, code, end, fs, path, start
 
 ### Community 427 - "loadUserAndRequests"
 Cohesion: 0.40
@@ -2043,21 +2071,17 @@ Nodes (5): fetchEventTypes(), handleBulkDelete(), handleDelete(), handleSave(), 
 Cohesion: 0.50
 Nodes (5): getDefaultStartDate(), getMinStartDate(), handleOpenChange(), handleSubmit(), resetForm()
 
-### Community 431 - "🗳️ Voting System Flow"
-Cohesion: 0.50
-Nodes (4): Judge Voting Process, Real-time Results Flow, Voting Setup Process, 🗳️ Voting System Flow
-
-### Community 432 - "handleSendEmails"
-Cohesion: 0.40
-Nodes (5): convertNewlinesToBr(), getParsedRecipients(), handleSendEmails(), isValidEmail(), htmlToPlaintext()
+### Community 431 - "KpiAttachmentDialog"
+Cohesion: 0.38
+Nodes (4): KpiAttachmentDialog(), getFallbackMimeType(), handleFileUpload(), uploadFile()
 
 ### Community 433 - "fetchData"
 Cohesion: 0.60
 Nodes (5): fetchData(), fetchStats(), handleClearData(), handleDelete(), handleFileUpload()
 
-### Community 436 - "📝 Files Changed"
-Cohesion: 0.50
-Nodes (4): Deprecated Files, 📝 Files Changed, Modified Files, New Files
+### Community 437 - "CandidateSourceService"
+Cohesion: 0.14
+Nodes (8): createCandidateProfile(), createDocumentRecord(), handleImport(), importAICandidate(), CandidateSourceService, getDefaultImportSource(), mapToValidCandidateSource(), FilenameNameExtractor
 
 ### Community 439 - "@capacitor/cli"
 Cohesion: 0.50
@@ -2103,9 +2127,13 @@ Nodes (4): CandidateService, EmailService, 🚀 Key Services, VotingService
 Cohesion: 0.50
 Nodes (4): VERCEL_ORG_ID, VERCEL_PROJECT_ID, VERCEL_TOKEN, env
 
-### Community 454 - "🎯 Impact"
-Cohesion: 0.50
-Nodes (4): 🎯 Impact, Maintainability, Performance, User Experience
+### Community 454 - "test_user_resources.js"
+Cohesion: 0.33
+Nodes (4): env, envContent, envPath, supabase
+
+### Community 456 - "aiAdminService.ts"
+Cohesion: 0.53
+Nodes (3): AIAdminService, AIProvider, initializeAdminClient()
 
 ### Community 458 - "loadShares"
 Cohesion: 0.50
@@ -2123,17 +2151,21 @@ Nodes (4): handleDeleteTemplate(), handleSaveToDB(), handleSetupDB(), loadTempla
 Cohesion: 0.50
 Nodes (4): fetchCompanyContacts(), handleInterviewerBulkDelete(), handleInterviewerBulkEnable(), handleInterviewerBulkSync()
 
-### Community 462 - "fetchWarehouses"
-Cohesion: 0.50
-Nodes (4): fetchWarehouses(), handleCreate(), handleDelete(), handleUpdate()
+### Community 462 - "check_db.js"
+Cohesion: 0.40
+Nodes (3): { createClient }, dotenv, supabase
 
 ### Community 463 - "fetchLogs"
 Cohesion: 0.50
 Nodes (4): fetchLogs(), handleAddNew(), handleDelete(), handleSubmit()
 
-### Community 465 - "🎨 UI/UX Standards"
-Cohesion: 0.67
-Nodes (3): Component Composition, Styling Conventions, 🎨 UI/UX Standards
+### Community 464 - "sync_kpi_tasks_excel.cjs"
+Cohesion: 0.40
+Nodes (3): { createClient }, dotenv, supabase
+
+### Community 465 - "MonthView"
+Cohesion: 0.50
+Nodes (3): MonthView(), formatDateLocal(), getEventsForDate()
 
 ### Community 466 - "loadQueue"
 Cohesion: 0.50
@@ -2143,29 +2175,21 @@ Nodes (4): deleteItem(), handleAddToQueue(), loadQueue(), setStatus()
 Cohesion: 0.67
 Nodes (4): downloadCSV(), exportAcknowledgmentsToCSV(), exportViewsToCSV(), formatDate()
 
-### Community 468 - "📊 Performance Guidelines"
-Cohesion: 0.67
-Nodes (3): Database Performance, 📊 Performance Guidelines, React Performance
+### Community 468 - "WeekView"
+Cohesion: 0.50
+Nodes (3): WeekView(), formatDateLocal(), getEventsForDate()
 
-### Community 469 - "🔧 ESLint and TypeScript Configuration"
-Cohesion: 0.67
-Nodes (3): 🔧 ESLint and TypeScript Configuration, ESLint Rules, TypeScript Configuration
+### Community 469 - "handleSubmit"
+Cohesion: 0.40
+Nodes (5): generateContractNumber(), handleCloseDialog(), handleOpenDialog(), handleSubmit(), saveContract()
 
-### Community 470 - "🔒 Security & Permissions"
-Cohesion: 0.67
-Nodes (3): Admin Only Access, Data Security, 🔒 Security & Permissions
+### Community 471 - "loadEmployees"
+Cohesion: 0.40
+Nodes (5): handleBulkDelete(), handleDelete(), handleImport(), handleSave(), loadEmployees()
 
-### Community 471 - "🔍 Search and Filter Flow"
-Cohesion: 0.67
-Nodes (3): Advanced Filtering, Candidate Search, 🔍 Search and Filter Flow
-
-### Community 472 - "📊 Candidate Management Flow"
-Cohesion: 0.67
-Nodes (3): 📊 Candidate Management Flow, Candidate Status Update Flow, Creating New Candidate
-
-### Community 473 - "Sign In Process"
-Cohesion: 0.67
-Nodes (3): Permission System Flow, Sign In Process, 👤 User Authentication Flow
+### Community 472 - "sanitizeWikiContent"
+Cohesion: 0.40
+Nodes (5): parseInlineContent(), parseTipTapContent(), renderContent(), unwrapContent(), sanitizeWikiContent()
 
 ### Community 474 - "Supabase SQL Scripts"
 Cohesion: 0.50
@@ -2207,25 +2231,53 @@ Nodes (3): Latest Improvements (August 2025), Migration Status, 🔄 Recent Upda
 Cohesion: 0.67
 Nodes (3): Quality Assurance, Test Coverage, 🧪 Testing Strategy
 
+### Community 492 - "fetchDynamicBudgetData"
+Cohesion: 0.20
+Nodes (6): getKpiChartData(), BudgetItemSummary, DynamicBudgetResult, fetchDynamicBudgetData(), getQuarterRange(), triggerNotebookLMExport()
+
+### Community 542 - "getItemsToProcess"
+Cohesion: 0.50
+Nodes (3): getItemsToProcess(), handleDownloadPdf(), handleExportExcel()
+
+### Community 543 - "loadProducts"
+Cohesion: 0.50
+Nodes (4): handleDeleteAll(), handleDeleteSelected(), handlePrint(), loadProducts()
+
+### Community 547 - "fetchCandidateSources"
+Cohesion: 0.67
+Nodes (3): fetchCandidateSources(), handleSourceBulkDelete(), handleSourceBulkEnable()
+
+### Community 548 - "fetchDepartments"
+Cohesion: 0.67
+Nodes (3): fetchDepartments(), handleDepartmentBulkDelete(), handleDepartmentBulkEnable()
+
+### Community 549 - "fetchGenderOptions"
+Cohesion: 0.67
+Nodes (3): fetchGenderOptions(), handleGenderBulkDelete(), handleGenderBulkEnable()
+
+### Community 550 - "fetchLocationOptions"
+Cohesion: 0.67
+Nodes (3): fetchLocationOptions(), handleLocationBulkDelete(), handleLocationBulkEnable()
+
 ## Knowledge Gaps
-- **26 isolated node(s):** `DEBUG`, `ERROR`, `INFO`, `WARN`, `./index.es-CZ_5uLX2.js` (+21 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 5590 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **119 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **27 isolated node(s):** `DEBUG`, `ERROR`, `INFO`, `WARN`, `./index.es-CZ_5uLX2.js` (+22 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 5602 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **131 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `4. Bug Fixes` connect `4. Bug Fixes` to `index-Dn-yNvuf.js`, `usePermissions`?**
-  _High betweenness centrality (0.153) - this node is a cross-community bridge._
+- **Why does `4. Bug Fixes` connect `CVImportEmailNotificationService` to `usePermissions`, `index-Dn-yNvuf.js`, `PR_BODY.md`?**
+  _High betweenness centrality (0.149) - this node is a cross-community bridge._
 - **What connects `DEBUG`, `ERROR`, `INFO` to the rest of the system?**
-  _26 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Button` be split into smaller, more focused modules?**
-  _Cohesion score 0.02346509888863103 - nodes in this community are weakly interconnected._
-- **Why does `setState()` connect `index-Dn-yNvuf.js` to `4. Bug Fixes`?**
-  _High betweenness centrality (0.151) - this node is a cross-community bridge._
+  _27 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `usePermissions` be split into smaller, more focused modules?**
-  _Cohesion score 0.015841450216450215 - nodes in this community are weakly interconnected._
-- **Why does `usePermissions()` connect `usePermissions` to `EvaluationReport`, `Button`, `Badge`, `Input`, `loadStatsAndLogs`, `4. Bug Fixes`, `Input`, `AnalyticsDashboard.tsx`, `PermissionManagement`, `CalendarPage`, `UserResourcesManager`, `ImprovedMasterDataManagement`, `sidebar.tsx`?**
-  _High betweenness centrality (0.145) - this node is a cross-community bridge._
+  _Cohesion score 0.02663358147229115 - nodes in this community are weakly interconnected._
+- **Why does `setState()` connect `index-Dn-yNvuf.js` to `CVImportEmailNotificationService`?**
+  _High betweenness centrality (0.147) - this node is a cross-community bridge._
+- **Should `usePermissions` be split into smaller, more focused modules?**
+  _Cohesion score 0.017539501142800357 - nodes in this community are weakly interconnected._
+- **Why does `usePermissions()` connect `usePermissions` to `EvaluationReport`, `usePermissions`, `ExtractedData`, `Badge`, `Input`, `Input`, `HRDashboard.tsx`, `PermissionManagement`, `CalendarPage`, `UserResourcesManager.tsx`, `UserResourcesManager`, `loading-states.tsx`, `ImprovedMasterDataManagement`, `sidebar.tsx`, `CVImportEmailNotificationService`?**
+  _High betweenness centrality (0.141) - this node is a cross-community bridge._
 - **Should `routes-CwQgYSmz.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.007777322963569382 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.008024160272505399 - nodes in this community are weakly interconnected._

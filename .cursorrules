@@ -2,7 +2,12 @@ Project: Email Automator Candidate Flow – Cursor Enforcement Rules
 
 Purpose
 - Enforce repository-specific rules for coding, reviews, and security when using Cursor.
-- Mirror the requirements in docs/CLAUDE_CODE_RULES.md and docs/CODE_CONVENTIONS.md.
+- Mirror the requirements in docs/CLAUDE_CODE_RULES.md, docs/CODE_CONVENTIONS.md, and DESIGN.md.
+
+UI/UX Design Standards (MANDATORY)
+- ALWAYS read and strictly adhere to all color palettes, fonts, spacing, and layout rules in DESIGN.md.
+- Prioritize components from @/components/ui/ (shadcn/ui) and icons from lucide-react.
+- Enforce unified 4-layer catalog layout: Page Header -> Metric Cards -> Unified Action Toolbar (single row bg-slate-50/50) -> Data Table with STT column and DropdownMenu actions.
 
 Core Process (ALWAYS)
 1) Research first

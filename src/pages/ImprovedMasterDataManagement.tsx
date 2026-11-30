@@ -2752,99 +2752,47 @@ const ImprovedMasterDataManagement = () => {
         {/* Gender Options Tab - Table with bulk selection */}
         <TabsContent value="genders" className="mt-6">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-semibold">Gender Options</h3>
-                <p className="text-sm text-muted-foreground">
-                  Manage gender options for candidates
-                </p>
-              </div>
-              <div className="flex gap-2">
-                {can.addMasterData() && (
-                  <Button onClick={handleGenderAdd} className="min-h-[40px]">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Search and Filters */}
-            <div className="flex flex-col md:flex-row gap-4 mb-6">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search gender..."
-                  value={genderSearch}
-                  onChange={(e) => setGenderSearch(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              <Select
-                value={genderStatusFilter}
-                onValueChange={setGenderStatusFilter}
-              >
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    All ({filteredGenders.length})
-                  </SelectItem>
-                  <SelectItem value="active">
-                    Active ({filteredGenders.filter((g) => g.is_active).length})
-                  </SelectItem>
-                  <SelectItem value="inactive">
-                    Inactive (
-                    {filteredGenders.filter((g) => !g.is_active).length})
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Bulk selection toolbar */}
-            {paginatedGenderOptions.items.length > 0 && (
-              <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      checked={
-                        paginatedGenderOptions.items.length > 0 &&
-                        paginatedGenderOptions.items
-                          .filter((g) => g.id !== undefined)
-                          .every((g) => selectedGenders.has(g.id!))
-                      }
-                      onCheckedChange={(checked) => {
-                        const allIds = paginatedGenderOptions.items
-                          .filter((g) => g.id !== undefined)
-                          .map((g) => g.id as string | number);
-                        if (checked) {
-                          setSelectedGenders(
-                            new Set([
-                              ...(selectedGenders || new Set()),
-                              ...allIds,
-                            ]),
-                          );
-                        } else {
-                          setSelectedGenders((prev) => {
-                            const s = new Set(prev);
-                            allIds.forEach((id) => s.delete(id));
-                            return s;
-                          });
-                        }
-                      }}
-                      aria-label="Select all genders"
-                    />
-                    <span className="text-sm font-medium">
-                      {selectedGenders.size > 0
-                        ? `Selected ${selectedGenders.size} / ${paginatedGenderOptions.totalItems}`
-                        : "Select all on this page"}
-                    </span>
-                  </div>
+            {/* Unified Action Toolbar */}
+            <div className="bg-slate-50/70 dark:bg-slate-900/30 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              {/* Left: Search & Status Filter */}
+              <div className="flex items-center gap-2.5 flex-1 min-w-[260px] max-w-md">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder={t("masterData.searchGenders", "Tìm kiếm giới tính...")}
+                    value={genderSearch}
+                    onChange={(e) => setGenderSearch(e.target.value)}
+                    className="pl-9 h-9 text-xs sm:text-sm bg-white dark:bg-slate-950 rounded-lg border-border"
+                  />
                 </div>
+                <Select
+                  value={genderStatusFilter}
+                  onValueChange={setGenderStatusFilter}
+                >
+                  <SelectTrigger className="w-36 h-9 text-xs rounded-lg bg-white dark:bg-slate-950 border-border">
+                    <SelectValue placeholder="Trạng thái" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      Tất cả ({filteredGenders.length})
+                    </SelectItem>
+                    <SelectItem value="active">
+                      Hoạt động ({filteredGenders.filter((g) => g.is_active).length})
+                    </SelectItem>
+                    <SelectItem value="inactive">
+                      Tạm dừng ({filteredGenders.filter((g) => !g.is_active).length})
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
+              {/* Right: Bulk Selection & Add Button */}
+              <div className="flex items-center gap-2">
                 {selectedGenders.size > 0 && (
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center gap-1.5 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 px-2.5 py-1 rounded-lg">
+                    <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
+                      Đã chọn {selectedGenders.size}
+                    </span>
                     <Button
                       onClick={async () => {
                         await handleGenderBulkEnable(
@@ -2853,11 +2801,12 @@ const ImprovedMasterDataManagement = () => {
                         );
                         setSelectedGenders(new Set());
                       }}
-                      variant="outline"
                       size="sm"
-                      className="min-h-[40px]"
+                      variant="outline"
+                      className="h-7 px-2 text-xs rounded-md bg-white dark:bg-slate-900 border-blue-200"
                     >
-                      Enable {selectedGenders.size}
+                      <CheckCircle className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                      Kích hoạt
                     </Button>
                     <Button
                       onClick={async () => {
@@ -2867,11 +2816,12 @@ const ImprovedMasterDataManagement = () => {
                         );
                         setSelectedGenders(new Set());
                       }}
-                      variant="outline"
                       size="sm"
-                      className="min-h-[40px]"
+                      variant="outline"
+                      className="h-7 px-2 text-xs rounded-md bg-white dark:bg-slate-900 border-blue-200"
                     >
-                      Disable {selectedGenders.size}
+                      <XCircle className="h-3.5 w-3.5 mr-1 text-amber-600" />
+                      Tạm dừng
                     </Button>
                     {can.deleteMasterData() && (
                       <Button
@@ -2881,126 +2831,175 @@ const ImprovedMasterDataManagement = () => {
                           ]);
                           setSelectedGenders(new Set());
                         }}
-                        variant="destructive"
                         size="sm"
-                        className="min-h-[40px]"
+                        variant="destructive"
+                        className="h-7 px-2 text-xs rounded-md"
                       >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Delete {selectedGenders.size}
+                        <Trash2 className="h-3.5 w-3.5 mr-1" />
+                        Xóa
                       </Button>
                     )}
                   </div>
                 )}
+
+                {can.addMasterData() && (
+                  <Button
+                    onClick={handleGenderAdd}
+                    className="h-9 gap-1.5 text-xs font-semibold rounded-lg shadow-sm"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Thêm giới tính
+                  </Button>
+                )}
               </div>
-            )}
+            </div>
 
             {/* Table */}
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
-                      <Checkbox
-                        checked={
-                          paginatedGenderOptions.items.length > 0 &&
-                          paginatedGenderOptions.items
-                            .filter((g) => g.id !== undefined)
-                            .every((g) => selectedGenders.has(g.id!))
-                        }
-                        onCheckedChange={(checked) => {
-                          const allIds = paginatedGenderOptions.items
-                            .filter((g) => g.id !== undefined)
-                            .map((g) => g.id as string | number);
-                          if (checked) {
-                            setSelectedGenders(
-                              new Set([
-                                ...(selectedGenders || new Set()),
-                                ...allIds,
-                              ]),
-                            );
-                          } else {
-                            setSelectedGenders((prev) => {
-                              const s = new Set(prev);
-                              allIds.forEach((id) => s.delete(id));
-                              return s;
-                            });
-                          }
-                        }}
-                        aria-label="Select all genders"
-                      />
-                    </TableHead>
-                    <TableHead>Code</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Order</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedGenderOptions.items.map((gender) => (
-                    <TableRow key={gender.id}>
-                      <TableCell>
+            <div className="bg-white dark:bg-slate-950 border border-border rounded-xl overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-slate-50/80 dark:bg-slate-900/50">
+                      <TableHead className="w-[50px] text-center">
                         <Checkbox
                           checked={
-                            gender.id !== undefined &&
-                            selectedGenders.has(gender.id)
+                            paginatedGenderOptions.items.length > 0 &&
+                            paginatedGenderOptions.items
+                              .filter((g) => g.id !== undefined)
+                              .every((g) => selectedGenders.has(g.id!))
                           }
-                          onCheckedChange={() => {
-                            if (gender.id === undefined) return;
-                            setSelectedGenders((prev) => {
-                              const s = new Set(prev);
-                              if (s.has(gender.id!)) s.delete(gender.id!);
-                              else s.add(gender.id!);
-                              return s;
-                            });
+                          onCheckedChange={(checked) => {
+                            const allIds = paginatedGenderOptions.items
+                              .filter((g) => g.id !== undefined)
+                              .map((g) => g.id as string | number);
+                            if (checked) {
+                              setSelectedGenders(
+                                new Set([
+                                  ...(selectedGenders || new Set()),
+                                  ...allIds,
+                                ]),
+                              );
+                            } else {
+                              setSelectedGenders((prev) => {
+                                const s = new Set(prev);
+                                allIds.forEach((id) => s.delete(id));
+                                return s;
+                              });
+                            }
                           }}
-                          aria-label={`Select ${gender.label}`}
+                          aria-label="Select all genders"
                         />
-                      </TableCell>
-                      <TableCell className="font-mono text-sm">
-                        {gender.code}
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        {gender.label}
-                      </TableCell>
-                      <TableCell>{gender.sort_order}</TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={gender.is_active ? "default" : "secondary"}
-                        >
-                          {gender.is_active ? "Active" : "Inactive"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          {can.editMasterData() && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleGenderEdit(gender)}
-                              className="min-h-[40px]"
-                              aria-label="Sửa giới tính"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                          )}
-                          {can.deleteMasterData() && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleGenderDelete(gender)}
-                              className="text-red-600 min-h-[40px]"
-                              aria-label="Xóa giới tính"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
+                      </TableHead>
+                      <TableHead className="w-[55px] text-center font-mono text-xs font-semibold uppercase text-muted-foreground">
+                        STT
+                      </TableHead>
+                      <TableHead className="font-semibold text-xs uppercase text-muted-foreground">
+                        Mã
+                      </TableHead>
+                      <TableHead className="font-semibold text-xs uppercase text-muted-foreground">
+                        Tên giới tính
+                      </TableHead>
+                      <TableHead className="text-center font-semibold text-xs uppercase text-muted-foreground">
+                        Thứ tự
+                      </TableHead>
+                      <TableHead className="text-center font-semibold text-xs uppercase text-muted-foreground">
+                        Trạng thái
+                      </TableHead>
+                      <TableHead className="w-[100px] text-right font-semibold text-xs uppercase text-muted-foreground">
+                        Thao tác
+                      </TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {(paginatedGenderOptions.items || []).length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={7}
+                          className="text-center py-8 text-muted-foreground"
+                        >
+                          Không tìm thấy dữ liệu giới tính nào
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      paginatedGenderOptions.items.map((gender, idx) => (
+                        <TableRow
+                          key={gender.id}
+                          className="hover:bg-slate-50/80 dark:hover:bg-slate-900/40 transition-colors"
+                        >
+                          <TableCell className="text-center">
+                            <Checkbox
+                              checked={
+                                gender.id !== undefined &&
+                                selectedGenders.has(gender.id)
+                              }
+                              onCheckedChange={() => {
+                                if (gender.id === undefined) return;
+                                setSelectedGenders((prev) => {
+                                  const s = new Set(prev);
+                                  if (s.has(gender.id!)) s.delete(gender.id!);
+                                  else s.add(gender.id!);
+                                  return s;
+                                });
+                              }}
+                              aria-label={`Select ${gender.label}`}
+                            />
+                          </TableCell>
+                          <TableCell className="text-center font-mono text-xs text-muted-foreground">
+                            {((genderPage - 1) * itemsPerPage) + idx + 1}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-slate-600 dark:text-slate-400">
+                            {gender.code}
+                          </TableCell>
+                          <TableCell className="font-medium text-slate-900 dark:text-slate-100">
+                            {gender.label}
+                          </TableCell>
+                          <TableCell className="text-center font-mono text-xs text-slate-600 dark:text-slate-400">
+                            {gender.sort_order ?? "—"}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge
+                              variant="outline"
+                              className={
+                                gender.is_active
+                                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+                                  : "bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200"
+                              }
+                            >
+                              {gender.is_active ? "Hoạt động" : "Tạm dừng"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              {can.editMasterData() && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleGenderEdit(gender)}
+                                  className="h-8 w-8 p-0 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                  title="Chỉnh sửa"
+                                >
+                                  <Edit className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                              {can.deleteMasterData() && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleGenderDelete(gender)}
+                                  className="h-8 w-8 p-0 rounded-lg hover:bg-red-50 text-red-600 dark:hover:bg-red-950/40"
+                                  title="Xóa"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
 
             {/* Pagination Controls */}
@@ -3028,16 +3027,18 @@ const ImprovedMasterDataManagement = () => {
         {/* Location Options Tab - Table with bulk selection */}
         <TabsContent value="locations" className="mt-6">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            {/* Header + Unified Action Toolbar */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-semibold">Location Options</h3>
-                <p className="text-sm text-muted-foreground">
-                  Manage candidate locations
+                <h3 className="text-lg font-semibold tracking-tight">Location Options</h3>
+                <p className="text-xs text-muted-foreground">
+                  Quản lý danh mục địa điểm làm việc / phỏng vấn
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
                 {can.addMasterData() && (
                   <Button
+                    size="sm"
                     onClick={() => {
                       setSelectedLocation(null);
                       setLocationFormData({
@@ -3048,161 +3049,109 @@ const ImprovedMasterDataManagement = () => {
                       });
                       setIsLocationDialogOpen(true);
                     }}
-                    className="min-h-[40px]"
+                    className="h-8 gap-1.5 text-xs font-medium"
                   >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add
+                    <Plus className="h-3.5 w-3.5" />
+                    Thêm địa điểm
                   </Button>
                 )}
               </div>
             </div>
 
-            {/* Search and Filters */}
-            <div className="flex flex-col md:flex-row gap-4 mb-6">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search locations..."
-                  value={locationSearch}
-                  onChange={(e) => setLocationSearch(e.target.value)}
-                  className="pl-10"
-                />
+            {/* Single-row Filter & Actions Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800 rounded-xl">
+              <div className="flex flex-wrap items-center gap-2 flex-1">
+                <div className="relative w-full max-w-xs">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                  <Input
+                    placeholder="Tìm kiếm địa điểm..."
+                    value={locationSearch}
+                    onChange={(e) => setLocationSearch(e.target.value)}
+                    className="h-8 pl-8 text-xs bg-white dark:bg-slate-950"
+                  />
+                </div>
+                <Select
+                  value={locationStatusFilter}
+                  onValueChange={setLocationStatusFilter}
+                >
+                  <SelectTrigger className="h-8 w-36 text-xs bg-white dark:bg-slate-950">
+                    <SelectValue placeholder="Trạng thái" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" className="text-xs">
+                      Tất cả ({filteredLocations.length})
+                    </SelectItem>
+                    <SelectItem value="active" className="text-xs">
+                      Đang dùng ({filteredLocations.filter((l) => l.is_active).length})
+                    </SelectItem>
+                    <SelectItem value="inactive" className="text-xs">
+                      Ngừng dùng ({filteredLocations.filter((l) => !l.is_active).length})
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <Select
-                value={locationStatusFilter}
-                onValueChange={setLocationStatusFilter}
-              >
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    All ({filteredLocations.length})
-                  </SelectItem>
-                  <SelectItem value="active">
-                    Active (
-                    {filteredLocations.filter((l) => l.is_active).length})
-                  </SelectItem>
-                  <SelectItem value="inactive">
-                    Inactive (
-                    {filteredLocations.filter((l) => !l.is_active).length})
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+
+              {/* Bulk Actions */}
+              {selectedLocations.size > 0 && (
+                <div className="flex items-center gap-1.5 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 px-2.5 py-1 rounded-lg">
+                  <span className="text-[11px] font-medium text-blue-700 dark:text-blue-300">
+                    Đã chọn: {selectedLocations.size}
+                  </span>
+                  <div className="h-3.5 w-[1px] bg-blue-200 dark:bg-blue-800 mx-1" />
+                  <Button
+                    onClick={async () => {
+                      await handleLocationBulkEnable(
+                        [...(selectedLocations || new Set())],
+                        true,
+                      );
+                      setSelectedLocations(new Set());
+                    }}
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-[11px] text-blue-700 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-blue-900/50"
+                  >
+                    Bật
+                  </Button>
+                  <Button
+                    onClick={async () => {
+                      await handleLocationBulkEnable(
+                        [...(selectedLocations || new Set())],
+                        false,
+                      );
+                      setSelectedLocations(new Set());
+                    }}
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-[11px] text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    Tắt
+                  </Button>
+                  {can.deleteMasterData() && (
+                    <Button
+                      onClick={async () => {
+                        await handleLocationBulkDelete([
+                          ...(selectedLocations || new Set()),
+                        ]);
+                        setSelectedLocations(new Set());
+                      }}
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-[11px] text-red-600 hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-950/50"
+                    >
+                      <Trash2 className="h-3 w-3 mr-1" />
+                      Xóa
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
 
-            {paginatedLocationOptions.items.length > 0 &&
-              (() => {
-                // Calculate selectable items (ALL items with valid IDs, not just active)
-                const selectableItems = paginatedLocationOptions.items.filter(
-                  (l) => l.id !== undefined,
-                );
-                const selectableIds = selectableItems.map(
-                  (l) => l.id as string | number,
-                );
-                const allSelected =
-                  selectableItems.length > 0 &&
-                  selectableItems.every((l) => selectedLocations.has(l.id!));
-
-                return (
-                  <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                    <div className="flex items-center space-x-4">
-                      <div className="flex items-center space-x-2">
-                        <Checkbox
-                          checked={allSelected}
-                          onCheckedChange={(checked) => {
-                            console.log("🔄 Select All clicked:", {
-                              checked,
-                              selectableIds,
-                              currentSelected: [
-                                ...(selectedLocations || new Set()),
-                              ],
-                            });
-                            if (checked) {
-                              // Add all selectable IDs from current page to selection
-                              setSelectedLocations(
-                                new Set([
-                                  ...(selectedLocations || new Set()),
-                                  ...selectableIds,
-                                ]),
-                              );
-                            } else {
-                              // Remove all IDs from current page from selection
-                              setSelectedLocations((prev) => {
-                                const newSet = new Set(prev);
-                                selectableIds.forEach((id) =>
-                                  newSet.delete(id),
-                                );
-                                return newSet;
-                              });
-                            }
-                          }}
-                          aria-label="Select all locations"
-                        />
-                        <span className="text-sm font-medium">
-                          {selectedLocations.size > 0
-                            ? `Selected ${selectedLocations.size} / ${filteredLocations.filter((l) => l.id !== undefined).length}`
-                            : "Select all on this page"}
-                        </span>
-                      </div>
-                    </div>
-
-                    {selectedLocations.size > 0 && (
-                      <div className="flex items-center space-x-2">
-                        <Button
-                          onClick={async () => {
-                            await handleLocationBulkEnable(
-                              [...(selectedLocations || new Set())],
-                              true,
-                            );
-                            setSelectedLocations(new Set());
-                          }}
-                          variant="outline"
-                          size="sm"
-                        >
-                          Enable {selectedLocations.size}
-                        </Button>
-                        <Button
-                          onClick={async () => {
-                            await handleLocationBulkEnable(
-                              [...(selectedLocations || new Set())],
-                              false,
-                            );
-                            setSelectedLocations(new Set());
-                          }}
-                          variant="outline"
-                          size="sm"
-                        >
-                          Disable {selectedLocations.size}
-                        </Button>
-                        {can.deleteMasterData() && (
-                          <Button
-                            onClick={async () => {
-                              await handleLocationBulkDelete([
-                                ...(selectedLocations || new Set()),
-                              ]);
-                              setSelectedLocations(new Set());
-                            }}
-                            variant="destructive"
-                            size="sm"
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete {selectedLocations.size}
-                          </Button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-lg border border-slate-200/80 dark:border-slate-800">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
+                  <TableRow className="bg-slate-50/60 dark:bg-slate-900/60">
+                    <TableHead className="w-10">
                       {(() => {
-                        // Calculate selectable items (ALL items with valid IDs)
                         const selectableItems =
                           paginatedLocationOptions.items.filter(
                             (l) => l.id !== undefined,
@@ -3220,18 +3169,7 @@ const ImprovedMasterDataManagement = () => {
                           <Checkbox
                             checked={allSelected}
                             onCheckedChange={(checked) => {
-                              console.log(
-                                "🔄 Table Header Select All clicked:",
-                                {
-                                  checked,
-                                  selectableIds,
-                                  currentSelected: [
-                                    ...(selectedLocations || new Set()),
-                                  ],
-                                },
-                              );
                               if (checked) {
-                                // Add all selectable IDs from current page to selection
                                 setSelectedLocations(
                                   new Set([
                                     ...(selectedLocations || new Set()),
@@ -3239,7 +3177,6 @@ const ImprovedMasterDataManagement = () => {
                                   ]),
                                 );
                               } else {
-                                // Remove all IDs from current page from selection
                                 setSelectedLocations((prev) => {
                                   const newSet = new Set(prev);
                                   selectableIds.forEach((id) =>
@@ -3249,21 +3186,22 @@ const ImprovedMasterDataManagement = () => {
                                 });
                               }
                             }}
-                            aria-label="Select all locations"
+                            aria-label="Chọn tất cả địa điểm"
                           />
                         );
                       })()}
                     </TableHead>
-                    <TableHead>Code</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Order</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Actions</TableHead>
+                    <TableHead className="w-[55px] text-center font-medium">STT</TableHead>
+                    <TableHead>Mã</TableHead>
+                    <TableHead>Tên địa điểm</TableHead>
+                    <TableHead className="w-20 text-center">Thứ tự</TableHead>
+                    <TableHead className="w-28 text-center">Trạng thái</TableHead>
+                    <TableHead className="w-24 text-right">Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paginatedLocationOptions.items.map((loc) => (
-                    <TableRow key={loc.id}>
+                  {paginatedLocationOptions.items.map((loc, idx) => (
+                    <TableRow key={loc.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
                       <TableCell>
                         <Checkbox
                           checked={
@@ -3286,20 +3224,24 @@ const ImprovedMasterDataManagement = () => {
                           aria-label={`Select ${loc.label}`}
                         />
                       </TableCell>
-                      <TableCell className="font-mono text-sm">
+                      <TableCell className="text-center font-mono text-xs text-muted-foreground">
+                        {((locationPage - 1) * itemsPerPage) + idx + 1}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">
                         {loc.code}
                       </TableCell>
-                      <TableCell className="font-medium">{loc.label}</TableCell>
-                      <TableCell>{loc.sort_order}</TableCell>
-                      <TableCell>
+                      <TableCell className="font-medium text-xs">{loc.label}</TableCell>
+                      <TableCell className="text-center text-xs">{loc.sort_order}</TableCell>
+                      <TableCell className="text-center">
                         <Badge
                           variant={loc.is_active ? "default" : "secondary"}
+                          className="text-[10px] font-normal"
                         >
-                          {loc.is_active ? "Active" : "Inactive"}
+                          {loc.is_active ? "Đang dùng" : "Ngừng dùng"}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
                           {can.editMasterData() && (
                             <Button
                               variant="ghost"
@@ -3314,10 +3256,10 @@ const ImprovedMasterDataManagement = () => {
                                 });
                                 setIsLocationDialogOpen(true);
                               }}
-                              className="min-h-[40px]"
+                              className="h-8 w-8 p-0"
                               aria-label="Sửa địa điểm"
                             >
-                              <Edit className="h-4 w-4" />
+                              <Edit className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300" />
                             </Button>
                           )}
                           {can.deleteMasterData() && (
@@ -3332,10 +3274,10 @@ const ImprovedMasterDataManagement = () => {
                                 if (error) throw error;
                                 await fetchLocationOptions();
                               }}
-                              className="text-red-600 min-h-[40px]"
+                              className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40"
                               aria-label="Xóa địa điểm"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           )}
                         </div>
@@ -3388,211 +3330,236 @@ const ImprovedMasterDataManagement = () => {
         {/* Sources Tab */}
         <TabsContent value="sources" className="mt-6">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-semibold">
-                  Manage Candidate Sources
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  Manage candidate recruitment sources
-                </p>
+            {/* Unified Action Toolbar */}
+            <div className="bg-slate-50/70 dark:bg-slate-900/30 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              {/* Left: Search & Status Filter */}
+              <div className="flex items-center gap-2.5 flex-1 min-w-[260px] max-w-md">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder={t("masterData.searchSources", "Tìm kiếm nguồn ứng viên...")}
+                    value={sourceSearch}
+                    onChange={(e) => setSourceSearch(e.target.value)}
+                    className="pl-9 h-9 text-xs sm:text-sm bg-white dark:bg-slate-950 rounded-lg border-border"
+                  />
+                </div>
+                <Select
+                  value={sourceStatusFilter}
+                  onValueChange={setSourceStatusFilter}
+                >
+                  <SelectTrigger className="w-36 h-9 text-xs rounded-lg bg-white dark:bg-slate-950 border-border">
+                    <SelectValue placeholder="Trạng thái" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      Tất cả ({filteredSources.length})
+                    </SelectItem>
+                    <SelectItem value="active">
+                      Hoạt động ({filteredSources.filter((s) => s.is_active).length})
+                    </SelectItem>
+                    <SelectItem value="inactive">
+                      Tạm dừng ({filteredSources.filter((s) => !s.is_active).length})
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div>
+
+              {/* Right: Bulk Selection & Add Button */}
+              <div className="flex items-center gap-2">
+                {selectedSources.size > 0 && (
+                  <div className="flex items-center gap-1.5 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 px-2.5 py-1 rounded-lg">
+                    <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
+                      Đã chọn {selectedSources.size}
+                    </span>
+                    <Button
+                      onClick={() =>
+                        handleSourceBulkEnable(Array.from(selectedSources), true)
+                      }
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2 text-xs rounded-md bg-white dark:bg-slate-900 border-blue-200"
+                    >
+                      <CheckCircle className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                      Kích hoạt
+                    </Button>
+                    <Button
+                      onClick={() =>
+                        handleSourceBulkEnable(Array.from(selectedSources), false)
+                      }
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2 text-xs rounded-md bg-white dark:bg-slate-900 border-blue-200"
+                    >
+                      <XCircle className="h-3.5 w-3.5 mr-1 text-amber-600" />
+                      Tạm dừng
+                    </Button>
+                    {can.deleteMasterData() && (
+                      <Button
+                        onClick={() =>
+                          handleSourceBulkDelete(Array.from(selectedSources))
+                        }
+                        size="sm"
+                        variant="destructive"
+                        className="h-7 px-2 text-xs rounded-md"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 mr-1" />
+                        Xóa
+                      </Button>
+                    )}
+                  </div>
+                )}
+
                 {can.addMasterData() && (
-                  <Button onClick={handleSourceAdd} className="min-h-[40px]">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add
+                  <Button
+                    onClick={handleSourceAdd}
+                    className="h-9 gap-1.5 text-xs font-semibold rounded-lg shadow-sm"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Thêm nguồn
                   </Button>
                 )}
               </div>
             </div>
 
-            {/* Search and Filters */}
-            <div className="flex flex-col md:flex-row gap-4 mb-6">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search candidate sources..."
-                  value={sourceSearch}
-                  onChange={(e) => setSourceSearch(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              <Select
-                value={sourceStatusFilter}
-                onValueChange={setSourceStatusFilter}
-              >
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    All ({filteredSources.length})
-                  </SelectItem>
-                  <SelectItem value="active">
-                    Active ({filteredSources.filter((s) => s.is_active).length})
-                  </SelectItem>
-                  <SelectItem value="inactive">
-                    Inactive (
-                    {filteredSources.filter((s) => !s.is_active).length})
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Bulk Actions */}
-            {selectedSources.size > 0 && (
-              <div className="flex flex-wrap items-center gap-2 p-3 bg-blue-50 rounded-lg border border-blue-200">
-                <div className="text-sm text-blue-700">
-                  Selected {selectedSources.size} items
-                </div>
-                <div className="flex gap-2 ml-auto">
-                  <Button
-                    onClick={() =>
-                      handleSourceBulkEnable(Array.from(selectedSources), true)
-                    }
-                    size="sm"
-                    variant="outline"
-                    className="min-h-[36px]"
-                  >
-                    <CheckCircle className="h-4 w-4 mr-1" />
-                    Enable ({selectedSources.size})
-                  </Button>
-                  <Button
-                    onClick={() =>
-                      handleSourceBulkEnable(Array.from(selectedSources), false)
-                    }
-                    size="sm"
-                    variant="outline"
-                    className="min-h-[36px]"
-                  >
-                    <XCircle className="h-4 w-4 mr-1" />
-                    Disable ({selectedSources.size})
-                  </Button>
-                  {can.deleteMasterData() && (
-                    <Button
-                      onClick={() =>
-                        handleSourceBulkDelete(Array.from(selectedSources))
-                      }
-                      size="sm"
-                      variant="destructive"
-                      className="min-h-[36px]"
-                    >
-                      <Trash2 className="h-4 w-4 mr-1" />
-                      Delete ({selectedSources.size})
-                    </Button>
-                  )}
-                </div>
-              </div>
-            )}
-
             {/* Sources Table */}
-            <div className="border rounded-lg">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[50px]">
-                      <Checkbox
-                        checked={
-                          filteredSources.length > 0 &&
-                          selectedSources.size === filteredSources.length
-                        }
-                        onCheckedChange={(checked) => {
-                          if (checked) {
-                            setSelectedSources(
-                              new Set(filteredSources.map((s) => s.id)),
-                            );
-                          } else {
-                            setSelectedSources(new Set());
+            <div className="bg-white dark:bg-slate-950 border border-border rounded-xl overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-slate-50/80 dark:bg-slate-900/50">
+                      <TableHead className="w-[50px] text-center">
+                        <Checkbox
+                          checked={
+                            filteredSources.length > 0 &&
+                            selectedSources.size === filteredSources.length
                           }
-                        }}
-                        aria-label="Select all sources"
-                      />
-                    </TableHead>
-                    <TableHead>Source Name</TableHead>
-                    <TableHead>Source Code</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Order</TableHead>
-                    <TableHead className="w-[100px]">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {loading ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8">
-                        <div className="flex justify-center">
-                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                        </div>
-                      </TableCell>
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setSelectedSources(
+                                new Set(filteredSources.map((s) => s.id)),
+                              );
+                            } else {
+                              setSelectedSources(new Set());
+                            }
+                          }}
+                          aria-label="Select all sources"
+                        />
+                      </TableHead>
+                      <TableHead className="w-[55px] text-center font-mono text-xs font-semibold uppercase text-muted-foreground">
+                        STT
+                      </TableHead>
+                      <TableHead className="font-semibold text-xs uppercase text-muted-foreground">
+                        Tên nguồn ứng viên
+                      </TableHead>
+                      <TableHead className="font-semibold text-xs uppercase text-muted-foreground">
+                        Mã nguồn
+                      </TableHead>
+                      <TableHead className="text-center font-semibold text-xs uppercase text-muted-foreground">
+                        Trạng thái
+                      </TableHead>
+                      <TableHead className="text-center font-semibold text-xs uppercase text-muted-foreground">
+                        Thứ tự
+                      </TableHead>
+                      <TableHead className="w-[100px] text-right font-semibold text-xs uppercase text-muted-foreground">
+                        Thao tác
+                      </TableHead>
                     </TableRow>
-                  ) : (paginatedSources.items || []).length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={6}
-                        className="text-center py-8 text-muted-foreground"
-                      >
-                        No candidate sources found
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    (paginatedSources.items || []).map((source) => (
-                      <TableRow key={source.id}>
-                        <TableCell>
-                          <Checkbox
-                            checked={selectedSources.has(source.id)}
-                            onCheckedChange={(checked) => {
-                              const newSelected = new Set(selectedSources);
-                              if (checked) {
-                                newSelected.add(source.id);
-                              } else {
-                                newSelected.delete(source.id);
-                              }
-                              setSelectedSources(newSelected);
-                            }}
-                            aria-label={`Chọn ${source.label}`}
-                          />
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          {source.label}
-                        </TableCell>
-                        <TableCell>{source.code || "—"}</TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={source.is_active ? "default" : "secondary"}
-                          >
-                            {source.is_active ? "Active" : "Paused"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{source.sort_order || "—"}</TableCell>
-                        <TableCell>
-                          <div className="flex gap-1">
-                            {can.editMasterData() && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleSourceEdit(source)}
-                                aria-label="Sửa nguồn"
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                            )}
-                            {can.deleteMasterData() && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleSourceDelete(source)}
-                                aria-label="Xóa nguồn"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            )}
+                  </TableHeader>
+                  <TableBody>
+                    {loading ? (
+                      <TableRow>
+                        <TableCell colSpan={7} className="text-center py-8">
+                          <div className="flex justify-center">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
                           </div>
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                    ) : (paginatedSources.items || []).length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={7}
+                          className="text-center py-8 text-muted-foreground"
+                        >
+                          Không tìm thấy nguồn ứng viên nào
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      (paginatedSources.items || []).map((source, idx) => (
+                        <TableRow
+                          key={source.id}
+                          className="hover:bg-slate-50/80 dark:hover:bg-slate-900/40 transition-colors"
+                        >
+                          <TableCell className="text-center">
+                            <Checkbox
+                              checked={selectedSources.has(source.id)}
+                              onCheckedChange={(checked) => {
+                                const newSelected = new Set(selectedSources);
+                                if (checked) {
+                                  newSelected.add(source.id);
+                                } else {
+                                  newSelected.delete(source.id);
+                                }
+                                setSelectedSources(newSelected);
+                              }}
+                              aria-label={`Chọn ${source.label}`}
+                            />
+                          </TableCell>
+                          <TableCell className="text-center font-mono text-xs text-muted-foreground">
+                            {((sourcePage - 1) * itemsPerPage) + idx + 1}
+                          </TableCell>
+                          <TableCell className="font-medium text-slate-900 dark:text-slate-100">
+                            {source.label}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-slate-600 dark:text-slate-400">
+                            {source.code || "—"}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge
+                              variant="outline"
+                              className={
+                                source.is_active
+                                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+                                  : "bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200"
+                              }
+                            >
+                              {source.is_active ? "Hoạt động" : "Tạm dừng"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-center font-mono text-xs text-slate-600 dark:text-slate-400">
+                            {source.sort_order || "—"}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              {can.editMasterData() && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleSourceEdit(source)}
+                                  className="h-8 w-8 p-0 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                  title="Chỉnh sửa"
+                                >
+                                  <Edit className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                              {can.deleteMasterData() && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleSourceDelete(source)}
+                                  className="h-8 w-8 p-0 rounded-lg hover:bg-red-50 text-red-600 dark:hover:bg-red-950/40"
+                                  title="Xóa"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
 
             {/* Pagination */}
@@ -3610,101 +3577,47 @@ const ImprovedMasterDataManagement = () => {
         {/* Departments Tab - Table with bulk selection */}
         <TabsContent value="departments" className="mt-6">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-semibold">Manage Departments</h3>
-                <p className="text-sm text-muted-foreground">
-                  Manage company departments
-                </p>
-              </div>
-              <div>
-                {can.addMasterData() && (
-                  <Button
-                    onClick={handleDepartmentAdd}
-                    className="min-h-[40px]"
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Search and Filters */}
-            <div className="flex flex-col md:flex-row gap-4 mb-6">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search departments..."
-                  value={departmentSearch}
-                  onChange={(e) => setDepartmentSearch(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              <Select
-                value={departmentStatusFilter}
-                onValueChange={setDepartmentStatusFilter}
-              >
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Trạng thái" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    All ({filteredDepartments.length})
-                  </SelectItem>
-                  <SelectItem value="active">
-                    Active (
-                    {filteredDepartments.filter((d) => d.is_active).length})
-                  </SelectItem>
-                  <SelectItem value="inactive">
-                    Inactive (
-                    {filteredDepartments.filter((d) => !d.is_active).length})
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {paginatedDepartments.items.length > 0 && (
-              <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      checked={
-                        paginatedDepartments.items.length > 0 &&
-                        paginatedDepartments.items
-                          .filter((d) => d.id !== undefined)
-                          .every((d) => selectedDepartments.has(d.id!))
-                      }
-                      onCheckedChange={(checked) => {
-                        const allIds = paginatedDepartments.items
-                          .filter((d) => d.id !== undefined)
-                          .map((d) => d.id as string | number);
-                        if (checked)
-                          setSelectedDepartments(
-                            new Set([
-                              ...(selectedDepartments || new Set()),
-                              ...allIds,
-                            ]),
-                          );
-                        else
-                          setSelectedDepartments((prev) => {
-                            const s = new Set(prev);
-                            allIds.forEach((id) => s.delete(id));
-                            return s;
-                          });
-                      }}
-                      aria-label="Select all departments"
-                    />
-                    <span className="text-sm font-medium">
-                      {selectedDepartments.size > 0
-                        ? `Selected ${selectedDepartments.size} / ${paginatedDepartments.totalItems}`
-                        : "Select all on this page"}
-                    </span>
-                  </div>
+            {/* Unified Action Toolbar */}
+            <div className="bg-slate-50/70 dark:bg-slate-900/30 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              {/* Left: Search & Status Filter */}
+              <div className="flex items-center gap-2.5 flex-1 min-w-[260px] max-w-md">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder={t("masterData.searchDepartments", "Tìm kiếm phòng ban...")}
+                    value={departmentSearch}
+                    onChange={(e) => setDepartmentSearch(e.target.value)}
+                    className="pl-9 h-9 text-xs sm:text-sm bg-white dark:bg-slate-950 rounded-lg border-border"
+                  />
                 </div>
+                <Select
+                  value={departmentStatusFilter}
+                  onValueChange={setDepartmentStatusFilter}
+                >
+                  <SelectTrigger className="w-36 h-9 text-xs rounded-lg bg-white dark:bg-slate-950 border-border">
+                    <SelectValue placeholder="Trạng thái" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      Tất cả ({filteredDepartments.length})
+                    </SelectItem>
+                    <SelectItem value="active">
+                      Hoạt động ({filteredDepartments.filter((d) => d.is_active).length})
+                    </SelectItem>
+                    <SelectItem value="inactive">
+                      Tạm dừng ({filteredDepartments.filter((d) => !d.is_active).length})
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
+              {/* Right: Bulk Selection & Add Button */}
+              <div className="flex items-center gap-2">
                 {selectedDepartments.size > 0 && (
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center gap-1.5 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 px-2.5 py-1 rounded-lg">
+                    <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
+                      Đã chọn {selectedDepartments.size}
+                    </span>
                     <Button
                       onClick={async () => {
                         await handleDepartmentBulkEnable(
@@ -3713,10 +3626,12 @@ const ImprovedMasterDataManagement = () => {
                         );
                         setSelectedDepartments(new Set());
                       }}
-                      variant="outline"
                       size="sm"
+                      variant="outline"
+                      className="h-7 px-2 text-xs rounded-md bg-white dark:bg-slate-900 border-blue-200"
                     >
-                      Enable {selectedDepartments.size}
+                      <CheckCircle className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                      Kích hoạt
                     </Button>
                     <Button
                       onClick={async () => {
@@ -3726,10 +3641,12 @@ const ImprovedMasterDataManagement = () => {
                         );
                         setSelectedDepartments(new Set());
                       }}
-                      variant="outline"
                       size="sm"
+                      variant="outline"
+                      className="h-7 px-2 text-xs rounded-md bg-white dark:bg-slate-900 border-blue-200"
                     >
-                      Disable {selectedDepartments.size}
+                      <XCircle className="h-3.5 w-3.5 mr-1 text-amber-600" />
+                      Tạm dừng
                     </Button>
                     {can.deleteMasterData() && (
                       <Button
@@ -3739,125 +3656,180 @@ const ImprovedMasterDataManagement = () => {
                           ]);
                           setSelectedDepartments(new Set());
                         }}
-                        variant="destructive"
                         size="sm"
+                        variant="destructive"
+                        className="h-7 px-2 text-xs rounded-md"
                       >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Delete {selectedDepartments.size}
+                        <Trash2 className="h-3.5 w-3.5 mr-1" />
+                        Xóa
                       </Button>
                     )}
                   </div>
                 )}
-              </div>
-            )}
 
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
-                      <Checkbox
-                        checked={
-                          paginatedDepartments.items.length > 0 &&
-                          paginatedDepartments.items
-                            .filter((d) => d.id !== undefined)
-                            .every((d) => selectedDepartments.has(d.id!))
-                        }
-                        onCheckedChange={(checked) => {
-                          const allIds = paginatedDepartments.items
-                            .filter((d) => d.id !== undefined)
-                            .map((d) => d.id as string | number);
-                          if (checked)
-                            setSelectedDepartments(
-                              new Set([
-                                ...(selectedDepartments || new Set()),
-                                ...allIds,
-                              ]),
-                            );
-                          else
-                            setSelectedDepartments((prev) => {
-                              const s = new Set(prev);
-                              allIds.forEach((id) => s.delete(id));
-                              return s;
-                            });
-                        }}
-                        aria-label="Select all departments"
-                      />
-                    </TableHead>
-                    <TableHead>Code</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Company</TableHead>
-                    <TableHead>Order</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(paginatedDepartments.items || []).map((dept) => (
-                    <TableRow key={dept.id}>
-                      <TableCell>
+                {can.addMasterData() && (
+                  <Button
+                    onClick={handleDepartmentAdd}
+                    className="h-9 gap-1.5 text-xs font-semibold rounded-lg shadow-sm"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Thêm phòng ban
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Departments Table */}
+            <div className="bg-white dark:bg-slate-950 border border-border rounded-xl overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-slate-50/80 dark:bg-slate-900/50">
+                      <TableHead className="w-[50px] text-center">
                         <Checkbox
                           checked={
-                            dept.id !== undefined &&
-                            selectedDepartments.has(dept.id)
+                            paginatedDepartments.items.length > 0 &&
+                            paginatedDepartments.items
+                              .filter((d) => d.id !== undefined)
+                              .every((d) => selectedDepartments.has(d.id!))
                           }
-                          onCheckedChange={() => {
-                            if (dept.id === undefined) return;
-                            setSelectedDepartments((prev) => {
-                              const s = new Set(prev);
-                              if (s.has(dept.id!)) s.delete(dept.id!);
-                              else s.add(dept.id!);
-                              return s;
-                            });
+                          onCheckedChange={(checked) => {
+                            const allIds = paginatedDepartments.items
+                              .filter((d) => d.id !== undefined)
+                              .map((d) => d.id as string | number);
+                            if (checked)
+                              setSelectedDepartments(
+                                new Set([
+                                  ...(selectedDepartments || new Set()),
+                                  ...allIds,
+                                ]),
+                              );
+                            else
+                              setSelectedDepartments((prev) => {
+                                const s = new Set(prev);
+                                allIds.forEach((id) => s.delete(id));
+                                return s;
+                              });
                           }}
-                          aria-label={`Select ${dept.name}`}
+                          aria-label="Select all departments"
                         />
-                      </TableCell>
-                      <TableCell className="font-mono text-sm">
-                        {dept.code}
-                      </TableCell>
-                      <TableCell className="font-medium">{dept.name}</TableCell>
-                      <TableCell>
-                        {dept.company_info?.company_name || "-"}
-                      </TableCell>
-                      <TableCell>{dept.sort_order}</TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={dept.is_active ? "default" : "secondary"}
-                        >
-                          {dept.is_active ? "Hoạt động" : "Không hoạt động"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          {can.editMasterData() && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDepartmentEdit(dept)}
-                              className="min-h-[40px]"
-                              aria-label="Sửa bộ phận"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                          )}
-                          {can.deleteMasterData() && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDepartmentDelete(dept)}
-                              className="text-red-600 min-h-[40px]"
-                              aria-label="Xóa bộ phận"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
+                      </TableHead>
+                      <TableHead className="w-[55px] text-center font-mono text-xs font-semibold uppercase text-muted-foreground">
+                        STT
+                      </TableHead>
+                      <TableHead className="font-semibold text-xs uppercase text-muted-foreground">
+                        Mã phòng ban
+                      </TableHead>
+                      <TableHead className="font-semibold text-xs uppercase text-muted-foreground">
+                        Tên phòng ban
+                      </TableHead>
+                      <TableHead className="font-semibold text-xs uppercase text-muted-foreground">
+                        Công ty
+                      </TableHead>
+                      <TableHead className="text-center font-semibold text-xs uppercase text-muted-foreground">
+                        Thứ tự
+                      </TableHead>
+                      <TableHead className="text-center font-semibold text-xs uppercase text-muted-foreground">
+                        Trạng thái
+                      </TableHead>
+                      <TableHead className="w-[100px] text-right font-semibold text-xs uppercase text-muted-foreground">
+                        Thao tác
+                      </TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {(paginatedDepartments.items || []).length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={8}
+                          className="text-center py-8 text-muted-foreground"
+                        >
+                          Không tìm thấy phòng ban nào
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      (paginatedDepartments.items || []).map((dept, idx) => (
+                        <TableRow
+                          key={dept.id}
+                          className="hover:bg-slate-50/80 dark:hover:bg-slate-900/40 transition-colors"
+                        >
+                          <TableCell className="text-center">
+                            <Checkbox
+                              checked={
+                                dept.id !== undefined &&
+                                selectedDepartments.has(dept.id)
+                              }
+                              onCheckedChange={() => {
+                                if (dept.id === undefined) return;
+                                setSelectedDepartments((prev) => {
+                                  const s = new Set(prev);
+                                  if (s.has(dept.id!)) s.delete(dept.id!);
+                                  else s.add(dept.id!);
+                                  return s;
+                                });
+                              }}
+                              aria-label={`Select ${dept.name}`}
+                            />
+                          </TableCell>
+                          <TableCell className="text-center font-mono text-xs text-muted-foreground">
+                            {((departmentPage - 1) * itemsPerPage) + idx + 1}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-slate-600 dark:text-slate-400">
+                            {dept.code}
+                          </TableCell>
+                          <TableCell className="font-medium text-slate-900 dark:text-slate-100">
+                            {dept.name}
+                          </TableCell>
+                          <TableCell className="text-slate-600 dark:text-slate-400 text-sm">
+                            {dept.company_info?.company_name || "—"}
+                          </TableCell>
+                          <TableCell className="text-center font-mono text-xs text-slate-600 dark:text-slate-400">
+                            {dept.sort_order ?? "—"}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge
+                              variant="outline"
+                              className={
+                                dept.is_active
+                                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+                                  : "bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200"
+                              }
+                            >
+                              {dept.is_active ? "Hoạt động" : "Tạm dừng"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              {can.editMasterData() && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDepartmentEdit(dept)}
+                                  className="h-8 w-8 p-0 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                  title="Chỉnh sửa"
+                                >
+                                  <Edit className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                              {can.deleteMasterData() && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDepartmentDelete(dept)}
+                                  className="h-8 w-8 p-0 rounded-lg hover:bg-red-50 text-red-600 dark:hover:bg-red-950/40"
+                                  title="Xóa"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
 
             {paginatedDepartments.totalPages > 1 && (
@@ -3902,181 +3874,150 @@ const ImprovedMasterDataManagement = () => {
         {/* Interviewers Tab - Table with bulk selection */}
         <TabsContent value="interviewers" className="space-y-4">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            {/* Header + Actions */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-semibold">Manage Interviewers</h3>
-                <p className="text-sm text-muted-foreground">
-                  Manage interviewer list from Company Contacts
+                <h3 className="text-lg font-semibold tracking-tight">Manage Interviewers</h3>
+                <p className="text-xs text-muted-foreground">
+                  Danh sách người phỏng vấn & liên hệ công ty từ danh mục nhân sự
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
                 <CreateInterviewerFromEmployeeDialog
                   onInterviewerCreated={fetchCompanyContacts}
                 />
                 {can.addMasterData() && (
-                  <Button onClick={handleContactAdd} className="min-h-[40px]">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add
+                  <Button onClick={handleContactAdd} size="sm" className="h-8 gap-1.5 text-xs font-medium">
+                    <Plus className="h-3.5 w-3.5" />
+                    Thêm người liên hệ
                   </Button>
                 )}
               </div>
             </div>
 
-            {/* Search and Filters */}
-            <div className="flex flex-col md:flex-row gap-4 mb-6">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search interviewers..."
-                  value={interviewerSearch}
-                  onChange={(e) => setInterviewerSearch(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              <Select
-                value={interviewerStatusFilter}
-                onValueChange={setInterviewerStatusFilter}
-              >
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Trạng thái" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    All ({filteredInterviewers.length})
-                  </SelectItem>
-                  <SelectItem value="active">
-                    Active (
-                    {filteredInterviewers.filter((i) => i.is_active).length})
-                  </SelectItem>
-                  <SelectItem value="inactive">
-                    Inactive (
-                    {filteredInterviewers.filter((i) => !i.is_active).length})
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <Select
-                value={interviewerDepartmentFilter}
-                onValueChange={setInterviewerDepartmentFilter}
-              >
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Department" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All departments</SelectItem>
-                  {departments.map((dept) => (
-                    <SelectItem key={dept.id} value={dept.id.toString()}>
-                      {dept.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {paginatedInterviewers.items.length > 0 && (
-              <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      checked={
-                        paginatedInterviewers.items.length > 0 &&
-                        paginatedInterviewers.items
-                          .filter((i) => i.id !== undefined)
-                          .every((i) => selectedInterviewers.has(i.id!))
-                      }
-                      onCheckedChange={(checked) => {
-                        const allIds = paginatedInterviewers.items
-                          .filter((i) => i.id !== undefined)
-                          .map((i) => i.id as string | number);
-                        if (checked)
-                          setSelectedInterviewers(
-                            new Set([
-                              ...(selectedInterviewers || new Set()),
-                              ...allIds,
-                            ]),
-                          );
-                        else
-                          setSelectedInterviewers((prev) => {
-                            const s = new Set(prev);
-                            allIds.forEach((id) => s.delete(id));
-                            return s;
-                          });
-                      }}
-                      aria-label="Select all interviewers"
-                    />
-                    <span className="text-sm font-medium">
-                      {selectedInterviewers.size > 0
-                        ? `Selected ${selectedInterviewers.size} / ${paginatedInterviewers.totalItems}`
-                        : "Select all on this page"}
-                    </span>
-                  </div>
+            {/* Single-row Filter & Actions Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800 rounded-xl">
+              <div className="flex flex-wrap items-center gap-2 flex-1">
+                <div className="relative w-full max-w-xs">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                  <Input
+                    placeholder="Tìm kiếm người phỏng vấn..."
+                    value={interviewerSearch}
+                    onChange={(e) => setInterviewerSearch(e.target.value)}
+                    className="h-8 pl-8 text-xs bg-white dark:bg-slate-950"
+                  />
                 </div>
+                <Select
+                  value={interviewerStatusFilter}
+                  onValueChange={setInterviewerStatusFilter}
+                >
+                  <SelectTrigger className="h-8 w-36 text-xs bg-white dark:bg-slate-950">
+                    <SelectValue placeholder="Trạng thái" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" className="text-xs">
+                      Tất cả ({filteredInterviewers.length})
+                    </SelectItem>
+                    <SelectItem value="active" className="text-xs">
+                      Đang dùng ({filteredInterviewers.filter((i) => i.is_active).length})
+                    </SelectItem>
+                    <SelectItem value="inactive" className="text-xs">
+                      Ngừng dùng ({filteredInterviewers.filter((i) => !i.is_active).length})
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={interviewerDepartmentFilter}
+                  onValueChange={setInterviewerDepartmentFilter}
+                >
+                  <SelectTrigger className="h-8 w-44 text-xs bg-white dark:bg-slate-950">
+                    <SelectValue placeholder="Phòng ban" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" className="text-xs">Tất cả phòng ban</SelectItem>
+                    {departments.map((dept) => (
+                      <SelectItem key={dept.id} value={dept.id.toString()} className="text-xs">
+                        {dept.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-                {selectedInterviewers.size > 0 && (
-                  <div className="flex items-center space-x-2">
+              {/* Bulk Actions */}
+              {selectedInterviewers.size > 0 && (
+                <div className="flex items-center gap-1.5 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 px-2.5 py-1 rounded-lg">
+                  <span className="text-[11px] font-medium text-blue-700 dark:text-blue-300">
+                    Đã chọn: {selectedInterviewers.size}
+                  </span>
+                  <div className="h-3.5 w-[1px] bg-blue-200 dark:bg-blue-800 mx-1" />
+                  <Button
+                    onClick={async () => {
+                      await handleInterviewerBulkSync([
+                        ...(selectedInterviewers || new Set()),
+                      ]);
+                      setSelectedInterviewers(new Set());
+                    }}
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-[11px] text-primary hover:bg-primary/10"
+                  >
+                    <RefreshCw className="h-3 w-3 mr-1" />
+                    Đồng bộ
+                  </Button>
+                  <Button
+                    onClick={async () => {
+                      await handleInterviewerBulkEnable(
+                        [...(selectedInterviewers || new Set())],
+                        true,
+                      );
+                      setSelectedInterviewers(new Set());
+                    }}
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-[11px] text-blue-700 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-blue-900/50"
+                  >
+                    Bật
+                  </Button>
+                  <Button
+                    onClick={async () => {
+                      await handleInterviewerBulkEnable(
+                        [...(selectedInterviewers || new Set())],
+                        false,
+                      );
+                      setSelectedInterviewers(new Set());
+                    }}
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-[11px] text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    Tắt
+                  </Button>
+                  {can.deleteMasterData() && (
                     <Button
                       onClick={async () => {
-                        await handleInterviewerBulkSync([
+                        await handleInterviewerBulkDelete([
                           ...(selectedInterviewers || new Set()),
                         ]);
                         setSelectedInterviewers(new Set());
                       }}
-                      variant="default"
+                      variant="ghost"
                       size="sm"
+                      className="h-6 px-2 text-[11px] text-red-600 hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-950/50"
                     >
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      Sync from Employee ({selectedInterviewers.size})
+                      <Trash2 className="h-3 w-3 mr-1" />
+                      Xóa
                     </Button>
-                    <Button
-                      onClick={async () => {
-                        await handleInterviewerBulkEnable(
-                          [...(selectedInterviewers || new Set())],
-                          true,
-                        );
-                        setSelectedInterviewers(new Set());
-                      }}
-                      variant="outline"
-                      size="sm"
-                    >
-                      Enable {selectedInterviewers.size}
-                    </Button>
-                    <Button
-                      onClick={async () => {
-                        await handleInterviewerBulkEnable(
-                          [...(selectedInterviewers || new Set())],
-                          false,
-                        );
-                        setSelectedInterviewers(new Set());
-                      }}
-                      variant="outline"
-                      size="sm"
-                    >
-                      Disable {selectedInterviewers.size}
-                    </Button>
-                    {can.deleteMasterData() && (
-                      <Button
-                        onClick={async () => {
-                          await handleInterviewerBulkDelete([
-                            ...(selectedInterviewers || new Set()),
-                          ]);
-                          setSelectedInterviewers(new Set());
-                        }}
-                        variant="destructive"
-                        size="sm"
-                      >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Delete {selectedInterviewers.size}
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              )}
+            </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-lg border border-slate-200/80 dark:border-slate-800">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
+                  <TableRow className="bg-slate-50/60 dark:bg-slate-900/60">
+                    <TableHead className="w-10">
                       <Checkbox
                         checked={
                           paginatedInterviewers.items.length > 0 &&
@@ -4102,19 +4043,20 @@ const ImprovedMasterDataManagement = () => {
                               return s;
                             });
                         }}
-                        aria-label="Select all interviewers"
+                        aria-label="Chọn tất cả người phỏng vấn"
                       />
                     </TableHead>
-                    <TableHead>Code</TableHead>
-                    <TableHead>Full Name</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Actions</TableHead>
+                    <TableHead className="w-[55px] text-center font-medium">STT</TableHead>
+                    <TableHead>Mã NV</TableHead>
+                    <TableHead>Họ và tên</TableHead>
+                    <TableHead>Phòng ban</TableHead>
+                    <TableHead className="w-28 text-center">Trạng thái</TableHead>
+                    <TableHead className="w-24 text-right">Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {(paginatedInterviewers.items || []).map((iv) => (
-                    <TableRow key={iv.id}>
+                  {(paginatedInterviewers.items || []).map((iv, idx) => (
+                    <TableRow key={iv.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
                       <TableCell>
                         <Checkbox
                           checked={
@@ -4133,31 +4075,37 @@ const ImprovedMasterDataManagement = () => {
                           aria-label={`Select ${iv.full_name || iv.name}`}
                         />
                       </TableCell>
-                      <TableCell className="font-mono text-sm">
+                      <TableCell className="text-center font-mono text-xs text-muted-foreground">
+                        {((interviewerPage - 1) * itemsPerPage) + idx + 1}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">
                         {iv.employee_code || "—"}
                       </TableCell>
-                      <TableCell className="font-medium">
-                        {iv.full_name || iv.name || "No name"}
+                      <TableCell className="font-medium text-xs">
+                        {iv.full_name || iv.name || "Chưa có tên"}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="text-xs">
                         {iv.department_name || iv.department || "—"}
                       </TableCell>
-                      <TableCell>
-                        <Badge variant={iv.is_active ? "default" : "secondary"}>
-                          {iv.is_active ? "Active" : "Inactive"}
+                      <TableCell className="text-center">
+                        <Badge
+                          variant={iv.is_active ? "default" : "secondary"}
+                          className="text-[10px] font-normal"
+                        >
+                          {iv.is_active ? "Đang dùng" : "Ngừng dùng"}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
                           {can.editMasterData() && (
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => handleContactEdit(iv)}
-                              className="min-h-[40px]"
+                              className="h-8 w-8 p-0"
                               aria-label="Sửa người liên hệ"
                             >
-                              <Edit className="h-4 w-4" />
+                              <Edit className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300" />
                             </Button>
                           )}
                           {can.deleteMasterData() && (
@@ -4172,10 +4120,10 @@ const ImprovedMasterDataManagement = () => {
                                 if (error) throw error;
                                 await fetchCompanyContacts();
                               }}
-                              className="text-red-600 min-h-[40px]"
+                              className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40"
                               aria-label="Xóa người liên hệ"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           )}
                         </div>

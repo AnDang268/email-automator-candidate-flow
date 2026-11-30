@@ -86,8 +86,8 @@ const BoolBadge = ({
   <Badge
     variant="outline"
     className={cn(
-      "font-semibold text-[10px] border-none px-2 py-0.5",
-      val ? "bg-[#E8F5E9] text-[#1A6B3C]" : "bg-[#F5F5F5] text-[#888]",
+      "font-medium text-[10px] border-none px-2 py-0.5",
+      val ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
     )}
   >
     {val ? trueLabel : falseLabel}
@@ -755,23 +755,23 @@ export default function MisaMasterData() {
             <TabsContent value={activeTab} className="mt-0">
               <Card className="p-4 border shadow-sm rounded-xl overflow-hidden space-y-4">
                 {/* Intelligent Filter Bar */}
-                <div className="flex flex-wrap items-center gap-3 bg-[#FAFBF9] p-3 rounded-lg border">
+                <div className="flex flex-wrap items-center gap-3 bg-slate-50/70 dark:bg-slate-900/40 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800">
                   <div className="relative w-full sm:w-64">
-                    <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#888]" />
+                    <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       placeholder={t("misa.searchPlaceholder")}
-                      className="pl-9 bg-white border-[#E8E8E3] h-9 text-sm"
+                      className="pl-9 bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 h-9 text-xs"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
 
-                  <div className="flex items-center gap-2 border-l pl-3 border-[#E8E8E3]">
-                    <span className="text-xs font-semibold text-[#888] whitespace-nowrap">
+                  <div className="flex items-center gap-2 border-l pl-3 border-slate-200 dark:border-slate-800">
+                    <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
                       {t("misa.statusFilter")}
                     </span>
                     <select
-                      className="h-9 px-3 text-sm rounded-md border border-[#E8E8E3] bg-white outline-none focus:border-[#1A6B3C]"
+                      className="h-9 px-3 text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-primary"
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value)}
                     >
@@ -783,12 +783,12 @@ export default function MisaMasterData() {
 
                   {/* Conditional Group Filter */}
                   {(activeTab === "customers" || activeTab === "products") && (
-                    <div className="flex items-center gap-2 border-l pl-3 border-[#E8E8E3]">
-                      <span className="text-xs font-semibold text-[#888] whitespace-nowrap">
+                    <div className="flex items-center gap-2 border-l pl-3 border-slate-200 dark:border-slate-800">
+                      <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
                         {t("misa.groupFilter")}
                       </span>
                       <select
-                        className="h-9 px-3 text-sm rounded-md border border-[#E8E8E3] bg-white outline-none focus:border-[#1A6B3C] max-w-[200px]"
+                        className="h-9 px-3 text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-primary max-w-[200px]"
                         value={groupFilter}
                         onChange={(e) => setGroupFilter(e.target.value)}
                       >
@@ -809,12 +809,12 @@ export default function MisaMasterData() {
 
                   {/* Type Filter for Customers */}
                   {activeTab === "customers" && (
-                    <div className="flex items-center gap-2 border-l pl-3 border-[#E8E8E3]">
-                      <span className="text-xs font-semibold text-[#888] whitespace-nowrap">
+                    <div className="flex items-center gap-2 border-l pl-3 border-slate-200 dark:border-slate-800">
+                      <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
                         {t("misa.typeFilter")}
                       </span>
                       <select
-                        className="h-9 px-3 text-sm rounded-md border border-[#E8E8E3] bg-white outline-none focus:border-[#1A6B3C]"
+                        className="h-9 px-3 text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-primary"
                         value={typeFilter}
                         onChange={(e) => setTypeFilter(e.target.value)}
                       >
@@ -833,7 +833,7 @@ export default function MisaMasterData() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-9 text-[#888]"
+                      className="h-9 text-xs text-muted-foreground hover:text-foreground"
                       onClick={() => {
                         setSearchTerm("");
                         setStatusFilter("ALL");
@@ -841,7 +841,7 @@ export default function MisaMasterData() {
                         setTypeFilter("ALL");
                       }}
                     >
-                      <FilterX className="w-4 h-4 mr-2" />{" "}
+                      <FilterX className="w-3.5 h-3.5 mr-1.5" />{" "}
                       {t("misa.clearFilters")}
                     </Button>
 
@@ -853,12 +853,12 @@ export default function MisaMasterData() {
                             variant="outline"
                             size="sm"
                             disabled={syncing || syncingFull}
-                            className="gap-1 border-[#1A6B3C] text-[#1A6B3C] hover:bg-[#F0F7F3] h-9"
+                            className="gap-1 border-primary/40 text-primary hover:bg-primary/10 h-9 text-xs"
                           >
                             {syncing || syncingFull ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
-                              <RefreshCw className="h-4 w-4" />
+                              <RefreshCw className="h-3.5 w-3.5" />
                             )}
                             {syncingFull
                               ? t("common.syncing", "Full Syncing...")
