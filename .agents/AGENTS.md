@@ -10,6 +10,7 @@ Before specialized work, read the matching guide in `.agents/skills/` and follow
 - Use `ui-ux-pro-max` for heuristic UI/UX audits, visual hierarchy planning, catalog screen design, and responsive optimizations following DESIGN.md.
 - Use `ktt-transcript-normalizer` and `meeting-note` for transcript cleanup and meeting minutes, respectively.
 - Use `mpp-project-reader` for Microsoft Project files and `vietnamese-spellcheck` for Vietnamese text or Unicode spelling checks.
+- Use `project-bootstrap` whenever asked to scaffold, initialize, bootstrap, or deploy the standard framework to a new project directory.
 
 ## Project References
 

@@ -1,0 +1,23 @@
+---
+description: Quy chuẩn kiểm tra và tối ưu hóa giao diện người dùng theo chuẩn Vercel Layout & Shadcn UI
+globs: src/pages/**/*.tsx, src/components/**/*.tsx
+alwaysApply: false
+---
+
+# UI/UX Audit Rule
+
+Khi tạo hoặc sửa đổi màn hình giao diện (Component hoặc Page), hãy tự động rà soát theo danh sách sau:
+
+1. **Table Action Density**:
+   - Có cột STT tự động tính theo trang: `((currentPage - 1) * pageSize) + idx + 1`.
+   - Cột hành động chỉ giữ tối đa 1 nút chính, các nút còn lại đưa vào `DropdownMenu` với icon `MoreVertical`.
+   - Nút bật/tắt trạng thái (Switch) nằm ở cột Trạng thái, không nằm trong Action cell.
+
+2. **Unified Toolbar**:
+   - Nằm trong 1 container gọn gàng (`bg-slate-50/50 border border-slate-200/60 rounded-xl p-3`).
+   - Tìm kiếm và bộ lọc ở bên trái (có `max-w-md`), các nút hành động (Import, Export, Thêm) bên phải.
+   - Chiều cao các nút đồng bộ (`h-8` hoặc `h-9`).
+
+3. **Form Controls Border-Radius**:
+   - Tất cả `Input`, `SelectTrigger`, `Textarea`, và nút `Combobox` trên cùng form phải có cùng độ bo góc.
+   - Dùng Searchable Combobox cho bất kỳ danh sách nào có thể mở rộng (nhân viên, phòng ban, danh mục).
