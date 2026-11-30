@@ -10,12 +10,11 @@
   backdrop-filter: blur(4px);
 }
 
-/* Dialog Content - Responsive widths */
+/* Dialog Content - Responsive widths: default fallback only, allow Tailwind sm:max-w-* classes to take precedence */
 [data-radix-dialog-content]:not([data-layout="full-screen"]),
 [role="dialog"]:not([data-layout="full-screen"]) {
   /* Mobile: Full width with padding */
-  width: calc(100% - 32px) !important;
-  max-width: 100% !important;
+  width: calc(100% - 32px);
   margin: 16px;
 
   /* Remove fixed heights */
@@ -25,28 +24,27 @@
   border-radius: var(--radius, 12px);
 }
 
-/* Tablet: Medium dialogs */
+/* Tablet & Desktop: Let component utility classes control max-width, fallback to auto */
 @media (min-width: 768px) {
   [data-radix-dialog-content]:not([data-layout="full-screen"]),
   [role="dialog"]:not([data-layout="full-screen"]) {
-    width: auto !important;
-    max-width: 600px !important;
+    width: 100%;
     margin: auto;
   }
 }
 
-/* Desktop: Large dialogs for complex forms */
+/* Desktop: Large dialogs for complex forms (only when explicitly set via data-size) */
 @media (min-width: 1024px) {
   /* Large dialog variant */
   [data-radix-dialog-content][data-size="large"],
   [role="dialog"][data-size="large"] {
-    max-width: 800px !important;
+    max-width: 800px;
   }
 
   /* Extra large for tables/grids */
   [data-radix-dialog-content][data-size="xlarge"],
   [role="dialog"][data-size="xlarge"] {
-    max-width: 1000px !important;
+    max-width: 1000px;
   }
 }
 
