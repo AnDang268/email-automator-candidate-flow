@@ -46,6 +46,7 @@ credentials/
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
+!.vscode/mcp.json
 .idea
 .DS_Store
 *.suo
@@ -80,4 +81,10 @@ scratch/
 # Graphify knowledge graph artifacts
 graphify-out/*
 !graphify-out/GRAPH_REPORT.md
+
+# Visual Regression Test Artifacts & Lighthouse
+backstop_data/bitmaps_test/
+backstop_data/html_report/
+backstop_data/ci_report/
+.lighthouseci/
 

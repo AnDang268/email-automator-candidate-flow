@@ -1,0 +1,14 @@
+---
+description: Quy tắc kiểm tra và sửa lỗi UI/UX chuẩn Senior Frontend Engineer
+globs: ["**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.css", "**/*.scss"]
+alwaysApply: false
+---
+Khi tạo mới, refactor hoặc sửa lỗi file giao diện:
+1. Đọc và áp dụng bộ checklist từ `.agents/skills/web-design-guidelines` và `.agents/skills/ui-ux-pro-max`.
+2. Sử dụng `shadcn` MCP để tra cứu component và `playwright` MCP để kiểm tra hiển thị thực tế.
+3. Kiểm tra kỹ lỗi responsive tại các breakpoint: `375px` (Mobile), `768px` (Tablet), `1440px` (Desktop).
+4. Áp dụng quy tắc phòng vệ (Defensive UI):
+   - Không lồng 2 tầng `overflow-y: auto` (ngăn chặn triệt để lỗi double scrollbar trong Dialog/Modal).
+   - Form nhỏ gọn (3-5 trường) bắt buộc dùng `sm:max-w-md` (448px), tránh kéo dãn 800px.
+   - Luôn sử dụng `dvh` thay cho `vh` trên mobile để tương thích Android Native App (Capacitor).
+   - Đảm bảo độ tương phản WCAG AA và cung cấp `aria-label` cho tất cả nút chỉ có icon.

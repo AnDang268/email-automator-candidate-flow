@@ -1,0 +1,36 @@
+{
+  "id": "ui_regression_guard",
+  "viewports": [
+    { "label": "mobile", "width": 375, "height": 812 },
+    { "label": "tablet", "width": 768, "height": 1024 },
+    { "label": "desktop", "width": 1440, "height": 900 }
+  ],
+  "scenarios": [
+    {
+      "label": "01_Homepage",
+      "url": "http://localhost:8080/",
+      "delay": 1000,
+      "misMatchThreshold": 0.1,
+      "requireSameDimensions": true
+    },
+    {
+      "label": "02_MasterData_Catalog",
+      "url": "http://localhost:8080/master-data",
+      "delay": 1500,
+      "misMatchThreshold": 0.1,
+      "requireSameDimensions": true
+    }
+  ],
+  "paths": {
+    "bitmaps_reference": "backstop_data/bitmaps_reference",
+    "bitmaps_test": "backstop_data/bitmaps_test",
+    "engine_scripts": "backstop_data/engine_scripts",
+    "html_report": "backstop_data/html_report",
+    "ci_report": "backstop_data/ci_report"
+  },
+  "report": ["CI"],
+  "engine": "playwright",
+  "engineOptions": { "args": ["--no-sandbox"] },
+  "asyncCaptureLimit": 5,
+  "asyncCompareLimit": 50
+}
