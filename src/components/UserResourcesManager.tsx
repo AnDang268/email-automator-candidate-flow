@@ -3365,11 +3365,21 @@ export const UserResourcesManager = () => {
 
         // Show template selection
         const defaultComp = companies.find((c) => c.is_default) || companies[0];
+        const tflexComp = companies.find(
+          (c) =>
+            (c.code || c.company_code || "").toUpperCase() === "TFL" ||
+            (c.code || c.company_code || "").toUpperCase() === "TFLEX" ||
+            (c.company_name || c.name || "").toUpperCase().includes("FLEX"),
+        );
         const isTflexBatch = Boolean(
           data?.employee_code?.toUpperCase().includes("TFLEX") ||
           data?.department?.toUpperCase().includes("TFLEX")
         );
-        setSelectedSignTemplate(isTflexBatch ? "TFLEX" : (defaultComp?.code || defaultComp?.id || ""));
+        setSelectedSignTemplate(
+          isTflexBatch
+            ? (tflexComp?.code || tflexComp?.company_code || tflexComp?.id || "TFLEX")
+            : (defaultComp?.code || defaultComp?.company_code || defaultComp?.id || "KTT"),
+        );
         const initialHrId =
           employeesList.find((e) => e.full_name === data.senderName)?.id ||
           hrRep?.id ||
@@ -3577,11 +3587,22 @@ export const UserResourcesManager = () => {
         }
 
         // Show template selection instead of creating immediately
+        const defaultComp = companies.find((c) => c.is_default) || companies[0];
+        const tflexComp = companies.find(
+          (c) =>
+            (c.code || c.company_code || "").toUpperCase() === "TFL" ||
+            (c.code || c.company_code || "").toUpperCase() === "TFLEX" ||
+            (c.company_name || c.name || "").toUpperCase().includes("FLEX"),
+        );
         const isTflexRes = Boolean(
           data?.employee_code?.toUpperCase().includes("TFLEX") ||
           data?.department?.toUpperCase().includes("TFLEX")
         );
-        setSelectedSignTemplate(isTflexRes ? "TFLEX" : "KTT");
+        setSelectedSignTemplate(
+          isTflexRes
+            ? (tflexComp?.code || tflexComp?.company_code || tflexComp?.id || "TFLEX")
+            : (defaultComp?.code || defaultComp?.company_code || defaultComp?.id || "KTT"),
+        );
         const initialHrId =
           employeesList.find((e) => e.full_name === data.senderName)?.id ||
           hrRep?.id ||
@@ -3612,7 +3633,7 @@ export const UserResourcesManager = () => {
         });
       }
     },
-    [prepareHandoverData, toast, handleCreateBatchSigningLink],
+    [prepareHandoverData, toast, handleCreateBatchSigningLink, companies],
   );
 
   const confirmCreateSigningLink = async () => {
@@ -3670,7 +3691,6 @@ export const UserResourcesManager = () => {
           delete payload.resources.it_user_id;
         }
 
-        payload.deliverer_name = delivererName;
         payload.resources.deliverer_name = delivererName;
         if (delivererSigUrl) {
           payload.resources.deliverer_signature_url = delivererSigUrl;
@@ -3715,12 +3735,14 @@ export const UserResourcesManager = () => {
             error,
           );
 
-          const legacyPayload = {
+          const legacyPayload: any = {
             employee_id: payload.employee_id,
             created_by: payload.created_by,
             resources: payload.resources,
             token: payload.token,
             status: payload.status,
+            batch_id: payload.batch_id,
+            template_type: payload.template_type,
           };
 
           let retryError;

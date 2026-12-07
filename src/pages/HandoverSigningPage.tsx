@@ -131,12 +131,20 @@ export default function HandoverSigningPage() {
       let compDataObj: any = null;
       // Fetch Branding Info based on template_type
       if (handover.template_type) {
+        const templateCode = String(handover.template_type).trim();
+        const isTflexTemplate =
+          templateCode.toUpperCase() === "TFLEX" ||
+          templateCode.toUpperCase() === "TFL";
+
         const { data: compData } = await supabase
           .from("company_info")
           .select("*")
           .or(
-            `code.eq.${handover.template_type},id.eq.${handover.template_type}`,
+            isTflexTemplate
+              ? `code.eq.TFL,code.eq.TFLEX,id.eq.${templateCode},company_name.ilike.%FLEX%`
+              : `code.eq.${templateCode},id.eq.${templateCode}`,
           )
+          .limit(1)
           .maybeSingle();
 
         if (compData) {
