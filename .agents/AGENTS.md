@@ -90,3 +90,10 @@ Always apply the following layout, space optimization, and design standards when
   - Tiến độ của KPI cha phải **luôn luôn** được tính toán tự động bằng giá trị trung bình cộng (hoặc có trọng số) từ các đầu việc/task con thuộc quý tương ứng trong cơ sở dữ liệu (`bod_quarterly_tasks`).
   - Khi cập nhật tiến độ ở bất kỳ task con nào, KPI cha và toàn bộ các dashboard liên quan (ReportEditor, QuarterlyDashboard, BscInteractiveDashboard, ActionPlanDashboard, BODReport) phải tự động phản ánh tiến độ mới ngay lập tức.
   - Các ánh xạ mã WBS sang KPI cha phải tuân thủ chuẩn tự nhiên: nhóm `1.x -> IT-1`, `2.x -> IT-2`, `3.x -> IT-3`, `4.x -> IT-4`, `5.x -> IT-5`, `6.x -> IT-6`. Không được đảo lộn mã WBS hoặc gán cố định giá trị dự phòng (fallback value).
+
+## 8. Mandatory Pre-Commit Type & Bugfix Verification (Quy tắc Kiểm tra & Sửa lỗi Bắt buộc)
+
+- **Bắt buộc chạy `npx tsc --noEmit` trước khi commit/push**: `npm run build` (`vite build`) chỉ biên dịch qua `esbuild` nên không phát hiện được biến, hàm hoặc field chưa định nghĩa (`ReferenceError` lúc runtime). Mọi thay đổi code đều phải vượt qua `npx tsc --noEmit` (exit code 0) và `npm run build` trước khi `git commit` / `git push`.
+- **Đối chiếu Interface & Code gốc trước khi viết JSX**: Không tự suy đoán tên field hoặc helper function. Luôn đọc trực tiếp `interface`/`type` hoặc phần render đang chạy ổn định trong cùng file để dùng đúng tên thuộc tính.
+- **Tái sử dụng hàm render dùng chung**: Khi thêm chế độ xem mới (ví dụ Tree view bên cạnh Flat list), ưu tiên tách dòng dữ liệu thành helper render dùng chung thay vì nhân bản JSX, tránh lệch field hoặc bỏ sót logic giữa các chế độ.
+- **Quy trình Fixbug chuẩn**: Khi có lỗi runtime, (1) đọc chính xác stack trace và đối chiếu code thực tế, (2) sửa đúng nguyên nhân gốc, (3) chạy `npx tsc --noEmit` để xác nhận sạch lỗi toàn cục, (4) commit với message `fix(...)` rõ ràng và push.
