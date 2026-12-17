@@ -58,6 +58,11 @@ import {
   Upload,
   Lock,
   ExternalLink,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  FolderTree,
+  List,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -179,6 +184,12 @@ export function BudgetManager() {
   const [searchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
   const [selectedCostGroup, setSelectedCostGroup] = useState<string>("all");
+  const [viewMode, setViewMode] = useState<"tree" | "flat">("tree");
+  const [expandedTreeGroups, setExpandedTreeGroups] = useState<Record<string, boolean>>({});
+  const [sortConfig, setSortConfig] = useState<{
+    key: "priority" | "parent_category" | "name" | "planned_amount" | "actual_spent";
+    direction: "asc" | "desc";
+  }>({ key: "priority", direction: "asc" });
 
   const [showDialog, setShowDialog] = useState(false);
   const [editingItem, setEditingItem] = useState<BudgetItem | null>(null);
@@ -668,11 +679,181 @@ export function BudgetManager() {
     };
   }, [filteredCostGroupItems]);
 
+  const handleSort = (
+    key: "priority" | "parent_category" | "name" | "planned_amount" | "actual_spent",
+  ) => {
+    setSortConfig((prev) => {
+      if (prev.key === key) {
+        return { key, direction: prev.direction === "asc" ? "desc" : "asc" };
+      }
+      return { key, direction: "asc" };
+    });
+  };
+
   const filteredItems = useMemo(() => {
+    const dir = sortConfig.direction === "asc" ? 1 : -1;
     return filteredCostGroupItems
-      .filter((i) => i.name.toLowerCase().includes(searchTerm.toLowerCase()))
-      .sort((a, b) => (a.priority || 0) - (b.priority || 0));
-  }, [filteredCostGroupItems, searchTerm]);
+      .filter(
+        (i) =>
+          i.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (i.parent_category || "").toLowerCase().includes(searchTerm.toLowerCase()),
+      )
+      .sort((a, b) => {
+        if (sortConfig.key === "parent_category") {
+          const cmp = (a.parent_category || "").localeCompare(b.parent_category || "", "vi");
+          if (cmp !== 0) return cmp * dir;
+        } else if (sortConfig.key === "name") {
+          const cmp = a.name.localeCompare(b.name, "vi");
+          if (cmp !== 0) return cmp * dir;
+        } else if (sortConfig.key === "planned_amount") {
+          const diff = (a.planned_amount || 0) - (b.planned_amount || 0);
+          if (diff !== 0) return diff * dir;
+        } else if (sortConfig.key === "actual_spent") {
+          const diff = (a.actual_spent || 0) - (b.actual_spent || 0);
+          if (diff !== 0) return diff * dir;
+        }
+        return ((a.priority || 0) - (b.priority || 0)) * dir;
+      });
+  }, [filteredCostGroupItems, searchTerm, sortConfig]);
+
+  interface BudgetTreeNode {
+    id: string;
+    name: string;
+    depth: number;
+    items: BudgetItem[];
+    children: BudgetTreeNode[];
+    totalPlanned: number;
+    totalActual: number;
+    totalItemCount: number;
+  }
+
+  const groupedTreeNodes = useMemo(() => {
+    const itemsByGroupId = new Map<string, BudgetItem[]>();
+    const unassignedItems: BudgetItem[] = [];
+
+    filteredItems.forEach((item) => {
+      const matchedGroup = dbGroups.find((g) => g.name === item.parent_category);
+      if (matchedGroup) {
+        const list = itemsByGroupId.get(matchedGroup.id) || [];
+        list.push(item);
+        itemsByGroupId.set(matchedGroup.id, list);
+      } else {
+        unassignedItems.push(item);
+      }
+    });
+
+    const buildTreeNode = (group: AppCategory, depth: number): BudgetTreeNode | null => {
+      const directItems = itemsByGroupId.get(group.id) || [];
+      const childGroups = dbGroups.filter((g) => g.parent_id === group.id);
+      const children = childGroups
+        .map((cg) => buildTreeNode(cg, depth + 1))
+        .filter((n): n is BudgetTreeNode => n !== null);
+
+      const directPlanned = directItems.reduce((s, i) => s + (i.planned_amount || 0), 0);
+      const directActual = directItems.reduce((s, i) => s + (i.actual_spent || 0), 0);
+
+      const totalPlanned =
+        directPlanned + children.reduce((s, c) => s + c.totalPlanned, 0);
+      const totalActual =
+        directActual + children.reduce((s, c) => s + c.totalActual, 0);
+      const totalItemCount =
+        directItems.length + children.reduce((s, c) => s + c.totalItemCount, 0);
+
+      if (totalItemCount === 0) return null;
+
+      return {
+        id: group.id,
+        name: group.name,
+        depth,
+        items: directItems,
+        children,
+        totalPlanned,
+        totalActual,
+        totalItemCount,
+      };
+    };
+
+    const sortNodes = (nodes: BudgetTreeNode[]): BudgetTreeNode[] => {
+      const dir = sortConfig.direction === "asc" ? 1 : -1;
+      const sorted = [...nodes].sort((a, b) => {
+        if (sortConfig.key === "planned_amount") {
+          return (a.totalPlanned - b.totalPlanned) * dir;
+        }
+        if (sortConfig.key === "actual_spent") {
+          return (a.totalActual - b.totalActual) * dir;
+        }
+        return a.name.localeCompare(b.name, "vi") * (sortConfig.key === "parent_category" ? dir : 1);
+      });
+      return sorted.map((n) => ({
+        ...n,
+        children: sortNodes(n.children),
+      }));
+    };
+
+    const rootGroups =
+      selectedCostGroup && selectedCostGroup !== "all"
+        ? dbGroups.filter((g) => g.id === selectedCostGroup)
+        : dbGroups.filter((g) => !g.parent_id);
+
+    const nodes = rootGroups
+      .map((rg) => buildTreeNode(rg, 0))
+      .filter((n): n is BudgetTreeNode => n !== null);
+
+    const sortedNodes = sortNodes(nodes);
+
+    if (unassignedItems.length > 0) {
+      sortedNodes.push({
+        id: "__unassigned__",
+        name: "Chưa phân nhóm cha",
+        depth: 0,
+        items: unassignedItems,
+        children: [],
+        totalPlanned: unassignedItems.reduce((s, i) => s + (i.planned_amount || 0), 0),
+        totalActual: unassignedItems.reduce((s, i) => s + (i.actual_spent || 0), 0),
+        totalItemCount: unassignedItems.length,
+      });
+    }
+
+    return sortedNodes;
+  }, [filteredItems, dbGroups, selectedCostGroup, sortConfig]);
+
+  const allTreeGroupIds = useMemo(() => {
+    const ids: string[] = [];
+    const collect = (nodes: BudgetTreeNode[]) => {
+      nodes.forEach((n) => {
+        ids.push(n.id);
+        collect(n.children);
+      });
+    };
+    collect(groupedTreeNodes);
+    return ids;
+  }, [groupedTreeNodes]);
+
+  const isTreeGroupExpanded = (groupId: string) =>
+    expandedTreeGroups[groupId] ?? true;
+
+  const toggleTreeGroup = (groupId: string) => {
+    setExpandedTreeGroups((prev) => ({
+      ...prev,
+      [groupId]: !(prev[groupId] ?? true),
+    }));
+  };
+
+  const expandAllTreeGroups = () => {
+    const next: Record<string, boolean> = {};
+    allTreeGroupIds.forEach((id) => {
+      next[id] = true;
+    });
+    setExpandedTreeGroups(next);
+  };
+
+  const collapseAllTreeGroups = () => {
+    const next: Record<string, boolean> = {};
+    allTreeGroupIds.forEach((id) => {
+      next[id] = false;
+    });
+    setExpandedTreeGroups(next);
+  };
 
   const totalPlannedSum = useMemo(() => {
     return filteredItems.reduce((sum, i) => sum + (i.planned_amount || 0), 0);
@@ -2193,11 +2374,67 @@ export function BudgetManager() {
               </div>
 
               <Card className="border shadow-sm rounded-xl overflow-hidden">
-                <div className="bg-[#FAFBF9] border-b px-4 py-3 flex items-center justify-between">
-                  <h3 className="text-sm font-bold">
-                    {t("budget.budgetDetails", { year: selectedYear })}
-                  </h3>
-                  <div className="flex gap-2">
+                <div className="bg-[#FAFBF9] border-b px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-3">
+                    <h3 className="text-sm font-bold">
+                      {t("budget.budgetDetails", { year: selectedYear })}
+                    </h3>
+                    <div className="flex items-center bg-slate-200/70 p-0.5 rounded-lg">
+                      <button
+                        type="button"
+                        onClick={() => setViewMode("tree")}
+                        className={cn(
+                          "flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all",
+                          viewMode === "tree"
+                            ? "bg-white text-[#1A6B3C] shadow-xs font-semibold"
+                            : "text-slate-600 hover:text-slate-900",
+                        )}
+                      >
+                        <FolderTree className="w-3.5 h-3.5" />
+                        Cây nhóm cha
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setViewMode("flat")}
+                        className={cn(
+                          "flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all",
+                          viewMode === "flat"
+                            ? "bg-white text-[#1A6B3C] shadow-xs font-semibold"
+                            : "text-slate-600 hover:text-slate-900",
+                        )}
+                      >
+                        <List className="w-3.5 h-3.5" />
+                        Danh sách
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {viewMode === "tree" && (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={expandAllTreeGroups}
+                          className="h-7 px-2 text-[11px] text-slate-600 bg-white"
+                          title="Mở rộng tất cả nhóm cha"
+                        >
+                          <ChevronsDown className="w-3.5 h-3.5 mr-1" />
+                          Mở rộng
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={collapseAllTreeGroups}
+                          className="h-7 px-2 text-[11px] text-slate-600 bg-white"
+                          title="Thu nhỏ tất cả nhóm cha"
+                        >
+                          <ChevronsUp className="w-3.5 h-3.5 mr-1" />
+                          Thu nhỏ
+                        </Button>
+                      </div>
+                    )}
                     <div className="relative w-64">
                       <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-[#BBB]" />
                       <Input
@@ -2217,10 +2454,40 @@ export function BudgetManager() {
                           STT
                         </TableHead>
                         <TableHead>
-                          {t("budget.columnsDetail.parentGroup")}
+                          <button
+                            type="button"
+                            onClick={() => handleSort("parent_category")}
+                            className="inline-flex items-center gap-1 font-semibold hover:text-[#1A6B3C] transition-colors"
+                          >
+                            {t("budget.columnsDetail.parentGroup")}
+                            {sortConfig.key === "parent_category" ? (
+                              sortConfig.direction === "asc" ? (
+                                <ArrowUp className="w-3.5 h-3.5 text-[#1A6B3C]" />
+                              ) : (
+                                <ArrowDown className="w-3.5 h-3.5 text-[#1A6B3C]" />
+                              )
+                            ) : (
+                              <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                            )}
+                          </button>
                         </TableHead>
                         <TableHead>
-                          {t("budget.columnsDetail.itemName")}
+                          <button
+                            type="button"
+                            onClick={() => handleSort("name")}
+                            className="inline-flex items-center gap-1 font-semibold hover:text-[#1A6B3C] transition-colors"
+                          >
+                            {t("budget.columnsDetail.itemName")}
+                            {sortConfig.key === "name" ? (
+                              sortConfig.direction === "asc" ? (
+                                <ArrowUp className="w-3.5 h-3.5 text-[#1A6B3C]" />
+                              ) : (
+                                <ArrowDown className="w-3.5 h-3.5 text-[#1A6B3C]" />
+                              )
+                            ) : (
+                              <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                            )}
+                          </button>
                         </TableHead>
                         <TableHead>
                           {t("budget.columnsDetail.department")}
@@ -2232,10 +2499,40 @@ export function BudgetManager() {
                           {t("budget.columnsDetail.status")}
                         </TableHead>
                         <TableHead className="text-right">
-                          {t("budget.columnsDetail.planned")}
+                          <button
+                            type="button"
+                            onClick={() => handleSort("planned_amount")}
+                            className="inline-flex items-center justify-end gap-1 font-semibold hover:text-[#1A6B3C] transition-colors ml-auto"
+                          >
+                            {t("budget.columnsDetail.planned")}
+                            {sortConfig.key === "planned_amount" ? (
+                              sortConfig.direction === "asc" ? (
+                                <ArrowUp className="w-3.5 h-3.5 text-[#1A6B3C]" />
+                              ) : (
+                                <ArrowDown className="w-3.5 h-3.5 text-[#1A6B3C]" />
+                              )
+                            ) : (
+                              <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                            )}
+                          </button>
                         </TableHead>
                         <TableHead className="text-right">
-                          {t("budget.columnsDetail.actual")}
+                          <button
+                            type="button"
+                            onClick={() => handleSort("actual_spent")}
+                            className="inline-flex items-center justify-end gap-1 font-semibold hover:text-[#1A6B3C] transition-colors ml-auto"
+                          >
+                            {t("budget.columnsDetail.actual")}
+                            {sortConfig.key === "actual_spent" ? (
+                              sortConfig.direction === "asc" ? (
+                                <ArrowUp className="w-3.5 h-3.5 text-[#1A6B3C]" />
+                              ) : (
+                                <ArrowDown className="w-3.5 h-3.5 text-[#1A6B3C]" />
+                              )
+                            ) : (
+                              <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                            )}
+                          </button>
                         </TableHead>
                         <TableHead>{t("budget.columnsDetail.notes")}</TableHead>
                         <TableHead className="text-center w-16">
@@ -2244,7 +2541,273 @@ export function BudgetManager() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {paginatedItems.map((item, idx) => {
+                      {viewMode === "tree" ? (
+                        (() => {
+                          let runningStt = 0;
+                          const renderItemRow = (item: BudgetItem, depth: number) => {
+                            runningStt += 1;
+                            const linkedInfo = linkedItemsCountMap[item.id];
+                            const isLinked = Boolean(linkedInfo && linkedInfo.count > 0);
+                            return (
+                              <TableRow
+                                key={item.id}
+                                className="hover:bg-[#FAFBF9] group/row"
+                              >
+                                <TableCell className="text-center text-slate-500 font-medium text-xs">
+                                  {runningStt}
+                                </TableCell>
+                                <TableCell className="font-medium text-slate-400 text-[10px] uppercase">
+                                  <span style={{ paddingLeft: `${Math.max(0, depth) * 14}px` }}>
+                                    ↳ {item.parent_category || "—"}
+                                  </span>
+                                </TableCell>
+                                <TableCell className="font-semibold">
+                                  {item.name}
+                                </TableCell>
+                                <TableCell>
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[10px] font-normal"
+                                  >
+                                    {item.department}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>
+                                  <Badge variant="outline" className="text-[10px]">
+                                    {getClassificationLabel(item.classification)}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>
+                                  <Badge
+                                    variant={
+                                      item.status === "APPROVED"
+                                        ? "secondary"
+                                        : "outline"
+                                    }
+                                    className={cn(
+                                      "text-[10px]",
+                                      item.status === "APPROVED" &&
+                                        "bg-emerald-50 text-emerald-700 border-emerald-200",
+                                    )}
+                                  >
+                                    {item.status === "APPROVED"
+                                      ? t("budget.approved")
+                                      : t("budget.pending")}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell key={`plan-${item.id}`} className="text-right font-mono">
+                                  {isRangeMode ? (
+                                    <span className="font-bold text-slate-700">
+                                      {formatCurrency(item.planned_amount)}
+                                    </span>
+                                  ) : (
+                                    <InlineCurrencyEditor
+                                      value={item.planned_amount}
+                                      onSave={async (newVal) => {
+                                        const { error } = await supabase
+                                          .from("it_budgets")
+                                          .update({ planned_amount: newVal })
+                                          .eq("id", item.id);
+                                        if (error) {
+                                          toast({
+                                            title: t("budget.updateError"),
+                                            description: error.message,
+                                            variant: "destructive",
+                                          });
+                                          return false;
+                                        }
+                                        toast({
+                                          title: "Đã lưu dự toán",
+                                          description: `${item.name}: ${formatCurrency(newVal)}`,
+                                        });
+                                        fetchData();
+                                        return true;
+                                      }}
+                                    />
+                                  )}
+                                </TableCell>
+                                <TableCell key={`actual-${item.id}`} className="text-right font-mono">
+                                  {isLinked ? (
+                                    <div
+                                      className="inline-flex items-center justify-end gap-1.5 cursor-pointer group/link"
+                                      onClick={() => handleOpenDetailDrawer(item)}
+                                      title="Nhấp để xem chi tiết thiết bị đã mua"
+                                    >
+                                      <span className="font-bold text-[#B91C1C] group-hover/link:underline">
+                                        {formatCurrency(item.actual_spent)}
+                                      </span>
+                                      <Badge
+                                        variant="secondary"
+                                        className="px-1.5 py-0 h-4 text-[9px] bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-0.5 shrink-0"
+                                      >
+                                        <Lock className="w-2.5 h-2.5" />
+                                        {linkedInfo.count}
+                                      </Badge>
+                                    </div>
+                                  ) : isRangeMode ? (
+                                    <span className="font-bold text-emerald-700">
+                                      {formatCurrency(item.actual_spent)}
+                                    </span>
+                                  ) : (
+                                    <div className="inline-flex items-center justify-end gap-1.5">
+                                      <InlineCurrencyEditor
+                                        value={item.actual_spent}
+                                        className="text-[#B91C1C]"
+                                        onSave={async (newVal) => {
+                                          const { error } = await supabase
+                                            .from("it_budgets")
+                                            .update({ actual_spent: newVal })
+                                            .eq("id", item.id);
+                                          if (error) {
+                                            toast({
+                                              title: t("budget.updateError"),
+                                              description: error.message,
+                                              variant: "destructive",
+                                            });
+                                            return false;
+                                          }
+                                          toast({
+                                            title: "Đã lưu thực chi",
+                                            description: `${item.name}: ${formatCurrency(newVal)}`,
+                                          });
+                                          fetchData();
+                                          return true;
+                                        }}
+                                      />
+                                      <Badge
+                                        variant="outline"
+                                        className="px-1.5 py-0 h-4 text-[9px] bg-emerald-50/70 text-emerald-700 border-emerald-200 shrink-0 cursor-pointer"
+                                        onClick={() => handleOpenDetailDrawer(item)}
+                                        title="Nhấp để thêm hóa đơn / chứng từ"
+                                      >
+                                        Tự nhập
+                                      </Badge>
+                                    </div>
+                                  )}
+                                </TableCell>
+                                <TableCell className="text-zinc-400 italic text-[11px]">
+                                  {item.notes || ""}
+                                </TableCell>
+                                <TableCell className="text-center">
+                                  <div className="flex items-center justify-center gap-1">
+                                    {isLinked && (
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 text-blue-600 hover:bg-blue-50"
+                                        onClick={() => handleOpenDetailDrawer(item)}
+                                        title={`Xem ${linkedInfo.count} thiết bị/hóa đơn đã liên kết`}
+                                      >
+                                        <Lock className="w-3.5 h-3.5" />
+                                      </Button>
+                                    )}
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-7 w-7 opacity-60 group-hover/row:opacity-100"
+                                      onClick={() => handleOpenEdit(item)}
+                                    >
+                                      <Edit2 className="w-3.5 h-3.5 text-zinc-500" />
+                                    </Button>
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          };
+
+                          const renderTreeNode = (node: BudgetTreeNode): React.ReactNode => {
+                            const expanded = isTreeGroupExpanded(node.id);
+                            const pct =
+                              node.totalPlanned > 0
+                                ? Math.round((node.totalActual / node.totalPlanned) * 100)
+                                : 0;
+
+                            return (
+                              <React.Fragment key={node.id}>
+                                <TableRow
+                                  onClick={() => toggleTreeGroup(node.id)}
+                                  className={cn(
+                                    "cursor-pointer transition-colors border-y",
+                                    node.depth === 0
+                                      ? "bg-emerald-50/70 hover:bg-emerald-100/70"
+                                      : "bg-slate-50/80 hover:bg-slate-100/80",
+                                  )}
+                                >
+                                  <TableCell className="text-center">
+                                    <button
+                                      type="button"
+                                      className="p-0.5 rounded hover:bg-white/80 text-slate-600"
+                                      aria-label={expanded ? "Thu nhỏ" : "Mở rộng"}
+                                    >
+                                      {expanded ? (
+                                        <ChevronDown className="w-4 h-4 text-[#1A6B3C]" />
+                                      ) : (
+                                        <ChevronRight className="w-4 h-4 text-slate-500" />
+                                      )}
+                                    </button>
+                                  </TableCell>
+                                  <TableCell colSpan={5} className="py-2.5">
+                                    <div
+                                      className="flex items-center gap-2"
+                                      style={{ paddingLeft: `${node.depth * 18}px` }}
+                                    >
+                                      <span
+                                        className={cn(
+                                          "font-bold uppercase tracking-wide",
+                                          node.depth === 0
+                                            ? "text-[11.5px] text-[#1A6B3C]"
+                                            : "text-[11px] text-slate-700",
+                                        )}
+                                      >
+                                        {node.name}
+                                      </span>
+                                      <Badge
+                                        variant="secondary"
+                                        className="text-[10px] px-1.5 py-0 h-4 bg-white/90 text-slate-600 border border-slate-200"
+                                      >
+                                        {node.totalItemCount} hạng mục
+                                      </Badge>
+                                      {node.totalPlanned > 0 && (
+                                        <Badge
+                                          variant="outline"
+                                          className={cn(
+                                            "text-[10px] px-1.5 py-0 h-4",
+                                            pct > 100
+                                              ? "bg-red-50 text-red-700 border-red-200"
+                                              : pct >= 80
+                                                ? "bg-amber-50 text-amber-700 border-amber-200"
+                                                : "bg-emerald-50 text-emerald-700 border-emerald-200",
+                                          )}
+                                        >
+                                          {pct}% đã dùng
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  </TableCell>
+                                  <TableCell className="text-right font-mono font-bold text-slate-900">
+                                    {formatCurrency(node.totalPlanned)}
+                                  </TableCell>
+                                  <TableCell className="text-right font-mono font-bold text-[#B91C1C]">
+                                    {formatCurrency(node.totalActual)}
+                                  </TableCell>
+                                  <TableCell colSpan={2} className="text-right text-[11px] text-slate-500 pr-4">
+                                    Còn lại: {formatCurrency(node.totalPlanned - node.totalActual)}
+                                  </TableCell>
+                                </TableRow>
+                                {expanded && (
+                                  <>
+                                    {node.items.map((item) => renderItemRow(item, node.depth))}
+                                    {node.children.map((child) => renderTreeNode(child))}
+                                  </>
+                                )}
+                              </React.Fragment>
+                            );
+                          };
+
+                          return groupedTreeNodes.map((node) => renderTreeNode(node));
+                        })()
+                      ) : (
+                        paginatedItems.map((item, idx) => {
                         const linkedInfo = linkedItemsCountMap[item.id];
                         const isLinked = Boolean(linkedInfo && linkedInfo.count > 0);
                         return (
@@ -2400,7 +2963,7 @@ export function BudgetManager() {
                             </TableCell>
                           </TableRow>
                         );
-                      })}
+                      }))}
                     </TableBody>
                     <TableFooter className="bg-slate-100/90 font-bold border-t-2 border-slate-300">
                       <TableRow className="hover:bg-slate-100">
