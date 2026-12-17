@@ -2569,12 +2569,12 @@ export function BudgetManager() {
                                     variant="outline"
                                     className="text-[10px] font-normal"
                                   >
-                                    {item.department}
+                                    {item.departments?.name || "Global"}
                                   </Badge>
                                 </TableCell>
                                 <TableCell>
                                   <Badge variant="outline" className="text-[10px]">
-                                    {getClassificationLabel(item.classification)}
+                                    {item.category}
                                   </Badge>
                                 </TableCell>
                                 <TableCell>
