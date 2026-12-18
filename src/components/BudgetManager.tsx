@@ -234,7 +234,7 @@ export function BudgetManager() {
   >("landscape");
 
   const [currentPage, setCurrentPage] = useState(1);
-  const ITEMS_PER_PAGE = 10;
+  const [pageSize, setPageSize] = useState<number>(50);
 
   // Expiry notifications popup state
   const [userResources, setUserResources] = useState<any[]>([]);
@@ -1880,61 +1880,88 @@ export function BudgetManager() {
     );
   };
 
+  const ITEMS_PER_PAGE =
+    pageSize === 0 ? Math.max(1, filteredItems.length) : pageSize;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCostGroup, searchTerm, pageSize, selectedYear, selectedYearEnd, isRangeMode]);
+
   const paginatedItems = filteredItems.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE,
   );
 
   const PaginationControls = () => {
+    if (filteredItems.length === 0) return null;
     const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE);
-    if (totalPages <= 1) return null;
     return (
-      <div className="flex items-center justify-between px-4 py-3 bg-[#FAFBF9] border-t">
-        <div className="text-xs text-[#888]">
-          Hiển thị{" "}
-          {Math.min(
-            filteredItems.length,
-            (currentPage - 1) * ITEMS_PER_PAGE + 1,
-          )}
-          -{Math.min(filteredItems.length, currentPage * ITEMS_PER_PAGE)} /{" "}
-          {filteredItems.length} hạng mục
-        </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 px-2 text-[10px]"
-            disabled={currentPage === 1}
-            onClick={() => setCurrentPage((prev) => prev - 1)}
-          >
-            Trước
-          </Button>
-          <div className="flex items-center gap-1">
-            {Array.from({ length: totalPages }).map((_, i) => (
-              <Button
-                key={i}
-                variant={currentPage === i + 1 ? "default" : "outline"}
-                size="sm"
-                className={cn(
-                  "h-7 w-7 p-0 text-[10px]",
-                  currentPage === i + 1 ? "bg-[#1A6B3C]" : "",
-                )}
-                onClick={() => setCurrentPage(i + 1)}
-              >
-                {i + 1}
-              </Button>
-            ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-[#FAFBF9] border-t">
+        <div className="flex items-center gap-3 text-xs text-[#888]">
+          <span>
+            Hiển thị{" "}
+            {Math.min(
+              filteredItems.length,
+              (currentPage - 1) * ITEMS_PER_PAGE + 1,
+            )}
+            -{Math.min(filteredItems.length, currentPage * ITEMS_PER_PAGE)} /{" "}
+            {filteredItems.length} hạng mục
+          </span>
+          <div className="flex items-center gap-1.5">
+            <span>Số dòng:</span>
+            <Select
+              value={String(pageSize)}
+              onValueChange={(val) => setPageSize(Number(val))}
+            >
+              <SelectTrigger className="h-7 w-[92px] text-[11px] bg-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="50">50 / trang</SelectItem>
+                <SelectItem value="100">100 / trang</SelectItem>
+                <SelectItem value="0">Tất cả</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 px-2 text-[10px]"
-            disabled={currentPage === totalPages}
-            onClick={() => setCurrentPage((prev) => prev + 1)}
-          >
-            Sau
-          </Button>
         </div>
+        {totalPages > 1 && (
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 px-2 text-[10px]"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((prev) => prev - 1)}
+            >
+              Trước
+            </Button>
+            <div className="flex items-center gap-1">
+              {Array.from({ length: totalPages }).map((_, i) => (
+                <Button
+                  key={i}
+                  variant={currentPage === i + 1 ? "default" : "outline"}
+                  size="sm"
+                  className={cn(
+                    "h-7 w-7 p-0 text-[10px]",
+                    currentPage === i + 1 ? "bg-[#1A6B3C]" : "",
+                  )}
+                  onClick={() => setCurrentPage(i + 1)}
+                >
+                  {i + 1}
+                </Button>
+              ))}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 px-2 text-[10px]"
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage((prev) => prev + 1)}
+            >
+              Sau
+            </Button>
+          </div>
+        )}
       </div>
     );
   };
