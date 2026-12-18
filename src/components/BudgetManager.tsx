@@ -2579,114 +2579,117 @@ export function BudgetManager() {
                                 </TableCell>
                                 <TableCell>
                                   <Badge
-                                    variant={
-                                      item.status === "APPROVED"
-                                        ? "secondary"
-                                        : "outline"
-                                    }
                                     className={cn(
-                                      "text-[10px]",
-                                      item.status === "APPROVED" &&
-                                        "bg-emerald-50 text-emerald-700 border-emerald-200",
+                                      "text-[10px] shadow-none",
+                                      item.status === "APPROVED"
+                                        ? "bg-green-50 text-green-700"
+                                        : "bg-amber-50 text-amber-700",
                                     )}
                                   >
                                     {item.status === "APPROVED"
-                                      ? t("budget.approved")
-                                      : t("budget.pending")}
+                                      ? t("budget.statusApproved")
+                                      : t("budget.statusPending")}
                                   </Badge>
                                 </TableCell>
                                 <TableCell key={`plan-${item.id}`} className="text-right font-mono">
                                   {isRangeMode ? (
                                     <span className="font-bold text-slate-700">
-                                      {formatCurrency(item.planned_amount)}
+                                      {formatCurrency(item.planned_amount || 0)}
                                     </span>
-                                  ) : (
-                                    <InlineCurrencyEditor
-                                      value={item.planned_amount}
-                                      onSave={async (newVal) => {
-                                        const { error } = await supabase
-                                          .from("it_budgets")
-                                          .update({ planned_amount: newVal })
-                                          .eq("id", item.id);
-                                        if (error) {
-                                          toast({
-                                            title: t("budget.updateError"),
-                                            description: error.message,
-                                            variant: "destructive",
-                                          });
-                                          return false;
-                                        }
-                                        toast({
-                                          title: "Đã lưu dự toán",
-                                          description: `${item.name}: ${formatCurrency(newVal)}`,
-                                        });
-                                        fetchData();
-                                        return true;
+                                  ) : editingCell?.id === item.id &&
+                                    editingCell?.field === "planned_amount" ? (
+                                    <Input
+                                      type="number"
+                                      min={0}
+                                      className="h-8 w-28 text-right font-mono ml-auto"
+                                      autoFocus
+                                      value={cellValue}
+                                      onChange={(e) => setCellValue(e.target.value)}
+                                      onBlur={() => commitCellEdit(item, "planned_amount")}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") commitCellEdit(item, "planned_amount");
+                                        else if (e.key === "Escape") setEditingCell(null);
                                       }}
                                     />
+                                  ) : (
+                                    <div
+                                      className="cursor-pointer hover:bg-slate-100 py-1 px-1.5 rounded transition-colors text-right"
+                                      onClick={() => startCellEdit(item, "planned_amount")}
+                                      title="Click để sửa dự toán"
+                                    >
+                                      {formatCurrency(item.planned_amount || 0)}
+                                    </div>
                                   )}
                                 </TableCell>
                                 <TableCell key={`actual-${item.id}`} className="text-right font-mono">
-                                  {isLinked ? (
-                                    <div
-                                      className="inline-flex items-center justify-end gap-1.5 cursor-pointer group/link"
-                                      onClick={() => handleOpenDetailDrawer(item)}
-                                      title="Nhấp để xem chi tiết thiết bị đã mua"
-                                    >
-                                      <span className="font-bold text-[#B91C1C] group-hover/link:underline">
-                                        {formatCurrency(item.actual_spent)}
-                                      </span>
-                                      <Badge
-                                        variant="secondary"
-                                        className="px-1.5 py-0 h-4 text-[9px] bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-0.5 shrink-0"
-                                      >
-                                        <Lock className="w-2.5 h-2.5" />
-                                        {linkedInfo.count}
-                                      </Badge>
-                                    </div>
-                                  ) : isRangeMode ? (
+                                  {isRangeMode && !isLinked ? (
                                     <span className="font-bold text-emerald-700">
-                                      {formatCurrency(item.actual_spent)}
+                                      {formatCurrency(item.actual_spent || 0)}
                                     </span>
+                                  ) : editingCell?.id === item.id &&
+                                    editingCell?.field === "actual_spent" ? (
+                                    <Input
+                                      type="number"
+                                      min={0}
+                                      className="h-8 w-28 text-right font-mono font-bold text-[#1A6B3C] ml-auto"
+                                      autoFocus
+                                      value={cellValue}
+                                      onChange={(e) => setCellValue(e.target.value)}
+                                      onBlur={() => commitCellEdit(item, "actual_spent")}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") commitCellEdit(item, "actual_spent");
+                                        else if (e.key === "Escape") setEditingCell(null);
+                                      }}
+                                    />
                                   ) : (
-                                    <div className="inline-flex items-center justify-end gap-1.5">
-                                      <InlineCurrencyEditor
-                                        value={item.actual_spent}
-                                        className="text-[#B91C1C]"
-                                        onSave={async (newVal) => {
-                                          const { error } = await supabase
-                                            .from("it_budgets")
-                                            .update({ actual_spent: newVal })
-                                            .eq("id", item.id);
-                                          if (error) {
-                                            toast({
-                                              title: t("budget.updateError"),
-                                              description: error.message,
-                                              variant: "destructive",
-                                            });
-                                            return false;
-                                          }
-                                          toast({
-                                            title: "Đã lưu thực chi",
-                                            description: `${item.name}: ${formatCurrency(newVal)}`,
-                                          });
-                                          fetchData();
-                                          return true;
-                                        }}
-                                      />
-                                      <Badge
-                                        variant="outline"
-                                        className="px-1.5 py-0 h-4 text-[9px] bg-emerald-50/70 text-emerald-700 border-emerald-200 shrink-0 cursor-pointer"
-                                        onClick={() => handleOpenDetailDrawer(item)}
-                                        title="Nhấp để thêm hóa đơn / chứng từ"
-                                      >
-                                        Tự nhập
-                                      </Badge>
+                                    <div
+                                      className={cn(
+                                        "inline-flex items-center justify-end gap-1.5 py-1 px-1.5 rounded transition-colors text-right",
+                                        isLinked
+                                          ? "cursor-pointer text-[#1A6B3C]"
+                                          : "cursor-pointer hover:bg-emerald-50 text-[#1A6B3C] group",
+                                      )}
+                                      onClick={() =>
+                                        isLinked
+                                          ? setViewingLinkedItem(item)
+                                          : startCellEdit(item, "actual_spent")
+                                      }
+                                      title={
+                                        isLinked
+                                          ? `Tự động tính từ ${linkedInfo.count} bản ghi liên kết (${linkedInfo.types.join(", ")})`
+                                          : "Phát sinh ngoài: Click để sửa số tiền thực chi"
+                                      }
+                                    >
+                                      <span className="font-semibold">
+                                        {formatCurrency(item.actual_spent || 0)}
+                                      </span>
+                                      {isLinked ? (
+                                        <Badge
+                                          variant="outline"
+                                          className="text-[9px] px-1 py-0 h-4 bg-blue-50/70 border-blue-200 text-blue-700 font-medium inline-flex items-center gap-0.5 cursor-pointer hover:bg-blue-100 hover:border-blue-400 hover:shadow-sm transition-all"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setViewingLinkedItem(item);
+                                          }}
+                                          title={`Click để xem chi tiết ${linkedInfo.count} bản ghi liên kết (${linkedInfo.types.join(", ")})`}
+                                        >
+                                          <Lock className="w-2.5 h-2.5" />
+                                          <span>{linkedInfo.count}</span>
+                                        </Badge>
+                                      ) : (
+                                        <Badge
+                                          variant="outline"
+                                          className="text-[9px] px-1 py-0 h-4 bg-emerald-50 border-emerald-200 text-emerald-700 font-medium group-hover:border-emerald-400 inline-flex items-center gap-0.5"
+                                        >
+                                          <span>Tự nhập</span>
+                                          <Edit className="w-2.5 h-2.5 opacity-60 group-hover:opacity-100" />
+                                        </Badge>
+                                      )}
                                     </div>
                                   )}
                                 </TableCell>
                                 <TableCell className="text-zinc-400 italic text-[11px]">
-                                  {item.notes || ""}
+                                  {item.note || ""}
                                 </TableCell>
                                 <TableCell className="text-center">
                                   <div className="flex items-center justify-center gap-1">
@@ -2694,9 +2697,9 @@ export function BudgetManager() {
                                       <Button
                                         variant="ghost"
                                         size="icon"
-                                        className="h-7 w-7 text-blue-600 hover:bg-blue-50"
-                                        onClick={() => handleOpenDetailDrawer(item)}
-                                        title={`Xem ${linkedInfo.count} thiết bị/hóa đơn đã liên kết`}
+                                        className="h-7 w-7 text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                                        onClick={() => setViewingLinkedItem(item)}
+                                        title={`Xem chi tiết ${linkedInfo.count} nguồn liên kết`}
                                       >
                                         <Lock className="w-3.5 h-3.5" />
                                       </Button>
@@ -2704,10 +2707,11 @@ export function BudgetManager() {
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className="h-7 w-7 opacity-60 group-hover/row:opacity-100"
-                                      onClick={() => handleOpenEdit(item)}
+                                      className="h-7 w-7 text-slate-500 hover:text-[#1A6B3C]"
+                                      onClick={() => openEditDialog(item)}
+                                      title="Sửa hạng mục"
                                     >
-                                      <Edit2 className="w-3.5 h-3.5 text-zinc-500" />
+                                      <Edit className="w-3.5 h-3.5" />
                                     </Button>
                                   </div>
                                 </TableCell>
