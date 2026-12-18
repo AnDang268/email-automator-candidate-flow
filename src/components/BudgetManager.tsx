@@ -792,7 +792,9 @@ export function BudgetManager() {
 
     const rootGroups =
       selectedCostGroup && selectedCostGroup !== "all"
-        ? dbGroups.filter((g) => g.id === selectedCostGroup)
+        ? dbGroups.filter(
+            (g) => g.name === selectedCostGroup || g.id === selectedCostGroup,
+          )
         : dbGroups.filter((g) => !g.parent_id);
 
     const nodes = rootGroups
