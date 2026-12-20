@@ -7,7 +7,7 @@ import {
   CartesianGrid,
   Tooltip as ChartTooltip,
 } from "recharts";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -70,10 +70,22 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { QuarterlyDashboard } from "@/components/bod-report/QuarterlyDashboard";
+const QuarterlyDashboard = lazy(() =>
+  import("@/components/bod-report/QuarterlyDashboard").then((m) => ({
+    default: m.QuarterlyDashboard,
+  })),
+);
 import { ManagerReportView } from "@/components/bod-report/ManagerReportView";
-import { BscInteractiveDashboard } from "@/components/bod-report/BscInteractiveDashboard";
-import { ActionPlanDashboard } from "@/components/bod-report/ActionPlanDashboard";
+const BscInteractiveDashboard = lazy(() =>
+  import("@/components/bod-report/BscInteractiveDashboard").then((m) => ({
+    default: m.BscInteractiveDashboard,
+  })),
+);
+const ActionPlanDashboard = lazy(() =>
+  import("@/components/bod-report/ActionPlanDashboard").then((m) => ({
+    default: m.ActionPlanDashboard,
+  })),
+);
 import { fetchDynamicBudgetData } from "@/components/bod-report/budgetHelper";
 import {
   exportMergedToPdf,
@@ -1796,23 +1808,25 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
           >
             <TabsContent value="dashboard" className="mt-0">
               {showDashboard ? (
-                <QuarterlyDashboard
-                  expandedMode={expandedMode}
-                  searchQuery={searchQuery}
-                  exportPdfTrigger={
-                    activeTab === "dashboard"
-                      ? exportPdfTrigger
-                      : { count: 0, pageSize: "A4_LANDSCAPE" as const }
-                  }
-                  exportPptxTrigger={
-                    activeTab !== "bsc" ? exportPptxTrigger : 0
-                  }
-                  selectedYear={selectedYear}
-                  setSelectedYear={setSelectedYear}
-                  selectedPeriod={selectedPeriod}
-                  setSelectedPeriod={setSelectedPeriod}
-                  selectedDept={selectedDept}
-                />
+                <Suspense fallback={<div className="p-8 text-center text-sm text-muted-foreground">Đang tải dữ liệu...</div>}>
+                  <QuarterlyDashboard
+                    expandedMode={expandedMode}
+                    searchQuery={searchQuery}
+                    exportPdfTrigger={
+                      activeTab === "dashboard"
+                        ? exportPdfTrigger
+                        : { count: 0, pageSize: "A4_LANDSCAPE" as const }
+                    }
+                    exportPptxTrigger={
+                      activeTab !== "bsc" ? exportPptxTrigger : 0
+                    }
+                    selectedYear={selectedYear}
+                    setSelectedYear={setSelectedYear}
+                    selectedPeriod={selectedPeriod}
+                    setSelectedPeriod={setSelectedPeriod}
+                    selectedDept={selectedDept}
+                  />
+                </Suspense>
               ) : (
                 <div className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-xl border border-slate-200">
                   <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
@@ -1827,39 +1841,43 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
             </TabsContent>
 
             <TabsContent value="bsc" className="mt-0">
-              <BscInteractiveDashboard
-                expandedMode={expandedMode}
-                searchQuery={searchQuery}
-                exportPdfTrigger={
-                  activeTab === "bsc"
-                    ? exportPdfTrigger
-                    : { count: 0, pageSize: "A4_LANDSCAPE" as const }
-                }
-                exportPptxTrigger={activeTab === "bsc" ? exportPptxTrigger : 0}
-                initialView="scorecard"
-                kpiViewMode={kpiViewMode}
-                onKpiViewModeChange={setKpiViewMode}
-                selectedYear={selectedYear}
-                setSelectedYear={setSelectedYear}
-                selectedPeriod={selectedPeriod}
-                setSelectedPeriod={setSelectedPeriod}
-                selectedDept={selectedDept}
-                setSelectedDept={setSelectedDept}
-              />
+              <Suspense fallback={<div className="p-8 text-center text-sm text-muted-foreground">Đang tải dữ liệu...</div>}>
+                <BscInteractiveDashboard
+                  expandedMode={expandedMode}
+                  searchQuery={searchQuery}
+                  exportPdfTrigger={
+                    activeTab === "bsc"
+                      ? exportPdfTrigger
+                      : { count: 0, pageSize: "A4_LANDSCAPE" as const }
+                  }
+                  exportPptxTrigger={activeTab === "bsc" ? exportPptxTrigger : 0}
+                  initialView="scorecard"
+                  kpiViewMode={kpiViewMode}
+                  onKpiViewModeChange={setKpiViewMode}
+                  selectedYear={selectedYear}
+                  setSelectedYear={setSelectedYear}
+                  selectedPeriod={selectedPeriod}
+                  setSelectedPeriod={setSelectedPeriod}
+                  selectedDept={selectedDept}
+                  setSelectedDept={setSelectedDept}
+                />
+              </Suspense>
             </TabsContent>
 
             <TabsContent value="action-plan" className="mt-0">
-              <ActionPlanDashboard
-                selectedYear={selectedYear}
-                selectedPeriod={selectedPeriod}
-                expandedMode={expandedMode}
-                selectedDept={selectedDept}
-                exportPdfTrigger={
-                  activeTab === "action-plan"
-                    ? exportPdfTrigger
-                    : { count: 0, pageSize: "A3_LANDSCAPE" }
-                }
-              />
+              <Suspense fallback={<div className="p-8 text-center text-sm text-muted-foreground">Đang tải dữ liệu...</div>}>
+                <ActionPlanDashboard
+                  selectedYear={selectedYear}
+                  selectedPeriod={selectedPeriod}
+                  expandedMode={expandedMode}
+                  selectedDept={selectedDept}
+                  exportPdfTrigger={
+                    activeTab === "action-plan"
+                      ? exportPdfTrigger
+                      : { count: 0, pageSize: "A3_LANDSCAPE" }
+                  }
+                />
+              </Suspense>
             </TabsContent>
 
             <TabsContent value="manage" className="mt-0">
@@ -2313,55 +2331,57 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
           ...getThemeStyles(themeConfig),
         }}
       >
-        <div
-          ref={mergedOverviewRef}
-          className="w-full bod-report-theme-root bg-slate-50/40 p-6"
-          style={{ width: "1920px", ...getThemeStyles(themeConfig) }}
-        >
-          <QuarterlyDashboard
-            searchQuery=""
-            exportPdfTrigger={{ count: 0, pageSize: "A4_LANDSCAPE" }}
-            exportPptxTrigger={0}
-            selectedYear={selectedYear}
-            setSelectedYear={() => {}}
-            selectedPeriod={selectedPeriod}
-            setSelectedPeriod={() => {}}
-            selectedDept={selectedDept}
-          />
-        </div>
-        <div
-          ref={mergedBscRef}
-          className="w-full bod-report-theme-root bg-slate-50/40 p-6"
-          style={{ width: "1920px", ...getThemeStyles(themeConfig) }}
-        >
-          <BscInteractiveDashboard
-            searchQuery=""
-            exportPdfTrigger={{ count: 0, pageSize: "A3_LANDSCAPE" }}
-            exportPptxTrigger={0}
-            initialView="scorecard"
-            selectedYear={selectedYear}
-            setSelectedYear={() => {}}
-            selectedPeriod={selectedPeriod}
-            setSelectedPeriod={() => {}}
-            selectedDept={selectedDept}
-            setSelectedDept={setSelectedDept}
-            defaultKpiViewMode="table"
-            kpiViewMode="table"
-          />
-        </div>
-        <div
-          ref={mergedActionPlanRef}
-          className="w-full bod-report-theme-root bg-slate-50/40 p-6"
-          style={{ width: "1920px", ...getThemeStyles(themeConfig) }}
-        >
-          <ActionPlanDashboard
-            selectedYear={selectedYear}
-            selectedPeriod={selectedPeriod}
-            expandedMode={false}
-            showAllSectionsForPrint={true}
-            selectedDept={selectedDept}
-          />
-        </div>
+        <Suspense fallback={null}>
+          <div
+            ref={mergedOverviewRef}
+            className="w-full bod-report-theme-root bg-slate-50/40 p-6"
+            style={{ width: "1920px", ...getThemeStyles(themeConfig) }}
+          >
+            <QuarterlyDashboard
+              searchQuery=""
+              exportPdfTrigger={{ count: 0, pageSize: "A4_LANDSCAPE" }}
+              exportPptxTrigger={0}
+              selectedYear={selectedYear}
+              setSelectedYear={() => {}}
+              selectedPeriod={selectedPeriod}
+              setSelectedPeriod={() => {}}
+              selectedDept={selectedDept}
+            />
+          </div>
+          <div
+            ref={mergedBscRef}
+            className="w-full bod-report-theme-root bg-slate-50/40 p-6"
+            style={{ width: "1920px", ...getThemeStyles(themeConfig) }}
+          >
+            <BscInteractiveDashboard
+              searchQuery=""
+              exportPdfTrigger={{ count: 0, pageSize: "A3_LANDSCAPE" }}
+              exportPptxTrigger={0}
+              initialView="scorecard"
+              selectedYear={selectedYear}
+              setSelectedYear={() => {}}
+              selectedPeriod={selectedPeriod}
+              setSelectedPeriod={() => {}}
+              selectedDept={selectedDept}
+              setSelectedDept={setSelectedDept}
+              defaultKpiViewMode="table"
+              kpiViewMode="table"
+            />
+          </div>
+          <div
+            ref={mergedActionPlanRef}
+            className="w-full bod-report-theme-root bg-slate-50/40 p-6"
+            style={{ width: "1920px", ...getThemeStyles(themeConfig) }}
+          >
+            <ActionPlanDashboard
+              selectedYear={selectedYear}
+              selectedPeriod={selectedPeriod}
+              expandedMode={false}
+              showAllSectionsForPrint={true}
+              selectedDept={selectedDept}
+            />
+          </div>
+        </Suspense>
       </div>
 
       {/* KPI Attachment & Original Tables Dialog */}
