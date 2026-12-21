@@ -287,6 +287,7 @@ export interface MapObjectiveNode {
 export function BscStrategyModule() {
   const [strategyYear, setStrategyYear] = useState<string>("2027");
   const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7">("b1");
+  const [b1ViewMode, setB1ViewMode] = useState<"overview" | "detail">("detail");
   const [ksfList, setKsfList] = useState<KsfItem[]>(DEFAULT_KSF);
   const [swot, setSwot] = useState(DEFAULT_SWOT);
   const [newSwotByQuad, setNewSwotByQuad] = useState<Record<"S" | "W" | "O" | "T", string>>({
@@ -507,10 +508,31 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
         </TabsList>
 
         <TabsContent value="b1" className="space-y-4 mt-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">
-              Thêm/sửa điểm mạnh, lợi thế cạnh tranh và chấm điểm KSF &amp; VRIO cho năm {strategyYear}.
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/30 p-0.5">
+              <button
+                type="button"
+                onClick={() => setB1ViewMode("overview")}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                  b1ViewMode === "overview"
+                    ? "bg-background text-primary shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Tổng quan
+              </button>
+              <button
+                type="button"
+                onClick={() => setB1ViewMode("detail")}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                  b1ViewMode === "detail"
+                    ? "bg-background text-primary shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Chi tiết
+              </button>
+            </div>
             <div className="flex items-center gap-2">
               {savedNotice && (
                 <span className="text-xs font-medium text-emerald-600">
@@ -529,6 +551,32 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               </Button>
             </div>
           </div>
+
+          {b1ViewMode === "overview" && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">
+                  Bức tranh Tầm nhìn &amp; Tổng quan Đánh giá ({strategyYear})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/30 space-y-1">
+                  <div className="font-bold text-emerald-800">Điểm mạnh công ty ({strengths.length})</div>
+                  <p className="text-muted-foreground line-clamp-3">{strengths[0]}</p>
+                </div>
+                <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/30 space-y-1">
+                  <div className="font-bold text-amber-800">Yếu tố thành công ngành ({ksfList.length} KSF)</div>
+                  <p className="text-muted-foreground">
+                    Điểm TB: {(ksfList.reduce((a, b) => a + b.score, 0) / (ksfList.length || 1)).toFixed(1)}/10
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl border border-sky-200 bg-sky-50/30 space-y-1">
+                  <div className="font-bold text-sky-800">Lợi thế cạnh tranh ({advantages.length})</div>
+                  <p className="text-muted-foreground line-clamp-3">{advantages[0]}</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
