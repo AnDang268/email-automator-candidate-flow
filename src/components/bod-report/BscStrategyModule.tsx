@@ -394,6 +394,9 @@ export function BscStrategyModule() {
     setStrategies((prev) => [...prev, ...suggested]);
   };
 
+  const [newOutcomeByStrategy, setNewOutcomeByStrategy] = useState<
+    Record<string, string>
+  >({});
   const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
 
   const handleCopyAiPrompt = (st: StrategyCombo) => {
@@ -851,28 +854,83 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     {st.description}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {st.expectedOutcomes.map((out, i) => (
-                    <Badge key={i} variant="outline" className="text-[11px]">
-                      {out}
-                    </Badge>
-                  ))}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 text-[11px] text-accent"
-                    onClick={() => handleAutoSuggestOutcomes(st.id)}
-                  >
-                    <Sparkles className="h-3 w-3 mr-1" /> Gợi ý kết quả
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-[11px]"
-                    onClick={() => handleCopyAiPrompt(st)}
-                  >
-                    {copiedPromptId === st.id ? "✓ Đã copy Prompt AI" : "Copy Prompt AI"}
-                  </Button>
+                <div className="flex flex-col items-end gap-2">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {st.expectedOutcomes.map((out, i) => (
+                      <Badge key={i} variant="outline" className="text-[11px] flex items-center gap-1">
+                        <span>{out}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setStrategies((prev) =>
+                              prev.map((x) =>
+                                x.id === st.id
+                                  ? {
+                                      ...x,
+                                      expectedOutcomes: x.expectedOutcomes.filter(
+                                        (_, idx) => idx !== i,
+                                      ),
+                                    }
+                                  : x,
+                              ),
+                            )
+                          }
+                          className="text-muted-foreground hover:text-destructive ml-0.5"
+                          title="Xóa kết quả"
+                        >
+                          ×
+                        </button>
+                      </Badge>
+                    ))}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-[11px] text-accent"
+                      onClick={() => handleAutoSuggestOutcomes(st.id)}
+                    >
+                      <Sparkles className="h-3 w-3 mr-1" /> Gợi ý kết quả
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-[11px]"
+                      onClick={() => handleCopyAiPrompt(st)}
+                    >
+                      {copiedPromptId === st.id ? "✓ Đã copy Prompt AI" : "Copy Prompt AI"}
+                    </Button>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Input
+                      value={newOutcomeByStrategy[st.id] ?? ""}
+                      onChange={(e) =>
+                        setNewOutcomeByStrategy((prev) => ({
+                          ...prev,
+                          [st.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="Tự nhập kết quả mới..."
+                      className="h-7 w-56 text-[11px]"
+                    />
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="h-7 text-[11px]"
+                      onClick={() => {
+                        const val = (newOutcomeByStrategy[st.id] ?? "").trim();
+                        if (!val) return;
+                        setStrategies((prev) =>
+                          prev.map((x) =>
+                            x.id === st.id
+                              ? { ...x, expectedOutcomes: [...x.expectedOutcomes, val] }
+                              : x,
+                          ),
+                        );
+                        setNewOutcomeByStrategy((prev) => ({ ...prev, [st.id]: "" }));
+                      }}
+                    >
+                      <Plus className="h-3 w-3 mr-1" /> Thêm
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
