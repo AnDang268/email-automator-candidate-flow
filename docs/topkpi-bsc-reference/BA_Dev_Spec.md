@@ -376,3 +376,7 @@ Quan sát từ các khung hình thực tế (`raw_0001` → `raw_0034` và `IMG-
 3. **[ ]** B6 (`Đo lường & Chỉ tiêu`): Gắn UI bảng 15 cột (`Min`, `Ngưỡng chấp nhận`, `Chỉ tiêu`, `Max`, `KPI Thuận/Ngược`) kết nối `evaluateKpiThresholds`.
 4. **[ ]** B7 (`Phân bổ Tỉ trọng`): Gắn UI ma trận tỷ trọng kết nối `validateDepartmentWeights` (tổng 100%, phương diện chính ≥ 50%/70%).
 5. **[ ]** Báo cáo (`KPI không đạt`): Thêm cảnh báo KPI không đạt **3 kỳ liên tiếp** kèm `Phạm vi` & `Nguyên nhân`.
+
+### 13.3. Quy tắc Mapping 2 chiều WBS ↔ KPI ↔ Xương cá (Nhập tay & Import hàng loạt)
+- **Tự động ghép theo tiền tố `Mã WBS`**: Khi nhập tay hoặc Import Excel hàng loạt, hệ thống đọc tiền tố `Mã WBS` (`1.x → KPI-1`, `2.x → KPI-2`…) qua `mapWbsTasksToKpis` để tự động nối vào đúng KPI & nhánh Xương cá.
+- **Xử lý Task chưa khớp (Orphan)**: Các dòng chưa khớp mã vẫn được lưu giữ (không mất dữ liệu) và gom vào nhóm **`Chưa liên kết KPI`** để người dùng chọn KPI/CSF đích và gán lại hàng loạt.

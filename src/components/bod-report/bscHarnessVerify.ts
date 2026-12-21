@@ -265,3 +265,43 @@ export function validateDepartmentWeights(
 
   return checks;
 }
+
+export interface WbsMappingResult<T extends WbsTaskInput> {
+  matched: Array<T & { resolvedKpiCode: string }>;
+  orphans: T[];
+}
+
+/**
+ * Auto-maps manually-entered or bulk-imported WBS tasks to KPIs by WBS prefix
+ * (e.g. 1.x -> KPI-1 / IT-1) and isolates unmatched orphan tasks for bulk reassignment.
+ */
+export function mapWbsTasksToKpis<T extends WbsTaskInput>(
+  tasks: T[],
+  prefixToKpi: Record<string, string> = {
+    "1": "IT-1",
+    "2": "IT-2",
+    "3": "IT-3",
+    "4": "IT-4",
+    "5": "IT-5",
+    "6": "IT-6",
+  },
+): WbsMappingResult<T> {
+  const matched: Array<T & { resolvedKpiCode: string }> = [];
+  const orphans: T[] = [];
+
+  for (const task of tasks) {
+    if (task.kpi_id) {
+      matched.push({ ...task, resolvedKpiCode: task.kpi_id });
+      continue;
+    }
+    const prefix = task.wbs_code?.trim().split(".")[0] ?? "";
+    const kpiCode = prefixToKpi[prefix];
+    if (kpiCode) {
+      matched.push({ ...task, resolvedKpiCode: kpiCode });
+    } else {
+      orphans.push(task);
+    }
+  }
+
+  return { matched, orphans };
+}
