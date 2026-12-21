@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -285,7 +287,58 @@ export interface MapObjectiveNode {
 }
 
 export function BscStrategyModule() {
+  const queryClient = useQueryClient();
   const [strategyYear, setStrategyYear] = useState<string>("2027");
+  const configKey = `bsc.strategy.plan.${strategyYear}`;
+
+  const { data: savedPlan } = useQuery({
+    queryKey: ["bsc-strategy-plan", strategyYear],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", configKey)
+        .maybeSingle();
+      if (error || !data?.value) return null;
+      return typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+    },
+  });
+
+  const savePlanMutation = useMutation({
+    mutationFn: async (payload: Record<string, unknown>) => {
+      const { error } = await supabase.from("app_config").upsert(
+        { key: configKey, value: JSON.stringify(payload) },
+        { onConflict: "key" },
+      );
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bsc-strategy-plan", strategyYear] });
+      setSavedNotice(`Đã lưu động lên DB cho năm ${strategyYear}`);
+      setTimeout(() => setSavedNotice(null), 3000);
+    },
+  });
+
+  useEffect(() => {
+    if (!savedPlan) return;
+    if (savedPlan.scaleCurrent) setScaleCurrent(savedPlan.scaleCurrent);
+    if (savedPlan.scaleFuture) setScaleFuture(savedPlan.scaleFuture);
+    if (savedPlan.marketCurrent) setMarketCurrent(savedPlan.marketCurrent);
+    if (savedPlan.marketFuture) setMarketFuture(savedPlan.marketFuture);
+    if (savedPlan.segmentsText) setSegmentsText(savedPlan.segmentsText);
+    if (savedPlan.coreProductsText) setCoreProductsText(savedPlan.coreProductsText);
+    if (Array.isArray(savedPlan.strengths)) setStrengths(savedPlan.strengths);
+    if (Array.isArray(savedPlan.advantages)) setAdvantages(savedPlan.advantages);
+    if (Array.isArray(savedPlan.competitorStrengths)) setCompetitorStrengths(savedPlan.competitorStrengths);
+    if (Array.isArray(savedPlan.competitors)) setCompetitors(savedPlan.competitors);
+    if (Array.isArray(savedPlan.ksfList)) setKsfList(savedPlan.ksfList);
+    if (savedPlan.swot) setSwot(savedPlan.swot);
+    if (Array.isArray(savedPlan.strategies)) setStrategies(savedPlan.strategies);
+    if (Array.isArray(savedPlan.mapObjectives)) setMapObjectives(savedPlan.mapObjectives);
+    if (Array.isArray(savedPlan.fishboneNodes)) setFishboneNodes(savedPlan.fishboneNodes);
+    if (Array.isArray(savedPlan.measures)) setMeasures(savedPlan.measures);
+    if (savedPlan.deptWeights) setDeptWeights(savedPlan.deptWeights);
+  }, [savedPlan]);
   const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7">("b1");
   const [b1ViewMode, setB1ViewMode] = useState<"overview" | "detail">("detail");
   const [ksfList, setKsfList] = useState<KsfItem[]>(DEFAULT_KSF);
@@ -613,12 +666,29 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               <Button
                 size="sm"
                 className="h-8 text-xs"
-                onClick={() => {
-                  setSavedNotice(`Đã lưu đánh giá năm ${strategyYear}`);
-                  setTimeout(() => setSavedNotice(null), 3000);
-                }}
+                onClick={() =>
+                  savePlanMutation.mutate({
+                    scaleCurrent,
+                    scaleFuture,
+                    marketCurrent,
+                    marketFuture,
+                    segmentsText,
+                    coreProductsText,
+                    strengths,
+                    advantages,
+                    competitorStrengths,
+                    competitors,
+                    ksfList,
+                    swot,
+                    strategies,
+                    mapObjectives,
+                    fishboneNodes,
+                    measures,
+                    deptWeights,
+                  })
+                }
               >
-                Lưu Đánh giá
+                {savePlanMutation.isPending ? "Đang lưu..." : "Lưu Đánh giá"}
               </Button>
             </div>
           </div>
