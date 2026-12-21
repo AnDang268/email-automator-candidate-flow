@@ -306,6 +306,19 @@ export function BscStrategyModule() {
     setStrategies((prev) => [...prev, ...suggested]);
   };
 
+  const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
+
+  const handleCopyAiPrompt = (st: StrategyCombo) => {
+    const promptText = `Đóng vai Chuyên gia BSC/KPI & CEO. Dựa trên ngữ cảnh năm ${strategyYear}:
+- Điểm mạnh: ${strengths.slice(0, 3).join("; ")}
+- Lợi thế cạnh tranh: ${advantages.slice(0, 3).join("; ")}
+- Chiến lược (${st.type}): ${st.title} — ${st.description}
+Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng (SMART) thuộc 6 nhóm (Doanh thu & lợi nhuận, Khách hàng, Chuyên gia, Tỷ lệ KHPM, Chi nhánh, Member). Trả về dạng danh sách ngắn gọn, mỗi dòng 1 chỉ tiêu.`;
+    navigator.clipboard?.writeText(promptText);
+    setCopiedPromptId(st.id);
+    setTimeout(() => setCopiedPromptId(null), 2500);
+  };
+
   const handleAutoSuggestOutcomes = (strategyId: string) => {
     setStrategies((prev) =>
       prev.map((st) => {
@@ -713,6 +726,14 @@ export function BscStrategyModule() {
                     onClick={() => handleAutoSuggestOutcomes(st.id)}
                   >
                     <Sparkles className="h-3 w-3 mr-1" /> Gợi ý kết quả
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-[11px]"
+                    onClick={() => handleCopyAiPrompt(st)}
+                  >
+                    {copiedPromptId === st.id ? "✓ Đã copy Prompt AI" : "Copy Prompt AI"}
                   </Button>
                 </div>
               </CardContent>
