@@ -2192,6 +2192,114 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         </div>
       </div>
 
+      {/* BSC Overview: Radar Chart 4 trục + Phân tích cân bằng 4 góc nhìn */}
+      <div className="card-executive p-5 bg-surface border border-border rounded-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/60">
+          <div>
+            <p className="eyebrow">BSC Overview</p>
+            <h3 className="mt-0.5 font-display text-base font-semibold text-primary font-heading">
+              Cân bằng 4 Góc nhìn BSC
+            </h3>
+          </div>
+          <Badge variant="outline" className="w-fit text-xs font-medium">
+            {getPeriodDisplayName(selectedPeriod)}
+          </Badge>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-4 items-center">
+          {/* Left: Radar Chart 4 trục */}
+          <div className="lg:col-span-7 h-[250px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <RadarChart cx="50%" cy="50%" outerRadius="78%" data={radarChartData}>
+                <PolarGrid stroke="#cbd5e1" />
+                <PolarAngleAxis
+                  dataKey="subject"
+                  tick={{ fill: "var(--foreground)", fontSize: 12, fontWeight: 600 }}
+                />
+                <PolarRadiusAxis
+                  angle={90}
+                  domain={[0, 100]}
+                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                />
+                <Radar
+                  name="Hiệu suất (%)"
+                  dataKey="A"
+                  stroke="#0284c7"
+                  fill="#0ea5e9"
+                  fillOpacity={0.3}
+                  strokeWidth={2.5}
+                />
+                <Tooltip
+                  formatter={(value: number) => [`${value}%`, "Hoàn thành"]}
+                  contentStyle={{
+                    borderRadius: "8px",
+                    border: "1px solid var(--border)",
+                    backgroundColor: "var(--surface)",
+                    fontSize: "12px",
+                  }}
+                />
+              </RadarChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Right: Phân tích cân bằng 4 góc nhìn */}
+          <div className="lg:col-span-5 flex flex-col gap-2.5">
+            {(() => {
+              const sorted = [...perspectives].sort(
+                (a, b) => b.progressRate - a.progressRate,
+              );
+              const strongest = sorted[0];
+              const weakest = sorted[sorted.length - 1];
+              const spread =
+                strongest && weakest
+                  ? Math.max(0, strongest.progressRate - weakest.progressRate)
+                  : 0;
+
+              return (
+                <>
+                  <div className="p-3 rounded-xl border border-emerald-200/80 bg-emerald-50/40">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+                      Góc nhìn dẫn đầu
+                    </div>
+                    <div className="mt-1 flex items-baseline justify-between">
+                      <span className="text-sm font-bold text-foreground">
+                        {strongest?.name ?? "—"}
+                      </span>
+                      <span className="text-base font-extrabold text-emerald-600 tabular-nums">
+                        {strongest ? `${strongest.progressRate.toFixed(0)}%` : "—"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl border border-amber-200/80 bg-amber-50/40">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+                      Góc nhìn cần ưu tiên cải thiện
+                    </div>
+                    <div className="mt-1 flex items-baseline justify-between">
+                      <span className="text-sm font-bold text-foreground">
+                        {weakest?.name ?? "—"}
+                      </span>
+                      <span className="text-base font-extrabold text-amber-600 tabular-nums">
+                        {weakest ? `${weakest.progressRate.toFixed(0)}%` : "—"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl border border-border bg-muted/20 flex items-center justify-between">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Độ lệch cân bằng (Max − Min)
+                    </span>
+                    <span className="text-sm font-bold text-foreground tabular-nums">
+                      {spread.toFixed(1)}%
+                    </span>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        </div>
+      </div>
+
       {/* SECTION 1: TỔNG QUAN KẾT QUẢ */}
       <div
         className={`grid gap-5 sm:grid-cols-2 ${selectedDept === "CTY" ? "xl:grid-cols-3" : "xl:grid-cols-4"} font-heading`}
@@ -2386,113 +2494,6 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       </div>
 
       {/* SECTION 2: BIỂU ĐỒ TRỰC QUAN */}
-      {/* BSC Overview: Radar Chart 4 trục + 4 Đồng hồ góc nhìn (Gauge Charts) */}
-      <div className="card-executive p-6 bg-surface border border-border rounded-xl mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-border/60">
-          <div>
-            <p className="eyebrow">BSC Overview</p>
-            <h3 className="mt-0.5 font-display text-lg font-semibold text-primary font-heading">
-              Cân bằng 4 Góc nhìn BSC (Radar &amp; Gauge)
-            </h3>
-          </div>
-          <Badge variant="outline" className="w-fit text-xs font-medium">
-            {getPeriodDisplayName(selectedPeriod)}
-          </Badge>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5 items-center">
-          {/* Left: Radar Chart 4 trục */}
-          <div className="lg:col-span-7 h-[280px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart cx="50%" cy="50%" outerRadius="78%" data={radarChartData}>
-                <PolarGrid stroke="#cbd5e1" />
-                <PolarAngleAxis
-                  dataKey="subject"
-                  tick={{ fill: "var(--foreground)", fontSize: 12, fontWeight: 600 }}
-                />
-                <PolarRadiusAxis
-                  angle={90}
-                  domain={[0, 100]}
-                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-                />
-                <Radar
-                  name="Hiệu suất (%)"
-                  dataKey="A"
-                  stroke="#0284c7"
-                  fill="#0ea5e9"
-                  fillOpacity={0.3}
-                  strokeWidth={2.5}
-                />
-                <Tooltip
-                  formatter={(value: number) => [`${value}%`, "Hoàn thành"]}
-                  contentStyle={{
-                    borderRadius: "8px",
-                    border: "1px solid var(--border)",
-                    backgroundColor: "var(--surface)",
-                    fontSize: "12px",
-                  }}
-                />
-              </RadarChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Right: Phân tích cân bằng 4 góc nhìn (không trùng lặp 4 card trên) */}
-          <div className="lg:col-span-5 flex flex-col gap-3">
-            {(() => {
-              const sorted = [...perspectives].sort(
-                (a, b) => b.progressRate - a.progressRate,
-              );
-              const strongest = sorted[0];
-              const weakest = sorted[sorted.length - 1];
-              const spread =
-                strongest && weakest
-                  ? Math.max(0, strongest.progressRate - weakest.progressRate)
-                  : 0;
-
-              return (
-                <>
-                  <div className="p-3.5 rounded-xl border border-emerald-200/80 bg-emerald-50/40">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
-                      Góc nhìn dẫn đầu
-                    </div>
-                    <div className="mt-1 flex items-baseline justify-between">
-                      <span className="text-sm font-bold text-foreground">
-                        {strongest?.name ?? "—"}
-                      </span>
-                      <span className="text-base font-extrabold text-emerald-600 tabular-nums">
-                        {strongest ? `${strongest.progressRate.toFixed(0)}%` : "—"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl border border-amber-200/80 bg-amber-50/40">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
-                      Góc nhìn cần ưu tiên cải thiện
-                    </div>
-                    <div className="mt-1 flex items-baseline justify-between">
-                      <span className="text-sm font-bold text-foreground">
-                        {weakest?.name ?? "—"}
-                      </span>
-                      <span className="text-base font-extrabold text-amber-600 tabular-nums">
-                        {weakest ? `${weakest.progressRate.toFixed(0)}%` : "—"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl border border-border bg-muted/20 flex items-center justify-between">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Độ lệch cân bằng (Max − Min)
-                    </span>
-                    <span className="text-sm font-bold text-foreground tabular-nums">
-                      {spread.toFixed(1)}%
-                    </span>
-                  </div>
-                </>
-              );
-            })()}
-          </div>
-        </div>
-      </div>
       <div className="grid gap-6 xl:grid-cols-5">
         {/* Radial Bsc Total Circle Chart (Col-span 2) */}
         <div className="xl:col-span-2">
