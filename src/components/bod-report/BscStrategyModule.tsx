@@ -241,6 +241,7 @@ export function BscStrategyModule() {
   );
   const [newStrength, setNewStrength] = useState("");
   const [newAdvantage, setNewAdvantage] = useState("");
+  const [newKsfName, setNewKsfName] = useState("");
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [strategies, setStrategies] =
     useState<StrategyCombo[]>(DEFAULT_STRATEGIES);
@@ -522,10 +523,46 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
                 <Lightbulb className="h-4 w-4 text-amber-500" />
-                7 Yếu tố thành công ngành (KSF) &amp; Chấm điểm VRIO
+                Yếu tố thành công ngành (KSF) &amp; Chấm điểm VRIO ({ksfList.length})
               </CardTitle>
+              <div className="mt-2 p-2.5 rounded-lg bg-amber-50/50 border border-amber-200/70 text-[11px] text-amber-950 space-y-1">
+                <div>
+                  <strong>KSF (Key Success Factors) là gì?</strong> Là những yếu tố then chốt mà mọi doanh nghiệp trong ngành bắt buộc phải làm tốt để cạnh tranh và tồn tại (ví dụ: <em>giao nhanh, giá cạnh tranh, độ phủ đại lý</em>).
+                </div>
+                <div className="text-muted-foreground">
+                  • <strong>Điểm (1–10):</strong> Tự đánh giá mức độ đáp ứng hiện tại của công ty. &nbsp;|&nbsp;
+                  • <strong>VRIO:</strong> <strong>V</strong> (Giá trị) · <strong>R</strong> (Hiếm) · <strong>I</strong> (Khó bắt chước) · <strong>O</strong> (Tổ chức khai thác được).
+                </div>
+              </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-3">
+              <div className="flex gap-2">
+                <Input
+                  value={newKsfName}
+                  onChange={(e) => setNewKsfName(e.target.value)}
+                  placeholder="Thêm yếu tố thành công ngành (KSF) mới..."
+                  className="h-8 text-xs max-w-md"
+                />
+                <Button
+                  size="sm"
+                  className="h-8 text-xs shrink-0"
+                  onClick={() => {
+                    if (!newKsfName.trim()) return;
+                    setKsfList((prev) => [
+                      ...prev,
+                      {
+                        id: `ksf-${Date.now()}`,
+                        name: newKsfName.trim(),
+                        score: 7,
+                        vrio: { v: true, r: false, i: false, o: true },
+                      },
+                    ]);
+                    setNewKsfName("");
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5 mr-1" /> Thêm KSF
+                </Button>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
