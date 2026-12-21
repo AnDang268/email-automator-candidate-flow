@@ -232,6 +232,7 @@ const DEFAULT_B6_MEASURES: KpiMeasureRow[] = [
 ];
 
 export function BscStrategyModule() {
+  const [strategyYear, setStrategyYear] = useState<string>("2027");
   const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b5" | "b6" | "b7">("b1");
   const [ksfList, setKsfList] = useState<KsfItem[]>(DEFAULT_KSF);
   const [strategies, setStrategies] =
@@ -341,9 +342,24 @@ export function BscStrategyModule() {
             BA_Dev_Spec §9 &amp; §11).
           </p>
         </div>
-        <Badge variant="outline" className="w-fit text-xs">
-          Giai đoạn 1 · 2026–2029
-        </Badge>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-muted-foreground">
+            Năm thiết kế:
+          </span>
+          <select
+            value={strategyYear}
+            onChange={(e) => setStrategyYear(e.target.value)}
+            className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs font-bold"
+          >
+            <option value="2026">2026 (Chỉ xem)</option>
+            <option value="2027">2027</option>
+            <option value="2028">2028</option>
+            <option value="2029">2029</option>
+          </select>
+          <Badge variant="outline" className="w-fit text-xs">
+            Giai đoạn 1 · {strategyYear}
+          </Badge>
+        </div>
       </div>
 
       <Tabs
