@@ -407,6 +407,45 @@ export function BscStrategyModule() {
   >({});
   const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
 
+  const handleYearChange = (newYear: string) => {
+    setStrategyYear(newYear);
+    const rev =
+      newYear === "2026"
+        ? "137 tỷ"
+        : newYear === "2028"
+          ? "160 tỷ"
+          : newYear === "2029"
+            ? "190 tỷ"
+            : "135 tỷ";
+    const profit = newYear === "2028" || newYear === "2029" ? "15%" : "12%";
+    const targetRevNum =
+      newYear === "2026" ? 137 : newYear === "2028" ? 160 : newYear === "2029" ? 190 : 135;
+
+    setStrategies((prev) =>
+      prev.map((st) =>
+        st.type === "SO"
+          ? {
+              ...st,
+              expectedOutcomes: [
+                `Doanh thu thuần ${newYear} đạt ${rev}`,
+                `Lợi nhuận ${newYear} đạt ${profit}`,
+                "Mở rộng thêm 10 KH công nghiệp mới",
+              ],
+            }
+          : st,
+      ),
+    );
+    setMeasures((prev) =>
+      prev.map((m) =>
+        m.id === "m-1"
+          ? { ...m, kpi: `Doanh thu thuần ${newYear}`, target: targetRevNum }
+          : m,
+      ),
+    );
+    setMapObjectives([]);
+    setFishboneNodes([]);
+  };
+
   const handleCopyAiPrompt = (st: StrategyCombo) => {
     const promptText = `Đóng vai Chuyên gia BSC/KPI & CEO. Dựa trên ngữ cảnh năm ${strategyYear}:
 - Điểm mạnh: ${strengths.slice(0, 3).join("; ")}
@@ -479,7 +518,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
           </span>
           <select
             value={strategyYear}
-            onChange={(e) => setStrategyYear(e.target.value)}
+            onChange={(e) => handleYearChange(e.target.value)}
             className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs font-bold"
           >
             <option value="2026">2026 (Chỉ xem)</option>
