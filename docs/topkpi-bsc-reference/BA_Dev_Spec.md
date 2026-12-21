@@ -149,7 +149,7 @@ Quan sát từ các khung hình thực tế (`raw_0001` → `raw_0034` và `IMG-
 - **Bước 8 (`/du-an/`)**: `Báo cáo nhanh`, tab vai trò (`Việc phụ trách`, `Việc đã giao`, `Việc hỗ trợ`), 6 card thống kê (`Tổng dự án`, `Tổng ngân sách` VNĐ, `Đã hoàn thành`, `Chưa bắt đầu`, `Đang triển khai`, `Trễ tiến độ`) và panel `Dự án - Tiến độ` (`Tạo dự án`).
 
 #### C. Báo Cáo
-- **Báo Cáo KPIs (`/bao-cao-kpis/`)**: Nút `Thống kê báo cáo KPIs`, `Báo cáo nhanh`, `Báo cáo từ API`; 2 tab (`KPIs Phụ Trách`, `KPIs Cung Cấp Dữ Liệu`); 6 bộ đếm trạng thái và bảng 15 cột nhập `Thực tế`, `Thực tế Chờ duyệt`, `Min / Ngưỡng / Chỉ tiêu / Max`.
+- **Báo Cáo KPIs (`/bao-cao-kpis/`)**: Nút `Thống kê báo cáo KPIs`, `Báo cáo nhanh`, `Báo cáo từ API`, `Bộ lọc` (drawer: `Thời gian` date range, 4 checkbox `Tháng / Quý / 6 Tháng / Năm`, `Tình trạng`: `Tất cả / Chưa báo cáo / Đã báo cáo / Báo cáo chờ duyệt`), `Reload`, `Download`; 2 tab (`KPIs Phụ Trách`, `KPIs Cung Cấp Dữ Liệu`); 6 bộ đếm trạng thái (`Tổng KPI`, `Đã ngắt hiệu suất`, `Chưa báo cáo`, `Đã báo cáo`, `Chờ duyệt`, `Báo cáo hôm nay`) và bảng 15 cột (`Tên KPIs`, `Định nghĩa`, `Đã báo cáo`, `Báo cáo`, `Đơn vị`, `Thực tế`, `Thực tế Chờ duyệt`, `Min`, `Ngưỡng Chấp nhận`, `Chỉ tiêu Trong kỳ`, `Max`, `Bộ phận Cung cấp dữ liệu / Phụ trách`, `Tần suất`, `Hình thức`, `Ghi chú`).
 - **Xét duyệt báo cáo (`/xet-duyet-bao-cao/`)**: Lọc `Phòng ban`, `Nhân viên`, `Tìm mục tiêu / KPI`, kỳ báo cáo, `Người xét duyệt`; tab trạng thái (`Chờ duyệt`, `Chờ tôi duyệt`, `Đã duyệt`, `Không duyệt`, `Tất cả`); toggle `Nhóm / Không nhóm`, `Mở rộng / Thu gọn`.
 - **Thống kê báo cáo KPI (`/thong-ke-bao-cao-kpis/`) & Tổng hợp (`/tong-hop-ca-nhan/`)**: Switch `Bộ phận / Nhân viên`, tìm kiếm, checkbox `Chọn tất cả`, cây đơn vị và nút `Xem báo cáo`.
 - **KPI không đạt (`/thong-ke-kpi-khong-dat/`)**: 8 card thống kê cảnh báo, bộ lọc `Phạm vi` & `Nguyên nhân`, bảng 6 cột (`KPI`, `Phụ trách`, `Phạm vi`, `Kỳ liên tiếp`, `Nguyên Nhân`, `Thao tác`).
@@ -358,3 +358,21 @@ Quan sát từ các khung hình thực tế (`raw_0001` → `raw_0034` và `IMG-
 - **Seed Data Kế hoạch BSC 2027**: `supabase/migrations/20261221000002_bsc_2027_seed.sql`:
   - Khởi tạo giai đoạn `GD1-2027` cho `Công ty TNHH Kiên Thành Tín` (Mục tiêu 2027: Doanh thu `135 tỷ VNĐ`, Lợi nhuận `12%`).
   - Nạp đầy đủ dữ liệu thực tế Bước 1–3 (`6 S`, `8 W`, `7 O`, `3 T`, `3` chiến lược `SO-1`, `SO-2`, `WO-1`), kèm 8 mục tiêu Bản đồ chiến lược (`100%`), 8 KPI mẫu (`100%`) và 2 Action Plan 2027.
+
+---
+
+## 13. Phân tích Chuyên gia BSC/KPI & CEO — Chuỗi kế thừa B3 → B4 → B5 & Checklist Cải tiến `[OBS]`
+
+### 13.1. Góc nhìn CEO & Chuyên gia BSC
+- **Tính liên kết dọc (Line of Sight)**: Mọi KPI ở cấp phòng ban/cá nhân (B5–B8) bắt buộc phải truy vết ngược được về **Kết quả chiến lược (B3)** và **Mục tiêu Bản đồ chiến lược (B4)**. Nếu thiếu chuỗi kế thừa `B3 → B4 → B5`, phòng ban dễ đặt KPI vận hành rời rạc, không tạo ra tăng trưởng doanh thu/lợi nhuận cho công ty.
+- **Chuỗi chuyển hóa**:
+  - `B3 (Kết quả chiến lược)` → Định lượng đầu ra theo từng chiến lược `SO/WO/ST/WT`.
+  - `B4 (Bản đồ chiến lược)` → 8–12 Mục tiêu trên 4 góc nhìn BSC, có quan hệ nhân-quả (`BR-06`).
+  - `B5 (Mô hình Xương cá)` → Bẻ nhỏ từng Mục tiêu thành **`CSF` (5–8 yếu tố thành công cốt lõi) + `KPIs`** và phân bổ về từng **Phòng ban** (nếu CSF có `> 1` phòng ban phụ trách thì mỗi phòng ban phải có ít nhất 1 KPI).
+
+### 13.2. Rà soát Gap & Checklist Cải tiến Dự án Hiện tại
+1. **[x]** B1–B3 (`BscStrategyModule.tsx`): Đánh giá + VRIO, SWOT + gợi ý TOWS tự động, Kết quả chiến lược.
+2. **[ ]** B5 (`Mô hình Xương cá`): Thêm tab/chế độ kế thừa tự động `B3 → B4 → B5` (sinh gợi ý CSF & phân bổ KPI phòng ban).
+3. **[ ]** B6 (`Đo lường & Chỉ tiêu`): Gắn UI bảng 15 cột (`Min`, `Ngưỡng chấp nhận`, `Chỉ tiêu`, `Max`, `KPI Thuận/Ngược`) kết nối `evaluateKpiThresholds`.
+4. **[ ]** B7 (`Phân bổ Tỉ trọng`): Gắn UI ma trận tỷ trọng kết nối `validateDepartmentWeights` (tổng 100%, phương diện chính ≥ 50%/70%).
+5. **[ ]** Báo cáo (`KPI không đạt`): Thêm cảnh báo KPI không đạt **3 kỳ liên tiếp** kèm `Phạm vi` & `Nguyên nhân`.

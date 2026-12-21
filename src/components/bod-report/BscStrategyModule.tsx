@@ -146,14 +146,48 @@ const DEFAULT_STRATEGIES: StrategyCombo[] = [
   },
 ];
 
+export interface FishboneNode {
+  id: string;
+  perspective: "Tài chính" | "Khách hàng" | "Quy trình nội bộ" | "Học hỏi & Phát triển";
+  csf: string;
+  department: string;
+  kpi: string;
+  sourceStrategy: string;
+}
+
 export function BscStrategyModule() {
-  const [subStep, setSubStep] = useState<"b1" | "b2" | "b3">("b1");
+  const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b5">("b1");
   const [ksfList, setKsfList] = useState<KsfItem[]>(DEFAULT_KSF);
   const [strategies, setStrategies] =
     useState<StrategyCombo[]>(DEFAULT_STRATEGIES);
+  const [fishboneNodes, setFishboneNodes] = useState<FishboneNode[]>([]);
   const [newStrategyTitle, setNewStrategyTitle] = useState("");
   const [newStrategyType, setNewStrategyType] =
     useState<StrategyCombo["type"]>("SO");
+
+  const handleGenerateFishbone2027 = () => {
+    const generated: FishboneNode[] = strategies.flatMap((st, idx) => {
+      const perspective: FishboneNode["perspective"] =
+        st.type === "SO"
+          ? "Tài chính"
+          : st.type === "ST"
+            ? "Khách hàng"
+            : st.type === "WO"
+              ? "Quy trình nội bộ"
+              : "Học hỏi & Phát triển";
+      const dept =
+        st.type === "SO" || st.type === "ST" ? "Kinh doanh" : "IT & Vận hành";
+      return st.expectedOutcomes.map((out, oIdx) => ({
+        id: `fb-2027-${idx}-${oIdx}`,
+        perspective,
+        csf: `CSF-${idx + 1}: ${st.title.split(":")[1]?.trim() || st.title}`,
+        department: dept,
+        kpi: out,
+        sourceStrategy: st.type,
+      }));
+    });
+    setFishboneNodes(generated);
+  };
 
   const handleAutoSuggestTows = () => {
     const suggested: StrategyCombo[] = [
@@ -231,12 +265,13 @@ export function BscStrategyModule() {
 
       <Tabs
         value={subStep}
-        onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3")}
+        onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3" | "b5")}
       >
-        <TabsList className="grid w-full grid-cols-3 max-w-xl">
+        <TabsList className="grid w-full grid-cols-4 max-w-2xl">
           <TabsTrigger value="b1">Bước 1: Đánh giá &amp; VRIO</TabsTrigger>
           <TabsTrigger value="b2">Bước 2: SWOT &amp; TOWS</TabsTrigger>
           <TabsTrigger value="b3">Bước 3: Kết quả chiến lược</TabsTrigger>
+          <TabsTrigger value="b5">Bước 5: Xương cá 2027</TabsTrigger>
         </TabsList>
 
         <TabsContent value="b1" className="space-y-4 mt-4">
@@ -472,6 +507,59 @@ export function BscStrategyModule() {
               </CardContent>
             </Card>
           ))}
+        </TabsContent>
+
+        <TabsContent value="b5" className="space-y-4 mt-4">
+          <Card>
+            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+              <CardTitle className="text-sm">
+                Mô hình Xương cá 2027 (Kế thừa tự động từ Bước 1–3)
+              </CardTitle>
+              <Button size="sm" className="h-8 text-xs" onClick={handleGenerateFishbone2027}>
+                <Sparkles className="h-3.5 w-3.5 mr-1" /> Sinh Xương cá &amp; KPI 2027
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {fishboneNodes.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Nhấn &ldquo;Sinh Xương cá &amp; KPI 2027&rdquo; để tự động bẻ nhỏ Kết quả chiến lược (Bước 3) thành CSF &amp; KPI theo từng Phòng ban.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b text-muted-foreground">
+                        <th className="text-left py-2 pr-3">Góc nhìn BSC</th>
+                        <th className="text-left py-2 pr-3">CSF (Yếu tố cốt lõi)</th>
+                        <th className="text-left py-2 pr-3">Phòng ban</th>
+                        <th className="text-left py-2 pr-3">KPI 2027 đề xuất</th>
+                        <th className="text-center py-2">Nguồn</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {fishboneNodes.map((n) => (
+                        <tr key={n.id} className="border-b last:border-0">
+                          <td className="py-2 pr-3 font-semibold">{n.perspective}</td>
+                          <td className="py-2 pr-3">{n.csf}</td>
+                          <td className="py-2 pr-3">
+                            <Badge variant="outline" className="text-[10px]">
+                              {n.department}
+                            </Badge>
+                          </td>
+                          <td className="py-2 pr-3 font-medium">{n.kpi}</td>
+                          <td className="py-2 text-center">
+                            <Badge variant="secondary" className="text-[10px]">
+                              {n.sourceStrategy}
+                            </Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>
