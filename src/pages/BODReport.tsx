@@ -102,6 +102,7 @@ import {
   getHeroBgStyle,
 } from "@/components/bod-report/ThemeSettings";
 import { BscStrategyModule } from "@/components/bod-report/BscStrategyModule";
+import { BscWorkflowDiagram } from "@/components/bod-report/BscWorkflowDiagram";
 import { Palette } from "lucide-react";
 
 export default function BODReport() {
@@ -1789,6 +1790,13 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                     : "Formula Lookup"}
                 </TabsTrigger>
                 <TabsTrigger
+                  value="workflow"
+                  className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
+                >
+                  <TrendingUp className="h-3.5 w-3.5" />
+                  {i18n.language === "vi" ? "Quy trình BSC" : "BSC Workflow"}
+                </TabsTrigger>
+                <TabsTrigger
                   value="strategy"
                   className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
                 >
@@ -2315,6 +2323,13 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                   </CardContent>
                 </Card>
               </div>
+            </TabsContent>
+
+            <TabsContent
+              value="workflow"
+              className="mt-0 animate-in fade-in duration-300"
+            >
+              <BscWorkflowDiagram onNavigateTab={setActiveTab} />
             </TabsContent>
 
             <TabsContent
