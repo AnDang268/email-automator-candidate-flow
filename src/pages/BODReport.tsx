@@ -1801,7 +1801,7 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
                   className="inline-flex items-center gap-1.5 px-4.5 py-2 text-sm font-bold rounded-lg transition-all data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-accent data-[state=active]:shadow-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-heading border-none shadow-none"
                 >
                   <Target className="h-3.5 w-3.5" />
-                  {i18n.language === "vi" ? "Chiến lược (B1–B3)" : "Strategy (B1–B3)"}
+                  {i18n.language === "vi" ? "Thiết lập BSC (B1–B7)" : "BSC Setup (B1–B7)"}
                 </TabsTrigger>
                 <TabsTrigger
                   value="theme"

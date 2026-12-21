@@ -288,6 +288,13 @@ export function BscStrategyModule() {
   const [strategyYear, setStrategyYear] = useState<string>("2027");
   const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7">("b1");
   const [ksfList, setKsfList] = useState<KsfItem[]>(DEFAULT_KSF);
+  const [swot, setSwot] = useState(DEFAULT_SWOT);
+  const [newSwotByQuad, setNewSwotByQuad] = useState<Record<"S" | "W" | "O" | "T", string>>({
+    S: "",
+    W: "",
+    O: "",
+    T: "",
+  });
   const [strengths, setStrengths] = useState<string[]>(DEFAULT_STRENGTHS);
   const [advantages, setAdvantages] = useState<string[]>(
     DEFAULT_COMPETITIVE_ADVANTAGES,
@@ -458,7 +465,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
         <div>
           <h2 className="text-base font-bold text-primary flex items-center gap-2">
             <Compass className="h-5 w-5 text-accent" />
-            Thiết lập Chiến lược BSC (Bước 1 → Bước 3)
+            Thiết lập BSC &amp; KPI theo năm (Bước 1 → Bước 7)
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Dữ liệu mẫu chuẩn hóa theo Công ty TNHH Kiên Thành Tín (TopKPI /
@@ -757,11 +764,59 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
             ).map((quad) => (
               <Card key={quad.key} className={quad.cls}>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm">{quad.title}</CardTitle>
+                  <CardTitle className="text-sm">
+                    {quad.title} ({swot[quad.key].length})
+                  </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-1.5 text-xs">
-                  {DEFAULT_SWOT[quad.key].map((line, i) => (
-                    <div key={i}>• {line}</div>
+                <CardContent className="space-y-2 text-xs">
+                  <div className="flex gap-1.5">
+                    <Input
+                      value={newSwotByQuad[quad.key]}
+                      onChange={(e) =>
+                        setNewSwotByQuad((prev) => ({
+                          ...prev,
+                          [quad.key]: e.target.value,
+                        }))
+                      }
+                      placeholder={`Thêm ${quad.title}...`}
+                      className="h-7 text-[11px] bg-background"
+                    />
+                    <Button
+                      size="sm"
+                      className="h-7 text-[11px] shrink-0"
+                      onClick={() => {
+                        const val = newSwotByQuad[quad.key].trim();
+                        if (!val) return;
+                        setSwot((prev) => ({
+                          ...prev,
+                          [quad.key]: [...prev[quad.key], val],
+                        }));
+                        setNewSwotByQuad((prev) => ({ ...prev, [quad.key]: "" }));
+                      }}
+                    >
+                      <Plus className="h-3 w-3 mr-1" /> Thêm
+                    </Button>
+                  </div>
+                  {swot[quad.key].map((line, i) => (
+                    <div
+                      key={i}
+                      className="flex items-start justify-between gap-2 p-1.5 rounded bg-background/60 border border-border/50"
+                    >
+                      <span>• {line}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSwot((prev) => ({
+                            ...prev,
+                            [quad.key]: prev[quad.key].filter((_, idx) => idx !== i),
+                          }))
+                        }
+                        className="text-muted-foreground hover:text-destructive shrink-0"
+                        title="Xóa"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
                   ))}
                 </CardContent>
               </Card>
@@ -1304,8 +1359,8 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
         </TabsContent>
       </Tabs>
       {is7sOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-background border border-border rounded-xl max-w-2xl w-full max-h-[80vh] flex flex-col shadow-xl">
+        <div className="fixed inset-0 z-[120] bg-black/50 flex items-center justify-center p-4 sm:pl-20">
+          <div className="bg-background border border-border rounded-xl max-w-2xl w-full max-h-[80vh] flex flex-col shadow-2xl">
             <div className="p-4 border-b flex items-center justify-between">
               <h3 className="text-sm font-bold flex items-center gap-2">
                 <Lightbulb className="h-4 w-4 text-amber-500" />
