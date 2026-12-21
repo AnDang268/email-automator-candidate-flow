@@ -13,6 +13,7 @@ import {
   Target,
   Trash2,
 } from "lucide-react";
+import { evaluateKpiThresholds } from "./bscHarnessVerify";
 
 export interface KsfItem {
   id: string;
@@ -155,12 +156,85 @@ export interface FishboneNode {
   sourceStrategy: string;
 }
 
+export interface KpiMeasureRow {
+  id: string;
+  perspective: string;
+  objective: string;
+  kpi: string;
+  unit: string;
+  direction: "positive" | "negative";
+  min: number;
+  acceptable: number;
+  target: number;
+  max: number;
+  actual: number;
+  providerDept: string;
+  frequency: string;
+  calcMethod: string;
+  notes: string;
+}
+
+const DEFAULT_B6_MEASURES: KpiMeasureRow[] = [
+  {
+    id: "m-1",
+    perspective: "Tài chính",
+    objective: "Tăng doanh thu thuần",
+    kpi: "Doanh thu thuần 2027",
+    unit: "Tỷ đồng",
+    direction: "positive",
+    min: 100,
+    acceptable: 120,
+    target: 150,
+    max: 180,
+    actual: 125,
+    providerDept: "Kế toán",
+    frequency: "Quý",
+    calcMethod: "Lũy kế",
+    notes: "Kế thừa từ SO1",
+  },
+  {
+    id: "m-2",
+    perspective: "Khách hàng",
+    objective: "Mở rộng kênh công nghiệp",
+    kpi: "Số KH nhà máy mới",
+    unit: "KH",
+    direction: "positive",
+    min: 4,
+    acceptable: 6,
+    target: 10,
+    max: 15,
+    actual: 7,
+    providerDept: "Kinh doanh",
+    frequency: "Quý",
+    calcMethod: "Lũy kế",
+    notes: "Kế thừa từ SO1/ST1",
+  },
+  {
+    id: "m-3",
+    perspective: "Quy trình nội bộ",
+    objective: "Tự động hóa quy trình",
+    kpi: "Tỷ lệ sai lệch tồn kho LotNo",
+    unit: "%",
+    direction: "negative",
+    min: 10,
+    acceptable: 5,
+    target: 2,
+    max: 0.5,
+    actual: 3,
+    providerDept: "Kho & IT",
+    frequency: "Tháng",
+    calcMethod: "Trung bình",
+    notes: "KPI Ngược (càng thấp càng tốt)",
+  },
+];
+
 export function BscStrategyModule() {
-  const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b5">("b1");
+  const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b5" | "b6">("b1");
   const [ksfList, setKsfList] = useState<KsfItem[]>(DEFAULT_KSF);
   const [strategies, setStrategies] =
     useState<StrategyCombo[]>(DEFAULT_STRATEGIES);
   const [fishboneNodes, setFishboneNodes] = useState<FishboneNode[]>([]);
+  const [measures, setMeasures] = useState<KpiMeasureRow[]>(DEFAULT_B6_MEASURES);
   const [newStrategyTitle, setNewStrategyTitle] = useState("");
   const [newStrategyType, setNewStrategyType] =
     useState<StrategyCombo["type"]>("SO");
@@ -265,13 +339,14 @@ export function BscStrategyModule() {
 
       <Tabs
         value={subStep}
-        onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3" | "b5")}
+        onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3" | "b5" | "b6")}
       >
-        <TabsList className="grid w-full grid-cols-4 max-w-2xl">
-          <TabsTrigger value="b1">Bước 1: Đánh giá &amp; VRIO</TabsTrigger>
-          <TabsTrigger value="b2">Bước 2: SWOT &amp; TOWS</TabsTrigger>
-          <TabsTrigger value="b3">Bước 3: Kết quả chiến lược</TabsTrigger>
-          <TabsTrigger value="b5">Bước 5: Xương cá 2027</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-5 max-w-3xl">
+          <TabsTrigger value="b1">B1: Đánh giá</TabsTrigger>
+          <TabsTrigger value="b2">B2: SWOT &amp; TOWS</TabsTrigger>
+          <TabsTrigger value="b3">B3: Kết quả</TabsTrigger>
+          <TabsTrigger value="b5">B5: Xương cá 2027</TabsTrigger>
+          <TabsTrigger value="b6">B6: Đo lường (15 cột)</TabsTrigger>
         </TabsList>
 
         <TabsContent value="b1" className="space-y-4 mt-4">
@@ -377,6 +452,8 @@ export function BscStrategyModule() {
           </Card>
         </TabsContent>
 
+        
+
         <TabsContent value="b2" className="space-y-4 mt-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {(
@@ -476,6 +553,8 @@ export function BscStrategyModule() {
           </Card>
         </TabsContent>
 
+        
+
         <TabsContent value="b3" className="space-y-3 mt-4">
           {strategies.map((st) => (
             <Card key={st.id}>
@@ -508,6 +587,8 @@ export function BscStrategyModule() {
             </Card>
           ))}
         </TabsContent>
+
+        
 
         <TabsContent value="b5" className="space-y-4 mt-4">
           <Card>
@@ -558,6 +639,92 @@ export function BscStrategyModule() {
                   </table>
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="b6" className="space-y-4 mt-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">
+                B6: Đo lường &amp; Chỉ tiêu 2027 (4 ngưỡng Min / Ngưỡng / Target / Max)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full text-[11px] whitespace-nowrap">
+                  <thead>
+                    <tr className="border-b text-muted-foreground">
+                      <th className="text-left py-2 pr-2">Phương diện</th>
+                      <th className="text-left py-2 pr-2">Mục tiêu</th>
+                      <th className="text-left py-2 pr-2">KPI</th>
+                      <th className="text-center py-2 px-1.5">Đơn vị</th>
+                      <th className="text-center py-2 px-1.5">Loại</th>
+                      <th className="text-right py-2 px-1.5">Min</th>
+                      <th className="text-right py-2 px-1.5">Ngưỡng</th>
+                      <th className="text-right py-2 px-1.5">Chỉ tiêu</th>
+                      <th className="text-right py-2 px-1.5">Max</th>
+                      <th className="text-right py-2 px-1.5">Thực tế</th>
+                      <th className="text-right py-2 px-1.5">% Đạt</th>
+                      <th className="text-left py-2 px-1.5">CC dữ liệu</th>
+                      <th className="text-center py-2 px-1.5">Tần suất</th>
+                      <th className="text-center py-2 px-1.5">Hình thức</th>
+                      <th className="text-left py-2 pl-1.5">Ghi chú</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {measures.map((m) => {
+                      const res = evaluateKpiThresholds({
+                        min: m.min,
+                        acceptable: m.acceptable,
+                        target: m.target,
+                        max: m.max,
+                        actual: m.actual,
+                        direction: m.direction,
+                      });
+                      return (
+                        <tr key={m.id} className="border-b last:border-0">
+                          <td className="py-2 pr-2 font-medium">{m.perspective}</td>
+                          <td className="py-2 pr-2">{m.objective}</td>
+                          <td className="py-2 pr-2 font-semibold">{m.kpi}</td>
+                          <td className="py-2 px-1.5 text-center">{m.unit}</td>
+                          <td className="py-2 px-1.5 text-center">
+                            <Badge variant="outline" className="text-[10px]">
+                              {m.direction === "positive" ? "Thuận" : "Ngược"}
+                            </Badge>
+                          </td>
+                          <td className="py-2 px-1.5 text-right tabular-nums">{m.min}</td>
+                          <td className="py-2 px-1.5 text-right tabular-nums">{m.acceptable}</td>
+                          <td className="py-2 px-1.5 text-right font-bold tabular-nums">{m.target}</td>
+                          <td className="py-2 px-1.5 text-right tabular-nums">{m.max}</td>
+                          <td className="py-2 px-1.5 text-right">
+                            <input
+                              type="number"
+                              value={m.actual}
+                              onChange={(e) => {
+                                const val = Number(e.target.value) || 0;
+                                setMeasures((prev) =>
+                                  prev.map((x) =>
+                                    x.id === m.id ? { ...x, actual: val } : x,
+                                  ),
+                                );
+                              }}
+                              className="w-16 h-7 rounded border border-border px-1.5 text-right tabular-nums"
+                            />
+                          </td>
+                          <td className="py-2 px-1.5 text-right font-bold tabular-nums text-primary">
+                            {res.achievementPct}%
+                          </td>
+                          <td className="py-2 px-1.5">{m.providerDept}</td>
+                          <td className="py-2 px-1.5 text-center">{m.frequency}</td>
+                          <td className="py-2 px-1.5 text-center">{m.calcMethod}</td>
+                          <td className="py-2 pl-1.5 text-muted-foreground">{m.notes}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
