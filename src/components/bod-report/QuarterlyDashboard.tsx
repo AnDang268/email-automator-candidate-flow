@@ -2386,6 +2386,112 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
       </div>
 
       {/* SECTION 2: BIỂU ĐỒ TRỰC QUAN */}
+      {/* BSC Overview: Radar Chart 4 trục + 4 Đồng hồ góc nhìn (Gauge Charts) */}
+      <div className="card-executive p-6 bg-surface border border-border rounded-xl mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-border/60">
+          <div>
+            <p className="eyebrow">BSC Overview</p>
+            <h3 className="mt-0.5 font-display text-lg font-semibold text-primary font-heading">
+              Cân bằng 4 Góc nhìn BSC (Radar &amp; Gauge)
+            </h3>
+          </div>
+          <Badge variant="outline" className="w-fit text-xs font-medium">
+            {getPeriodDisplayName(selectedPeriod)}
+          </Badge>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5 items-center">
+          {/* Left: Radar Chart 4 trục */}
+          <div className="lg:col-span-5 h-[260px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <RadarChart cx="50%" cy="50%" outerRadius="72%" data={radarChartData}>
+                <PolarGrid stroke="var(--border)" />
+                <PolarAngleAxis
+                  dataKey="subject"
+                  tick={{ fill: "var(--foreground)", fontSize: 11, fontWeight: 500 }}
+                />
+                <PolarRadiusAxis
+                  angle={90}
+                  domain={[0, 100]}
+                  tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                />
+                <Radar
+                  name="Hiệu suất (%)"
+                  dataKey="A"
+                  stroke="#0ea5e9"
+                  fill="#0ea5e9"
+                  fillOpacity={0.25}
+                  strokeWidth={2}
+                />
+                <Tooltip
+                  formatter={(value: number) => [`${value}%`, "Hoàn thành"]}
+                  contentStyle={{
+                    borderRadius: "8px",
+                    border: "1px solid var(--border)",
+                    backgroundColor: "var(--surface)",
+                    fontSize: "12px",
+                  }}
+                />
+              </RadarChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Right: 4 Đồng hồ (Gauge Charts) cho 4 góc nhìn */}
+          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {perspectives.map((p) => {
+              const pct = Math.min(100, Math.max(0, p.progressRate));
+              const color =
+                pct >= 85 ? "#10b981" : pct >= 70 ? "#f59e0b" : "#f43f5e";
+              const radius = 38;
+              const circumference = Math.PI * radius;
+              const dashOffset = circumference - (pct / 100) * circumference;
+
+              return (
+                <div
+                  key={p.name}
+                  className="flex flex-col items-center justify-center p-3 rounded-xl border border-border/70 bg-muted/20"
+                >
+                  <svg
+                    viewBox="0 0 100 60"
+                    className="w-24 h-14 overflow-visible"
+                    aria-label={`${p.name}: ${pct.toFixed(1)}%`}
+                  >
+                    <path
+                      d="M 12 50 A 38 38 0 0 1 88 50"
+                      fill="none"
+                      stroke="currentColor"
+                      className="text-muted/40"
+                      strokeWidth="9"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M 12 50 A 38 38 0 0 1 88 50"
+                      fill="none"
+                      stroke={color}
+                      strokeWidth="9"
+                      strokeLinecap="round"
+                      strokeDasharray={circumference}
+                      strokeDashoffset={dashOffset}
+                      style={{ transition: "stroke-dashoffset 0.5s ease" }}
+                    />
+                    <text
+                      x="50"
+                      y="47"
+                      textAnchor="middle"
+                      className="fill-foreground font-bold text-[13px] tabular-nums"
+                    >
+                      {pct.toFixed(0)}%
+                    </text>
+                  </svg>
+                  <span className="mt-1.5 text-xs font-semibold text-center text-foreground line-clamp-2">
+                    {p.name}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
       <div className="grid gap-6 xl:grid-cols-5">
         {/* Radial Bsc Total Circle Chart (Col-span 2) */}
         <div className="xl:col-span-2">

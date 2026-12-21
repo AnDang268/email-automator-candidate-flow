@@ -84,3 +84,52 @@ export function verifyBscQuarterlyTasks(
     checks,
   };
 }
+
+export type ReportFrequency = "month" | "quarter" | "half_year" | "year";
+export type KpiApprovalStatus = "draft" | "pending" | "approved" | "rejected";
+
+export interface KpiThresholdConfig {
+  min?: number;
+  acceptable?: number;
+  target: number;
+  max?: number;
+  actual?: number;
+  weight?: number;
+}
+
+export interface KpiThresholdEvaluation {
+  achievementPct: number;
+  weightedScore: number;
+  band: "below_min" | "min_to_acceptable" | "acceptable_to_target" | "above_target";
+}
+
+/**
+ * Evaluates KPI achievement against 4 thresholds (Min, Ngưỡng chấp nhận, Chỉ tiêu Target, Max)
+ * and computes % Đạt = Actual / Target and Điểm quy đổi = % Đạt × Weight.
+ */
+export function evaluateKpiThresholds(
+  cfg: KpiThresholdConfig,
+): KpiThresholdEvaluation {
+  const actual = cfg.actual ?? 0;
+  const target = cfg.target > 0 ? cfg.target : 1;
+  const rawPct = (actual / target) * 100;
+  const maxCap = cfg.max && cfg.target > 0 ? (cfg.max / target) * 100 : 120;
+  const achievementPct = Math.max(0, Math.min(maxCap, rawPct));
+  const weight = cfg.weight ?? 0;
+  const weightedScore = (achievementPct / 100) * weight;
+
+  let band: KpiThresholdEvaluation["band"] = "below_min";
+  if (actual >= target) {
+    band = "above_target";
+  } else if (cfg.acceptable !== undefined && actual >= cfg.acceptable) {
+    band = "acceptable_to_target";
+  } else if (cfg.min !== undefined && actual >= cfg.min) {
+    band = "min_to_acceptable";
+  }
+
+  return {
+    achievementPct: Number(achievementPct.toFixed(1)),
+    weightedScore: Number(weightedScore.toFixed(2)),
+    band,
+  };
+}

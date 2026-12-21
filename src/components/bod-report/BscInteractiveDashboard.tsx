@@ -82,8 +82,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-// Full List of 9 Company KPIs for the Strategic Map (displays complete corporate goals sequentially)
-const COMPANY_MAP_NODES = [
+export interface CompanyMapNode {
+  id: string;
+  stt: number;
+  perspective: string;
+  name: string;
+  target: string;
+  hasLink: boolean;
+  /** Optional causal child/supporting node IDs from lower BSC perspectives (BR-06) */
+  supportedBy?: string[];
+}
+
+// Default fallback list of Company KPIs for the Strategic Map (seeded from DB app_config key "bsc.company.map_nodes")
+const DEFAULT_COMPANY_MAP_NODES: CompanyMapNode[] = [
   {
     id: "cty-kpi-1",
     stt: 1,
@@ -91,6 +102,7 @@ const COMPANY_MAP_NODES = [
     name: "CTY-1: Doanh thu thuần",
     target: "137 tỷ",
     hasLink: false,
+    supportedBy: ["cty-kpi-3", "cty-kpi-4"],
   },
   {
     id: "cty-kpi-2",
@@ -99,6 +111,7 @@ const COMPANY_MAP_NODES = [
     name: "CTY-2: Doanh thu sản phẩm mới",
     target: "8 tỷ",
     hasLink: false,
+    supportedBy: ["cty-kpi-4"],
   },
 
   {
@@ -108,6 +121,7 @@ const COMPANY_MAP_NODES = [
     name: "CTY-3: Quyền phân phối Michelin & NTN",
     target: "2 nhãn",
     hasLink: false,
+    supportedBy: ["cty-kpi-5", "cty-kpi-6"],
   },
   {
     id: "cty-kpi-4",
@@ -116,6 +130,7 @@ const COMPANY_MAP_NODES = [
     name: "CTY-4: Phát triển kênh công nghiệp",
     target: "8 KH mới",
     hasLink: false,
+    supportedBy: ["cty-kpi-5", "cty-kpi-6"],
   },
 
   {
@@ -125,6 +140,7 @@ const COMPANY_MAP_NODES = [
     name: "CTY-5: Cải tiến hệ thống CRM",
     target: "CRM đáp ứng 100% yêu cầu",
     hasLink: true,
+    supportedBy: ["cty-kpi-8", "cty-kpi-9"],
   },
   {
     id: "cty-kpi-6",
@@ -133,6 +149,7 @@ const COMPANY_MAP_NODES = [
     name: "CTY-6: Tăng tự động hóa quy trình",
     target: "30% quy trình nội bộ",
     hasLink: true,
+    supportedBy: ["cty-kpi-7", "cty-kpi-8"],
   },
 
   {
@@ -781,6 +798,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
           "bsc.kpis.definitions",
           "bsc.strategic.mappings",
           "bsc.kpi_progress.override",
+          "bsc.company.map_nodes",
         ]);
 
       if (error || !data) return null;
@@ -794,6 +812,9 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       const progressOverrideStr = data.find(
         (item) => item.key === "bsc.kpi_progress.override",
       )?.value;
+      const companyMapNodesStr = data.find(
+        (item) => item.key === "bsc.company.map_nodes",
+      )?.value;
 
       return {
         definitions: definitionsStr ? JSON.parse(definitionsStr) : null,
@@ -803,9 +824,25 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
             ? JSON.parse(progressOverrideStr)
             : progressOverrideStr
           : null,
+        companyMapNodes: companyMapNodesStr
+          ? typeof companyMapNodesStr === "string"
+            ? JSON.parse(companyMapNodesStr)
+            : companyMapNodesStr
+          : null,
       };
     },
   });
+
+  const rawCompanyMapNodes = configData?.companyMapNodes;
+  const companyMapNodes: CompanyMapNode[] = Array.isArray(rawCompanyMapNodes)
+    ? rawCompanyMapNodes.length > 0
+      ? rawCompanyMapNodes
+      : DEFAULT_COMPANY_MAP_NODES
+    : rawCompanyMapNodes && typeof rawCompanyMapNodes === "object"
+      ? (rawCompanyMapNodes[selectedDept] ??
+          rawCompanyMapNodes["CTY"] ??
+          DEFAULT_COMPANY_MAP_NODES)
+      : DEFAULT_COMPANY_MAP_NODES;
 
   // Resolve KPIs and Mappings dynamically
   const rawActiveKpis =
@@ -2296,7 +2333,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       const details = mapping?.desc || kpi.name || "";
 
       impacts.forEach((ctyKpiId: string) => {
-        const ctyNode = COMPANY_MAP_NODES.find((n) => n.id === ctyKpiId);
+        const ctyNode = companyMapNodes.find((n) => n.id === ctyKpiId);
         if (ctyNode) {
           const rate = getConnectionLabel(ctyKpiId, kpiId);
           const ctyNameShort = ctyNode.name.split(":")[0];
@@ -2331,7 +2368,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
     const impacts = mapping?.impacts || [];
 
     impacts.forEach((ctyKpiId: string) => {
-      const ctyNode = COMPANY_MAP_NODES.find((n) => n.id === ctyKpiId);
+      const ctyNode = companyMapNodes.find((n) => n.id === ctyKpiId);
       if (ctyNode) {
         const ctyNameShort = ctyNode.name.split(":")[0];
         const rate = getConnectionLabel(ctyKpiId, kpiId);
@@ -2806,10 +2843,10 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
       targets.forEach((targetId: string) => {
         const isSourceCty =
           sourceId.startsWith("cty-") ||
-          COMPANY_MAP_NODES.some((n) => n.id === sourceId);
+          companyMapNodes.some((n) => n.id === sourceId);
         const isTargetCty =
           targetId.startsWith("cty-") ||
-          COMPANY_MAP_NODES.some((n) => n.id === targetId);
+          companyMapNodes.some((n) => n.id === targetId);
 
         const isSourceDept = mapDeptKpis.some((k: any) => k.id === sourceId);
         const isTargetDept = mapDeptKpis.some((k: any) => k.id === targetId);
@@ -5146,7 +5183,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
                 <div className="space-y-6 text-left">
                   {perspectives.map((pers) => {
-                    const nodes = COMPANY_MAP_NODES.filter(
+                    const nodes = companyMapNodes.filter(
                       (n) => n.perspective === pers,
                     );
                     const colorClass =
@@ -5200,6 +5237,34 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                                   <h4 className="font-bold text-xs font-heading leading-tight">
                                     {node.name}
                                   </h4>
+                                  {node.supportedBy &&
+                                    node.supportedBy.length > 0 && (
+                                      <span
+                                        title={`Quan hệ nhân-quả (BR-06): Bổ trợ bởi ${node.supportedBy
+                                          .map((id) => {
+                                            const sup = companyMapNodes.find(
+                                              (n) => n.id === id,
+                                            );
+                                            return sup
+                                              ? sup.name.split(":")[0]
+                                              : id;
+                                          })
+                                          .join(", ")}`}
+                                        className="text-[9px] font-medium text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded shrink-0"
+                                      >
+                                        ↑{" "}
+                                        {node.supportedBy
+                                          .map((id) => {
+                                            const sup = companyMapNodes.find(
+                                              (n) => n.id === id,
+                                            );
+                                            return sup
+                                              ? sup.name.split(":")[0]
+                                              : id;
+                                          })
+                                          .join(", ")}
+                                      </span>
+                                    )}
                                   {isClickable ? (
                                     pct > 0 ? (
                                       <span
@@ -5463,10 +5528,10 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
                     targets.forEach((targetId: string) => {
                       const isSourceCty =
                         sourceId.startsWith("cty-") ||
-                        COMPANY_MAP_NODES.some((n) => n.id === sourceId);
+                        companyMapNodes.some((n) => n.id === sourceId);
                       const isTargetCty =
                         targetId.startsWith("cty-") ||
-                        COMPANY_MAP_NODES.some((n) => n.id === targetId);
+                        companyMapNodes.some((n) => n.id === targetId);
 
                       const isSourceDept = mapDeptKpis.some(
                         (k: any) => k.id === sourceId,
@@ -5506,7 +5571,7 @@ export const BscInteractiveDashboard = (props: BscDashboardProps) => {
 
                   uniquePairs.forEach((pair) => {
                     const [ctyId, deptKpiId] = pair.split("::");
-                    const ctyNode = COMPANY_MAP_NODES.find(
+                    const ctyNode = companyMapNodes.find(
                       (n) => n.id === ctyId,
                     );
                     const deptKpi = mapDeptKpis.find(
