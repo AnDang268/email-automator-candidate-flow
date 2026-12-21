@@ -95,6 +95,8 @@ export interface KpiThresholdConfig {
   max?: number;
   actual?: number;
   weight?: number;
+  /** "positive" = KPI Thuận (càng cao càng tốt), "negative" = KPI Ngược (càng thấp càng tốt) */
+  direction?: "positive" | "negative";
 }
 
 export interface KpiThresholdEvaluation {
@@ -105,31 +107,161 @@ export interface KpiThresholdEvaluation {
 
 /**
  * Evaluates KPI achievement against 4 thresholds (Min, Ngưỡng chấp nhận, Chỉ tiêu Target, Max)
- * and computes % Đạt = Actual / Target and Điểm quy đổi = % Đạt × Weight.
+ * supporting both KPI Thuận (positive) and KPI Ngược (negative) per BA_Dev_Spec §11.5.
  */
 export function evaluateKpiThresholds(
   cfg: KpiThresholdConfig,
 ): KpiThresholdEvaluation {
+  const direction = cfg.direction ?? "positive";
   const actual = cfg.actual ?? 0;
   const target = cfg.target > 0 ? cfg.target : 1;
-  const rawPct = (actual / target) * 100;
-  const maxCap = cfg.max && cfg.target > 0 ? (cfg.max / target) * 100 : 120;
-  const achievementPct = Math.max(0, Math.min(maxCap, rawPct));
   const weight = cfg.weight ?? 0;
-  const weightedScore = (achievementPct / 100) * weight;
 
+  let achievementPct = 0;
   let band: KpiThresholdEvaluation["band"] = "below_min";
-  if (actual >= target) {
-    band = "above_target";
-  } else if (cfg.acceptable !== undefined && actual >= cfg.acceptable) {
-    band = "acceptable_to_target";
-  } else if (cfg.min !== undefined && actual >= cfg.min) {
-    band = "min_to_acceptable";
+
+  if (direction === "positive") {
+    const cappedActual =
+      cfg.max !== undefined && actual > cfg.max ? cfg.max : actual;
+    if (cfg.acceptable !== undefined && actual < cfg.acceptable) {
+      achievementPct = 0;
+      band =
+        cfg.min !== undefined && actual >= cfg.min
+          ? "min_to_acceptable"
+          : "below_min";
+    } else {
+      achievementPct = Math.max(0, (cappedActual / target) * 100);
+      band = actual >= target ? "above_target" : "acceptable_to_target";
+    }
+  } else {
+    // KPI Ngược: càng thấp càng tốt
+    const cappedActual =
+      cfg.max !== undefined && actual < cfg.max ? cfg.max : actual;
+    if (cfg.acceptable !== undefined && actual > cfg.acceptable) {
+      achievementPct = 0;
+      band =
+        cfg.min !== undefined && actual <= cfg.min
+          ? "min_to_acceptable"
+          : "below_min";
+    } else {
+      const denom = cappedActual > 0 ? cappedActual : 1;
+      achievementPct = Math.max(0, (target / denom) * 100);
+      band = actual <= target ? "above_target" : "acceptable_to_target";
+    }
   }
 
+  achievementPct = Number(achievementPct.toFixed(1));
+  const weightedScore = Number(((achievementPct / 100) * weight).toFixed(2));
+
   return {
-    achievementPct: Number(achievementPct.toFixed(1)),
-    weightedScore: Number(weightedScore.toFixed(2)),
+    achievementPct,
+    weightedScore,
     band,
   };
+}
+
+const PERSPECTIVE_ORDER: Record<string, number> = {
+  "Học hỏi & Phát triển": 1,
+  "Quy trình nội bộ": 2,
+  "Khách hàng": 3,
+  "Tài chính": 4,
+};
+
+/**
+ * Validates causal links on the BSC Strategic Map per BA_Dev_Spec §11.3 (Nguyên tắc 01-04).
+ */
+export function validateStrategicMapLinks(
+  nodes: Array<{ id: string; perspective: string; supportedBy?: string[] }>,
+): BscVerifyCheck[] {
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+  const sameLevel: string[] = [];
+  const topDown: string[] = [];
+  const skipTooFar: string[] = [];
+
+  for (const upper of nodes) {
+    const upperLevel = PERSPECTIVE_ORDER[upper.perspective];
+    if (!upperLevel || !upper.supportedBy?.length) continue;
+    for (const lowerId of upper.supportedBy) {
+      const lower = nodeMap.get(lowerId);
+      const lowerLevel = lower ? PERSPECTIVE_ORDER[lower.perspective] : undefined;
+      if (!lowerLevel) continue;
+      const diff = upperLevel - lowerLevel;
+      if (diff === 0) sameLevel.push(`${lowerId}->${upper.id}`);
+      else if (diff < 0) topDown.push(`${lowerId}->${upper.id}`);
+      else if (diff > 2) skipTooFar.push(`${lowerId}->${upper.id}`);
+    }
+  }
+
+  return [
+    {
+      name: "map_no_same_perspective_link",
+      passed: sameLevel.length === 0,
+      details:
+        sameLevel.length === 0
+          ? "Không có đường dẫn ngang cùng phương diện (Nguyên tắc 03)."
+          : `Vi phạm Nguyên tắc 03 (nối ngang): ${sameLevel.join(", ")}`,
+    },
+    {
+      name: "map_no_top_down_link",
+      passed: topDown.length === 0,
+      details:
+        topDown.length === 0
+          ? "Không có đường dẫn ngược từ trên xuống (Nguyên tắc 04)."
+          : `Vi phạm Nguyên tắc 04 (nối ngược): ${topDown.join(", ")}`,
+    },
+    {
+      name: "map_max_two_levels",
+      passed: skipTooFar.length === 0,
+      details:
+        skipTooFar.length === 0
+          ? "Mọi đường dẫn chỉ nối lên 1–2 bậc (Nguyên tắc 01)."
+          : `Vi phạm Nguyên tắc 01 (vượt quá 2 bậc): ${skipTooFar.join(", ")}`,
+    },
+  ];
+}
+
+/**
+ * Validates department BSC perspective weights per BA_Dev_Spec §11.6.
+ */
+export function validateDepartmentWeights(
+  weightsByPerspective: Record<string, number>,
+  primaryPerspectives: string[] = [],
+): BscVerifyCheck[] {
+  const total = Object.values(weightsByPerspective).reduce((a, b) => a + b, 0);
+  const checks: BscVerifyCheck[] = [
+    {
+      name: "dept_weight_sum_100",
+      passed: Math.abs(total - 100) < 0.01,
+      details:
+        Math.abs(total - 100) < 0.01
+          ? "Tổng tỷ trọng 4 phương diện phòng ban bằng 100%."
+          : `Tổng tỷ trọng phòng ban là ${total}% (yêu cầu 100%).`,
+    },
+  ];
+
+  if (primaryPerspectives.length === 1) {
+    const w = weightsByPerspective[primaryPerspectives[0]] ?? 0;
+    checks.push({
+      name: "dept_primary_1_min_50",
+      passed: w >= 50,
+      details:
+        w >= 50
+          ? `Phương diện chính (${primaryPerspectives[0]}) đạt ${w}% (≥ 50%).`
+          : `Phương diện chính (${primaryPerspectives[0]}) chỉ ${w}% (yêu cầu ≥ 50%).`,
+    });
+  } else if (primaryPerspectives.length === 2) {
+    const sum2 =
+      (weightsByPerspective[primaryPerspectives[0]] ?? 0) +
+      (weightsByPerspective[primaryPerspectives[1]] ?? 0);
+    checks.push({
+      name: "dept_primary_2_min_70",
+      passed: sum2 >= 70,
+      details:
+        sum2 >= 70
+          ? `Tổng 2 phương diện chính đạt ${sum2}% (≥ 70%).`
+          : `Tổng 2 phương diện chính chỉ ${sum2}% (yêu cầu ≥ 70%).`,
+    });
+  }
+
+  return checks;
 }
