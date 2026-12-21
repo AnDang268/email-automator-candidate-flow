@@ -235,6 +235,13 @@ export function BscStrategyModule() {
   const [strategyYear, setStrategyYear] = useState<string>("2027");
   const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b5" | "b6" | "b7">("b1");
   const [ksfList, setKsfList] = useState<KsfItem[]>(DEFAULT_KSF);
+  const [strengths, setStrengths] = useState<string[]>(DEFAULT_STRENGTHS);
+  const [advantages, setAdvantages] = useState<string[]>(
+    DEFAULT_COMPETITIVE_ADVANTAGES,
+  );
+  const [newStrength, setNewStrength] = useState("");
+  const [newAdvantage, setNewAdvantage] = useState("");
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [strategies, setStrategies] =
     useState<StrategyCombo[]>(DEFAULT_STRATEGIES);
   const [fishboneNodes, setFishboneNodes] = useState<FishboneNode[]>([]);
@@ -376,21 +383,72 @@ export function BscStrategyModule() {
         </TabsList>
 
         <TabsContent value="b1" className="space-y-4 mt-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-muted-foreground">
+              Thêm/sửa điểm mạnh, lợi thế cạnh tranh và chấm điểm KSF &amp; VRIO cho năm {strategyYear}.
+            </span>
+            <div className="flex items-center gap-2">
+              {savedNotice && (
+                <span className="text-xs font-medium text-emerald-600">
+                  {savedNotice}
+                </span>
+              )}
+              <Button
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => {
+                  setSavedNotice(`Đã lưu đánh giá năm ${strategyYear}`);
+                  setTimeout(() => setSavedNotice(null), 3000);
+                }}
+              >
+                Lưu Đánh giá
+              </Button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-emerald-600" />
-                  Điểm mạnh công ty (5)
+                  Điểm mạnh công ty ({strengths.length})
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-xs">
-                {DEFAULT_STRENGTHS.map((s, idx) => (
+                <div className="flex gap-2">
+                  <Input
+                    value={newStrength}
+                    onChange={(e) => setNewStrength(e.target.value)}
+                    placeholder="Thêm điểm mạnh mới..."
+                    className="h-8 text-xs"
+                  />
+                  <Button
+                    size="sm"
+                    className="h-8 text-xs shrink-0"
+                    onClick={() => {
+                      if (!newStrength.trim()) return;
+                      setStrengths((prev) => [...prev, newStrength.trim()]);
+                      setNewStrength("");
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5 mr-1" /> Thêm
+                  </Button>
+                </div>
+                {strengths.map((s, idx) => (
                   <div
                     key={idx}
-                    className="p-2.5 rounded-lg bg-emerald-50/40 border border-emerald-200/60"
+                    className="p-2.5 rounded-lg bg-emerald-50/40 border border-emerald-200/60 flex items-start justify-between gap-2"
                   >
-                    {idx + 1}. {s}
+                    <span>{idx + 1}. {s}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStrengths((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="text-muted-foreground hover:text-destructive shrink-0"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 ))}
               </CardContent>
@@ -400,17 +458,47 @@ export function BscStrategyModule() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Target className="h-4 w-4 text-sky-600" />
-                  Lợi thế cạnh tranh cốt lõi (3)
+                  Lợi thế cạnh tranh cốt lõi ({advantages.length})
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-xs">
-                {DEFAULT_COMPETITIVE_ADVANTAGES.map((adv, idx) => (
+                <div className="flex gap-2">
+                  <Input
+                    value={newAdvantage}
+                    onChange={(e) => setNewAdvantage(e.target.value)}
+                    placeholder="Thêm lợi thế cạnh tranh..."
+                    className="h-8 text-xs"
+                  />
+                  <Button
+                    size="sm"
+                    className="h-8 text-xs shrink-0"
+                    onClick={() => {
+                      if (!newAdvantage.trim()) return;
+                      setAdvantages((prev) => [...prev, newAdvantage.trim()]);
+                      setNewAdvantage("");
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5 mr-1" /> Thêm
+                  </Button>
+                </div>
+                {advantages.map((adv, idx) => (
                   <div
                     key={idx}
-                    className="p-2.5 rounded-lg bg-sky-50/40 border border-sky-200/60 flex items-start gap-2"
+                    className="p-2.5 rounded-lg bg-sky-50/40 border border-sky-200/60 flex items-start justify-between gap-2"
                   >
-                    <CheckCircle2 className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
-                    <span>{adv}</span>
+                    <div className="flex items-start gap-2">
+                      <CheckCircle2 className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
+                      <span>{adv}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAdvantages((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="text-muted-foreground hover:text-destructive shrink-0"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 ))}
               </CardContent>
@@ -444,7 +532,21 @@ export function BscStrategyModule() {
                         <td className="py-2 pr-3 tabular-nums">{idx + 1}</td>
                         <td className="py-2 pr-3 font-medium">{item.name}</td>
                         <td className="py-2 px-2 text-center font-bold tabular-nums">
-                          {item.score}/10
+                          <input
+                            type="number"
+                            min={1}
+                            max={10}
+                            value={item.score}
+                            onChange={(e) => {
+                              const val = Math.min(10, Math.max(1, Number(e.target.value) || 1));
+                              setKsfList((prev) =>
+                                prev.map((k) =>
+                                  k.id === item.id ? { ...k, score: val } : k,
+                                ),
+                              );
+                            }}
+                            className="w-12 h-7 rounded border border-border px-1 text-center tabular-nums"
+                          />
                         </td>
                         {(["v", "r", "i", "o"] as const).map((key) => (
                           <td key={key} className="py-2 px-2 text-center">
