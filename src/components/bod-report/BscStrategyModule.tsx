@@ -161,9 +161,9 @@ const DEFAULT_STRATEGIES: StrategyCombo[] = [
     description:
       "Tận dụng danh mục đa dạng và phòng lab kiểm định để tiếp cận 8+ khách hàng nhà máy mới.",
     expectedOutcomes: [
-      "Doanh thu thuần đạt 137 tỷ",
-      "Doanh thu sản phẩm mới đạt 8 tỷ",
-      "Phát triển 8 KH công nghiệp mới",
+      "Doanh thu thuần 2027 đạt 135 tỷ",
+      "Lợi nhuận 2027 đạt 12%",
+      "Mở rộng thêm 10 KH công nghiệp mới",
     ],
   },
   {
@@ -414,8 +414,20 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
     setStrategies((prev) =>
       prev.map((st) => {
         if (st.id !== strategyId) return st;
+        const revByYear =
+          strategyYear === "2028"
+            ? "160 tỷ"
+            : strategyYear === "2029"
+              ? "190 tỷ"
+              : "135 tỷ";
+        const profitByYear =
+          strategyYear === "2028" || strategyYear === "2029" ? "15%" : "12%";
         const autoByType: Record<StrategyCombo["type"], string[]> = {
-          SO: ["Doanh thu thuần 137 tỷ", "Doanh thu SP mới 8 tỷ", "8 KH công nghiệp mới"],
+          SO: [
+            `Doanh thu thuần ${strategyYear} đạt ${revByYear}`,
+            `Lợi nhuận ${strategyYear} đạt ${profitByYear}`,
+            "10 KH công nghiệp mới",
+          ],
           WO: ["CRM đáp ứng 100% yêu cầu", "Tự động hóa 30% quy trình"],
           ST: ["Giữ vững 2 nhãn Michelin & NTN", "Tỷ lệ hài lòng đại lý ≥ 90%"],
           WT: ["Hoàn thành 5 dự án chuyển đổi số", "Tuyển dụng đạt 90%"],
