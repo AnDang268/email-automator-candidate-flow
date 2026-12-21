@@ -18,6 +18,51 @@ import {
   validateDepartmentWeights,
 } from "./bscHarnessVerify";
 
+const MODEL_7S_GROUPS = [
+  {
+    group: "1. STRATEGY: CHIẾN LƯỢC KINH DOANH",
+    items: [
+      "1.1. Định hướng chiến lược",
+      "1.2. Định vị khách hàng",
+      "1.3. Chất lượng sản phẩm dịch vụ",
+      "1.4. Chiến lược Marketing, bán hàng, phân phối…",
+      "1.5. Hệ thống và đánh giá theo KPI",
+    ],
+  },
+  {
+    group: "2. STRUCTURE: CƠ CẤU TỔ CHỨC",
+    items: ["2.1. Sơ đồ tổ chức", "2.2. Mô tả công việc", "2.3. Phân quyền"],
+  },
+  {
+    group: "3. SYSTEM: HỆ THỐNG QUY TRÌNH, CÔNG NGHỆ",
+    items: [
+      "3.1. Cơ sở hạ tầng",
+      "3.2. Công nghệ thông tin",
+      "3.3. Hệ thống quy trình lõi",
+      "3.4. Chính sách",
+    ],
+  },
+  {
+    group: "4. STYLE: PHONG CÁCH QUẢN TRỊ",
+    items: ["4.1. Phong cách của quản lý và lãnh đạo đang hạn chế điều gì trong vận hành"],
+  },
+  {
+    group: "5. STAFF: CON NGƯỜI",
+    items: ["5.1. Năng lực đội ngũ"],
+  },
+  {
+    group: "6. SKILLS: NĂNG LỰC TỔ CHỨC",
+    items: [
+      "6.1. Lợi thế cạnh tranh của công ty",
+      "6.2. Lợi thế có được định hướng và phát triển hay không",
+    ],
+  },
+  {
+    group: "7. SHARED VALUE: VĂN HÓA DOANH NGHIỆP",
+    items: ["7.1. Văn hóa doanh nghiệp tốt hay chưa tốt"],
+  },
+];
+
 export interface KsfItem {
   id: string;
   name: string;
@@ -251,6 +296,8 @@ export function BscStrategyModule() {
   const [newAdvantage, setNewAdvantage] = useState("");
   const [newKsfName, setNewKsfName] = useState("");
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [is7sOpen, setIs7sOpen] = useState(false);
+  const [selected7s, setSelected7s] = useState<string[]>([]);
   const [strategies, setStrategies] =
     useState<StrategyCombo[]>(DEFAULT_STRATEGIES);
   const [fishboneNodes, setFishboneNodes] = useState<FishboneNode[]>([]);
@@ -463,11 +510,19 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-2 flex flex-row items-center justify-between">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-emerald-600" />
                   Điểm mạnh công ty ({strengths.length})
                 </CardTitle>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-[11px]"
+                  onClick={() => setIs7sOpen(true)}
+                >
+                  <Lightbulb className="h-3.5 w-3.5 mr-1 text-amber-500" /> Gợi ý 7S
+                </Button>
               </CardHeader>
               <CardContent className="space-y-2 text-xs">
                 <div className="flex gap-2">
@@ -1099,6 +1154,74 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
           </Card>
         </TabsContent>
       </Tabs>
+      {is7sOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-background border border-border rounded-xl max-w-2xl w-full max-h-[80vh] flex flex-col shadow-xl">
+            <div className="p-4 border-b flex items-center justify-between">
+              <h3 className="text-sm font-bold flex items-center gap-2">
+                <Lightbulb className="h-4 w-4 text-amber-500" />
+                Gợi ý Mô hình 7S (Chọn để thêm vào Điểm mạnh công ty)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIs7sOpen(false)}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                Đóng ✕
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto space-y-3 text-xs">
+              {MODEL_7S_GROUPS.map((g) => (
+                <div key={g.group} className="space-y-1.5">
+                  <div className="font-bold text-primary">{g.group}</div>
+                  {g.items.map((item) => (
+                    <label
+                      key={item}
+                      className="flex items-center gap-2 p-1.5 rounded hover:bg-muted/50 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selected7s.includes(item)}
+                        onChange={() =>
+                          setSelected7s((prev) =>
+                            prev.includes(item)
+                              ? prev.filter((x) => x !== item)
+                              : [...prev, item],
+                          )
+                        }
+                      />
+                      <span>{item}</span>
+                    </label>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <div className="p-3 border-t flex justify-end gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs"
+                onClick={() => setIs7sOpen(false)}
+              >
+                Hủy
+              </Button>
+              <Button
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => {
+                  if (selected7s.length > 0) {
+                    setStrengths((prev) => [...prev, ...selected7s]);
+                    setSelected7s([]);
+                  }
+                  setIs7sOpen(false);
+                }}
+              >
+                Chọn ({selected7s.length})
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
