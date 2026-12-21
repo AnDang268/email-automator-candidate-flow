@@ -552,7 +552,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
             </div>
           </div>
 
-          {b1ViewMode === "overview" && (
+          {b1ViewMode === "overview" ? (
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm">
@@ -576,7 +576,8 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 </div>
               </CardContent>
             </Card>
-          )}
+          ) : (
+            <>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
@@ -794,6 +795,8 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               </div>
             </CardContent>
           </Card>
+            </>
+          )}
         </TabsContent>
 
         
