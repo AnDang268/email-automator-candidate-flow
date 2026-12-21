@@ -289,56 +289,141 @@ export interface MapObjectiveNode {
 export function BscStrategyModule() {
   const queryClient = useQueryClient();
   const [strategyYear, setStrategyYear] = useState<string>("2027");
-  const configKey = `bsc.strategy.plan.${strategyYear}`;
 
-  const { data: savedPlan } = useQuery({
-    queryKey: ["bsc-strategy-plan", strategyYear],
+  const { data: relationalPlan } = useQuery({
+    queryKey: ["bsc-relational-plan", strategyYear],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("app_config")
-        .select("value")
-        .eq("key", configKey)
+      const sb = supabase as any;
+      const { data: period } = await sb
+        .from("bsc_periods")
+        .select("id")
+        .eq("fiscal_year", Number(strategyYear))
         .maybeSingle();
-      if (error || !data?.value) return null;
-      return typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+      if (!period?.id) return null;
+
+      const [{ data: assessments }, { data: swotItems }] = await Promise.all([
+        sb
+          .from("bsc_assessments")
+          .select("section, content, sort_order")
+          .eq("period_id", period.id)
+          .order("sort_order", { ascending: true }),
+        sb
+          .from("bsc_swot_items")
+          .select("quadrant, content, sort_order")
+          .eq("period_id", period.id)
+          .order("sort_order", { ascending: true }),
+      ]);
+
+      return { periodId: period.id, assessments: assessments || [], swotItems: swotItems || [] };
     },
   });
 
   const savePlanMutation = useMutation({
-    mutationFn: async (payload: Record<string, unknown>) => {
-      const { error } = await supabase.from("app_config").upsert(
-        { key: configKey, value: JSON.stringify(payload) },
-        { onConflict: "key" },
+    mutationFn: async (payload: {
+      scaleCurrent: string;
+      scaleFuture: string;
+      marketCurrent: string;
+      strengths: string[];
+      advantages: string[];
+      competitorStrengths: string[];
+      competitors: string[];
+      swot: { S: string[]; W: string[]; O: string[]; T: string[] };
+    }) => {
+      const sb = supabase as any;
+      const yr = Number(strategyYear);
+      let { data: period } = await sb
+        .from("bsc_periods")
+        .select("id")
+        .eq("fiscal_year", yr)
+        .maybeSingle();
+
+      if (!period?.id) {
+        const { data: created, error: pErr } = await sb
+          .from("bsc_periods")
+          .insert({
+            code: `GD1-${strategyYear}`,
+            name: `Giai đoạn 1 — Kế hoạch ${strategyYear}`,
+            start_month: `01/${strategyYear}`,
+            end_month: `12/${strategyYear}`,
+            fiscal_year: yr,
+            is_active: true,
+          })
+          .select("id")
+          .single();
+        if (pErr) throw pErr;
+        period = created;
+      }
+
+      const periodId = period.id;
+      await sb.from("bsc_assessments").delete().eq("period_id", periodId);
+      const assessmentRows = [
+        { period_id: periodId, section: "SCALE_CURRENT", code: "SC-1", content: payload.scaleCurrent, sort_order: 1 },
+        { period_id: periodId, section: "SCALE_FUTURE", code: "SF-1", content: payload.scaleFuture, sort_order: 1 },
+        { period_id: periodId, section: "MARKET_SHARE_CURRENT", code: "MC-1", content: payload.marketCurrent, sort_order: 1 },
+        ...payload.strengths.map((c, i) => ({ period_id: periodId, section: "STRENGTH", code: `S-${i + 1}`, content: c, sort_order: i + 1 })),
+        ...payload.advantages.map((c, i) => ({ period_id: periodId, section: "ADVANTAGE", code: `ADV-${i + 1}`, content: c, sort_order: i + 1 })),
+        ...payload.competitorStrengths.map((c, i) => ({ period_id: periodId, section: "COMPETITOR_STRENGTH", code: `CS-${i + 1}`, content: c, sort_order: i + 1 })),
+        ...payload.competitors.map((c, i) => ({ period_id: periodId, section: "COMPETITOR", code: `CMP-${i + 1}`, content: c, sort_order: i + 1 })),
+      ];
+      if (assessmentRows.length > 0) {
+        const { error: aErr } = await sb.from("bsc_assessments").insert(assessmentRows);
+        if (aErr) throw aErr;
+      }
+
+      await sb.from("bsc_swot_items").delete().eq("period_id", periodId);
+      const swotRows = (["S", "W", "O", "T"] as const).flatMap((q) =>
+        payload.swot[q].map((c, i) => ({
+          period_id: periodId,
+          quadrant: q,
+          code: `${q}${i + 1}`,
+          content: c,
+          sort_order: i + 1,
+        })),
       );
-      if (error) throw error;
+      if (swotRows.length > 0) {
+        const { error: sErr } = await sb.from("bsc_swot_items").insert(swotRows);
+        if (sErr) throw sErr;
+      }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bsc-strategy-plan", strategyYear] });
-      setSavedNotice(`Đã lưu động lên DB cho năm ${strategyYear}`);
-      setTimeout(() => setSavedNotice(null), 3000);
+      queryClient.invalidateQueries({ queryKey: ["bsc-relational-plan", strategyYear] });
+      setSavedNotice(`Đã lưu vào bảng chuẩn DB (bsc_assessments, bsc_swot_items) cho năm ${strategyYear}`);
+      setTimeout(() => setSavedNotice(null), 3500);
     },
   });
 
   useEffect(() => {
-    if (!savedPlan) return;
-    if (savedPlan.scaleCurrent) setScaleCurrent(savedPlan.scaleCurrent);
-    if (savedPlan.scaleFuture) setScaleFuture(savedPlan.scaleFuture);
-    if (savedPlan.marketCurrent) setMarketCurrent(savedPlan.marketCurrent);
-    if (savedPlan.marketFuture) setMarketFuture(savedPlan.marketFuture);
-    if (savedPlan.segmentsText) setSegmentsText(savedPlan.segmentsText);
-    if (savedPlan.coreProductsText) setCoreProductsText(savedPlan.coreProductsText);
-    if (Array.isArray(savedPlan.strengths)) setStrengths(savedPlan.strengths);
-    if (Array.isArray(savedPlan.advantages)) setAdvantages(savedPlan.advantages);
-    if (Array.isArray(savedPlan.competitorStrengths)) setCompetitorStrengths(savedPlan.competitorStrengths);
-    if (Array.isArray(savedPlan.competitors)) setCompetitors(savedPlan.competitors);
-    if (Array.isArray(savedPlan.ksfList)) setKsfList(savedPlan.ksfList);
-    if (savedPlan.swot) setSwot(savedPlan.swot);
-    if (Array.isArray(savedPlan.strategies)) setStrategies(savedPlan.strategies);
-    if (Array.isArray(savedPlan.mapObjectives)) setMapObjectives(savedPlan.mapObjectives);
-    if (Array.isArray(savedPlan.fishboneNodes)) setFishboneNodes(savedPlan.fishboneNodes);
-    if (Array.isArray(savedPlan.measures)) setMeasures(savedPlan.measures);
-    if (savedPlan.deptWeights) setDeptWeights(savedPlan.deptWeights);
-  }, [savedPlan]);
+    if (!relationalPlan) return;
+    const bySec = (sec: string) =>
+      relationalPlan.assessments
+        .filter((a: any) => a.section === sec)
+        .map((a: any) => a.content as string);
+
+    const sc = bySec("SCALE_CURRENT");
+    const sf = bySec("SCALE_FUTURE");
+    const mc = bySec("MARKET_SHARE_CURRENT");
+    const st = bySec("STRENGTH");
+    const adv = bySec("ADVANTAGE");
+    const cs = bySec("COMPETITOR_STRENGTH");
+    const cmp = bySec("COMPETITOR");
+
+    if (sc.length) setScaleCurrent(sc.join("\n"));
+    if (sf.length) setScaleFuture(sf.join("\n"));
+    if (mc.length) setMarketCurrent(mc.join("\n"));
+    if (st.length) setStrengths(st);
+    if (adv.length) setAdvantages(adv);
+    if (cs.length) setCompetitorStrengths(cs);
+    if (cmp.length) setCompetitors(cmp);
+
+    const swotByQ = (q: string) =>
+      relationalPlan.swotItems
+        .filter((x: any) => x.quadrant === q)
+        .map((x: any) => x.content as string);
+    const s = swotByQ("S"), w = swotByQ("W"), o = swotByQ("O"), t = swotByQ("T");
+    if (s.length || w.length || o.length || t.length) {
+      setSwot({ S: s, W: w, O: o, T: t });
+    }
+  }, [relationalPlan]);
   const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7">("b1");
   const [b1ViewMode, setB1ViewMode] = useState<"overview" | "detail">("detail");
   const [ksfList, setKsfList] = useState<KsfItem[]>(DEFAULT_KSF);
@@ -671,20 +756,11 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     scaleCurrent,
                     scaleFuture,
                     marketCurrent,
-                    marketFuture,
-                    segmentsText,
-                    coreProductsText,
                     strengths,
                     advantages,
                     competitorStrengths,
                     competitors,
-                    ksfList,
                     swot,
-                    strategies,
-                    mapObjectives,
-                    fishboneNodes,
-                    measures,
-                    deptWeights,
                   })
                 }
               >
