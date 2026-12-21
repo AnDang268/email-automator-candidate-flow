@@ -2402,13 +2402,13 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5 items-center">
           {/* Left: Radar Chart 4 trục */}
-          <div className="lg:col-span-5 h-[260px]">
+          <div className="lg:col-span-7 h-[280px]">
             <ResponsiveContainer width="100%" height="100%">
-              <RadarChart cx="50%" cy="50%" outerRadius="72%" data={radarChartData}>
-                <PolarGrid stroke="var(--border)" />
+              <RadarChart cx="50%" cy="50%" outerRadius="78%" data={radarChartData}>
+                <PolarGrid stroke="#cbd5e1" />
                 <PolarAngleAxis
                   dataKey="subject"
-                  tick={{ fill: "var(--foreground)", fontSize: 11, fontWeight: 500 }}
+                  tick={{ fill: "var(--foreground)", fontSize: 12, fontWeight: 600 }}
                 />
                 <PolarRadiusAxis
                   angle={90}
@@ -2418,10 +2418,10 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 <Radar
                   name="Hiệu suất (%)"
                   dataKey="A"
-                  stroke="#0ea5e9"
+                  stroke="#0284c7"
                   fill="#0ea5e9"
-                  fillOpacity={0.25}
-                  strokeWidth={2}
+                  fillOpacity={0.3}
+                  strokeWidth={2.5}
                 />
                 <Tooltip
                   formatter={(value: number) => [`${value}%`, "Hoàn thành"]}
@@ -2436,59 +2436,60 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             </ResponsiveContainer>
           </div>
 
-          {/* Right: 4 Đồng hồ (Gauge Charts) cho 4 góc nhìn */}
-          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {perspectives.map((p) => {
-              const pct = Math.min(100, Math.max(0, p.progressRate));
-              const color =
-                pct >= 85 ? "#10b981" : pct >= 70 ? "#f59e0b" : "#f43f5e";
-              const radius = 38;
-              const circumference = Math.PI * radius;
-              const dashOffset = circumference - (pct / 100) * circumference;
+          {/* Right: Phân tích cân bằng 4 góc nhìn (không trùng lặp 4 card trên) */}
+          <div className="lg:col-span-5 flex flex-col gap-3">
+            {(() => {
+              const sorted = [...perspectives].sort(
+                (a, b) => b.progressRate - a.progressRate,
+              );
+              const strongest = sorted[0];
+              const weakest = sorted[sorted.length - 1];
+              const spread =
+                strongest && weakest
+                  ? Math.max(0, strongest.progressRate - weakest.progressRate)
+                  : 0;
 
               return (
-                <div
-                  key={p.name}
-                  className="flex flex-col items-center justify-center p-3 rounded-xl border border-border/70 bg-muted/20"
-                >
-                  <svg
-                    viewBox="0 0 100 60"
-                    className="w-24 h-14 overflow-visible"
-                    aria-label={`${p.name}: ${pct.toFixed(1)}%`}
-                  >
-                    <path
-                      d="M 12 50 A 38 38 0 0 1 88 50"
-                      fill="none"
-                      stroke="currentColor"
-                      className="text-muted/40"
-                      strokeWidth="9"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M 12 50 A 38 38 0 0 1 88 50"
-                      fill="none"
-                      stroke={color}
-                      strokeWidth="9"
-                      strokeLinecap="round"
-                      strokeDasharray={circumference}
-                      strokeDashoffset={dashOffset}
-                      style={{ transition: "stroke-dashoffset 0.5s ease" }}
-                    />
-                    <text
-                      x="50"
-                      y="47"
-                      textAnchor="middle"
-                      className="fill-foreground font-bold text-[13px] tabular-nums"
-                    >
-                      {pct.toFixed(0)}%
-                    </text>
-                  </svg>
-                  <span className="mt-1.5 text-xs font-semibold text-center text-foreground line-clamp-2">
-                    {p.name}
-                  </span>
-                </div>
+                <>
+                  <div className="p-3.5 rounded-xl border border-emerald-200/80 bg-emerald-50/40">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+                      Góc nhìn dẫn đầu
+                    </div>
+                    <div className="mt-1 flex items-baseline justify-between">
+                      <span className="text-sm font-bold text-foreground">
+                        {strongest?.name ?? "—"}
+                      </span>
+                      <span className="text-base font-extrabold text-emerald-600 tabular-nums">
+                        {strongest ? `${strongest.progressRate.toFixed(0)}%` : "—"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl border border-amber-200/80 bg-amber-50/40">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+                      Góc nhìn cần ưu tiên cải thiện
+                    </div>
+                    <div className="mt-1 flex items-baseline justify-between">
+                      <span className="text-sm font-bold text-foreground">
+                        {weakest?.name ?? "—"}
+                      </span>
+                      <span className="text-base font-extrabold text-amber-600 tabular-nums">
+                        {weakest ? `${weakest.progressRate.toFixed(0)}%` : "—"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl border border-border bg-muted/20 flex items-center justify-between">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Độ lệch cân bằng (Max − Min)
+                    </span>
+                    <span className="text-sm font-bold text-foreground tabular-nums">
+                      {spread.toFixed(1)}%
+                    </span>
+                  </div>
+                </>
               );
-            })}
+            })()}
           </div>
         </div>
       </div>
