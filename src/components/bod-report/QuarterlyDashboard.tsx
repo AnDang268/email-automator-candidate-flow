@@ -3147,7 +3147,7 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 </ResponsiveContainer>
               </div>
             </div>
-          </>
+          : null
         )}
       </div>
 
