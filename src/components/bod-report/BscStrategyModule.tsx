@@ -231,9 +231,17 @@ const DEFAULT_B6_MEASURES: KpiMeasureRow[] = [
   },
 ];
 
+export interface MapObjectiveNode {
+  id: string;
+  perspective: "Tài chính" | "Khách hàng" | "Quy trình nội bộ" | "Học hỏi & Phát triển";
+  scope: "Công ty" | "Thành phần";
+  title: string;
+  sourceOutcome: string;
+}
+
 export function BscStrategyModule() {
   const [strategyYear, setStrategyYear] = useState<string>("2027");
-  const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b5" | "b6" | "b7">("b1");
+  const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7">("b1");
   const [ksfList, setKsfList] = useState<KsfItem[]>(DEFAULT_KSF);
   const [strengths, setStrengths] = useState<string[]>(DEFAULT_STRENGTHS);
   const [advantages, setAdvantages] = useState<string[]>(
@@ -246,6 +254,38 @@ export function BscStrategyModule() {
   const [strategies, setStrategies] =
     useState<StrategyCombo[]>(DEFAULT_STRATEGIES);
   const [fishboneNodes, setFishboneNodes] = useState<FishboneNode[]>([]);
+  const [mapObjectives, setMapObjectives] = useState<MapObjectiveNode[]>([]);
+  const [b4Scope, setB4Scope] = useState<"Công ty" | "Thành phần">("Công ty");
+
+  const handleGenerateMapFromB3 = () => {
+    const generated: MapObjectiveNode[] = strategies.flatMap((st, idx) => {
+      const perspective: MapObjectiveNode["perspective"] =
+        st.type === "SO"
+          ? "Tài chính"
+          : st.type === "ST"
+            ? "Khách hàng"
+            : st.type === "WO"
+              ? "Quy trình nội bộ"
+              : "Học hỏi & Phát triển";
+      const verb =
+        perspective === "Tài chính"
+          ? "Tăng"
+          : perspective === "Khách hàng"
+            ? "Phát triển"
+            : perspective === "Quy trình nội bộ"
+              ? "Cải tiến"
+              : "Nâng cao";
+      return st.expectedOutcomes.map((out, oIdx) => ({
+        id: `b4-${idx}-${oIdx}`,
+        perspective,
+        scope: b4Scope,
+        title: `${verb} ${out}`,
+        sourceOutcome: out,
+      }));
+    });
+    setMapObjectives(generated);
+    setSubStep("b4");
+  };
   const [measures, setMeasures] = useState<KpiMeasureRow[]>(DEFAULT_B6_MEASURES);
   const [deptWeights, setDeptWeights] = useState<Record<string, number>>({
     "Tài chính": 5,
@@ -385,12 +425,13 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
 
       <Tabs
         value={subStep}
-        onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3" | "b5" | "b6" | "b7")}
+        onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7")}
       >
-        <TabsList className="grid w-full grid-cols-6 max-w-4xl">
+        <TabsList className="grid w-full grid-cols-7 max-w-4xl">
           <TabsTrigger value="b1">B1: Đánh giá</TabsTrigger>
           <TabsTrigger value="b2">B2: SWOT &amp; TOWS</TabsTrigger>
           <TabsTrigger value="b3">B3: Kết quả</TabsTrigger>
+          <TabsTrigger value="b4">B4: Bản đồ</TabsTrigger>
           <TabsTrigger value="b5">B5: Xương cá</TabsTrigger>
           <TabsTrigger value="b6">B6: Đo lường</TabsTrigger>
           <TabsTrigger value="b7">B7: Tỷ trọng</TabsTrigger>
@@ -738,6 +779,11 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
         
 
         <TabsContent value="b3" className="space-y-3 mt-4">
+          <div className="flex justify-end">
+            <Button size="sm" className="h-8 text-xs" onClick={handleGenerateMapFromB3}>
+              <Sparkles className="h-3.5 w-3.5 mr-1" /> Chuyển sang B4 (Tự động sinh 4 Trụ cột BSC)
+            </Button>
+          </div>
           {strategies.map((st) => (
             <Card key={st.id}>
               <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -779,6 +825,93 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
         </TabsContent>
 
         
+
+        <TabsContent value="b4" className="space-y-4 mt-4">
+          <Card>
+            <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <CardTitle className="text-sm">
+                  B4: Bản đồ Chiến lược 4 Trụ cột BSC (Kế thừa tự động từ B3)
+                </CardTitle>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Tự động phân bổ mục tiêu vào 4 trụ cột theo chuẩn BR-05 (8 động từ khóa) &amp; BR-06 (Nhân–Quả).
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {(["Công ty", "Thành phần"] as const).map((sc) => (
+                  <button
+                    key={sc}
+                    type="button"
+                    onClick={() => setB4Scope(sc)}
+                    className={`h-8 px-3 rounded-lg text-xs font-medium border ${
+                      b4Scope === sc
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background border-border text-muted-foreground"
+                    }`}
+                  >
+                    {sc}
+                  </button>
+                ))}
+                <Button size="sm" className="h-8 text-xs" onClick={handleGenerateMapFromB3}>
+                  <Sparkles className="h-3.5 w-3.5 mr-1" /> Sinh lại từ B3
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {(
+                [
+                  { name: "Tài chính", cls: "border-amber-200 bg-amber-50/30" },
+                  { name: "Khách hàng", cls: "border-emerald-200 bg-emerald-50/30" },
+                  { name: "Quy trình nội bộ", cls: "border-sky-200 bg-sky-50/30" },
+                  { name: "Học hỏi & Phát triển", cls: "border-violet-200 bg-violet-50/30" },
+                ] as const
+              ).map((pers) => {
+                const items = mapObjectives.filter(
+                  (m) => m.perspective === pers.name && m.scope === b4Scope,
+                );
+                return (
+                  <div key={pers.name} className={`p-3 rounded-xl border ${pers.cls} space-y-2`}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wider">
+                        {pers.name} ({items.length})
+                      </span>
+                      <Badge variant="outline" className="text-[10px]">
+                        {b4Scope}
+                      </Badge>
+                    </div>
+                    {items.length === 0 ? (
+                      <p className="text-[11px] text-muted-foreground">
+                        Chưa có mục tiêu — nhấn &ldquo;Sinh lại từ B3&rdquo; để tự động tạo từ Kết quả chiến lược.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {items.map((obj) => (
+                          <div
+                            key={obj.id}
+                            className="p-2.5 rounded-lg bg-background border border-border flex items-center justify-between gap-2 text-xs"
+                          >
+                            <span className="font-medium">{obj.title}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setMapObjectives((prev) =>
+                                  prev.filter((x) => x.id !== obj.id),
+                                )
+                              }
+                              className="text-muted-foreground hover:text-destructive shrink-0"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="b5" className="space-y-4 mt-4">
           <Card>
