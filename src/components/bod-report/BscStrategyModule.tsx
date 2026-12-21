@@ -300,6 +300,38 @@ export function BscStrategyModule() {
   const [advantages, setAdvantages] = useState<string[]>(
     DEFAULT_COMPETITIVE_ADVANTAGES,
   );
+  const [scaleCurrent, setScaleCurrent] = useState(
+    "Doanh thu 2024: 96 tỷ\nDoanh thu 2025: 116 tỷ\nDoanh thu 2026: 118 tỷ",
+  );
+  const [scaleFuture, setScaleFuture] = useState(
+    "Năm 2027: Doanh thu 135 tỷ | Lợi nhuận 12%\nNăm 2028: Doanh thu 160 tỷ | Lợi nhuận 15%\nNăm 2029: Doanh thu 190 tỷ | Lợi nhuận 15%",
+  );
+  const [marketCurrent, setMarketCurrent] = useState(
+    "Số đại lý có đơn năm 2026: hơn 400 đại lý\nSố KH nhà máy có đơn năm 2026: 120 KH (575 đơn, 6,16 tỷ)",
+  );
+  const [marketFuture, setMarketFuture] = useState(
+    "Mở rộng độ phủ đại lý toàn quốc & tăng tỷ trọng kênh OEM/nhà máy năm 2027–2029.",
+  );
+  const [segmentsText, setSegmentsText] = useState(
+    "1. Đại lý phân phối · 2. Nhà bán buôn, đại lý vòng bi & dây curoa · 3. Nhà máy sản xuất · 4. DN chế tạo máy & thiết bị · 5. Kênh TMĐT",
+  );
+  const [coreProductsText, setCoreProductsText] = useState(
+    "1. Vòng bi phổ thông WIN, KYO · 2. Vòng bi công nghiệp NTN, NACHI, ASAHI · 3. Dây curoa YAMATACHI, TAKA · 4. Máy gặt MICHELIN",
+  );
+  const [competitorStrengths, setCompetitorStrengths] = useState<string[]>([
+    "Quan hệ lâu năm với đại lý và khách hàng",
+    "Nguồn nhập khẩu và quan hệ với nhà sản xuất",
+    "Chính sách giá, chiết khấu và công nợ linh hoạt",
+    "Uy tín của các thương hiệu quốc tế",
+  ]);
+  const [competitors, setCompetitors] = useState<string[]>([
+    "Nhà nhập khẩu và phân phối chuyên ngành",
+    "Nhà phân phối chính thức của thương hiệu quốc tế (SKF, NSK, Gates, Bando)",
+    "Nhà phân phối vật tư công nghiệp tổng hợp",
+    "Nhà sản xuất bán hàng trực tiếp & Shop TMĐT",
+  ]);
+  const [newCompStrength, setNewCompStrength] = useState("");
+  const [newCompetitor, setNewCompetitor] = useState("");
   const [newStrength, setNewStrength] = useState("");
   const [newAdvantage, setNewAdvantage] = useState("");
   const [newKsfName, setNewKsfName] = useState("");
@@ -600,23 +632,192 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                 <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/30 space-y-1">
-                  <div className="font-bold text-emerald-800">Điểm mạnh công ty ({strengths.length})</div>
+                  <div className="font-bold text-emerald-800">1. Điểm mạnh công ty ({strengths.length})</div>
                   <p className="text-muted-foreground line-clamp-3">{strengths[0]}</p>
                 </div>
                 <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/30 space-y-1">
-                  <div className="font-bold text-amber-800">Yếu tố thành công ngành ({ksfList.length} KSF)</div>
+                  <div className="font-bold text-amber-800">2. Yếu tố thành công ngành ({ksfList.length} KSF)</div>
                   <p className="text-muted-foreground">
                     Điểm TB: {(ksfList.reduce((a, b) => a + b.score, 0) / (ksfList.length || 1)).toFixed(1)}/10
                   </p>
                 </div>
-                <div className="p-3 rounded-xl border border-sky-200 bg-sky-50/30 space-y-1">
-                  <div className="font-bold text-sky-800">Lợi thế cạnh tranh ({advantages.length})</div>
+                <div className="p-3 rounded-xl border border-rose-200 bg-rose-50/30 space-y-1">
+                  <div className="font-bold text-rose-800">3. Điểm mạnh đối thủ ({competitorStrengths.length})</div>
+                  <p className="text-muted-foreground line-clamp-3">{competitorStrengths[0]}</p>
+                </div>
+                <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/40 space-y-1">
+                  <div className="font-bold text-slate-800">4. Đối thủ ({competitors.length})</div>
+                  <p className="text-muted-foreground line-clamp-3">{competitors[0]}</p>
+                </div>
+                <div className="p-3 rounded-xl border border-sky-200 bg-sky-50/30 space-y-1 md:col-span-2">
+                  <div className="font-bold text-sky-800">5. Lợi thế cạnh tranh của doanh nghiệp ({advantages.length})</div>
                   <p className="text-muted-foreground line-clamp-3">{advantages[0]}</p>
                 </div>
               </CardContent>
             </Card>
           ) : (
             <>
+              {/* Khối 1-3 theo Toppion Chi tiết: QUY MÔ, THỊ PHẦN, PHÂN KHÚC / SP CHỦ LỰC */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">QUY MÔ (Hiện tại vs Tương lai)</CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="space-y-1">
+                      <div className="font-semibold text-muted-foreground">HIỆN TẠI</div>
+                      <textarea
+                        value={scaleCurrent}
+                        onChange={(e) => setScaleCurrent(e.target.value)}
+                        rows={4}
+                        className="w-full rounded-lg border border-border p-2 text-xs bg-background"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="font-semibold text-muted-foreground">TƯƠNG LAI</div>
+                      <textarea
+                        value={scaleFuture}
+                        onChange={(e) => setScaleFuture(e.target.value)}
+                        rows={4}
+                        className="w-full rounded-lg border border-border p-2 text-xs bg-background"
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">THỊ PHẦN (Hiện tại vs Tương lai)</CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="space-y-1">
+                      <div className="font-semibold text-muted-foreground">HIỆN TẠI</div>
+                      <textarea
+                        value={marketCurrent}
+                        onChange={(e) => setMarketCurrent(e.target.value)}
+                        rows={4}
+                        className="w-full rounded-lg border border-border p-2 text-xs bg-background"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="font-semibold text-muted-foreground">TƯƠNG LAI</div>
+                      <textarea
+                        value={marketFuture}
+                        onChange={(e) => setMarketFuture(e.target.value)}
+                        rows={4}
+                        className="w-full rounded-lg border border-border p-2 text-xs bg-background"
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm">PHÂN KHÚC / NHÓM SP CHỦ LỰC</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  <div className="space-y-1">
+                    <div className="font-semibold text-muted-foreground">PHÂN KHÚC KHÁCH HÀNG</div>
+                    <textarea
+                      value={segmentsText}
+                      onChange={(e) => setSegmentsText(e.target.value)}
+                      rows={3}
+                      className="w-full rounded-lg border border-border p-2 text-xs bg-background"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="font-semibold text-muted-foreground">NHÓM SP CHỦ LỰC</div>
+                    <textarea
+                      value={coreProductsText}
+                      onChange={(e) => setCoreProductsText(e.target.value)}
+                      rows={3}
+                      className="w-full rounded-lg border border-border p-2 text-xs bg-background"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Khối 6-7 theo Toppion Chi tiết: ĐIỂM MẠNH ĐỐI THỦ & ĐỐI THỦ */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">Điểm mạnh đối thủ ({competitorStrengths.length})</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2 text-xs">
+                    <div className="flex gap-2">
+                      <Input
+                        value={newCompStrength}
+                        onChange={(e) => setNewCompStrength(e.target.value)}
+                        placeholder="Thêm điểm mạnh đối thủ..."
+                        className="h-8 text-xs"
+                      />
+                      <Button
+                        size="sm"
+                        className="h-8 text-xs shrink-0"
+                        onClick={() => {
+                          if (!newCompStrength.trim()) return;
+                          setCompetitorStrengths((prev) => [...prev, newCompStrength.trim()]);
+                          setNewCompStrength("");
+                        }}
+                      >
+                        <Plus className="h-3.5 w-3.5 mr-1" /> Thêm
+                      </Button>
+                    </div>
+                    {competitorStrengths.map((item, idx) => (
+                      <div key={idx} className="p-2 rounded-lg bg-rose-50/40 border border-rose-200/60 flex justify-between gap-2">
+                        <span>{idx + 1}. {item}</span>
+                        <button
+                          type="button"
+                          onClick={() => setCompetitorStrengths((prev) => prev.filter((_, i) => i !== idx))}
+                          className="text-muted-foreground hover:text-destructive shrink-0"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">Đối thủ ({competitors.length})</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2 text-xs">
+                    <div className="flex gap-2">
+                      <Input
+                        value={newCompetitor}
+                        onChange={(e) => setNewCompetitor(e.target.value)}
+                        placeholder="Thêm nhóm đối thủ..."
+                        className="h-8 text-xs"
+                      />
+                      <Button
+                        size="sm"
+                        className="h-8 text-xs shrink-0"
+                        onClick={() => {
+                          if (!newCompetitor.trim()) return;
+                          setCompetitors((prev) => [...prev, newCompetitor.trim()]);
+                          setNewCompetitor("");
+                        }}
+                      >
+                        <Plus className="h-3.5 w-3.5 mr-1" /> Thêm
+                      </Button>
+                    </div>
+                    {competitors.map((item, idx) => (
+                      <div key={idx} className="p-2 rounded-lg bg-slate-50/60 border border-slate-200 flex justify-between gap-2">
+                        <span>{idx + 1}. {item}</span>
+                        <button
+                          type="button"
+                          onClick={() => setCompetitors((prev) => prev.filter((_, i) => i !== idx))}
+                          className="text-muted-foreground hover:text-destructive shrink-0"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
