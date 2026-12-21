@@ -982,7 +982,34 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-4">
+              {/* Top Section per Toppion B4: Lợi thế cạnh tranh & Chiến lược từ B3 */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <div className="p-3 rounded-xl border border-sky-200/80 bg-sky-50/30 space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-sky-800">
+                    Lợi thế cạnh tranh của doanh nghiệp (từ B1)
+                  </div>
+                  {advantages.map((adv, idx) => (
+                    <div key={idx} className="text-xs text-foreground">
+                      {idx + 1}. {adv}
+                    </div>
+                  ))}
+                </div>
+                <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                    Chiến lược &amp; Kết quả kế thừa từ B3 ({strategies.length})
+                  </div>
+                  {strategies.map((st) => (
+                    <div key={st.id} className="text-xs flex items-center gap-1.5">
+                      <Badge variant="secondary" className="text-[10px] shrink-0">
+                        {st.type}
+                      </Badge>
+                      <span className="truncate font-medium">{st.title}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               {(
                 [
                   { name: "Tài chính", cls: "border-amber-200 bg-amber-50/30" },
@@ -1000,9 +1027,34 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       <span className="text-xs font-bold uppercase tracking-wider">
                         {pers.name} ({items.length})
                       </span>
-                      <Badge variant="outline" className="text-[10px]">
-                        {b4Scope}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-[10px]">
+                          {b4Scope}
+                        </Badge>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-6 px-2 text-[11px]"
+                          onClick={() => {
+                            const title = window.prompt(
+                              `Thêm mục tiêu mới cho trụ cột ${pers.name}:`,
+                            );
+                            if (!title?.trim()) return;
+                            setMapObjectives((prev) => [
+                              ...prev,
+                              {
+                                id: `b4-manual-${Date.now()}`,
+                                perspective: pers.name,
+                                scope: b4Scope,
+                                title: title.trim(),
+                                sourceOutcome: "Nhập thủ công",
+                              },
+                            ]);
+                          }}
+                        >
+                          <Plus className="h-3 w-3 mr-1" /> Thêm mục tiêu
+                        </Button>
+                      </div>
                     </div>
                     {items.length === 0 ? (
                       <p className="text-[11px] text-muted-foreground">
