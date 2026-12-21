@@ -155,6 +155,47 @@ export function BscStrategyModule() {
   const [newStrategyType, setNewStrategyType] =
     useState<StrategyCombo["type"]>("SO");
 
+  const handleAutoSuggestTows = () => {
+    const suggested: StrategyCombo[] = [
+      {
+        id: `st-auto-so-${Date.now()}`,
+        type: "SO",
+        title: "SO (Gợi ý): Đẩy mạnh đa kênh OEM & TMĐT với 3.500+ mã sẵn hàng",
+        description: `Kết hợp (${DEFAULT_SWOT.S[3].slice(0, 40)}...) × (${DEFAULT_SWOT.O[1].slice(0, 40)}...)`,
+        expectedOutcomes: [
+          "Tăng doanh thu kênh công nghiệp & TMĐT +20%",
+          "Mở rộng thêm 8 khách hàng nhà máy mới",
+        ],
+      },
+      {
+        id: `st-auto-wo-${Date.now() + 1}`,
+        type: "WO",
+        title: "WO (Gợi ý): Chuẩn hóa LotNo & đồng bộ CRM – Kế toán theo thời gian thực",
+        description: `Khắc phục (${DEFAULT_SWOT.W[0].slice(0, 40)}...) để nắm bắt (${DEFAULT_SWOT.O[0].slice(0, 40)}...)`,
+        expectedOutcomes: [
+          "CRM đáp ứng 100% yêu cầu đồng bộ",
+          "Tự động hóa 30% quy trình nội bộ",
+        ],
+      },
+    ];
+    setStrategies((prev) => [...prev, ...suggested]);
+  };
+
+  const handleAutoSuggestOutcomes = (strategyId: string) => {
+    setStrategies((prev) =>
+      prev.map((st) => {
+        if (st.id !== strategyId) return st;
+        const autoByType: Record<StrategyCombo["type"], string[]> = {
+          SO: ["Doanh thu thuần 137 tỷ", "Doanh thu SP mới 8 tỷ", "8 KH công nghiệp mới"],
+          WO: ["CRM đáp ứng 100% yêu cầu", "Tự động hóa 30% quy trình"],
+          ST: ["Giữ vững 2 nhãn Michelin & NTN", "Tỷ lệ hài lòng đại lý ≥ 90%"],
+          WT: ["Hoàn thành 5 dự án chuyển đổi số", "Tuyển dụng đạt 90%"],
+        };
+        return { ...st, expectedOutcomes: autoByType[st.type] };
+      }),
+    );
+  };
+
   const handleAddStrategy = () => {
     if (!newStrategyTitle.trim()) return;
     setStrategies((prev) => [
@@ -331,27 +372,38 @@ export function BscStrategyModule() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex flex-wrap gap-2">
-                <select
-                  value={newStrategyType}
-                  onChange={(e) =>
-                    setNewStrategyType(e.target.value as StrategyCombo["type"])
-                  }
-                  className="h-8 rounded-md border border-border bg-background px-2 text-xs"
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    value={newStrategyType}
+                    onChange={(e) =>
+                      setNewStrategyType(e.target.value as StrategyCombo["type"])
+                    }
+                    className="h-8 rounded-md border border-border bg-background px-2 text-xs"
+                  >
+                    <option value="SO">SO (Tấn công)</option>
+                    <option value="WO">WO (Khắc phục)</option>
+                    <option value="ST">ST (Vượt thách thức)</option>
+                    <option value="WT">WT (Phòng thủ)</option>
+                  </select>
+                  <Input
+                    value={newStrategyTitle}
+                    onChange={(e) => setNewStrategyTitle(e.target.value)}
+                    placeholder="Nhập tên chiến lược mới..."
+                    className="h-8 max-w-md text-xs"
+                  />
+                  <Button size="sm" className="h-8 text-xs" onClick={handleAddStrategy}>
+                    <Plus className="h-3.5 w-3.5 mr-1" /> Thêm chiến lược
+                  </Button>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 text-xs"
+                  onClick={handleAutoSuggestTows}
                 >
-                  <option value="SO">SO (Tấn công)</option>
-                  <option value="WO">WO (Khắc phục)</option>
-                  <option value="ST">ST (Vượt thách thức)</option>
-                  <option value="WT">WT (Phòng thủ)</option>
-                </select>
-                <Input
-                  value={newStrategyTitle}
-                  onChange={(e) => setNewStrategyTitle(e.target.value)}
-                  placeholder="Nhập tên chiến lược mới..."
-                  className="h-8 max-w-md text-xs"
-                />
-                <Button size="sm" className="h-8 text-xs" onClick={handleAddStrategy}>
-                  <Plus className="h-3.5 w-3.5 mr-1" /> Thêm chiến lược
+                  <Sparkles className="h-3.5 w-3.5 mr-1 text-amber-500" />
+                  Gợi ý TOWS tự động từ SWOT
                 </Button>
               </div>
 
@@ -402,12 +454,20 @@ export function BscStrategyModule() {
                     {st.description}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {st.expectedOutcomes.map((out, i) => (
                     <Badge key={i} variant="outline" className="text-[11px]">
                       {out}
                     </Badge>
                   ))}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 text-[11px] text-accent"
+                    onClick={() => handleAutoSuggestOutcomes(st.id)}
+                  >
+                    <Sparkles className="h-3 w-3 mr-1" /> Gợi ý kết quả
+                  </Button>
                 </div>
               </CardContent>
             </Card>
