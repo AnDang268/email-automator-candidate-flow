@@ -3147,8 +3147,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                 </ResponsiveContainer>
               </div>
             </div>
-          : null
-        )}
+          </>
+        ) : null}
       </div>
 
       {/* SECTION 3: BAN ĐIỀU HÀNH INSIGHTS LOG */}
