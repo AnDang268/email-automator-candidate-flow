@@ -451,10 +451,10 @@ export function BscStrategyModule() {
     "Mở rộng độ phủ đại lý toàn quốc & tăng tỷ trọng kênh OEM/nhà máy năm 2027–2029.",
   );
   const [segmentsText, setSegmentsText] = useState(
-    "1. Đại lý phân phối · 2. Nhà bán buôn, đại lý vòng bi & dây curoa · 3. Nhà máy sản xuất · 4. DN chế tạo máy & thiết bị · 5. Kênh TMĐT",
+    "1. Đại lý phân phối\n2. Nhà bán buôn, đại lý vòng bi & dây curoa\n3. Nhà máy sản xuất\n4. Doanh nghiệp sản xuất công nghiệp\n5. Đơn vị sửa chữa và bảo trì\n6. Xưởng cơ khí\n7. Người sử dụng máy nông nghiệp\n8. Chủ máy gặt, chủ máy nông nghiệp\n9. Nhà sản xuất thiết bị OEM\n10. Doanh nghiệp chế tạo máy & thiết bị",
   );
   const [coreProductsText, setCoreProductsText] = useState(
-    "1. Vòng bi phổ thông WIN, KYO · 2. Vòng bi công nghiệp NTN, NACHI, ASAHI · 3. Dây curoa YAMATACHI, TAKA · 4. Máy gặt MICHELIN",
+    "1. Vòng bi phổ thông WIN, KYO\n2. Vòng bi công nghiệp NTN, NACHI, ROLECO, ASAHI\n3. Dây curoa truyền động công nghiệp YAMATACHI\n4. Dây curoa máy nông nghiệp TAKA\n5. Máy gặt MICHELIN & Vòng bi chuyên dụng nông nghiệp NTN, NACHI",
   );
   const [competitorStrengths, setCompetitorStrengths] = useState<string[]>([
     "Quan hệ lâu năm với đại lý và khách hàng",
@@ -894,8 +894,8 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     <textarea
                       value={segmentsText}
                       onChange={(e) => setSegmentsText(e.target.value)}
-                      rows={3}
-                      className="w-full rounded-lg border border-border p-2 text-xs bg-background"
+                      rows={6}
+                      className="w-full rounded-lg border border-border p-2.5 text-xs bg-background leading-relaxed"
                     />
                   </div>
                   <div className="space-y-1">
@@ -903,8 +903,8 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     <textarea
                       value={coreProductsText}
                       onChange={(e) => setCoreProductsText(e.target.value)}
-                      rows={3}
-                      className="w-full rounded-lg border border-border p-2 text-xs bg-background"
+                      rows={6}
+                      className="w-full rounded-lg border border-border p-2.5 text-xs bg-background leading-relaxed"
                     />
                   </div>
                 </CardContent>
