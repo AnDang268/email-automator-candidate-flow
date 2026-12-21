@@ -380,3 +380,52 @@ Quan sát từ các khung hình thực tế (`raw_0001` → `raw_0034` và `IMG-
 ### 13.3. Quy tắc Mapping 2 chiều WBS ↔ KPI ↔ Xương cá (Nhập tay & Import hàng loạt)
 - **Tự động ghép theo tiền tố `Mã WBS`**: Khi nhập tay hoặc Import Excel hàng loạt, hệ thống đọc tiền tố `Mã WBS` (`1.x → KPI-1`, `2.x → KPI-2`…) qua `mapWbsTasksToKpis` để tự động nối vào đúng KPI & nhánh Xương cá.
 - **Xử lý Task chưa khớp (Orphan)**: Các dòng chưa khớp mã vẫn được lưu giữ (không mất dữ liệu) và gom vào nhóm **`Chưa liên kết KPI`** để người dùng chọn KPI/CSF đích và gán lại hàng loạt.
+
+---
+
+## 14. Phân tích Thiết kế & Rủi ro — Nhóm Thiết lập Tổ chức & Nhóm Báo cáo `[OBS]`
+
+### 14.1. Nhóm Thiết lập Tổ chức (`Chức vụ`, `Phân quyền`, `Chuyển dữ liệu`)
+- **Thiết kế**:
+  - Phân quyền 3 cấp (`Admin`, `Trưởng phòng`, `Nhân viên`) kết hợp `role_approve` (duyệt 1–2 cấp).
+  - `Chuyển dữ liệu` (`/chuyen-du-lieu/`): Chỉ copy cấu trúc Mục tiêu/KPI/Xương cá từ năm `N` sang năm `N+1`, **không** copy số `Actual` hay `Progress`.
+- **Rủi ro & Phòng tránh**:
+  - *Ghi đè dữ liệu năm cũ (2026)*: Bắt buộc lọc theo `year` và bật hộp thoại xác nhận 2 bước trước khi ghi đè.
+  - *Vượt quyền*: RLS + UI guard chỉ cho phép `Admin` chỉnh sửa Bản đồ chiến lược cấp `CTY`.
+
+### 14.2. Nhóm Báo cáo (`Báo cáo KPIs`, `Xét duyệt`, `KPI không đạt`)
+- **Thiết kế**:
+  - Luồng trạng thái: `Chưa báo cáo` → `Chờ duyệt` (`Thực tế Chờ duyệt`) → `Đã duyệt` (`Thực tế` chính thức) / `Không duyệt` (lưu tại `bsc_kpi_approvals`).
+  - Cảnh báo `bsc_kpi_alerts`: Tự động gắn cờ khi KPI dưới `Ngưỡng chấp nhận` từ **3 kỳ liên tiếp** trở lên.
+- **Rủi ro & Phòng tránh**:
+  - *Điểm BSC nhảy ảo*: Dashboard tổng hợp **chỉ** tính trên số liệu `Đã duyệt`, không cộng số `Chờ duyệt`.
+  - *Báo động giả*: Khi đếm chuỗi không đạt 3 kỳ liên tiếp, **bỏ qua** các tháng/kỳ đang bật `Ngắt hiệu suất` (`bsc_kpi_cutoffs.is_cutoff = true`).
+
+---
+
+## 15. Chi tiết Giao diện & Nút bấm B1–B4 (Rà soát trực tiếp trên TopKPI) `[OBS]`
+
+### 15.1. B1: Đánh giá (`/danh-gia/`)
+- **Toolbar**: Toggle **`Tổng quan` / `Chi tiết`**, `Reload`, `Download`, `Lưu`.
+- **Chế độ `Tổng quan`**: Sơ đồ trực quan **`Bức tranh tầm nhìn`** gồm 5 thẻ tóm tắt bấm được (`Điểm mạnh công ty`, `Yếu tố thành công ngành`, `Điểm mạnh đối thủ`, `Đối thủ`, `Lợi thế cạnh tranh`).
+- **Chế độ `Chi tiết` (8 khối)**:
+  1. `QUY MÔ` (`Hiện tại` vs `Tương lai`, 💡, `+`)
+  2. `THỊ PHẦN` (`Hiện tại` vs `Tương lai`, 💡, `+`)
+  3. `PHÂN KHÚC / NHÓM SP CHỦ LỰC` (4 ô: `Phân khúc hiện tại/tương lai`, `Nhóm SP chủ lực hiện tại/tương lai`, 💡)
+  4. `Điểm mạnh công ty` (💡, `+`, sửa trực tiếp)
+  5. `Yếu tố thành công ngành` (💡, `+`, sửa trực tiếp)
+  6. `Điểm mạnh đối thủ` (💡, `+`, sửa trực tiếp)
+  7. `Đối thủ` (💡, `+`, sửa trực tiếp)
+  8. `Lợi thế cạnh tranh của doanh nghiệp` (💡, `+`, sửa trực tiếp)
+
+### 15.2. B2: Phân tích SWOT & Xây dựng Chiến lược
+- **SWOT (`/xay-dung-chien-luoc/swot/`)**: Lưới 2×2 `(S, W, O, T)`, mỗi ô có nút 💡 và `+`; hover từng dòng có kéo thả (`:::`) và xóa (`🗑️`).
+- **Xây dựng Chiến lược (`/xay-dung-chien-luoc/chien-luoc/`)**: Menu `more` (`Hiển thị Full Text`, `Export dữ liệu`); 4 nhóm `SO / WO / ST / WT` với nút `+ Tạo chiến lược`, gắn thẻ yếu tố SWOT nguồn + `Tên chiến lược`, hover có 💡 và `🗑️`.
+
+### 15.3. B3: Kết quả chiến lược (`/ket-qua-chien-luoc/ket-qua/`)
+- Menu `more` (`Hiển thị Full Text`, `Export dữ liệu`); danh sách `Chiến lược 1..N` có checkbox **`Đã chọn`**, thẻ SWOT liên kết, `Tên chiến lược`, và `Kết quả chiến lược`.
+
+### 15.4. B4: Bản đồ Chiến lược (`/ban-do-chien-luoc/`)
+- Bộ chọn Năm (`2026`), menu `more` (`+ Chọn mục tiêu`, `Lấy tất cả`, toggle `Strategy / Diagram`, 3 nút căn chỉnh bố cục, `Export dữ liệu`).
+- Banner nhắc: *"Hãy bấm Lưu để hệ thống tạo 'Đầu cá' cho bước Xương cá tiếp theo."*
+- 4 tầng ngang (`Tài chính`, `Khách hàng`, `Quy trình`, `Học hỏi & Phát triển`), mỗi tầng có nút **`+` (`Thêm mục tiêu`)** riêng.
