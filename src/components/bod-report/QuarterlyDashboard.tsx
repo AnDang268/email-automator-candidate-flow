@@ -1944,64 +1944,32 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         </div>
       </div>
 
-      {/* Toolbar: Lọc tần suất & Trạng thái xét duyệt (BA_Dev_Spec §3.2.A & §3.2.C) */}
-      <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-muted-foreground mr-1">
-            Tần suất:
-          </span>
-          {(
-            [
-              { id: "month", label: "Tháng", period: "Q1" },
-              { id: "quarter", label: "Quý", period: "Q1" },
-              { id: "half_year", label: "6 Tháng", period: "H1" },
-              { id: "year", label: "Năm", period: "YEAR" },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setReportFrequency(item.id);
-                setSelectedPeriod(item.period);
-              }}
-              className={`h-8 px-3 rounded-lg text-xs font-medium transition-colors ${
-                reportFrequency === item.id
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "bg-background border border-border text-foreground hover:bg-muted"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-muted-foreground mr-1">
-            Xét duyệt:
-          </span>
-          {(
-            [
-              { id: "all", label: "Tất cả" },
-              { id: "pending", label: "Chờ duyệt" },
-              { id: "approved", label: "Đã duyệt" },
-              { id: "rejected", label: "Không duyệt" },
-            ] as const
-          ).map((st) => (
-            <button
-              key={st.id}
-              type="button"
-              onClick={() => setApprovalFilter(st.id)}
-              className={`h-8 px-2.5 rounded-lg text-xs font-medium transition-colors ${
-                approvalFilter === st.id
-                  ? "bg-slate-800 text-white shadow-sm"
-                  : "bg-background border border-border text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {st.label}
-            </button>
-          ))}
-        </div>
+      {/* Toolbar: Lọc Trạng thái xét duyệt (BA_Dev_Spec §3.2.C) */}
+      <div className="bg-slate-50/50 border border-slate-200/60 rounded-xl px-3 py-2 flex flex-wrap items-center justify-end gap-2">
+        <span className="text-xs font-semibold text-muted-foreground mr-1">
+          Xét duyệt:
+        </span>
+        {(
+          [
+            { id: "all", label: "Tất cả" },
+            { id: "pending", label: "Chờ duyệt" },
+            { id: "approved", label: "Đã duyệt" },
+            { id: "rejected", label: "Không duyệt" },
+          ] as const
+        ).map((st) => (
+          <button
+            key={st.id}
+            type="button"
+            onClick={() => setApprovalFilter(st.id)}
+            className={`h-8 px-2.5 rounded-lg text-xs font-medium transition-colors ${
+              approvalFilter === st.id
+                ? "bg-slate-800 text-white shadow-sm"
+                : "bg-background border border-border text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {st.label}
+          </button>
+        ))}
       </div>
 
       {/* SECTION 0: EXECUTIVE INSIGHTS HERO BANNER */}
