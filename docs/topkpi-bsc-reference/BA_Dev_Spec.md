@@ -429,3 +429,8 @@ Quan sát từ các khung hình thực tế (`raw_0001` → `raw_0034` và `IMG-
 - Bộ chọn Năm (`2026`), menu `more` (`+ Chọn mục tiêu`, `Lấy tất cả`, toggle `Strategy / Diagram`, 3 nút căn chỉnh bố cục, `Export dữ liệu`).
 - Banner nhắc: *"Hãy bấm Lưu để hệ thống tạo 'Đầu cá' cho bước Xương cá tiếp theo."*
 - 4 tầng ngang (`Tài chính`, `Khách hàng`, `Quy trình`, `Học hỏi & Phát triển`), mỗi tầng có nút **`+` (`Thêm mục tiêu`)** riêng.
+
+### 15.5. Cơ chế nút Gợi ý (`💡`) trên B1 (`/danh-gia/`) `[OBS]`
+- Khi bấm `💡` trên từng khối, hệ thống mở thanh icon tài nguyên:
+  - **3 icon chuẩn** (`Video chuyên gia`, `Hướng dẫn thao tác` PDF, `Tài liệu BSC-KPI` PDF) trên tất cả các khối (`QUY MÔ`, `YẾU TỐ THÀNH CÔNG NGÀNH`…).
+  - **Icon thứ 4 (`Gợi ý` 💡)** trên khối `Điểm mạnh công ty`: Mở popup **Mô hình 7S** gồm **7 nhóm / 17 mục tích chọn** (`1. Strategy` [5 mục], `2. Structure` [3 mục], `3. System` [4 mục], `4. Style` [1 mục], `5. Staff` [1 mục], `6. Skills` [2 mục], `7. Shared Value` [1 mục]) + nút `Chọn` để đẩy thẳng vào danh sách.
