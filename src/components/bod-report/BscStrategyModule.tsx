@@ -854,94 +854,121 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               <Sparkles className="h-3.5 w-3.5 mr-1" /> Chuyển sang B4 (Tự động sinh 4 Trụ cột BSC)
             </Button>
           </div>
-          {strategies.map((st) => (
-            <Card key={st.id}>
-              <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
+          {strategies.map((st, sIdx) => (
+            <Card key={st.id} className="overflow-hidden">
+              <CardContent className="p-4 space-y-3">
+                <div className="flex items-center justify-between border-b border-border/60 pb-2">
                   <div className="flex items-center gap-2">
                     <Badge>{st.type}</Badge>
-                    <span className="text-sm font-bold">{st.title}</span>
+                    <span className="text-xs font-bold text-muted-foreground">
+                      Chiến lược {sIdx + 1}
+                    </span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {st.description}
-                  </p>
+                  <label className="flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+                    <input type="checkbox" defaultChecked className="rounded" />
+                    <span>Đã chọn</span>
+                  </label>
                 </div>
-                <div className="flex flex-col items-end gap-2">
-                  <div className="flex flex-wrap items-center justify-end gap-1.5">
-                    {st.expectedOutcomes.map((out, i) => (
-                      <Badge key={i} variant="outline" className="text-[11px] flex items-center gap-1">
-                        <span>{out}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setStrategies((prev) =>
-                              prev.map((x) =>
-                                x.id === st.id
-                                  ? {
-                                      ...x,
-                                      expectedOutcomes: x.expectedOutcomes.filter(
-                                        (_, idx) => idx !== i,
-                                      ),
-                                    }
-                                  : x,
-                              ),
-                            )
-                          }
-                          className="text-muted-foreground hover:text-destructive ml-0.5"
-                          title="Xóa kết quả"
-                        >
-                          ×
-                        </button>
-                      </Badge>
-                    ))}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 text-[11px] text-accent"
-                      onClick={() => handleAutoSuggestOutcomes(st.id)}
-                    >
-                      <Sparkles className="h-3 w-3 mr-1" /> Gợi ý kết quả
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 text-[11px]"
-                      onClick={() => handleCopyAiPrompt(st)}
-                    >
-                      {copiedPromptId === st.id ? "✓ Đã copy Prompt AI" : "Copy Prompt AI"}
-                    </Button>
+
+                {/* 3-stage visual flow: SWOT nguồn -> Tên chiến lược -> Kết quả chiến lược */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+                  <div className="lg:col-span-3 p-2.5 rounded-lg border border-dashed border-sky-300 bg-sky-50/40 text-[11px] space-y-1">
+                    <div className="font-bold text-sky-800 uppercase text-[10px]">
+                      Yếu tố SWOT nguồn
+                    </div>
+                    <div className="text-muted-foreground">
+                      {st.type.includes("S") ? "Điểm mạnh (S)" : "Điểm yếu (W)"} ×{" "}
+                      {st.type.includes("O") ? "Cơ hội (O)" : "Thách thức (T)"}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <Input
-                      value={newOutcomeByStrategy[st.id] ?? ""}
-                      onChange={(e) =>
-                        setNewOutcomeByStrategy((prev) => ({
-                          ...prev,
-                          [st.id]: e.target.value,
-                        }))
-                      }
-                      placeholder="Tự nhập kết quả mới..."
-                      className="h-7 w-56 text-[11px]"
-                    />
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="h-7 text-[11px]"
-                      onClick={() => {
-                        const val = (newOutcomeByStrategy[st.id] ?? "").trim();
-                        if (!val) return;
-                        setStrategies((prev) =>
-                          prev.map((x) =>
-                            x.id === st.id
-                              ? { ...x, expectedOutcomes: [...x.expectedOutcomes, val] }
-                              : x,
-                          ),
-                        );
-                        setNewOutcomeByStrategy((prev) => ({ ...prev, [st.id]: "" }));
-                      }}
-                    >
-                      <Plus className="h-3 w-3 mr-1" /> Thêm
-                    </Button>
+
+                  <div className="lg:col-span-4 p-2.5 rounded-lg border border-border bg-muted/20">
+                    <div className="text-[10px] font-bold uppercase text-muted-foreground mb-0.5">
+                      Tên chiến lược
+                    </div>
+                    <div className="text-xs font-bold">{st.title}</div>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      {st.description}
+                    </p>
+                  </div>
+
+                  <div className="lg:col-span-5 flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {st.expectedOutcomes.map((out, i) => (
+                        <Badge key={i} variant="outline" className="text-[11px] flex items-center gap-1">
+                          <span>{out}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStrategies((prev) =>
+                                prev.map((x) =>
+                                  x.id === st.id
+                                    ? {
+                                        ...x,
+                                        expectedOutcomes: x.expectedOutcomes.filter(
+                                          (_, idx) => idx !== i,
+                                        ),
+                                      }
+                                    : x,
+                                ),
+                              )
+                            }
+                            className="text-muted-foreground hover:text-destructive ml-0.5"
+                            title="Xóa kết quả"
+                          >
+                            ×
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Input
+                        value={newOutcomeByStrategy[st.id] ?? ""}
+                        onChange={(e) =>
+                          setNewOutcomeByStrategy((prev) => ({
+                            ...prev,
+                            [st.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="Tự nhập kết quả mới..."
+                        className="h-7 w-44 text-[11px]"
+                      />
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="h-7 text-[11px]"
+                        onClick={() => {
+                          const val = (newOutcomeByStrategy[st.id] ?? "").trim();
+                          if (!val) return;
+                          setStrategies((prev) =>
+                            prev.map((x) =>
+                              x.id === st.id
+                                ? { ...x, expectedOutcomes: [...x.expectedOutcomes, val] }
+                                : x,
+                            ),
+                          );
+                          setNewOutcomeByStrategy((prev) => ({ ...prev, [st.id]: "" }));
+                        }}
+                      >
+                        <Plus className="h-3 w-3 mr-1" /> Thêm
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 text-[11px] text-accent"
+                        onClick={() => handleAutoSuggestOutcomes(st.id)}
+                      >
+                        <Sparkles className="h-3 w-3 mr-1" /> Gợi ý
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px]"
+                        onClick={() => handleCopyAiPrompt(st)}
+                      >
+                        {copiedPromptId === st.id ? "✓ Đã copy" : "Copy Prompt AI"}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </CardContent>
