@@ -1,0 +1,419 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  CheckCircle2,
+  Compass,
+  Lightbulb,
+  Plus,
+  Sparkles,
+  Target,
+  Trash2,
+} from "lucide-react";
+
+export interface KsfItem {
+  id: string;
+  name: string;
+  score: number; // 1-10
+  vrio: { v: boolean; r: boolean; i: boolean; o: boolean };
+}
+
+export interface StrategyCombo {
+  id: string;
+  type: "SO" | "WO" | "ST" | "WT";
+  title: string;
+  description: string;
+  expectedOutcomes: string[];
+}
+
+const DEFAULT_STRENGTHS = [
+  "Thương hiệu riêng (KYO, WIN, YAMATACHI, TAKA) sản xuất theo mô hình OEM: chủ động nguồn hàng, chất lượng và giá bán; có phòng lab kiểm định chất lượng.",
+  "Mạng lưới hơn 500 đại lý toàn quốc, phủ mạnh thị trường nông – lâm – ngư nghiệp.",
+  "Danh mục rộng hơn 3.500 mã vòng bi, dây curoa, sản phẩm bôi trơn; phân phối thêm MICHELIN, NACHI, ASAHI.",
+  "Bán đa kênh: đại lý, kênh OEM cho nhà máy và doanh nghiệp chế tạo máy, TMĐT/online (TikTok).",
+  "Hơn 14 năm hoạt động (từ 2012), đạt ISO 9001; BSC công ty và phòng ban đã chuẩn hóa, đang số hóa trên AMIS.",
+];
+
+const DEFAULT_KSF: KsfItem[] = [
+  {
+    id: "ksf-1",
+    name: "Sẵn hàng đủ mã, giao nhanh",
+    score: 9,
+    vrio: { v: true, r: true, i: false, o: true },
+  },
+  {
+    id: "ksf-2",
+    name: "Chất lượng ổn định, nguồn gốc và chứng từ rõ ràng",
+    score: 9,
+    vrio: { v: true, r: true, i: true, o: true },
+  },
+  {
+    id: "ksf-3",
+    name: "Giá cạnh tranh nhờ chủ động nguồn hàng",
+    score: 8,
+    vrio: { v: true, r: true, i: true, o: true },
+  },
+  {
+    id: "ksf-4",
+    name: "Mạng lưới phân phối phủ rộng, chính sách kênh ổn định",
+    score: 8,
+    vrio: { v: true, r: true, i: true, o: true },
+  },
+  {
+    id: "ksf-5",
+    name: "Tư vấn kỹ thuật, chọn mã thay thế tương đương",
+    score: 8,
+    vrio: { v: true, r: false, i: false, o: true },
+  },
+  {
+    id: "ksf-6",
+    name: "Quản trị tồn kho và vốn lưu động hiệu quả với hàng nghìn mã",
+    score: 7,
+    vrio: { v: true, r: false, i: false, o: true },
+  },
+  {
+    id: "ksf-7",
+    name: "Thương hiệu được thợ, kỹ thuật viên tin dùng",
+    score: 8,
+    vrio: { v: true, r: true, i: true, o: true },
+  },
+];
+
+const DEFAULT_COMPETITIVE_ADVANTAGES = [
+  "Giá cạnh tranh nhờ chủ động nguồn hàng OEM (KYO, WIN, YAMATACHI, TAKA).",
+  "Mạng lưới phân phối phủ rộng >500 đại lý, chính sách kênh ổn định.",
+  "Thương hiệu được thợ, kỹ thuật viên tin dùng trên toàn quốc.",
+];
+
+const DEFAULT_SWOT = {
+  S: DEFAULT_STRENGTHS,
+  W: [
+    "Chưa đồng bộ hoàn toàn dữ liệu CRM – Kế toán – Kho theo thời gian thực.",
+    "Quy trình nhập liệu LotNo & bao bì NCC chưa chuẩn hóa 100%.",
+  ],
+  O: [
+    "Nhu cầu tự động hóa & mở rộng kênh nhà máy/OEM công nghiệp tăng mạnh.",
+    "Thương mại điện tử B2B/B2C (TikTok, sàn TMĐT) mở rộng tệp khách hàng mới.",
+  ],
+  T: [
+    "Cạnh tranh giá gay gắt từ hàng Trung Quốc giá rẻ & shop TMĐT bán lẻ trực tiếp.",
+    "Biến động chuỗi cung ứng & chi phí logistics quốc tế.",
+  ],
+};
+
+const DEFAULT_STRATEGIES: StrategyCombo[] = [
+  {
+    id: "st-so-1",
+    type: "SO",
+    title: "SO1: Mở rộng kênh Công nghiệp & OEM dựa trên 3.500+ mã sẵn hàng",
+    description:
+      "Tận dụng danh mục đa dạng và phòng lab kiểm định để tiếp cận 8+ khách hàng nhà máy mới.",
+    expectedOutcomes: [
+      "Doanh thu thuần đạt 137 tỷ",
+      "Doanh thu sản phẩm mới đạt 8 tỷ",
+      "Phát triển 8 KH công nghiệp mới",
+    ],
+  },
+  {
+    id: "st-wo-1",
+    type: "WO",
+    title: "WO1: Số hóa CRM & Tự động hóa quy trình Kho – Kế toán",
+    description:
+      "Khắc phục điểm yếu đồng bộ dữ liệu bằng CRM 100% & tự động hóa 30% quy trình nội bộ.",
+    expectedOutcomes: [
+      "CRM đáp ứng 100% yêu cầu",
+      "Tự động hóa 30% quy trình nội bộ",
+    ],
+  },
+  {
+    id: "st-st-1",
+    type: "ST",
+    title: "ST1: Khác biệt hóa bằng chất lượng kiểm định & quyền phân phối chính hãng",
+    description:
+      "Dùng quyền phân phối Michelin & NTN để cạnh tranh với hàng giá rẻ.",
+    expectedOutcomes: ["Giữ vững 2 nhãn phân phối chiến lược Michelin & NTN"],
+  },
+  {
+    id: "st-wt-1",
+    type: "WT",
+    title: "WT1: Chuẩn hóa LotNo & Nâng cao năng lực đội ngũ dự án",
+    description:
+      "Giảm rủi ro sai lệch tồn kho và nâng cao năng lực quản trị dự án chuyển đổi số.",
+    expectedOutcomes: ["Hoàn thành thành công 5 dự án lớn", "Tuyển dụng đạt 90%"],
+  },
+];
+
+export function BscStrategyModule() {
+  const [subStep, setSubStep] = useState<"b1" | "b2" | "b3">("b1");
+  const [ksfList, setKsfList] = useState<KsfItem[]>(DEFAULT_KSF);
+  const [strategies, setStrategies] =
+    useState<StrategyCombo[]>(DEFAULT_STRATEGIES);
+  const [newStrategyTitle, setNewStrategyTitle] = useState("");
+  const [newStrategyType, setNewStrategyType] =
+    useState<StrategyCombo["type"]>("SO");
+
+  const handleAddStrategy = () => {
+    if (!newStrategyTitle.trim()) return;
+    setStrategies((prev) => [
+      ...prev,
+      {
+        id: `st-${Date.now()}`,
+        type: newStrategyType,
+        title: `${newStrategyType}: ${newStrategyTitle.trim()}`,
+        description: "Chiến lược mới được bổ sung từ ma trận TOWS.",
+        expectedOutcomes: ["Chưa gán chỉ tiêu kết quả"],
+      },
+    ]);
+    setNewStrategyTitle("");
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70 border border-slate-200/80 rounded-xl p-4">
+        <div>
+          <h2 className="text-base font-bold text-primary flex items-center gap-2">
+            <Compass className="h-5 w-5 text-accent" />
+            Thiết lập Chiến lược BSC (Bước 1 → Bước 3)
+          </h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Dữ liệu mẫu chuẩn hóa theo Công ty TNHH Kiên Thành Tín (TopKPI /
+            BA_Dev_Spec §9 &amp; §11).
+          </p>
+        </div>
+        <Badge variant="outline" className="w-fit text-xs">
+          Giai đoạn 1 · 2026–2029
+        </Badge>
+      </div>
+
+      <Tabs
+        value={subStep}
+        onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3")}
+      >
+        <TabsList className="grid w-full grid-cols-3 max-w-xl">
+          <TabsTrigger value="b1">Bước 1: Đánh giá &amp; VRIO</TabsTrigger>
+          <TabsTrigger value="b2">Bước 2: SWOT &amp; TOWS</TabsTrigger>
+          <TabsTrigger value="b3">Bước 3: Kết quả chiến lược</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="b1" className="space-y-4 mt-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-emerald-600" />
+                  Điểm mạnh công ty (5)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-xs">
+                {DEFAULT_STRENGTHS.map((s, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2.5 rounded-lg bg-emerald-50/40 border border-emerald-200/60"
+                  >
+                    {idx + 1}. {s}
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Target className="h-4 w-4 text-sky-600" />
+                  Lợi thế cạnh tranh cốt lõi (3)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-xs">
+                {DEFAULT_COMPETITIVE_ADVANTAGES.map((adv, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2.5 rounded-lg bg-sky-50/40 border border-sky-200/60 flex items-start gap-2"
+                  >
+                    <CheckCircle2 className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
+                    <span>{adv}</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <Lightbulb className="h-4 w-4 text-amber-500" />
+                7 Yếu tố thành công ngành (KSF) &amp; Chấm điểm VRIO
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b text-muted-foreground">
+                      <th className="text-left py-2 pr-3">STT</th>
+                      <th className="text-left py-2 pr-3">Yếu tố KSF</th>
+                      <th className="text-center py-2 px-2">Điểm (1–10)</th>
+                      <th className="text-center py-2 px-2">V</th>
+                      <th className="text-center py-2 px-2">R</th>
+                      <th className="text-center py-2 px-2">I</th>
+                      <th className="text-center py-2 px-2">O</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ksfList.map((item, idx) => (
+                      <tr key={item.id} className="border-b last:border-0">
+                        <td className="py-2 pr-3 tabular-nums">{idx + 1}</td>
+                        <td className="py-2 pr-3 font-medium">{item.name}</td>
+                        <td className="py-2 px-2 text-center font-bold tabular-nums">
+                          {item.score}/10
+                        </td>
+                        {(["v", "r", "i", "o"] as const).map((key) => (
+                          <td key={key} className="py-2 px-2 text-center">
+                            <input
+                              type="checkbox"
+                              checked={item.vrio[key]}
+                              onChange={() =>
+                                setKsfList((prev) =>
+                                  prev.map((k) =>
+                                    k.id === item.id
+                                      ? {
+                                          ...k,
+                                          vrio: {
+                                            ...k.vrio,
+                                            [key]: !k.vrio[key],
+                                          },
+                                        }
+                                      : k,
+                                  ),
+                                )
+                              }
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="b2" className="space-y-4 mt-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {(
+              [
+                { key: "S", title: "(S) Điểm mạnh", cls: "border-emerald-200 bg-emerald-50/30" },
+                { key: "W", title: "(W) Điểm yếu", cls: "border-amber-200 bg-amber-50/30" },
+                { key: "O", title: "(O) Cơ hội", cls: "border-sky-200 bg-sky-50/30" },
+                { key: "T", title: "(T) Thách thức", cls: "border-rose-200 bg-rose-50/30" },
+              ] as const
+            ).map((quad) => (
+              <Card key={quad.key} className={quad.cls}>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm">{quad.title}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-1.5 text-xs">
+                  {DEFAULT_SWOT[quad.key].map((line, i) => (
+                    <div key={i}>• {line}</div>
+                  ))}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">
+                Tổ hợp Chiến lược TOWS (SO / WO / ST / WT)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                <select
+                  value={newStrategyType}
+                  onChange={(e) =>
+                    setNewStrategyType(e.target.value as StrategyCombo["type"])
+                  }
+                  className="h-8 rounded-md border border-border bg-background px-2 text-xs"
+                >
+                  <option value="SO">SO (Tấn công)</option>
+                  <option value="WO">WO (Khắc phục)</option>
+                  <option value="ST">ST (Vượt thách thức)</option>
+                  <option value="WT">WT (Phòng thủ)</option>
+                </select>
+                <Input
+                  value={newStrategyTitle}
+                  onChange={(e) => setNewStrategyTitle(e.target.value)}
+                  placeholder="Nhập tên chiến lược mới..."
+                  className="h-8 max-w-md text-xs"
+                />
+                <Button size="sm" className="h-8 text-xs" onClick={handleAddStrategy}>
+                  <Plus className="h-3.5 w-3.5 mr-1" /> Thêm chiến lược
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {strategies.map((st) => (
+                  <div
+                    key={st.id}
+                    className="p-3 rounded-xl border border-border bg-surface flex justify-between gap-2"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary" className="text-[10px]">
+                          {st.type}
+                        </Badge>
+                        <span className="text-xs font-bold">{st.title}</span>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">
+                        {st.description}
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive shrink-0"
+                      onClick={() =>
+                        setStrategies((prev) => prev.filter((x) => x.id !== st.id))
+                      }
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="b3" className="space-y-3 mt-4">
+          {strategies.map((st) => (
+            <Card key={st.id}>
+              <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Badge>{st.type}</Badge>
+                    <span className="text-sm font-bold">{st.title}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {st.description}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {st.expectedOutcomes.map((out, i) => (
+                    <Badge key={i} variant="outline" className="text-[11px]">
+                      {out}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
