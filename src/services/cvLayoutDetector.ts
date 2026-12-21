@@ -280,7 +280,7 @@ export class CVLayoutDetector {
     let score = 0;
 
     // Pattern 1: Icons and symbols
-    const icons = text.match(/[✉📧☎📱●○■□▪▫◆◇★☆♦♥♠♣]/g);
+    const icons = text.match(/[✉📧☎📱●○■□▪▫◆◇★☆♦♥♠♣]/gu);
     if (icons && icons.length > 5) {
       indicators.push(`Found ${icons.length} icons/symbols`);
       score += 0.3;
