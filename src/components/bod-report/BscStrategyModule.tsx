@@ -777,28 +777,54 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 </CardTitle>
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/30 space-y-1">
-                  <div className="font-bold text-emerald-800">1. Điểm mạnh công ty ({strengths.length})</div>
-                  <p className="text-muted-foreground line-clamp-3">{strengths[0]}</p>
-                </div>
-                <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/30 space-y-1">
-                  <div className="font-bold text-amber-800">2. Yếu tố thành công ngành ({ksfList.length} KSF)</div>
-                  <p className="text-muted-foreground">
-                    Điểm TB: {(ksfList.reduce((a, b) => a + b.score, 0) / (ksfList.length || 1)).toFixed(1)}/10
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl border border-rose-200 bg-rose-50/30 space-y-1">
-                  <div className="font-bold text-rose-800">3. Điểm mạnh đối thủ ({competitorStrengths.length})</div>
-                  <p className="text-muted-foreground line-clamp-3">{competitorStrengths[0]}</p>
-                </div>
-                <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/40 space-y-1">
-                  <div className="font-bold text-slate-800">4. Đối thủ ({competitors.length})</div>
-                  <p className="text-muted-foreground line-clamp-3">{competitors[0]}</p>
-                </div>
-                <div className="p-3 rounded-xl border border-sky-200 bg-sky-50/30 space-y-1 md:col-span-2">
-                  <div className="font-bold text-sky-800">5. Lợi thế cạnh tranh của doanh nghiệp ({advantages.length})</div>
-                  <p className="text-muted-foreground line-clamp-3">{advantages[0]}</p>
-                </div>
+                {[
+                  {
+                    title: `1. Điểm mạnh công ty (${strengths.length})`,
+                    items: strengths.slice(0, 3),
+                    cls: "border-emerald-200 bg-emerald-50/30 text-emerald-900",
+                  },
+                  {
+                    title: `2. Yếu tố thành công ngành (${ksfList.length} KSF)`,
+                    items: ksfList.slice(0, 3).map((k) => `${k.name} (${k.score}/10)`),
+                    cls: "border-amber-200 bg-amber-50/30 text-amber-900",
+                  },
+                  {
+                    title: `3. Điểm mạnh đối thủ (${competitorStrengths.length})`,
+                    items: competitorStrengths.slice(0, 3),
+                    cls: "border-rose-200 bg-rose-50/30 text-rose-900",
+                  },
+                  {
+                    title: `4. Đối thủ (${competitors.length})`,
+                    items: competitors.slice(0, 3),
+                    cls: "border-slate-200 bg-slate-50/40 text-slate-900",
+                  },
+                  {
+                    title: `5. Lợi thế cạnh tranh của doanh nghiệp (${advantages.length})`,
+                    items: advantages.slice(0, 3),
+                    cls: "border-sky-200 bg-sky-50/30 text-sky-900 md:col-span-2",
+                  },
+                ].map((card) => (
+                  <button
+                    key={card.title}
+                    type="button"
+                    onClick={() => setB1ViewMode("detail")}
+                    className={`text-left p-3.5 rounded-xl border ${card.cls} hover:shadow-md transition-all space-y-1.5`}
+                  >
+                    <div className="font-bold flex items-center justify-between">
+                      <span>{card.title}</span>
+                      <span className="text-[10px] font-normal underline opacity-75">
+                        Xem &amp; Sửa →
+                      </span>
+                    </div>
+                    <div className="space-y-1 text-[11px] text-muted-foreground">
+                      {card.items.map((it, i) => (
+                        <div key={i} className="truncate">
+                          {i + 1}. {it}
+                        </div>
+                      ))}
+                    </div>
+                  </button>
+                ))}
               </CardContent>
             </Card>
           ) : (
