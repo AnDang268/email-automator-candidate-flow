@@ -13,7 +13,10 @@ import {
   Target,
   Trash2,
 } from "lucide-react";
-import { evaluateKpiThresholds } from "./bscHarnessVerify";
+import {
+  evaluateKpiThresholds,
+  validateDepartmentWeights,
+} from "./bscHarnessVerify";
 
 export interface KsfItem {
   id: string;
@@ -229,12 +232,18 @@ const DEFAULT_B6_MEASURES: KpiMeasureRow[] = [
 ];
 
 export function BscStrategyModule() {
-  const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b5" | "b6">("b1");
+  const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b5" | "b6" | "b7">("b1");
   const [ksfList, setKsfList] = useState<KsfItem[]>(DEFAULT_KSF);
   const [strategies, setStrategies] =
     useState<StrategyCombo[]>(DEFAULT_STRATEGIES);
   const [fishboneNodes, setFishboneNodes] = useState<FishboneNode[]>([]);
   const [measures, setMeasures] = useState<KpiMeasureRow[]>(DEFAULT_B6_MEASURES);
+  const [deptWeights, setDeptWeights] = useState<Record<string, number>>({
+    "Tài chính": 5,
+    "Khách hàng": 20,
+    "Quy trình nội bộ": 45,
+    "Học hỏi & Phát triển": 30,
+  });
   const [newStrategyTitle, setNewStrategyTitle] = useState("");
   const [newStrategyType, setNewStrategyType] =
     useState<StrategyCombo["type"]>("SO");
@@ -339,14 +348,15 @@ export function BscStrategyModule() {
 
       <Tabs
         value={subStep}
-        onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3" | "b5" | "b6")}
+        onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3" | "b5" | "b6" | "b7")}
       >
-        <TabsList className="grid w-full grid-cols-5 max-w-3xl">
+        <TabsList className="grid w-full grid-cols-6 max-w-4xl">
           <TabsTrigger value="b1">B1: Đánh giá</TabsTrigger>
           <TabsTrigger value="b2">B2: SWOT &amp; TOWS</TabsTrigger>
           <TabsTrigger value="b3">B3: Kết quả</TabsTrigger>
-          <TabsTrigger value="b5">B5: Xương cá 2027</TabsTrigger>
-          <TabsTrigger value="b6">B6: Đo lường (15 cột)</TabsTrigger>
+          <TabsTrigger value="b5">B5: Xương cá</TabsTrigger>
+          <TabsTrigger value="b6">B6: Đo lường</TabsTrigger>
+          <TabsTrigger value="b7">B7: Tỷ trọng</TabsTrigger>
         </TabsList>
 
         <TabsContent value="b1" className="space-y-4 mt-4">
@@ -454,6 +464,8 @@ export function BscStrategyModule() {
 
         
 
+        
+
         <TabsContent value="b2" className="space-y-4 mt-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {(
@@ -552,6 +564,8 @@ export function BscStrategyModule() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        
 
         
 
@@ -724,6 +738,53 @@ export function BscStrategyModule() {
                     })}
                   </tbody>
                 </table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="b7" className="space-y-4 mt-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">
+                B7: Ma trận Phân bổ Tỉ trọng BSC 2027 (Validate theo BA_Dev_Spec §11.6)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {Object.entries(deptWeights).map(([pers, val]) => (
+                  <div key={pers} className="p-3 rounded-xl border border-border bg-muted/20 space-y-1.5">
+                    <div className="text-xs font-semibold">{pers}</div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        value={val}
+                        onChange={(e) =>
+                          setDeptWeights((prev) => ({
+                            ...prev,
+                            [pers]: Number(e.target.value) || 0,
+                          }))
+                        }
+                        className="w-20 h-8 rounded border border-border px-2 text-sm font-bold tabular-nums"
+                      />
+                      <span className="text-xs text-muted-foreground">%</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-1.5">
+                {validateDepartmentWeights(deptWeights, ["Quy trình nội bộ", "Học hỏi & Phát triển"]).map((chk) => (
+                  <div
+                    key={chk.name}
+                    className={`text-xs px-3 py-2 rounded-lg border ${
+                      chk.passed
+                        ? "bg-emerald-50/50 border-emerald-200 text-emerald-800"
+                        : "bg-rose-50/50 border-rose-200 text-rose-800"
+                    }`}
+                  >
+                    {chk.passed ? "✓" : "✕"} {chk.details}
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
