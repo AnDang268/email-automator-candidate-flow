@@ -484,12 +484,14 @@ export function BscStrategyModule() {
   const [strategies, setStrategies] =
     useState<StrategyCombo[]>(DEFAULT_STRATEGIES);
   const [fishboneNodes, setFishboneNodes] = useState<FishboneNode[]>([
-    { id: "fb-1", perspective: "Tài chính", csf: "1. Doanh thu Đại lý: 108,4 tỷ", department: "SA", kpi: "Doanh số MK1 & Michelin Premium", sourceStrategy: "SO" },
-    { id: "fb-2", perspective: "Tài chính", csf: "2. Doanh thu Nhà máy & OEM: 21 tỷ", department: "SA", kpi: "Doanh số kênh Nhà máy & OEM", sourceStrategy: "WO" },
-    { id: "fb-3", perspective: "Khách hàng", csf: "3. Ký thỏa thuận cung ứng 40 nhà máy", department: "SA", kpi: "Số nhà máy ký thỏa thuận mới", sourceStrategy: "WO" },
-    { id: "fb-4", perspective: "Quy trình nội bộ", csf: "4. Giải pháp kỹ thuật được chấp thuận 50%", department: "PP", kpi: "Tỷ lệ giải pháp kỹ thuật đạt chuẩn", sourceStrategy: "WO" },
-    { id: "fb-5", perspective: "Học hỏi & Phát triển", csf: "5. Phát triển năng lực kỹ thuật & tư vấn", department: "IT", kpi: "Hoàn thành chương trình đào tạo chuyên môn", sourceStrategy: "WO" },
+    { id: "fb-1", perspective: "Tài chính", csf: "1. Doanh thu Đại lý: 108,4 tỷ", department: "SA", kpi: "Doanh số MK1 & Michelin Premium", sourceStrategy: "b4-1" },
+    { id: "fb-2", perspective: "Tài chính", csf: "2. Doanh thu Nhà máy & OEM: 21 tỷ", department: "SA", kpi: "Doanh số kênh Nhà máy & OEM", sourceStrategy: "b4-1" },
+    { id: "fb-3", perspective: "Tài chính", csf: "Tỷ trọng doanh thu nhà máy có đóng góp kỹ thuật", department: "SA", kpi: "Doanh thu kỹ thuật 20%", sourceStrategy: "b4-2" },
+    { id: "fb-4", perspective: "Khách hàng", csf: "Ký thỏa thuận cung ứng 40 nhà máy", department: "SA", kpi: "Số nhà máy ký thỏa thuận mới", sourceStrategy: "b4-5" },
+    { id: "fb-5", perspective: "Quy trình nội bộ", csf: "Giải pháp kỹ thuật được chấp thuận 50%", department: "PP", kpi: "Tỷ lệ giải pháp kỹ thuật đạt chuẩn", sourceStrategy: "b4-8" },
+    { id: "fb-6", perspective: "Học hỏi & Phát triển", csf: "Phát triển năng lực kỹ thuật & tư vấn", department: "IT", kpi: "Hoàn thành chương trình đào tạo chuyên môn", sourceStrategy: "b4-13" },
   ]);
+  const [b5PerspectiveFilter, setB5PerspectiveFilter] = useState<string>("ALL");
   const [mapObjectives, setMapObjectives] = useState<MapObjectiveNode[]>(DEFAULT_B4_OBJECTIVES_2027);
   const [b4Scope, setB4Scope] = useState<"Công ty" | "Thành phần">("Công ty");
 
@@ -1659,13 +1661,23 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
             ).map((p) => {
               const objCount = mapObjectives.filter((m) => m.perspective === p.name).length;
               const kpiCount = fishboneNodes.filter((f) => f.perspective === p.name).length;
+              const isSelected = b5PerspectiveFilter === p.name;
               return (
-                <div key={p.name} className={`p-3 rounded-xl border ${p.cls}`}>
+                <button
+                  key={p.name}
+                  type="button"
+                  onClick={() =>
+                    setB5PerspectiveFilter((prev) => (prev === p.name ? "ALL" : p.name))
+                  }
+                  className={`text-left p-3 rounded-xl border transition-all ${p.cls} ${
+                    isSelected ? "ring-2 ring-primary shadow-sm" : "hover:shadow-sm"
+                  }`}
+                >
                   <div className="text-xs font-bold uppercase">{p.name}</div>
                   <div className="text-[11px] mt-1 font-medium">
-                    {objCount} mục tiêu · {kpiCount} KPI
+                    {objCount} mục tiêu (con cá) · {kpiCount} KPI
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -1674,117 +1686,147 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-sm">
-                  B5: Mô hình Xương cá {strategyYear} (Đầu cá: Mục tiêu B4 → Xương nhánh: CSF → Lá: KPI Phòng ban)
+                  B5: Mô hình Xương cá {strategyYear} — Mỗi Mục tiêu B4 là 1 Con cá ({mapObjectives.filter((m) => b5PerspectiveFilter === "ALL" || m.perspective === b5PerspectiveFilter).length} con cá)
                 </CardTitle>
               </div>
               <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-8 text-xs"
-                  onClick={() =>
-                    setFishboneNodes((prev) => [
-                      ...prev,
-                      {
-                        id: `fb-${Date.now()}`,
-                        perspective: "Tài chính",
-                        csf: `${prev.length + 1}. Yếu tố CSF mới`,
-                        department: "SA",
-                        kpi: "KPI mới",
-                        sourceStrategy: "SO",
-                      },
-                    ])
-                  }
-                >
-                  <Plus className="h-3.5 w-3.5 mr-1" /> Thêm nhánh CSF
-                </Button>
+                {b5PerspectiveFilter !== "ALL" && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-8 text-xs"
+                    onClick={() => setB5PerspectiveFilter("ALL")}
+                  >
+                    Hiện tất cả
+                  </Button>
+                )}
                 <Button size="sm" className="h-8 text-xs" onClick={handleGenerateFishbone2027}>
                   <Sparkles className="h-3.5 w-3.5 mr-1" /> Sinh Xương cá từ B3–B4
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Visual Fishbone Frame: Đuôi cá (Trái) -> Xương sống & Nhánh CSF/KPI (Giữa) -> Đầu cá Mục tiêu (Phải) */}
-              <div className="overflow-x-auto pb-2">
-                <div className="min-w-[820px] p-4 rounded-xl border border-border bg-slate-50/40 relative">
-                  <div className="flex items-center gap-0">
-                    {/* Đuôi cá (Left) */}
-                    <div className="shrink-0 flex items-center">
-                      <svg width="48" height="72" viewBox="0 0 48 72" className="text-primary/80">
-                        <polygon points="0,6 42,36 0,66 14,36" fill="currentColor" />
-                      </svg>
-                    </div>
+            <CardContent className="space-y-5">
+              {mapObjectives
+                .filter((m) => b5PerspectiveFilter === "ALL" || m.perspective === b5PerspectiveFilter)
+                .map((obj, oIdx) => {
+                  const objNodes = fishboneNodes.filter(
+                    (f) => f.sourceStrategy === obj.id || (f.sourceStrategy === obj.perspective && oIdx === 0),
+                  );
+                  return (
+                    <div key={obj.id} className="p-4 rounded-xl border border-border bg-slate-50/40 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-[10px]">
+                            {obj.perspective}
+                          </Badge>
+                          <span className="text-xs font-bold text-primary">
+                            Con cá #{oIdx + 1}: {obj.title}
+                          </span>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-[11px]"
+                          onClick={() =>
+                            setFishboneNodes((prev) => [
+                              ...prev,
+                              {
+                                id: `fb-${Date.now()}`,
+                                perspective: obj.perspective,
+                                csf: `CSF mới (${objNodes.length + 1})`,
+                                department: "SA",
+                                kpi: "KPI mới",
+                                sourceStrategy: obj.id,
+                              },
+                            ])
+                          }
+                        >
+                          <Plus className="h-3 w-3 mr-1" /> Thêm nhánh CSF
+                        </Button>
+                      </div>
 
-                    {/* Thân cá: Xương sống ngang + các xương nhánh CSF & KPI lá */}
-                    <div className="flex-1 flex flex-col">
-                      {/* Các xương nhánh CSF + KPI lá phía trên xương sống */}
-                      <div className="flex items-end gap-3 pb-3 border-b-4 border-primary/80 px-2">
-                        {fishboneNodes.map((n, idx) => (
-                          <div key={n.id} className="flex-1 min-w-[170px] flex flex-col items-center gap-1.5 relative">
-                            {/* KPI Lá */}
-                            <div className="w-full p-2 rounded-lg border border-dashed border-sky-400 bg-background shadow-sm space-y-1">
-                              <div className="flex items-center justify-between gap-1">
-                                <Badge variant="outline" className="text-[9px] px-1.5 py-0">
-                                  {n.department}
-                                </Badge>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setFishboneNodes((prev) => prev.filter((x) => x.id !== n.id))
-                                  }
-                                  className="text-muted-foreground hover:text-destructive"
-                                  title="Xóa nhánh"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </button>
-                              </div>
-                              <Input
-                                value={n.kpi}
-                                onChange={(e) =>
-                                  setFishboneNodes((prev) =>
-                                    prev.map((x) => (x.id === n.id ? { ...x, kpi: e.target.value } : x)),
-                                  )
-                                }
-                                className="h-6 text-[11px] px-1.5"
-                              />
-                            </div>
-                            {/* Đường nối dọc */}
-                            <div className="w-0.5 h-3 bg-amber-400" />
-                            {/* Xương nhánh CSF */}
-                            <div className="w-full p-2 rounded-lg border border-amber-400 bg-amber-50/60 shadow-sm">
-                              <div className="text-[9px] font-bold uppercase text-amber-800 mb-0.5">
-                                CSF #{idx + 1} · {n.perspective}
-                              </div>
-                              <Input
-                                value={n.csf}
-                                onChange={(e) =>
-                                  setFishboneNodes((prev) =>
-                                    prev.map((x) => (x.id === n.id ? { ...x, csf: e.target.value } : x)),
-                                  )
-                                }
-                                className="h-6 text-[11px] px-1.5 bg-background"
-                              />
-                            </div>
-                            {/* Điểm nối tròn trên xương sống */}
-                            <div className="w-2.5 h-2.5 rounded-full bg-primary -mb-[18px] z-10 border-2 border-background" />
+                      <div className="overflow-x-auto pb-1">
+                        <div className="min-w-[760px] flex items-center gap-0">
+                          {/* Đuôi cá (Left) */}
+                          <div className="shrink-0 flex items-center">
+                            <svg width="40" height="60" viewBox="0 0 48 72" className="text-primary/80">
+                              <polygon points="0,6 42,36 0,66 14,36" fill="currentColor" />
+                            </svg>
                           </div>
-                        ))}
-                      </div>
-                      <div className="h-4" />
-                    </div>
 
-                    {/* Đầu cá (Right): Mục tiêu B4 */}
-                    <div className="shrink-0 w-48 p-3.5 rounded-r-full rounded-l-xl bg-primary text-primary-foreground shadow-md flex flex-col justify-center">
-                      <div className="text-[10px] font-bold uppercase opacity-80">
-                        Đầu cá · Mục tiêu {strategyYear}
-                      </div>
-                      <div className="text-xs font-bold leading-snug mt-0.5">
-                        {mapObjectives[0]?.title || "Tổng doanh thu 135 tỷ"}
+                          {/* Thân cá: Xương sống ngang + các nhánh CSF/KPI của riêng mục tiêu này */}
+                          <div className="flex-1 flex flex-col">
+                            <div className="flex items-end gap-3 pb-3 border-b-4 border-primary/80 px-2 min-h-[110px]">
+                              {objNodes.length === 0 ? (
+                                <div className="text-[11px] text-muted-foreground italic pb-2">
+                                  Chưa có nhánh CSF — bấm &ldquo;+ Thêm nhánh CSF&rdquo; để gắn vào con cá này.
+                                </div>
+                              ) : (
+                                objNodes.map((n, idx) => (
+                                  <div key={n.id} className="flex-1 min-w-[160px] max-w-[220px] flex flex-col items-center gap-1.5">
+                                    <div className="w-full p-2 rounded-lg border border-dashed border-sky-400 bg-background shadow-sm space-y-1">
+                                      <div className="flex items-center justify-between gap-1">
+                                        <Badge variant="outline" className="text-[9px] px-1.5 py-0">
+                                          {n.department}
+                                        </Badge>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setFishboneNodes((prev) => prev.filter((x) => x.id !== n.id))
+                                          }
+                                          className="text-muted-foreground hover:text-destructive"
+                                          title="Xóa nhánh"
+                                        >
+                                          <Trash2 className="h-3 w-3" />
+                                        </button>
+                                      </div>
+                                      <Input
+                                        value={n.kpi}
+                                        onChange={(e) =>
+                                          setFishboneNodes((prev) =>
+                                            prev.map((x) => (x.id === n.id ? { ...x, kpi: e.target.value } : x)),
+                                          )
+                                        }
+                                        className="h-6 text-[11px] px-1.5"
+                                      />
+                                    </div>
+                                    <div className="w-0.5 h-2.5 bg-amber-400" />
+                                    <div className="w-full p-2 rounded-lg border border-amber-400 bg-amber-50/60 shadow-sm">
+                                      <div className="text-[9px] font-bold uppercase text-amber-800 mb-0.5">
+                                        CSF #{idx + 1}
+                                      </div>
+                                      <Input
+                                        value={n.csf}
+                                        onChange={(e) =>
+                                          setFishboneNodes((prev) =>
+                                            prev.map((x) => (x.id === n.id ? { ...x, csf: e.target.value } : x)),
+                                          )
+                                        }
+                                        className="h-6 text-[11px] px-1.5 bg-background"
+                                      />
+                                    </div>
+                                    <div className="w-2.5 h-2.5 rounded-full bg-primary -mb-[18px] z-10 border-2 border-background" />
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                            <div className="h-3" />
+                          </div>
+
+                          {/* Đầu cá (Right): Mục tiêu B4 */}
+                          <div className="shrink-0 w-48 p-3 rounded-r-full rounded-l-xl bg-primary text-primary-foreground shadow-md flex flex-col justify-center">
+                            <div className="text-[9px] font-bold uppercase opacity-80">
+                              Đầu cá · {obj.perspective}
+                            </div>
+                            <div className="text-[11px] font-bold leading-snug mt-0.5 line-clamp-3">
+                              {obj.title}
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-              </div>
+                  );
+                })}
             </CardContent>
           </Card>
         </TabsContent>
