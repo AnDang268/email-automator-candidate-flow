@@ -434,3 +434,21 @@ Quan sát từ các khung hình thực tế (`raw_0001` → `raw_0034` và `IMG-
 - Khi bấm `💡` trên từng khối, hệ thống mở thanh icon tài nguyên:
   - **3 icon chuẩn** (`Video chuyên gia`, `Hướng dẫn thao tác` PDF, `Tài liệu BSC-KPI` PDF) trên tất cả các khối (`QUY MÔ`, `YẾU TỐ THÀNH CÔNG NGÀNH`…).
   - **Icon thứ 4 (`Gợi ý` 💡)** trên khối `Điểm mạnh công ty`: Mở popup **Mô hình 7S** gồm **7 nhóm / 17 mục tích chọn** (`1. Strategy` [5 mục], `2. Structure` [3 mục], `3. System` [4 mục], `4. Style` [1 mục], `5. Staff` [1 mục], `6. Skills` [2 mục], `7. Shared Value` [1 mục]) + nút `Chọn` để đẩy thẳng vào danh sách.
+
+---
+
+## 16. Dữ liệu thực tế B3, B4, B5 & Thiết kế Khung Xương cá (Toppion 2027) `[OBS]`
+
+### 16.1. B3 — Kết quả chiến lược thực tế (Kiên Thành Tín)
+- **Chiến lược 1 (`S1, S2 × O1`)**: Phát triển thị trường mở rộng độ phủ mỗi kênh bán → Tổng doanh thu 2027: `135 tỷ` (`Đại lý 108,4 tỷ`, `Nhà máy 18 tỷ`, `OEM 3 tỷ`, `Online 5,6 tỷ`; 2028: `160 tỷ`; 2029: `190 tỷ`), doanh thu KH mới `16,2 tỷ` (`12%`), `1.967` KH mới, chỉ số độ phủ `125`.
+- **Chiến lược 2 (`W6, W8 × O6`)**: Cung ứng 2 nhóm Nhà máy sản xuất & OEM → Doanh thu Nhà máy & OEM `21 tỷ` (`15,6%`), `40` nhà máy cung ứng thường xuyên, `20%` doanh thu có đóng góp kỹ thuật, Share of Wallet `15%`.
+
+### 16.2. B4 — 15 Mục tiêu Chuẩn trên 4 Góc nhìn
+- **Tài chính (1–4)**: Tổng doanh thu 135 tỷ; Tăng tỷ trọng doanh thu nhà máy có đóng góp kỹ thuật 20%; Tăng doanh thu từ KH mới 16,2 tỷ; Tăng lợi nhuận thêm 2%.
+- **Khách hàng (5–7)**: Ký thỏa thuận 40 nhà máy mới; Tăng tỷ lệ giữ chân KH; Tăng tổng KH mới 1.967 KH.
+- **Quy trình (8–12)**: Giải pháp kỹ thuật được chấp thuận 50%; Giải pháp cung ứng 80%; Hợp đồng đạt yêu cầu 95%; Giải quyết KH tiềm năng >2h đạt 80%; Tỷ lệ chuyển đổi 10%.
+- **Học hỏi & Phát triển (13–15)**: Phát triển năng lực kỹ thuật; năng lực cung ứng; năng lực tư vấn & chuyển đổi KH.
+
+### 16.3. B5 — Thiết kế Mô hình Xương cá (1 Mục tiêu B4 = 1 Con cá)
+- Mỗi mục tiêu ở B4 tạo thành **1 Con cá riêng biệt** (Đuôi cá → Xương sống → Nhánh `CSF` + `KPI Lá` phòng ban → Đầu cá Mục tiêu B4).
+- 4 thẻ tổng hợp góc nhìn ở trên cùng cho phép lọc nhanh các con cá theo từng góc nhìn BSC.
