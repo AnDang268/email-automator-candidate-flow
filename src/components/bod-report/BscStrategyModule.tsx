@@ -1677,76 +1677,114 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                   B5: Mô hình Xương cá {strategyYear} (Đầu cá: Mục tiêu B4 → Xương nhánh: CSF → Lá: KPI Phòng ban)
                 </CardTitle>
               </div>
-              <Button size="sm" className="h-8 text-xs" onClick={handleGenerateFishbone2027}>
-                <Sparkles className="h-3.5 w-3.5 mr-1" /> Sinh Xương cá từ B3–B4
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 text-xs"
+                  onClick={() =>
+                    setFishboneNodes((prev) => [
+                      ...prev,
+                      {
+                        id: `fb-${Date.now()}`,
+                        perspective: "Tài chính",
+                        csf: `${prev.length + 1}. Yếu tố CSF mới`,
+                        department: "SA",
+                        kpi: "KPI mới",
+                        sourceStrategy: "SO",
+                      },
+                    ])
+                  }
+                >
+                  <Plus className="h-3.5 w-3.5 mr-1" /> Thêm nhánh CSF
+                </Button>
+                <Button size="sm" className="h-8 text-xs" onClick={handleGenerateFishbone2027}>
+                  <Sparkles className="h-3.5 w-3.5 mr-1" /> Sinh Xương cá từ B3–B4
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              {fishboneNodes.map((n, idx) => (
-                <div
-                  key={n.id}
-                  className="p-3.5 rounded-xl border border-border bg-muted/10 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center"
-                >
-                  {/* KPI Leaf Node (Left) */}
-                  <div className="lg:col-span-4 p-2.5 rounded-lg border border-dashed border-sky-300 bg-background space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase text-sky-700">
-                        KPI Lá (Phòng ban)
-                      </span>
-                      <Badge variant="outline" className="text-[10px]">
-                        {n.department}
-                      </Badge>
+              {/* Visual Fishbone Frame: Đuôi cá (Trái) -> Xương sống & Nhánh CSF/KPI (Giữa) -> Đầu cá Mục tiêu (Phải) */}
+              <div className="overflow-x-auto pb-2">
+                <div className="min-w-[820px] p-4 rounded-xl border border-border bg-slate-50/40 relative">
+                  <div className="flex items-center gap-0">
+                    {/* Đuôi cá (Left) */}
+                    <div className="shrink-0 flex items-center">
+                      <svg width="48" height="72" viewBox="0 0 48 72" className="text-primary/80">
+                        <polygon points="0,6 42,36 0,66 14,36" fill="currentColor" />
+                      </svg>
                     </div>
-                    <Input
-                      value={n.kpi}
-                      onChange={(e) =>
-                        setFishboneNodes((prev) =>
-                          prev.map((x) => (x.id === n.id ? { ...x, kpi: e.target.value } : x)),
-                        )
-                      }
-                      className="h-7 text-xs"
-                    />
-                  </div>
 
-                  {/* CSF Bone (Center) */}
-                  <div className="lg:col-span-4 p-2.5 rounded-lg border border-amber-300 bg-amber-50/30 space-y-1">
-                    <div className="text-[10px] font-bold uppercase text-amber-800">
-                      Xương nhánh CSF #{idx + 1}
+                    {/* Thân cá: Xương sống ngang + các xương nhánh CSF & KPI lá */}
+                    <div className="flex-1 flex flex-col">
+                      {/* Các xương nhánh CSF + KPI lá phía trên xương sống */}
+                      <div className="flex items-end gap-3 pb-3 border-b-4 border-primary/80 px-2">
+                        {fishboneNodes.map((n, idx) => (
+                          <div key={n.id} className="flex-1 min-w-[170px] flex flex-col items-center gap-1.5 relative">
+                            {/* KPI Lá */}
+                            <div className="w-full p-2 rounded-lg border border-dashed border-sky-400 bg-background shadow-sm space-y-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <Badge variant="outline" className="text-[9px] px-1.5 py-0">
+                                  {n.department}
+                                </Badge>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setFishboneNodes((prev) => prev.filter((x) => x.id !== n.id))
+                                  }
+                                  className="text-muted-foreground hover:text-destructive"
+                                  title="Xóa nhánh"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+                              <Input
+                                value={n.kpi}
+                                onChange={(e) =>
+                                  setFishboneNodes((prev) =>
+                                    prev.map((x) => (x.id === n.id ? { ...x, kpi: e.target.value } : x)),
+                                  )
+                                }
+                                className="h-6 text-[11px] px-1.5"
+                              />
+                            </div>
+                            {/* Đường nối dọc */}
+                            <div className="w-0.5 h-3 bg-amber-400" />
+                            {/* Xương nhánh CSF */}
+                            <div className="w-full p-2 rounded-lg border border-amber-400 bg-amber-50/60 shadow-sm">
+                              <div className="text-[9px] font-bold uppercase text-amber-800 mb-0.5">
+                                CSF #{idx + 1} · {n.perspective}
+                              </div>
+                              <Input
+                                value={n.csf}
+                                onChange={(e) =>
+                                  setFishboneNodes((prev) =>
+                                    prev.map((x) => (x.id === n.id ? { ...x, csf: e.target.value } : x)),
+                                  )
+                                }
+                                className="h-6 text-[11px] px-1.5 bg-background"
+                              />
+                            </div>
+                            {/* Điểm nối tròn trên xương sống */}
+                            <div className="w-2.5 h-2.5 rounded-full bg-primary -mb-[18px] z-10 border-2 border-background" />
+                          </div>
+                        ))}
+                      </div>
+                      <div className="h-4" />
                     </div>
-                    <Input
-                      value={n.csf}
-                      onChange={(e) =>
-                        setFishboneNodes((prev) =>
-                          prev.map((x) => (x.id === n.id ? { ...x, csf: e.target.value } : x)),
-                        )
-                      }
-                      className="h-7 text-xs bg-background"
-                    />
-                  </div>
 
-                  {/* Fish Head: Perspective / Objective (Right) */}
-                  <div className="lg:col-span-4 p-2.5 rounded-lg border border-primary/30 bg-primary/5 flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-[10px] font-bold uppercase text-primary">
-                        Đầu cá · {n.perspective}
+                    {/* Đầu cá (Right): Mục tiêu B4 */}
+                    <div className="shrink-0 w-48 p-3.5 rounded-r-full rounded-l-xl bg-primary text-primary-foreground shadow-md flex flex-col justify-center">
+                      <div className="text-[10px] font-bold uppercase opacity-80">
+                        Đầu cá · Mục tiêu {strategyYear}
                       </div>
-                      <div className="text-xs font-semibold mt-0.5">
-                        Mục tiêu #{idx + 1} ({n.sourceStrategy})
+                      <div className="text-xs font-bold leading-snug mt-0.5">
+                        {mapObjectives[0]?.title || "Tổng doanh thu 135 tỷ"}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setFishboneNodes((prev) => prev.filter((x) => x.id !== n.id))
-                      }
-                      className="text-muted-foreground hover:text-destructive shrink-0"
-                      title="Xóa nhánh"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
                   </div>
                 </div>
-              ))}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
