@@ -159,42 +159,47 @@ const DEFAULT_STRATEGIES: StrategyCombo[] = [
   {
     id: "st-so-1",
     type: "SO",
-    title: "SO1: Mở rộng kênh Công nghiệp & OEM dựa trên 3.500+ mã sẵn hàng",
+    title: "Chiến lược 1: Phát triển thị trường mở rộng độ phủ mỗi kênh bán (S1, S2 × O1)",
     description:
-      "Tận dụng danh mục đa dạng và phòng lab kiểm định để tiếp cận 8+ khách hàng nhà máy mới.",
+      "Đẩy mạnh tìm kiếm KH mới trên kênh số & xây dựng quy trình bán hàng mỗi kênh hiệu quả.",
     expectedOutcomes: [
-      "Doanh thu thuần 2027 đạt 135 tỷ",
-      "Lợi nhuận 2027 đạt 12%",
-      "Mở rộng thêm 10 KH công nghiệp mới",
+      "Tổng doanh thu 2027: 135 tỷ (Đại lý 108,4 tỷ · Nhà máy 18 tỷ · OEM 3 tỷ · Online 5,6 tỷ)",
+      "Doanh thu từ KH mới: 16,2 tỷ (12%)",
+      "1.967 KH mới phát sinh giao dịch (Tăng trưởng KH 20%)",
+      "Chỉ số độ phủ thị trường: 125 (2026 = 100)",
     ],
   },
   {
     id: "st-wo-1",
     type: "WO",
-    title: "WO1: Số hóa CRM & Tự động hóa quy trình Kho – Kế toán",
+    title: "Chiến lược 2: Cung ứng cho 2 nhóm Nhà máy sản xuất & OEM (W6, W8 × O6)",
     description:
-      "Khắc phục điểm yếu đồng bộ dữ liệu bằng CRM 100% & tự động hóa 30% quy trình nội bộ.",
+      "Nâng cấp năng lực kỹ thuật, cải thiện tốc độ cung ứng và phát triển hệ thống bán hàng B2B.",
     expectedOutcomes: [
-      "CRM đáp ứng 100% yêu cầu",
-      "Tự động hóa 30% quy trình nội bộ",
+      "Doanh thu Nhà máy & OEM: 21 tỷ (15,6% tổng doanh thu)",
+      "40 nhà máy ký thỏa thuận cung ứng thường xuyên",
+      "Tỷ trọng doanh thu nhà máy có đóng góp kỹ thuật: 20%",
+      "Share of Wallet tại nhóm nhà máy trọng điểm: 15%",
     ],
   },
-  {
-    id: "st-st-1",
-    type: "ST",
-    title: "ST1: Khác biệt hóa bằng chất lượng kiểm định & quyền phân phối chính hãng",
-    description:
-      "Dùng quyền phân phối Michelin & NTN để cạnh tranh với hàng giá rẻ.",
-    expectedOutcomes: ["Giữ vững 2 nhãn phân phối chiến lược Michelin & NTN"],
-  },
-  {
-    id: "st-wt-1",
-    type: "WT",
-    title: "WT1: Chuẩn hóa LotNo & Nâng cao năng lực đội ngũ dự án",
-    description:
-      "Giảm rủi ro sai lệch tồn kho và nâng cao năng lực quản trị dự án chuyển đổi số.",
-    expectedOutcomes: ["Hoàn thành thành công 5 dự án lớn", "Tuyển dụng đạt 90%"],
-  },
+];
+
+const DEFAULT_B4_OBJECTIVES_2027: MapObjectiveNode[] = [
+  { id: "b4-1", perspective: "Tài chính", scope: "Công ty", title: "1. Tổng doanh thu 135 tỷ", sourceOutcome: "Chiến lược 1" },
+  { id: "b4-2", perspective: "Tài chính", scope: "Công ty", title: "2. Tăng tỷ trọng doanh thu nhà máy có đóng góp kỹ thuật 20%", sourceOutcome: "Chiến lược 2" },
+  { id: "b4-3", perspective: "Tài chính", scope: "Công ty", title: "3. Tăng doanh thu từ khách hàng mới 16,2 tỷ", sourceOutcome: "Chiến lược 1" },
+  { id: "b4-4", perspective: "Tài chính", scope: "Công ty", title: "4. Tăng lợi nhuận thêm 2% so với năm trước", sourceOutcome: "Chiến lược 1" },
+  { id: "b4-5", perspective: "Khách hàng", scope: "Công ty", title: "5. Tăng số lượng nhà máy ký thỏa thuận cung ứng mới 40 nhà máy", sourceOutcome: "Chiến lược 2" },
+  { id: "b4-6", perspective: "Khách hàng", scope: "Công ty", title: "6. Tăng tỷ lệ giữ chân khách hàng", sourceOutcome: "Chiến lược 1" },
+  { id: "b4-7", perspective: "Khách hàng", scope: "Công ty", title: "7. Tăng tổng số khách hàng mới phát sinh giao dịch: 1.967 khách hàng", sourceOutcome: "Chiến lược 1" },
+  { id: "b4-8", perspective: "Quy trình nội bộ", scope: "Công ty", title: "8. Tỷ lệ giải pháp kỹ thuật được khách hàng chấp thuận: 50%", sourceOutcome: "Chiến lược 2" },
+  { id: "b4-9", perspective: "Quy trình nội bộ", scope: "Công ty", title: "9. Tỷ lệ giải pháp cung ứng được khách hàng chấp thuận: 80%", sourceOutcome: "Chiến lược 2" },
+  { id: "b4-10", perspective: "Quy trình nội bộ", scope: "Công ty", title: "10. Tỷ lệ hợp đồng cung ứng đạt yêu cầu: 95%", sourceOutcome: "Chiến lược 2" },
+  { id: "b4-11", perspective: "Quy trình nội bộ", scope: "Công ty", title: "11. Gia tăng tỷ lệ KH tiềm năng được giải quyết yêu cầu trong >2h: 80%", sourceOutcome: "Chiến lược 1" },
+  { id: "b4-12", perspective: "Quy trình nội bộ", scope: "Công ty", title: "12. Gia tăng hiệu quả chuyển đổi KH mới (Tỷ lệ chuyển đổi: 10%)", sourceOutcome: "Chiến lược 1" },
+  { id: "b4-13", perspective: "Học hỏi & Phát triển", scope: "Công ty", title: "13. Phát triển năng lực kỹ thuật", sourceOutcome: "Chiến lược 2" },
+  { id: "b4-14", perspective: "Học hỏi & Phát triển", scope: "Công ty", title: "14. Phát triển năng lực cung ứng", sourceOutcome: "Chiến lược 2" },
+  { id: "b4-15", perspective: "Học hỏi & Phát triển", scope: "Công ty", title: "15. Phát triển năng lực tư vấn và chuyển đổi khách hàng", sourceOutcome: "Chiến lược 1" },
 ];
 
 export interface FishboneNode {
@@ -478,8 +483,14 @@ export function BscStrategyModule() {
   const [selected7s, setSelected7s] = useState<string[]>([]);
   const [strategies, setStrategies] =
     useState<StrategyCombo[]>(DEFAULT_STRATEGIES);
-  const [fishboneNodes, setFishboneNodes] = useState<FishboneNode[]>([]);
-  const [mapObjectives, setMapObjectives] = useState<MapObjectiveNode[]>([]);
+  const [fishboneNodes, setFishboneNodes] = useState<FishboneNode[]>([
+    { id: "fb-1", perspective: "Tài chính", csf: "1. Doanh thu Đại lý: 108,4 tỷ", department: "SA", kpi: "Doanh số MK1 & Michelin Premium", sourceStrategy: "SO" },
+    { id: "fb-2", perspective: "Tài chính", csf: "2. Doanh thu Nhà máy & OEM: 21 tỷ", department: "SA", kpi: "Doanh số kênh Nhà máy & OEM", sourceStrategy: "WO" },
+    { id: "fb-3", perspective: "Khách hàng", csf: "3. Ký thỏa thuận cung ứng 40 nhà máy", department: "SA", kpi: "Số nhà máy ký thỏa thuận mới", sourceStrategy: "WO" },
+    { id: "fb-4", perspective: "Quy trình nội bộ", csf: "4. Giải pháp kỹ thuật được chấp thuận 50%", department: "PP", kpi: "Tỷ lệ giải pháp kỹ thuật đạt chuẩn", sourceStrategy: "WO" },
+    { id: "fb-5", perspective: "Học hỏi & Phát triển", csf: "5. Phát triển năng lực kỹ thuật & tư vấn", department: "IT", kpi: "Hoàn thành chương trình đào tạo chuyên môn", sourceStrategy: "WO" },
+  ]);
+  const [mapObjectives, setMapObjectives] = useState<MapObjectiveNode[]>(DEFAULT_B4_OBJECTIVES_2027);
   const [b4Scope, setB4Scope] = useState<"Công ty" | "Thành phần">("Công ty");
 
   const handleGenerateMapFromB3 = () => {
@@ -1636,54 +1647,106 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
         </TabsContent>
 
         <TabsContent value="b5" className="space-y-4 mt-4">
+          {/* 4 Perspective Summary / Jump Cards per Toppion B5 */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {(
+              [
+                { name: "Tài chính", cls: "border-amber-300 bg-amber-50/40 text-amber-900" },
+                { name: "Khách hàng", cls: "border-emerald-300 bg-emerald-50/40 text-emerald-900" },
+                { name: "Quy trình nội bộ", cls: "border-sky-300 bg-sky-50/40 text-sky-900" },
+                { name: "Học hỏi & Phát triển", cls: "border-orange-300 bg-orange-50/40 text-orange-900" },
+              ] as const
+            ).map((p) => {
+              const objCount = mapObjectives.filter((m) => m.perspective === p.name).length;
+              const kpiCount = fishboneNodes.filter((f) => f.perspective === p.name).length;
+              return (
+                <div key={p.name} className={`p-3 rounded-xl border ${p.cls}`}>
+                  <div className="text-xs font-bold uppercase">{p.name}</div>
+                  <div className="text-[11px] mt-1 font-medium">
+                    {objCount} mục tiêu · {kpiCount} KPI
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
           <Card>
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm">
-                Mô hình Xương cá 2027 (Kế thừa tự động từ Bước 1–3)
-              </CardTitle>
+              <div>
+                <CardTitle className="text-sm">
+                  B5: Mô hình Xương cá {strategyYear} (Đầu cá: Mục tiêu B4 → Xương nhánh: CSF → Lá: KPI Phòng ban)
+                </CardTitle>
+              </div>
               <Button size="sm" className="h-8 text-xs" onClick={handleGenerateFishbone2027}>
-                <Sparkles className="h-3.5 w-3.5 mr-1" /> Sinh Xương cá &amp; KPI 2027
+                <Sparkles className="h-3.5 w-3.5 mr-1" /> Sinh Xương cá từ B3–B4
               </Button>
             </CardHeader>
-            <CardContent>
-              {fishboneNodes.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  Nhấn &ldquo;Sinh Xương cá &amp; KPI 2027&rdquo; để tự động bẻ nhỏ Kết quả chiến lược (Bước 3) thành CSF &amp; KPI theo từng Phòng ban.
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b text-muted-foreground">
-                        <th className="text-left py-2 pr-3">Góc nhìn BSC</th>
-                        <th className="text-left py-2 pr-3">CSF (Yếu tố cốt lõi)</th>
-                        <th className="text-left py-2 pr-3">Phòng ban</th>
-                        <th className="text-left py-2 pr-3">KPI 2027 đề xuất</th>
-                        <th className="text-center py-2">Nguồn</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {fishboneNodes.map((n) => (
-                        <tr key={n.id} className="border-b last:border-0">
-                          <td className="py-2 pr-3 font-semibold">{n.perspective}</td>
-                          <td className="py-2 pr-3">{n.csf}</td>
-                          <td className="py-2 pr-3">
-                            <Badge variant="outline" className="text-[10px]">
-                              {n.department}
-                            </Badge>
-                          </td>
-                          <td className="py-2 pr-3 font-medium">{n.kpi}</td>
-                          <td className="py-2 text-center">
-                            <Badge variant="secondary" className="text-[10px]">
-                              {n.sourceStrategy}
-                            </Badge>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+            <CardContent className="space-y-4">
+              {fishboneNodes.map((n, idx) => (
+                <div
+                  key={n.id}
+                  className="p-3.5 rounded-xl border border-border bg-muted/10 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center"
+                >
+                  {/* KPI Leaf Node (Left) */}
+                  <div className="lg:col-span-4 p-2.5 rounded-lg border border-dashed border-sky-300 bg-background space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase text-sky-700">
+                        KPI Lá (Phòng ban)
+                      </span>
+                      <Badge variant="outline" className="text-[10px]">
+                        {n.department}
+                      </Badge>
+                    </div>
+                    <Input
+                      value={n.kpi}
+                      onChange={(e) =>
+                        setFishboneNodes((prev) =>
+                          prev.map((x) => (x.id === n.id ? { ...x, kpi: e.target.value } : x)),
+                        )
+                      }
+                      className="h-7 text-xs"
+                    />
+                  </div>
+
+                  {/* CSF Bone (Center) */}
+                  <div className="lg:col-span-4 p-2.5 rounded-lg border border-amber-300 bg-amber-50/30 space-y-1">
+                    <div className="text-[10px] font-bold uppercase text-amber-800">
+                      Xương nhánh CSF #{idx + 1}
+                    </div>
+                    <Input
+                      value={n.csf}
+                      onChange={(e) =>
+                        setFishboneNodes((prev) =>
+                          prev.map((x) => (x.id === n.id ? { ...x, csf: e.target.value } : x)),
+                        )
+                      }
+                      className="h-7 text-xs bg-background"
+                    />
+                  </div>
+
+                  {/* Fish Head: Perspective / Objective (Right) */}
+                  <div className="lg:col-span-4 p-2.5 rounded-lg border border-primary/30 bg-primary/5 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[10px] font-bold uppercase text-primary">
+                        Đầu cá · {n.perspective}
+                      </div>
+                      <div className="text-xs font-semibold mt-0.5">
+                        Mục tiêu #{idx + 1} ({n.sourceStrategy})
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFishboneNodes((prev) => prev.filter((x) => x.id !== n.id))
+                      }
+                      className="text-muted-foreground hover:text-destructive shrink-0"
+                      title="Xóa nhánh"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
-              )}
+              ))}
             </CardContent>
           </Card>
         </TabsContent>
