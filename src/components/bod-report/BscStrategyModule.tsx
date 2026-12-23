@@ -1957,7 +1957,11 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                         const src = mapObjectives.find((m) => m.id === linkSourceId);
                                         if (!src) return;
                                         if (rank[src.perspective] >= rank[item.perspective]) {
-                                          toast.error("Chỉ được nối từ làn thấp lên làn cao (Nhân → Quả).");
+                                          toast.error("Nguyên tắc 03 & 04: Chỉ được nối từ làn thấp lên làn cao (Nhân → Quả).");
+                                          return;
+                                        }
+                                        if (rank[item.perspective] - rank[src.perspective] > 2) {
+                                          toast.error("Nguyên tắc 01: Không được nối vượt quá 2 bậc phương diện.");
                                           return;
                                         }
                                         if (b4Links.some((l) => l.fromId === linkSourceId && l.toId === item.id)) {
