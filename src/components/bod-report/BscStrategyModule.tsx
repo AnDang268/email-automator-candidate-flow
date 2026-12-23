@@ -1910,6 +1910,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Tóm tắt tỷ trọng 4 phương diện & validate tự động */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {Object.entries(deptWeights).map(([pers, val]) => (
                   <div key={pers} className="p-3 rounded-xl border border-border bg-muted/20 space-y-1.5">
@@ -1931,6 +1932,59 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                   </div>
                 ))}
               </div>
+
+              {/* Ma trận cây 3 tầng theo Toppion B7: Phương diện -> Mục tiêu/KPI -> Phòng ban & Trung bình */}
+              <div className="overflow-x-auto border border-border rounded-xl">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b bg-muted/30 text-muted-foreground">
+                      <th className="text-left py-2.5 px-3">Phương diện - Mục tiêu - KPI ({measures.length})</th>
+                      <th className="text-right py-2.5 px-2">Tỉ trọng (%)</th>
+                      <th className="text-right py-2.5 px-2">Thu mua</th>
+                      <th className="text-right py-2.5 px-2">Kinh doanh</th>
+                      <th className="text-right py-2.5 px-2">Marketing</th>
+                      <th className="text-right py-2.5 px-3">Trung bình</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {measures.map((m) => {
+                      const w = deptWeights[m.perspective] ?? 0;
+                      const isKd = m.providerDept.includes("Kinh doanh");
+                      const isTm = m.providerDept.includes("Thu mua");
+                      const isMkt = m.providerDept.includes("Marketing");
+                      const activeCols = [isTm ? w : null, isKd ? w : null, isMkt ? w : null].filter(
+                        (v): v is number => v !== null,
+                      );
+                      const avg =
+                        activeCols.length > 0
+                          ? (activeCols.reduce((a, b) => a + b, 0) / activeCols.length).toFixed(1)
+                          : w.toFixed(1);
+                      return (
+                        <tr key={m.id} className="border-b last:border-0 hover:bg-muted/20">
+                          <td className="py-2 px-3">
+                            <div className="font-semibold text-foreground">{m.objective}</div>
+                            <div className="text-[11px] text-muted-foreground">KPI: {m.kpi}</div>
+                          </td>
+                          <td className="py-2 px-2 text-right font-bold tabular-nums">{w}%</td>
+                          <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
+                            {isTm ? `${w}%` : "—"}
+                          </td>
+                          <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
+                            {isKd ? `${w}%` : "—"}
+                          </td>
+                          <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
+                            {isMkt ? `${w}%` : "—"}
+                          </td>
+                          <td className="py-2 px-3 text-right font-bold tabular-nums text-primary">
+                            {avg}%
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
               <div className="space-y-1.5">
                 {validateDepartmentWeights(deptWeights, ["Quy trình nội bộ", "Học hỏi & Phát triển"]).map((chk) => (
                   <div
