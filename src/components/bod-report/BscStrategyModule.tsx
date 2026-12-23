@@ -492,6 +492,36 @@ export function BscStrategyModule() {
   const [b4Links, setB4Links] = useState<{ id: string; fromId: string; toId: string }[]>([]);
   const [linkMode, setLinkMode] = useState(false);
   const [linkSourceId, setLinkSourceId] = useState<string | null>(null);
+  const diagramContainerRef = useRef<HTMLDivElement | null>(null);
+  const nodeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [svgPaths, setSvgPaths] = useState<{ id: string; d: string }[]>([]);
+
+  useEffect(() => {
+    if (b4ViewMode !== "Diagram" || !diagramContainerRef.current) {
+      setSvgPaths([]);
+      return;
+    }
+    const containerRect = diagramContainerRef.current.getBoundingClientRect();
+    const paths = b4Links
+      .map((lnk) => {
+        const fromEl = nodeRefs.current[lnk.fromId];
+        const toEl = nodeRefs.current[lnk.toId];
+        if (!fromEl || !toEl) return null;
+        const r1 = fromEl.getBoundingClientRect();
+        const r2 = toEl.getBoundingClientRect();
+        const x1 = r1.left - containerRect.left + r1.width / 2;
+        const y1 = r1.top - containerRect.top + r1.height / 2;
+        const x2 = r2.left - containerRect.left + r2.width / 2;
+        const y2 = r2.top - containerRect.top + r2.height / 2;
+        const midY = (y1 + y2) / 2;
+        return {
+          id: lnk.id,
+          d: `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`,
+        };
+      })
+      .filter((x): x is { id: string; d: string } => x !== null);
+    setSvgPaths(paths);
+  }, [b4Links, b4ViewMode, b4Scope, mapObjectives]);
 
   const handleGenerateMapFromB3 = () => {
     const activeStrategies = strategies.filter((s) => s.selected !== false);
@@ -1827,7 +1857,35 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               </div>
 
               {b4ViewMode === "Diagram" ? (
-                <div className="space-y-2 py-2">
+                <div ref={diagramContainerRef} className="relative space-y-2 py-2">
+                  {svgPaths.length > 0 && (
+                    <svg className="pointer-events-none absolute inset-0 w-full h-full z-10 overflow-visible">
+                      <defs>
+                        <marker
+                          id="bsc-arrow"
+                          viewBox="0 0 10 10"
+                          refX="8"
+                          refY="5"
+                          markerWidth="6"
+                          markerHeight="6"
+                          orient="auto-start-reverse"
+                        >
+                          <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1" />
+                        </marker>
+                      </defs>
+                      {svgPaths.map((p) => (
+                        <path
+                          key={p.id}
+                          d={p.d}
+                          stroke="#6366f1"
+                          strokeWidth="1.75"
+                          strokeDasharray="5 4"
+                          fill="none"
+                          markerEnd="url(#bsc-arrow)"
+                        />
+                      ))}
+                    </svg>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
                     <span className="text-[11px] text-muted-foreground">
                       {linkMode
@@ -1880,6 +1938,9 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                 <button
                                   type="button"
                                   key={item.id}
+                                  ref={(el) => {
+                                    nodeRefs.current[item.id] = el;
+                                  }}
                                   onClick={() => {
                                     if (linkMode) {
                                       if (!linkSourceId) {
