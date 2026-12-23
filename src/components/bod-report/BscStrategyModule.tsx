@@ -79,6 +79,7 @@ export interface StrategyCombo {
   title: string;
   description: string;
   expectedOutcomes: string[];
+  selected?: boolean;
 }
 
 const DEFAULT_STRENGTHS = [
@@ -489,7 +490,8 @@ export function BscStrategyModule() {
   const [b4Scope, setB4Scope] = useState<"Công ty" | "Thành phần">("Công ty");
 
   const handleGenerateMapFromB3 = () => {
-    const generated: MapObjectiveNode[] = strategies.flatMap((st, idx) => {
+    const activeStrategies = strategies.filter((s) => s.selected !== false);
+    const generated: MapObjectiveNode[] = activeStrategies.flatMap((st, idx) => {
       const perspective: MapObjectiveNode["perspective"] =
         st.type === "SO"
           ? "Tài chính"
@@ -1615,6 +1617,22 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                         onClick={() => handleAutoSuggestOutcomes(st.id)}
                       >
                         <Sparkles className="h-3 w-3 mr-1" /> Gợi ý
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant={st.selected !== false ? "default" : "outline"}
+                        className="h-7 text-[11px]"
+                        onClick={() =>
+                          setStrategies((prev) =>
+                            prev.map((item) =>
+                              item.id === st.id
+                                ? { ...item, selected: item.selected === false }
+                                : item,
+                            ),
+                          )
+                        }
+                      >
+                        {st.selected !== false ? "✓ Đã chọn" : "Chọn"}
                       </Button>
                       <Button
                         size="sm"
