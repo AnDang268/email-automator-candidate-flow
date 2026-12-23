@@ -1796,38 +1796,6 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       </div>
                     </div>
                   )}
-                  {selectedDiagramNode && (
-                    <div className="mt-3 p-3 rounded-xl border border-primary/30 bg-primary/5 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div className="text-xs font-bold text-primary">
-                          Chi tiết mục tiêu: {selectedDiagramNode.title}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedDiagramNode(null)}
-                          className="text-xs text-muted-foreground hover:text-foreground"
-                        >
-                          Đóng ✕
-                        </button>
-                      </div>
-                      <div className="text-[11px] text-muted-foreground">
-                        Phương diện: <span className="font-semibold text-foreground">{selectedDiagramNode.perspective}</span> · Nguồn: {selectedDiagramNode.sourceOutcome}
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {measures
-                          .filter((m) => m.perspective === selectedDiagramNode.perspective)
-                          .slice(0, 4)
-                          .map((m) => (
-                            <div key={m.id} className="p-2 rounded-lg bg-background border border-border text-xs flex items-center justify-between">
-                              <span className="font-medium truncate pr-2">{m.kpi}</span>
-                              <span className="tabular-nums text-[11px] text-primary shrink-0">
-                                {m.actual}/{m.target} {m.unit} ({m.providerDept})
-                              </span>
-                            </div>
-                          ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
 
