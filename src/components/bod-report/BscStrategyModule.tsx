@@ -422,7 +422,7 @@ export function BscStrategyModule() {
       setSwot({ S: s, W: w, O: o, T: t });
     }
   }, [relationalPlan]);
-  const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7">("b1");
+  const [subStep, setSubStep] = useState<"b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7" | "b8">("b1");
   const [b1ViewMode, setB1ViewMode] = useState<"overview" | "detail">("detail");
   const [ksfList, setKsfList] = useState<KsfItem[]>(DEFAULT_KSF);
   const [swot, setSwot] = useState(DEFAULT_SWOT);
@@ -547,11 +547,12 @@ export function BscStrategyModule() {
   const [measures, setMeasures] = useState<KpiMeasureRow[]>(DEFAULT_B6_MEASURES);
   const [b7Collapsed, setB7Collapsed] = useState<Record<string, boolean>>({});
   const [deptWeights, setDeptWeights] = useState<Record<string, number>>({
-    "Tài chính": 5,
-    "Khách hàng": 20,
-    "Quy trình nội bộ": 45,
-    "Học hỏi & Phát triển": 30,
+    "Tài chính": 40,
+    "Khách hàng": 25,
+    "Quy trình nội bộ": 20,
+    "Học hỏi & Phát triển": 15,
   });
+  const [b8Actions, setB8Actions] = useState<Record<string, string>>({});
   const [newStrategyTitle, setNewStrategyTitle] = useState("");
   const [newStrategyType, setNewStrategyType] =
     useState<StrategyCombo["type"]>("SO");
@@ -829,9 +830,9 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
 
       <Tabs
         value={subStep}
-        onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7")}
+        onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7" | "b8")}
       >
-        <TabsList className="grid w-full grid-cols-7 max-w-4xl">
+        <TabsList className="grid w-full grid-cols-8 max-w-5xl">
           <TabsTrigger value="b1">B1: Đánh giá</TabsTrigger>
           <TabsTrigger value="b2">B2: SWOT &amp; TOWS</TabsTrigger>
           <TabsTrigger value="b3">B3: Kết quả</TabsTrigger>
@@ -839,6 +840,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
           <TabsTrigger value="b5">B5: Xương cá</TabsTrigger>
           <TabsTrigger value="b6">B6: Đo lường</TabsTrigger>
           <TabsTrigger value="b7">B7: Tỷ trọng</TabsTrigger>
+          <TabsTrigger value="b8">B8: Action Plan</TabsTrigger>
         </TabsList>
 
         <TabsContent value="b1" className="space-y-4 mt-4">
@@ -2269,6 +2271,109 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     {chk.passed ? "✓" : "✕"} {chk.details}
                   </div>
                 ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="b8" className="space-y-4 mt-4">
+          <Card>
+            <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <CardTitle className="text-sm">
+                  B8: Kế hoạch Hành động (Action Plan) — Kế thừa từ B6 &amp; B7
+                </CardTitle>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Tự động sắp xếp các KPI theo mức độ thiếu hụt (Gap) để ưu tiên hành động theo từng phòng ban.
+                </p>
+              </div>
+              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B8")}>
+                <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Gợi ý Action Plan
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {(() => {
+                const persStats = (["Tài chính", "Khách hàng", "Quy trình nội bộ", "Học hỏi & Phát triển"] as const).map((p) => {
+                  const items = measures.filter((m) => m.perspective === p);
+                  const avgProg = items.length
+                    ? items.reduce((s, m) => s + (m.target > 0 ? (m.actual / m.target) * 100 : 0), 0) / items.length
+                    : 0;
+                  const w = deptWeights[p] || 0;
+                  return { name: p, weight: w, avgProg, score: (avgProg * w) / 100 };
+                });
+                const totalScore = persStats.reduce((s, x) => s + x.score, 0);
+                const maxP = Math.max(...persStats.map((x) => x.avgProg));
+                const minP = Math.min(...persStats.map((x) => x.avgProg));
+                return (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="rounded-xl border border-border bg-muted/30 p-3">
+                      <div className="text-[11px] text-muted-foreground">Tổng điểm BSC (theo B6 × B7)</div>
+                      <div className="text-xl font-bold text-primary tabular-nums mt-0.5">{totalScore.toFixed(2)} / 100</div>
+                    </div>
+                    <div className="rounded-xl border border-border bg-muted/30 p-3">
+                      <div className="text-[11px] text-muted-foreground">Độ lệch cân bằng (Max − Min)</div>
+                      <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">{(maxP - minP).toFixed(2)}%</div>
+                    </div>
+                    <div className="rounded-xl border border-border bg-muted/30 p-3">
+                      <div className="text-[11px] text-muted-foreground">Tổng số KPI theo dõi</div>
+                      <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">{measures.length} KPI</div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <div className="overflow-x-auto rounded-lg border border-border">
+                <table className="w-full text-xs">
+                  <thead className="bg-muted/50 border-b border-border">
+                    <tr>
+                      <th className="py-2 px-3 text-left font-semibold w-12">STT</th>
+                      <th className="py-2 px-3 text-left font-semibold">KPI (từ B6)</th>
+                      <th className="py-2 px-3 text-left font-semibold">Phương diện</th>
+                      <th className="py-2 px-3 text-left font-semibold">Phòng ban</th>
+                      <th className="py-2 px-3 text-right font-semibold">Thực tế / Mục tiêu</th>
+                      <th className="py-2 px-3 text-right font-semibold">Tiến độ</th>
+                      <th className="py-2 px-3 text-left font-semibold min-w-[240px]">Hành động trọng tâm</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {[...measures]
+                      .sort((a, b) => {
+                        const pa = a.target > 0 ? a.actual / a.target : 0;
+                        const pb = b.target > 0 ? b.actual / b.target : 0;
+                        return pa - pb;
+                      })
+                      .map((m, idx) => {
+                        const pct = m.target > 0 ? (m.actual / m.target) * 100 : 0;
+                        return (
+                          <tr key={m.id} className="hover:bg-muted/20">
+                            <td className="py-2 px-3 tabular-nums text-muted-foreground">{idx + 1}</td>
+                            <td className="py-2 px-3 font-medium text-foreground">{m.kpi}</td>
+                            <td className="py-2 px-3 text-muted-foreground">{m.perspective}</td>
+                            <td className="py-2 px-3">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[11px] font-medium">
+                                {m.providerDept}
+                              </span>
+                            </td>
+                            <td className="py-2 px-3 text-right tabular-nums">
+                              {m.actual} / {m.target} {m.unit}
+                            </td>
+                            <td className="py-2 px-3 text-right font-semibold tabular-nums">
+                              <span className={pct < 90 ? "text-amber-600" : "text-emerald-600"}>
+                                {pct.toFixed(1)}%
+                              </span>
+                            </td>
+                            <td className="py-2 px-3">
+                              <Input
+                                value={b8Actions[m.id] ?? `Đẩy mạnh triển khai ${m.kpi} tại ${m.providerDept}`}
+                                onChange={(e) => setB8Actions((prev) => ({ ...prev, [m.id]: e.target.value }))}
+                                className="h-7 text-xs"
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
               </div>
             </CardContent>
           </Card>
