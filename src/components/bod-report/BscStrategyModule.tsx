@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, Fragment } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -486,6 +486,7 @@ export function BscStrategyModule() {
     setSubStep("b4");
   };
   const [measures, setMeasures] = useState<KpiMeasureRow[]>(DEFAULT_B6_MEASURES);
+  const [b7Collapsed, setB7Collapsed] = useState<Record<string, boolean>>({});
   const [deptWeights, setDeptWeights] = useState<Record<string, number>>({
     "Tài chính": 5,
     "Khách hàng": 20,
@@ -1947,50 +1948,76 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     </tr>
                   </thead>
                   <tbody>
-                    {measures.map((m) => {
-                      const w = deptWeights[m.perspective] ?? 0;
-                      const isKd = m.providerDept.includes("Kinh doanh");
-                      const isTm = m.providerDept.includes("Thu mua");
-                      const isMkt = m.providerDept.includes("Marketing");
-                      const activeCols = [isTm ? w : null, isKd ? w : null, isMkt ? w : null].filter(
-                        (v): v is number => v !== null,
-                      );
-                      const avg =
-                        activeCols.length > 0
-                          ? (activeCols.reduce((a, b) => a + b, 0) / activeCols.length).toFixed(1)
-                          : w.toFixed(1);
+                    {(["Tài chính", "Khách hàng", "Quy trình nội bộ", "Học hỏi & Phát triển"] as const).map((pers) => {
+                      const persMeasures = measures.filter((m) => m.perspective === pers);
+                      const isCollapsed = !!b7Collapsed[pers];
+                      const pw = deptWeights[pers] ?? 0;
                       return (
-                        <tr key={m.id} className="border-b last:border-0 hover:bg-muted/20">
-                          <td className="py-2 px-3">
-                            <div className="font-semibold text-foreground">{m.objective}</div>
-                            <div className="text-[11px] text-muted-foreground">KPI: {m.kpi}</div>
-                          </td>
-                          <td className="py-2 px-2 text-right font-bold tabular-nums">
-                            <input
-                              type="number"
-                              value={w}
-                              onChange={(e) =>
-                                setDeptWeights((prev) => ({
-                                  ...prev,
-                                  [m.perspective]: Number(e.target.value) || 0,
-                                }))
-                              }
-                              className="w-16 h-7 rounded border border-border px-1.5 text-right tabular-nums"
-                            />
-                          </td>
-                          <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
-                            {isTm ? `${w}%` : "—"}
-                          </td>
-                          <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
-                            {isKd ? `${w}%` : "—"}
-                          </td>
-                          <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
-                            {isMkt ? `${w}%` : "—"}
-                          </td>
-                          <td className="py-2 px-3 text-right font-bold tabular-nums text-primary">
-                            {avg}%
-                          </td>
-                        </tr>
+                        <Fragment key={pers}>
+                          <tr
+                            onClick={() =>
+                              setB7Collapsed((prev) => ({ ...prev, [pers]: !prev[pers] }))
+                            }
+                            className="border-b bg-muted/40 font-bold cursor-pointer hover:bg-muted/60"
+                          >
+                            <td className="py-2 px-3 flex items-center gap-1.5">
+                              <span>{isCollapsed ? "▸" : "▾"}</span>
+                              <span>{pers} ({persMeasures.length} mục tiêu)</span>
+                            </td>
+                            <td className="py-2 px-2 text-right tabular-nums">{pw}%</td>
+                            <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">—</td>
+                            <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">—</td>
+                            <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">—</td>
+                            <td className="py-2 px-3 text-right tabular-nums text-primary">{pw}%</td>
+                          </tr>
+                          {!isCollapsed &&
+                            persMeasures.map((m) => {
+                              const w = deptWeights[m.perspective] ?? 0;
+                              const isKd = m.providerDept.includes("Kinh doanh");
+                              const isTm = m.providerDept.includes("Thu mua");
+                              const isMkt = m.providerDept.includes("Marketing");
+                              const activeCols = [isTm ? w : null, isKd ? w : null, isMkt ? w : null].filter(
+                                (v): v is number => v !== null,
+                              );
+                              const avg =
+                                activeCols.length > 0
+                                  ? (activeCols.reduce((a, b) => a + b, 0) / activeCols.length).toFixed(1)
+                                  : w.toFixed(1);
+                              return (
+                                <tr key={m.id} className="border-b last:border-0 hover:bg-muted/20">
+                                  <td className="py-2 pl-7 pr-3">
+                                    <div className="font-semibold text-foreground">{m.objective}</div>
+                                    <div className="text-[11px] text-muted-foreground">KPI: {m.kpi}</div>
+                                  </td>
+                                  <td className="py-2 px-2 text-right font-bold tabular-nums">
+                                    <input
+                                      type="number"
+                                      value={w}
+                                      onChange={(e) =>
+                                        setDeptWeights((prev) => ({
+                                          ...prev,
+                                          [m.perspective]: Number(e.target.value) || 0,
+                                        }))
+                                      }
+                                      className="w-16 h-7 rounded border border-border px-1.5 text-right tabular-nums"
+                                    />
+                                  </td>
+                                  <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
+                                    {isTm ? `${w}%` : "—"}
+                                  </td>
+                                  <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
+                                    {isKd ? `${w}%` : "—"}
+                                  </td>
+                                  <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
+                                    {isMkt ? `${w}%` : "—"}
+                                  </td>
+                                  <td className="py-2 px-3 text-right font-bold tabular-nums text-primary">
+                                    {avg}%
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                        </Fragment>
                       );
                     })}
                   </tbody>
