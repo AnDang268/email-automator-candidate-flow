@@ -2416,6 +2416,11 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                               <span className={pct < 90 ? "text-amber-600" : "text-emerald-600"}>
                                 {pct.toFixed(1)}%
                               </span>
+                              {m.actual < m.acceptable && (
+                                <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-medium">
+                                  Dưới ngưỡng
+                                </span>
+                              )}
                             </td>
                             <td className="py-2 px-3">
                               <select
