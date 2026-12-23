@@ -1965,7 +1965,19 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                             <div className="font-semibold text-foreground">{m.objective}</div>
                             <div className="text-[11px] text-muted-foreground">KPI: {m.kpi}</div>
                           </td>
-                          <td className="py-2 px-2 text-right font-bold tabular-nums">{w}%</td>
+                          <td className="py-2 px-2 text-right font-bold tabular-nums">
+                            <input
+                              type="number"
+                              value={w}
+                              onChange={(e) =>
+                                setDeptWeights((prev) => ({
+                                  ...prev,
+                                  [m.perspective]: Number(e.target.value) || 0,
+                                }))
+                              }
+                              className="w-16 h-7 rounded border border-border px-1.5 text-right tabular-nums"
+                            />
+                          </td>
                           <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
                             {isTm ? `${w}%` : "—"}
                           </td>
