@@ -257,6 +257,28 @@ export function BscStrategyModule() {
   const queryClient = useQueryClient();
   const [strategyYear, setStrategyYear] = useState<string>("2027");
 
+  const { data: deptCatalog } = useQuery({
+    queryKey: ["bsc-departments-catalog"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("departments")
+        .select("code, name")
+        .order("name", { ascending: true });
+      if (error || !data || data.length === 0) {
+        return [
+          { code: "SA", name: "Kinh doanh (SA)" },
+          { code: "PP", name: "Phân phối (PP)" },
+          { code: "Marketing", name: "Marketing" },
+          { code: "IT", name: "IT" },
+          { code: "Thu mua", name: "Thu mua" },
+          { code: "Kế toán", name: "Kế toán" },
+          { code: "HCNS", name: "Hành chính Nhân sự" },
+        ];
+      }
+      return data.map((d) => ({ code: d.code || d.name, name: d.name }));
+    },
+  });
+
   const { data: relationalPlan } = useQuery({
     queryKey: ["bsc-relational-plan", strategyYear],
     queryFn: async () => {
@@ -1848,13 +1870,11 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                           }
                                           className="h-5 rounded border border-border bg-background px-1 text-[9px] font-bold"
                                         >
-                                          <option value="SA">SA</option>
-                                          <option value="PP">PP</option>
-                                          <option value="Marketing">Marketing</option>
-                                          <option value="IT">IT</option>
-                                          <option value="Thu mua">Thu mua</option>
-                                          <option value="Kế toán">Kế toán</option>
-                                          <option value="HCNS">HCNS</option>
+                                          {(deptCatalog || []).map((d) => (
+                                            <option key={d.code} value={d.code}>
+                                              {d.code}
+                                            </option>
+                                          ))}
                                         </select>
                                         <button
                                           type="button"
