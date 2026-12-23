@@ -489,6 +489,9 @@ export function BscStrategyModule() {
   const [b4Scope, setB4Scope] = useState<"Công ty" | "Thành phần">("Công ty");
   const [b4ViewMode, setB4ViewMode] = useState<"Strategy" | "Diagram">("Strategy");
   const [selectedDiagramNode, setSelectedDiagramNode] = useState<MapObjectiveNode | null>(null);
+  const [b4Links, setB4Links] = useState<{ id: string; fromId: string; toId: string }[]>([]);
+  const [linkMode, setLinkMode] = useState(false);
+  const [linkSourceId, setLinkSourceId] = useState<string | null>(null);
 
   const handleGenerateMapFromB3 = () => {
     const activeStrategies = strategies.filter((s) => s.selected !== false);
@@ -1763,6 +1766,36 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       </div>
                     );
                   })}
+                  {b4Links.length > 0 && (
+                    <div className="mt-2 p-3 rounded-xl border border-border bg-muted/20 space-y-1.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                        Liên kết Nhân – Quả đã vẽ ({b4Links.length})
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {b4Links.map((lnk) => {
+                          const fromObj = mapObjectives.find((m) => m.id === lnk.fromId);
+                          const toObj = mapObjectives.find((m) => m.id === lnk.toId);
+                          return (
+                            <div
+                              key={lnk.id}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-background text-[11px]"
+                            >
+                              <span className="font-medium truncate max-w-[180px]">{fromObj?.title || lnk.fromId}</span>
+                              <span className="text-primary font-bold">→</span>
+                              <span className="font-medium truncate max-w-[180px]">{toObj?.title || lnk.toId}</span>
+                              <button
+                                type="button"
+                                onClick={() => setB4Links((prev) => prev.filter((x) => x.id !== lnk.id))}
+                                className="text-muted-foreground hover:text-destructive ml-1"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                   {selectedDiagramNode && (
                     <div className="mt-3 p-3 rounded-xl border border-primary/30 bg-primary/5 space-y-2">
                       <div className="flex items-center justify-between">
@@ -1827,6 +1860,26 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
 
               {b4ViewMode === "Diagram" ? (
                 <div className="space-y-2 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+                    <span className="text-[11px] text-muted-foreground">
+                      {linkMode
+                        ? linkSourceId
+                          ? "Bước 2: Bấm vào mục tiêu đích (tầng trên) để tạo liên kết Nhân – Quả"
+                          : "Bước 1: Bấm vào mục tiêu nguồn (tầng dưới) để bắt đầu nối"
+                        : "Bấm vào từng thẻ để xem KPI, hoặc bật chế độ Nối liên kết để vẽ quan hệ Nhân – Quả."}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant={linkMode ? "default" : "outline"}
+                      className="h-7 text-[11px]"
+                      onClick={() => {
+                        setLinkMode((v) => !v);
+                        setLinkSourceId(null);
+                      }}
+                    >
+                      {linkMode ? "✓ Đang nối liên kết" : "+ Nối liên kết"}
+                    </Button>
+                  </div>
                   {(
                     [
                       { name: "Tài chính", cls: "border-amber-300 bg-amber-50/40", nodeCls: "border-amber-200 bg-white" },
@@ -1859,9 +1912,30 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                 <button
                                   type="button"
                                   key={item.id}
-                                  onClick={() => setSelectedDiagramNode(item)}
+                                  onClick={() => {
+                                    if (linkMode) {
+                                      if (!linkSourceId) {
+                                        setLinkSourceId(item.id);
+                                      } else if (linkSourceId !== item.id) {
+                                        setB4Links((prev) => [
+                                          ...prev.filter(
+                                            (l) => !(l.fromId === linkSourceId && l.toId === item.id),
+                                          ),
+                                          { id: `lnk-${Date.now()}`, fromId: linkSourceId, toId: item.id },
+                                        ]);
+                                        setLinkSourceId(null);
+                                        toast.success("Đã tạo liên kết Nhân – Quả.");
+                                      }
+                                    } else {
+                                      setSelectedDiagramNode(item);
+                                    }
+                                  }}
                                   className={`px-3 py-2 rounded-lg border shadow-sm text-xs font-medium max-w-[260px] text-center transition-all hover:ring-2 hover:ring-primary/40 ${pers.nodeCls} ${
-                                    selectedDiagramNode?.id === item.id ? "ring-2 ring-primary" : ""
+                                    linkSourceId === item.id
+                                      ? "ring-2 ring-amber-500 bg-amber-50"
+                                      : selectedDiagramNode?.id === item.id
+                                        ? "ring-2 ring-primary"
+                                        : ""
                                   }`}
                                 >
                                   {item.title}
@@ -1873,6 +1947,36 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       </div>
                     );
                   })}
+                  {b4Links.length > 0 && (
+                    <div className="mt-2 p-3 rounded-xl border border-border bg-muted/20 space-y-1.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                        Liên kết Nhân – Quả đã vẽ ({b4Links.length})
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {b4Links.map((lnk) => {
+                          const fromObj = mapObjectives.find((m) => m.id === lnk.fromId);
+                          const toObj = mapObjectives.find((m) => m.id === lnk.toId);
+                          return (
+                            <div
+                              key={lnk.id}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-background text-[11px]"
+                            >
+                              <span className="font-medium truncate max-w-[180px]">{fromObj?.title || lnk.fromId}</span>
+                              <span className="text-primary font-bold">→</span>
+                              <span className="font-medium truncate max-w-[180px]">{toObj?.title || lnk.toId}</span>
+                              <button
+                                type="button"
+                                onClick={() => setB4Links((prev) => prev.filter((x) => x.id !== lnk.id))}
+                                className="text-muted-foreground hover:text-destructive ml-1"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                   {selectedDiagramNode && (
                     <div className="mt-3 p-3 rounded-xl border border-primary/30 bg-primary/5 space-y-2">
                       <div className="flex items-center justify-between">
