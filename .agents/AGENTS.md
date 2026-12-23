@@ -98,3 +98,12 @@ Always apply the following layout, space optimization, and design standards when
 - **Tái sử dụng hàm render dùng chung**: Khi thêm chế độ xem mới (ví dụ Tree view bên cạnh Flat list), ưu tiên tách dòng dữ liệu thành helper render dùng chung thay vì nhân bản JSX, tránh lệch field hoặc bỏ sót logic giữa các chế độ.
 - **Quy trình Fixbug chuẩn**: Khi có lỗi runtime hoặc lỗi build, (1) đọc chính xác stack trace và đối chiếu code thực tế, (2) sửa đúng nguyên nhân gốc, (3) chạy cả `npx tsc --noEmit` và `npm run build` (`vite build`) để xác nhận sạch lỗi toàn cục, (4) commit với message `fix(...)` rõ ràng và push.
 - **Kiểm tra cặp JSX/Ternary khi xóa khối code**: Khi xóa một đoạn JSX nằm trong toán tử 3 ngôi (`? ... : ...`) hoặc Fragment (`<>...</>`), luôn kiểm tra lại nhánh `:` và thẻ đóng `</>` để tránh lỗi cú pháp `Expected ":" but found "}"` trên `esbuild`.
+
+## 9. Pre-Code Checklist & Feature Completeness (Quy tắc Chống Hardcode & Đủ Tính Năng)
+
+- **Danh mục & Dữ liệu động**: Mọi dropdown, bộ lọc hoặc danh sách chọn liên quan đến danh mục hệ thống (Phòng ban, Nhân viên, Tài sản, KPI...) **bắt buộc** query trực tiếp từ bảng tương ứng trong Supabase (`departments`, `employees`, v.v.); tuyệt đối không khai báo mảng tĩnh trong code UI.
+- **Đối chiếu Đầy đủ Tính năng trước khi báo hoàn thành**: Khi xây dựng hoặc đồng bộ màn hình theo hệ thống mẫu (ví dụ Toppion B1–B7), luôn rà soát đủ 4 nhóm:
+  1. **CRUD**: Đủ Thêm / Sửa / Xóa / Lưu vào DB theo đúng năm và phòng ban đang chọn.
+  2. **Kế thừa dữ liệu**: Dữ liệu từ bước trước tự động liên kết/đổ sang bước sau, không phải nhập lại thủ công.
+  3. **Export**: Hỗ trợ xuất PDF / Excel theo đúng cấu trúc bảng.
+  4. **AI / Gợi ý**: Có nút gợi ý / nhập prompt và chỉ lưu vào DB khi người dùng bấm Lưu.
