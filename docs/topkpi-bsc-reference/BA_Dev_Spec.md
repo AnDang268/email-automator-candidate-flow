@@ -452,3 +452,23 @@ Quan sát từ các khung hình thực tế (`raw_0001` → `raw_0034` và `IMG-
 ### 16.3. B5 — Thiết kế Mô hình Xương cá (1 Mục tiêu B4 = 1 Con cá)
 - Mỗi mục tiêu ở B4 tạo thành **1 Con cá riêng biệt** (Đuôi cá → Xương sống → Nhánh `CSF` + `KPI Lá` phòng ban → Đầu cá Mục tiêu B4).
 - 4 thẻ tổng hợp góc nhìn ở trên cùng cho phép lọc nhanh các con cá theo từng góc nhìn BSC.
+
+---
+
+## 17. Chi tiết B6, B7, B8 & Dữ liệu thực tế Toppion (12 Mục tiêu / 12 KPI) `[OBS]`
+
+### 17.1. B6 — Đo lường & Chỉ tiêu (`/buoc6/`)
+- **Cấu trúc bảng 16 cột**: `Phương diện (4)`, `Mục tiêu (12)`, `KPI (12)`, `Định nghĩa`, `Đơn vị`, `Loại KPI` (switch `Xuôi`/`Ngược`), `Min`, `Ngưỡng chấp nhận`, `Chỉ tiêu`, `Max`, `Bộ phận cung cấp dữ liệu`, `Tần suất báo cáo`, `Hình thức tính`, `Loại báo cáo`, `Ghi chú`, và cột thao tác.
+- **12 Mục tiêu thực tế trên Toppion**:
+  - *Tài chính (1–3)*: Tổng doanh thu 135 tỷ; Tăng doanh thu từ KH mới 16,2 tỷ; Tăng lợi nhuận thêm 2%.
+  - *Khách hàng (4–5)*: Tăng tổng KH mới 1.967 KH; Tăng sự hài lòng của KH.
+  - *Quy trình (6–8)*: Tối ưu hóa chuỗi cung ứng; Tối ưu hóa quy trình đánh giá & giải pháp kỹ thuật; Đảm bảo thực thi xuất sắc mô hình kinh doanh đa kênh.
+  - *Học hỏi & Phát triển (9–12)*: Phát triển năng lực kỹ thuật; Phát triển năng lực cung ứng; Xây dựng văn hóa doanh nghiệp theo giá trị cốt lõi; Nâng cao năng lực đội ngũ.
+
+### 17.2. B7 — Phân bổ Tỉ trọng (`/buoc7/`)
+- **Ma trận cây phân cấp 3 tầng** (`4 Phương diện → 12 Mục tiêu → 12 KPI` = `28` dòng):
+  - Cột: `Phương diện - Mục tiêu - KPI`, `Tỉ trọng`, các cột phòng ban (`Thu mua`, `Kinh doanh`, `Marketing`), và cột `Trung bình` (tự tính).
+  - Toolbar: `Danh sách tỉ trọng thủ công`, `Mở rộng / Thu gọn tất cả`, `Reload`, `Download`, `Lưu`.
+
+### 17.3. B8 — Action Plan (`/du-an/`)
+- 3 tab (`Việc phụ trách`, `Việc đã giao`, `Việc hỗ trợ`), bộ lọc đa chọn theo `12 Mục tiêu`, 6 chỉ số tổng hợp, `Báo cáo nhanh`, `+ Tạo dự án`, và panel `Việc trong ngày`.
