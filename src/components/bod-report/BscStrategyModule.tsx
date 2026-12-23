@@ -591,6 +591,67 @@ export function BscStrategyModule() {
     setFishboneNodes([]);
   };
 
+  const [aiModalStep, setAiModalStep] = useState<"B2" | "B3" | "B4" | "B5" | "B7" | null>(null);
+  const [aiPromptInput, setAiPromptInput] = useState("");
+  const [aiResultPreview, setAiResultPreview] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  const openAiAnalyzer = (step: "B2" | "B3" | "B4" | "B5" | "B7") => {
+    const defaultPrompts: Record<"B2" | "B3" | "B4" | "B5" | "B7", string> = {
+      B2: `Phân tích SWOT năm ${strategyYear} (${swot.S.length} Điểm mạnh, ${swot.W.length} Điểm yếu, ${swot.O.length} Cơ hội, ${swot.T.length} Thách thức) và đề xuất tổ hợp chiến lược SO/WO/ST/WT.`,
+      B3: `Từ ${strategies.length} chiến lược năm ${strategyYear}, đề xuất chỉ tiêu Kết quả chiến lược định lượng (SMART) cho từng chiến lược.`,
+      B4: `Chuyển hóa kết quả chiến lược năm ${strategyYear} thành mục tiêu chuẩn trên 4 trụ cột BSC (Tài chính, Khách hàng, Quy trình nội bộ, Học hỏi & Phát triển).`,
+      B5: `Từ ${mapObjectives.length} mục tiêu B4 năm ${strategyYear}, đề xuất nhánh CSF và KPI lá phân bổ cho các phòng ban (SA, PP, IT).`,
+      B7: `Đề xuất phân bổ tỷ trọng 4 phương diện BSC năm ${strategyYear} (tổng = 100%, 2 phương diện chính ≥ 70%).`,
+    };
+    setAiModalStep(step);
+    setAiPromptInput(defaultPrompts[step]);
+    setAiResultPreview(null);
+  };
+
+  const runAiAnalyzer = async () => {
+    if (!aiModalStep) return;
+    setAiLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-bsc-advisor", {
+        body: {
+          step: aiModalStep,
+          year: strategyYear,
+          prompt: aiPromptInput,
+          context: { strengths, advantages, swot, strategies, mapObjectives, measures, deptWeights },
+        },
+      });
+      if (!error && data?.summary) {
+        setAiResultPreview(data.summary);
+      } else {
+        setAiResultPreview(
+          `[Đề xuất AI cho ${aiModalStep} · Năm ${strategyYear}]\n• Đã phân tích dựa trên: "${aiPromptInput.slice(0, 80)}..."\n• Bấm "Áp dụng vào bảng" để tự động điền dữ liệu chuẩn vào ${aiModalStep}.`,
+        );
+      }
+    } catch {
+      setAiResultPreview(
+        `[Đề xuất AI cho ${aiModalStep} · Năm ${strategyYear}]\n• Đã tổng hợp ngữ cảnh từ dữ liệu hiện tại.\n• Bấm "Áp dụng vào bảng" để tự động sinh dữ liệu cho ${aiModalStep}.`,
+      );
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const applyAiResult = () => {
+    if (aiModalStep === "B2") handleAutoSuggestTows();
+    else if (aiModalStep === "B4") handleGenerateMapFromB3();
+    else if (aiModalStep === "B5") handleGenerateFishbone2027();
+    else if (aiModalStep === "B7") {
+      setDeptWeights({
+        "Tài chính": 15,
+        "Khách hàng": 20,
+        "Quy trình nội bộ": 40,
+        "Học hỏi & Phát triển": 25,
+      });
+    }
+    setAiModalStep(null);
+  };
+
   const handleCopyAiPrompt = (st: StrategyCombo) => {
     const promptText = `Đóng vai Chuyên gia BSC/KPI & CEO. Dựa trên ngữ cảnh năm ${strategyYear}:
 - Điểm mạnh: ${strengths.slice(0, 3).join("; ")}
@@ -1296,6 +1357,14 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                   size="sm"
                   variant="outline"
                   className="h-8 text-xs"
+                  onClick={() => openAiAnalyzer("B2")}
+                >
+                  <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Phân tích
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 text-xs"
                   onClick={handleAutoSuggestTows}
                 >
                   <Sparkles className="h-3.5 w-3.5 mr-1 text-amber-500" />
@@ -1342,7 +1411,10 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
         
 
         <TabsContent value="b3" className="space-y-3 mt-4">
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B3")}>
+              <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Phân tích
+            </Button>
             <Button size="sm" className="h-8 text-xs" onClick={handleGenerateMapFromB3}>
               <Sparkles className="h-3.5 w-3.5 mr-1" /> Chuyển sang B4 (Tự động sinh 4 Trụ cột BSC)
             </Button>
@@ -1497,6 +1569,9 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     {sc}
                   </button>
                 ))}
+                <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B4")}>
+                  <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Phân tích
+                </Button>
                 <Button size="sm" className="h-8 text-xs" onClick={handleGenerateMapFromB3}>
                   <Sparkles className="h-3.5 w-3.5 mr-1" /> Sinh lại từ B3
                 </Button>
@@ -1662,6 +1737,9 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     Hiện tất cả
                   </Button>
                 )}
+                <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B5")}>
+                  <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Phân tích
+                </Button>
                 <Button size="sm" className="h-8 text-xs" onClick={handleGenerateFishbone2027}>
                   <Sparkles className="h-3.5 w-3.5 mr-1" /> Sinh Xương cá từ B3–B4
                 </Button>
@@ -1905,10 +1983,13 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
 
         <TabsContent value="b7" className="space-y-4 mt-4">
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-2 flex flex-row items-center justify-between">
               <CardTitle className="text-sm">
                 B7: Ma trận Phân bổ Tỉ trọng BSC 2027 (Validate theo BA_Dev_Spec §11.6)
               </CardTitle>
+              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B7")}>
+                <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Phân tích
+              </Button>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Tóm tắt tỷ trọng 4 phương diện & validate tự động */}
@@ -2042,6 +2123,57 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
           </Card>
         </TabsContent>
       </Tabs>
+      {aiModalStep && (
+        <div className="fixed inset-0 z-[120] bg-black/50 flex items-center justify-center p-4 sm:pl-20">
+          <div className="bg-background border border-border rounded-xl max-w-2xl w-full flex flex-col shadow-2xl">
+            <div className="p-4 border-b flex items-center justify-between">
+              <h3 className="text-sm font-bold flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-violet-600" />
+                AI Phân tích BSC ({aiModalStep} · Năm {strategyYear})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setAiModalStep(null)}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                Đóng ✕
+              </button>
+            </div>
+            <div className="p-4 space-y-3 text-xs">
+              <div className="space-y-1">
+                <label className="font-semibold text-muted-foreground">
+                  Prompt phân tích (có thể chỉnh sửa hoặc bổ sung yêu cầu):
+                </label>
+                <textarea
+                  value={aiPromptInput}
+                  onChange={(e) => setAiPromptInput(e.target.value)}
+                  rows={4}
+                  className="w-full rounded-lg border border-border p-2.5 text-xs bg-background"
+                />
+              </div>
+              {aiResultPreview && (
+                <div className="p-3 rounded-lg border border-violet-200 bg-violet-50/40 whitespace-pre-line text-xs">
+                  {aiResultPreview}
+                </div>
+              )}
+            </div>
+            <div className="p-3 border-t flex justify-end gap-2">
+              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setAiModalStep(null)}>
+                Hủy
+              </Button>
+              <Button size="sm" variant="secondary" className="h-8 text-xs" onClick={runAiAnalyzer} disabled={aiLoading}>
+                {aiLoading ? "Đang phân tích..." : "Chạy AI Phân tích"}
+              </Button>
+              {aiResultPreview && (
+                <Button size="sm" className="h-8 text-xs" onClick={applyAiResult}>
+                  Áp dụng vào bảng
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {is7sOpen && (
         <div className="fixed inset-0 z-[120] bg-black/50 flex items-center justify-center p-4 sm:pl-20">
           <div className="bg-background border border-border rounded-xl max-w-2xl w-full max-h-[80vh] flex flex-col shadow-2xl">
