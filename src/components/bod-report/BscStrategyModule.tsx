@@ -238,6 +238,8 @@ export interface KpiMeasureRow {
   frequency: string;
   calcMethod: string;
   notes: string;
+  definition?: string;
+  reportType?: "Báo cáo nhập tay" | "Báo cáo tự động";
 }
 
 const DEFAULT_B6_MEASURES: KpiMeasureRow[] = [
@@ -558,6 +560,9 @@ export function BscStrategyModule() {
   const [b8Actions, setB8Actions] = useState<Record<string, string>>({});
   const [b8Budgets, setB8Budgets] = useState<Record<string, number>>({});
   const [b8Owners, setB8Owners] = useState<Record<string, string>>({});
+  const [b8Deadlines, setB8Deadlines] = useState<Record<string, string>>({});
+  const [b8Statuses, setB8Statuses] = useState<Record<string, "Chưa bắt đầu" | "Đang triển khai" | "Đã hoàn thành" | "Trễ tiến độ">>({});
+  const [b8RoleTab, setB8RoleTab] = useState<"Tất cả" | "Việc phụ trách" | "Việc đã giao" | "Việc hỗ trợ">("Tất cả");
 
   const { data: employeeCatalog } = useQuery({
     queryKey: ["bsc-employees-catalog"],
@@ -2333,9 +2338,25 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                   Tự động sắp xếp các KPI theo mức độ thiếu hụt (Gap) để ưu tiên hành động theo từng phòng ban.
                 </p>
               </div>
-              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B8")}>
-                <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Gợi ý Action Plan
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {(["Tất cả", "Việc phụ trách", "Việc đã giao", "Việc hỗ trợ"] as const).map((rt) => (
+                  <button
+                    key={rt}
+                    type="button"
+                    onClick={() => setB8RoleTab(rt)}
+                    className={`h-7 px-2.5 rounded-md text-[11px] font-medium border ${
+                      b8RoleTab === rt
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background border-border text-muted-foreground"
+                    }`}
+                  >
+                    {rt}
+                  </button>
+                ))}
+                <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B8")}>
+                  <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Gợi ý Action Plan
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               {(() => {
@@ -2351,10 +2372,11 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 const maxP = Math.max(...persStats.map((x) => x.avgProg));
                 const minP = Math.min(...persStats.map((x) => x.avgProg));
                 const totalBudget = Object.values(b8Budgets).reduce((s, v) => s + (Number(v) || 0), 0);
+                const delayedCount = measures.filter((m) => b8Statuses[m.id] === "Trễ tiến độ").length;
                 return (
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                     <div className="rounded-xl border border-border bg-muted/30 p-3">
-                      <div className="text-[11px] text-muted-foreground">Tổng điểm BSC (theo B6 × B7)</div>
+                      <div className="text-[11px] text-muted-foreground">Tổng điểm BSC (B6 × B7)</div>
                       <div className="text-xl font-bold text-primary tabular-nums mt-0.5">{totalScore.toFixed(2)} / 100</div>
                     </div>
                     <div className="rounded-xl border border-border bg-muted/30 p-3">
@@ -2362,11 +2384,15 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">{(maxP - minP).toFixed(2)}%</div>
                     </div>
                     <div className="rounded-xl border border-border bg-muted/30 p-3">
-                      <div className="text-[11px] text-muted-foreground">Tổng số KPI theo dõi</div>
-                      <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">{measures.length} KPI</div>
+                      <div className="text-[11px] text-muted-foreground">Tổng dự án / KPI</div>
+                      <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">{measures.length}</div>
                     </div>
                     <div className="rounded-xl border border-border bg-muted/30 p-3">
-                      <div className="text-[11px] text-muted-foreground">Tổng ngân sách Action Plan</div>
+                      <div className="text-[11px] text-muted-foreground">Trễ tiến độ</div>
+                      <div className="text-xl font-bold text-rose-600 tabular-nums mt-0.5">{delayedCount}</div>
+                    </div>
+                    <div className="rounded-xl border border-border bg-muted/30 p-3">
+                      <div className="text-[11px] text-muted-foreground">Tổng ngân sách</div>
                       <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">
                         {totalBudget.toLocaleString("vi-VN")} đ
                       </div>
@@ -2386,6 +2412,8 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       <th className="py-2 px-3 text-right font-semibold">Thực tế / Mục tiêu</th>
                       <th className="py-2 px-3 text-right font-semibold">Tiến độ</th>
                       <th className="py-2 px-3 text-left font-semibold min-w-[160px]">Người phụ trách</th>
+                      <th className="py-2 px-3 text-left font-semibold min-w-[130px]">Hạn</th>
+                      <th className="py-2 px-3 text-left font-semibold min-w-[135px]">Trạng thái</th>
                       <th className="py-2 px-3 text-right font-semibold min-w-[120px]">Ngân sách (VNĐ)</th>
                       <th className="py-2 px-3 text-left font-semibold min-w-[240px]">Hành động trọng tâm</th>
                     </tr>
@@ -2434,6 +2462,31 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                     {emp.full_name}
                                   </option>
                                 ))}
+                              </select>
+                            </td>
+                            <td className="py-2 px-3">
+                              <Input
+                                type="date"
+                                value={b8Deadlines[m.id] ?? "2027-12-31"}
+                                onChange={(e) => setB8Deadlines((prev) => ({ ...prev, [m.id]: e.target.value }))}
+                                className="h-7 text-xs"
+                              />
+                            </td>
+                            <td className="py-2 px-3">
+                              <select
+                                value={b8Statuses[m.id] ?? "Đang triển khai"}
+                                onChange={(e) =>
+                                  setB8Statuses((prev) => ({
+                                    ...prev,
+                                    [m.id]: e.target.value as "Chưa bắt đầu" | "Đang triển khai" | "Đã hoàn thành" | "Trễ tiến độ",
+                                  }))
+                                }
+                                className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs"
+                              >
+                                <option value="Chưa bắt đầu">Chưa bắt đầu</option>
+                                <option value="Đang triển khai">Đang triển khai</option>
+                                <option value="Đã hoàn thành">Đã hoàn thành</option>
+                                <option value="Trễ tiến độ">Trễ tiến độ</option>
                               </select>
                             </td>
                             <td className="py-2 px-3">
