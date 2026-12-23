@@ -201,6 +201,15 @@ const DEFAULT_B4_OBJECTIVES_2027: MapObjectiveNode[] = [
   { id: "b4-13", perspective: "Học hỏi & Phát triển", scope: "Công ty", title: "13. Phát triển năng lực kỹ thuật", sourceOutcome: "Chiến lược 2" },
   { id: "b4-14", perspective: "Học hỏi & Phát triển", scope: "Công ty", title: "14. Phát triển năng lực cung ứng", sourceOutcome: "Chiến lược 2" },
   { id: "b4-15", perspective: "Học hỏi & Phát triển", scope: "Công ty", title: "15. Phát triển năng lực tư vấn và chuyển đổi khách hàng", sourceOutcome: "Chiến lược 1" },
+  // Bản đồ Chiến lược Thành phần (phân rã từ từng chiến lược B3)
+  { id: "b4-tp-1", perspective: "Tài chính", scope: "Thành phần", title: "Tăng tổng doanh thu 2027 đạt 135 tỷ (Đại lý 108,4 tỷ · Nhà máy 18 tỷ · OEM 3 tỷ · Online 5,6 tỷ)", sourceOutcome: "Chiến lược 1 (SO)" },
+  { id: "b4-tp-2", perspective: "Tài chính", scope: "Thành phần", title: "Tăng doanh thu Nhà máy & OEM đạt 21 tỷ (15,6% tổng doanh thu)", sourceOutcome: "Chiến lược 2 (WO)" },
+  { id: "b4-tp-3", perspective: "Khách hàng", scope: "Thành phần", title: "Phát triển 1.967 KH mới phát sinh giao dịch (tăng trưởng 20%)", sourceOutcome: "Chiến lược 1 (SO)" },
+  { id: "b4-tp-4", perspective: "Khách hàng", scope: "Thành phần", title: "Mở rộng 40 nhà máy ký thỏa thuận cung ứng thường xuyên", sourceOutcome: "Chiến lược 2 (WO)" },
+  { id: "b4-tp-5", perspective: "Quy trình nội bộ", scope: "Thành phần", title: "Cải tiến mô hình kinh doanh đa kênh (Đại lý, Nhà máy, OEM, Online)", sourceOutcome: "Chiến lược 1 (SO)" },
+  { id: "b4-tp-6", perspective: "Quy trình nội bộ", scope: "Thành phần", title: "Chuẩn hóa quy trình đánh giá & giải pháp kỹ thuật cho nhà máy", sourceOutcome: "Chiến lược 2 (WO)" },
+  { id: "b4-tp-7", perspective: "Học hỏi & Phát triển", scope: "Thành phần", title: "Nâng cao năng lực tư vấn kỹ thuật & chuyển đổi khách hàng", sourceOutcome: "Chiến lược 1 (SO)" },
+  { id: "b4-tp-8", perspective: "Học hỏi & Phát triển", scope: "Thành phần", title: "Phát triển năng lực cung ứng & xây dựng văn hóa giá trị cốt lõi", sourceOutcome: "Chiến lược 2 (WO)" },
 ];
 
 export interface FishboneNode {
@@ -498,15 +507,42 @@ export function BscStrategyModule() {
               ? "Cải tiến"
               : "Nâng cao";
       return st.expectedOutcomes.map((out, oIdx) => ({
-        id: `b4-${idx}-${oIdx}`,
+        id: `b4-tp-${idx}-${oIdx}`,
         perspective,
-        scope: b4Scope,
+        scope: "Thành phần" as const,
         title: `${verb} ${out}`,
-        sourceOutcome: out,
+        sourceOutcome: st.title,
       }));
     });
-    setMapObjectives(generated);
+    setMapObjectives((prev) => [
+      ...prev.filter((m) => m.scope !== "Thành phần"),
+      ...generated,
+    ]);
+    setB4Scope("Thành phần");
     setSubStep("b4");
+  };
+
+  const handleCombineComponentToCompany = () => {
+    const componentItems = mapObjectives.filter((m) => m.scope === "Thành phần");
+    if (componentItems.length === 0) {
+      toast.error("Chưa có mục tiêu Thành phần để tổng hợp.");
+      return;
+    }
+    const existingTitles = new Set(
+      mapObjectives.filter((m) => m.scope === "Công ty").map((m) => m.title.toLowerCase()),
+    );
+    const combined: MapObjectiveNode[] = componentItems
+      .filter((item) => !existingTitles.has(item.title.toLowerCase()))
+      .map((item, idx) => ({
+        id: `b4-co-${Date.now()}-${idx}`,
+        perspective: item.perspective,
+        scope: "Công ty",
+        title: item.title,
+        sourceOutcome: item.sourceOutcome,
+      }));
+    setMapObjectives((prev) => [...prev, ...combined]);
+    setB4Scope("Công ty");
+    toast.success(`Đã tổng hợp ${combined.length} mục tiêu từ Thành phần sang Công ty.`);
   };
   const [measures, setMeasures] = useState<KpiMeasureRow[]>(DEFAULT_B6_MEASURES);
   const [b7Collapsed, setB7Collapsed] = useState<Record<string, boolean>>({});
@@ -1624,6 +1660,9 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 ))}
                 <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B4")}>
                   <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Phân tích
+                </Button>
+                <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleCombineComponentToCompany}>
+                  Tổng hợp → Công ty
                 </Button>
                 <Button size="sm" className="h-8 text-xs" onClick={handleGenerateMapFromB3}>
                   <Sparkles className="h-3.5 w-3.5 mr-1" /> Sinh lại từ B3
