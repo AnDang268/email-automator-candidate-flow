@@ -491,6 +491,7 @@ export function BscStrategyModule() {
   const [mapObjectives, setMapObjectives] = useState<MapObjectiveNode[]>(DEFAULT_B4_OBJECTIVES_2027);
   const [b4Scope, setB4Scope] = useState<"Công ty" | "Thành phần">("Công ty");
   const [b4ViewMode, setB4ViewMode] = useState<"Strategy" | "Diagram">("Strategy");
+  const [selectedDiagramNode, setSelectedDiagramNode] = useState<MapObjectiveNode | null>(null);
 
   const handleGenerateMapFromB3 = () => {
     const activeStrategies = strategies.filter((s) => s.selected !== false);
@@ -1765,6 +1766,38 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       </div>
                     );
                   })}
+                  {selectedDiagramNode && (
+                    <div className="mt-3 p-3 rounded-xl border border-primary/30 bg-primary/5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="text-xs font-bold text-primary">
+                          Chi tiết mục tiêu: {selectedDiagramNode.title}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDiagramNode(null)}
+                          className="text-xs text-muted-foreground hover:text-foreground"
+                        >
+                          Đóng ✕
+                        </button>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        Phương diện: <span className="font-semibold text-foreground">{selectedDiagramNode.perspective}</span> · Nguồn: {selectedDiagramNode.sourceOutcome}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {measures
+                          .filter((m) => m.perspective === selectedDiagramNode.perspective)
+                          .slice(0, 4)
+                          .map((m) => (
+                            <div key={m.id} className="p-2 rounded-lg bg-background border border-border text-xs flex items-center justify-between">
+                              <span className="font-medium truncate pr-2">{m.kpi}</span>
+                              <span className="tabular-nums text-[11px] text-primary shrink-0">
+                                {m.actual}/{m.target} {m.unit} ({m.providerDept})
+                              </span>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1826,12 +1859,16 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                           ) : (
                             <div className="flex flex-wrap justify-center gap-2">
                               {items.map((item) => (
-                                <div
+                                <button
+                                  type="button"
                                   key={item.id}
-                                  className={`px-3 py-2 rounded-lg border shadow-sm text-xs font-medium max-w-[260px] text-center ${pers.nodeCls}`}
+                                  onClick={() => setSelectedDiagramNode(item)}
+                                  className={`px-3 py-2 rounded-lg border shadow-sm text-xs font-medium max-w-[260px] text-center transition-all hover:ring-2 hover:ring-primary/40 ${pers.nodeCls} ${
+                                    selectedDiagramNode?.id === item.id ? "ring-2 ring-primary" : ""
+                                  }`}
                                 >
                                   {item.title}
-                                </div>
+                                </button>
                               ))}
                             </div>
                           )}
@@ -1839,6 +1876,38 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       </div>
                     );
                   })}
+                  {selectedDiagramNode && (
+                    <div className="mt-3 p-3 rounded-xl border border-primary/30 bg-primary/5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="text-xs font-bold text-primary">
+                          Chi tiết mục tiêu: {selectedDiagramNode.title}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDiagramNode(null)}
+                          className="text-xs text-muted-foreground hover:text-foreground"
+                        >
+                          Đóng ✕
+                        </button>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        Phương diện: <span className="font-semibold text-foreground">{selectedDiagramNode.perspective}</span> · Nguồn: {selectedDiagramNode.sourceOutcome}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {measures
+                          .filter((m) => m.perspective === selectedDiagramNode.perspective)
+                          .slice(0, 4)
+                          .map((m) => (
+                            <div key={m.id} className="p-2 rounded-lg bg-background border border-border text-xs flex items-center justify-between">
+                              <span className="font-medium truncate pr-2">{m.kpi}</span>
+                              <span className="tabular-nums text-[11px] text-primary shrink-0">
+                                {m.actual}/{m.target} {m.unit} ({m.providerDept})
+                              </span>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 (
@@ -2195,10 +2264,10 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                               {m.direction === "positive" ? "Thuận" : "Ngược"}
                             </button>
                           </td>
-                          <td className="py-2 px-1.5 text-right tabular-nums">{m.min}</td>
-                          <td className="py-2 px-1.5 text-right tabular-nums">{m.acceptable}</td>
-                          <td className="py-2 px-1.5 text-right font-bold tabular-nums">{m.target}</td>
-                          <td className="py-2 px-1.5 text-right tabular-nums">{m.max}</td>
+                          <td className={`py-2 px-1.5 text-right tabular-nums ${m.direction === "positive" && (m.min > m.acceptable || m.acceptable > m.target || m.target > m.max) ? "bg-rose-50 text-rose-700 font-semibold" : ""}`}>{m.min}</td>
+                          <td className={`py-2 px-1.5 text-right tabular-nums ${m.direction === "positive" && (m.min > m.acceptable || m.acceptable > m.target || m.target > m.max) ? "bg-rose-50 text-rose-700 font-semibold" : ""}`}>{m.acceptable}</td>
+                          <td className={`py-2 px-1.5 text-right font-bold tabular-nums ${m.direction === "positive" && (m.min > m.acceptable || m.acceptable > m.target || m.target > m.max) ? "bg-rose-50 text-rose-700" : ""}`}>{m.target}</td>
+                          <td className={`py-2 px-1.5 text-right tabular-nums ${m.direction === "positive" && (m.min > m.acceptable || m.acceptable > m.target || m.target > m.max) ? "bg-rose-50 text-rose-700 font-semibold" : ""}`}>{m.max}</td>
                           <td className="py-2 px-1.5 text-right">
                             <input
                               type="number"
