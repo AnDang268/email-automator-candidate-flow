@@ -1835,7 +1835,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 { name: "Học hỏi & Phát triển", cls: "border-orange-300 bg-orange-50/40 text-orange-900" },
               ] as const
             ).map((p) => {
-              const objCount = mapObjectives.filter((m) => m.perspective === p.name).length;
+              const objCount = mapObjectives.filter((m) => m.scope === "Công ty" && m.perspective === p.name).length;
               const kpiCount = fishboneNodes.filter((f) => f.perspective === p.name).length;
               const isSelected = b5PerspectiveFilter === p.name;
               return (
@@ -1862,7 +1862,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-sm">
-                  B5: Mô hình Xương cá {strategyYear} — Mỗi Mục tiêu B4 là 1 Con cá ({mapObjectives.filter((m) => b5PerspectiveFilter === "ALL" || m.perspective === b5PerspectiveFilter).length} con cá)
+                  B5: Mô hình Xương cá {strategyYear} — Mỗi Mục tiêu B4 (Công ty) là 1 Con cá ({mapObjectives.filter((m) => m.scope === "Công ty" && (b5PerspectiveFilter === "ALL" || m.perspective === b5PerspectiveFilter)).length} con cá)
                 </CardTitle>
               </div>
               <div className="flex items-center gap-2">
