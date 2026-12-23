@@ -230,57 +230,18 @@ export interface KpiMeasureRow {
 }
 
 const DEFAULT_B6_MEASURES: KpiMeasureRow[] = [
-  {
-    id: "m-1",
-    perspective: "Tài chính",
-    objective: "Tăng doanh thu thuần",
-    kpi: "Doanh thu thuần 2027",
-    unit: "Tỷ đồng",
-    direction: "positive",
-    min: 100,
-    acceptable: 120,
-    target: 150,
-    max: 180,
-    actual: 125,
-    providerDept: "Kế toán",
-    frequency: "Quý",
-    calcMethod: "Lũy kế",
-    notes: "Kế thừa từ SO1",
-  },
-  {
-    id: "m-2",
-    perspective: "Khách hàng",
-    objective: "Mở rộng kênh công nghiệp",
-    kpi: "Số KH nhà máy mới",
-    unit: "KH",
-    direction: "positive",
-    min: 4,
-    acceptable: 6,
-    target: 10,
-    max: 15,
-    actual: 7,
-    providerDept: "Kinh doanh",
-    frequency: "Quý",
-    calcMethod: "Lũy kế",
-    notes: "Kế thừa từ SO1/ST1",
-  },
-  {
-    id: "m-3",
-    perspective: "Quy trình nội bộ",
-    objective: "Tự động hóa quy trình",
-    kpi: "Tỷ lệ sai lệch tồn kho LotNo",
-    unit: "%",
-    direction: "negative",
-    min: 10,
-    acceptable: 5,
-    target: 2,
-    max: 0.5,
-    actual: 3,
-    providerDept: "Kho & IT",
-    frequency: "Tháng",
-    calcMethod: "Trung bình",
-    notes: "KPI Ngược (càng thấp càng tốt)",
-  },
+  { id: "m-1", perspective: "Tài chính", objective: "1. Tổng doanh thu 135 tỷ", kpi: "Tổng doanh thu thuần", unit: "Tỷ đồng", direction: "positive", min: 100, acceptable: 120, target: 135, max: 160, actual: 125, providerDept: "Kế toán", frequency: "Quý", calcMethod: "Tổng", notes: "Chiến lược 1" },
+  { id: "m-2", perspective: "Tài chính", objective: "2. Tăng doanh thu từ KH mới 16,2 tỷ", kpi: "Doanh thu KH mới", unit: "Tỷ đồng", direction: "positive", min: 10, acceptable: 13, target: 16.2, max: 20, actual: 14, providerDept: "Kinh doanh", frequency: "Quý", calcMethod: "Tổng", notes: "12% tổng DT" },
+  { id: "m-3", perspective: "Tài chính", objective: "3. Tăng lợi nhuận thêm 2% so với năm trước", kpi: "Tỷ suất lợi nhuận", unit: "%", direction: "positive", min: 8, acceptable: 10, target: 12, max: 15, actual: 11, providerDept: "Kế toán", frequency: "Quý", calcMethod: "Trung bình", notes: "" },
+  { id: "m-4", perspective: "Khách hàng", objective: "4. Tăng tổng số KH mới phát sinh giao dịch: 1.967 KH", kpi: "Số KH mới phát sinh giao dịch", unit: "#", direction: "positive", min: 1200, acceptable: 1500, target: 1967, max: 2400, actual: 1600, providerDept: "Kinh doanh", frequency: "Quý", calcMethod: "Tổng", notes: "" },
+  { id: "m-5", perspective: "Khách hàng", objective: "5. Tăng sự hài lòng của khách hàng", kpi: "Điểm hài lòng KH (CSAT)", unit: "%", direction: "positive", min: 75, acceptable: 85, target: 90, max: 100, actual: 88, providerDept: "Marketing", frequency: "Quý", calcMethod: "Trung bình", notes: "" },
+  { id: "m-6", perspective: "Quy trình nội bộ", objective: "6. Tối ưu hóa chuỗi cung ứng", kpi: "Tỷ lệ giao hàng đúng hạn (OTD)", unit: "%", direction: "positive", min: 80, acceptable: 90, target: 95, max: 100, actual: 92, providerDept: "Thu mua", frequency: "Tháng", calcMethod: "Trung bình", notes: "" },
+  { id: "m-7", perspective: "Quy trình nội bộ", objective: "7. Tối ưu hóa quy trình đánh giá & giải pháp kỹ thuật", kpi: "Tỷ lệ giải pháp kỹ thuật được chấp thuận", unit: "%", direction: "positive", min: 30, acceptable: 40, target: 50, max: 80, actual: 45, providerDept: "Kinh doanh", frequency: "Quý", calcMethod: "Trung bình", notes: "" },
+  { id: "m-8", perspective: "Quy trình nội bộ", objective: "8. Thực thi xuất sắc mô hình kinh doanh đa kênh", kpi: "Tỷ lệ đơn hàng đa kênh xử lý đúng SLA", unit: "%", direction: "positive", min: 75, acceptable: 85, target: 95, max: 100, actual: 89, providerDept: "IT & Vận hành", frequency: "Tháng", calcMethod: "Trung bình", notes: "" },
+  { id: "m-9", perspective: "Học hỏi & Phát triển", objective: "9. Phát triển năng lực kỹ thuật", kpi: "Số giờ đào tạo kỹ thuật / nhân sự", unit: "Giờ", direction: "positive", min: 16, acceptable: 24, target: 32, max: 48, actual: 28, providerDept: "Kinh doanh", frequency: "Quý", calcMethod: "Tổng", notes: "" },
+  { id: "m-10", perspective: "Học hỏi & Phát triển", objective: "10. Phát triển năng lực cung ứng", kpi: "Tỷ lệ nhân sự đạt chuẩn nghiệp vụ cung ứng", unit: "%", direction: "positive", min: 70, acceptable: 80, target: 90, max: 100, actual: 85, providerDept: "Thu mua", frequency: "Quý", calcMethod: "Trung bình", notes: "" },
+  { id: "m-11", perspective: "Học hỏi & Phát triển", objective: "11. Xây dựng văn hóa doanh nghiệp theo giá trị cốt lõi", kpi: "Điểm khảo sát văn hóa nội bộ", unit: "%", direction: "positive", min: 70, acceptable: 80, target: 90, max: 100, actual: 84, providerDept: "HCNS", frequency: "6 Tháng", calcMethod: "Trung bình", notes: "" },
+  { id: "m-12", perspective: "Học hỏi & Phát triển", objective: "12. Nâng cao năng lực đội ngũ", kpi: "Tỷ lệ hoàn thành IDP nhân sự", unit: "%", direction: "positive", min: 70, acceptable: 85, target: 95, max: 100, actual: 88, providerDept: "HCNS", frequency: "Quý", calcMethod: "Trung bình", notes: "" },
 ];
 
 export interface MapObjectiveNode {
@@ -1874,12 +1835,36 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                         <tr key={m.id} className="border-b last:border-0">
                           <td className="py-2 pr-2 font-medium">{m.perspective}</td>
                           <td className="py-2 pr-2">{m.objective}</td>
-                          <td className="py-2 pr-2 font-semibold">{m.kpi}</td>
+                          <td className="py-2 pr-2 font-semibold">
+                            <input
+                              type="text"
+                              value={m.kpi}
+                              onChange={(e) =>
+                                setMeasures((prev) =>
+                                  prev.map((x) => (x.id === m.id ? { ...x, kpi: e.target.value } : x)),
+                                )
+                              }
+                              className="w-44 h-7 rounded border border-border px-1.5 text-[11px]"
+                            />
+                          </td>
                           <td className="py-2 px-1.5 text-center">{m.unit}</td>
                           <td className="py-2 px-1.5 text-center">
-                            <Badge variant="outline" className="text-[10px]">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setMeasures((prev) =>
+                                  prev.map((x) =>
+                                    x.id === m.id
+                                      ? { ...x, direction: x.direction === "positive" ? "negative" : "positive" }
+                                      : x,
+                                  ),
+                                )
+                              }
+                              className="px-2 py-0.5 rounded border border-border text-[10px] font-medium hover:bg-muted"
+                              title="Bấm để đổi KPI Thuận / Ngược"
+                            >
                               {m.direction === "positive" ? "Thuận" : "Ngược"}
-                            </Badge>
+                            </button>
                           </td>
                           <td className="py-2 px-1.5 text-right tabular-nums">{m.min}</td>
                           <td className="py-2 px-1.5 text-right tabular-nums">{m.acceptable}</td>
