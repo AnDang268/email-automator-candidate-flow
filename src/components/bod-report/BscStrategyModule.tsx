@@ -816,7 +816,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
         <div>
           <h2 className="text-base font-bold text-primary flex items-center gap-2">
             <Compass className="h-5 w-5 text-accent" />
-            Thiết lập BSC &amp; KPI theo năm (Bước 1 → Bước 7)
+            Thiết lập BSC &amp; KPI theo năm (Bước 1 → Bước 8)
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Dữ liệu mẫu chuẩn hóa theo Công ty TNHH Kiên Thành Tín (TopKPI /
@@ -853,15 +853,15 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
         value={subStep}
         onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7" | "b8")}
       >
-        <TabsList className="grid w-full grid-cols-8 max-w-5xl">
-          <TabsTrigger value="b1">B1: Đánh giá</TabsTrigger>
-          <TabsTrigger value="b2">B2: SWOT &amp; TOWS</TabsTrigger>
-          <TabsTrigger value="b3">B3: Kết quả</TabsTrigger>
-          <TabsTrigger value="b4">B4: Bản đồ</TabsTrigger>
-          <TabsTrigger value="b5">B5: Xương cá</TabsTrigger>
-          <TabsTrigger value="b6">B6: Đo lường</TabsTrigger>
-          <TabsTrigger value="b7">B7: Tỷ trọng</TabsTrigger>
-          <TabsTrigger value="b8">B8: Action Plan</TabsTrigger>
+        <TabsList className="flex w-full overflow-x-auto gap-1 justify-start">
+          <TabsTrigger value="b1" className="whitespace-nowrap shrink-0">B1: Đánh giá</TabsTrigger>
+          <TabsTrigger value="b2" className="whitespace-nowrap shrink-0">B2: SWOT &amp; TOWS</TabsTrigger>
+          <TabsTrigger value="b3" className="whitespace-nowrap shrink-0">B3: Kết quả</TabsTrigger>
+          <TabsTrigger value="b4" className="whitespace-nowrap shrink-0">B4: Bản đồ</TabsTrigger>
+          <TabsTrigger value="b5" className="whitespace-nowrap shrink-0">B5: Xương cá</TabsTrigger>
+          <TabsTrigger value="b6" className="whitespace-nowrap shrink-0">B6: Đo lường</TabsTrigger>
+          <TabsTrigger value="b7" className="whitespace-nowrap shrink-0">B7: Tỷ trọng</TabsTrigger>
+          <TabsTrigger value="b8" className="whitespace-nowrap shrink-0">B8: Action Plan</TabsTrigger>
         </TabsList>
 
         <TabsContent value="b1" className="space-y-4 mt-4">
@@ -2518,6 +2518,37 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
           </Card>
         </TabsContent>
       </Tabs>
+      {/* Bottom Stepper Navigation (B1 -> B8) */}
+      <div className="flex items-center justify-between pt-2 border-t border-border">
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-8 text-xs"
+          disabled={subStep === "b1"}
+          onClick={() => {
+            const order = ["b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8"] as const;
+            const idx = order.indexOf(subStep);
+            if (idx > 0) setSubStep(order[idx - 1]);
+          }}
+        >
+          ← Quay lại
+        </Button>
+        <span className="text-[11px] text-muted-foreground font-medium">
+          Bước {["b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8"].indexOf(subStep) + 1} / 8
+        </span>
+        <Button
+          size="sm"
+          className="h-8 text-xs"
+          disabled={subStep === "b8"}
+          onClick={() => {
+            const order = ["b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8"] as const;
+            const idx = order.indexOf(subStep);
+            if (idx < order.length - 1) setSubStep(order[idx + 1]);
+          }}
+        >
+          Tiếp theo →
+        </Button>
+      </div>
       {aiModalStep && (
         <div className="fixed inset-0 z-[120] bg-black/50 flex items-center justify-center p-4 sm:pl-20">
           <div className="bg-background border border-border rounded-xl max-w-2xl w-full flex flex-col shadow-2xl">
