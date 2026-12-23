@@ -1,6 +1,7 @@
 import { useState, useEffect, Fragment } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import * as XLSX from "xlsx";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -652,6 +653,30 @@ export function BscStrategyModule() {
     setAiModalStep(null);
   };
 
+  const handleExportExcel = () => {
+    const wb = XLSX.utils.book_new();
+    const wsMeasures = XLSX.utils.json_to_sheet(
+      measures.map((m) => ({
+        "Năm": strategyYear,
+        "Phương diện": m.perspective,
+        "Mục tiêu": m.objective,
+        "KPI": m.kpi,
+        "Đơn vị": m.unit,
+        "Loại": m.direction === "positive" ? "Thuận" : "Ngược",
+        "Min": m.min,
+        "Ngưỡng": m.acceptable,
+        "Chỉ tiêu": m.target,
+        "Max": m.max,
+        "Thực tế": m.actual,
+        "Phòng ban": m.providerDept,
+        "Tần suất": m.frequency,
+        "Ghi chú": m.notes,
+      })),
+    );
+    XLSX.utils.book_append_sheet(wb, wsMeasures, `BSC_${strategyYear}`);
+    XLSX.writeFile(wb, `BSC_KeHoach_${strategyYear}.xlsx`);
+  };
+
   const handleCopyAiPrompt = (st: StrategyCombo) => {
     const promptText = `Đóng vai Chuyên gia BSC/KPI & CEO. Dựa trên ngữ cảnh năm ${strategyYear}:
 - Điểm mạnh: ${strengths.slice(0, 3).join("; ")}
@@ -735,6 +760,12 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
           <Badge variant="outline" className="w-fit text-xs">
             Giai đoạn 1 · {strategyYear}
           </Badge>
+          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleExportExcel}>
+            Xuất Excel
+          </Button>
+          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => window.print()}>
+            Xuất PDF
+          </Button>
         </div>
       </div>
 
@@ -1806,9 +1837,25 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                   <div key={n.id} className="flex-1 min-w-[160px] max-w-[220px] flex flex-col items-center gap-1.5">
                                     <div className="w-full p-2 rounded-lg border border-dashed border-sky-400 bg-background shadow-sm space-y-1">
                                       <div className="flex items-center justify-between gap-1">
-                                        <Badge variant="outline" className="text-[9px] px-1.5 py-0">
-                                          {n.department}
-                                        </Badge>
+                                        <select
+                                          value={n.department}
+                                          onChange={(e) =>
+                                            setFishboneNodes((prev) =>
+                                              prev.map((x) =>
+                                                x.id === n.id ? { ...x, department: e.target.value } : x,
+                                              ),
+                                            )
+                                          }
+                                          className="h-5 rounded border border-border bg-background px-1 text-[9px] font-bold"
+                                        >
+                                          <option value="SA">SA</option>
+                                          <option value="PP">PP</option>
+                                          <option value="Marketing">Marketing</option>
+                                          <option value="IT">IT</option>
+                                          <option value="Thu mua">Thu mua</option>
+                                          <option value="Kế toán">Kế toán</option>
+                                          <option value="HCNS">HCNS</option>
+                                        </select>
                                         <button
                                           type="button"
                                           onClick={() =>
