@@ -510,9 +510,9 @@ export function BscStrategyModule() {
         const r1 = fromEl.getBoundingClientRect();
         const r2 = toEl.getBoundingClientRect();
         const x1 = r1.left - containerRect.left + r1.width / 2;
-        const y1 = r1.top - containerRect.top + r1.height / 2;
+        const y1 = r1.top - containerRect.top; // cạnh trên của nút nguồn (làn thấp)
         const x2 = r2.left - containerRect.left + r2.width / 2;
-        const y2 = r2.top - containerRect.top + r2.height / 2;
+        const y2 = r2.bottom - containerRect.top; // cạnh dưới của nút đích (làn cao)
         const midY = (y1 + y2) / 2;
         return {
           id: lnk.id,
@@ -1945,11 +1945,27 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                     if (linkMode) {
                                       if (!linkSourceId) {
                                         setLinkSourceId(item.id);
-                                      } else if (linkSourceId !== item.id) {
+                                      } else if (linkSourceId === item.id) {
+                                        toast.error("Không thể nối mục tiêu với chính nó.");
+                                      } else {
+                                        const rank: Record<string, number> = {
+                                          "Học hỏi & Phát triển": 0,
+                                          "Quy trình nội bộ": 1,
+                                          "Khách hàng": 2,
+                                          "Tài chính": 3,
+                                        };
+                                        const src = mapObjectives.find((m) => m.id === linkSourceId);
+                                        if (!src) return;
+                                        if (rank[src.perspective] >= rank[item.perspective]) {
+                                          toast.error("Chỉ được nối từ làn thấp lên làn cao (Nhân → Quả).");
+                                          return;
+                                        }
+                                        if (b4Links.some((l) => l.fromId === linkSourceId && l.toId === item.id)) {
+                                          toast.error("Liên kết này đã tồn tại.");
+                                          return;
+                                        }
                                         setB4Links((prev) => [
-                                          ...prev.filter(
-                                            (l) => !(l.fromId === linkSourceId && l.toId === item.id),
-                                          ),
+                                          ...prev,
                                           { id: `lnk-${Date.now()}`, fromId: linkSourceId, toId: item.id },
                                         ]);
                                         setLinkSourceId(null);
