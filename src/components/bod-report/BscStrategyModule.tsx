@@ -1795,7 +1795,53 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 </div>
               </div>
 
-              {(
+              {b4ViewMode === "Diagram" ? (
+                <div className="space-y-2 py-2">
+                  {(
+                    [
+                      { name: "Tài chính", cls: "border-amber-300 bg-amber-50/40", nodeCls: "border-amber-200 bg-white" },
+                      { name: "Khách hàng", cls: "border-emerald-300 bg-emerald-50/40", nodeCls: "border-emerald-200 bg-white" },
+                      { name: "Quy trình nội bộ", cls: "border-sky-300 bg-sky-50/40", nodeCls: "border-sky-200 bg-white" },
+                      { name: "Học hỏi & Phát triển", cls: "border-violet-300 bg-violet-50/40", nodeCls: "border-violet-200 bg-white" },
+                    ] as const
+                  ).map((pers, pIdx) => {
+                    const items = mapObjectives.filter(
+                      (m) => m.perspective === pers.name && m.scope === b4Scope,
+                    );
+                    return (
+                      <div key={pers.name} className="space-y-1.5">
+                        {pIdx > 0 && (
+                          <div className="flex justify-center text-muted-foreground text-xs font-bold">
+                            ↑
+                          </div>
+                        )}
+                        <div className={`p-3 rounded-xl border ${pers.cls}`}>
+                          <div className="text-[11px] font-bold uppercase tracking-wider mb-2 text-center">
+                            {pers.name} ({items.length})
+                          </div>
+                          {items.length === 0 ? (
+                            <div className="text-center text-xs text-muted-foreground italic py-2">
+                              Chưa có mục tiêu
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap justify-center gap-2">
+                              {items.map((item) => (
+                                <div
+                                  key={item.id}
+                                  className={`px-3 py-2 rounded-lg border shadow-sm text-xs font-medium max-w-[260px] text-center ${pers.nodeCls}`}
+                                >
+                                  {item.title}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                (
                 [
                   { name: "Tài chính", cls: "border-amber-200 bg-amber-50/30" },
                   { name: "Khách hàng", cls: "border-emerald-200 bg-emerald-50/30" },
@@ -1870,7 +1916,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     )}
                   </div>
                 );
-              })}
+              }))}
             </CardContent>
           </Card>
         </TabsContent>
