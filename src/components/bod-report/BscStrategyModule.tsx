@@ -488,6 +488,7 @@ export function BscStrategyModule() {
   const [b5PerspectiveFilter, setB5PerspectiveFilter] = useState<string>("ALL");
   const [mapObjectives, setMapObjectives] = useState<MapObjectiveNode[]>(DEFAULT_B4_OBJECTIVES_2027);
   const [b4Scope, setB4Scope] = useState<"Công ty" | "Thành phần">("Công ty");
+  const [b4ViewMode, setB4ViewMode] = useState<"Strategy" | "Diagram">("Strategy");
 
   const handleGenerateMapFromB3 = () => {
     const activeStrategies = strategies.filter((s) => s.selected !== false);
@@ -555,6 +556,19 @@ export function BscStrategyModule() {
     "Học hỏi & Phát triển": 15,
   });
   const [b8Actions, setB8Actions] = useState<Record<string, string>>({});
+  const [b8Budgets, setB8Budgets] = useState<Record<string, number>>({});
+  const [b8Owners, setB8Owners] = useState<Record<string, string>>({});
+
+  const { data: employeeCatalog } = useQuery({
+    queryKey: ["bsc-employees-catalog"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("employees")
+        .select("id, full_name")
+        .order("full_name", { ascending: true });
+      return (data || []) as { id: string; full_name: string }[];
+    },
+  });
   const [newStrategyTitle, setNewStrategyTitle] = useState("");
   const [newStrategyType, setNewStrategyType] =
     useState<StrategyCombo["type"]>("SO");
@@ -1678,6 +1692,20 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     {sc}
                   </button>
                 ))}
+                {(["Strategy", "Diagram"] as const).map((vm) => (
+                  <button
+                    key={vm}
+                    type="button"
+                    onClick={() => setB4ViewMode(vm)}
+                    className={`h-8 px-2.5 rounded-lg text-xs font-medium border ${
+                      b4ViewMode === vm
+                        ? "bg-primary/10 text-primary border-primary/40"
+                        : "bg-background border-border text-muted-foreground"
+                    }`}
+                  >
+                    {vm}
+                  </button>
+                ))}
                 <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B4")}>
                   <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Phân tích
                 </Button>
@@ -2322,8 +2350,9 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 const totalScore = persStats.reduce((s, x) => s + x.score, 0);
                 const maxP = Math.max(...persStats.map((x) => x.avgProg));
                 const minP = Math.min(...persStats.map((x) => x.avgProg));
+                const totalBudget = Object.values(b8Budgets).reduce((s, v) => s + (Number(v) || 0), 0);
                 return (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div className="rounded-xl border border-border bg-muted/30 p-3">
                       <div className="text-[11px] text-muted-foreground">Tổng điểm BSC (theo B6 × B7)</div>
                       <div className="text-xl font-bold text-primary tabular-nums mt-0.5">{totalScore.toFixed(2)} / 100</div>
@@ -2335,6 +2364,12 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     <div className="rounded-xl border border-border bg-muted/30 p-3">
                       <div className="text-[11px] text-muted-foreground">Tổng số KPI theo dõi</div>
                       <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">{measures.length} KPI</div>
+                    </div>
+                    <div className="rounded-xl border border-border bg-muted/30 p-3">
+                      <div className="text-[11px] text-muted-foreground">Tổng ngân sách Action Plan</div>
+                      <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">
+                        {totalBudget.toLocaleString("vi-VN")} đ
+                      </div>
                     </div>
                   </div>
                 );
@@ -2350,6 +2385,8 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       <th className="py-2 px-3 text-left font-semibold">Phòng ban</th>
                       <th className="py-2 px-3 text-right font-semibold">Thực tế / Mục tiêu</th>
                       <th className="py-2 px-3 text-right font-semibold">Tiến độ</th>
+                      <th className="py-2 px-3 text-left font-semibold min-w-[160px]">Người phụ trách</th>
+                      <th className="py-2 px-3 text-right font-semibold min-w-[120px]">Ngân sách (VNĐ)</th>
                       <th className="py-2 px-3 text-left font-semibold min-w-[240px]">Hành động trọng tâm</th>
                     </tr>
                   </thead>
@@ -2379,6 +2416,32 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                               <span className={pct < 90 ? "text-amber-600" : "text-emerald-600"}>
                                 {pct.toFixed(1)}%
                               </span>
+                            </td>
+                            <td className="py-2 px-3">
+                              <select
+                                value={b8Owners[m.id] ?? ""}
+                                onChange={(e) => setB8Owners((prev) => ({ ...prev, [m.id]: e.target.value }))}
+                                className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs"
+                              >
+                                <option value="">-- Chọn nhân sự --</option>
+                                {(employeeCatalog || []).map((emp) => (
+                                  <option key={emp.id} value={emp.full_name}>
+                                    {emp.full_name}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="py-2 px-3">
+                              <Input
+                                type="number"
+                                min={0}
+                                value={b8Budgets[m.id] ?? ""}
+                                placeholder="0"
+                                onChange={(e) =>
+                                  setB8Budgets((prev) => ({ ...prev, [m.id]: Number(e.target.value) || 0 }))
+                                }
+                                className="h-7 text-xs text-right tabular-nums"
+                              />
                             </td>
                             <td className="py-2 px-3">
                               <Input
