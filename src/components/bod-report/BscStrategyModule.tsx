@@ -1670,6 +1670,51 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Cause-and-Effect (Nhân-Quả) Visual Flow Banner */}
+              <div className="rounded-xl border border-border bg-muted/30 p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Chuỗi Nhân – Quả BSC ({b4Scope})
+                  </span>
+                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                    Tổng: {mapObjectives.filter((m) => m.scope === b4Scope).length} mục tiêu
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(
+                    [
+                      { name: "Học hỏi & Phát triển", step: "1. Nền tảng" },
+                      { name: "Quy trình nội bộ", step: "2. Vận hành" },
+                      { name: "Khách hàng", step: "3. Giá trị" },
+                      { name: "Tài chính", step: "4. Kết quả" },
+                    ] as const
+                  ).map((p, idx) => {
+                    const count = mapObjectives.filter(
+                      (m) => m.perspective === p.name && m.scope === b4Scope,
+                    ).length;
+                    return (
+                      <div
+                        key={p.name}
+                        className="relative flex items-center justify-between rounded-lg border border-border bg-card px-3 py-2 shadow-sm"
+                      >
+                        <div>
+                          <div className="text-[10px] font-medium text-muted-foreground">{p.step}</div>
+                          <div className="text-xs font-semibold text-foreground">{p.name}</div>
+                        </div>
+                        <span className="inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold tabular-nums">
+                          {count}
+                        </span>
+                        {idx < 3 && (
+                          <span className="hidden sm:inline-block absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 text-muted-foreground text-xs font-bold">
+                            →
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Top Section per Toppion B4: Lợi thế cạnh tranh & Chiến lược từ B3 */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 <div className="p-3 rounded-xl border border-sky-200/80 bg-sky-50/30 space-y-1.5">
