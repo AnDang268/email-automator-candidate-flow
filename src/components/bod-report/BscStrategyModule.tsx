@@ -577,11 +577,17 @@ export function BscStrategyModule() {
       toast.error("Chưa có mục tiêu Thành phần để tổng hợp.");
       return;
     }
-    const existingTitles = new Set(
-      mapObjectives.filter((m) => m.scope === "Công ty").map((m) => m.title.toLowerCase()),
+    const normalize = (s: string) =>
+      s
+        .toLowerCase()
+        .replace(/^\d+\.\s*/, "")
+        .replace(/^(tăng|giảm|phát triển|cải tiến|tối ưu hóa|đảm bảo)\s+/i, "")
+        .trim();
+    const existingNorms = new Set(
+      mapObjectives.filter((m) => m.scope === "Công ty").map((m) => normalize(m.title)),
     );
     const combined: MapObjectiveNode[] = componentItems
-      .filter((item) => !existingTitles.has(item.title.toLowerCase()))
+      .filter((item) => !existingNorms.has(normalize(item.title)))
       .map((item, idx) => ({
         id: `b4-co-${Date.now()}-${idx}`,
         perspective: item.perspective,
@@ -591,7 +597,11 @@ export function BscStrategyModule() {
       }));
     setMapObjectives((prev) => [...prev, ...combined]);
     setB4Scope("Công ty");
-    toast.success(`Đã tổng hợp ${combined.length} mục tiêu từ Thành phần sang Công ty.`);
+    toast.success(
+      combined.length > 0
+        ? `Đã tổng hợp ${combined.length} mục tiêu mới từ Thành phần sang Công ty.`
+        : "Các mục tiêu Thành phần đã có đủ trong Công ty.",
+    );
   };
   const [measures, setMeasures] = useState<KpiMeasureRow[]>(DEFAULT_B6_MEASURES);
   const [b7Collapsed, setB7Collapsed] = useState<Record<string, boolean>>({});
