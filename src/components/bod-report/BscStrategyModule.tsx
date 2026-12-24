@@ -2225,7 +2225,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
             </CardHeader>
             <CardContent className="space-y-5">
               {mapObjectives
-                .filter((m) => b5PerspectiveFilter === "ALL" || m.perspective === b5PerspectiveFilter)
+                .filter((m) => m.scope === "Công ty" && (b5PerspectiveFilter === "ALL" || m.perspective === b5PerspectiveFilter))
                 .map((obj, oIdx) => {
                   const objNodes = fishboneNodes.filter(
                     (f) => f.sourceStrategy === obj.id || (f.sourceStrategy === obj.perspective && oIdx === 0),
