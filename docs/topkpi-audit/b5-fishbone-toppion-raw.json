@@ -1,0 +1,12 @@
+{
+  "to_chuc": "Công ty TNHH Kiên Thành Tín",
+  "nam": 2026,
+  "tong_quan_phuong_dien": [
+    { "phuong_dien": "Tài chính", "so_con_ca": 4, "badge_muc_tieu": 19, "badge_kpi": 48 },
+    { "phuong_dien": "Khách hàng", "so_con_ca": 3, "badge_muc_tieu": 22, "badge_kpi": 45 },
+    { "phuong_dien": "Quy trình", "so_con_ca": 3, "badge_muc_tieu": 18, "badge_kpi": 32 },
+    { "phuong_dien": "Học hỏi & Phát triển", "so_con_ca": 5, "badge_muc_tieu": 25, "badge_kpi": 39 }
+  ],
+  "tong_so_con_ca": 15,
+  "tong_so_kpi": 164
+}
