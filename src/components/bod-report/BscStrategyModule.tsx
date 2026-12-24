@@ -2308,8 +2308,20 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                     </div>
                                     <div className="w-0.5 h-2.5 bg-amber-400" />
                                     <div className="w-full p-2 rounded-lg border border-amber-400 bg-amber-50/60 shadow-sm">
-                                      <div className="text-[9px] font-bold uppercase text-amber-800 mb-0.5">
-                                        CSF #{idx + 1}
+                                      <div className="flex items-center justify-between mb-0.5">
+                                        <span className="text-[9px] font-bold uppercase text-amber-800">
+                                          CSF #{idx + 1}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          title="Xóa nhánh CSF"
+                                          onClick={() =>
+                                            setFishboneNodes((prev) => prev.filter((x) => x.id !== n.id))
+                                          }
+                                          className="text-amber-700/70 hover:text-destructive"
+                                        >
+                                          <Trash2 className="h-3 w-3" />
+                                        </button>
                                       </div>
                                       <Input
                                         value={n.csf}
