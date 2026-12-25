@@ -2663,11 +2663,18 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     <tr className="border-b bg-muted/30 text-muted-foreground">
                       <th className="text-left py-2.5 px-3">Phương diện - Mục tiêu - KPI ({measures.length})</th>
                       <th className="text-right py-2.5 px-2">Tỉ trọng (%)</th>
-                      {(deptCatalog || []).map((dept) => (
-                        <th key={dept.code} className="text-right py-2.5 px-2 whitespace-nowrap">
-                          {dept.name}
-                        </th>
-                      ))}
+                      {(() => {
+                        const activeDepts = (deptCatalog || []).filter(
+                          (d) =>
+                            measures.some((m) => m.providerDept.includes(d.name) || m.providerDept.includes(d.code)) ||
+                            fishboneNodes.some((f) => f.department.includes(d.name) || f.department.includes(d.code)),
+                        );
+                        return (activeDepts.length > 0 ? activeDepts : (deptCatalog || []).slice(0, 5)).map((dept) => (
+                          <th key={dept.code} className="text-right py-2.5 px-2 whitespace-nowrap">
+                            {dept.name}
+                          </th>
+                        ));
+                      })()}
                       <th className="text-right py-2.5 px-3">Trung bình</th>
                     </tr>
                   </thead>
@@ -2689,11 +2696,18 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                               <span>{pers} ({persMeasures.length} mục tiêu)</span>
                             </td>
                             <td className="py-2 px-2 text-right tabular-nums">{pw}%</td>
-                            {(deptCatalog || []).map((dept) => (
-                              <td key={dept.code} className="py-2 px-2 text-right tabular-nums text-muted-foreground">
-                                —
-                              </td>
-                            ))}
+                            {(() => {
+                              const activeDepts = (deptCatalog || []).filter(
+                                (d) =>
+                                  measures.some((m) => m.providerDept.includes(d.name) || m.providerDept.includes(d.code)) ||
+                                  fishboneNodes.some((f) => f.department.includes(d.name) || f.department.includes(d.code)),
+                              );
+                              return (activeDepts.length > 0 ? activeDepts : (deptCatalog || []).slice(0, 5)).map((dept) => (
+                                <td key={dept.code} className="py-2 px-2 text-right tabular-nums text-muted-foreground">
+                                  —
+                                </td>
+                              ));
+                            })()}
                             <td className="py-2 px-3 text-right tabular-nums text-primary">{pw}%</td>
                           </tr>
                           {!isCollapsed &&
@@ -2725,14 +2739,21 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                       className="w-16 h-7 rounded border border-border px-1.5 text-right tabular-nums"
                                     />
                                   </td>
-                                  {(deptCatalog || []).map((dept) => {
-                                    const matched = m.providerDept.includes(dept.name) || m.providerDept.includes(dept.code);
-                                    return (
-                                      <td key={dept.code} className="py-2 px-2 text-right tabular-nums text-muted-foreground">
-                                        {matched ? `${w}%` : "—"}
-                                      </td>
+                                  {(() => {
+                                    const activeDepts = (deptCatalog || []).filter(
+                                      (d) =>
+                                        measures.some((m) => m.providerDept.includes(d.name) || m.providerDept.includes(d.code)) ||
+                                        fishboneNodes.some((f) => f.department.includes(d.name) || f.department.includes(d.code)),
                                     );
-                                  })}
+                                    return (activeDepts.length > 0 ? activeDepts : (deptCatalog || []).slice(0, 5)).map((dept) => {
+                                      const matched = m.providerDept.includes(dept.name) || m.providerDept.includes(dept.code);
+                                      return (
+                                        <td key={dept.code} className="py-2 px-2 text-right tabular-nums text-muted-foreground">
+                                          {matched ? `${w}%` : "—"}
+                                        </td>
+                                      );
+                                    });
+                                  })()}
                                   <td className="py-2 px-3 text-right font-bold tabular-nums text-primary">
                                     {avg}%
                                   </td>
