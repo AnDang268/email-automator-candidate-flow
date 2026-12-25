@@ -607,6 +607,47 @@ export function BscStrategyModule() {
   };
   const [measures, setMeasures] = useState<KpiMeasureRow[]>(DEFAULT_B6_MEASURES);
   const [b7Collapsed, setB7Collapsed] = useState<Record<string, boolean>>({});
+  const [savingB5ToB7, setSavingB5ToB7] = useState(false);
+
+  const handleSaveB5ToB7ToDb = async () => {
+    setSavingB5ToB7(true);
+    try {
+      const yr = Number(strategyYear) || 2027;
+      await supabase.from("bsc_fishbone_nodes").delete().eq("year", yr).eq("company_code", "KTT");
+      if (fishboneNodes.length > 0) {
+        const fbRows = fishboneNodes.map((n) => ({
+          year: yr,
+          company_code: "KTT",
+          perspective: n.perspective,
+          objective_title:
+            mapObjectives.find((m) => m.id === n.sourceStrategy)?.title || n.sourceStrategy,
+          csf_title: n.csf,
+          department_code: n.department || "SA",
+          kpi_title: n.kpi,
+        }));
+        const { error: fbErr } = await supabase.from("bsc_fishbone_nodes").insert(fbRows);
+        if (fbErr) throw fbErr;
+      }
+
+      await supabase.from("bsc_weight_allocations").delete().eq("year", yr).eq("company_code", "KTT");
+      const weightRows = Object.entries(deptWeights).map(([pers, w]) => ({
+        year: yr,
+        company_code: "KTT",
+        perspective: pers,
+        weight_percent: w,
+      }));
+      if (weightRows.length > 0) {
+        const { error: wErr } = await supabase.from("bsc_weight_allocations").insert(weightRows);
+        if (wErr) throw wErr;
+      }
+
+      toast.success(`Đã lưu dữ liệu B5–B7 năm ${yr} vào Supabase.`);
+    } catch (err: any) {
+      toast.error(`Lỗi lưu B5–B7: ${err?.message || "Không xác định"}`);
+    } finally {
+      setSavingB5ToB7(false);
+    }
+  };
   const [deptWeights, setDeptWeights] = useState<Record<string, number>>({
     "Tài chính": 40,
     "Khách hàng": 25,
@@ -896,6 +937,9 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
           <Badge variant="outline" className="w-fit text-xs">
             Giai đoạn 1 · {strategyYear}
           </Badge>
+          <Button size="sm" className="h-8 text-xs" disabled={savingB5ToB7} onClick={handleSaveB5ToB7ToDb}>
+            {savingB5ToB7 ? "Đang lưu..." : "Lưu B5–B7 (DB)"}
+          </Button>
           <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleExportExcel}>
             Xuất Excel
           </Button>
