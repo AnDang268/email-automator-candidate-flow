@@ -2280,9 +2280,20 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                   Chưa có nhánh CSF — bấm &ldquo;+ Thêm nhánh CSF&rdquo; để gắn vào con cá này.
                                 </div>
                               ) : (
-                                objNodes.map((n, idx) => (
-                                  <div key={n.id} className="flex-1 min-w-[160px] max-w-[220px] flex flex-col items-center gap-1.5">
-                                    <div className="w-full p-2 rounded-lg border border-dashed border-sky-400 bg-background shadow-sm space-y-1">
+                                Object.entries(
+                                  objNodes.reduce<Record<string, FishboneNode[]>>((acc, item) => {
+                                    const key = item.csf || "CSF chưa đặt tên";
+                                    if (!acc[key]) acc[key] = [];
+                                    acc[key].push(item);
+                                    return acc;
+                                  }, {}),
+                                ).map(([csfTitle, kpiList], idx) => {
+                                  const firstNode = kpiList[0];
+                                  return (
+                                  <div key={csfTitle} className="flex-1 min-w-[165px] max-w-[230px] flex flex-col items-center gap-1.5">
+                                    <div className="w-full space-y-1.5">
+                                      {kpiList.map((n) => (
+                                    <div key={n.id} className="w-full p-2 rounded-lg border border-dashed border-sky-400 bg-background shadow-sm space-y-1">
                                       <div className="flex items-center justify-between gap-1">
                                         <select
                                           value={n.department}
@@ -2322,11 +2333,13 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                         className="h-6 text-[11px] px-1.5"
                                       />
                                     </div>
+                                      ))}
+                                    </div>
                                     <div className="w-0.5 h-2.5 bg-amber-400" />
                                     <div className="w-full p-2 rounded-lg border border-amber-400 bg-amber-50/60 shadow-sm">
                                       <div className="flex items-center justify-between mb-0.5">
                                         <span className="text-[9px] font-bold uppercase text-amber-800">
-                                          CSF #{idx + 1}
+                                          CSF #{idx + 1} ({kpiList.length} KPI)
                                         </span>
                                         <div className="flex items-center gap-1.5">
                                           <button
@@ -2338,8 +2351,8 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                                 {
                                                   id: `fb-${Date.now()}`,
                                                   perspective: obj.perspective,
-                                                  csf: n.csf,
-                                                  department: n.department || "SA",
+                                                  csf: csfTitle,
+                                                  department: firstNode.department || "SA",
                                                   kpi: "KPI mới",
                                                   sourceStrategy: obj.id,
                                                 },
@@ -2353,7 +2366,9 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                             type="button"
                                             title="Xóa nhánh CSF"
                                             onClick={() =>
-                                              setFishboneNodes((prev) => prev.filter((x) => x.id !== n.id))
+                                              setFishboneNodes((prev) =>
+                                                prev.filter((x) => !(x.sourceStrategy === obj.id && x.csf === csfTitle)),
+                                              )
                                             }
                                             className="text-amber-700/70 hover:text-destructive"
                                           >
@@ -2362,10 +2377,14 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                         </div>
                                       </div>
                                       <Input
-                                        value={n.csf}
+                                        value={firstNode.csf}
                                         onChange={(e) =>
                                           setFishboneNodes((prev) =>
-                                            prev.map((x) => (x.id === n.id ? { ...x, csf: e.target.value } : x)),
+                                            prev.map((x) =>
+                                              x.sourceStrategy === obj.id && x.csf === csfTitle
+                                                ? { ...x, csf: e.target.value }
+                                                : x,
+                                            ),
                                           )
                                         }
                                         className="h-6 text-[11px] px-1.5 bg-background"
@@ -2373,7 +2392,8 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                     </div>
                                     <div className="w-2.5 h-2.5 rounded-full bg-primary -mb-[18px] z-10 border-2 border-background" />
                                   </div>
-                                ))
+                                  );
+                                })
                               )}
                             </div>
                             <div className="h-3" />
