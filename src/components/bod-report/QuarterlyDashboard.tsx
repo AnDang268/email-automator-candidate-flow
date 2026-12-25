@@ -1972,6 +1972,17 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
         ))}
       </div>
 
+      {selectedYear !== "2026" && (!reports || reports.length === 0) ? (
+        <Card className="p-8 text-center space-y-2 border-dashed">
+          <div className="text-base font-bold text-foreground">
+            Chưa có dữ liệu thực thi Quý cho năm {selectedYear}
+          </div>
+          <p className="text-xs text-muted-foreground max-w-md mx-auto">
+            Năm {selectedYear} hiện đang ở giai đoạn lập kế hoạch BSC (tab Thiết lập BSC B1–B8). Khi có báo cáo Quý được lưu vào cơ sở dữ liệu, toàn bộ biểu đồ và chỉ số sẽ tự động hiển thị tại đây.
+          </p>
+        </Card>
+      ) : (
+      <>
       {/* SECTION 0: EXECUTIVE INSIGHTS HERO BANNER */}
       <div
         className="rounded-3xl p-6 md:p-8 shadow-2xl text-left relative overflow-hidden transition-all duration-300"
@@ -4379,6 +4390,8 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
           </div>,
           document.body,
         )}
+      </>
+      )}
     </div>
   );
 };
