@@ -2533,9 +2533,34 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               <CardTitle className="text-sm">
                 B7: Ma trận Phân bổ Tỉ trọng BSC 2027 (Validate theo BA_Dev_Spec §11.6)
               </CardTitle>
-              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B7")}>
-                <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Phân tích
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 text-xs"
+                  onClick={() => setB7Collapsed({})}
+                >
+                  Mở rộng tất cả
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 text-xs"
+                  onClick={() =>
+                    setB7Collapsed({
+                      "Tài chính": true,
+                      "Khách hàng": true,
+                      "Quy trình nội bộ": true,
+                      "Học hỏi & Phát triển": true,
+                    })
+                  }
+                >
+                  Thu nhỏ tất cả
+                </Button>
+                <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B7")}>
+                  <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Phân tích
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Tóm tắt tỷ trọng 4 phương diện & validate tự động */}
