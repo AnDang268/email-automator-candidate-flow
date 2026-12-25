@@ -2619,9 +2619,11 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     <tr className="border-b bg-muted/30 text-muted-foreground">
                       <th className="text-left py-2.5 px-3">Phương diện - Mục tiêu - KPI ({measures.length})</th>
                       <th className="text-right py-2.5 px-2">Tỉ trọng (%)</th>
-                      <th className="text-right py-2.5 px-2">Thu mua</th>
-                      <th className="text-right py-2.5 px-2">Kinh doanh</th>
-                      <th className="text-right py-2.5 px-2">Marketing</th>
+                      {(deptCatalog || []).map((dept) => (
+                        <th key={dept.code} className="text-right py-2.5 px-2 whitespace-nowrap">
+                          {dept.name}
+                        </th>
+                      ))}
                       <th className="text-right py-2.5 px-3">Trung bình</th>
                     </tr>
                   </thead>
@@ -2643,20 +2645,19 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                               <span>{pers} ({persMeasures.length} mục tiêu)</span>
                             </td>
                             <td className="py-2 px-2 text-right tabular-nums">{pw}%</td>
-                            <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">—</td>
-                            <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">—</td>
-                            <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">—</td>
+                            {(deptCatalog || []).map((dept) => (
+                              <td key={dept.code} className="py-2 px-2 text-right tabular-nums text-muted-foreground">
+                                —
+                              </td>
+                            ))}
                             <td className="py-2 px-3 text-right tabular-nums text-primary">{pw}%</td>
                           </tr>
                           {!isCollapsed &&
                             persMeasures.map((m) => {
                               const w = deptWeights[m.perspective] ?? 0;
-                              const isKd = m.providerDept.includes("Kinh doanh");
-                              const isTm = m.providerDept.includes("Thu mua");
-                              const isMkt = m.providerDept.includes("Marketing");
-                              const activeCols = [isTm ? w : null, isKd ? w : null, isMkt ? w : null].filter(
-                                (v): v is number => v !== null,
-                              );
+                              const activeCols = (deptCatalog || [])
+                                .filter((d) => m.providerDept.includes(d.name) || m.providerDept.includes(d.code))
+                                .map(() => w);
                               const avg =
                                 activeCols.length > 0
                                   ? (activeCols.reduce((a, b) => a + b, 0) / activeCols.length).toFixed(1)
@@ -2680,15 +2681,14 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                       className="w-16 h-7 rounded border border-border px-1.5 text-right tabular-nums"
                                     />
                                   </td>
-                                  <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
-                                    {isTm ? `${w}%` : "—"}
-                                  </td>
-                                  <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
-                                    {isKd ? `${w}%` : "—"}
-                                  </td>
-                                  <td className="py-2 px-2 text-right tabular-nums text-muted-foreground">
-                                    {isMkt ? `${w}%` : "—"}
-                                  </td>
+                                  {(deptCatalog || []).map((dept) => {
+                                    const matched = m.providerDept.includes(dept.name) || m.providerDept.includes(dept.code);
+                                    return (
+                                      <td key={dept.code} className="py-2 px-2 text-right tabular-nums text-muted-foreground">
+                                        {matched ? `${w}%` : "—"}
+                                      </td>
+                                    );
+                                  })}
                                   <td className="py-2 px-3 text-right font-bold tabular-nums text-primary">
                                     {avg}%
                                   </td>
