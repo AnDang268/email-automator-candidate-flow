@@ -484,22 +484,22 @@ export function BscStrategyModule() {
   const [strategies, setStrategies] =
     useState<StrategyCombo[]>(DEFAULT_STRATEGIES);
   const [fishboneNodes, setFishboneNodes] = useState<FishboneNode[]>([
-    { id: "fb-1", perspective: "Tài chính", csf: "Doanh thu Đại lý: 108,4 tỷ", department: "SA", kpi: "Doanh số MK1–N & Michelin Premium", sourceStrategy: "b4-1" },
-    { id: "fb-2", perspective: "Tài chính", csf: "Doanh thu Nhà máy & OEM: 21 tỷ", department: "SA", kpi: "Doanh số kênh Nhà máy & OEM", sourceStrategy: "b4-1" },
-    { id: "fb-3", perspective: "Tài chính", csf: "Doanh thu KH mới đại lý & nhà máy: 16,2 tỷ", department: "SA,Marketing", kpi: "Doanh thu KH mới theo 8 vùng", sourceStrategy: "b4-2" },
-    { id: "fb-4", perspective: "Tài chính", csf: "Tối ưu hóa chi phí bán hàng, Marketing & vận hành", department: "FA,SA", kpi: "Tỷ suất lợi nhuận ròng (+2%)", sourceStrategy: "b4-3" },
-    { id: "fb-4b", perspective: "Tài chính", csf: "ROLECO Đại lý (2 tỷ), Nhà máy (0,5 tỷ), Bán lẻ (0,2 tỷ)", department: "SA,Marketing", kpi: "Doanh thu sản phẩm ROLECO toàn kênh (2,7 tỷ)", sourceStrategy: "b4-4" },
-    { id: "fb-5", perspective: "Khách hàng", csf: "Số lượng KH mới Đại lý (350), NM (115), Bán lẻ (1.502)", department: "SA,Marketing", kpi: "Số lượng SQL & Tỷ lệ chuyển đổi", sourceStrategy: "b4-5" },
-    { id: "fb-6", perspective: "Khách hàng", csf: "Sự hài lòng Đại lý, Nhà máy SX & Bán lẻ", department: "SA,PP,WH,QC", kpi: "Tỷ lệ phản hồi <1h (60%) & CSAT 90%", sourceStrategy: "b4-6" },
-    { id: "fb-7b", perspective: "Khách hàng", csf: "Mở rộng độ phủ ROLECO tại hệ thống đại lý", department: "SA,Marketing", kpi: "Tỷ lệ đại lý phát sinh đơn ROLECO (10%)", sourceStrategy: "b4-7" },
-    { id: "fb-7", perspective: "Quy trình nội bộ", csf: "Tư vấn giải pháp cung ứng & Hợp đồng đáp ứng 100%", department: "PP,SA,WH,QC", kpi: "Tỷ lệ giải pháp cung ứng chấp thuận (80%) & OTD 95%", sourceStrategy: "b4-8" },
-    { id: "fb-8", perspective: "Quy trình nội bộ", csf: "Tư vấn kỹ thuật <48h & Kiểm định chất lượng QC", department: "PP,SA,QC,DA", kpi: "Tỷ lệ giải pháp kỹ thuật chấp thuận (50%)", sourceStrategy: "b4-9" },
-    { id: "fb-9", perspective: "Quy trình nội bộ", csf: "Marketing, Chuyển đổi <2h, Mua hàng, Kho vận, AI/Tự động hóa", department: "SA,PP,WH,IT", kpi: "Tỷ lệ công việc tự động hóa & SLA đa kênh", sourceStrategy: "b4-10" },
-    { id: "fb-10", perspective: "Học hỏi & Phát triển", csf: "Dữ liệu kỹ thuật, Công cụ kiểm định & Đào tạo kỹ thuật", department: "PP,SA,QC,HR", kpi: "Tỷ lệ tài liệu & nhân sự kỹ thuật đạt chuẩn", sourceStrategy: "b4-11" },
-    { id: "fb-11", perspective: "Học hỏi & Phát triển", csf: "Mở rộng danh mục NCC & Ứng dụng dữ liệu dự báo", department: "PP,DA", kpi: "Số lượng NCC mới & Tỷ lệ NCC phát sinh giao dịch", sourceStrategy: "b4-12" },
+    { id: "fb-1", perspective: "Tài chính", csf: "Doanh thu Đại lý: 108,4 tỷ", department: "SALES", kpi: "Doanh số MK1–N & Michelin Premium", sourceStrategy: "b4-1" },
+    { id: "fb-2", perspective: "Tài chính", csf: "Doanh thu Nhà máy & OEM: 21 tỷ", department: "SALES", kpi: "Doanh số kênh Nhà máy & OEM", sourceStrategy: "b4-1" },
+    { id: "fb-3", perspective: "Tài chính", csf: "Doanh thu KH mới đại lý & nhà máy: 16,2 tỷ", department: "SALES", kpi: "Doanh thu KH mới theo 8 vùng", sourceStrategy: "b4-2" },
+    { id: "fb-4", perspective: "Tài chính", csf: "Tối ưu hóa chi phí bán hàng, Marketing & vận hành", department: "FINANCE", kpi: "Tỷ suất lợi nhuận ròng (+2%)", sourceStrategy: "b4-3" },
+    { id: "fb-4b", perspective: "Tài chính", csf: "ROLECO Đại lý (2 tỷ), Nhà máy (0,5 tỷ), Bán lẻ (0,2 tỷ)", department: "SALES", kpi: "Doanh thu sản phẩm ROLECO toàn kênh (2,7 tỷ)", sourceStrategy: "b4-4" },
+    { id: "fb-5", perspective: "Khách hàng", csf: "Số lượng KH mới Đại lý (350), NM (115), Bán lẻ (1.502)", department: "SALES", kpi: "Số lượng SQL & Tỷ lệ chuyển đổi", sourceStrategy: "b4-5" },
+    { id: "fb-6", perspective: "Khách hàng", csf: "Sự hài lòng Đại lý, Nhà máy SX & Bán lẻ", department: "MARKETING", kpi: "Tỷ lệ phản hồi <1h (60%) & CSAT 90%", sourceStrategy: "b4-6" },
+    { id: "fb-7b", perspective: "Khách hàng", csf: "Mở rộng độ phủ ROLECO tại hệ thống đại lý", department: "SALES", kpi: "Tỷ lệ đại lý phát sinh đơn ROLECO (10%)", sourceStrategy: "b4-7" },
+    { id: "fb-7", perspective: "Quy trình nội bộ", csf: "Tư vấn giải pháp cung ứng & Hợp đồng đáp ứng 100%", department: "PURCHASING", kpi: "Tỷ lệ giải pháp cung ứng chấp thuận (80%) & OTD 95%", sourceStrategy: "b4-8" },
+    { id: "fb-8", perspective: "Quy trình nội bộ", csf: "Tư vấn kỹ thuật <48h & Kiểm định chất lượng QC", department: "QC", kpi: "Tỷ lệ giải pháp kỹ thuật chấp thuận (50%)", sourceStrategy: "b4-9" },
+    { id: "fb-9", perspective: "Quy trình nội bộ", csf: "Marketing, Chuyển đổi <2h, Mua hàng, Kho vận, AI/Tự động hóa", department: "IT", kpi: "Tỷ lệ công việc tự động hóa & SLA đa kênh", sourceStrategy: "b4-10" },
+    { id: "fb-10", perspective: "Học hỏi & Phát triển", csf: "Dữ liệu kỹ thuật, Công cụ kiểm định & Đào tạo kỹ thuật", department: "QC", kpi: "Tỷ lệ tài liệu & nhân sự kỹ thuật đạt chuẩn", sourceStrategy: "b4-11" },
+    { id: "fb-11", perspective: "Học hỏi & Phát triển", csf: "Mở rộng danh mục NCC & Ứng dụng dữ liệu dự báo", department: "PURCHASING", kpi: "Số lượng NCC mới & Tỷ lệ NCC phát sinh giao dịch", sourceStrategy: "b4-12" },
     { id: "fb-12", perspective: "Học hỏi & Phát triển", csf: "Ngôi nhà văn hóa, Ấn phẩm, Truyền thông & Lãnh đạo hình mẫu", department: "HR", kpi: "Chỉ số thấm nhuần văn hóa nội bộ (90%)", sourceStrategy: "b4-13" },
     { id: "fb-13", perspective: "Học hỏi & Phát triển", csf: "Nguồn nhân lực, Lộ trình phát triển & Chính sách động lực", department: "HR", kpi: "Tỷ lệ đáp ứng khung năng lực & Hoàn thành IDP (95%)", sourceStrategy: "b4-14" },
-    { id: "fb-14", perspective: "Học hỏi & Phát triển", csf: "Đào tạo sản phẩm ROLECO cho đội ngũ kinh doanh & kỹ thuật", department: "HR,SA", kpi: "Tỷ lệ nhân sự hoàn thành đào tạo ROLECO", sourceStrategy: "b4-15" },
+    { id: "fb-14", perspective: "Học hỏi & Phát triển", csf: "Đào tạo sản phẩm ROLECO cho đội ngũ kinh doanh & kỹ thuật", department: "HR", kpi: "Tỷ lệ nhân sự hoàn thành đào tạo ROLECO", sourceStrategy: "b4-15" },
   ]);
   const [b5PerspectiveFilter, setB5PerspectiveFilter] = useState<string>("ALL");
   const [ipooModalCsf, setIpooModalCsf] = useState<string | null>(null);
