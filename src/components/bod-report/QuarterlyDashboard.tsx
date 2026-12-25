@@ -2024,9 +2024,18 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
                         : "rgba(248, 113, 113, 0.1)",
                 }}
               >
-                {ragLabel === "Đạt yêu cầu" ? "ĐẠT" : ragLabel.toUpperCase()}
+                {selectedYear !== "2026" && (!reports || reports.length === 0)
+                  ? "CHƯA CÓ DỮ LIỆU"
+                  : ragLabel === "Đạt yêu cầu"
+                    ? "ĐẠT"
+                    : ragLabel.toUpperCase()}
               </span>
             </div>
+            {selectedYear !== "2026" && (!reports || reports.length === 0) && (
+              <p className="text-xs text-slate-300">
+                Chưa có dữ liệu thực thi Quý cho năm {selectedYear}.
+              </p>
+            )}
 
             {/* Gold Progress Bar */}
             <div className="space-y-2">
