@@ -2328,16 +2328,38 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                         <span className="text-[9px] font-bold uppercase text-amber-800">
                                           CSF #{idx + 1}
                                         </span>
-                                        <button
-                                          type="button"
-                                          title="Xóa nhánh CSF"
-                                          onClick={() =>
-                                            setFishboneNodes((prev) => prev.filter((x) => x.id !== n.id))
-                                          }
-                                          className="text-amber-700/70 hover:text-destructive"
-                                        >
-                                          <Trash2 className="h-3 w-3" />
-                                        </button>
+                                        <div className="flex items-center gap-1.5">
+                                          <button
+                                            type="button"
+                                            title="Thêm KPI cho CSF này"
+                                            onClick={() =>
+                                              setFishboneNodes((prev) => [
+                                                ...prev,
+                                                {
+                                                  id: `fb-${Date.now()}`,
+                                                  perspective: obj.perspective,
+                                                  csf: n.csf,
+                                                  department: n.department || "SA",
+                                                  kpi: "KPI mới",
+                                                  sourceStrategy: obj.id,
+                                                },
+                                              ])
+                                            }
+                                            className="text-[9px] font-semibold text-primary hover:underline"
+                                          >
+                                            + KPI
+                                          </button>
+                                          <button
+                                            type="button"
+                                            title="Xóa nhánh CSF"
+                                            onClick={() =>
+                                              setFishboneNodes((prev) => prev.filter((x) => x.id !== n.id))
+                                            }
+                                            className="text-amber-700/70 hover:text-destructive"
+                                          >
+                                            <Trash2 className="h-3 w-3" />
+                                          </button>
+                                        </div>
                                       </div>
                                       <Input
                                         value={n.csf}
