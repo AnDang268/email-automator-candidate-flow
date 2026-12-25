@@ -1995,13 +1995,17 @@ const QuarterlyDashboardContent = (props: QuarterlyDashboardProps) => {
             </span>
             <div className="flex items-baseline gap-4">
               <span className="text-6xl md:text-7xl font-black tracking-tighter num block font-heading insights-white-text">
-                {totalBscWeighted.toFixed(1)}%
+                {selectedYear !== "2026" && (!reports || reports.length === 0)
+                  ? "0.0%"
+                  : `${totalBscWeighted.toFixed(1)}%`}
               </span>
               <span
                 className="px-3.5 py-1.5 rounded-full text-xs font-black tracking-wider uppercase border shadow-md"
                 style={{
                   color:
-                    ragLabel === "Đạt yêu cầu"
+                    selectedYear !== "2026" && (!reports || reports.length === 0)
+                      ? "#94a3b8"
+                      : ragLabel === "Đạt yêu cầu"
                       ? "#34d399"
                       : ragLabel === "Cảnh báo"
                         ? "#fbbf24"
