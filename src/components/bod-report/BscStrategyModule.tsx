@@ -218,6 +218,7 @@ export interface FishboneNode {
   perspective: "Tài chính" | "Khách hàng" | "Quy trình nội bộ" | "Học hỏi & Phát triển";
   csf: string;
   department: string;
+  assignee?: string;
   kpi: string;
   sourceStrategy: string;
 }
@@ -498,6 +499,7 @@ export function BscStrategyModule() {
     { id: "fb-14", perspective: "Học hỏi & Phát triển", csf: "Đào tạo sản phẩm ROLECO cho đội ngũ kinh doanh & kỹ thuật", department: "HR,SA", kpi: "Tỷ lệ nhân sự hoàn thành đào tạo ROLECO", sourceStrategy: "b4-15" },
   ]);
   const [b5PerspectiveFilter, setB5PerspectiveFilter] = useState<string>("ALL");
+  const [ipooModalCsf, setIpooModalCsf] = useState<string | null>(null);
   const [mapObjectives, setMapObjectives] = useState<MapObjectiveNode[]>(DEFAULT_B4_OBJECTIVES_2027);
   const [b4Scope, setB4Scope] = useState<"Công ty" | "Thành phần">("Công ty");
   const [b4ViewMode, setB4ViewMode] = useState<"Strategy" | "Diagram">("Strategy");
@@ -2332,6 +2334,22 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                         }
                                         className="h-6 text-[11px] px-1.5"
                                       />
+                                      <select
+                                        value={n.assignee ?? ""}
+                                        onChange={(e) =>
+                                          setFishboneNodes((prev) =>
+                                            prev.map((x) => (x.id === n.id ? { ...x, assignee: e.target.value } : x)),
+                                          )
+                                        }
+                                        className="h-6 w-full rounded border border-input bg-background px-1.5 text-[10px] text-muted-foreground"
+                                      >
+                                        <option value="">-- Nhân viên phụ trách --</option>
+                                        {(employeeCatalog || []).map((emp) => (
+                                          <option key={emp.id} value={emp.full_name}>
+                                            {emp.full_name}
+                                          </option>
+                                        ))}
+                                      </select>
                                     </div>
                                       ))}
                                     </div>
@@ -2342,6 +2360,14 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                           CSF #{idx + 1} ({kpiList.length} KPI)
                                         </span>
                                         <div className="flex items-center gap-1.5">
+                                          <button
+                                            type="button"
+                                            title="KPI IPOO (Input - Process - Output - Outcome)"
+                                            onClick={() => setIpooModalCsf(csfTitle)}
+                                            className="text-[9px] font-semibold text-amber-800 hover:underline"
+                                          >
+                                            IPOO
+                                          </button>
                                           <button
                                             type="button"
                                             title="Thêm KPI cho CSF này"
