@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from "react";
+import { StrategyMapCanvas } from "./strategy-map/StrategyMapCanvas";
+import { toPerspectiveKey } from "./strategy-map/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import * as XLSX from "xlsx";
@@ -2008,175 +2010,36 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               )}
 
               {b4ViewMode === "Diagram" ? (
-                <div ref={diagramContainerRef} className="relative space-y-2 py-2">
-                  {svgPaths.length > 0 && (
-                    <svg className="pointer-events-none absolute inset-0 w-full h-full z-10 overflow-visible">
-                      <defs>
-                        <marker
-                          id="bsc-arrow"
-                          viewBox="0 0 10 10"
-                          refX="8"
-                          refY="5"
-                          markerWidth="6"
-                          markerHeight="6"
-                          orient="auto-start-reverse"
-                        >
-                          <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1" />
-                        </marker>
-                      </defs>
-                      {svgPaths.map((p) => (
-                        <path
-                          key={p.id}
-                          d={p.d}
-                          stroke="#6366f1"
-                          strokeWidth="1.75"
-                          strokeDasharray="5 4"
-                          fill="none"
-                          markerEnd="url(#bsc-arrow)"
-                        />
-                      ))}
-                    </svg>
-                  )}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-                    <span className="text-[11px] text-muted-foreground">
-                      {linkMode
-                        ? linkSourceId
-                          ? "Bước 2: Bấm vào mục tiêu đích (tầng trên) để tạo liên kết Nhân – Quả"
-                          : "Bước 1: Bấm vào mục tiêu nguồn (tầng dưới) để bắt đầu nối"
-                        : "Bấm vào từng thẻ để xem KPI, hoặc bật chế độ Nối liên kết để vẽ quan hệ Nhân – Quả."}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant={linkMode ? "default" : "outline"}
-                      className="h-7 text-[11px]"
-                      onClick={() => {
-                        setLinkMode((v) => !v);
-                        setLinkSourceId(null);
-                      }}
-                    >
-                      {linkMode ? "✓ Đang nối liên kết" : "+ Nối liên kết"}
-                    </Button>
-                  </div>
-                  {(
-                    [
-                      { name: "Tài chính", cls: "border-amber-300 bg-amber-50/40", nodeCls: "border-amber-200 bg-white" },
-                      { name: "Khách hàng", cls: "border-emerald-300 bg-emerald-50/40", nodeCls: "border-emerald-200 bg-white" },
-                      { name: "Quy trình nội bộ", cls: "border-sky-300 bg-sky-50/40", nodeCls: "border-sky-200 bg-white" },
-                      { name: "Học hỏi & Phát triển", cls: "border-violet-300 bg-violet-50/40", nodeCls: "border-violet-200 bg-white" },
-                    ] as const
-                  ).map((pers, pIdx) => {
-                    const items = mapObjectives.filter(
-                      (m) => m.perspective === pers.name && matchesB4Node(m),
-                    );
-                    return (
-                      <div key={pers.name} className="space-y-1.5">
-                        {pIdx > 0 && (
-                          <div className="flex justify-center text-muted-foreground text-xs font-bold">
-                            ↑
-                          </div>
-                        )}
-                        <div className={`p-3 rounded-xl border ${pers.cls}`}>
-                          <div className="text-[11px] font-bold uppercase tracking-wider mb-2 text-center">
-                            {pers.name} ({items.length})
-                          </div>
-                          {items.length === 0 ? (
-                            <div className="text-center text-xs text-muted-foreground italic py-2">
-                              Chưa có mục tiêu
-                            </div>
-                          ) : (
-                            <div className="flex flex-wrap justify-center gap-2">
-                              {items.map((item) => (
-                                <button
-                                  type="button"
-                                  key={item.id}
-                                  ref={(el) => {
-                                    nodeRefs.current[item.id] = el;
-                                  }}
-                                  onClick={() => {
-                                    if (linkMode) {
-                                      if (!linkSourceId) {
-                                        setLinkSourceId(item.id);
-                                      } else if (linkSourceId === item.id) {
-                                        toast.error("Không thể nối mục tiêu với chính nó.");
-                                      } else {
-                                        const rank: Record<string, number> = {
-                                          "Học hỏi & Phát triển": 0,
-                                          "Quy trình nội bộ": 1,
-                                          "Khách hàng": 2,
-                                          "Tài chính": 3,
-                                        };
-                                        const src = mapObjectives.find((m) => m.id === linkSourceId);
-                                        if (!src) return;
-                                        if (rank[src.perspective] >= rank[item.perspective]) {
-                                          toast.error("Nguyên tắc 03 & 04: Chỉ được nối từ làn thấp lên làn cao (Nhân → Quả).");
-                                          return;
-                                        }
-                                        if (rank[item.perspective] - rank[src.perspective] > 2) {
-                                          toast.error("Nguyên tắc 01: Không được nối vượt quá 2 bậc phương diện.");
-                                          return;
-                                        }
-                                        if (b4Links.some((l) => l.fromId === linkSourceId && l.toId === item.id)) {
-                                          toast.error("Liên kết này đã tồn tại.");
-                                          return;
-                                        }
-                                        setB4Links((prev) => [
-                                          ...prev,
-                                          { id: `lnk-${Date.now()}`, fromId: linkSourceId, toId: item.id },
-                                        ]);
-                                        setLinkSourceId(null);
-                                        toast.success("Đã tạo liên kết Nhân – Quả.");
-                                      }
-                                    } else {
-                                      setSelectedDiagramNode(item);
-                                    }
-                                  }}
-                                  className={`px-3 py-2 rounded-lg border shadow-sm text-xs font-medium max-w-[260px] text-center transition-all hover:ring-2 hover:ring-primary/40 ${pers.nodeCls} ${
-                                    linkSourceId === item.id
-                                      ? "ring-2 ring-amber-500 bg-amber-50"
-                                      : selectedDiagramNode?.id === item.id
-                                        ? "ring-2 ring-primary"
-                                        : ""
-                                  }`}
-                                >
-                                  {item.title}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {b4Links.length > 0 && (
-                    <div className="mt-2 p-3 rounded-xl border border-border bg-muted/20 space-y-1.5">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Liên kết Nhân – Quả đã vẽ ({b4Links.length})
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {b4Links.map((lnk) => {
-                          const fromObj = mapObjectives.find((m) => m.id === lnk.fromId);
-                          const toObj = mapObjectives.find((m) => m.id === lnk.toId);
-                          return (
-                            <div
-                              key={lnk.id}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-background text-[11px]"
-                            >
-                              <span className="font-medium truncate max-w-[180px]">{fromObj?.title || lnk.fromId}</span>
-                              <span className="text-primary font-bold">→</span>
-                              <span className="font-medium truncate max-w-[180px]">{toObj?.title || lnk.toId}</span>
-                              <button
-                                type="button"
-                                onClick={() => setB4Links((prev) => prev.filter((x) => x.id !== lnk.id))}
-                                className="text-muted-foreground hover:text-destructive ml-1"
-                              >
-                                ✕
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
+                <div className="space-y-3 py-1">
+                  <StrategyMapCanvas
+                    objectives={mapObjectives.filter(matchesB4Node).map((m, idx) => ({
+                      objectiveId: m.id,
+                      order: idx + 1,
+                      title: m.title,
+                      perspective: toPerspectiveKey(m.perspective),
+                    }))}
+                    savedEdges={b4Links.map((l) => ({
+                      id: l.id,
+                      source: l.fromId,
+                      target: l.toId,
+                    }))}
+                    onEdgesSync={(nextEdges) =>
+                      setB4Links(
+                        nextEdges.map((e) => ({
+                          id: e.id,
+                          fromId: e.source,
+                          toId: e.target,
+                        })),
+                      )
+                    }
+                    onSelectObjective={(id) => {
+                      const found = mapObjectives.find((m) => m.id === id);
+                      if (found) setSelectedDiagramNode(found);
+                    }}
+                    onDeleteObjective={(id) =>
+                      setMapObjectives((prev) => prev.filter((x) => x.id !== id))
+                    }
+                  />
                   {selectedDiagramNode && (
                     <div className="mt-3 p-3 rounded-xl border border-primary/30 bg-primary/5 space-y-2">
                       <div className="flex items-center justify-between">
