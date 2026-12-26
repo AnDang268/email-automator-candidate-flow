@@ -1,40 +1,27 @@
-# Review & Đối chiếu: `portal-bsc-b1-b8-spec.md` (cập nhật 26/12) vs Hiện trạng Dự án (`main` · `48bb275e`)
+# Review & Đối chiếu Hoàn chỉnh (26/12/2026) — `portal-bsc-b1-b8-spec` vs Hiện trạng Dự án (`main` · `978b0314`)
 
-## 1. Các hạng mục ĐÃ HOÀN THÀNH 100% trên `main`
-- **Khung chung B1–B8 (`StepShell`)**:
-  - Đổi tên tab & mô tả `B1–B8`, thanh `← Quay lại / Tiếp theo →` cuối mỗi bước.
-  - Bộ chọn công ty (`KTT / Tflex`), `Năm thiết kế`, `Giai đoạn`.
-  - **Chấm trạng thái (`StatusDot`)** Xanh / Vàng / Xám trên từng tab B1–B8.
-  - Nút **`Lưu B5–B7 (DB) *`** báo thay đổi chưa lưu + ngăn kéo **`Lịch sử` (`HistoryDrawer`)**.
-- **B2 SWOT & TOWS**:
-  - Gắn mã `S1..T2` trên từng dòng SWOT, cảnh báo xác nhận khi xóa dòng đang được chiến lược TOWS sử dụng.
-  - Bật/tắt **chip nguồn SWOT** trực tiếp trên từng chiến lược TOWS.
-- **B3 Kết quả chiến lược**:
-  - Bổ sung bảng **mốc mục tiêu 3 năm (`2027`, `2028`, `2029`)** cho từng kết quả chiến lược.
-  - Giữ nút `Chọn / ✓ Đã chọn`, `Gợi ý`, `Copy Prompt AI`.
-- **B4 Bản đồ Chiến lược (Strategy & Diagram)**:
-  - Tách sub-tab theo từng chiến lược từ B3 trong `Thành phần`.
-  - Dựng xong sơ đồ **React Flow (`@xyflow/react`)** trong `StrategyMapCanvas.tsx` với 4 làn, kéo thả, nối cạnh cong nét đứt có mũi tên, chặn nối sai theo 4 nguyên tắc `TailieuBSC.pdf`, `Zoom / Fit View`, phím `Delete`.
-- **B5 Mô hình Xương cá (cập nhật 26/12)**:
-  - Đủ **15 con cá**, gộp nhiều KPI trên cùng 1 CSF, chọn Phòng ban (`departments`) + Nhân viên (`employees`), nút `IPOO`, `+ KPI`, xóa CSF.
-  - Dải **4 thẻ thống kê phương diện** (bấm để lọc) + ô **`Tìm KPI / Mục tiêu`**.
-- **B6 Đo lường & Chỉ tiêu**:
-  - Đồng bộ đủ **15 mục tiêu / 15 KPI** khớp B4–B5.
-  - **Cố định (sticky) 3 cột đầu** (`Phương diện`, `Mục tiêu`, `KPI`), tô đỏ ngay khi sai thứ tự `Min ≤ Ngưỡng ≤ Chỉ tiêu ≤ Max`.
-  - Thêm 3 cột: **`Định nghĩa`**, **`Người phụ trách`** (`employees`), **`Loại báo cáo`** (`Báo cáo nhập tay / Báo cáo tự động`) + nút lọc **`KPI ngoại lệ`**.
-- **B7 Phân bổ Tỷ trọng (cập nhật 26/12)**:
-  - Cột phòng ban động (chỉ hiện phòng ban có gắn KPI ở B5/B6), `Mở rộng / Thu nhỏ tất cả`, nút **`Chia đều (25%)`**.
-  - **Dòng `Tổng cộng (4 phương diện)` cố định ở đáy bảng** báo xanh/đỏ ngay khi `= 100%` hoặc `≠ 100%`.
-  - Nút `Lưu B5–B7 (DB)` ghi xuống `bsc_fishbone_nodes` & `bsc_weight_allocations`.
-- **B8 Kế hoạch Hành động (cập nhật 26/12)**:
-  - Đủ **6 thẻ tổng**: `Tổng dự án / KPI`, `Tổng ngân sách`, `Hoàn thành`, `Chưa bắt đầu`, `Đang triển khai`, `Trễ tiến độ`.
-  - Tabs vai trò (`Tất cả / Việc phụ trách / Việc đã giao / Việc hỗ trợ`), cột `Người phụ trách`, `Hạn`, `Trạng thái`, `Ngân sách (VNĐ)`, cảnh báo `Dưới ngưỡng`.
-  - Nút **`+ Tạo dự án`** mỗi dòng KPI (kèm modal), nút **`Báo cáo nhanh`** cho BOD, và **bảng Danh sách dự án đã tạo** bên dưới.
-- **Tách dữ liệu theo năm & công thức tính điểm**:
-  - `QuarterlyDashboard.tsx`: hiện trạng thái trống `0.0%` khi chọn `Năm 2027` chưa có dữ liệu Quý.
-  - `src/utils/bscScoring.ts`: bộ hàm tính điểm thuần theo năm/quý.
+## 1. Các quyết định đã chốt bởi CEO (26/12/2026)
+1. **Phạm vi công ty**: Mỗi công ty (`KTT`, `Tflex`) có bộ B1–B8 và phân quyền riêng, dữ liệu tách biệt hoàn toàn theo `(company_code, year)`.
+2. **B4 Bản đồ Chiến lược**: Mũi tên đi từ dưới lên trên (Học hỏi → Quy trình → Khách hàng → Tài chính), tối đa 2 bậc, không nối cùng làn, không nối xuống.
+3. **B6 Chỉ tiêu & B7 Tỷ trọng**: Nhập theo **Năm**, rã cấp con **Quý (Q1–Q4)** và **Tháng (T1–T12)** (`Năm › Quý › Tháng`); nút `Chia tự động` từ năm xuống quý/tháng.
+4. **B7 Ngưỡng kiểm tra**: Mặc định theo tài liệu BSC (`50 điểm` cho 1 phương diện chính, `70 điểm` cho 2 phương diện chính, lệch trung bình phòng ban `±5` so với công ty) — **BOD cấu hình được** theo công ty & năm.
+5. **Phân quyền & Luồng duyệt**: Vòng đời `Nháp → Chờ duyệt → Đã duyệt → Đã khóa`. BOD **comment** (không sửa trực tiếp nội dung) và **duyệt/trả lại/khóa năm** (1 cấp mặc định, cấu hình tối đa 3 cấp). Trưởng bộ phận đề xuất chỉ tiêu B6 và nhập số thực tế.
 
-## 2. Các mục còn lại ở Giai đoạn 2 (Backend nâng cao / chờ chốt quy trình)
-- **Realtime Presence (`"N người đang mở"`)** qua Supabase Realtime Channel & optimistic locking (`version`).
-- **Luồng duyệt / khóa năm** (`locked` read-only mode) theo phân quyền Admin / BOD.
-- **Lưu dự án B8 xuống bảng riêng** (`bsc_action_projects`) trên Supabase khi chốt cấu trúc bảng.
+## 2. Hiện trạng triển khai trên `main` (`978b0314`)
+
+| Bước / Hạng mục | Đã hoàn thành trên `main` | Cần bổ sung tiếp (Phase 2 theo Spec 26/12) |
+| :--- | :--- | :--- |
+| **Khung chung B1–B8** | Tab `B1–B8`, `StatusDot`, `Lưu B5–B8 (DB) *`, chọn `KTT / TFLEX` + `Năm`, `HistoryDrawer`, stepper `Quay lại / Tiếp theo`. | Trạng thái vòng đời `Nháp → Chờ duyệt → Đã duyệt → Đã khóa` & Realtime Presence (`N người đang mở`). |
+| **B1 Đánh giá** | 2 chế độ `Tổng quan / Chi tiết (VRIO)`, gợi ý 7S, lưu DB `bsc_assessments`. | — |
+| **B2 SWOT & TOWS** | Ma trận 2×2 có mã `S1..T2`, cảnh báo khi xóa SWOT đang dùng, chip nguồn SWOT trên từng chiến lược TOWS, lưu DB `bsc_swot_items`. | — |
+| **B3 Kết quả** | Chọn chiến lược (`Chọn / ✓ Đã chọn`), bảng **mốc 3 năm (`2027–2029`)** cho từng kết quả, Gợi ý AI. | — |
+| **B4 Bản đồ** | `Thành phần` tách sub-tab từng chiến lược B3, `Tổng hợp → Công ty`, **Sơ đồ React Flow (`StrategyMapCanvas.tsx`)** đủ 4 làn + 4 luật nối `TailieuBSC.pdf`. | Nút xuất ảnh PNG trực tiếp từ canvas (`html-to-image`) + lưu tọa độ nút/cạnh vào bảng riêng `strategy_map_node` / `strategy_map_edge`. |
+| **B5 Xương cá** | Đủ 15 con cá, 4 thẻ thống kê phương diện (lọc), ô `Tìm KPI / Mục tiêu`, gộp nhiều KPI trên 1 CSF, chọn Phòng ban + Nhân viên, nút `IPOO`, lưu DB `bsc_fishbone_nodes`. | Cảnh báo vàng nhánh CSF rỗng (`0 KPI: cần thêm`) & lịch sử riêng từng mục tiêu. |
+| **B6 Đo lường** | 15 mục tiêu / 15 KPI, **sticky 3 cột đầu**, cột `Định nghĩa`, `Người phụ trách`, `Loại báo cáo`, lọc `KPI ngoại lệ`, tô đỏ ngay khi sai Min–Max, **Lưu & Tải DB `bsc_kpi_measures`**. | Cây rã cấp con **`Năm › Quý (Q1–Q4) › Tháng (T1–T12)`** + nút `Chia tự động` + form riêng `KPI ngoại lệ`. |
+| **B7 Tỷ trọng** | Cột phòng ban động, `Mở rộng / Thu nhỏ`, `Chia đều (25%)`, **dòng `Tổng cộng` cố định đáy bảng**, **Lưu DB `bsc_weight_allocations`**. | Cấu hình động 3 ngưỡng (`50 / 70 / ±5`) bởi BOD + rã cấp con Quý/Tháng dưới mỗi KPI. |
+| **B8 Action Plan** | 6 thẻ tổng, 3 tab vai trò, nút `+ Tạo dự án` mỗi dòng KPI, `Báo cáo nhanh`, bảng `Danh sách dự án đã tạo`, **Lưu & Tải DB `bsc_action_projects`**. | Nâng cấp ngăn kéo Tạo dự án đủ 3 tab (**Thông tin / Cột Kanban / Lịch sử**) & lưới **Báo cáo nhanh theo ngày (01–31)**. |
+
+## 3. Migrations Supabase liên quan
+- `supabase/migrations/20261224000001_bsc_fishbone_toppion_seed.sql`
+- `supabase/migrations/20261225000001_sync_toppion_departments.sql`
+- `supabase/migrations/20261226000001_bsc_b6_b8_persistence.sql`
