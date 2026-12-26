@@ -646,12 +646,16 @@ export function BscStrategyModule() {
   const handleSaveB5ToB7ToDb = async () => {
     setSavingB5ToB7(true);
     try {
+      const sb = supabase as any;
       const yr = Number(strategyYear) || 2027;
-      await supabase.from("bsc_fishbone_nodes").delete().eq("year", yr).eq("company_code", "KTT");
+      const comp = selectedCompany || "KTT";
+
+      // 1. Lưu B5 Xương cá
+      await sb.from("bsc_fishbone_nodes").delete().eq("year", yr).eq("company_code", comp);
       if (fishboneNodes.length > 0) {
         const fbRows = fishboneNodes.map((n) => ({
           year: yr,
-          company_code: "KTT",
+          company_code: comp,
           perspective: n.perspective,
           objective_title:
             mapObjectives.find((m) => m.id === n.sourceStrategy)?.title || n.sourceStrategy,
@@ -659,25 +663,76 @@ export function BscStrategyModule() {
           department_code: n.department || "SA",
           kpi_title: n.kpi,
         }));
-        const { error: fbErr } = await supabase.from("bsc_fishbone_nodes").insert(fbRows);
+        const { error: fbErr } = await sb.from("bsc_fishbone_nodes").insert(fbRows);
         if (fbErr) throw fbErr;
       }
 
-      await supabase.from("bsc_weight_allocations").delete().eq("year", yr).eq("company_code", "KTT");
+      // 2. Lưu B6 Đo lường & Chỉ tiêu
+      await sb.from("bsc_kpi_measures").delete().eq("year", yr).eq("company_code", comp);
+      if (measures.length > 0) {
+        const mRows = measures.map((m) => ({
+          id: `${comp}-${yr}-${m.id}`,
+          company_code: comp,
+          year: yr,
+          perspective: m.perspective,
+          objective: m.objective,
+          kpi: m.kpi,
+          definition: m.definition ?? "",
+          owner_name: m.owner ?? "",
+          report_type: m.reportType ?? "Báo cáo nhập tay",
+          unit: m.unit,
+          direction: m.direction,
+          min_val: m.min,
+          acceptable_val: m.acceptable,
+          target_val: m.target,
+          max_val: m.max,
+          actual_val: m.actual,
+          provider_dept: m.providerDept,
+          frequency: m.frequency,
+          calc_method: m.calcMethod,
+          notes: m.notes,
+        }));
+        const { error: mErr } = await sb.from("bsc_kpi_measures").insert(mRows);
+        if (mErr) throw mErr;
+      }
+
+      // 3. Lưu B7 Tỷ trọng
+      await sb.from("bsc_weight_allocations").delete().eq("year", yr).eq("company_code", comp);
       const weightRows = Object.entries(deptWeights).map(([pers, w]) => ({
         year: yr,
-        company_code: "KTT",
+        company_code: comp,
         perspective: pers,
         weight_percent: w,
       }));
       if (weightRows.length > 0) {
-        const { error: wErr } = await supabase.from("bsc_weight_allocations").insert(weightRows);
+        const { error: wErr } = await sb.from("bsc_weight_allocations").insert(weightRows);
         if (wErr) throw wErr;
       }
 
-      toast.success(`Đã lưu dữ liệu B5–B7 năm ${yr} vào Supabase.`);
+      // 4. Lưu B8 Dự án & Kế hoạch hành động
+      await sb.from("bsc_action_projects").delete().eq("year", yr).eq("company_code", comp);
+      const projectRows = Object.entries(b8Projects).flatMap(([kpiId, list]) =>
+        list.map((pr) => ({
+          id: pr.id,
+          company_code: comp,
+          year: yr,
+          kpi_id: kpiId,
+          name: pr.name,
+          owner_name: pr.owner || b8Owners[kpiId] || "",
+          deadline: pr.deadline || b8Deadlines[kpiId] || `${yr}-12-31`,
+          budget: Number(pr.budget) || 0,
+          status: b8Statuses[kpiId] || "Đang triển khai",
+          action_note: b8Actions[kpiId] || "",
+        })),
+      );
+      if (projectRows.length > 0) {
+        const { error: pErr } = await sb.from("bsc_action_projects").insert(projectRows);
+        if (pErr) throw pErr;
+      }
+
+      toast.success(`Đã lưu dữ liệu B5–B8 (${comp} · năm ${yr}) vào Supabase.`);
     } catch (err: any) {
-      toast.error(`Lỗi lưu B5–B7: ${err?.message || "Không xác định"}`);
+      toast.error(`Lỗi lưu B5–B8: ${err?.message || "Không xác định"}`);
     } finally {
       setSavingB5ToB7(false);
     }
@@ -707,6 +762,64 @@ export function BscStrategyModule() {
   >({});
   const [newProjectForm, setNewProjectForm] = useState({ name: "", owner: "", deadline: "2027-12-31", budget: 0 });
   const [b8QuickReportOpen, setB8QuickReportOpen] = useState(false);
+
+  // Tự động tải dữ liệu B6 & B8 từ Supabase theo công ty & năm
+  useEffect(() => {
+    let active = true;
+    const loadB6B8FromDb = async () => {
+      const sb = supabase as any;
+      const yr = Number(strategyYear) || 2027;
+      const comp = selectedCompany || "KTT";
+      const [{ data: mData }, { data: pData }] = await Promise.all([
+        sb.from("bsc_kpi_measures").select("*").eq("year", yr).eq("company_code", comp),
+        sb.from("bsc_action_projects").select("*").eq("year", yr).eq("company_code", comp),
+      ]);
+      if (!active) return;
+      if (Array.isArray(mData) && mData.length > 0) {
+        setMeasures(
+          mData.map((r: any) => ({
+            id: String(r.id).replace(`${comp}-${yr}-`, ""),
+            perspective: r.perspective,
+            objective: r.objective,
+            kpi: r.kpi,
+            definition: r.definition ?? "",
+            owner: r.owner_name ?? "",
+            reportType: r.report_type === "Báo cáo tự động" ? "Báo cáo tự động" : "Báo cáo nhập tay",
+            unit: r.unit ?? "%",
+            direction: r.direction === "negative" ? "negative" : "positive",
+            min: Number(r.min_val) || 0,
+            acceptable: Number(r.acceptable_val) || 0,
+            target: Number(r.target_val) || 0,
+            max: Number(r.max_val) || 0,
+            actual: Number(r.actual_val) || 0,
+            providerDept: r.provider_dept ?? "",
+            frequency: r.frequency ?? "Quý",
+            calcMethod: r.calc_method ?? "Tổng",
+            notes: r.notes ?? "",
+          })),
+        );
+      }
+      if (Array.isArray(pData) && pData.length > 0) {
+        const grouped: Record<string, { id: string; name: string; owner: string; deadline: string; budget: number }[]> = {};
+        pData.forEach((p: any) => {
+          const kId = p.kpi_id;
+          if (!grouped[kId]) grouped[kId] = [];
+          grouped[kId].push({
+            id: p.id,
+            name: p.name,
+            owner: p.owner_name ?? "",
+            deadline: p.deadline ?? `${yr}-12-31`,
+            budget: Number(p.budget) || 0,
+          });
+        });
+        setB8Projects(grouped);
+      }
+    };
+    loadB6B8FromDb();
+    return () => {
+      active = false;
+    };
+  }, [strategyYear, selectedCompany]);
 
   const stepStatus: Record<"b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7" | "b8", "valid" | "warn" | "empty"> = {
     b1: strengths.length > 0 && advantages.length > 0 ? "valid" : "empty",
@@ -1026,7 +1139,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               ]);
             }}
           >
-            {savingB5ToB7 ? "Đang lưu..." : isDirty ? "Lưu B5–B7 (DB) *" : "Lưu B5–B7 (DB)"}
+            {savingB5ToB7 ? "Đang lưu..." : isDirty ? "Lưu B5–B8 (DB) *" : "Lưu B5–B8 (DB)"}
           </Button>
           <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setIsHistoryOpen(true)}>
             Lịch sử ({saveHistory.length})
