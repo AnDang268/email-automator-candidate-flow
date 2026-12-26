@@ -855,7 +855,38 @@ export function BscStrategyModule() {
             notes: r.notes ?? "",
           })),
         );
+      } else if (comp !== "KTT") {
+        setMeasures([]);
+      } else {
+        setMeasures(DEFAULT_B6_MEASURES);
       }
+
+      // Tách hoàn toàn dữ liệu B1–B5 theo công ty (KTT vs Tflex): không dùng chung dữ liệu KTT cho Tflex
+      if (comp !== "KTT") {
+        setScaleCurrent("");
+        setScaleFuture("");
+        setMarketCurrent("");
+        setMarketFuture("");
+        setSegmentsText("");
+        setCoreProductsText("");
+        setStrengths([]);
+        setAdvantages([]);
+        setCompetitorStrengths([]);
+        setCompetitors([]);
+        setKsfList([]);
+        setSwot({ S: [], W: [], O: [], T: [] });
+        setStrategies([]);
+        setMapObjectives([]);
+        setFishboneNodes([]);
+      } else {
+        setStrengths(DEFAULT_STRENGTHS);
+        setAdvantages(DEFAULT_COMPETITIVE_ADVANTAGES);
+        setKsfList(DEFAULT_KSF);
+        setSwot(DEFAULT_SWOT);
+        setStrategies(DEFAULT_STRATEGIES);
+        setMapObjectives(DEFAULT_B4_OBJECTIVES_2027);
+      }
+
       if (Array.isArray(pData) && pData.length > 0) {
         const grouped: Record<string, { id: string; name: string; owner: string; deadline: string; budget: number }[]> = {};
         pData.forEach((p: any) => {
@@ -870,6 +901,8 @@ export function BscStrategyModule() {
           });
         });
         setB8Projects(grouped);
+      } else {
+        setB8Projects({});
       }
     };
     loadB6B8FromDb();
@@ -1153,8 +1186,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
             Thiết lập BSC &amp; KPI theo năm (Bước 1 → Bước 8)
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Dữ liệu mẫu chuẩn hóa theo Công ty TNHH Kiên Thành Tín (TopKPI /
-            BA_Dev_Spec §9 &amp; §11).
+            Đơn vị đang thiết lập: <b>{selectedCompany === "TFLEX" ? "Công ty Tflex" : "Công ty TNHH Kiên Thành Tín"}</b> · Năm {strategyYear} (dữ liệu tách biệt theo từng công ty).
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
