@@ -1015,7 +1015,17 @@ export function BscStrategyModule() {
   const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
 
   const handleYearChange = (newYear: string) => {
+    if (
+      isDirty &&
+      !window.confirm(
+        "Bạn có thay đổi chưa lưu. Đổi năm sẽ hủy thay đổi chưa lưu. Bạn có chắc muốn tiếp tục?",
+      )
+    ) {
+      return;
+    }
+    setIsDirty(false);
     setStrategyYear(newYear);
+    if (selectedCompany !== "KTT") return;
     const rev =
       newYear === "2026"
         ? "137 tỷ"
@@ -1268,7 +1278,8 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
           <Button
             size="sm"
             className="h-8 text-xs"
-            disabled={savingB5ToB7}
+            disabled={savingB5ToB7 || workflowStatus === "Đã khóa" || strategyYear === "2026"}
+            title={workflowStatus === "Đã khóa" || strategyYear === "2026" ? "Năm đã khóa (Chỉ xem)" : "Lưu B4–B8 vào Supabase"}
             onClick={async () => {
               await handleSaveB5ToB7ToDb();
               setIsDirty(false);
@@ -1283,14 +1294,91 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
           <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setIsHistoryOpen(true)}>
             Lịch sử ({saveHistory.length})
           </Button>
-          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleExportExcel}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 text-xs"
+            disabled={measures.length === 0}
+            title={measures.length === 0 ? "Chưa có dữ liệu để xuất" : `Xuất Excel ${selectedCompany} ${strategyYear}`}
+            onClick={handleExportExcel}
+          >
             Xuất Excel
           </Button>
-          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => window.print()}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 text-xs"
+            disabled={measures.length === 0}
+            title={measures.length === 0 ? "Chưa có dữ liệu để xuất" : "Xuất PDF"}
+            onClick={() => window.print()}
+          >
             Xuất PDF
           </Button>
         </div>
       </div>
+
+      {/* Banner ngữ cảnh & khóa năm theo Spec mục 17 & 17b */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/20 px-3 py-1.5 text-xs">
+        <span>
+          Đang xem: <b>{selectedCompany === "TFLEX" ? "Tflex" : "Kiên Thành Tín"}</b> · <b>Năm {strategyYear}</b> · <b>Giai đoạn 1</b>
+        </span>
+        {(workflowStatus === "Đã khóa" || strategyYear === "2026") && (
+          <Badge variant="destructive" className="text-[11px]">
+            Chế độ Chỉ xem (Năm đã khóa)
+          </Badge>
+        )}
+      </div>
+
+      {/* Trạng thái trống khi công ty/năm chưa có dữ liệu (Spec 17.6 & 17b) */}
+      {measures.length === 0 && strengths.length === 0 && (
+        <div className="rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-bold text-primary">
+              Chưa có dữ liệu cho {selectedCompany === "TFLEX" ? "Tflex" : "Kiên Thành Tín"}, năm {strategyYear}
+            </div>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Chọn &ldquo;Bắt đầu trống&rdquo; để nhập mới hoàn toàn, hoặc &ldquo;Tạo từ năm trước&rdquo; (sao chép khung B5–B6 thành bản Nháp, không sao chép số thực tế).
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 text-xs"
+              onClick={() => {
+                setStrengths(["(Nhập điểm mạnh đầu tiên...)"]);
+                setIsDirty(true);
+                toast.info(`Đã khởi tạo bản Nháp trống cho ${selectedCompany} năm ${strategyYear}.`);
+              }}
+            >
+              Bắt đầu trống
+            </Button>
+            <Button
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => {
+                // Sao chép định nghĩa KPI từ khung chuẩn nhưng đặt Chỉ tiêu & Thực tế = 0 (theo Spec 17b.3)
+                setMeasures(
+                  DEFAULT_B6_MEASURES.map((m) => ({
+                    ...m,
+                    min: 0,
+                    acceptable: 0,
+                    target: 0,
+                    max: 0,
+                    actual: 0,
+                  })),
+                );
+                setIsDirty(true);
+                toast.success(
+                  `Đã tạo khung Nháp từ năm trước cho ${selectedCompany} năm ${strategyYear} (Chỉ tiêu & Thực tế = 0).`,
+                );
+              }}
+            >
+              Tạo từ năm trước
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Tabs
         value={subStep}
