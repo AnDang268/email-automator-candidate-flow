@@ -1,0 +1,51 @@
+/* Interactive hover, focus-visible & TopKPI/Mockup color states for BSC B1-B8 */
+.bsc-strategy-root {
+  --bsc-blue: #1e6fe0;
+  --bsc-blue-hover: #1558b8;
+  --bsc-blue-bg: #e8f0fc;
+  --bsc-row-hover: #f0f5fd;
+}
+
+.bsc-strategy-root button,
+.bsc-strategy-root select,
+.bsc-strategy-root [role="tab"] {
+  transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, color 0.12s ease;
+  cursor: pointer;
+}
+
+.bsc-strategy-root [role="tab"]:hover:not([data-state="active"]) {
+  background-color: #eef4fd;
+  border-color: var(--bsc-blue);
+  color: var(--bsc-blue);
+}
+
+.bsc-strategy-root [role="tab"][data-state="active"] {
+  background-color: var(--bsc-blue-bg) !important;
+  color: var(--bsc-blue) !important;
+  border: 1px solid var(--bsc-blue) !important;
+  font-weight: 600;
+}
+
+.bsc-strategy-root select:hover,
+.bsc-strategy-root input:hover:not(:disabled) {
+  border-color: var(--bsc-blue);
+}
+
+.bsc-strategy-root tbody tr:hover td {
+  background-color: var(--bsc-row-hover);
+}
+
+.bsc-strategy-root button:focus-visible,
+.bsc-strategy-root select:focus-visible,
+.bsc-strategy-root input:focus-visible,
+.bsc-strategy-root [role="tab"]:focus-visible {
+  outline: 3px solid var(--bsc-blue) !important;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bsc-strategy-root * {
+    transition: none !important;
+  }
+}

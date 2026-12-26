@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, Fragment } from "react";
+import "./bsc-interactive.css";
 import { StrategyMapCanvas } from "./strategy-map/StrategyMapCanvas";
 import { toPerspectiveKey } from "./strategy-map/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -1144,7 +1145,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
   };
 
   return (
-    <div className="space-y-5">
+    <div className="bsc-strategy-root space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70 border border-slate-200/80 rounded-xl p-4">
         <div>
           <h2 className="text-base font-bold text-primary flex items-center gap-2">
