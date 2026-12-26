@@ -730,7 +730,45 @@ export function BscStrategyModule() {
         if (pErr) throw pErr;
       }
 
-      toast.success(`Đã lưu dữ liệu B5–B8 (${comp} · năm ${yr}) vào Supabase.`);
+      // 5. Lưu B4 Liên kết sơ đồ (strategy_map_edges) & B7 Cấu hình ngưỡng động (bsc_weight_config)
+      await sb.from("strategy_map_edges").delete().eq("year", yr).eq("company_code", comp);
+      if (b4Links.length > 0) {
+        await sb.from("strategy_map_edges").insert(
+          b4Links.map((lk) => ({
+            id: `${comp}-${yr}-${lk.id}`,
+            company_code: comp,
+            year: yr,
+            source_node_id: lk.fromId,
+            target_node_id: lk.toId,
+          })),
+        );
+      }
+      await sb.from("bsc_weight_config").upsert({
+        id: `${comp}-${yr}`,
+        company_code: comp,
+        year: yr,
+        single_primary_min: b7Config.singlePrimaryMin,
+        dual_primary_min: b7Config.dualPrimaryMin,
+        avg_deviation_max: b7Config.avgDeviationMax,
+      });
+
+      // 6. Lưu B6 Chỉ tiêu rã theo quý (bsc_kpi_period_targets)
+      const qRows = Object.entries(b6QuarterTargets).flatMap(([kpiId, qs]) =>
+        ([1, 2, 3, 4] as const).map((q) => ({
+          id: `${comp}-${yr}-${kpiId}-Q${q}`,
+          company_code: comp,
+          year: yr,
+          kpi_id: kpiId,
+          period_type: "quarter",
+          period_index: q,
+          target_val: Number(qs[q - 1]) || 0,
+        })),
+      );
+      if (qRows.length > 0) {
+        await sb.from("bsc_kpi_period_targets").upsert(qRows);
+      }
+
+      toast.success(`Đã lưu dữ liệu B4–B8 (${comp} · năm ${yr}) vào Supabase.`);
     } catch (err: any) {
       toast.error(`Lỗi lưu B5–B8: ${err?.message || "Không xác định"}`);
     } finally {
@@ -762,6 +800,24 @@ export function BscStrategyModule() {
   >({});
   const [newProjectForm, setNewProjectForm] = useState({ name: "", owner: "", deadline: "2027-12-31", budget: 0 });
   const [b8QuickReportOpen, setB8QuickReportOpen] = useState(false);
+  const [b6ExpandedKpi, setB6ExpandedKpi] = useState<Record<string, boolean>>({});
+  const [b6QuarterTargets, setB6QuarterTargets] = useState<Record<string, [number, number, number, number]>>({});
+  const [b6ExceptionModalOpen, setB6ExceptionModalOpen] = useState(false);
+  const [b6Exceptions, setB6Exceptions] = useState<
+    { id: string; name: string; unit: string; targetYear: number; q1: number; q2: number; q3: number; q4: number }[]
+  >([]);
+  const [newExceptionForm, setNewExceptionForm] = useState({ name: "", unit: "%", targetYear: 100 });
+  const [b7Config, setB7Config] = useState({ singlePrimaryMin: 50, dualPrimaryMin: 70, avgDeviationMax: 5 });
+  const [workflowStatus, setWorkflowStatus] = useState<"Nháp" | "Chờ duyệt" | "Đã duyệt" | "Đã khóa">("Nháp");
+  const [bodCommentsOpen, setBodCommentsOpen] = useState(false);
+  const [bodComments, setBodComments] = useState<{ id: string; step: string; content: string; time: string; resolved: boolean }[]>([]);
+  const [newBodComment, setNewBodComment] = useState("");
+  const [b8ProjectModalTab, setB8ProjectModalTab] = useState<"info" | "kanban">("info");
+  const [b8KanbanCols, setB8KanbanCols] = useState<{ id: string; name: string; progress: number }[]>([
+    { id: "k1", name: "Mới", progress: 0 },
+    { id: "k2", name: "Đang triển khai", progress: 50 },
+    { id: "k3", name: "Hoàn thành", progress: 100 },
+  ]);
 
   // Tự động tải dữ liệu B6 & B8 từ Supabase theo công ty & năm
   useEffect(() => {
@@ -1126,6 +1182,30 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
           <Badge variant="outline" className="w-fit text-xs">
             Giai đoạn 1 · {strategyYear}
           </Badge>
+          <Badge
+            variant={workflowStatus === "Đã khóa" ? "destructive" : workflowStatus === "Đã duyệt" ? "default" : "secondary"}
+            className="w-fit text-xs cursor-pointer"
+            title="Bấm để chuyển vòng đời: Nháp → Chờ duyệt → Đã duyệt → Đã khóa"
+            onClick={async () => {
+              const order: ("Nháp" | "Chờ duyệt" | "Đã duyệt" | "Đã khóa")[] = ["Nháp", "Chờ duyệt", "Đã duyệt", "Đã khóa"];
+              const next = order[(order.indexOf(workflowStatus) + 1) % order.length];
+              if ((next === "Nháp" || workflowStatus === "Đã khóa") && !window.confirm(`Chuyển trạng thái sang "${next}"?`)) return;
+              setWorkflowStatus(next);
+              const sb = supabase as any;
+              await sb.from("bsc_workflow_states").upsert({
+                id: `${selectedCompany}-${strategyYear}`,
+                company_code: selectedCompany,
+                year: Number(strategyYear) || 2027,
+                status: next,
+              });
+              toast.success(`Trạng thái BSC ${selectedCompany} ${strategyYear}: ${next}`);
+            }}
+          >
+            {workflowStatus}
+          </Badge>
+          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setBodCommentsOpen(true)}>
+            BOD Comment ({bodComments.filter((c) => !c.resolved).length})
+          </Button>
           <Button
             size="sm"
             className="h-8 text-xs"
@@ -2743,14 +2823,24 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               <CardTitle className="text-sm">
                 B6: Đo lường &amp; Chỉ tiêu {strategyYear} (4 ngưỡng Min / Ngưỡng / Target / Max)
               </CardTitle>
-              <Button
-                size="sm"
-                variant={b6OnlyExceptions ? "default" : "outline"}
-                className="h-7 text-xs"
-                onClick={() => setB6OnlyExceptions((v) => !v)}
-              >
-                {b6OnlyExceptions ? "✓ Đang lọc KPI ngoại lệ" : "KPI ngoại lệ"}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs"
+                  onClick={() => setB6ExceptionModalOpen(true)}
+                >
+                  + Khai báo KPI ngoại lệ ({b6Exceptions.length})
+                </Button>
+                <Button
+                  size="sm"
+                  variant={b6OnlyExceptions ? "default" : "outline"}
+                  className="h-7 text-xs"
+                  onClick={() => setB6OnlyExceptions((v) => !v)}
+                >
+                  {b6OnlyExceptions ? "✓ Đang lọc KPI ngoại lệ" : "Lọc KPI ngoại lệ"}
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
@@ -2794,9 +2884,31 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                         actual: m.actual,
                         direction: m.direction,
                       });
+                      const isOrderInvalid =
+                        m.direction === "positive"
+                          ? m.min > m.acceptable || m.acceptable > m.target || m.target > m.max
+                          : m.min < m.acceptable || m.acceptable < m.target || m.target < m.max;
+                      const isExpanded = !!b6ExpandedKpi[m.id];
+                      const qVals = b6QuarterTargets[m.id] ?? [
+                        Math.round((m.target / 4) * 100) / 100,
+                        Math.round((m.target / 4) * 100) / 100,
+                        Math.round((m.target / 4) * 100) / 100,
+                        Math.round((m.target - Math.round((m.target / 4) * 100) / 100 * 3) * 100) / 100,
+                      ];
                       return (
-                        <tr key={m.id} className="border-b last:border-0">
-                          <td className="sticky left-0 z-10 bg-background py-2 pr-2 font-medium">{m.perspective}</td>
+                        <Fragment key={m.id}>
+                        <tr className="border-b last:border-0">
+                          <td className="sticky left-0 z-10 bg-background py-2 pr-2 font-medium">
+                            <button
+                              type="button"
+                              onClick={() => setB6ExpandedKpi((p) => ({ ...p, [m.id]: !p[m.id] }))}
+                              className="mr-1 text-muted-foreground hover:text-foreground"
+                              title="Mở/đóng chỉ tiêu 4 quý"
+                            >
+                              {isExpanded ? "▾" : "▸"}
+                            </button>
+                            {m.perspective}
+                          </td>
                           <td className="sticky left-[110px] z-10 bg-background py-2 pr-2 max-w-[180px] truncate" title={m.objective}>{m.objective}</td>
                           <td className="sticky left-[290px] z-10 bg-background py-2 pr-2 font-semibold shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
                             <input
@@ -2845,10 +2957,10 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                               {m.direction === "positive" ? "Thuận" : "Ngược"}
                             </button>
                           </td>
-                          <td className={`py-2 px-1.5 text-right tabular-nums ${m.direction === "positive" && (m.min > m.acceptable || m.acceptable > m.target || m.target > m.max) ? "bg-rose-50 text-rose-700 font-semibold" : ""}`}>{m.min}</td>
-                          <td className={`py-2 px-1.5 text-right tabular-nums ${m.direction === "positive" && (m.min > m.acceptable || m.acceptable > m.target || m.target > m.max) ? "bg-rose-50 text-rose-700 font-semibold" : ""}`}>{m.acceptable}</td>
-                          <td className={`py-2 px-1.5 text-right font-bold tabular-nums ${m.direction === "positive" && (m.min > m.acceptable || m.acceptable > m.target || m.target > m.max) ? "bg-rose-50 text-rose-700" : ""}`}>{m.target}</td>
-                          <td className={`py-2 px-1.5 text-right tabular-nums ${m.direction === "positive" && (m.min > m.acceptable || m.acceptable > m.target || m.target > m.max) ? "bg-rose-50 text-rose-700 font-semibold" : ""}`}>{m.max}</td>
+                          <td className={`py-2 px-1.5 text-right tabular-nums ${isOrderInvalid ? "bg-rose-50 text-rose-700 font-semibold" : ""}`}>{m.min}</td>
+                          <td className={`py-2 px-1.5 text-right tabular-nums ${isOrderInvalid ? "bg-rose-50 text-rose-700 font-semibold" : ""}`}>{m.acceptable}</td>
+                          <td className={`py-2 px-1.5 text-right font-bold tabular-nums ${isOrderInvalid ? "bg-rose-50 text-rose-700" : "bg-amber-50/70"}`}>{m.target}</td>
+                          <td className={`py-2 px-1.5 text-right tabular-nums ${isOrderInvalid ? "bg-rose-50 text-rose-700 font-semibold" : ""}`}>{m.max}</td>
                           <td className="py-2 px-1.5 text-right">
                             <input
                               type="number"
@@ -2920,6 +3032,47 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                           <td className="py-2 px-1.5 text-center">{m.calcMethod}</td>
                           <td className="py-2 pl-1.5 text-muted-foreground">{m.notes}</td>
                         </tr>
+                        {isExpanded && (
+                          <tr className="bg-muted/25 border-b">
+                            <td colSpan={18} className="py-2 px-4">
+                              <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                                <span className="font-semibold text-primary">↳ Rã chỉ tiêu Quý ({strategyYear}):</span>
+                                {([0, 1, 2, 3] as const).map((qi) => (
+                                  <label key={qi} className="flex items-center gap-1">
+                                    <span className="text-muted-foreground">Q{qi + 1}:</span>
+                                    <input
+                                      type="number"
+                                      value={qVals[qi]}
+                                      onChange={(e) => {
+                                        setIsDirty(true);
+                                        const next: [number, number, number, number] = [...qVals] as [number, number, number, number];
+                                        next[qi] = Number(e.target.value) || 0;
+                                        setB6QuarterTargets((prev) => ({ ...prev, [m.id]: next }));
+                                      }}
+                                      className="w-16 h-6 rounded border border-border bg-background px-1.5 text-right tabular-nums"
+                                    />
+                                  </label>
+                                ))}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsDirty(true);
+                                    const base = Math.round((m.target / 4) * 100) / 100;
+                                    const rem = Math.round((m.target - base * 3) * 100) / 100;
+                                    setB6QuarterTargets((prev) => ({ ...prev, [m.id]: [base, base, base, rem] }));
+                                  }}
+                                  className="px-2 py-0.5 rounded bg-emerald-600 text-white font-medium hover:bg-emerald-700"
+                                >
+                                  Chia tự động
+                                </button>
+                                <span className="text-muted-foreground">
+                                  Tổng 4 quý: <b className="tabular-nums">{(qVals[0] + qVals[1] + qVals[2] + qVals[3]).toFixed(2)}</b> / {m.target} {m.unit}
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                        </Fragment>
                       );
                     })}
                     {(() => {
@@ -2994,6 +3147,50 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Cấu hình 3 ngưỡng động B7 do BOD điều chỉnh (theo tài liệu BSC tr. 69-70) */}
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2 text-xs">
+                <span className="font-semibold text-primary">Ngưỡng kiểm tra B7 (BOD cấu hình):</span>
+                <label className="flex items-center gap-1">
+                  <span className="text-muted-foreground">1 PD chính ≥</span>
+                  <input
+                    type="number"
+                    value={b7Config.singlePrimaryMin}
+                    onChange={(e) => {
+                      setIsDirty(true);
+                      setB7Config((p) => ({ ...p, singlePrimaryMin: Number(e.target.value) || 0 }));
+                    }}
+                    className="w-14 h-6 rounded border border-border bg-background px-1.5 text-right tabular-nums"
+                  />
+                  <span>%</span>
+                </label>
+                <label className="flex items-center gap-1">
+                  <span className="text-muted-foreground">2 PD chính ≥</span>
+                  <input
+                    type="number"
+                    value={b7Config.dualPrimaryMin}
+                    onChange={(e) => {
+                      setIsDirty(true);
+                      setB7Config((p) => ({ ...p, dualPrimaryMin: Number(e.target.value) || 0 }));
+                    }}
+                    className="w-14 h-6 rounded border border-border bg-background px-1.5 text-right tabular-nums"
+                  />
+                  <span>%</span>
+                </label>
+                <label className="flex items-center gap-1">
+                  <span className="text-muted-foreground">Lệch TB phòng ban ≤ ±</span>
+                  <input
+                    type="number"
+                    value={b7Config.avgDeviationMax}
+                    onChange={(e) => {
+                      setIsDirty(true);
+                      setB7Config((p) => ({ ...p, avgDeviationMax: Number(e.target.value) || 0 }));
+                    }}
+                    className="w-14 h-6 rounded border border-border bg-background px-1.5 text-right tabular-nums"
+                  />
+                  <span>%</span>
+                </label>
+              </div>
+
               {/* Tóm tắt tỷ trọng 4 phương diện & validate tự động */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {Object.entries(deptWeights).map(([pers, val]) => (
@@ -3614,6 +3811,61 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 Đóng
               </Button>
             </div>
+            <div className="px-4 pt-2 flex gap-2 border-b text-xs">
+              <button
+                type="button"
+                onClick={() => setB8ProjectModalTab("info")}
+                className={`pb-1.5 font-semibold border-b-2 ${b8ProjectModalTab === "info" ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
+              >
+                Thông tin
+              </button>
+              <button
+                type="button"
+                onClick={() => setB8ProjectModalTab("kanban")}
+                className={`pb-1.5 font-semibold border-b-2 ${b8ProjectModalTab === "kanban" ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
+              >
+                Danh sách cột Kanban ({b8KanbanCols.length})
+              </button>
+            </div>
+            {b8ProjectModalTab === "kanban" ? (
+              <div className="p-4 space-y-2 text-xs">
+                {b8KanbanCols.map((col, idx) => (
+                  <div key={col.id} className="flex items-center gap-2">
+                    <span className="w-5 text-muted-foreground">{idx + 1}.</span>
+                    <Input
+                      value={col.name}
+                      onChange={(e) =>
+                        setB8KanbanCols((prev) => prev.map((c) => (c.id === col.id ? { ...c, name: e.target.value } : c)))
+                      }
+                      className="h-7 text-xs flex-1"
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={col.progress}
+                      onChange={(e) =>
+                        setB8KanbanCols((prev) =>
+                          prev.map((c) => (c.id === col.id ? { ...c, progress: Number(e.target.value) || 0 } : c)),
+                        )
+                      }
+                      className="h-7 w-16 text-xs text-right tabular-nums"
+                    />
+                    <span className="text-muted-foreground">%</span>
+                  </div>
+                ))}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs"
+                  onClick={() =>
+                    setB8KanbanCols((prev) => [...prev, { id: `k-${Date.now()}`, name: "Cột mới", progress: 75 }])
+                  }
+                >
+                  + Thêm cột Kanban
+                </Button>
+              </div>
+            ) : (
             <div className="p-4 space-y-3 text-xs">
               <div>
                 <label className="font-semibold block mb-1">Tên dự án</label>
@@ -3669,6 +3921,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 </div>
               )}
             </div>
+            )}
             <div className="p-3 border-t flex justify-end gap-2">
               <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setB8ProjectModalKpi(null)}>
                 Hủy
@@ -3756,6 +4009,179 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
               <Button size="sm" className="h-8 text-xs" onClick={() => setB8QuickReportOpen(false)}>
                 Xong
               </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* B6 Khai báo KPI ngoại lệ Modal (lưu DB bsc_kpi_exceptions) */}
+      {b6ExceptionModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-background rounded-xl border shadow-xl w-full max-w-md overflow-hidden">
+            <div className="p-4 border-b flex items-center justify-between">
+              <h3 className="text-sm font-bold">Khai báo KPI ngoại lệ ({selectedCompany} · {strategyYear})</h3>
+              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setB6ExceptionModalOpen(false)}>
+                Đóng
+              </Button>
+            </div>
+            <div className="p-4 space-y-3 text-xs">
+              <div>
+                <label className="font-semibold block mb-1">Tên KPI ngoại lệ</label>
+                <Input
+                  value={newExceptionForm.name}
+                  onChange={(e) => setNewExceptionForm((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="Nhập tên KPI ngoài cây BSC..."
+                  className="h-8 text-xs"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="font-semibold block mb-1">Đơn vị</label>
+                  <Input
+                    value={newExceptionForm.unit}
+                    onChange={(e) => setNewExceptionForm((p) => ({ ...p, unit: e.target.value }))}
+                    className="h-8 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Chỉ tiêu năm</label>
+                  <Input
+                    type="number"
+                    value={newExceptionForm.targetYear}
+                    onChange={(e) => setNewExceptionForm((p) => ({ ...p, targetYear: Number(e.target.value) || 0 }))}
+                    className="h-8 text-xs text-right tabular-nums"
+                  />
+                </div>
+              </div>
+              {b6Exceptions.length > 0 && (
+                <div className="border-t pt-2 space-y-1 max-h-40 overflow-y-auto">
+                  <div className="font-semibold text-[11px] text-muted-foreground">Đã khai báo ({b6Exceptions.length}):</div>
+                  {b6Exceptions.map((ex) => (
+                    <div key={ex.id} className="p-2 rounded bg-muted/40 flex justify-between text-[11px]">
+                      <span className="font-medium">{ex.name}</span>
+                      <span className="tabular-nums">{ex.targetYear} {ex.unit} (Q1–Q4: {ex.q1}/{ex.q2}/{ex.q3}/{ex.q4})</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="p-3 border-t flex justify-end gap-2">
+              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setB6ExceptionModalOpen(false)}>
+                Hủy
+              </Button>
+              <Button
+                size="sm"
+                className="h-8 text-xs"
+                onClick={async () => {
+                  if (!newExceptionForm.name.trim()) return;
+                  const base = Math.round((newExceptionForm.targetYear / 4) * 100) / 100;
+                  const rem = Math.round((newExceptionForm.targetYear - base * 3) * 100) / 100;
+                  const row = {
+                    id: `exc-${Date.now()}`,
+                    name: newExceptionForm.name.trim(),
+                    unit: newExceptionForm.unit || "%",
+                    targetYear: newExceptionForm.targetYear,
+                    q1: base,
+                    q2: base,
+                    q3: base,
+                    q4: rem,
+                  };
+                  setB6Exceptions((prev) => [...prev, row]);
+                  const sb = supabase as any;
+                  await sb.from("bsc_kpi_exceptions").insert({
+                    id: row.id,
+                    company_code: selectedCompany,
+                    year: Number(strategyYear) || 2027,
+                    name: row.name,
+                    unit: row.unit,
+                    target_year: row.targetYear,
+                    q1_target: row.q1,
+                    q2_target: row.q2,
+                    q3_target: row.q3,
+                    q4_target: row.q4,
+                  });
+                  setNewExceptionForm({ name: "", unit: "%", targetYear: 100 });
+                  toast.success("Đã lưu KPI ngoại lệ vào Supabase.");
+                }}
+              >
+                Lưu KPI ngoại lệ
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* BOD Comment Drawer (lưu DB bsc_bod_comments) */}
+      {bodCommentsOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex justify-end">
+          <div className="bg-background w-full max-w-md h-full shadow-xl border-l flex flex-col">
+            <div className="p-4 border-b flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold">BOD Comment ({selectedCompany} · {strategyYear})</h3>
+                <p className="text-[11px] text-muted-foreground">BOD góp ý theo từng bước (không sửa trực tiếp nội dung)</p>
+              </div>
+              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setBodCommentsOpen(false)}>
+                Đóng
+              </Button>
+            </div>
+            <div className="p-4 border-b flex gap-2">
+              <Input
+                value={newBodComment}
+                onChange={(e) => setNewBodComment(e.target.value)}
+                placeholder={`Góp ý cho bước ${subStep.toUpperCase()}...`}
+                className="h-8 text-xs"
+              />
+              <Button
+                size="sm"
+                className="h-8 text-xs shrink-0"
+                onClick={async () => {
+                  if (!newBodComment.trim()) return;
+                  const item = {
+                    id: `cmt-${Date.now()}`,
+                    step: subStep.toUpperCase(),
+                    content: newBodComment.trim(),
+                    time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+                    resolved: false,
+                  };
+                  setBodComments((prev) => [item, ...prev]);
+                  setNewBodComment("");
+                  const sb = supabase as any;
+                  await sb.from("bsc_bod_comments").insert({
+                    id: item.id,
+                    company_code: selectedCompany,
+                    year: Number(strategyYear) || 2027,
+                    step_code: item.step,
+                    content: item.content,
+                  });
+                  toast.success("Đã lưu góp ý BOD.");
+                }}
+              >
+                Gửi
+              </Button>
+            </div>
+            <div className="p-4 space-y-2 overflow-y-auto flex-1">
+              {bodComments.length === 0 ? (
+                <div className="text-xs text-muted-foreground text-center py-6">Chưa có góp ý nào từ BOD.</div>
+              ) : (
+                bodComments.map((c) => (
+                  <div key={c.id} className={`rounded-lg border p-2.5 text-xs space-y-1 ${c.resolved ? "opacity-60 bg-muted/30" : ""}`}>
+                    <div className="flex items-center justify-between">
+                      <Badge variant="outline" className="text-[10px]">{c.step}</Badge>
+                      <span className="text-[10px] text-muted-foreground">{c.time}</span>
+                    </div>
+                    <div>{c.content}</div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBodComments((prev) => prev.map((x) => (x.id === c.id ? { ...x, resolved: !x.resolved } : x)))
+                      }
+                      className="text-[10px] text-primary hover:underline"
+                    >
+                      {c.resolved ? "✓ Đã xử lý" : "Đánh dấu đã xử lý"}
+                    </button>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>

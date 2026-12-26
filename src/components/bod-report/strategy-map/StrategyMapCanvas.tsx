@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import type { AppNode, LaneNode, ObjectiveData, ObjectiveNode } from "./types";
 import { EDGE_COLOR, LABEL_W, NODE_H, NODE_W, THEME } from "./constants";
 import { buildNodes } from "./layout";
-import { checkLink } from "./rules";
+import { checkLink, findOrphans } from "./rules";
 
 interface MapActionsCtx {
   startLink: (nodeId: string) => void;
@@ -200,6 +200,7 @@ const nodeTypes = { lane: LaneNodeView, objective: ObjectiveNodeView };
 
 const defaultEdgeOptions = {
   type: "default",
+  zIndex: 2,
   markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_COLOR },
   style: { stroke: EDGE_COLOR, strokeWidth: 1.75, strokeDasharray: "6 4" },
 };
@@ -225,7 +226,24 @@ function CanvasInner({
   const [nodes, setNodes, onNodesChange] = useNodesState<AppNode>(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(savedEdges);
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
+  const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const rf = useReactFlow<AppNode, Edge>();
+  const orphanList = useMemo(() => findOrphans(nodes, edges), [nodes, edges]);
+
+  const handleExportPng = async () => {
+    if (!canvasWrapRef.current) return;
+    try {
+      const html2canvas = (await import("html2canvas")).default;
+      const canvas = await html2canvas(canvasWrapRef.current, { backgroundColor: "#f5f6fa", scale: 2 });
+      const link = document.createElement("a");
+      link.download = `ban-do-chien-luoc-${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      toast.success("Đã xuất ảnh PNG Bản đồ Chiến lược.");
+    } catch {
+      toast.error("Không thể xuất ảnh PNG.");
+    }
+  };
 
   useEffect(() => {
     setNodes(buildNodes(objectives));
@@ -341,17 +359,34 @@ function CanvasInner({
               ? "Đang ở chế độ nối: bấm vào mục tiêu tầng cao hơn để tạo liên kết (Esc để hủy)."
               : "Kéo từ chấm tím trên thẻ lên thẻ tầng trên, hoặc rê chuột vào thẻ → bấm biểu tượng 🔗 để nối. Chọn cạnh + Delete để xóa."}
           </span>
-          {linkFrom && (
+          <div className="flex items-center gap-2">
+            {orphanList.length > 0 && (
+              <span
+                className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-medium"
+                title={orphanList.map((o) => `${o.title}: ${o.reason}`).join("\n")}
+              >
+                ⚠ {orphanList.length} mục tiêu thiếu liên kết (NT2)
+              </span>
+            )}
             <button
               type="button"
-              onClick={() => setLinkFrom(null)}
+              onClick={handleExportPng}
               className="px-2 py-0.5 rounded border border-border bg-background text-foreground hover:bg-muted"
             >
-              Hủy nối (Esc)
+              Xuất PNG
             </button>
-          )}
+            {linkFrom && (
+              <button
+                type="button"
+                onClick={() => setLinkFrom(null)}
+                className="px-2 py-0.5 rounded border border-border bg-background text-foreground hover:bg-muted"
+              >
+                Hủy nối (Esc)
+              </button>
+            )}
+          </div>
         </div>
-        <div style={{ height: "68vh", minHeight: 540, background: "#f5f6fa", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+        <div ref={canvasWrapRef} style={{ height: "68vh", minHeight: 540, background: "#f5f6fa", borderRadius: 12, border: "1px solid #e2e8f0" }}>
           <ReactFlow
             nodes={nodes}
             edges={edges}
