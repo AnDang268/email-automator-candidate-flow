@@ -522,6 +522,7 @@ export function BscStrategyModule() {
     { id: "fb-14", perspective: "Học hỏi & Phát triển", csf: "Đào tạo sản phẩm ROLECO cho đội ngũ kinh doanh & kỹ thuật", department: "HR", kpi: "Tỷ lệ nhân sự hoàn thành đào tạo ROLECO", sourceStrategy: "b4-15" },
   ]);
   const [b5PerspectiveFilter, setB5PerspectiveFilter] = useState<string>("ALL");
+  const [b5SearchKpi, setB5SearchKpi] = useState<string>("");
   const [ipooModalCsf, setIpooModalCsf] = useState<string | null>(null);
   const [mapObjectives, setMapObjectives] = useState<MapObjectiveNode[]>(DEFAULT_B4_OBJECTIVES_2027);
   const [b4Scope, setB4Scope] = useState<"Công ty" | "Thành phần">("Công ty");
@@ -2371,6 +2372,12 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 </CardTitle>
               </div>
               <div className="flex items-center gap-2">
+                <Input
+                  value={b5SearchKpi}
+                  onChange={(e) => setB5SearchKpi(e.target.value)}
+                  placeholder="Tìm KPI / Mục tiêu..."
+                  className="h-7 w-44 text-xs"
+                />
                 {b5PerspectiveFilter !== "ALL" && (
                   <Button
                     size="sm"
@@ -2391,7 +2398,17 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
             </CardHeader>
             <CardContent className="space-y-5">
               {mapObjectives
-                .filter((m) => m.scope === "Công ty" && (b5PerspectiveFilter === "ALL" || m.perspective === b5PerspectiveFilter))
+                .filter((m) => {
+                  if (m.scope !== "Công ty") return false;
+                  if (b5PerspectiveFilter !== "ALL" && m.perspective !== b5PerspectiveFilter) return false;
+                  const q = b5SearchKpi.trim().toLowerCase();
+                  if (!q) return true;
+                  const inTitle = m.title.toLowerCase().includes(q);
+                  const inKpis = fishboneNodes.some(
+                    (f) => f.sourceStrategy === m.id && (f.kpi.toLowerCase().includes(q) || f.csf.toLowerCase().includes(q)),
+                  );
+                  return inTitle || inKpis;
+                })
                 .map((obj, oIdx) => {
                   const objNodes = fishboneNodes.filter(
                     (f) => f.sourceStrategy === obj.id || (f.sourceStrategy === obj.perspective && oIdx === 0),
@@ -2792,6 +2809,19 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                         </tr>
                       );
                     })}
+                    {(() => {
+                      const totalW = Object.values(deptWeights).reduce((s, v) => s + (Number(v) || 0), 0);
+                      const isOk = Math.abs(totalW - 100) < 0.01;
+                      return (
+                        <tr className={`border-t-2 font-bold ${isOk ? "bg-emerald-50/60 text-emerald-800" : "bg-rose-50 text-rose-700"}`}>
+                          <td className="py-2.5 px-3">Tổng cộng (4 phương diện)</td>
+                          <td className="py-2.5 px-2 text-right tabular-nums">{totalW}%</td>
+                          <td colSpan={20} className="py-2.5 px-3 text-xs font-medium">
+                            {isOk ? "✓ Hợp lệ (Tổng = 100%)" : `✕ Tổng đang là ${totalW}% (yêu cầu = 100%)`}
+                          </td>
+                        </tr>
+                      );
+                    })()}
                   </tbody>
                 </table>
               </div>
@@ -2828,6 +2858,22 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                   }
                 >
                   Thu nhỏ tất cả
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 text-xs"
+                  onClick={() => {
+                    setIsDirty(true);
+                    setDeptWeights({
+                      "Tài chính": 25,
+                      "Khách hàng": 25,
+                      "Quy trình nội bộ": 25,
+                      "Học hỏi & Phát triển": 25,
+                    });
+                  }}
+                >
+                  Chia đều (25%)
                 </Button>
                 <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B7")}>
                   <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Phân tích
@@ -2965,6 +3011,19 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                         </Fragment>
                       );
                     })}
+                    {(() => {
+                      const totalW = Object.values(deptWeights).reduce((s, v) => s + (Number(v) || 0), 0);
+                      const isOk = Math.abs(totalW - 100) < 0.01;
+                      return (
+                        <tr className={`border-t-2 font-bold ${isOk ? "bg-emerald-50/60 text-emerald-800" : "bg-rose-50 text-rose-700"}`}>
+                          <td className="py-2.5 px-3">Tổng cộng (4 phương diện)</td>
+                          <td className="py-2.5 px-2 text-right tabular-nums">{totalW}%</td>
+                          <td colSpan={20} className="py-2.5 px-3 text-xs font-medium">
+                            {isOk ? "✓ Hợp lệ (Tổng = 100%)" : `✕ Tổng đang là ${totalW}% (yêu cầu = 100%)`}
+                          </td>
+                        </tr>
+                      );
+                    })()}
                   </tbody>
                 </table>
               </div>
@@ -3034,31 +3093,41 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 const totalScore = persStats.reduce((s, x) => s + x.score, 0);
                 const maxP = Math.max(...persStats.map((x) => x.avgProg));
                 const minP = Math.min(...persStats.map((x) => x.avgProg));
-                const totalBudget = Object.values(b8Budgets).reduce((s, v) => s + (Number(v) || 0), 0);
+                const totalBudget =
+                  Object.values(b8Budgets).reduce((s, v) => s + (Number(v) || 0), 0) +
+                  Object.values(b8Projects).flat().reduce((s, p) => s + (Number(p.budget) || 0), 0);
+                const doneCount = measures.filter((m) => b8Statuses[m.id] === "Đã hoàn thành").length;
+                const notStartedCount = measures.filter((m) => b8Statuses[m.id] === "Chưa bắt đầu").length;
+                const inProgressCount = measures.filter((m) => (b8Statuses[m.id] ?? "Đang triển khai") === "Đang triển khai").length;
                 const delayedCount = measures.filter((m) => b8Statuses[m.id] === "Trễ tiến độ").length;
+                const totalProjectsCount = Object.values(b8Projects).reduce((s, arr) => s + arr.length, 0);
                 return (
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                    <div className="rounded-xl border border-border bg-muted/30 p-3">
-                      <div className="text-[11px] text-muted-foreground">Tổng điểm BSC (B6 × B7)</div>
-                      <div className="text-xl font-bold text-primary tabular-nums mt-0.5">{totalScore.toFixed(2)} / 100</div>
-                    </div>
-                    <div className="rounded-xl border border-border bg-muted/30 p-3">
-                      <div className="text-[11px] text-muted-foreground">Độ lệch cân bằng (Max − Min)</div>
-                      <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">{(maxP - minP).toFixed(2)}%</div>
-                    </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                     <div className="rounded-xl border border-border bg-muted/30 p-3">
                       <div className="text-[11px] text-muted-foreground">Tổng dự án / KPI</div>
-                      <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">{measures.length}</div>
-                    </div>
-                    <div className="rounded-xl border border-border bg-muted/30 p-3">
-                      <div className="text-[11px] text-muted-foreground">Trễ tiến độ</div>
-                      <div className="text-xl font-bold text-rose-600 tabular-nums mt-0.5">{delayedCount}</div>
+                      <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">{totalProjectsCount} / {measures.length}</div>
                     </div>
                     <div className="rounded-xl border border-border bg-muted/30 p-3">
                       <div className="text-[11px] text-muted-foreground">Tổng ngân sách</div>
-                      <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">
+                      <div className="text-lg font-bold text-foreground tabular-nums mt-0.5">
                         {totalBudget.toLocaleString("vi-VN")} đ
                       </div>
+                    </div>
+                    <div className="rounded-xl border border-border bg-emerald-50/40 p-3">
+                      <div className="text-[11px] text-emerald-700">Hoàn thành</div>
+                      <div className="text-xl font-bold text-emerald-700 tabular-nums mt-0.5">{doneCount}</div>
+                    </div>
+                    <div className="rounded-xl border border-border bg-muted/30 p-3">
+                      <div className="text-[11px] text-muted-foreground">Chưa bắt đầu</div>
+                      <div className="text-xl font-bold text-foreground tabular-nums mt-0.5">{notStartedCount}</div>
+                    </div>
+                    <div className="rounded-xl border border-border bg-sky-50/40 p-3">
+                      <div className="text-[11px] text-sky-700">Đang triển khai</div>
+                      <div className="text-xl font-bold text-sky-700 tabular-nums mt-0.5">{inProgressCount}</div>
+                    </div>
+                    <div className="rounded-xl border border-border bg-rose-50/40 p-3">
+                      <div className="text-[11px] text-rose-700">Trễ tiến độ</div>
+                      <div className="text-xl font-bold text-rose-600 tabular-nums mt-0.5">{delayedCount}</div>
                     </div>
                   </div>
                 );
@@ -3195,6 +3264,46 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       })}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Danh sách dự án đã tạo (theo tab Vai trò) */}
+              <div className="space-y-2 pt-2">
+                <div className="text-xs font-bold text-foreground">
+                  Danh sách dự án đã tạo ({b8RoleTab}) — {Object.values(b8Projects).reduce((s, a) => s + a.length, 0)} dự án
+                </div>
+                {Object.values(b8Projects).every((arr) => arr.length === 0) ? (
+                  <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                    Chưa có dự án nào được tạo. Nhấn <b>+ Tạo dự án</b> ở dòng KPI tương ứng để gắn dự án.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-lg border border-border">
+                    <table className="w-full text-xs">
+                      <thead className="bg-muted/50 border-b border-border">
+                        <tr>
+                          <th className="py-2 px-3 text-left font-semibold">Dự án</th>
+                          <th className="py-2 px-3 text-left font-semibold">Gắn với KPI</th>
+                          <th className="py-2 px-3 text-left font-semibold">Người phụ trách</th>
+                          <th className="py-2 px-3 text-left font-semibold">Hạn</th>
+                          <th className="py-2 px-3 text-right font-semibold">Ngân sách (VNĐ)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {Object.entries(b8Projects).flatMap(([kpiId, list]) => {
+                          const kpiName = measures.find((x) => x.id === kpiId)?.kpi || kpiId;
+                          return list.map((pr) => (
+                            <tr key={pr.id} className="hover:bg-muted/20">
+                              <td className="py-2 px-3 font-medium">{pr.name}</td>
+                              <td className="py-2 px-3 text-muted-foreground">{kpiName}</td>
+                              <td className="py-2 px-3">{pr.owner || "Chưa gán"}</td>
+                              <td className="py-2 px-3 tabular-nums">{pr.deadline}</td>
+                              <td className="py-2 px-3 text-right tabular-nums">{(pr.budget || 0).toLocaleString("vi-VN")} đ</td>
+                            </tr>
+                          ));
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
