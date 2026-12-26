@@ -1994,6 +1994,9 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
               value="formulas"
               className="mt-0 animate-in fade-in duration-300 space-y-6"
             >
+              <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-900">
+                <b>Lưu ý (Ví dụ minh họa):</b> Các con số dưới đây là ví dụ cố định để giải thích công thức tính điểm BSC &amp; KPI, không phải số liệu thực tế của kỳ đang chọn. Ngưỡng kiểm tra tỷ trọng B7 (mặc định 50% / 70% / ±5%) được cấu hình động theo từng công ty &amp; năm trong tab <b>Thiết lập BSC (B1–B8)</b>.
+              </div>
               {/* Ví dụ xuyên suốt section */}
               <Card className="border border-border bg-slate-50/50 dark:bg-slate-900/50 shadow-sm rounded-xl p-5 font-sans">
                 <h3 className="text-md font-bold text-accent font-heading flex items-center gap-1.5 mb-1.5">
@@ -2343,7 +2346,16 @@ Dựa trên tài liệu báo cáo toàn diện của Phòng IT được cung c�
               value="theme"
               className="mt-0 animate-in fade-in duration-300"
             >
-              <ThemeSettings onThemeChange={setThemeConfig} />
+              {isAdmin ? (
+                <ThemeSettings onThemeChange={setThemeConfig} />
+              ) : (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-6 text-center space-y-2">
+                  <div className="text-sm font-bold text-amber-900">Chỉ Quản trị viên (Admin) được thay đổi Thiết kế toàn hệ thống</div>
+                  <p className="text-xs text-amber-800">
+                    Cấu hình giao diện ở tab này áp dụng cho toàn bộ người dùng trên hệ thống. Vui lòng liên hệ IT/Admin nếu cần điều chỉnh.
+                  </p>
+                </div>
+              )}
             </TabsContent>
           </div>
         </div>

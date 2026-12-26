@@ -1046,8 +1046,40 @@ export const ActionPlanDashboard = ({
 
   const groupedTasks = groupTasksByKpi(filteredFutureTasks);
 
+  const { data: b8ActionProjects = [] } = useQuery({
+    queryKey: ["action-plan-b8-projects"],
+    queryFn: async () => {
+      const sb = supabase as any;
+      const { data } = await sb
+        .from("bsc_action_projects")
+        .select("*")
+        .order("updated_at", { ascending: false });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+
   return (
     <div ref={dashboardRef} className="space-y-6 text-left">
+      {b8ActionProjects.length > 0 && (
+        <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-primary uppercase">
+              Dự án đồng bộ từ Thiết lập BSC (B8) — {b8ActionProjects.length} dự án
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+            {b8ActionProjects.slice(0, 6).map((p: any) => (
+              <div key={p.id} className="rounded-lg border border-border bg-background p-2.5 text-xs space-y-1">
+                <div className="font-semibold text-foreground">{p.name}</div>
+                <div className="text-[11px] text-muted-foreground flex justify-between">
+                  <span>{p.company_code} · {p.year} · {p.owner_name || "Chưa gán"}</span>
+                  <span className="tabular-nums font-medium">{p.deadline}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {/* Sub tabs switcher - Hidden during PDF export */}
       {!showAllSectionsForPrint && (
         <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3 print-hidden">
