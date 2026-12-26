@@ -203,14 +203,14 @@ const DEFAULT_B4_OBJECTIVES_2027: MapObjectiveNode[] = [
   { id: "b4-14", perspective: "Học hỏi & Phát triển", scope: "Công ty", title: "14. Nâng cao năng lực đội ngũ", sourceOutcome: "Chiến lược 1" },
   { id: "b4-15", perspective: "Học hỏi & Phát triển", scope: "Công ty", title: "15. Đào tạo kiến thức danh mục sản phẩm, ứng dụng, lợi thế sản phẩm ROLECO", sourceOutcome: "Chiến lược 1" },
   // Bản đồ Chiến lược Thành phần (phân rã từ từng chiến lược B3)
-  { id: "b4-tp-1", perspective: "Tài chính", scope: "Thành phần", title: "Tăng tổng doanh thu 2027 đạt 135 tỷ (Đại lý 108,4 tỷ · Nhà máy 18 tỷ · OEM 3 tỷ · Online 5,6 tỷ)", sourceOutcome: "Chiến lược 1 (SO)" },
-  { id: "b4-tp-2", perspective: "Tài chính", scope: "Thành phần", title: "Tăng doanh thu Nhà máy & OEM đạt 21 tỷ (15,6% tổng doanh thu)", sourceOutcome: "Chiến lược 2 (WO)" },
-  { id: "b4-tp-3", perspective: "Khách hàng", scope: "Thành phần", title: "Phát triển 1.967 KH mới phát sinh giao dịch (tăng trưởng 20%)", sourceOutcome: "Chiến lược 1 (SO)" },
-  { id: "b4-tp-4", perspective: "Khách hàng", scope: "Thành phần", title: "Mở rộng 40 nhà máy ký thỏa thuận cung ứng thường xuyên", sourceOutcome: "Chiến lược 2 (WO)" },
-  { id: "b4-tp-5", perspective: "Quy trình nội bộ", scope: "Thành phần", title: "Cải tiến mô hình kinh doanh đa kênh (Đại lý, Nhà máy, OEM, Online)", sourceOutcome: "Chiến lược 1 (SO)" },
-  { id: "b4-tp-6", perspective: "Quy trình nội bộ", scope: "Thành phần", title: "Chuẩn hóa quy trình đánh giá & giải pháp kỹ thuật cho nhà máy", sourceOutcome: "Chiến lược 2 (WO)" },
-  { id: "b4-tp-7", perspective: "Học hỏi & Phát triển", scope: "Thành phần", title: "Nâng cao năng lực tư vấn kỹ thuật & chuyển đổi khách hàng", sourceOutcome: "Chiến lược 1 (SO)" },
-  { id: "b4-tp-8", perspective: "Học hỏi & Phát triển", scope: "Thành phần", title: "Phát triển năng lực cung ứng & xây dựng văn hóa giá trị cốt lõi", sourceOutcome: "Chiến lược 2 (WO)" },
+  { id: "b4-tp-1", perspective: "Tài chính", scope: "Thành phần", strategyId: "st-so-1", title: "Tăng tổng doanh thu 2027 đạt 135 tỷ (Đại lý 108,4 tỷ · Nhà máy 18 tỷ · OEM 3 tỷ · Online 5,6 tỷ)", sourceOutcome: "Chiến lược 1 (SO)" },
+  { id: "b4-tp-2", perspective: "Tài chính", scope: "Thành phần", strategyId: "st-wo-1", title: "Tăng doanh thu Nhà máy & OEM đạt 21 tỷ (15,6% tổng doanh thu)", sourceOutcome: "Chiến lược 2 (WO)" },
+  { id: "b4-tp-3", perspective: "Khách hàng", scope: "Thành phần", strategyId: "st-so-1", title: "Phát triển 1.967 KH mới phát sinh giao dịch (tăng trưởng 20%)", sourceOutcome: "Chiến lược 1 (SO)" },
+  { id: "b4-tp-4", perspective: "Khách hàng", scope: "Thành phần", strategyId: "st-wo-1", title: "Mở rộng 40 nhà máy ký thỏa thuận cung ứng thường xuyên", sourceOutcome: "Chiến lược 2 (WO)" },
+  { id: "b4-tp-5", perspective: "Quy trình nội bộ", scope: "Thành phần", strategyId: "st-so-1", title: "Cải tiến mô hình kinh doanh đa kênh (Đại lý, Nhà máy, OEM, Online)", sourceOutcome: "Chiến lược 1 (SO)" },
+  { id: "b4-tp-6", perspective: "Quy trình nội bộ", scope: "Thành phần", strategyId: "st-wo-1", title: "Chuẩn hóa quy trình đánh giá & giải pháp kỹ thuật cho nhà máy", sourceOutcome: "Chiến lược 2 (WO)" },
+  { id: "b4-tp-7", perspective: "Học hỏi & Phát triển", scope: "Thành phần", strategyId: "st-so-1", title: "Nâng cao năng lực tư vấn kỹ thuật & chuyển đổi khách hàng", sourceOutcome: "Chiến lược 1 (SO)" },
+  { id: "b4-tp-8", perspective: "Học hỏi & Phát triển", scope: "Thành phần", strategyId: "st-wo-1", title: "Phát triển năng lực cung ứng & xây dựng văn hóa giá trị cốt lõi", sourceOutcome: "Chiến lược 2 (WO)" },
 ];
 
 export interface FishboneNode {
@@ -265,6 +265,7 @@ export interface MapObjectiveNode {
   id: string;
   perspective: "Tài chính" | "Khách hàng" | "Quy trình nội bộ" | "Học hỏi & Phát triển";
   scope: "Công ty" | "Thành phần";
+  strategyId?: string;
   title: string;
   sourceOutcome: string;
 }
@@ -505,6 +506,7 @@ export function BscStrategyModule() {
   const [ipooModalCsf, setIpooModalCsf] = useState<string | null>(null);
   const [mapObjectives, setMapObjectives] = useState<MapObjectiveNode[]>(DEFAULT_B4_OBJECTIVES_2027);
   const [b4Scope, setB4Scope] = useState<"Công ty" | "Thành phần">("Công ty");
+  const [b4ActiveStrategyId, setB4ActiveStrategyId] = useState<string>("st-so-1");
   const [b4ViewMode, setB4ViewMode] = useState<"Strategy" | "Diagram">("Strategy");
   const [selectedDiagramNode, setSelectedDiagramNode] = useState<MapObjectiveNode | null>(null);
   const [b4Links, setB4Links] = useState<{ id: string; fromId: string; toId: string }[]>([]);
@@ -564,6 +566,7 @@ export function BscStrategyModule() {
         id: `b4-tp-${idx}-${oIdx}`,
         perspective,
         scope: "Thành phần" as const,
+        strategyId: st.id,
         title: `${verb} ${out}`,
         sourceOutcome: st.title,
       }));
@@ -572,8 +575,16 @@ export function BscStrategyModule() {
       ...prev.filter((m) => m.scope !== "Thành phần"),
       ...generated,
     ]);
+    if (activeStrategies[0]) setB4ActiveStrategyId(activeStrategies[0].id);
     setB4Scope("Thành phần");
     setSubStep("b4");
+  };
+
+  const activeB3Strategies = strategies.filter((s) => s.selected !== false);
+  const matchesB4Node = (m: MapObjectiveNode) => {
+    if (m.scope !== b4Scope) return false;
+    if (b4Scope === "Công ty" || b4ActiveStrategyId === "ALL") return true;
+    return m.strategyId === b4ActiveStrategyId;
   };
 
   const handleCombineComponentToCompany = () => {
@@ -1833,7 +1844,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     Chuỗi Nhân – Quả BSC ({b4Scope})
                   </span>
                   <span className="text-[11px] text-muted-foreground tabular-nums">
-                    Tổng: {mapObjectives.filter((m) => m.scope === b4Scope).length} mục tiêu
+                    Tổng: {mapObjectives.filter(matchesB4Node).length} mục tiêu
                   </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1846,7 +1857,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     ] as const
                   ).map((p, idx) => {
                     const count = mapObjectives.filter(
-                      (m) => m.perspective === p.name && m.scope === b4Scope,
+                      (m) => m.perspective === p.name && matchesB4Node(m),
                     ).length;
                     return (
                       <div
@@ -1915,9 +1926,9 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 </div>
                 <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                    Chiến lược &amp; Kết quả kế thừa từ B3 ({strategies.length})
+                    Chiến lược &amp; Kết quả kế thừa từ B3 ({activeB3Strategies.length})
                   </div>
-                  {strategies.map((st) => (
+                  {activeB3Strategies.map((st) => (
                     <div key={st.id} className="text-xs flex items-center gap-1.5">
                       <Badge variant="secondary" className="text-[10px] shrink-0">
                         {st.type}
@@ -1927,6 +1938,74 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                   ))}
                 </div>
               </div>
+
+              {/* Sub-tabs theo từng Chiến lược từ B3 khi ở chế độ Thành phần (chuẩn Toppion SCR-009) */}
+              {b4Scope === "Thành phần" && (
+                <div className="rounded-xl border border-border bg-muted/20 p-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {activeB3Strategies.map((st, idx) => {
+                      const isActive = b4ActiveStrategyId === st.id;
+                      const stCount = mapObjectives.filter(
+                        (m) => m.scope === "Thành phần" && m.strategyId === st.id,
+                      ).length;
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => setB4ActiveStrategyId(st.id)}
+                          className={`h-8 px-3 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1.5 ${
+                            isActive
+                              ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                              : "bg-background border-border text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          <span>Chiến lược {idx + 1} ({st.type})</span>
+                          <span
+                            className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
+                              isActive ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-foreground"
+                            }`}
+                          >
+                            {stCount}
+                          </span>
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => setB4ActiveStrategyId("ALL")}
+                      className={`h-8 px-3 rounded-lg text-xs font-medium border transition-colors ${
+                        b4ActiveStrategyId === "ALL"
+                          ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                          : "bg-background border-border text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      Tất cả ({mapObjectives.filter((m) => m.scope === "Thành phần").length})
+                    </button>
+                  </div>
+                  {b4ActiveStrategyId !== "ALL" &&
+                    (() => {
+                      const activeSt = activeB3Strategies.find((s) => s.id === b4ActiveStrategyId);
+                      if (!activeSt) return null;
+                      return (
+                        <div className="rounded-lg border border-border bg-background p-2.5 space-y-1">
+                          <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                            <Badge variant="outline" className="text-[10px]">
+                              {activeSt.type}
+                            </Badge>
+                            <span>{activeSt.title}</span>
+                          </div>
+                          {activeSt.expectedOutcomes.length > 0 && (
+                            <div className="text-[11px] text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5">
+                              {activeSt.expectedOutcomes.map((out, i) => (
+                                <span key={i}>• {out}</span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                </div>
+              )}
 
               {b4ViewMode === "Diagram" ? (
                 <div ref={diagramContainerRef} className="relative space-y-2 py-2">
@@ -1987,7 +2066,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     ] as const
                   ).map((pers, pIdx) => {
                     const items = mapObjectives.filter(
-                      (m) => m.perspective === pers.name && m.scope === b4Scope,
+                      (m) => m.perspective === pers.name && matchesB4Node(m),
                     );
                     return (
                       <div key={pers.name} className="space-y-1.5">
@@ -2141,7 +2220,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 ] as const
               ).map((pers) => {
                 const items = mapObjectives.filter(
-                  (m) => m.perspective === pers.name && m.scope === b4Scope,
+                  (m) => m.perspective === pers.name && matchesB4Node(m),
                 );
                 return (
                   <div key={pers.name} className={`p-3 rounded-xl border ${pers.cls} space-y-2`}>
@@ -2162,14 +2241,20 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                               `Thêm mục tiêu mới cho trụ cột ${pers.name}:`,
                             );
                             if (!title?.trim()) return;
+                            const activeSt = activeB3Strategies.find((s) => s.id === b4ActiveStrategyId);
                             setMapObjectives((prev) => [
                               ...prev,
                               {
                                 id: `b4-manual-${Date.now()}`,
                                 perspective: pers.name,
                                 scope: b4Scope,
+                                ...(b4Scope === "Thành phần" && b4ActiveStrategyId !== "ALL"
+                                  ? {
+                                      strategyId: b4ActiveStrategyId,
+                                      sourceOutcome: activeSt?.title || "Nhập thủ công",
+                                    }
+                                  : { sourceOutcome: "Nhập thủ công" }),
                                 title: title.trim(),
-                                sourceOutcome: "Nhập thủ công",
                               },
                             ]);
                           }}
@@ -2189,7 +2274,14 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                             key={obj.id}
                             className="p-2.5 rounded-lg bg-background border border-border flex items-center justify-between gap-2 text-xs"
                           >
-                            <span className="font-medium">{obj.title}</span>
+                            <div className="min-w-0 flex-1">
+                              <span className="font-medium">{obj.title}</span>
+                              {b4Scope === "Thành phần" && b4ActiveStrategyId === "ALL" && obj.sourceOutcome && (
+                                <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-muted text-[10px] text-muted-foreground">
+                                  {obj.sourceOutcome}
+                                </span>
+                              )}
+                            </div>
                             <button
                               type="button"
                               onClick={() =>
