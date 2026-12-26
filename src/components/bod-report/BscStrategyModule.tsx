@@ -788,7 +788,21 @@ export function BscStrategyModule() {
   const [b8Deadlines, setB8Deadlines] = useState<Record<string, string>>({});
   const [b8Statuses, setB8Statuses] = useState<Record<string, "Chưa bắt đầu" | "Đang triển khai" | "Đã hoàn thành" | "Trễ tiến độ">>({});
   const [b8RoleTab, setB8RoleTab] = useState<"Tất cả" | "Việc phụ trách" | "Việc đã giao" | "Việc hỗ trợ">("Tất cả");
-  const [selectedCompany, setSelectedCompany] = useState<"KTT" | "TFLEX">("KTT");
+  const [selectedCompany, setSelectedCompany] = useState<"KTT" | "TFLEX">(() => {
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search).get("company");
+      if (p === "TFLEX") return "TFLEX";
+    }
+    return "KTT";
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("company", selectedCompany);
+    url.searchParams.set("year", strategyYear);
+    window.history.replaceState({}, "", url.toString());
+  }, [selectedCompany, strategyYear]);
   const [isDirty, setIsDirty] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [saveHistory, setSaveHistory] = useState<{ time: string; step: string; note: string }[]>([
@@ -1121,7 +1135,7 @@ export function BscStrategyModule() {
       })),
     );
     XLSX.utils.book_append_sheet(wb, wsMeasures, `BSC_${strategyYear}`);
-    XLSX.writeFile(wb, `BSC_KeHoach_${strategyYear}.xlsx`);
+    XLSX.writeFile(wb, `BSC_${selectedCompany}_${strategyYear}.xlsx`);
   };
 
   const handleCopyAiPrompt = (st: StrategyCombo) => {
@@ -1192,7 +1206,19 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={selectedCompany}
-            onChange={(e) => setSelectedCompany(e.target.value as "KTT" | "TFLEX")}
+            onChange={(e) => {
+              const next = e.target.value as "KTT" | "TFLEX";
+              if (
+                isDirty &&
+                !window.confirm(
+                  "Bạn có thay đổi chưa lưu. Đổi công ty sẽ hủy thay đổi chưa lưu. Bạn có chắc muốn tiếp tục?",
+                )
+              ) {
+                return;
+              }
+              setIsDirty(false);
+              setSelectedCompany(next);
+            }}
             className="h-8 rounded-lg border border-border bg-background px-2 text-xs font-semibold"
             title="Chọn đơn vị / công ty"
           >
