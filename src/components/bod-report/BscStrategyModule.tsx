@@ -82,6 +82,8 @@ export interface StrategyCombo {
   description: string;
   expectedOutcomes: string[];
   selected?: boolean;
+  sourceChips?: string[];
+  outcomeTargets?: Record<number, { y2027: string; y2028: string; y2029: string }>;
 }
 
 const DEFAULT_STRENGTHS = [
@@ -166,25 +168,39 @@ const DEFAULT_STRATEGIES: StrategyCombo[] = [
     title: "Chiến lược 1: Phát triển thị trường mở rộng độ phủ mỗi kênh bán (S1, S2 × O1)",
     description:
       "Đẩy mạnh tìm kiếm KH mới trên kênh số & xây dựng quy trình bán hàng mỗi kênh hiệu quả.",
+    sourceChips: ["S1", "S2", "O1"],
     expectedOutcomes: [
       "Tổng doanh thu 2027: 135 tỷ (Đại lý 108,4 tỷ · Nhà máy 18 tỷ · OEM 3 tỷ · Online 5,6 tỷ)",
       "Doanh thu từ KH mới: 16,2 tỷ (12%)",
       "1.967 KH mới phát sinh giao dịch (Tăng trưởng KH 20%)",
       "Chỉ số độ phủ thị trường: 125 (2026 = 100)",
     ],
+    outcomeTargets: {
+      0: { y2027: "135 tỷ", y2028: "160 tỷ", y2029: "190 tỷ" },
+      1: { y2027: "16,2 tỷ", y2028: "20 tỷ", y2029: "25 tỷ" },
+      2: { y2027: "1.967 KH", y2028: "2.350 KH", y2029: "2.800 KH" },
+      3: { y2027: "125", y2028: "145", y2029: "170" },
+    },
   },
   {
     id: "st-wo-1",
     type: "WO",
-    title: "Chiến lược 2: Cung ứng cho 2 nhóm Nhà máy sản xuất & OEM (W6, W8 × O6)",
+    title: "Chiến lược 2: Cung ứng cho 2 nhóm Nhà máy sản xuất & OEM (W1, W2 × O1)",
     description:
       "Nâng cấp năng lực kỹ thuật, cải thiện tốc độ cung ứng và phát triển hệ thống bán hàng B2B.",
+    sourceChips: ["W1", "W2", "O1"],
     expectedOutcomes: [
       "Doanh thu Nhà máy & OEM: 21 tỷ (15,6% tổng doanh thu)",
       "40 nhà máy ký thỏa thuận cung ứng thường xuyên",
       "Tỷ trọng doanh thu nhà máy có đóng góp kỹ thuật: 20%",
       "Share of Wallet tại nhóm nhà máy trọng điểm: 15%",
     ],
+    outcomeTargets: {
+      0: { y2027: "21 tỷ", y2028: "28 tỷ", y2029: "36 tỷ" },
+      1: { y2027: "40 nhà máy", y2028: "55 nhà máy", y2029: "75 nhà máy" },
+      2: { y2027: "20%", y2028: "28%", y2029: "35%" },
+      3: { y2027: "15%", y2028: "22%", y2029: "30%" },
+    },
   },
 ];
 
@@ -242,6 +258,7 @@ export interface KpiMeasureRow {
   calcMethod: string;
   notes: string;
   definition?: string;
+  owner?: string;
   reportType?: "Báo cáo nhập tay" | "Báo cáo tự động";
 }
 
@@ -676,6 +693,39 @@ export function BscStrategyModule() {
   const [b8Deadlines, setB8Deadlines] = useState<Record<string, string>>({});
   const [b8Statuses, setB8Statuses] = useState<Record<string, "Chưa bắt đầu" | "Đang triển khai" | "Đã hoàn thành" | "Trễ tiến độ">>({});
   const [b8RoleTab, setB8RoleTab] = useState<"Tất cả" | "Việc phụ trách" | "Việc đã giao" | "Việc hỗ trợ">("Tất cả");
+  const [selectedCompany, setSelectedCompany] = useState<"KTT" | "TFLEX">("KTT");
+  const [isDirty, setIsDirty] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [saveHistory, setSaveHistory] = useState<{ time: string; step: string; note: string }[]>([
+    { time: "Hôm nay · 09:30", step: "B4–B7", note: "Đồng bộ 15 mục tiêu & 15 con cá chuẩn Toppion" },
+  ]);
+  const [b6OnlyExceptions, setB6OnlyExceptions] = useState(false);
+  const [b8ProjectModalKpi, setB8ProjectModalKpi] = useState<KpiMeasureRow | null>(null);
+  const [b8Projects, setB8Projects] = useState<
+    Record<string, { id: string; name: string; owner: string; deadline: string; budget: number }[]>
+  >({});
+  const [newProjectForm, setNewProjectForm] = useState({ name: "", owner: "", deadline: "2027-12-31", budget: 0 });
+  const [b8QuickReportOpen, setB8QuickReportOpen] = useState(false);
+
+  const stepStatus: Record<"b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7" | "b8", "valid" | "warn" | "empty"> = {
+    b1: strengths.length > 0 && advantages.length > 0 ? "valid" : "empty",
+    b2: strategies.length > 0 ? "valid" : "empty",
+    b3: strategies.some((s) => s.expectedOutcomes.length > 0) ? "valid" : "empty",
+    b4: mapObjectives.filter((m) => m.scope === "Công ty").length >= 12 ? "valid" : "warn",
+    b5: fishboneNodes.length >= 12 ? "valid" : "warn",
+    b6: measures.some((m) => m.direction === "positive" && (m.min > m.acceptable || m.acceptable > m.target || m.target > m.max))
+      ? "warn"
+      : measures.length > 0
+        ? "valid"
+        : "empty",
+    b7: Object.values(deptWeights).reduce((s, v) => s + (Number(v) || 0), 0) === 100 ? "valid" : "warn",
+    b8: measures.some((m) => b8Statuses[m.id] === "Trễ tiến độ") ? "warn" : "valid",
+  };
+  const renderStatusDot = (step: keyof typeof stepStatus) => {
+    const st = stepStatus[step];
+    const cls = st === "valid" ? "bg-emerald-500" : st === "warn" ? "bg-amber-500" : "bg-slate-300";
+    return <span className={`inline-block w-2 h-2 rounded-full mr-1.5 shrink-0 ${cls}`} />;
+  };
 
   const { data: employeeCatalog } = useQuery({
     queryKey: ["bsc-employees-catalog"],
@@ -936,7 +986,16 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
             BA_Dev_Spec §9 &amp; §11).
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedCompany}
+            onChange={(e) => setSelectedCompany(e.target.value as "KTT" | "TFLEX")}
+            className="h-8 rounded-lg border border-border bg-background px-2 text-xs font-semibold"
+            title="Chọn đơn vị / công ty"
+          >
+            <option value="KTT">KTT (Kiên Thành Tín)</option>
+            <option value="TFLEX">Tflex</option>
+          </select>
           <span className="text-xs font-semibold text-muted-foreground">
             Năm thiết kế:
           </span>
@@ -953,8 +1012,23 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
           <Badge variant="outline" className="w-fit text-xs">
             Giai đoạn 1 · {strategyYear}
           </Badge>
-          <Button size="sm" className="h-8 text-xs" disabled={savingB5ToB7} onClick={handleSaveB5ToB7ToDb}>
-            {savingB5ToB7 ? "Đang lưu..." : "Lưu B5–B7 (DB)"}
+          <Button
+            size="sm"
+            className="h-8 text-xs"
+            disabled={savingB5ToB7}
+            onClick={async () => {
+              await handleSaveB5ToB7ToDb();
+              setIsDirty(false);
+              setSaveHistory((prev) => [
+                { time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }), step: subStep.toUpperCase(), note: `Đã lưu cấu hình ${selectedCompany} năm ${strategyYear}` },
+                ...prev,
+              ]);
+            }}
+          >
+            {savingB5ToB7 ? "Đang lưu..." : isDirty ? "Lưu B5–B7 (DB) *" : "Lưu B5–B7 (DB)"}
+          </Button>
+          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setIsHistoryOpen(true)}>
+            Lịch sử ({saveHistory.length})
           </Button>
           <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleExportExcel}>
             Xuất Excel
@@ -970,14 +1044,14 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
         onValueChange={(v) => setSubStep(v as "b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7" | "b8")}
       >
         <TabsList className="flex w-full overflow-x-auto gap-1 justify-start">
-          <TabsTrigger value="b1" className="whitespace-nowrap shrink-0">B1: Đánh giá</TabsTrigger>
-          <TabsTrigger value="b2" className="whitespace-nowrap shrink-0">B2: SWOT &amp; TOWS</TabsTrigger>
-          <TabsTrigger value="b3" className="whitespace-nowrap shrink-0">B3: Kết quả</TabsTrigger>
-          <TabsTrigger value="b4" className="whitespace-nowrap shrink-0">B4: Bản đồ</TabsTrigger>
-          <TabsTrigger value="b5" className="whitespace-nowrap shrink-0">B5: Xương cá</TabsTrigger>
-          <TabsTrigger value="b6" className="whitespace-nowrap shrink-0">B6: Đo lường</TabsTrigger>
-          <TabsTrigger value="b7" className="whitespace-nowrap shrink-0">B7: Tỷ trọng</TabsTrigger>
-          <TabsTrigger value="b8" className="whitespace-nowrap shrink-0">B8: Action Plan</TabsTrigger>
+          <TabsTrigger value="b1" className="whitespace-nowrap shrink-0">{renderStatusDot("b1")}B1: Đánh giá</TabsTrigger>
+          <TabsTrigger value="b2" className="whitespace-nowrap shrink-0">{renderStatusDot("b2")}B2: SWOT &amp; TOWS</TabsTrigger>
+          <TabsTrigger value="b3" className="whitespace-nowrap shrink-0">{renderStatusDot("b3")}B3: Kết quả</TabsTrigger>
+          <TabsTrigger value="b4" className="whitespace-nowrap shrink-0">{renderStatusDot("b4")}B4: Bản đồ</TabsTrigger>
+          <TabsTrigger value="b5" className="whitespace-nowrap shrink-0">{renderStatusDot("b5")}B5: Xương cá</TabsTrigger>
+          <TabsTrigger value="b6" className="whitespace-nowrap shrink-0">{renderStatusDot("b6")}B6: Đo lường</TabsTrigger>
+          <TabsTrigger value="b7" className="whitespace-nowrap shrink-0">{renderStatusDot("b7")}B7: Tỷ trọng</TabsTrigger>
+          <TabsTrigger value="b8" className="whitespace-nowrap shrink-0">{renderStatusDot("b8")}B8: Action Plan</TabsTrigger>
         </TabsList>
 
         <TabsContent value="b1" className="space-y-4 mt-4">
@@ -1524,27 +1598,45 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       <Plus className="h-3 w-3 mr-1" /> Thêm
                     </Button>
                   </div>
-                  {swot[quad.key].map((line, i) => (
-                    <div
-                      key={i}
-                      className="flex items-start justify-between gap-2 p-1.5 rounded bg-background/60 border border-border/50"
-                    >
-                      <span>• {line}</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSwot((prev) => ({
-                            ...prev,
-                            [quad.key]: prev[quad.key].filter((_, idx) => idx !== i),
-                          }))
-                        }
-                        className="text-muted-foreground hover:text-destructive shrink-0"
-                        title="Xóa"
+                  {swot[quad.key].map((line, i) => {
+                    const swotCode = `${quad.key}${i + 1}`;
+                    const usedBy = strategies.filter((st) => (st.sourceChips || []).includes(swotCode));
+                    return (
+                      <div
+                        key={i}
+                        className="flex items-start justify-between gap-2 p-1.5 rounded bg-background/60 border border-border/50"
                       >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
+                        <span>
+                          <span className="inline-block font-mono font-bold text-[10px] px-1 py-0.5 mr-1.5 rounded bg-muted text-foreground">
+                            {swotCode}
+                          </span>
+                          {line}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (
+                              usedBy.length > 0 &&
+                              !window.confirm(
+                                `${swotCode} đang được gắn trong ${usedBy.length} chiến lược TOWS. Bạn có chắc muốn xóa?`,
+                              )
+                            ) {
+                              return;
+                            }
+                            setIsDirty(true);
+                            setSwot((prev) => ({
+                              ...prev,
+                              [quad.key]: prev[quad.key].filter((_, idx) => idx !== i),
+                            }));
+                          }}
+                          className="text-muted-foreground hover:text-destructive shrink-0"
+                          title={usedBy.length > 0 ? `Đang dùng trong ${usedBy.length} chiến lược` : "Xóa"}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </CardContent>
               </Card>
             ))}
@@ -1616,6 +1708,42 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       <p className="text-[11px] text-muted-foreground">
                         {st.description}
                       </p>
+                      <div className="flex flex-wrap items-center gap-1 pt-1">
+                        <span className="text-[10px] text-muted-foreground mr-0.5">Nguồn SWOT:</span>
+                        {(["S", "W", "O", "T"] as const).flatMap((q) =>
+                          swot[q].map((_, idx) => `${q}${idx + 1}`),
+                        ).map((code) => {
+                          const active = (st.sourceChips || []).includes(code);
+                          return (
+                            <button
+                              key={code}
+                              type="button"
+                              onClick={() => {
+                                setIsDirty(true);
+                                setStrategies((prev) =>
+                                  prev.map((item) => {
+                                    if (item.id !== st.id) return item;
+                                    const curr = item.sourceChips || [];
+                                    return {
+                                      ...item,
+                                      sourceChips: curr.includes(code)
+                                        ? curr.filter((c) => c !== code)
+                                        : [...curr, code],
+                                    };
+                                  }),
+                                );
+                              }}
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition-colors ${
+                                active
+                                  ? "bg-primary text-primary-foreground border-primary font-bold"
+                                  : "bg-background text-muted-foreground border-border hover:bg-muted"
+                              }`}
+                            >
+                              {code}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                     <Button
                       variant="ghost"
@@ -1687,32 +1815,66 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
 
                   <div className="lg:col-span-5 flex flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {st.expectedOutcomes.map((out, i) => (
-                        <Badge key={i} variant="outline" className="text-[11px] flex items-center gap-1">
-                          <span>{out}</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setStrategies((prev) =>
-                                prev.map((x) =>
-                                  x.id === st.id
-                                    ? {
-                                        ...x,
-                                        expectedOutcomes: x.expectedOutcomes.filter(
-                                          (_, idx) => idx !== i,
+                      {st.expectedOutcomes.map((out, i) => {
+                        const tgt = st.outcomeTargets?.[i] || { y2027: "", y2028: "", y2029: "" };
+                        return (
+                          <div key={i} className="w-full rounded-lg border border-border/70 bg-background p-2 space-y-1.5">
+                            <div className="flex items-start justify-between gap-2 text-[11px] font-medium">
+                              <span>{out}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsDirty(true);
+                                  setStrategies((prev) =>
+                                    prev.map((x) =>
+                                      x.id === st.id
+                                        ? {
+                                            ...x,
+                                            expectedOutcomes: x.expectedOutcomes.filter((_, idx) => idx !== i),
+                                          }
+                                        : x,
+                                    ),
+                                  );
+                                }}
+                                className="text-muted-foreground hover:text-destructive shrink-0"
+                                title="Xóa kết quả"
+                              >
+                                ×
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-3 gap-1.5">
+                              {(["y2027", "y2028", "y2029"] as const).map((yk) => (
+                                <div key={yk} className="flex items-center gap-1">
+                                  <span className="text-[10px] font-semibold text-muted-foreground">{yk.slice(1)}:</span>
+                                  <input
+                                    type="text"
+                                    value={tgt[yk]}
+                                    placeholder="..."
+                                    onChange={(e) => {
+                                      setIsDirty(true);
+                                      const val = e.target.value;
+                                      setStrategies((prev) =>
+                                        prev.map((x) =>
+                                          x.id === st.id
+                                            ? {
+                                                ...x,
+                                                outcomeTargets: {
+                                                  ...(x.outcomeTargets || {}),
+                                                  [i]: { ...tgt, [yk]: val },
+                                                },
+                                              }
+                                            : x,
                                         ),
-                                      }
-                                    : x,
-                                ),
-                              )
-                            }
-                            className="text-muted-foreground hover:text-destructive ml-0.5"
-                            title="Xóa kết quả"
-                          >
-                            ×
-                          </button>
-                        </Badge>
-                      ))}
+                                      );
+                                    }}
+                                    className="h-6 w-full rounded border border-border bg-muted/20 px-1.5 text-[10px] tabular-nums"
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Input
@@ -2447,19 +2609,28 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
 
         <TabsContent value="b6" className="space-y-4 mt-4">
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2">
               <CardTitle className="text-sm">
-                B6: Đo lường &amp; Chỉ tiêu 2027 (4 ngưỡng Min / Ngưỡng / Target / Max)
+                B6: Đo lường &amp; Chỉ tiêu {strategyYear} (4 ngưỡng Min / Ngưỡng / Target / Max)
               </CardTitle>
+              <Button
+                size="sm"
+                variant={b6OnlyExceptions ? "default" : "outline"}
+                className="h-7 text-xs"
+                onClick={() => setB6OnlyExceptions((v) => !v)}
+              >
+                {b6OnlyExceptions ? "✓ Đang lọc KPI ngoại lệ" : "KPI ngoại lệ"}
+              </Button>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
                 <table className="w-full text-[11px] whitespace-nowrap">
                   <thead>
                     <tr className="border-b text-muted-foreground">
-                      <th className="text-left py-2 pr-2">Phương diện</th>
-                      <th className="text-left py-2 pr-2">Mục tiêu</th>
-                      <th className="text-left py-2 pr-2">KPI</th>
+                      <th className="sticky left-0 z-10 bg-background text-left py-2 pr-2 min-w-[110px]">Phương diện</th>
+                      <th className="sticky left-[110px] z-10 bg-background text-left py-2 pr-2 min-w-[180px]">Mục tiêu</th>
+                      <th className="sticky left-[290px] z-10 bg-background text-left py-2 pr-2 min-w-[185px] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">KPI</th>
+                      <th className="text-left py-2 px-1.5 min-w-[170px]">Định nghĩa</th>
                       <th className="text-center py-2 px-1.5">Đơn vị</th>
                       <th className="text-center py-2 px-1.5">Loại</th>
                       <th className="text-right py-2 px-1.5">Min</th>
@@ -2469,13 +2640,22 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       <th className="text-right py-2 px-1.5">Thực tế</th>
                       <th className="text-right py-2 px-1.5">% Đạt</th>
                       <th className="text-left py-2 px-1.5">CC dữ liệu</th>
+                      <th className="text-left py-2 px-1.5 min-w-[150px]">Người phụ trách</th>
+                      <th className="text-center py-2 px-1.5">Loại báo cáo</th>
                       <th className="text-center py-2 px-1.5">Tần suất</th>
                       <th className="text-center py-2 px-1.5">Hình thức</th>
                       <th className="text-left py-2 pl-1.5">Ghi chú</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {measures.map((m) => {
+                    {measures
+                      .filter((m) =>
+                        !b6OnlyExceptions
+                          ? true
+                          : m.actual < m.acceptable ||
+                            (m.direction === "positive" && (m.min > m.acceptable || m.acceptable > m.target || m.target > m.max)),
+                      )
+                      .map((m) => {
                       const res = evaluateKpiThresholds({
                         min: m.min,
                         acceptable: m.acceptable,
@@ -2486,33 +2666,49 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       });
                       return (
                         <tr key={m.id} className="border-b last:border-0">
-                          <td className="py-2 pr-2 font-medium">{m.perspective}</td>
-                          <td className="py-2 pr-2">{m.objective}</td>
-                          <td className="py-2 pr-2 font-semibold">
+                          <td className="sticky left-0 z-10 bg-background py-2 pr-2 font-medium">{m.perspective}</td>
+                          <td className="sticky left-[110px] z-10 bg-background py-2 pr-2 max-w-[180px] truncate" title={m.objective}>{m.objective}</td>
+                          <td className="sticky left-[290px] z-10 bg-background py-2 pr-2 font-semibold shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
                             <input
                               type="text"
                               value={m.kpi}
-                              onChange={(e) =>
+                              onChange={(e) => {
+                                setIsDirty(true);
                                 setMeasures((prev) =>
                                   prev.map((x) => (x.id === m.id ? { ...x, kpi: e.target.value } : x)),
-                                )
-                              }
+                                );
+                              }}
                               className="w-44 h-7 rounded border border-border px-1.5 text-[11px]"
+                            />
+                          </td>
+                          <td className="py-2 px-1.5">
+                            <input
+                              type="text"
+                              value={m.definition ?? ""}
+                              placeholder="Mô tả công thức / định nghĩa..."
+                              onChange={(e) => {
+                                setIsDirty(true);
+                                setMeasures((prev) =>
+                                  prev.map((x) => (x.id === m.id ? { ...x, definition: e.target.value } : x)),
+                                );
+                              }}
+                              className="w-40 h-7 rounded border border-border px-1.5 text-[11px]"
                             />
                           </td>
                           <td className="py-2 px-1.5 text-center">{m.unit}</td>
                           <td className="py-2 px-1.5 text-center">
                             <button
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
+                                setIsDirty(true);
                                 setMeasures((prev) =>
                                   prev.map((x) =>
                                     x.id === m.id
                                       ? { ...x, direction: x.direction === "positive" ? "negative" : "positive" }
                                       : x,
                                   ),
-                                )
-                              }
+                                );
+                              }}
                               className="px-2 py-0.5 rounded border border-border text-[10px] font-medium hover:bg-muted"
                               title="Bấm để đổi KPI Thuận / Ngược"
                             >
@@ -2528,6 +2724,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                               type="number"
                               value={m.actual}
                               onChange={(e) => {
+                                setIsDirty(true);
                                 const val = Number(e.target.value) || 0;
                                 setMeasures((prev) =>
                                   prev.map((x) =>
@@ -2542,6 +2739,53 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                             {res.achievementPct}%
                           </td>
                           <td className="py-2 px-1.5">{m.providerDept}</td>
+                          <td className="py-2 px-1.5">
+                            <select
+                              value={m.owner ?? ""}
+                              onChange={(e) => {
+                                setIsDirty(true);
+                                setMeasures((prev) =>
+                                  prev.map((x) => (x.id === m.id ? { ...x, owner: e.target.value } : x)),
+                                );
+                              }}
+                              className="h-7 w-36 rounded border border-border bg-background px-1.5 text-[11px]"
+                            >
+                              <option value="">-- Nhân sự --</option>
+                              {(employeeCatalog || []).map((emp) => (
+                                <option key={emp.id} value={emp.full_name}>
+                                  {emp.full_name}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-2 px-1.5 text-center">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsDirty(true);
+                                setMeasures((prev) =>
+                                  prev.map((x) =>
+                                    x.id === m.id
+                                      ? {
+                                          ...x,
+                                          reportType:
+                                            x.reportType === "Báo cáo tự động"
+                                              ? "Báo cáo nhập tay"
+                                              : "Báo cáo tự động",
+                                        }
+                                      : x,
+                                  ),
+                                );
+                              }}
+                              className={`px-2 py-0.5 rounded border text-[10px] font-medium ${
+                                m.reportType === "Báo cáo tự động"
+                                  ? "bg-sky-50 text-sky-700 border-sky-200"
+                                  : "bg-background text-muted-foreground border-border"
+                              }`}
+                            >
+                              {m.reportType ?? "Báo cáo nhập tay"}
+                            </button>
+                          </td>
                           <td className="py-2 px-1.5 text-center">{m.frequency}</td>
                           <td className="py-2 px-1.5 text-center">{m.calcMethod}</td>
                           <td className="py-2 pl-1.5 text-muted-foreground">{m.notes}</td>
@@ -2769,6 +3013,9 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                     {rt}
                   </button>
                 ))}
+                <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setB8QuickReportOpen(true)}>
+                  Báo cáo nhanh
+                </Button>
                 <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => openAiAnalyzer("B8")}>
                   <Sparkles className="h-3.5 w-3.5 mr-1 text-violet-600" /> AI Gợi ý Action Plan
                 </Button>
@@ -2832,6 +3079,7 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                       <th className="py-2 px-3 text-left font-semibold min-w-[135px]">Trạng thái</th>
                       <th className="py-2 px-3 text-right font-semibold min-w-[120px]">Ngân sách (VNĐ)</th>
                       <th className="py-2 px-3 text-left font-semibold min-w-[240px]">Hành động trọng tâm</th>
+                      <th className="py-2 px-3 text-center font-semibold min-w-[110px]">Dự án</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -2923,6 +3171,24 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                                 onChange={(e) => setB8Actions((prev) => ({ ...prev, [m.id]: e.target.value }))}
                                 className="h-7 text-xs"
                               />
+                            </td>
+                            <td className="py-2 px-3 text-center">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 text-[11px]"
+                                onClick={() => {
+                                  setB8ProjectModalKpi(m);
+                                  setNewProjectForm({
+                                    name: `Dự án ${m.kpi}`,
+                                    owner: b8Owners[m.id] ?? "",
+                                    deadline: b8Deadlines[m.id] ?? "2027-12-31",
+                                    budget: b8Budgets[m.id] ?? 0,
+                                  });
+                                }}
+                              >
+                                + Tạo dự án{(b8Projects[m.id]?.length ?? 0) > 0 ? ` (${b8Projects[m.id].length})` : ""}
+                              </Button>
                             </td>
                           </tr>
                         );
@@ -3079,6 +3345,194 @@ Hãy đề xuất 3–4 chỉ tiêu Kết quả chiến lược định lượng
                 }}
               >
                 Chọn ({selected7s.length})
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* HistoryDrawer */}
+      {isHistoryOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex justify-end">
+          <div className="bg-background w-full max-w-md h-full shadow-xl border-l flex flex-col">
+            <div className="p-4 border-b flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold">Lịch sử lưu BSC ({selectedCompany} · {strategyYear})</h3>
+                <p className="text-[11px] text-muted-foreground">Theo dõi các lần lưu dữ liệu từ B1–B8</p>
+              </div>
+              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setIsHistoryOpen(false)}>
+                Đóng
+              </Button>
+            </div>
+            <div className="p-4 space-y-2 overflow-y-auto flex-1">
+              {saveHistory.map((h, i) => (
+                <div key={i} className="rounded-lg border border-border p-2.5 text-xs space-y-0.5">
+                  <div className="flex items-center justify-between">
+                    <Badge variant="outline" className="text-[10px]">{h.step}</Badge>
+                    <span className="text-[10px] text-muted-foreground">{h.time}</span>
+                  </div>
+                  <div className="text-foreground font-medium">{h.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* B8 Tạo dự án Modal */}
+      {b8ProjectModalKpi && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-background rounded-xl border shadow-xl w-full max-w-md overflow-hidden">
+            <div className="p-4 border-b flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold">Tạo dự án cho KPI</h3>
+                <p className="text-[11px] text-muted-foreground">{b8ProjectModalKpi.kpi}</p>
+              </div>
+              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setB8ProjectModalKpi(null)}>
+                Đóng
+              </Button>
+            </div>
+            <div className="p-4 space-y-3 text-xs">
+              <div>
+                <label className="font-semibold block mb-1">Tên dự án</label>
+                <Input
+                  value={newProjectForm.name}
+                  onChange={(e) => setNewProjectForm((p) => ({ ...p, name: e.target.value }))}
+                  className="h-8 text-xs"
+                />
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Người phụ trách</label>
+                <select
+                  value={newProjectForm.owner}
+                  onChange={(e) => setNewProjectForm((p) => ({ ...p, owner: e.target.value }))}
+                  className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+                >
+                  <option value="">-- Chọn nhân sự --</option>
+                  {(employeeCatalog || []).map((emp) => (
+                    <option key={emp.id} value={emp.full_name}>{emp.full_name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="font-semibold block mb-1">Hạn hoàn thành</label>
+                  <Input
+                    type="date"
+                    value={newProjectForm.deadline}
+                    onChange={(e) => setNewProjectForm((p) => ({ ...p, deadline: e.target.value }))}
+                    className="h-8 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Ngân sách (VNĐ)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={newProjectForm.budget}
+                    onChange={(e) => setNewProjectForm((p) => ({ ...p, budget: Number(e.target.value) || 0 }))}
+                    className="h-8 text-xs text-right tabular-nums"
+                  />
+                </div>
+              </div>
+              {(b8Projects[b8ProjectModalKpi.id]?.length ?? 0) > 0 && (
+                <div className="pt-2 border-t space-y-1">
+                  <div className="text-[11px] font-semibold text-muted-foreground">Dự án đã tạo:</div>
+                  {b8Projects[b8ProjectModalKpi.id].map((pr) => (
+                    <div key={pr.id} className="p-2 rounded bg-muted/40 flex justify-between text-[11px]">
+                      <span className="font-medium">{pr.name}</span>
+                      <span className="text-muted-foreground">{pr.owner || "Chưa gán"} · {pr.deadline}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="p-3 border-t flex justify-end gap-2">
+              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setB8ProjectModalKpi(null)}>
+                Hủy
+              </Button>
+              <Button
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => {
+                  if (!newProjectForm.name.trim()) return;
+                  const kpiId = b8ProjectModalKpi.id;
+                  setB8Projects((prev) => ({
+                    ...prev,
+                    [kpiId]: [
+                      ...(prev[kpiId] || []),
+                      { id: `prj-${Date.now()}`, ...newProjectForm, name: newProjectForm.name.trim() },
+                    ],
+                  }));
+                  setIsDirty(true);
+                  setB8ProjectModalKpi(null);
+                }}
+              >
+                Lưu dự án
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* B8 Báo cáo nhanh Modal */}
+      {b8QuickReportOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-background rounded-xl border shadow-xl w-full max-w-lg overflow-hidden">
+            <div className="p-4 border-b flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold">Báo cáo nhanh Action Plan ({selectedCompany} · {strategyYear})</h3>
+                <p className="text-[11px] text-muted-foreground">Tổng hợp nhanh cho BOD</p>
+              </div>
+              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setB8QuickReportOpen(false)}>
+                Đóng
+              </Button>
+            </div>
+            <div className="p-4 space-y-3 text-xs">
+              <div className="grid grid-cols-3 gap-2">
+                <div className="p-2.5 rounded-lg border bg-muted/30">
+                  <div className="text-[10px] text-muted-foreground">Tổng KPI</div>
+                  <div className="text-base font-bold">{measures.length}</div>
+                </div>
+                <div className="p-2.5 rounded-lg border bg-rose-50/50">
+                  <div className="text-[10px] text-rose-700">Dưới ngưỡng</div>
+                  <div className="text-base font-bold text-rose-700">
+                    {measures.filter((m) => m.actual < m.acceptable).length}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-lg border bg-muted/30">
+                  <div className="text-[10px] text-muted-foreground">Dự án đã tạo</div>
+                  <div className="text-base font-bold">
+                    {Object.values(b8Projects).reduce((s, arr) => s + arr.length, 0)}
+                  </div>
+                </div>
+              </div>
+              <div className="space-y-1 max-h-60 overflow-y-auto">
+                <div className="font-semibold text-[11px] text-muted-foreground">Top KPI cần ưu tiên hành động:</div>
+                {measures
+                  .filter((m) => m.actual < m.target)
+                  .slice(0, 5)
+                  .map((m) => (
+                    <div key={m.id} className="p-2 rounded border flex items-center justify-between gap-2">
+                      <div>
+                        <div className="font-medium">{m.kpi}</div>
+                        <div className="text-[10px] text-muted-foreground">
+                          {m.providerDept} · {b8Owners[m.id] || "Chưa gán nhân sự"}
+                        </div>
+                      </div>
+                      <Badge variant={m.actual < m.acceptable ? "destructive" : "secondary"} className="text-[10px] tabular-nums">
+                        {m.actual}/{m.target} {m.unit}
+                      </Badge>
+                    </div>
+                  ))}
+              </div>
+            </div>
+            <div className="p-3 border-t flex justify-end gap-2">
+              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => window.print()}>
+                In báo cáo
+              </Button>
+              <Button size="sm" className="h-8 text-xs" onClick={() => setB8QuickReportOpen(false)}>
+                Xong
               </Button>
             </div>
           </div>
